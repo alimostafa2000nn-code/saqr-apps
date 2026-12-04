@@ -1,97 +1,174 @@
 <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#081426">
 <title>تطبيقات صقر</title>
 <style>
+:root{--bg:#081426;--card:#101f39;--line:#1c3559;--muted:#94a9c6;--text:#eef5ff}
 *{box-sizing:border-box}
-body{margin:0;background:#0a1730;color:#eaf2ff;font-family:'Noto Sans Arabic','Noto Naskh Arabic',sans-serif;padding:18px 14px 40px;line-height:1.8}
-h1{font-size:26px;margin:6px 0 4px;text-align:center}
-.sub{text-align:center;color:#9fb3c8;font-size:14px;margin-bottom:18px}
-.card{background:#0f2244;border:1px solid #1d3763;border-right:6px solid var(--c);border-radius:16px;padding:14px 16px;margin:0 auto 16px;max-width:640px}
-.titles h2{margin:0;font-size:21px;color:var(--c)}
-.ver{font-size:12px;color:#9fb3c8}
-.tag{margin:8px 0 4px;font-weight:700}
-.what{margin:6px 0 8px;font-size:14.5px;color:#d6e3f5}
-.more{margin:0 0 10px;font-size:12.5px;color:#9fb3c8}
-.pdf{display:block;text-align:center;margin-top:8px;padding:11px;border:2px solid var(--c);color:var(--c);
-text-decoration:none;border-radius:12px;font-weight:700;font-size:15px}
-.dl{display:block;text-align:center;background:var(--c);color:#08152c;font-weight:800;text-decoration:none;
-padding:13px;border-radius:12px;margin-top:8px;font-size:17px}
-footer{max-width:640px;margin:22px auto 0;text-align:center;color:#9fb3c8;font-size:13px}
+html,body{margin:0}
+body{background:radial-gradient(900px 480px at 50% -160px,#14365f 0%,#081426 60%) no-repeat,#081426;
+color:var(--text);font-family:'Noto Sans Arabic','Noto Naskh Arabic',sans-serif;padding:18px 13px 34px;line-height:1.75;
+-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:560px;margin:0 auto}
+header{text-align:center;padding:10px 4px 20px}
+h1{font-size:27px;margin:0 0 8px;letter-spacing:-.3px}
+.sub{color:var(--muted);font-size:13.5px;margin:0 auto;max-width:400px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;
+padding:14px 5px 12px;background:linear-gradient(180deg,#13284a 0%,#0f1f39 100%);
+border:1px solid var(--line);border-radius:18px;text-decoration:none;color:var(--text);
+font-size:12.5px;font-weight:700;line-height:1.35;text-align:center;min-height:126px;
+box-shadow:0 12px 24px -22px #000;transition:transform .12s ease}
+.tile img{width:62px;height:62px;border-radius:16px;display:block;
+box-shadow:0 8px 16px -10px #000,0 0 0 1px var(--line)}
+.tile span{display:block;padding:0 2px;word-break:break-word}
+.tile:active{transform:scale(.97)}
+footer{max-width:560px;margin:22px auto 0;text-align:center;color:var(--muted);font-size:12.5px}
+noscript ul{max-width:560px;margin:0 auto;padding-inline-start:18px;color:var(--muted);font-size:13px}
+.detail{grid-column:1/-1;background:linear-gradient(180deg,#13284a 0%,#0f1f39 100%);
+border:1px solid var(--line);border-radius:18px;padding:15px 15px 14px;position:relative;
+box-shadow:0 16px 30px -24px #000;animation:drop .18s ease-out}
+.detail[hidden]{display:none}
+@keyframes drop{from{opacity:.35;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.dhead{display:flex;align-items:center;gap:10px;padding-inline-start:42px;margin-bottom:9px}
+.dicon{width:38px;height:38px;border-radius:11px;flex:0 0 auto;box-shadow:0 0 0 1px var(--line)}
+.dname{font-weight:800;font-size:16.5px;color:var(--c)}
+.tile.active{outline:2px solid var(--c);outline-offset:2px}
+.close{position:absolute;inset-inline-start:12px;top:12px;width:36px;height:36px;border-radius:50%;
+border:1px solid var(--line);background:#0b1a31;color:var(--muted);font-size:20px;line-height:1;cursor:pointer}
+.top{display:flex;align-items:center;gap:12px;padding-inline-start:44px}
+.icon{width:58px;height:58px;border-radius:16px;object-fit:cover;flex:0 0 auto;background:#0b1a31;
+box-shadow:0 0 0 1px var(--line)}
+.titles{flex:1 1 auto;min-width:0}
+h2{margin:0;font-size:19px;line-height:1.35;color:var(--c)}
+.ver{display:inline-block;margin-top:4px;font-size:11.5px;color:var(--muted);background:#0b1a31;
+border:1px solid var(--line);border-radius:999px;padding:0 9px}
+.tag{margin:13px 0 3px;font-weight:700;font-size:15px;color:#e8f1ff}
+.what{margin:0 0 9px;font-size:14px;color:#c7d7ec}
+.more{margin:0 0 13px;font-size:12px;color:var(--muted)}
+.btns{display:grid;gap:9px}
+.btns a{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:14px;
+text-decoration:none;font-weight:700}
+.btns a:active{transform:scale(.99)}
+.pdf{border:1.5px solid var(--c);color:var(--c);font-size:14.5px}
+.dl{background:var(--c);color:#07152b;font-size:16px;font-weight:800}
+@media (min-width:600px){.btns{grid-template-columns:1fr 1.15fr}}
 </style></head><body>
-<h1>تطبيقات صقر</h1>
-<div class="sub">كل تطبيق: شرح قصير، وملف PDF فيه كل الأدوات والحدود، وزرار تنزيل</div>
-
-<section class="card" style="--c:#C48BFF">
- <div class="head"><div class="titles"><h2>صقر ميكروفون</h2><span class="ver">نسخة 1.1</span></div></div>
- <p class="tag">صوتك يطلع من سماعة البلوتوث، وبشكل تاني لو عايز</p>
- <p class="what">بياخد صوتك من ميكروفون الموبايل ويطلّعه من سماعة البلوتوث أو أي سماعة تانية، وبيغيّر شكل الصوت قبل ما حد يسمعه. كله شغال جوه الموبايل من غير إنترنت.</p>
- <p class="more">الأدوات كلها (11) والحدود بصراحة في ملف الشرح.</p>
- <a class="pdf" href="mic.pdf">الشرح الكامل (PDF)</a>
- <a class="dl" href="saqr-mic-1.1.apk">نزّل صقر ميكروفون 1.1</a>
-</section>
-<section class="card" style="--c:#86EB5C">
- <div class="head"><div class="titles"><h2>صقر لاسلكي</h2><span class="ver">نسخة 1.1</span></div></div>
- <p class="tag">لاسلكي بين أجهزة كتير على نفس القناة، من غير إنترنت</p>
- <p class="what">بيحوّل الموبايلات اللي على نفس الواي فاي أو الهوت سبوت لاسلكي واحد: كل الأجهزة على نفس رقم القناة تسمع بعض، وواحد بس بيتكلم في المرة، زي لاسلكي الشرطة.</p>
- <p class="more">الأدوات كلها (11) والحدود بصراحة في ملف الشرح.</p>
- <a class="pdf" href="walkie.pdf">الشرح الكامل (PDF)</a>
- <a class="dl" href="saqr-walkie-1.1.apk">نزّل صقر لاسلكي 1.1</a>
-</section>
-<section class="card" style="--c:#FF9F43">
- <div class="head"><div class="titles"><h2>صقر ريموت</h2><span class="ver">نسخة 1.1</span></div></div>
- <p class="tag">ريموت التلفزيون من الموبايل، وكمان تحكّم في تابلت أو موبايل تاني</p>
- <p class="what">ريموت بيشتغل على الشبكة المحلية من غير إنترنت ولا حساب جوجل: بيدوّر على التلفزيونات اللي على نفس الواي فاي ويتصل بيها، وكمان بيعرض ويتحكم في شاشة موبايل أو تابلت تاني.</p>
- <p class="more">الأدوات كلها (11) والحدود بصراحة في ملف الشرح.</p>
- <a class="pdf" href="remote.pdf">الشرح الكامل (PDF)</a>
- <a class="dl" href="saqr-remote-1.1.apk">نزّل صقر ريموت 1.1</a>
-</section>
-<section class="card" style="--c:#4DB5FF">
- <div class="head"><div class="titles"><h2>صقر العرض</h2><span class="ver">نسخة 1.1</span></div></div>
- <p class="tag">اعرض شاشة موبايلك على أي شاشة على نفس الشبكة</p>
- <p class="what">بياخد شاشة الموبايل ويبعتها لجهاز تاني على نفس الواي فاي، والجهاز التاني بيشوفها في المتصفح بكود أمان. كله محلي، مفيش سيرفر بره.</p>
- <p class="more">الأدوات كلها (7) والحدود بصراحة في ملف الشرح.</p>
- <a class="pdf" href="cast.pdf">الشرح الكامل (PDF)</a>
- <a class="dl" href="saqr-cast-1.1.apk">نزّل صقر العرض 1.1</a>
-</section>
-<section class="card" style="--c:#7ED957">
- <div class="head"><div class="titles"><h2>صقر متر</h2><span class="ver">نسخة 1.8</span></div></div>
- <p class="tag">قياس بالأشعة والكاميرا، ومعايرة بنفسك</p>
- <p class="what">بيستخدم كاميرا الموبايل (AR) لقياس المسافات والأطوال، وفيه وضع للحجم بالسنتيمتر، ومعايرة بتخلي القياس أدق على موبايلك.</p>
- <p class="more">الأدوات كلها (4) والحدود بصراحة في ملف الشرح.</p>
- <a class="pdf" href="meter.pdf">الشرح الكامل (PDF)</a>
- <a class="dl" href="saqr-meter-1.8.apk">نزّل صقر متر 1.8</a>
-</section>
-<section class="card" style="--c:#5BC8FF">
- <div class="head"><div class="titles"><h2>صقر تنزيل</h2><span class="ver">نسخة 5.8</span></div></div>
- <p class="tag">محمّل فيديوهات وملفات، بمتصفح واختيار جودة</p>
- <p class="what">محمّل ملفات وفيديوهات فيه متصفح جواه: تحط لينك (ملف مباشر، أو لينك من فيسبوك وتيك توك وإنستجرام وتليجرام وإكس ويوتيوب)، التطبيق يفحصه ويعرضلك الجودات المتاحة، وينزّل في الخلفية باستئناف. كله على الموبايل: مفيش حساب، مفيش سيرفر، مفيش إعلانات.</p>
- <p class="more">الأدوات كلها (17) والحدود بصراحة في ملف الشرح.</p>
- <a class="pdf" href="downloader.pdf">الشرح الكامل (PDF)</a>
- <a class="dl" href="saqr-downloader-5.8.apk">نزّل صقر تنزيل 5.8</a>
-</section>
-<section class="card" style="--c:#FFD166">
- <div class="head"><div class="titles"><h2>صقر وصلة</h2><span class="ver">نسخة 2.0</span></div></div>
- <p class="tag">انقل ملفات من موبايل لتابلت على نفس الواي فاي، من غير كابل</p>
- <p class="what">بتختار ملفات على الموبايل، التطبيق يشغّل سيرفر صغير محلي ويعرض لينك وكود من 4 أرقام ورمز QR. الجهاز التاني يفتح اللينك في أي متصفح، يكتب الكود، وينزّل. وبيشتغل في الاتجاهين: الجهاز التاني يقدر يرفعلك ملفات. مفيش إنترنت ولا حساب ولا كابل.</p>
- <p class="more">الأدوات كلها (12) والحدود بصراحة في ملف الشرح.</p>
- <a class="pdf" href="send.pdf">الشرح الكامل (PDF)</a>
- <a class="dl" href="saqr-send-2.0.apk">نزّل صقر وصلة 2.0</a>
-</section>
-<section class="card" style="--c:#FF8FA3">
- <div class="head"><div class="titles"><h2>محجر صقر</h2><span class="ver">نسخة 51</span></div></div>
- <p class="tag">محاكي معدات ثقيلة، عالم مفتوح، أوفلاين</p>
- <p class="what">انت سواق ومقاول في محجر: تسوق معدات حقيقية، تحفر وتحمّل وتنقل وتفرّغ، تاخد عقود بفلوس، تطوّر معداتك، وتفتح مناطق جديدة كل ما تشتغل أكتر. عربي بالكامل، ومحتاجش نت خالص.</p>
- <p class="more">الأدوات كلها (17) والحدود بصراحة في ملف الشرح.</p>
- <a class="pdf" href="game.pdf">الشرح الكامل (PDF)</a>
- <a class="dl" href="https://gofile.io/d/zVMYYQso">نزّل محجر صقر 51</a>
-</section>
-<section class="card" style="--c:#8BE0C9">
- <div class="head"><div class="titles"><h2>بوصلة القبلة والأذان</h2><span class="ver">نسخة 12</span></div></div>
- <p class="tag">قبلة ومواقيت وأذان ومصحف كامل، كلها أوفلاين</p>
- <p class="what">بيحدد اتجاه الكعبة من مكانك على بوصلة حيّة، وبيعطي مواقيت الصلاة الخمسة لمكانك بالظبط مع أذان وإقامة وتنبيهات، وجواه مصحف كامل بتفسير وأذكار وأدعية وعداد تسبيح وقضاء وأسماء الله الحسنى وتقويم هجري — كله شغال من غير إنترنت.</p>
- <p class="more">الأدوات كلها (14) والحدود بصراحة في ملف الشرح.</p>
- <a class="pdf" href="qibla.pdf">الشرح الكامل (PDF)</a>
- <a class="dl" href="https://gofile.io/d/uaXKudKP">نزّل بوصلة القبلة والأذان 12</a>
-</section>
+<div class="wrap">
+<header>
+ <h1>تطبيقات صقر</h1>
+ <p class="sub">اضغط على أي تطبيق تشوف شرحه، وملف الشرح الكامل، وزرار التنزيل</p>
+</header>
+<main class="grid">
+ <a class="tile" href="#mic" data-id="mic">
+ <img src="icon-mic.png" alt="" width="62" height="62" loading="lazy">
+ <span>صقر ميكروفون</span>
+ </a>
+ <a class="tile" href="#walkie" data-id="walkie">
+ <img src="icon-walkie.png" alt="" width="62" height="62" loading="lazy">
+ <span>صقر لاسلكي</span>
+ </a>
+ <a class="tile" href="#remote" data-id="remote">
+ <img src="icon-remote.png" alt="" width="62" height="62" loading="lazy">
+ <span>صقر ريموت</span>
+ </a>
+ <a class="tile" href="#cast" data-id="cast">
+ <img src="icon-cast.png" alt="" width="62" height="62" loading="lazy">
+ <span>صقر العرض</span>
+ </a>
+ <a class="tile" href="#meter" data-id="meter">
+ <img src="icon-meter.png" alt="" width="62" height="62" loading="lazy">
+ <span>صقر متر</span>
+ </a>
+ <a class="tile" href="#downloader" data-id="downloader">
+ <img src="icon-downloader.png" alt="" width="62" height="62" loading="lazy">
+ <span>صقر تنزيل</span>
+ </a>
+ <a class="tile" href="#send" data-id="send">
+ <img src="icon-send.png" alt="" width="62" height="62" loading="lazy">
+ <span>صقر وصلة</span>
+ </a>
+ <a class="tile" href="#game" data-id="game">
+ <img src="icon-game.png" alt="" width="62" height="62" loading="lazy">
+ <span>محجر صقر</span>
+ </a>
+ <a class="tile" href="#qibla" data-id="qibla">
+ <img src="icon-qibla.png" alt="" width="62" height="62" loading="lazy">
+ <span>بوصلة القبلة والأذان</span>
+ </a>
+ <div class="detail" id="detail" hidden>
+ <button class="close" data-close aria-label="إغلاق">×</button>
+ <div class="dhead">
+ <img class="dicon" id="d-icon" src="" alt="" width="38" height="38">
+ <span class="dname" id="d-name"></span>
+ <span class="ver" id="d-ver"></span>
+ </div>
+ <p class="tag" id="d-tag"></p>
+ <p class="what" id="d-what"></p>
+ <p class="more" id="d-more"></p>
+ <div class="btns">
+ <a class="pdf" id="d-pdf" href="#">الشرح الكامل (PDF)</a>
+ <a class="dl" id="d-dl" href="#"></a>
+ </div>
+ </div>
+</main>
 <footer>كل التطبيقات بتشتغل من غير إنترنت ومن غير إعلانات، والتحديث من زرار «تحديث» جوه كل تطبيق.<br><br>صقر قيادة</footer>
+<noscript><ul><li>صقر ميكروفون: <a href="mic.pdf" download="الشرح - صقر ميكروفون.pdf">PDF</a> - <a href="saqr-mic-1.1.apk">تنزيل</a></li><li>صقر لاسلكي: <a href="walkie.pdf" download="الشرح - صقر لاسلكي.pdf">PDF</a> - <a href="saqr-walkie-1.1.apk">تنزيل</a></li><li>صقر ريموت: <a href="remote.pdf" download="الشرح - صقر ريموت.pdf">PDF</a> - <a href="saqr-remote-1.1.apk">تنزيل</a></li><li>صقر العرض: <a href="cast.pdf" download="الشرح - صقر العرض.pdf">PDF</a> - <a href="saqr-cast-1.1.apk">تنزيل</a></li><li>صقر متر: <a href="meter.pdf" download="الشرح - صقر متر.pdf">PDF</a> - <a href="saqr-meter-1.8.apk">تنزيل</a></li><li>صقر تنزيل: <a href="downloader.pdf" download="الشرح - صقر تنزيل.pdf">PDF</a> - <a href="saqr-downloader-5.8.apk">تنزيل</a></li><li>صقر وصلة: <a href="send.pdf" download="الشرح - صقر وصلة.pdf">PDF</a> - <a href="saqr-send-2.0.apk">تنزيل</a></li><li>محجر صقر: <a href="game.pdf" download="الشرح - محجر صقر.pdf">PDF</a> - <a href="https://gofile.io/d/zVMYYQso">تنزيل</a></li><li>بوصلة القبلة والأذان: <a href="qibla.pdf" download="الشرح - بوصلة القبلة والأذان.pdf">PDF</a> - <a href="https://gofile.io/d/uaXKudKP">تنزيل</a></li></ul></noscript>
+</div>
+
+<script>
+var APPS = [{"id": "mic", "name": "صقر ميكروفون", "ver": "1.1", "tag": "صوتك يطلع من سماعة البلوتوث، وبشكل تاني لو عايز", "what": "بياخد صوتك من ميكروفون الموبايل ويطلّعه من سماعة البلوتوث أو أي سماعة تانية، وبيغيّر شكل الصوت قبل ما حد يسمعه. كله شغال جوه الموبايل من غير إنترنت.", "n": 11, "color": "#C48BFF", "pdf": "mic.pdf", "pdfname": "الشرح - صقر ميكروفون.pdf", "link": "saqr-mic-1.1.apk", "dlname": "صقر ميكروفون 1.1.apk"}, {"id": "walkie", "name": "صقر لاسلكي", "ver": "1.1", "tag": "لاسلكي بين أجهزة كتير على نفس القناة، من غير إنترنت", "what": "بيحوّل الموبايلات اللي على نفس الواي فاي أو الهوت سبوت لاسلكي واحد: كل الأجهزة على نفس رقم القناة تسمع بعض، وواحد بس بيتكلم في المرة، زي لاسلكي الشرطة.", "n": 11, "color": "#86EB5C", "pdf": "walkie.pdf", "pdfname": "الشرح - صقر لاسلكي.pdf", "link": "saqr-walkie-1.1.apk", "dlname": "صقر لاسلكي 1.1.apk"}, {"id": "remote", "name": "صقر ريموت", "ver": "1.1", "tag": "ريموت التلفزيون من الموبايل، وكمان تحكّم في تابلت أو موبايل تاني", "what": "ريموت بيشتغل على الشبكة المحلية من غير إنترنت ولا حساب جوجل: بيدوّر على التلفزيونات اللي على نفس الواي فاي ويتصل بيها، وكمان بيعرض ويتحكم في شاشة موبايل أو تابلت تاني.", "n": 11, "color": "#FF9F43", "pdf": "remote.pdf", "pdfname": "الشرح - صقر ريموت.pdf", "link": "saqr-remote-1.1.apk", "dlname": "صقر ريموت 1.1.apk"}, {"id": "cast", "name": "صقر العرض", "ver": "1.1", "tag": "اعرض شاشة موبايلك على أي شاشة على نفس الشبكة", "what": "بياخد شاشة الموبايل ويبعتها لجهاز تاني على نفس الواي فاي، والجهاز التاني بيشوفها في المتصفح بكود أمان. كله محلي، مفيش سيرفر بره.", "n": 7, "color": "#4DB5FF", "pdf": "cast.pdf", "pdfname": "الشرح - صقر العرض.pdf", "link": "saqr-cast-1.1.apk", "dlname": "صقر العرض 1.1.apk"}, {"id": "meter", "name": "صقر متر", "ver": "1.8", "tag": "قياس بالأشعة والكاميرا، ومعايرة بنفسك", "what": "بيستخدم كاميرا الموبايل (AR) لقياس المسافات والأطوال، وفيه وضع للحجم بالسنتيمتر، ومعايرة بتخلي القياس أدق على موبايلك.", "n": 4, "color": "#7ED957", "pdf": "meter.pdf", "pdfname": "الشرح - صقر متر.pdf", "link": "saqr-meter-1.8.apk", "dlname": "صقر متر 1.8.apk"}, {"id": "downloader", "name": "صقر تنزيل", "ver": "5.8", "tag": "محمّل فيديوهات وملفات، بمتصفح واختيار جودة", "what": "محمّل ملفات وفيديوهات فيه متصفح جواه: تحط لينك (ملف مباشر، أو لينك من فيسبوك وتيك توك وإنستجرام وتليجرام وإكس ويوتيوب)، التطبيق يفحصه ويعرضلك الجودات المتاحة، وينزّل في الخلفية باستئناف. كله على الموبايل: مفيش حساب، مفيش سيرفر، مفيش إعلانات.", "n": 17, "color": "#5BC8FF", "pdf": "downloader.pdf", "pdfname": "الشرح - صقر تنزيل.pdf", "link": "saqr-downloader-5.8.apk", "dlname": "صقر تنزيل 5.8.apk"}, {"id": "send", "name": "صقر وصلة", "ver": "2.0", "tag": "انقل ملفات من موبايل لتابلت على نفس الواي فاي، من غير كابل", "what": "بتختار ملفات على الموبايل، التطبيق يشغّل سيرفر صغير محلي ويعرض لينك وكود من 4 أرقام ورمز QR. الجهاز التاني يفتح اللينك في أي متصفح، يكتب الكود، وينزّل. وبيشتغل في الاتجاهين: الجهاز التاني يقدر يرفعلك ملفات. مفيش إنترنت ولا حساب ولا كابل.", "n": 12, "color": "#FFD166", "pdf": "send.pdf", "pdfname": "الشرح - صقر وصلة.pdf", "link": "saqr-send-2.0.apk", "dlname": "صقر وصلة 2.0.apk"}, {"id": "game", "name": "محجر صقر", "ver": "51", "tag": "محاكي معدات ثقيلة، عالم مفتوح، أوفلاين", "what": "انت سواق ومقاول في محجر: تسوق معدات حقيقية، تحفر وتحمّل وتنقل وتفرّغ، تاخد عقود بفلوس، تطوّر معداتك، وتفتح مناطق جديدة كل ما تشتغل أكتر. عربي بالكامل، ومحتاجش نت خالص.", "n": 17, "color": "#FF8FA3", "pdf": "game.pdf", "pdfname": "الشرح - محجر صقر.pdf", "link": "https://gofile.io/d/zVMYYQso", "dlname": ""}, {"id": "qibla", "name": "بوصلة القبلة والأذان", "ver": "12", "tag": "قبلة ومواقيت وأذان ومصحف كامل، كلها أوفلاين", "what": "بيحدد اتجاه الكعبة من مكانك على بوصلة حيّة، وبيعطي مواقيت الصلاة الخمسة لمكانك بالظبط مع أذان وإقامة وتنبيهات، وجواه مصحف كامل بتفسير وأذكار وأدعية وعداد تسبيح وقضاء وأسماء الله الحسنى وتقويم هجري — كله شغال من غير إنترنت.", "n": 14, "color": "#8BE0C9", "pdf": "qibla.pdf", "pdfname": "الشرح - بوصلة القبلة والأذان.pdf", "link": "https://gofile.io/d/uaXKudKP", "dlname": ""}];
+var byId = {};
+APPS.forEach(function (a) { byId[a.id] = a; });
+var detail = document.getElementById('detail');
+var current = null;
+function openApp(id) {
+ var a = byId[id];
+ var tile = document.querySelector('.tile[data-id="' + id + '"]');
+ if (!a || !tile) { return; }
+ var rowTop = tile.offsetTop;
+ var last = tile;
+ document.querySelectorAll('.tile').forEach(function (t) {
+ if (t.offsetTop === rowTop) { last = t; }
+ t.classList.remove('active');
+ });
+ tile.classList.add('active');
+ last.parentNode.insertBefore(detail, last.nextSibling);
+ detail.style.setProperty('--c', a.color);
+ document.getElementById('d-icon').src = 'icon-' + a.id + '.png';
+ document.getElementById('d-name').textContent = a.name;
+ document.getElementById('d-ver').textContent = 'نسخة ' + a.ver;
+ document.getElementById('d-tag').textContent = a.tag;
+ document.getElementById('d-what').textContent = a.what;
+ document.getElementById('d-more').textContent = 'الأدوات كلها (' + a.n + ') والحدود بصراحة في ملف الشرح.';
+ var pdf = document.getElementById('d-pdf');
+ pdf.href = a.pdf;
+ pdf.setAttribute('download', a.pdfname);
+ var dl = document.getElementById('d-dl');
+ dl.href = a.link;
+ dl.textContent = 'نزّل ' + a.name + ' ' + a.ver;
+ if (a.dlname) { dl.setAttribute('download', a.dlname); } else { dl.removeAttribute('download'); }
+ detail.hidden = false;
+ current = id;
+ if (history.replaceState) { history.replaceState(null, '', '#' + a.id); }
+}
+function closeApp() {
+ detail.hidden = true;
+ document.querySelectorAll('.tile.active').forEach(function (t) { t.classList.remove('active'); });
+ current = null;
+ if (history.replaceState) { history.replaceState(null, '', location.pathname + location.search); }
+}
+document.addEventListener('click', function (e) {
+ var t = e.target.closest ? e.target.closest('.tile') : null;
+ if (t) {
+ e.preventDefault();
+ var id = t.getAttribute('data-id');
+ if (id === current) { closeApp(); } else { openApp(id); }
+ return;
+ }
+ if (e.target.closest && e.target.closest('[data-close]')) { closeApp(); }
+});
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeApp(); } });
+if (location.hash) { openApp(location.hash.slice(1)); }
+</script>
 </body></html>
