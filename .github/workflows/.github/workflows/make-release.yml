@@ -1,0 +1,24 @@
+name: make-release
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download and verify
+        run: |
+          set -euo pipefail
+          C="accountToken=HyYJPxCok7tvDNkeC78NWClezVIGtxe6"
+          curl -fsSL -H "Cookie: $C" -o qibla-v18.apk "https://store9.gofile.io/download/web/4e1ddc78-5d45-45c2-bd66-570f6b7bc818/qibla-v18.apk"
+          curl -fsSL -H "Cookie: $C" -o quarry-saqr-52.apk "https://store-na-phx-1.gofile.io/download/web/25ef077c-3f2b-434a-b292-f7b2e799e714/quarry-saqr-52.apk"
+          ls -l qibla-v18.apk quarry-saqr-52.apk
+          echo "4cfd7572540fe960600d4629c3a91d53  qibla-v18.apk" | md5sum -c -
+          echo "65531f0e2dc4bf80750af4e9ae4af91e  quarry-saqr-52.apk" | md5sum -c -
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create v1 --repo "$GITHUB_REPOSITORY" --title "تطبيقات صقر v1" --notes "الملفات الكبيرة. صفحة التطبيقات: https://alimostafa2000nn-code.github.io/saqr-apps/" qibla-v18.apk quarry-saqr-52.apk
