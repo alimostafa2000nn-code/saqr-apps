@@ -1,0 +1,36 @@
+name: fixnames
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Move staged uploads into place and remove obsolete files
+        run: |
+          set -e
+          mv -f 1-index.html index.html
+          mv -f 2-saqr-mic-1.3.apk saqr-mic-1.3.apk
+          mv -f 3-saqr-walkie-1.3.apk saqr-walkie-1.3.apk
+          mv -f 4-saqr-cast-1.3.apk saqr-cast-1.3.apk
+          mv -f 5-saqr-remote-1.3.apk saqr-remote-1.3.apk
+          mv -f 6-com.saqr.mic.json com.saqr.mic.json
+          mv -f 7-com.saqr.walkie.json com.saqr.walkie.json
+          mv -f 8-com.saqr.cast.json com.saqr.cast.json
+          mv -f 9-com.saqr.remote.json com.saqr.remote.json
+          mv -f 10-mic.pdf mic.pdf
+          mv -f 11-walkie.pdf walkie.pdf
+          mv -f 12-cast.pdf cast.pdf
+          mv -f 13-remote.pdf remote.pdf
+          rm -f 4-com.saqr.mic.json 5-com.saqr.walkie.json
+          rm -f saqr-mic-1.2.apk saqr-walkie-1.2.apk saqr-cast-1.2.apk saqr-remote-1.2.apk
+          rm -f .github/workflows/fixnames.yml
+          git add -A
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Move 1.3 files into place, remove obsolete files, drop temp workflow"
+          git push
