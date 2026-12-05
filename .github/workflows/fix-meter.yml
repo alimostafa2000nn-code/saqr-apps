@@ -1,0 +1,19 @@
+name: fix-meter
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rename
+        run: |
+          set -euo pipefail
+          git mv -f 1-index.html index.html
+          git mv -f 2-meter.pdf meter.pdf
+          git config user.name "saqr-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git commit -m "meter page: corrected text and pdf"
+          git push
