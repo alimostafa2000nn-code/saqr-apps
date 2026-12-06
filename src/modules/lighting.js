@@ -372,7 +372,7 @@ const skyUniforms = {
 const S = {
   ready: false, scene: null, renderer: null, cam: null, sun: null, sky: null, hemi: null, fill: null, P: null,
   preset: PRESETS.mid, quality: 'mid',
-  hour: 17.2, cycleMin: 0, hour0: 17.2,
+  hour: 10.5, cycleMin: 0, hour0: 10.5, hdriSign: 1,
   sunDir: new THREE.Vector3(0, 1, 0),
   queue: [], processed: new WeakSet(),
   meshes: 0, texCount: 0,
@@ -604,6 +604,7 @@ function applyQuality(q) {
     sun.shadow.camera.top = S.shadowExt; sun.shadow.camera.bottom = -S.shadowExt;
     sun.shadow.camera.near = 1; sun.shadow.camera.far = 400;
     sun.shadow.bias = -0.00035;
+    sun.shadow.radius = q === 'low' ? 1 : 4;   // الظل بقى ناعم الحافة (PCF بقطر أكبر) — زي ظل الشمس الحقيقي
     sun.shadow.normalBias = q === 'low' ? 0.02 : 0.035;
     sun.shadow.camera.updateProjectionMatrix();
     sun.shadow.needsUpdate = true;
@@ -648,12 +649,12 @@ function applyTOD(h) {
   skyUniforms.uSunDir.value.copy(S.sunDir);
   if (S.sun) {
     S.sun.color.copy(p.sun);
-    S.sun.intensity = p.sunI;
+    S.sun.intensity = p.sunI * 1.45;
     S.sun.castShadow = !!S.preset.shadow && p.sunI > 0.25;
   }
-  if (S.hemi) { S.hemi.color.copy(p.hemiSky); S.hemi.groundColor.copy(p.hemiGnd); S.hemi.intensity = p.hemiI + 0.15; }
+  if (S.hemi) { S.hemi.color.copy(p.hemiSky); S.hemi.groundColor.copy(p.hemiGnd); S.hemi.intensity = p.hemiI * 0.46; }
   // أرضية للوش المظلوم: ضوء مالئ بارد من ناحية عكس الشمس، عشان الحيطة اللي في الضل تفضل حيطة مش فاضي
-  if (S.fill) { S.fill.intensity = 0.55 + p.hemiI * 0.45; try { S.fill.color.setHex(0x8fb0d8); } catch (e) {} }
+  if (S.fill) { S.fill.intensity = 0.18 + p.hemiI * 0.12; try { S.fill.color.setHex(0x8fb0d8); } catch (e) {} }
   if (S.scene) {
     if (!S.scene.fog || !S.scene.fog.isFogExp2) S.scene.fog = new THREE.FogExp2(p.hor.clone(), S.preset.fogD);
     else S.scene.fog.color.copy(p.hor);
@@ -663,6 +664,123 @@ function applyTOD(h) {
     else S.scene.background = p.hor.clone();
   }
   if (S.renderer) S.renderer.toneMappingExposure = S.preset.exposure * p.exp * 1.30 * expoK();
+  try { applyAtmos(p); } catch (e) { console.warn('[lighting] atmos', e && e.message || e); }
+}
+
+
+// ---------- ١١ب. باس الجو (golden hour) ----------
+// سماء الـHDRI بتتلف عشان شمسها تطابق اتجاه ضوء الشمس الحقيقي، وفوقها قبة شفافة
+// بتضيف: ضباب أفق بلون الضباب نفسه (فالسما والأرض يذوبوا في بعض)، تدفئة ناحية الشمس، وهالة.
+const HDRI_SUN = { u: 0.5996, el: 18.46 };   // اتقاست من ملف sky_desert_2k.hdr (أسطع بكسل)
+const ATM_VERT = `varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p = modelViewMatrix * vec4(position,1.0); gl_Position = projectionMatrix * p; }`;
+const ATM_FRAG = `
+precision highp float;
+varying vec3 vDir;
+uniform vec3 uSunDir, uHaze, uWarm, uGlow, uBase;
+uniform float uBaseA, uHazeA, uHazeK, uTint, uGlowA;
+void main(){
+  vec3 d = normalize(vDir);
+  float e = d.y;
+  float sd = max(dot(d, normalize(uSunDir)), 0.0);
+  float ah = e < 0.0 ? 1.0 : uHazeA * exp(-e * uHazeK);
+  float at = uTint * pow(sd, 6.0) * (1.0 - smoothstep(0.0, 0.5, e));
+  float ag = clamp(uGlowA * (0.16 * pow(sd, 12.0) + 0.22 * pow(sd, 160.0)) + 1.6 * pow(sd, 3000.0), 0.0, 1.0);
+  float ab = uBaseA * (1.0 - 0.5 * sd);
+  float a = 1.0 - (1.0 - ab) * (1.0 - ah) * (1.0 - at) * (1.0 - ag);
+  vec3 c = (uBase * ab + uHaze * ah * (1.0 - ab) + uWarm * at * (1.0 - ah) * (1.0 - ab) + uGlow * ag * (1.0 - ah) * (1.0 - at) * (1.0 - ab)) / max(a, 1e-4);
+  gl_FragColor = vec4(c, a);
+}`;
+const atmU = {
+  uSunDir: { value: new THREE.Vector3(0, 1, 0) },
+  uHaze: { value: new THREE.Color(0xe0b985) }, uWarm: { value: new THREE.Color(0xff9a4a) }, uGlow: { value: new THREE.Color(0xffc27a) },
+  uBase: { value: new THREE.Color(0x4a8fe6) }, uBaseA: { value: 0.0 },
+  uHazeA: { value: 0.92 }, uHazeK: { value: 7.5 }, uTint: { value: 0.30 }, uGlowA: { value: 0.75 },
+};
+function buildAtmos() {
+  if (S.atmos || !S.scene) return;
+  const m = new THREE.Mesh(new THREE.SphereGeometry(580, 32, 16), new THREE.ShaderMaterial({
+    uniforms: atmU, vertexShader: ATM_VERT, fragmentShader: ATM_FRAG,
+    side: THREE.BackSide, transparent: true, depthWrite: false, depthTest: true, fog: false,
+  }));
+  m.name = 'lighting_atmos'; m.frustumCulled = false; m.renderOrder = 5;
+  S.scene.add(m); S.atmos = m;
+}
+const _cOr = new THREE.Color(), _cWh = new THREE.Color();
+const _hd = new THREE.Vector3(), _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _eu = new THREE.Euler();
+function alignHdri(sd, p) {
+  const sc = S.scene; if (!sc || !sc.background || !sc.background.isTexture) return;
+  // اتجاه شمس الـHDRI الأصلي
+  const a0 = (HDRI_SUN.u - 0.5) * 2 * Math.PI, e0 = HDRI_SUN.el * Math.PI / 180;
+  _hd.set(Math.cos(a0) * Math.cos(e0), Math.sin(e0), Math.sin(a0) * Math.cos(e0));
+  const at = Math.atan2(sd.z, sd.x), et = Math.asin(clamp(sd.y, -1, 1));
+  // ميل: نغيّر ارتفاع الشمس حوالين محور أفقي عمودي على اتجاهها، ثم لف حوالين Y لمطابقة الاتجاه
+  const ax = new THREE.Vector3(-Math.sin(a0), 0, Math.cos(a0));
+  _q1.setFromAxisAngle(ax, -(et - e0));
+  _q2.setFromAxisAngle(new THREE.Vector3(0, 1, 0), a0 - at);
+  const q = _q2.multiply(_q1);
+  if (S.hdriSign < 0) q.invert();
+  _eu.setFromQuaternion(q, 'YXZ');
+  if (sc.backgroundRotation) sc.backgroundRotation.copy(_eu);
+  if (sc.environmentRotation) sc.environmentRotation.copy(_eu);
+}
+
+// قرص شمس الـHDRI قيمه ٦٤٠ ألف فبيطلع بقعة بيضا كبيرة: بنقص أعلى القيم حوالين الشمس مرة واحدة (الخلفية بس، البيئة اتحسبت قبل كده)
+function clampSunDisc(tex) {
+  if (!tex || tex.userData.__clamped || !tex.image || !tex.image.data) return;
+  tex.userData.__clamped = true;
+  const d = tex.image.data, w = tex.image.width, h = tex.image.height;
+  const half = d instanceof Uint16Array;
+  const cx = Math.round(HDRI_SUN.u * w), cy = Math.round((0.5 - HDRI_SUN.el / 180) * h);
+  const rx = Math.round(w * 0.05), ry = Math.round(h * 0.12);
+  const DM = THREE.DataUtils;
+  const MAXV = 6.0;
+  for (let y = Math.max(0, cy - ry); y < Math.min(h, cy + ry); y++) {
+    for (let x = Math.max(0, cx - rx); x < Math.min(w, cx + rx); x++) {
+      const i = (y * w + x) * 4;
+      for (let c = 0; c < 3; c++) {
+        const v = half ? DM.fromHalfFloat(d[i + c]) : d[i + c];
+        if (v > MAXV) d[i + c] = half ? DM.toHalfFloat(MAXV) : MAXV;
+      }
+    }
+  }
+  tex.needsUpdate = true;
+}
+function applyAtmos(p) {
+  buildAtmos();
+  const sd = S.sunDir;
+  atmU.uSunDir.value.copy(sd);
+  const k = clamp(1 - sd.y * 2.6, 0, 1);            // ١ = الشمس على الأفق
+  // شريط أفق برتقالي رفيع (مش غطا على السما)
+  atmU.uHaze.value.copy(p.hor).lerp(_cOr.setHex(0xf0a050), 0.55);
+  atmU.uWarm.value.set(0xffa860);
+  atmU.uGlow.value.copy(p.sun).lerp(_cWh.setHex(0xfff4e0), 0.5);
+  atmU.uTint.value = 0.10 + 0.12 * k;
+  atmU.uGlowA.value = 0.8;
+  atmU.uHazeA.value = 0.88;
+  atmU.uHazeK.value = 24;
+  if (S.scene && S.scene.fog) S.scene.fog.color.copy(atmU.uHaze.value);
+  const sc = S.scene;
+  if (sc && sc.background && sc.background.isTexture) { sc.backgroundIntensity = 0.56; sc.environmentIntensity = 0.26; clampSunDisc(sc.background); }
+  alignHdri(sd, p);
+}
+
+
+// main.js بيرجّع الشمس لـ(+38,+70,+26) حوالين اللاعب كل فريم (سطر 138 و901) فكان اتجاه الشمس ثابت ٥٨° وظل قصير.
+// بنلف position.set بتاع الشمس بحيث أي كتابة من بره تطلع باتجاه الشمس الحقيقي.
+function placeSun() {
+  const sun = S.sun, P = S.P, d = S.sunDir;
+  if (!sun || !P) return;
+  const R = 150;
+  const dy = Math.max(d.y, 0.14), horiz = Math.sqrt(Math.max(0, 1 - dy * dy));
+  const hl = Math.hypot(d.x, d.z) || 1;
+  S.sunRaw(P.x + (d.x / hl) * horiz * R, dy * R, P.z + (d.z / hl) * horiz * R);
+  if (sun.target) sun.target.position.set(P.x, 0, P.z);
+}
+function lockSun() {
+  const sun = S.sun; if (!sun || S.sunRaw) return;
+  const pos = sun.position, raw = pos.set.bind(pos);
+  S.sunRaw = raw;
+  pos.set = function () { if (S.P && S.sunDir) placeSun(); else raw.apply(null, arguments); return pos; };
 }
 
 // ---------- ١٢. مسح العالم ----------
@@ -710,12 +828,15 @@ function init(ctx) {
     });
     S.sky.material.needsUpdate = true;
   }
+  lockSun();
   applyQuality(S.quality);
   applyTOD(S.hour);
   rescan();
   S.ready = true;
   if (typeof window !== 'undefined') {
     window.__LIGHT = {
+      sunVec: () => S.sunDir.toArray(),
+      setHdriSign: (v) => { S.hdriSign = v < 0 ? -1 : 1; applyAtmos(S.tod); return S.hdriSign; },
       setTimeOfDay: (h) => { applyTOD(clamp(+h || 0, 0, 24)); return S.hour; },
       setCycle: (m) => { S.cycleMin = Math.max(0, +m || 0); S.hour0 = S.hour; return S.cycleMin; },
       setQuality: (q) => { applyQuality(q); return S.quality; },
@@ -767,6 +888,9 @@ function update(dt, now) {
   // الشمس بتتحرك مع اللاعب — main بيحطها في مكان ثابت كل فريم، إحنا بنصحح بعده
   const P = S.P;
   if (S.sun && P) {
+    placeSun();
+  }
+  if (false) {
     const d = S.sunDir, R = 150;
     // لو الشمس تحت الأفق، الضوء بيفضل بزاوية ٨ درجات عشان الظل يبقى معقول مش لا نهائي
     const dy = Math.max(d.y, 0.14), horiz = Math.sqrt(Math.max(0, 1 - dy * dy));
@@ -775,6 +899,7 @@ function update(dt, now) {
     S.sun.position.set(P.x + hx * horiz * R, dy * R, P.z + hz * horiz * R);
     if (S.sun.target) S.sun.target.position.set(P.x, 0, P.z);
   }
+  if (S.atmos && P) S.atmos.position.set(P.x, 0, P.z);
   if (S.dust && S.dustGeo && P) {
     S.dust.position.set(P.x, 0, P.z);
     const a = S.dustGeo.attributes.position, arr = a.array;
@@ -793,6 +918,7 @@ function update(dt, now) {
   }
   if (S.queue.length) pumpQueue(S.quality === 'high' ? 18 : 26);
   if (S.frame % 45 === 0) rescan();
+  if (S.frame % 30 === 0 && S.tod) { try { applyAtmos(S.tod); } catch (e) {} }
   if (S.frame % 20 === 0 && typeof document !== 'undefined') {
     const on = document.querySelector('#set .q.on');
     const q = on && on.dataset ? on.dataset.q : null;

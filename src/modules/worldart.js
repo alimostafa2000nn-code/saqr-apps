@@ -569,7 +569,7 @@ async function buildDecals(j, B) {
 function atmosphere() {
   try {
     const L = window.__LIGHT;
-    if (L && L.setTimeOfDay) { L.setTimeOfDay(17.2); S.tod = 17.2; }
+    if (L && L.setTimeOfDay) { L.setTimeOfDay(10.5); S.tod = 10.5; }
     if (S.scene && S.scene.fog) { S.scene.fog.density = 0.0086; S.fogD = 0.0086; }
   } catch (e) {}
 }
