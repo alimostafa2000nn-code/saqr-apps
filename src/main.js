@@ -145,6 +145,7 @@ function addPalm(t){const tr=new THREE.Mesh(new THREE.CylinderGeometry(.2,.3,t.h
 const keys={};let mix=0;
 const loadEl=document.getElementById('load');
 const mhT=document.getElementById('mh-t'),mhM=document.getElementById('mh-m'),mhS=document.getElementById('mh-s');
+[mhT,mhM,mhS].forEach(e=>{if(e&&e.parentElement)e.parentElement.style.display='none'});
 
 // ---------------- viewmodel ----------------
 const gun=new THREE.Group();const gm=new THREE.MeshLambertMaterial({color:0x2b2f33});
@@ -157,7 +158,7 @@ let dir=new THREE.Vector3(),q=new THREE.Quaternion(),eA=new THREE.Euler(),pA=new
 const sH=.32,sA=.46;                       // viewmodel scale: hip / ADS
 const pH=new THREE.Vector3(.23,-.185,-.40);
 let eH=new THREE.Euler(.45,.46,-.18);
-setupPlayer({hud:updateHUD,toast,deathMsg:'متّ — إعادة بعد ٣ ثواني'});
+setupPlayer({hud:updateHUD,toast,deathMsg:'متّ'});
 setupWeapons({setModel:setWeapon,hud:updateHUD,toast,sfx,
   dropWeapon:(id)=>{try{addLoot('weapon',id,P.x,P.z,'common')}catch(e){}}});
 function aim(){                            // rear sight onto the crosshair axis
@@ -195,6 +196,10 @@ function updateHUD(){hudUpdate(P,W)}
 
 // ---------------- map ----------------
 let SPAWN=[0,0];
+let graceUntil=0, classicEnded=0, lastPhase=null;
+function modePhase(){try{return (modes.state()||{}).phase}catch(e){return null}}
+function modeLive(){return modePhase()==='live'}
+function hurt(n){if(performance.now()<graceUntil)return; if(!modeLive())return; damagePlayer(n)}
 
 /* ---- توصيل المنيو باللعبة: menu_start → تحميل الخريطة + بدء الوضع ---- */
 const MENU_MODE = {mode_classic:'classic', mode_arena:'arena', mode_control:'control',
@@ -204,11 +209,17 @@ on('menu_start', cfg => { (async () => {
     const id = (cfg && cfg.map) || 'map_arena_yard';
     const j = await loadMap(id);
     const mid = MENU_MODE[(cfg && cfg.mode) || 'mode_classic'] || 'classic';
-    if (j) { modes.setMap(j); modes.start({mode: mid, minutes: 15, teams: (cfg && cfg.team) ? 2 : 1}); }
+    if (j) { modes.setMap(j); modes.start({mode: mid, minutes: 15, teams: (cfg && cfg.team) ? 2 : 1});
+      classicEnded = 0; graceUntil = performance.now() + 3000; }
   } catch (e) { console.warn('menu_start', e); }
 })(); });
 
 async function loadMap(id){
+  // تنضيف الخريطة القديمة قبل تحميل جديدة (كانت بتتراكم فوق بعضها)
+  for(const m of worldMeshes){scene.remove(m);if(m.geometry)m.geometry.dispose()}
+  worldMeshes.length=0;boxes.length=0;
+  for(const it of loot)scene.remove(it.m);loot.length=0;
+  for(const b of bots)scene.remove(b.m);bots.length=0;
   const j=await (await fetch('assets/maps/'+id+'.json')).json();
   BND=j.bounds.max[0];
   for(const g of j.ground){const kind=MAT[g.material]?g.material:'default';
@@ -226,7 +237,6 @@ async function loadMap(id){
   P.x=SPAWN[0];P.z=SPAWN[1];P.yaw=(sp.rotation_y||0)*Math.PI/180-Math.PI/2;
   placeBots();
   spawnMapLoot(j);
-  try{modes.setMap(j);modes.start({mode:'classic',minutes:15,teams:2});}catch(e){}
   spawnEpic(id,j);
   const props=await spawnEnv(j);
   applyGfx(GFX);
@@ -317,10 +327,20 @@ function spawnBots(n,level,enemyShare=.7){
 }
 function placeBots(){
   const enemy=bots.filter(b=>b.team===1),friend=bots.filter(b=>b.team===0);
-  enemy.forEach((b,i)=>{const a=i*1.4,r=26+i*4;
-    b.m.position.set(P.x+Math.sin(a)*r,1,P.z-Math.cos(a)*r);b.m.visible=true;b.hp=b.max});
-  friend.forEach((b,i)=>{const a=i*1.1+.6,r=4+i*2.5;
-    b.m.position.set(P.x+Math.sin(a)*r,1,P.z-Math.cos(a)*r);b.m.visible=true;b.hp=b.max});
+  const placed=[];
+  const far=(x,z,minP,minB)=>Math.hypot(x-P.x,z-P.z)>=minP&&placed.every(q=>Math.hypot(x-q[0],z-q[1])>=minB);
+  const put=(b,i,minP,minB)=>{
+    let x=0,z=0,ok=false;
+    for(let t=0;t<90&&!ok;t++){
+      const a=(i*2.399+t*0.7), r=minP+4+((t*3.7+i*5)%24);
+      x=P.x+Math.sin(a)*r; z=P.z-Math.cos(a)*r;
+      if(Math.abs(x)<BND-6&&Math.abs(z)<BND-6&&far(x,z,minP,minB))ok=true;
+    }
+    b.m.position.set(x,1,z);b.m.visible=true;b.hp=b.max;
+    b.grace=performance.now()+3000;placed.push([x,z]);
+  };
+  enemy.forEach((b,i)=>put(b,i,25,6));
+  friend.forEach((b,i)=>put(b,i,8,6));
 }
 function botCanSee(b,tx,tz){
   const dx=tx-b.m.position.x,dz=tz-b.m.position.z;
@@ -371,14 +391,14 @@ function updateBots(dt){
       moveBot(b,b.seenX-bp.x,b.seenZ-bp.z,dt);
     }
     // shooting
-    if(tx!==null&&now>b.nextShot&&now>b.restUntil){
+    if(tx!==null&&now>b.nextShot&&now>b.restUntil&&modeLive()){
       const d=b.d;
       if(b.burst<=0){b.burst=d.burst;b.restUntil=now+d.rest}
       b.burst--;b.nextShot=now+60000/d.rpm;
       const err=d.err*(1+tbest/60);
       const hit=Math.random()>err;
       if(hit){
-        if(tid==='P'){damagePlayer(d.dmg);}
+        if(tid==='P'){hurt(d.dmg);}
         else if(tid&&tid.hp!==undefined){tid.hp-=d.dmg;if(tid.hp<=0){tid.m.visible=false}}
       }
     }
@@ -497,6 +517,7 @@ function shoot(){
     ray.set(origin,v);
     const h=ray.intersectObjects(live)[0];
     if(h){nearest=Math.min(nearest,h.distance);const b=bots.find(b=>b.m===h.object);
+      if(performance.now()<(b.grace||0))continue;
       const head=h.point.y>(b.m.position.y+1.35);b.hp-=d.dmg*(head?(d.hs||2):1);sfx.hit(head);
       if(b.hp<=0){b.m.visible=false;sfx.kill();toast('إصابة قاتلة')}}
   }
@@ -517,10 +538,14 @@ function step(dt){
   const now=performance.now();
   const _ox=P.x,_oz=P.z;
   playerMove(dt,{keys,boxes,BND});
-  tickRespawn(now,SPAWN);
+  const _md=(()=>{try{return modes.state()||{}}catch(e){return {}}})();
+  if(!(P.dead&&_md.mode==='classic')){if(tickRespawn(now,SPAWN))graceUntil=now+3000}
   if(!P.dead){if(P.firing)shoot();updateLootPanel()}
   updateBots(dt);
-  if(!P.dead)modes.setEntities([{id:'player',team:0,x:P.x,z:P.z,alive:true}].concat(
+  try{modes.update(dt,now)}catch(e){}
+  const _ph=modePhase();
+  if(_ph!==lastPhase){ if(_ph==='live'){graceUntil=now+3000} lastPhase=_ph; }
+  modes.setEntities([{id:'player',team:0,x:P.x,z:P.z,alive:!P.dead}].concat(
     bots.map((b,i)=>({id:'bot'+i,team:b.team,x:b.m.position.x,z:b.m.position.z,alive:!!b.m.visible}))));
   for(const it of loot){it.spin+=dt*1.6;it.m.rotation.y=it.spin;it.m.position.y=.34+Math.sin(it.spin)*.06}
   mix+=((P.ads?1:0)-mix)*Math.min(1,dt*11);
@@ -537,8 +562,6 @@ function step(dt){
   const _mv=Math.hypot(P.x-_ox,P.z-_oz);
   if(_mv>0&&!P.dead){stepAcc+=_mv;const _run=!!(keys.ShiftLeft||keys.ShiftRight);
     if(stepAcc>(_run?2.1:1.7)){stepAcc=0;sfx.step(surfaceAt(P.x,P.z),_run)}}
-  try{const ht=modes.hudText();if(ht&&mhT){mhT.textContent=ht.title||'';mhM.textContent=ht.main||'';
-    mhS.textContent=(ht.sub&&ht.sub!==ht.main)?ht.sub:''}}catch(e){}
   if((P.ads?1:0)!==prevAds){prevAds=P.ads?1:0;sfx.ads(W.id,!!P.ads);
     if(P.ads&&W.def&&(W.def.tier>=2||['sniper','kar98k','m24','awm','sks','mini14','mk14'].includes(W.id)))scopes.open('4x');else scopes.close()}
 }
