@@ -32,7 +32,7 @@
   "file": "weapons/wpn_m416.glb",
   "label": "M416",
   "triangles": 2964,
-  "bytes": 252508,
+  "bytes": 329644,
   "length_m": 0.837,
   "bbox": {
    "min": [
@@ -146,7 +146,7 @@
   "file": "weapons/wpn_m762.glb",
   "label": "M762",
   "triangles": 3136,
-  "bytes": 266800,
+  "bytes": 348360,
   "length_m": 0.932,
   "bbox": {
    "min": [
@@ -374,7 +374,7 @@
   "file": "weapons/wpn_aug.glb",
   "label": "AUG",
   "triangles": 2732,
-  "bytes": 233076,
+  "bytes": 304200,
   "length_m": 0.786,
   "bbox": {
    "min": [
@@ -488,7 +488,7 @@
   "file": "weapons/wpn_qbz.glb",
   "label": "QBZ",
   "triangles": 2300,
-  "bytes": 197476,
+  "bytes": 257600,
   "length_m": 0.752,
   "bbox": {
    "min": [
@@ -602,7 +602,7 @@
   "file": "weapons/wpn_m16a4.glb",
   "label": "M16A4",
   "triangles": 3136,
-  "bytes": 266792,
+  "bytes": 348344,
   "length_m": 0.991,
   "bbox": {
    "min": [
@@ -3092,7 +3092,7 @@
  "rifle": {
   "file": "weapons/wpn_rifle.glb",
   "triangles": 2740,
-  "bytes": 233964,
+  "bytes": 376772,
   "length_m": 0.906,
   "bbox": {
    "min": [
