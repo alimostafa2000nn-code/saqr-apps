@@ -98,3 +98,9 @@ Step object: {sleep}, {eval}, {shot}. `window.__T` exposes loadMap/setWeapon/P/s
   lightpost, stone wall, column, sandbags, ammo crate) into `www/assets/env/`.
 - `spawnEnv(j)`: deterministic scatter (seeded), up to 150 props on map A, skips building footprints
   and the spawn point, casts/receives shadows, joins `worldMeshes` so bullets hit them.
+
+## Stage 12 (2026-12-06): central strings
+- `www/assets/i18n/strings_ar.json` (266 keys from branch `mod-strings`, commit dfed6e2) + `src/strings.js`
+  exporting `t(key, vars)` with `{n}`/`{name}` substitution and a missing-key list for review.
+- Wired so far: reload and out-of-ammo toasts. Every other hardcoded Arabic string moves to `t()` as
+  the modules are refactored; the ui module must read from this same file, not inline strings.

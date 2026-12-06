@@ -3,6 +3,7 @@ import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {initTouch} from './touch.js';
 import {initAudio, resumeAudio, preload, sfx, WARM} from './audio.js';
 import {WEAPONS, AMMO, LOOT, ammoFor} from './data.js';
+import {t} from './strings.js';
 
 const AD=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const cv=document.getElementById('c');
@@ -470,10 +471,10 @@ function reload(){
   if(!W.def||W.reloading)return;
   const a=W.def.ammo;if(!a)return;
   if(W.mag>=W.def.mag)return;
-  if((W.reserve[a]||0)<=0){toast('مفيش ذخيرة');return}
+  if((W.reserve[a]||0)<=0){toast(t('hud_no_ammo'));return}
   sfx.reload(W.id,false);
   W.reloading=1;W.reloadDur=W.def.reload;W.reloadEnd=performance.now()+W.reloadDur*1000;
-  toast('تعمير');
+  toast(t('hud_reload'));
 }
 function finishReload(){
   const a=W.def.ammo,need=W.def.mag-W.mag,have=W.reserve[a]||0,take=Math.min(need,have);
