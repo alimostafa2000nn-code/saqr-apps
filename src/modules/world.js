@@ -155,6 +155,17 @@ export function buildMapGeometry(ctx, j) {
   return { BND, groundMat };
 }
 
+// تحميل ملف الخريطة + بناء هندستها في المشهد (المرحلة ٣: التحميل جوه الموديول)
+export async function loadMapInto(ctx, id) {
+  clearMapGeometry(ctx);
+  const url = 'assets/maps/' + id + '.json';
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('map ' + id + ': HTTP ' + res.status);
+  const j = await res.json();
+  const g = buildMapGeometry(ctx, j);
+  return { json: j, BND: g.BND, groundMat: g.groundMat, url };
+}
+
 export function clearMapGeometry(ctx) {
   for (const m of ctx.worldMeshes) { ctx.scene.remove(m); if (m.geometry) m.geometry.dispose(); }
   ctx.worldMeshes.length = 0; ctx.boxes.length = 0;

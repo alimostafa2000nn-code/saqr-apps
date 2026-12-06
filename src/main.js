@@ -12,7 +12,7 @@ import * as menu from './modules/menu.js';
 import * as settings from './modules/settings.js';
 import './modules/lighting.js';
 import * as botMod from './modules/bots.js';
-import {mapFor, MAT, mcol, buildMapGeometry, clearMapGeometry, surfaceAt as worldSurfaceAt} from './modules/world.js';
+import {mapFor, MAT, mcol, loadMapInto, clearMapGeometry, surfaceAt as worldSurfaceAt} from './modules/world.js';
 import './modules/props.js';
 import * as af from './modules/audio_free.js';
 import * as chars from './modules/character.js';
@@ -146,12 +146,11 @@ async function loadMap(id){
 }
 async function _doLoad(id){
   // تنضيف الخريطة القديمة قبل تحميل جديدة (كانت بتتراكم فوق بعضها)
-  clearMapGeometry({scene,worldMeshes,boxes});
   for(const it of loot)scene.remove(it.m);loot.length=0;
   for(const b of bots)scene.remove(b.m);bots.length=0;
-  const j=await (await fetch('assets/maps/'+id+'.json')).json();
-  const _geo=buildMapGeometry({scene,worldMeshes,boxes},j);
-  BND=_geo.BND; GROUND_MAT=_geo.groundMat;
+  const _map=await loadMapInto({scene,worldMeshes,boxes},id);
+  const j=_map.json;
+  BND=_map.BND; GROUND_MAT=_map.groundMat;
   const sp=j.spawns.team_a[0];
   SPAWN=[sp.position[0],sp.position[2]];
   P.x=SPAWN[0];P.z=SPAWN[1];P.yaw=(sp.rotation_y||0)*Math.PI/180-Math.PI/2;
