@@ -17,6 +17,7 @@ import './modules/props.js';
 import * as af from './modules/audio_free.js';
 import * as chars from './modules/character.js';
 import './modules/perf.js';
+import './modules/tutorial.js';
 import {initHud as initPhud, updateHud as updatePhud, pushKill} from './ui/hud.js';
 import {P, setup as setupPlayer, move as playerMove, tickRespawn, damage as damagePlayer, toggleCrouch, jump} from './modules/player.js';
 import {W, setup as setupWeapons, equip, switchSlot, reload as wReload, giveAmmo, takeWeapon} from './modules/weapons.js';
