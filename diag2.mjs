@@ -1,0 +1,27 @@
+import puppeteer from 'puppeteer-core';import http from 'http';import fs from 'fs';import path from 'path';
+const ROOT='www';
+const srv=http.createServer((q,r)=>{let u=decodeURIComponent(q.url.split('?')[0]);let p=path.join(ROOT,u==='/'?'index.html':u);fs.readFile(p,(e,d)=>{if(e){r.writeHead(404);r.end()}else{const ext=path.extname(p);const t={'.js':'application/javascript','.json':'application/json','.glb':'model/gltf-binary','.png':'image/png','.jpg':'image/jpeg','.ogg':'audio/ogg','.css':'text/css','.html':'text/html'}[ext]||'application/octet-stream';r.writeHead(200,{'content-type':t});r.end(d)}})}).listen(8779);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const pg=await b.newPage();await pg.setViewport({width:1200,height:540});
+pg.on('pageerror',e=>console.log('PAGEERR',e.message.slice(0,200)));
+await pg.goto('http://localhost:8779/?touch',{waitUntil:'domcontentloaded',timeout:120000});
+await sleep(6500);
+console.log(await pg.evaluate(()=>{try{localStorage.setItem('maydan_tutorial_v1',JSON.stringify({done:true,at:0}))}catch(e){};if(window.__TUT&&__TUT.skip)__TUT.skip();__MENU.setPlayer({name:'علي'});__MENU.startMatch();return 'go'}));
+await sleep(9000);
+const info=await pg.evaluate(()=>{try{
+  if(window.__TUT&&__TUT.skip)__TUT.skip();
+  __T.setBots(14,2);__T.step(60,1/60);
+  const palms=__DBG.worldMeshes.filter(m=>m.isInstancedMesh);
+  return JSON.stringify({instanced:palms.length,types:palms.map(m=>m.geometry.type),counts:palms.map(m=>m.count),vis:palms.map(m=>m.visible),cast:palms.map(m=>m.castShadow),sky:(__DBG.scene.children.filter(c=>c.geometry&&c.geometry.type==='SphereGeometry').length)});
+}catch(e){return 'ERR '+e.message}});
+console.log('INFO',info);
+await pg.screenshot({path:'/downloads/diag2_a.png'});
+await pg.evaluate(()=>{__DBG.worldMeshes.forEach(m=>{m.visible=false})});
+await pg.evaluate(()=>{__T.step(2,1/60)});
+await pg.screenshot({path:'/downloads/diag2_b.png'});
+await pg.evaluate(()=>{__DBG.worldMeshes.forEach(m=>{m.visible=true});try{__VP({post:false})}catch(e){}});
+await pg.evaluate(()=>{__T.step(2,1/60)});
+await pg.screenshot({path:'/downloads/diag2_c.png'});
+console.log('done c');
+await b.close();srv.close();

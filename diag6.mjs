@@ -1,0 +1,27 @@
+import puppeteer from 'puppeteer-core';import http from 'http';import fs from 'fs';import path from 'path';
+const ROOT='www';
+const srv=http.createServer((q,r)=>{let u=decodeURIComponent(q.url.split('?')[0]);let p=path.join(ROOT,u==='/'?'index.html':u);fs.readFile(p,(e,d)=>{if(e){r.writeHead(404);r.end()}else{const ext=path.extname(p);const t={'.js':'application/javascript','.json':'application/json','.glb':'model/gltf-binary','.png':'image/png','.jpg':'image/jpeg','.ogg':'audio/ogg','.css':'text/css','.html':'text/html'}[ext]||'application/octet-stream';r.writeHead(200,{'content-type':t});r.end(d)}})}).listen(8783);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const pg=await b.newPage();await pg.setViewport({width:1200,height:540});
+pg.on('pageerror',e=>console.log('PAGEERR',e.message.slice(0,200)));
+await pg.goto('http://localhost:8783/?touch',{waitUntil:'domcontentloaded',timeout:120000});
+await sleep(6000);
+await pg.evaluate(()=>{try{localStorage.setItem('maydan_tutorial_v1',JSON.stringify({done:true,at:0}))}catch(e){};if(window.__TUT&&__TUT.skip)__TUT.skip();__MENU.setPlayer({name:'علي'});__MENU.startMatch();});
+await sleep(8500);
+const pick=await pg.evaluate(()=>{try{
+  if(window.__TUT&&__TUT.skip)__TUT.skip();__T.setBots(14,2);__T.step(20,1/60);
+  window.__PL=null;window.__SD=null;
+  __DBG.scene.traverse(o=>{ if(!o.isMesh||o.isInstancedMesh)return;
+    if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();
+    const r=(o.geometry.boundingSphere?o.geometry.boundingSphere.radius:0)*Math.max(o.scale.x,o.scale.y,o.scale.z);
+    if(o.geometry.type==='PlaneGeometry'&&r>1000)window.__PL=o;
+    if(o.material&&o.material.type==='MeshStandardMaterial'&&o.material.color&&o.material.color.getHexString()==='d8bd90')window.__SD=o;});
+  return JSON.stringify({plane:!!window.__PL,sandStd:!!window.__SD});
+}catch(e){return 'ERR '+e.message}});
+console.log('PICK',pick);
+console.log('A',await pg.evaluate(()=>{try{if(window.__PL)window.__PL.visible=false;__T.step(2,1/60);return 'plane hidden'}catch(e){return 'ERR '+e.message}}));
+await pg.screenshot({path:'/downloads/d6_a.png'});
+console.log('B',await pg.evaluate(()=>{try{if(window.__PL)window.__PL.visible=true;if(window.__SD)window.__SD.visible=false;__T.step(2,1/60);return 'sandStd hidden'}catch(e){return 'ERR '+e.message}}));
+await pg.screenshot({path:'/downloads/d6_b.png'});
+await b.close();srv.close();

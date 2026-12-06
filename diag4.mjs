@@ -1,0 +1,23 @@
+import puppeteer from 'puppeteer-core';import http from 'http';import fs from 'fs';import path from 'path';
+const ROOT='www';
+const srv=http.createServer((q,r)=>{let u=decodeURIComponent(q.url.split('?')[0]);let p=path.join(ROOT,u==='/'?'index.html':u);fs.readFile(p,(e,d)=>{if(e){r.writeHead(404);r.end()}else{const ext=path.extname(p);const t={'.js':'application/javascript','.json':'application/json','.glb':'model/gltf-binary','.png':'image/png','.jpg':'image/jpeg','.ogg':'audio/ogg','.css':'text/css','.html':'text/html'}[ext]||'application/octet-stream';r.writeHead(200,{'content-type':t});r.end(d)}})}).listen(8781);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const pg=await b.newPage();await pg.setViewport({width:1200,height:540});
+pg.on('pageerror',e=>console.log('PAGEERR',e.message.slice(0,200)));
+await pg.goto('http://localhost:8781/?touch',{waitUntil:'domcontentloaded',timeout:120000});
+await sleep(6000);
+await pg.evaluate(()=>{try{localStorage.setItem('maydan_tutorial_v1',JSON.stringify({done:true,at:0}))}catch(e){};if(window.__TUT&&__TUT.skip)__TUT.skip();__MENU.setPlayer({name:'علي'});__MENU.startMatch();});
+await sleep(8500);
+console.log('A',await pg.evaluate(()=>{if(window.__TUT&&__TUT.skip)__TUT.skip();__T.setBots(14,2);__T.step(30,1/60);return 'base'}));
+await pg.screenshot({path:'/downloads/d4_a.png'});
+console.log('B',await pg.evaluate(()=>{let n=0;__DBG.scene.traverse(o=>{if(o.isInstancedMesh){o.visible=false;n++}});__T.step(2,1/60);return 'hidden instanced '+n}));
+await pg.screenshot({path:'/downloads/d4_b.png'});
+console.log('C',await pg.evaluate(()=>{const big=[];__DBG.scene.traverse(o=>{if(!o.isInstancedMesh)return;o.visible=true;
+  const m=new o.matrixWorld.constructor();let mx=0;for(let i=0;i<o.count;i++){o.getMatrixAt(i,m);const e=m.elements;mx=Math.max(mx,Math.hypot(e[0],e[1],e[2]),Math.hypot(e[8],e[9],e[10]))}
+  if(mx>60)big.push(o)});
+  big.forEach(o=>{o.visible=false});__T.step(2,1/60);return 'hid big '+big.length}));
+await pg.screenshot({path:'/downloads/d4_c.png'});
+console.log('D',await pg.evaluate(()=>{__DBG.scene.traverse(o=>{if(o.isInstancedMesh)o.visible=true});try{__VP({post:false})}catch(e){};__T.step(2,1/60);return 'post off'}));
+await pg.screenshot({path:'/downloads/d4_d.png'});
+await b.close();srv.close();

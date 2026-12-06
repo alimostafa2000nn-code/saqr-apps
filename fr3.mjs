@@ -1,0 +1,14 @@
+import puppeteer from 'puppeteer-core';import http from 'http';import fs from 'fs';import path from 'path';
+const ROOT='www';
+const srv=http.createServer((q,r)=>{let u=decodeURIComponent(q.url.split('?')[0]);let p=path.join(ROOT,u==='/'?'index.html':u);fs.readFile(p,(e,d)=>{if(e){r.writeHead(404);r.end()}else{const ext=path.extname(p);const t={'.js':'application/javascript','.json':'application/json','.glb':'model/gltf-binary','.png':'image/png','.jpg':'image/jpeg','.ogg':'audio/ogg','.css':'text/css','.html':'text/html'}[ext]||'application/octet-stream';r.writeHead(200,{'content-type':t});r.end(d)}})}).listen(8791);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const pg=await b.newPage();await pg.setViewport({width:1200,height:540});
+const errs=[];pg.on('pageerror',e=>errs.push('PAGEERR '+e.message.slice(0,120)));pg.on('console',m=>{if(m.type()==='error')errs.push('CONSOLE '+m.text().slice(0,120))});
+await pg.goto('http://localhost:8791/?touch',{waitUntil:'domcontentloaded',timeout:120000});
+await pg.evaluate(()=>{try{localStorage.clear()}catch(e){}});
+await pg.reload({waitUntil:'domcontentloaded'});
+await sleep(7500);
+console.log('FR',await pg.evaluate(()=>{try{return JSON.stringify(window.__FR?window.__FR.state():'no __FR')}catch(e){return 'ERR '+e.message}}));
+await pg.screenshot({path:'/downloads/fr_fix.png'});
+await b.close();srv.close();

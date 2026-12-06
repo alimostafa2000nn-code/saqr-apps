@@ -136,7 +136,6 @@ window.__VP=(o)=>{o=o||{};if('post'in o)POST=!!o.post;if('gtao'in o&&gtao)gtao.e
 function renderFrame(){if(POST){R.info.reset();composer.render()}else{R.info.reset();R.render(scene,cam)}}
 function sunFollow(){
   sun.target.position.set(P.x,0,P.z);sun.target.updateMatrixWorld();
-  sun.position.set(P.x+38,70,P.z+26);
 }
 let BND=125;
 let MAPJSON=null;            // ملف الخريطة الحالية (للميني ماب: أسماء الأماكن ونقاط السيطرة)
@@ -900,7 +899,7 @@ function step(dt){
   } else {
     cam.position.set(P.x,P.y,P.z);cam.rotation.set(P.pitch,P.yaw,0,'YXZ');
   }
-  sky.position.set(P.x,0,P.z);sun.position.set(P.x+38,70,P.z+26);sun.target.position.set(P.x,0,P.z);
+  sky.position.set(P.x,0,P.z);sun.target.position.set(P.x,0,P.z);
   const _mv=Math.hypot(P.x-_ox,P.z-_oz);
   if(_mv>0&&!P.dead){stepAcc+=_mv;const _run=!!(keys.ShiftLeft||keys.ShiftRight);
     if(stepAcc>(_run?2.1:1.7)){stepAcc=0;try{const _ss=(typeof get==='function')?get('surfacesfx'):null;if(_ss&&_ss.step)_ss.step();else{sfx.step(surfaceAt(P.x,P.z),_run);af.footstep()}}catch(e){}}}

@@ -21,7 +21,9 @@ let clips = [];           // كليبات الأنيميشن
 const varScenes = new Map(); // id -> THREE.Group (تنويعة مستقلة)
 // ألوان الملابس اللي مش في variants.json — قيم ثابتة من نفس عائلة ألوان الجيش
 const VAR_FALLBACK = { white: '#E9E9E9', iris: '#4A3626', pupil: '#0A0A0A',
-  boots: '#3A2E25', gloves: '#2B2724', strap: '#8B7B5D', buckle: '#A98B4E' };
+  boots: '#4A3C30', gloves: '#3A3530', strap: '#8B7B5D', buckle: '#A98B4E',
+  shirt: '#9AA08A', jacket: '#B4B49A', pants: '#A8A88E', vest: '#8E9478',
+  pouch: '#9C9C82', cap: '#8E9478', beard: '#2A2118', team: '#1F6FE0' };
 // تلوين التنويعة: عوامل baseColorFactor في ملفات الـGLB وصلت صفر تقريبًا فالموديل بيطلع أسود.
 // بنرمي الألوان من variants.json على المواد بنفس الاسم (التكستشرات فاتحة = تفاصيل بس).
 function paintVariant(sc, v) {
@@ -33,8 +35,15 @@ function paintVariant(sc, v) {
     const out = mats.map(m => {
       const key = (m.name || '').toLowerCase();
       if (key === 'skin' || key === 'face') return m;
-      const hex = cols[key] || VAR_FALLBACK[key];
-      if (!hex) return m;
+      let hex = cols[key] || VAR_FALLBACK[key];
+      if (!hex && key === 'team' && v.team_color) hex = v.team_color;
+      if (!hex) hex = '#9A9A82';
+      const tint = v.tint && v.tint[key];
+      if (Array.isArray(tint)) {
+        const base = new THREE.Color(hex);
+        hex = base.multiply(new THREE.Color(tint[0], tint[1], tint[2])).getHexString();
+        hex = '#' + hex;
+      }
       const c = m.clone();
       c.color = new THREE.Color(hex);
       c.needsUpdate = true;

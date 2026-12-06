@@ -1,0 +1,28 @@
+import puppeteer from 'puppeteer-core';import http from 'http';import fs from 'fs';import path from 'path';
+const ROOT='www';
+const srv=http.createServer((q,r)=>{let u=decodeURIComponent(q.url.split('?')[0]);let p=path.join(ROOT,u==='/'?'index.html':u);fs.readFile(p,(e,d)=>{if(e){r.writeHead(404);r.end()}else{const ext=path.extname(p);const t={'.js':'application/javascript','.json':'application/json','.glb':'model/gltf-binary','.png':'image/png','.jpg':'image/jpeg','.ogg':'audio/ogg','.css':'text/css','.html':'text/html'}[ext]||'application/octet-stream';r.writeHead(200,{'content-type':t});r.end(d)}})}).listen(8785);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const pg=await b.newPage();await pg.setViewport({width:1200,height:540});
+pg.on('pageerror',e=>console.log('PAGEERR',e.message.slice(0,200)));
+await pg.goto('http://localhost:8785/?touch',{waitUntil:'domcontentloaded',timeout:120000});
+await sleep(6000);
+await pg.evaluate(()=>{try{localStorage.setItem('maydan_tutorial_v1',JSON.stringify({done:true,at:0}))}catch(e){};if(window.__TUT&&__TUT.skip)__TUT.skip();__MENU.setPlayer({name:'علي'});__MENU.startMatch();});
+await sleep(9000);
+console.log('A',await pg.evaluate(()=>{try{if(window.__TUT&&__TUT.skip)__TUT.skip();__T.setBots(14,2);__T.step(30,1/60);
+  const gears=[...document.querySelectorAll('div')].filter(d=>d.textContent==='⚙');
+  return JSON.stringify({gearEls:gears.length,layoutHook:!!window.__LAYOUT});}catch(e){return 'ERR '+e.message}}));
+await pg.screenshot({path:'/downloads/gear_hud.png'});
+console.log('B',await pg.evaluate(()=>{try{__SET.open();return 'opened'}catch(e){return 'ERR '+e.message}}));
+await sleep(600);
+await pg.screenshot({path:'/downloads/gear_settings.png'});
+console.log('C',await pg.evaluate(()=>{try{
+  const btns=[...document.querySelectorAll('#mset button, #mset .chip')];
+  const lb=btns.find(x=>x.textContent.indexOf('حرّك')>=0||x.textContent.indexOf('Move')>=0);
+  if(!lb)return 'button not found: '+btns.map(x=>x.textContent).join('|').slice(0,200);
+  lb.click();
+  return JSON.stringify({clicked:lb.textContent,editing:window.__LAYOUT&&window.__LAYOUT.isEditing()});
+}catch(e){return 'ERR '+e.message}}));
+await sleep(600);
+await pg.screenshot({path:'/downloads/gear_editing.png'});
+await b.close();srv.close();
