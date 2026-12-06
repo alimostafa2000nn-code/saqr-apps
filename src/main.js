@@ -162,15 +162,26 @@ async function _doLoad(id){
     m.position.set(g.position[0],g.position[1]-g.size[1]/2-(g.id==='ground_main'?.02:-.01),g.position[2]);scene.add(m)}
   for(const o of j.buildings)addBox(o,mcol(o.material),true,o.material||'default');
   for(const o of j.walls)addBox(o,mcol(o.material),true,o.material||'stone');
+  const _sp0=(j.spawns&&j.spawns.team_a&&j.spawns.team_a[0])||null;
+  const _sx=_sp0?_sp0.position[0]:SPAWN[0], _sz=_sp0?_sp0.position[2]:SPAWN[2];
   for(const o of j.cover){
-    const dx=(o.position[0]-SPAWN[0]), dz=(o.position[2]-SPAWN[2]);
-    if(Math.hypot(dx,dz)<14) continue;          // مفيش غطا في وش اللاعب أول ما يبدأ
+    if(Math.hypot(o.position[0]-_sx, o.position[2]-_sz)<14) continue;   // مفيش غطا في وش اللاعب أول ما يبدأ
     addBox(o,0x8a7a5a,true,'default');
   }
   for(const t of j.trees)addPalm(t);
   const sp=j.spawns.team_a[0];
   SPAWN=[sp.position[0],sp.position[2]];
   P.x=SPAWN[0];P.z=SPAWN[1];P.yaw=(sp.rotation_y||0)*Math.PI/180-Math.PI/2;
+  // لو فيه مبنى لاصق في وش اللاعب أول ما يبدأ، نلفّه ناحية الميدان
+  try{
+    let nb=null,nd=1e9;
+    for(const b of boxes){const d=Math.hypot(b.x-SPAWN[0],b.z-SPAWN[1]);if(d<nd){nd=d;nb=b}}
+    if(nb&&nd<16){
+      const dx=SPAWN[0]-nb.x, dz=SPAWN[1]-nb.z, L=Math.hypot(dx,dz)||1;
+      P.yaw=Math.atan2(-dx/L,-dz/L);
+    }
+  }catch(e){}
+
   initBots(j);
   spawnMapLoot(j);
   spawnEpic(id,j);
