@@ -16,8 +16,34 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 const DIR = 'assets/chars/';
 const TINT_KEYS = ['shemagh', 'jacket', 'pants', 'litham'];
 
-let base = null;          // THREE.Group الأصلي
+let base = null;          // THREE.Group الأصلي (كليب سورس)
 let clips = [];           // كليبات الأنيميشن
+const varScenes = new Map(); // id -> THREE.Group (تنويعة مستقلة)
+// ألوان الملابس اللي مش في variants.json — قيم ثابتة من نفس عائلة ألوان الجيش
+const VAR_FALLBACK = { white: '#E9E9E9', iris: '#4A3626', pupil: '#0A0A0A',
+  boots: '#3A2E25', gloves: '#2B2724', strap: '#8B7B5D', buckle: '#A98B4E' };
+// تلوين التنويعة: عوامل baseColorFactor في ملفات الـGLB وصلت صفر تقريبًا فالموديل بيطلع أسود.
+// بنرمي الألوان من variants.json على المواد بنفس الاسم (التكستشرات فاتحة = تفاصيل بس).
+function paintVariant(sc, v) {
+  if (!sc || !v) return sc;
+  const cols = v.colors || {};
+  sc.traverse(o => {
+    if (!o.isMesh || !o.material) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    const out = mats.map(m => {
+      const key = (m.name || '').toLowerCase();
+      if (key === 'skin' || key === 'face') return m;
+      const hex = cols[key] || VAR_FALLBACK[key];
+      if (!hex) return m;
+      const c = m.clone();
+      c.color = new THREE.Color(hex);
+      c.needsUpdate = true;
+      return c;
+    });
+    o.material = Array.isArray(o.material) ? out : out[0];
+  });
+  return sc;
+}
 let variantsList = [];
 let loading = null;
 let baseHeight = 1.75;
@@ -46,6 +72,7 @@ export function preload() {
     // البوت نفسه (الكابسولة) هي اللي بترمي الظل، فالجلد ما يرميش ظل تاني (توفير draw calls)
     base.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; o.frustumCulled = false; } });
     variantsList = (json && json.variants) || [];
+    try { loadVariantFiles(); } catch (e) {}
     return { ok: true, height: baseHeight, variants: variantsList.length, clips: clips.length };
   }).catch(e => {
     console.warn('[character] preload failed', e);
@@ -54,7 +81,32 @@ export function preload() {
   return loading;
 }
 
+// التنويعات المستقلة (char_01..char_20) بتتحمل في الخلفية؛ لحد ما توصل بنستخدم
+// الموديل الأساسي + التلوين القديم فمفيش كسر في الشاشة.
+function loadVariantFiles() {
+  let i = 0;
+  const gl = new GLTFLoader();
+  const next = () => {
+    if (i >= variantsList.length) { try { window.__CHARVARS = { total: variantsList.length, loaded: varScenes.size }; } catch (e) {} return; }
+    const v = variantsList[i++];
+    if (!v || !v.file || varScenes.has(v.id)) { next(); return; }
+    gl.load(DIR + v.file, g => {
+      const sc = g.scene || g.scenes[0];
+      if (sc) {
+        sc.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; o.frustumCulled = false; } });
+        paintVariant(sc, v);
+        varScenes.set(v.id, sc);
+      }
+      try { window.__CHARVARS = { total: variantsList.length, loaded: varScenes.size }; } catch (e) {}
+      next();
+    }, undefined, () => next());
+  };
+  next();
+}
+
 export function variants() { return variantsList; }
+export function variantsLoaded() { return varScenes.size; }
+export function variantLoaded(id) { return varScenes.has(id); }
 export function ready() { return !!base; }
 export function clipNames() { return clips.map(c => c.name); }
 export function randomIndex() { return variantsList.length ? Math.floor(Math.random() * variantsList.length) : 0; }
@@ -158,11 +210,13 @@ function playRig(rig, name, fade) {
 export function make(index, opts) {
   const o = opts || {};
   if (!base) return null;
-  const root = skeletonClone(base);
-  const s = (o.height || 1.75) / baseHeight;
-  root.scale.setScalar(s);
   const v = variantsList.length ? variantsList[((index | 0) % variantsList.length + variantsList.length) % variantsList.length] : null;
-  applyVariant(root, v);
+  const vScene = (v && varScenes.get(v.id)) || null;
+  const root = skeletonClone(vScene || base);
+  const h0 = vScene ? (v.height || measure(vScene)) : baseHeight;
+  const s = (o.height || 1.75) / h0;
+  root.scale.setScalar(s);
+  if (!vScene) applyVariant(root, v);
   if (o.yaw !== undefined) root.rotation.y = o.yaw;
   root.userData.variant = v ? v.id : null;
   // دمج الـ11 مادة اتجرب وطلع بيكسر الـskinning (البوت بيظهر كابسولة) — مرجوع لحد ما نلاقي طريقة آمنة
