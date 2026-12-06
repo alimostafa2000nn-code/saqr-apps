@@ -38,7 +38,8 @@ export function preload() {
     base = gltf.scene || gltf.scenes[0];
     clips = gltf.animations || [];
     baseHeight = measure(base);
-    base.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
+    // البوت نفسه (الكابسولة) هي اللي بترمي الظل، فالجلد ما يرميش ظل تاني (توفير draw calls)
+    base.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; o.frustumCulled = false; } });
     variantsList = (json && json.variants) || [];
     return { ok: true, height: baseHeight, variants: variantsList.length, clips: clips.length };
   }).catch(e => {

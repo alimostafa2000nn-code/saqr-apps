@@ -16,6 +16,7 @@ import {mapFor, MAT, mcol, loadMapInto, clearMapGeometry, surfaceAt as worldSurf
 import './modules/props.js';
 import * as af from './modules/audio_free.js';
 import * as chars from './modules/character.js';
+import './modules/perf.js';
 import {initHud as initPhud, updateHud as updatePhud, pushKill} from './ui/hud.js';
 import {P, setup as setupPlayer, move as playerMove, tickRespawn, damage as damagePlayer, toggleCrouch, jump} from './modules/player.js';
 import {W, setup as setupWeapons, equip, switchSlot, reload as wReload, giveAmmo, takeWeapon} from './modules/weapons.js';
@@ -188,21 +189,41 @@ const ENV_MODELS=[
  'desert_sandbags/sandbag_wall_2m.glb',
  'desert_C2_props/ammo_crate.glb'];
 async function spawnEnv(j){
+  // بروبس البيئة: بنحط كل نوع موديل في InstancedMesh (ميش واحد لكل جزء مادة)
+  // بدل نسخة كاملة لكل بروب — كان ١٥٠ بروب × أجزاء = ١٣٠٠ ميش و١٣٠٠ draw call.
   const gl=new GLTFLoader();const cache={};
   const one=p=>cache[p]||(cache[p]=new Promise(r=>gl.load('assets/env/'+p,x=>r(x.scene),undefined,()=>r(null))));
   let seed=1337;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff};
-  const half=(j.bounds.max[0]||120)*0.9;let placed=0;
+  const half=(j.bounds.max[0]||120)*0.9;
+  const placedByModel={};let placed=0;
+  const YUP=new THREE.Vector3(0,1,0);
   for(let i=0;i<260&&placed<150;i++){
-    const src=await one(ENV_MODELS[Math.floor(rnd()*ENV_MODELS.length)]);if(!src)continue;
+    const path=ENV_MODELS[Math.floor(rnd()*ENV_MODELS.length)];
+    const src=await one(path);if(!src)continue;
     const x=(rnd()*2-1)*half,z=(rnd()*2-1)*half;
     const inside=boxes.some(b=>{const dx=x-b.x,dz=z-b.z,c=Math.cos(b.r),s=Math.sin(b.r);
       const lx=dx*c-dz*s,lz=dx*s+dz*c;return Math.abs(lx)<b.w/2+1.3&&Math.abs(lz)<b.d/2+1.3});
     if(inside)continue;
     if(Math.hypot(x-SPAWN[0],z-SPAWN[1])<4)continue;
-    const m=src.clone(true);
-    m.position.set(x,0,z);m.rotation.y=rnd()*Math.PI*2;m.scale.setScalar(.9+rnd()*.35);
-    m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.userData.kind='wood';worldMeshes.push(o)}});
-    scene.add(m);placed++;
+    const q=new THREE.Quaternion().setFromAxisAngle(YUP,rnd()*Math.PI*2);
+    const sc=.9+rnd()*.35;
+    const m4=new THREE.Matrix4().compose(new THREE.Vector3(x,0,z),q,new THREE.Vector3(sc,sc,sc));
+    (placedByModel[path]=placedByModel[path]||[]).push(m4);
+    placed++;
+  }
+  for(const path in placedByModel){
+    const src=await one(path);if(!src)continue;
+    src.updateMatrixWorld(true);
+    const parts=[];src.traverse(o=>{if(o.isMesh&&o.geometry)parts.push(o)});
+    const list=placedByModel[path];
+    for(const part of parts){
+      const geo=part.geometry.clone().applyMatrix4(part.matrixWorld);
+      const im=new THREE.InstancedMesh(geo,part.material,list.length);
+      for(let i=0;i<list.length;i++)im.setMatrixAt(i,list[i]);
+      im.instanceMatrix.needsUpdate=true;im.castShadow=true;im.receiveShadow=true;
+      im.frustumCulled=false;im.userData.kind='wood';
+      scene.add(im);worldMeshes.push(im);
+    }
   }
   return placed;
 }
@@ -564,6 +585,7 @@ function applyGfx(q){
   fit();
 }
 window.__DBG={scene,boxes,worldMeshes,loot};
+window.__CALLS=()=>({calls:R.info.render.calls,tris:R.info.render.triangles,meshes:scene.children.length});
 window.__AF=af;
 window.__GFX=()=>GFX;window.__SC=scopes;window.__DMG=damagePlayer;window.__PLAYER={P,toggleCrouch,jump};
 (function(){

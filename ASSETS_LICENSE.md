@@ -127,6 +127,85 @@ Added size: **0.55 MB** for the eleven files above (target was under 3 MB).
 
 ---
 
+## 6. Fonts and HUD icons — `www/assets/free/fonts/` و `www/assets/free/icons/`
+
+### 6.1 الخط — Cairo
+
+| File | Contents | Author | Source (URL) | License | Size | Modifications |
+|---|---|---|---|---|---|---|
+| `Cairo-Regular-ar.woff2` | weight 400 · Arabic block + Arabic-Indic digits | The Cairo Project Authors | https://fonts.google.com/specimen/Cairo | SIL OFL 1.1 | 13.1 KB | variable font instantiated to weight 400 |
+| `Cairo-Bold-ar.woff2` | weight 700 · Arabic block + Arabic-Indic digits | The Cairo Project Authors | https://fonts.google.com/specimen/Cairo | SIL OFL 1.1 | 13.7 KB | variable font instantiated to weight 700 |
+| `Cairo-Regular-latin.woff2` | weight 400 · Latin + Western digits + symbols | The Cairo Project Authors | https://fonts.google.com/specimen/Cairo | SIL OFL 1.1 | 14.8 KB | variable font instantiated to weight 400 |
+| `Cairo-Bold-latin.woff2` | weight 700 · Latin + Western digits + symbols | The Cairo Project Authors | https://fonts.google.com/specimen/Cairo | SIL OFL 1.1 | 14.9 KB | variable font instantiated to weight 700 |
+| `fonts.css` | `@font-face` rules with `unicode-range` | — | — | — | 1.9 KB | written for this project |
+| `OFL.txt` | full license text | The Cairo Project Authors | https://raw.githubusercontent.com/google/fonts/main/ofl/cairo/OFL.txt | SIL OFL 1.1 | 4.4 KB | none, copied verbatim |
+
+Copyright line from `OFL.txt`: "Copyright 2009 The Cairo Project Authors".
+
+How the files were made: the two Google-hosted woff2 subsets (Arabic and Latin) were fetched from
+`fonts.gstatic.com` through the CSS served for `https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap`,
+then the variable font inside each subset was instanced to weight 400 and 700 with fontTools
+(`instantiateVariableFont`). Subsetting was not redone, so the original `unicode-range` coverage is
+kept and nothing was dropped from the glyph set. Only the weight axis was frozen.
+
+Coverage verified from the binary cmap:
+
+- `Cairo-Regular-ar.woff2` / `Cairo-Bold-ar.woff2`: ٠١٢٣٤٥٦٧٨٩ all present (302 codepoints), Arabic
+  letters present, Western digits absent.
+- `Cairo-Regular-latin.woff2` / `Cairo-Bold-latin.woff2`: 0123456789 all present (217 codepoints),
+  Western letters and punctuation present, Arabic absent.
+
+The two subsets are separate `@font-face` rules with disjoint `unicode-range`, so the browser picks
+the right file per character: Arabic text and ٠-٩ come from the `-ar` files, Latin text and 0-9 from
+the `-latin` files, and mixed strings like `الذخيرة ٣٠ / 30` render both kinds of digit correctly in
+one line. RTL is handled by the layout (`dir="rtl"`), the font itself is direction-neutral.
+Total added: **56.4 KB** for the four woff2 files.
+
+License: **SIL Open Font License 1.1**, which allows use, embedding and redistribution in a game,
+commercial included, as long as the font is not sold on its own and the copyright/license notice
+travels with it. `OFL.txt` sits next to the files in the repo for that reason. No credit is
+required in the About screen, but the author name is recorded here anyway.
+
+### 6.2 أيقونات الـHUD
+
+Hand-drawn for this project (no third-party source), so they carry no license obligation. Style
+matches the current HUD: single-colour silhouette, `fill="currentColor"`, 24×24 `viewBox`, drawn to
+read at 20–28 px, and they inherit the text colour so they follow the existing light-on-dark UI.
+
+| File | Icon | Size |
+|---|---|---|
+| `icon_weapon.svg` | سلاح (بندقية من الجنب) | 281 B |
+| `icon_ammo.svg` | ذخيرة (٣ رصاصات) | 299 B |
+| `icon_health.svg` | صحة (صليب) | 211 B |
+| `icon_map.svg` | خريطة (مطوية) | 253 B |
+| `icon_grenade.svg` | قنبلة يدوية | 376 B |
+| `icon_vehicle.svg` | عربة | 371 B |
+| `icons.svg` | sprite: الستة كـ`<symbol id="icon_...">` في ملف واحد | 1.4 KB |
+
+Total added: **3.1 KB** for all seven files.
+
+Modifications: none — these are original files written for ميدان صقر, date 2026-12-06.
+
+### 6.3 التحميل offline (للمهندس)
+
+Both are local files with no network request at runtime:
+
+```html
+<link rel="stylesheet" href="assets/free/fonts/fonts.css">
+```
+
+```css
+body { font-family: 'Cairo', sans-serif; }
+```
+
+For the icons, either copy the six SVGs into `www/assets/free/icons/` and use
+`<img src="assets/free/icons/icon_weapon.svg" class="hud-icon">` with
+`.hud-icon { width: 24px; height: 24px; filter: invert(1); }` on the dark UI, or inline
+`icons.svg` once at the top of `index.html` and write
+`<svg class="hud-icon"><use href="#icon_weapon"/></svg>` (no `filter` needed there, the sprite
+inherits `currentColor`). The sprite route is one HTTP request for all six icons and lets them take
+the HUD text colour directly.
+
 ## Not included / open items
 
 - **No modern CC0 LMG under 5,000 tris exists in the approved sources.** The Harrison1 model used

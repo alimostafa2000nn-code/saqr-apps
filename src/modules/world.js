@@ -5,6 +5,7 @@
 //   MAT / mcol(m)     -> ألوان المواد
 // المراحل الجاية: تحميل الخريطة، البروبس، الحشيش (نفس الملف).
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 // ---- procedural textures (no image files, offline) ----
 function noiseCanvas(base,spots,alpha,size=128){
@@ -101,33 +102,68 @@ export const mcol = m => MAT[m] || MAT.default;
    buildMapGeometry(ctx, j) -> {BND, groundMat}
    ctx = {scene, worldMeshes, boxes}
    =========================================================================== */
-function addBox(ctx, o, col, solid = true, kind = 'default') {
-  const [w, h, d] = o.size;
-  const k = kind || 'default';
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d),
-    new THREE.MeshLambertMaterial({ color: col, map: mapFor(k, Math.max(2, Math.max(w, d) / 1.4)) }));
-  m.position.set(o.position[0], o.position[1] + h / 2, o.position[2]);
-  m.rotation.y = (o.rotation_y || 0) * Math.PI / 180;
-  m.castShadow = true; m.receiveShadow = true; m.userData.kind = k;
-  ctx.worldMeshes.push(m); ctx.scene.add(m);
-  if (solid) ctx.boxes.push({ x: o.position[0], z: o.position[2], w, d, r: (o.rotation_y || 0) * Math.PI / 180, h, k });
-  return m;
+/* ---- تجميع الهندسة: كل الأجسام الساكنة بتندمج في ميش واحد لكل نوع مادة ----
+   الهدف: تقليل الـdraw calls من ~1300 لعدد صغير. اللون بيتحول لـvertex color
+   عشان كل صناديق النوع الواحد تشارك نفس المادة والتكستشر. */
+function boxBatch() {
+  const map = new Map();   // kind -> { geos: [], }
+  const push = (kind, geo, pos, ry, color, sx, sy) => {
+    const m = new THREE.Matrix4().makeRotationY(ry || 0);
+    m.setPosition(pos[0], pos[1], pos[2]);
+    geo.applyMatrix4(m);
+    if ((sx && sx !== 1) || (sy && sy !== 1)) {
+      const uv = geo.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (sx || 1), uv.getY(i) * (sy || 1));
+    }
+    const n = geo.attributes.position.count;
+    const col = new Float32Array(n * 3), c = new THREE.Color(color);
+    for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    if (!map.has(kind)) map.set(kind, []);
+    map.get(kind).push(geo);
+  };
+  return { map, push };
 }
 
-function addPalm(ctx, t) {
-  const tr = new THREE.Mesh(new THREE.CylinderGeometry(.2, .3, t.height_m, 6),
-    new THREE.MeshLambertMaterial({ color: 0x7a5a3a }));
-  tr.position.set(t.position[0], t.height_m / 2, t.position[2]);
-  tr.userData.kind = 'wood'; ctx.worldMeshes.push(tr); ctx.scene.add(tr);
-  const c = new THREE.Mesh(new THREE.SphereGeometry(t.canopy_m * .6, 8, 6),
-    new THREE.MeshLambertMaterial({ color: 0x4f7a3a }));
-  c.position.set(t.position[0], t.height_m, t.position[2]);
-  c.scale.y = .45; c.userData.kind = 'wood'; ctx.worldMeshes.push(c); ctx.scene.add(c);
+function addBox(ctx, batch, o, col, solid = true, kind = 'default') {
+  const [w, h, d] = o.size;
+  const k = kind || 'default';
+  const geo = new THREE.BoxGeometry(w, h, d);
+  const ry = (o.rotation_y || 0) * Math.PI / 180;
+  batch.push(k, geo, [o.position[0], o.position[1] + h / 2, o.position[2]], ry, col,
+    Math.max(1, Math.max(w, d) / 1.4), Math.max(1, h / 1.4));
+  if (solid) ctx.boxes.push({ x: o.position[0], z: o.position[2], w, d, r: ry, h, k });
+}
+
+/* ---- النخل: InstancedMesh (جدع + سعف) بدل ميش لكل نخلة ---- */
+function palmInstances(ctx, trees) {
+  if (!trees.length) return;
+  const trunkGeo = new THREE.CylinderGeometry(.2, .3, 1, 6);
+  trunkGeo.translate(0, .5, 0);
+  const canopyGeo = new THREE.SphereGeometry(1, 8, 6);
+  const trunkMat = new THREE.MeshLambertMaterial({ color: 0x7a5a3a });
+  const canopyMat = new THREE.MeshLambertMaterial({ color: 0x4f7a3a });
+  const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, trees.length);
+  const canopies = new THREE.InstancedMesh(canopyGeo, canopyMat, trees.length);
+  const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), scl = new THREE.Vector3();
+  for (let i = 0; i < trees.length; i++) {
+    const t = trees[i], h = t.height_m || 6, r = (t.canopy_m || 2) * .6;
+    pos.set(t.position[0], 0, t.position[2]); scl.set(1, h, 1);
+    mtx.compose(pos, q, scl); trunks.setMatrixAt(i, mtx);
+    pos.set(t.position[0], h, t.position[2]); scl.set(r, r * .45, r);
+    mtx.compose(pos, q, scl); canopies.setMatrixAt(i, mtx);
+  }
+  trunks.instanceMatrix.needsUpdate = true; canopies.instanceMatrix.needsUpdate = true;
+  trunks.castShadow = true; trunks.receiveShadow = true;
+  canopies.castShadow = true; canopies.receiveShadow = true;
+  trunks.userData.kind = 'wood'; canopies.userData.kind = 'wood';
+  ctx.worldMeshes.push(trunks, canopies); ctx.scene.add(trunks, canopies);
 }
 
 export function buildMapGeometry(ctx, j) {
   let groundMat = 'sand';
   const BND = j.bounds.max[0];
+  const batch = boxBatch();
   for (const g of j.ground) {
     const kind = MAT[g.material] ? g.material : 'default';
     if (g.id === 'ground_main') groundMat = g.material || 'sand';
@@ -138,20 +174,28 @@ export function buildMapGeometry(ctx, j) {
     m.position.set(g.position[0], g.position[1] - g.size[1] / 2 - (g.id === 'ground_main' ? .02 : -.01), g.position[2]);
     ctx.scene.add(m);
   }
-  for (const o of j.buildings) addBox(ctx, o, mcol(o.material), true, o.material || 'default');
-  for (const o of j.walls) addBox(ctx, o, mcol(o.material), true, o.material || 'stone');
+  for (const o of j.buildings) addBox(ctx, batch, o, mcol(o.material), true, o.material || 'default');
+  for (const o of j.walls) addBox(ctx, batch, o, mcol(o.material), true, o.material || 'stone');
 
   // مفيش غطا في وش اللاعب أول ما يبدأ
   const sp0 = (j.spawns && j.spawns.team_a && j.spawns.team_a[0]) || null;
   const sx = sp0 ? sp0.position[0] : 0, sz = sp0 ? sp0.position[2] : 0;
   for (const o of j.cover) {
     if (Math.hypot(o.position[0] - sx, o.position[2] - sz) < 14) continue;
-    addBox(ctx, o, 0x8a7a5a, true, 'default');
+    addBox(ctx, batch, o, 0x8a7a5a, true, 'default');
   }
-  for (const t of j.trees) {
-    if (Math.hypot(t.position[0] - sx, t.position[2] - sz) < 12) continue;   // مفيش نخلة في وش اللاعب
-    addPalm(ctx, t);
+  // دمج كل صناديق النوع الواحد في ميش واحد
+  for (const [kind, geos] of batch.map) {
+    if (!geos.length) continue;
+    const merged = geos.length === 1 ? geos[0] : mergeGeometries(geos, false);
+    if (!merged) continue;
+    const mesh = new THREE.Mesh(merged, new THREE.MeshLambertMaterial({ vertexColors: true, map: mapFor(kind, 2) }));
+    mesh.castShadow = true; mesh.receiveShadow = true; mesh.userData.kind = kind; mesh.userData.batched = true;
+    ctx.worldMeshes.push(mesh); ctx.scene.add(mesh);
+    if (geos.length > 1) for (const g of geos) g.dispose();
   }
+  const trees = j.trees.filter(t => Math.hypot(t.position[0] - sx, t.position[2] - sz) >= 12);
+  palmInstances(ctx, trees);
   return { BND, groundMat };
 }
 
