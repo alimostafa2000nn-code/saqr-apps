@@ -97,7 +97,7 @@ const EMBLEM = '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strok
 const CSS = `
 #ls{position:fixed;inset:0;z-index:60;display:none;color:#f2eee2;direction:rtl;
  font-family:'Cairo',system-ui,-apple-system,sans-serif;overflow:hidden;
- background:radial-gradient(120% 100% at 50% 0%,#222a35 0%,#12161c 46%,#080a0d 100%);
+ background:linear-gradient(#05070a55,#05070ad0),url(assets/brand/bg-loading-1080x1920.png) center/cover no-repeat,#0a0c10;
  opacity:0;transition:opacity .32s ease}
 #ls.on{display:flex;flex-direction:column;box-sizing:border-box;opacity:1}
 #ls.out{opacity:0}
@@ -107,6 +107,7 @@ const CSS = `
  background:radial-gradient(50% 50% at 50% 100%,#d8b45a24,transparent 72%)}
 #ls .vig{position:absolute;inset:0;pointer-events:none;
  background:radial-gradient(72% 62% at 50% 44%,transparent 42%,#000000a8 100%)}
+#ls .lemblem{display:block;width:clamp(54px,10.5vh,92px);height:auto;margin:0 auto clamp(4px,1vh,10px);border-radius:50%;filter:drop-shadow(0 4px 16px #000a)}
 #ls .wrap{position:relative;z-index:2;flex:1;display:flex;flex-direction:column;gap:clamp(7px,1.4vh,15px);
  min-height:0;box-sizing:border-box;
  padding:calc(9px + env(safe-area-inset-top)) clamp(11px,2.4vw,26px) calc(9px + env(safe-area-inset-bottom))}
@@ -242,6 +243,7 @@ function build() {
       '<div class="main">' +
         '<div class="card pc">' +
           '<div class="ptitle">' + tr('loading_title') + '</div>' +
+          '<img class="lemblem" src="assets/brand/emblem-512.png" alt="">' +
           '<div class="pct" id="ls-pct">٠<small>٪</small></div>' +
           '<div class="bar"><i id="ls-fill"></i></div>' +
           '<div class="stage" id="ls-stage"></div>' +
