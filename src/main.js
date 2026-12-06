@@ -211,7 +211,7 @@ async function loadMap(id){
   P.x=SPAWN[0];P.z=SPAWN[1];P.yaw=(sp.rotation_y||0)*Math.PI/180-Math.PI/2;
   placeBots();
   spawnMapLoot(j);
-  try{modes.setMap(j);modes.start({mode:'classic',minutes:5,teams:2});}catch(e){}
+  try{modes.setMap(j);modes.start({mode:'classic',minutes:15,teams:2});}catch(e){}
   spawnEpic(id,j);
   const props=await spawnEnv(j);
   applyGfx(GFX);
@@ -522,7 +522,8 @@ function step(dt){
   const _mv=Math.hypot(P.x-_ox,P.z-_oz);
   if(_mv>0&&!P.dead){stepAcc+=_mv;const _run=!!(keys.ShiftLeft||keys.ShiftRight);
     if(stepAcc>(_run?2.1:1.7)){stepAcc=0;sfx.step(surfaceAt(P.x,P.z),_run)}}
-  try{const ht=modes.hudText();if(ht&&mhT){mhT.textContent=ht.title||'';mhM.textContent=ht.main||'';mhS.textContent=ht.sub||''}}catch(e){}
+  try{const ht=modes.hudText();if(ht&&mhT){mhT.textContent=ht.title||'';mhM.textContent=ht.main||'';
+    mhS.textContent=(ht.sub&&ht.sub!==ht.main)?ht.sub:''}}catch(e){}
   if((P.ads?1:0)!==prevAds){prevAds=P.ads?1:0;sfx.ads(W.id,!!P.ads);
     if(P.ads&&W.def&&(W.def.tier>=2||['sniper','kar98k','m24','awm','sks','mini14','mk14'].includes(W.id)))scopes.open('4x');else scopes.close()}
 }
