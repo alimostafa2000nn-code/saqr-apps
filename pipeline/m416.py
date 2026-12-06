@@ -98,19 +98,19 @@ def cyl(b, p0, p1, r0, r1, mat, seg=14, caps=True):
 def build():
     b = B()
     # upper receiver
-    chamfer_box(b, (0, 0.012, -0.045), (0.017, 0.020, 0.115), 0.0018, 'poly')
+    chamfer_box(b, (0, 0.014, -0.045), (0.017, 0.016, 0.115), 0.0018, 'poly')
     # lower receiver + magwell
-    chamfer_box(b, (0, -0.022, -0.020), (0.016, 0.018, 0.075), 0.0018, 'poly')
+    chamfer_box(b, (0, -0.020, -0.020), (0.016, 0.016, 0.075), 0.0018, 'poly')
     # handguard: 6 slats with real gaps = vents
     z0 = -0.300; sl = 0.0205; gap = 0.0045
     for i in range(6):
         z = z0 + i * (sl + gap)
-        chamfer_box(b, (0, 0.012, z), (0.0155, 0.0155, sl * 0.5), 0.0016, 'poly')
+        chamfer_box(b, (0, 0.014, z), (0.0150, 0.0130, sl * 0.5), 0.0016, 'poly')
     # top rail with teeth
-    chamfer_box(b, (0, 0.034, -0.150), (0.010, 0.004, 0.150), 0.0012, 'poly')
+    chamfer_box(b, (0, 0.032, -0.150), (0.010, 0.004, 0.150), 0.0012, 'poly')
     for i in range(18):
         z = -0.295 + i * 0.0165
-        chamfer_box(b, (0, 0.040, z), (0.009, 0.003, 0.0035), 0.0008, 'poly')
+        chamfer_box(b, (0, 0.038, z), (0.009, 0.003, 0.0035), 0.0008, 'poly')
     # barrel: tapered + flash hider
     cyl(b, (0, 0.012, -0.300), (0, 0.006, -0.430), 0.0115, 0.0060, 'steel', 14)
     cyl(b, (0, 0.006, -0.430), (0, 0.006, -0.470), 0.0090, 0.0075, 'steel', 14)
@@ -118,10 +118,10 @@ def build():
     # gas block
     chamfer_box(b, (0, 0.020, -0.330), (0.008, 0.010, 0.014), 0.0012, 'steel')
     # magazine: 6 segments on a 22 deg arc
-    for i in range(6):
-        a = math.radians(22.0) * (i / 5.0)
-        y = -0.052 - 0.0155 * i
-        z = -0.030 - 0.004 * i - 0.020 * math.sin(a)
+    for i in range(7):
+        a = math.radians(22.0) * (i / 6.0)
+        y = -0.050 - 0.0165 * i
+        z = -0.030 - 0.004 * i - 0.024 * math.sin(a)
         R = np.array([[1, 0, 0], [0, math.cos(a), -math.sin(a)], [0, math.sin(a), math.cos(a)]])
         chamfer_box(b, (0, y, z), (0.0115, 0.0075, 0.026), 0.0014, 'poly', rot=R)
     # pistol grip: raked back 15 deg, tapered
@@ -131,6 +131,7 @@ def build():
     # trigger guard (open frame)
     chamfer_box(b, (0, -0.038, -0.048), (0.009, 0.0022, 0.026), 0.0008, 'poly')
     # stock: open frame
+    cyl(b, (0, 0.012, 0.070), (0, 0.012, 0.135), 0.0125, 0.0125, 'poly', 12)
     chamfer_box(b, (0, 0.010, 0.090), (0.011, 0.007, 0.045), 0.0014, 'poly')
     chamfer_box(b, (0, -0.030, 0.090), (0.011, 0.007, 0.045), 0.0014, 'poly')
     chamfer_box(b, (0, -0.010, 0.128), (0.013, 0.026, 0.006), 0.0016, 'poly')
