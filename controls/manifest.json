@@ -1,0 +1,124 @@
+{
+  "pack": "ميدان صقر — أزرار التحكم",
+  "buttons": [
+    {
+      "id": "fire",
+      "name_ar": "نار",
+      "normal": "png/btn_fire_normal.png",
+      "pressed": "png/btn_fire_pressed.png",
+      "size": "512x512"
+    },
+    {
+      "id": "jump",
+      "name_ar": "قفز",
+      "normal": "png/btn_jump_normal.png",
+      "pressed": "png/btn_jump_pressed.png",
+      "size": "256x256"
+    },
+    {
+      "id": "crouch",
+      "name_ar": "انحناء",
+      "normal": "png/btn_crouch_normal.png",
+      "pressed": "png/btn_crouch_pressed.png",
+      "size": "256x256"
+    },
+    {
+      "id": "prone",
+      "name_ar": "استلقاء",
+      "normal": "png/btn_prone_normal.png",
+      "pressed": "png/btn_prone_pressed.png",
+      "size": "256x256"
+    },
+    {
+      "id": "sprint",
+      "name_ar": "ركض",
+      "normal": "png/btn_sprint_normal.png",
+      "pressed": "png/btn_sprint_pressed.png",
+      "size": "256x256"
+    },
+    {
+      "id": "grenade",
+      "name_ar": "قنبلة",
+      "normal": "png/btn_grenade_normal.png",
+      "pressed": "png/btn_grenade_pressed.png",
+      "size": "256x256"
+    },
+    {
+      "id": "jammer",
+      "name_ar": "تشويش",
+      "normal": "png/btn_jammer_normal.png",
+      "pressed": "png/btn_jammer_pressed.png",
+      "size": "256x256"
+    },
+    {
+      "id": "heal",
+      "name_ar": "علاج",
+      "normal": "png/btn_heal_normal.png",
+      "pressed": "png/btn_heal_pressed.png",
+      "size": "256x256"
+    },
+    {
+      "id": "map",
+      "name_ar": "خريطة",
+      "normal": "png/btn_map_normal.png",
+      "pressed": "png/btn_map_pressed.png",
+      "size": "256x256"
+    },
+    {
+      "id": "aim",
+      "name_ar": "تصويب",
+      "normal": "png/btn_aim_normal.png",
+      "pressed": "png/btn_aim_pressed.png",
+      "size": "256x256"
+    },
+    {
+      "id": "switch_weapon",
+      "name_ar": "تغيير السلاح",
+      "normal": "png/btn_switch_weapon_normal.png",
+      "pressed": "png/btn_switch_weapon_pressed.png",
+      "size": "256x256"
+    },
+    {
+      "id": "use",
+      "name_ar": "استخدام",
+      "normal": "png/btn_use_normal.png",
+      "pressed": "png/btn_use_pressed.png",
+      "size": "256x256"
+    },
+    {
+      "id": "drop",
+      "name_ar": "إسقاط",
+      "normal": "png/btn_drop_normal.png",
+      "pressed": "png/btn_drop_pressed.png",
+      "size": "256x256"
+    },
+    {
+      "id": "reload",
+      "name_ar": "تعبئة",
+      "normal": "png/btn_reload_normal.png",
+      "pressed": "png/btn_reload_pressed.png",
+      "size": "256x256"
+    },
+    {
+      "id": "bag",
+      "name_ar": "الحقيبة",
+      "normal": "png/btn_bag_normal.png",
+      "pressed": "png/btn_bag_pressed.png",
+      "size": "256x256"
+    },
+    {
+      "id": "pause",
+      "name_ar": "إيقاف",
+      "normal": "png/btn_pause_normal.png",
+      "pressed": "png/btn_pause_pressed.png",
+      "size": "256x256"
+    },
+    {
+      "id": "view",
+      "name_ar": "تبديل الكاميرا",
+      "normal": "png/btn_view_normal.png",
+      "pressed": "png/btn_view_pressed.png",
+      "size": "256x256"
+    }
+  ]
+}

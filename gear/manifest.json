@@ -1,0 +1,267 @@
+{
+  "pack": "ميدان صقر — أيقونات الشنطة والمعدات والـHUD",
+  "size": "256x256",
+  "count": 37,
+  "notes": "ids المقترحة هي اللي مش من ملف بيانات اللعبة. الأسلحة والذخيرة والملحقات الأساسية أسماؤها من اللعبة.",
+  "items": [
+    {
+      "id": "red_dot",
+      "group": "scopes",
+      "name_ar": "نقطة حمراء",
+      "file": "png/red_dot.png",
+      "svg": "svg/red_dot.svg"
+    },
+    {
+      "id": "scope_2x",
+      "group": "scopes",
+      "name_ar": "منظار ٢×",
+      "file": "png/scope_2x.png",
+      "svg": "svg/scope_2x.svg"
+    },
+    {
+      "id": "scope_4x",
+      "group": "scopes",
+      "name_ar": "منظار ٤×",
+      "file": "png/scope_4x.png",
+      "svg": "svg/scope_4x.svg"
+    },
+    {
+      "id": "scope_8x",
+      "group": "scopes",
+      "name_ar": "منظار ٨×",
+      "file": "png/scope_8x.png",
+      "svg": "svg/scope_8x.svg"
+    },
+    {
+      "id": "suppressor",
+      "group": "attachments",
+      "name_ar": "كاتم صوت",
+      "file": "png/suppressor.png",
+      "svg": "svg/suppressor.svg"
+    },
+    {
+      "id": "compensator",
+      "group": "attachments",
+      "name_ar": "كومبنسيتر",
+      "file": "png/compensator.png",
+      "svg": "svg/compensator.svg"
+    },
+    {
+      "id": "foregrip",
+      "group": "attachments",
+      "name_ar": "مقبض أمامي",
+      "file": "png/foregrip.png",
+      "svg": "svg/foregrip.svg"
+    },
+    {
+      "id": "ext_mag",
+      "group": "attachments",
+      "name_ar": "مخزن ممتد",
+      "file": "png/ext_mag.png",
+      "svg": "svg/ext_mag.svg"
+    },
+    {
+      "id": "bandage",
+      "group": "healing",
+      "name_ar": "ضمادة",
+      "file": "png/bandage.png",
+      "svg": "svg/bandage.svg"
+    },
+    {
+      "id": "first_aid",
+      "group": "healing",
+      "name_ar": "طقم إسعاف",
+      "file": "png/first_aid.png",
+      "svg": "svg/first_aid.svg"
+    },
+    {
+      "id": "painkiller",
+      "group": "healing",
+      "name_ar": "مسكن",
+      "file": "png/painkiller.png",
+      "svg": "svg/painkiller.svg"
+    },
+    {
+      "id": "energy_drink",
+      "group": "healing",
+      "name_ar": "مشروب طاقة",
+      "file": "png/energy_drink.png",
+      "svg": "svg/energy_drink.svg"
+    },
+    {
+      "id": "vest_1",
+      "group": "armor",
+      "name_ar": "درع 1",
+      "file": "png/vest_1.png",
+      "svg": "svg/vest_1.svg"
+    },
+    {
+      "id": "vest_2",
+      "group": "armor",
+      "name_ar": "درع 2",
+      "file": "png/vest_2.png",
+      "svg": "svg/vest_2.svg"
+    },
+    {
+      "id": "vest_3",
+      "group": "armor",
+      "name_ar": "درع 3",
+      "file": "png/vest_3.png",
+      "svg": "svg/vest_3.svg"
+    },
+    {
+      "id": "helmet_1",
+      "group": "armor",
+      "name_ar": "خوذة 1",
+      "file": "png/helmet_1.png",
+      "svg": "svg/helmet_1.svg"
+    },
+    {
+      "id": "helmet_2",
+      "group": "armor",
+      "name_ar": "خوذة 2",
+      "file": "png/helmet_2.png",
+      "svg": "svg/helmet_2.svg"
+    },
+    {
+      "id": "helmet_3",
+      "group": "armor",
+      "name_ar": "خوذة 3",
+      "file": "png/helmet_3.png",
+      "svg": "svg/helmet_3.svg"
+    },
+    {
+      "id": "backpack_1",
+      "group": "armor",
+      "name_ar": "شنطة 1",
+      "file": "png/backpack_1.png",
+      "svg": "svg/backpack_1.svg"
+    },
+    {
+      "id": "backpack_2",
+      "group": "armor",
+      "name_ar": "شنطة 2",
+      "file": "png/backpack_2.png",
+      "svg": "svg/backpack_2.svg"
+    },
+    {
+      "id": "backpack_3",
+      "group": "armor",
+      "name_ar": "شنطة 3",
+      "file": "png/backpack_3.png",
+      "svg": "svg/backpack_3.svg"
+    },
+    {
+      "id": "frag",
+      "group": "grenades",
+      "name_ar": "قنبلة يدوية",
+      "file": "png/frag.png",
+      "svg": "svg/frag.svg"
+    },
+    {
+      "id": "smoke",
+      "group": "grenades",
+      "name_ar": "دخان",
+      "file": "png/smoke.png",
+      "svg": "svg/smoke.svg"
+    },
+    {
+      "id": "flash",
+      "group": "grenades",
+      "name_ar": "فلاش",
+      "file": "png/flash.png",
+      "svg": "svg/flash.svg"
+    },
+    {
+      "id": "molotov",
+      "group": "grenades",
+      "name_ar": "مولوتوف",
+      "file": "png/molotov.png",
+      "svg": "svg/molotov.svg"
+    },
+    {
+      "id": "mine",
+      "group": "grenades",
+      "name_ar": "لغم",
+      "file": "png/mine.png",
+      "svg": "svg/mine.svg"
+    },
+    {
+      "id": "ammo_9mm",
+      "group": "ammo",
+      "name_ar": "ذخيرة ٩مم",
+      "file": "png/ammo_9mm.png",
+      "svg": "svg/ammo_9mm.svg"
+    },
+    {
+      "id": "ammo_556",
+      "group": "ammo",
+      "name_ar": "ذخيرة ٥.٥٦",
+      "file": "png/ammo_556.png",
+      "svg": "svg/ammo_556.svg"
+    },
+    {
+      "id": "ammo_762",
+      "group": "ammo",
+      "name_ar": "ذخيرة ٧.٦٢",
+      "file": "png/ammo_762.png",
+      "svg": "svg/ammo_762.svg"
+    },
+    {
+      "id": "ammo_300",
+      "group": "ammo",
+      "name_ar": "ذخيرة ٣٠٠ قناص",
+      "file": "png/ammo_300.png",
+      "svg": "svg/ammo_300.svg"
+    },
+    {
+      "id": "ammo_12g",
+      "group": "ammo",
+      "name_ar": "ذخيرة شوزن",
+      "file": "png/ammo_12g.png",
+      "svg": "svg/ammo_12g.svg"
+    },
+    {
+      "id": "ammo_45acp",
+      "group": "ammo",
+      "name_ar": "ذخيرة ٤٥",
+      "file": "png/ammo_45acp.png",
+      "svg": "svg/ammo_45acp.svg"
+    },
+    {
+      "id": "hud_health",
+      "group": "hud",
+      "name_ar": "صحة",
+      "file": "png/hud_health.png",
+      "svg": "svg/hud_health.svg"
+    },
+    {
+      "id": "hud_armor",
+      "group": "hud",
+      "name_ar": "درع",
+      "file": "png/hud_armor.png",
+      "svg": "svg/hud_armor.svg"
+    },
+    {
+      "id": "hud_stamina",
+      "group": "hud",
+      "name_ar": "ستامينا",
+      "file": "png/hud_stamina.png",
+      "svg": "svg/hud_stamina.svg"
+    },
+    {
+      "id": "hud_compass",
+      "group": "hud",
+      "name_ar": "بوصلة",
+      "file": "png/hud_compass.png",
+      "svg": "svg/hud_compass.svg"
+    },
+    {
+      "id": "hud_hit",
+      "group": "hud",
+      "name_ar": "علامة إصابة",
+      "file": "png/hud_hit.png",
+      "svg": "svg/hud_hit.svg"
+    }
+  ]
+}

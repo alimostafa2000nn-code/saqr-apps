@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 128 128"><defs>
+<linearGradient id="steel" x1="0" y1="0" x2="0.06" y2="1">
+ <stop offset="0" stop-color="#DCE4E8"/><stop offset="0.5" stop-color="#BCC8CE"/>
+ <stop offset="1" stop-color="#8B989F"/></linearGradient>
+<linearGradient id="steelD" x1="0" y1="0" x2="0.06" y2="1">
+ <stop offset="0" stop-color="#A6B2B8"/><stop offset="1" stop-color="#66737A"/></linearGradient>
+<linearGradient id="brass" x1="0" y1="0" x2="0.2" y2="1">
+ <stop offset="0" stop-color="#EBD08C"/><stop offset="0.45" stop-color="#C6A257"/>
+ <stop offset="1" stop-color="#8A6A2A"/></linearGradient>
+<linearGradient id="brassD" x1="0" y1="0" x2="0.2" y2="1">
+ <stop offset="0" stop-color="#B4914F"/><stop offset="1" stop-color="#6E5624"/></linearGradient>
+<linearGradient id="bgV" x1="0" y1="0" x2="0" y2="1">
+ <stop offset="0" stop-color="#0B0E10"/><stop offset="0.55" stop-color="#141210"/>
+ <stop offset="1" stop-color="#0A0C0D"/></linearGradient>
+<linearGradient id="bgD" x1="0" y1="0" x2="0" y2="1">
+ <stop offset="0" stop-color="#090B0C"/><stop offset="0.6" stop-color="#0F0F10"/>
+ <stop offset="1" stop-color="#08090A"/></linearGradient>
+<radialGradient id="glowV" cx="0.5" cy="0.5" r="0.5">
+ <stop offset="0" stop-color="#C9A24B" stop-opacity="0.30"/>
+ <stop offset="0.45" stop-color="#B4914F" stop-opacity="0.10"/>
+ <stop offset="1" stop-color="#B4914F" stop-opacity="0"/></radialGradient>
+<radialGradient id="glowD" cx="0.5" cy="0.5" r="0.5">
+ <stop offset="0" stop-color="#8E7038" stop-opacity="0.16"/>
+ <stop offset="1" stop-color="#8E7038" stop-opacity="0"/></radialGradient>
+</defs><path d="M64,20 Q100,20 100,56 Q100,74 92,84 L92,96 Q92,104 84,104 L44,104 Q36,104 36,96 L36,84 Q28,74 28,56 Q28,20 64,20 Z" fill="url(#steel)" stroke="#0B1013" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M40,60 Q48,50 58,60 Q48,70 40,60 Z" fill="#101619"/><path d="M70,60 Q80,50 88,60 Q80,70 70,60 Z" fill="#101619"/><path d="M64.0,66.0 L58.0,78.0 L70.0,78.0 Z" fill="#101619"/><path d="M44.0,86.0 L84.0,86.0" fill="none" stroke="#101619" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M54.0,86.0 L54.0,100.0" fill="none" stroke="#101619" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M64.0,86.0 L64.0,100.0" fill="none" stroke="#101619" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M74.0,86.0 L74.0,100.0" fill="none" stroke="#101619" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>

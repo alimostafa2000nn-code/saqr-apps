@@ -1,0 +1,79 @@
+{
+  "pack": "ميدان صقر — شاشات الانتقال والنهاية",
+  "banners": [
+    {
+      "id": "banner_victory",
+      "file": "banners/banner_victory_1920x600.png"
+    },
+    {
+      "id": "banner_defeat",
+      "file": "banners/banner_defeat_1920x600.png"
+    }
+  ],
+  "icons": [
+    {
+      "id": "ev_kill",
+      "name_ar": "قتل عادي",
+      "file": "icons/ev_kill.png",
+      "size": "256x256",
+      "proposed": true
+    },
+    {
+      "id": "ev_headshot",
+      "name_ar": "هيدشوت",
+      "file": "icons/ev_headshot.png",
+      "size": "256x256",
+      "proposed": true
+    },
+    {
+      "id": "ev_knife",
+      "name_ar": "سكين",
+      "file": "icons/ev_knife.png",
+      "size": "256x256",
+      "proposed": true
+    },
+    {
+      "id": "ev_grenade",
+      "name_ar": "قنبلة",
+      "file": "icons/ev_grenade.png",
+      "size": "256x256",
+      "proposed": true
+    },
+    {
+      "id": "ev_fall",
+      "name_ar": "سقوط",
+      "file": "icons/ev_fall.png",
+      "size": "256x256",
+      "proposed": true
+    },
+    {
+      "id": "ev_heal",
+      "name_ar": "إسعاف",
+      "file": "icons/ev_heal.png",
+      "size": "256x256",
+      "proposed": true
+    },
+    {
+      "id": "ui_replay",
+      "name_ar": "إعادة اللعب",
+      "file": "icons/ui_replay.png",
+      "size": "256x256",
+      "proposed": true
+    },
+    {
+      "id": "ui_exit",
+      "name_ar": "خروج",
+      "file": "icons/ui_exit.png",
+      "size": "256x256",
+      "proposed": true
+    },
+    {
+      "id": "ui_next",
+      "name_ar": "التالي",
+      "file": "icons/ui_next.png",
+      "size": "256x256",
+      "proposed": true
+    }
+  ],
+  "notes": "اللافتتان ١٩٢٠×٦٠٠ بخلفية شفافة وفيهم الكلمة العربية و MIDAN SAQR. شاشات التحميل الـ٣ كانت صور مولّدة ومش موجودة في إعادة البناء دي."
+}

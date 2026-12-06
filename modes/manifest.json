@@ -1,0 +1,61 @@
+{
+  "icons": [
+    {
+      "id": "mode_classic",
+      "name_ar": "كلاسيك",
+      "file": "png/mode_classic.png",
+      "size": "256x256",
+      "proposed": true
+    },
+    {
+      "id": "mode_arena",
+      "name_ar": "ساحة",
+      "file": "png/mode_arena.png",
+      "size": "256x256",
+      "proposed": true
+    },
+    {
+      "id": "mode_control",
+      "name_ar": "سيطرة",
+      "file": "png/mode_control.png",
+      "size": "256x256",
+      "proposed": true
+    },
+    {
+      "id": "mode_tdm",
+      "name_ar": "تيم ديث ماتش",
+      "file": "png/mode_tdm.png",
+      "size": "256x256",
+      "proposed": true
+    },
+    {
+      "id": "mode_training",
+      "name_ar": "تدريب",
+      "file": "png/mode_training.png",
+      "size": "256x256",
+      "proposed": true
+    },
+    {
+      "id": "reward_coin",
+      "name_ar": "عملة اللعبة",
+      "file": "png/reward_coin.png",
+      "size": "256x256",
+      "proposed": true
+    },
+    {
+      "id": "reward_xp",
+      "name_ar": "نقاط الخبرة XP",
+      "file": "png/reward_xp.png",
+      "size": "256x256",
+      "proposed": true
+    },
+    {
+      "id": "reward_crate",
+      "name_ar": "صندوق مكافأة",
+      "file": "png/reward_crate.png",
+      "size": "256x256",
+      "proposed": true
+    }
+  ],
+  "notes": "ids are proposed (not in game data). Map to the game's mode ids: classic, arena, control(domination), tdm, training; rewards: coin, xp, crate."
+}

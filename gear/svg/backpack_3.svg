@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 128 128"><defs>
+<linearGradient id="b" x1="0" y1="0" x2="0.06" y2="1">
+ <stop offset="0" stop-color="#DCE4E8"/><stop offset="0.5" stop-color="#BCC8CE"/>
+ <stop offset="1" stop-color="#8B989F"/></linearGradient>
+<linearGradient id="m" x1="0" y1="0" x2="0.06" y2="1">
+ <stop offset="0" stop-color="#A6B2B8"/><stop offset="1" stop-color="#66737A"/></linearGradient>
+<linearGradient id="gl" x1="0" y1="0" x2="0.3" y2="1">
+ <stop offset="0" stop-color="#CFE6EA"/><stop offset="0.5" stop-color="#6E949C"/>
+ <stop offset="1" stop-color="#2C464C"/></linearGradient>
+<linearGradient id="br" x1="0" y1="0" x2="0.2" y2="1">
+ <stop offset="0" stop-color="#E0BC74"/><stop offset="0.5" stop-color="#B4914F"/>
+ <stop offset="1" stop-color="#7E6330"/></linearGradient>
+</defs><rect x="32.0" y="34.0" width="64.0" height="66.0" rx="10" fill="url(#b)" stroke="#0B1013" stroke-width="2"/><rect x="36.0" y="38.0" width="56.0" height="8.0" rx="0" fill="#EDF2F4" opacity="0.45"/><path d="M34.0,58 Q64,50 94.0,58 L94.0,66 Q64,58 34.0,66 Z" fill="url(#m)" stroke="#0B1013" stroke-width="2" stroke-linejoin="round"/><rect x="40.0" y="74.0" width="48.0" height="16.0" rx="4" fill="url(#m)" stroke="#0B1013" stroke-width="2"/><rect x="56.0" y="88.0" width="16.0" height="6.0" rx="2" fill="#B4914F" stroke="#0B1013" stroke-width="2"/><rect x="24.0" y="52.0" width="10.0" height="34.0" rx="4" fill="url(#m)" stroke="#0B1013" stroke-width="2"/><rect x="94.0" y="52.0" width="10.0" height="34.0" rx="4" fill="url(#m)" stroke="#0B1013" stroke-width="2"/><rect x="34.0" y="20.0" width="60.0" height="14.0" rx="6" fill="url(#m)" stroke="#0B1013" stroke-width="2"/><rect x="40.0" y="23.0" width="48.0" height="4.0" rx="0" fill="#EDF2F4" opacity="0.5"/><rect x="46.0" y="94.0" width="36.0" height="10.0" rx="4" fill="url(#m)" stroke="#0B1013" stroke-width="2"/><rect x="52.0" y="68.0" width="5.0" height="5.0" rx="1" fill="#B4914F" stroke="#0B1013" stroke-width="2"/><rect x="60.0" y="68.0" width="5.0" height="5.0" rx="1" fill="#B4914F" stroke="#0B1013" stroke-width="2"/><rect x="68.0" y="68.0" width="5.0" height="5.0" rx="1" fill="#B4914F" stroke="#0B1013" stroke-width="2"/></svg>

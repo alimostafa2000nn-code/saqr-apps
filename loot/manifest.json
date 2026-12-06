@@ -1,0 +1,197 @@
+{
+  "pack": "ميدان صقر — معدات وغنيمة",
+  "size": "256x256",
+  "count": 21,
+  "notes": "ids not in game data are proposed. reused from gear pack: frag,smoke,flash,molotov,mine(=land mine),suppressor,compensator,foregrip(=vertical grip),ext_mag,scope_4x,scope_8x,red_dot. Rarity frames have empty centre: put item icon inside.",
+  "items": [
+    {
+      "id": "frag",
+      "name_ar": "قنبلة يدوية",
+      "group": "grenades_mines",
+      "file": "png/frag.png",
+      "svg": "svg/frag.svg",
+      "new": false,
+      "proposed": false
+    },
+    {
+      "id": "smoke",
+      "name_ar": "دخان",
+      "group": "grenades_mines",
+      "file": "png/smoke.png",
+      "svg": "svg/smoke.svg",
+      "new": false,
+      "proposed": false
+    },
+    {
+      "id": "flash",
+      "name_ar": "فلاش",
+      "group": "grenades_mines",
+      "file": "png/flash.png",
+      "svg": "svg/flash.svg",
+      "new": false,
+      "proposed": false
+    },
+    {
+      "id": "molotov",
+      "name_ar": "مولوتوف",
+      "group": "grenades_mines",
+      "file": "png/molotov.png",
+      "svg": "svg/molotov.svg",
+      "new": false,
+      "proposed": false
+    },
+    {
+      "id": "mine",
+      "name_ar": "لغم أرضي",
+      "group": "grenades_mines",
+      "file": "png/mine.png",
+      "svg": "svg/mine.svg",
+      "new": false,
+      "proposed": true
+    },
+    {
+      "id": "mine_guided",
+      "name_ar": "لغم موجّه",
+      "group": "grenades_mines",
+      "file": "png/mine_guided.png",
+      "svg": "svg/mine_guided.svg",
+      "new": true,
+      "proposed": true
+    },
+    {
+      "id": "suppressor",
+      "name_ar": "كاتم صوت",
+      "group": "attachments",
+      "file": "png/suppressor.png",
+      "svg": "svg/suppressor.svg",
+      "new": false,
+      "proposed": false
+    },
+    {
+      "id": "compensator",
+      "name_ar": "كومبنسيتر",
+      "group": "attachments",
+      "file": "png/compensator.png",
+      "svg": "svg/compensator.svg",
+      "new": false,
+      "proposed": false
+    },
+    {
+      "id": "foregrip",
+      "name_ar": "مقبض رأسي",
+      "group": "attachments",
+      "file": "png/foregrip.png",
+      "svg": "svg/foregrip.svg",
+      "new": false,
+      "proposed": false
+    },
+    {
+      "id": "ext_mag",
+      "name_ar": "مخزن ممتد",
+      "group": "attachments",
+      "file": "png/ext_mag.png",
+      "svg": "svg/ext_mag.svg",
+      "new": false,
+      "proposed": false
+    },
+    {
+      "id": "scope_4x",
+      "name_ar": "منظار ٤×",
+      "group": "attachments",
+      "file": "png/scope_4x.png",
+      "svg": "svg/scope_4x.svg",
+      "new": false,
+      "proposed": false
+    },
+    {
+      "id": "scope_8x",
+      "name_ar": "منظار ٨×",
+      "group": "attachments",
+      "file": "png/scope_8x.png",
+      "svg": "svg/scope_8x.svg",
+      "new": false,
+      "proposed": false
+    },
+    {
+      "id": "red_dot",
+      "name_ar": "نقطة حمراء",
+      "group": "attachments",
+      "file": "png/red_dot.png",
+      "svg": "svg/red_dot.svg",
+      "new": false,
+      "proposed": false
+    },
+    {
+      "id": "angled_grip",
+      "name_ar": "مقبض مايل",
+      "group": "attachments",
+      "file": "png/angled_grip.png",
+      "svg": "svg/angled_grip.svg",
+      "new": true,
+      "proposed": true
+    },
+    {
+      "id": "stock",
+      "name_ar": "أخمص",
+      "group": "attachments",
+      "file": "png/stock.png",
+      "svg": "svg/stock.svg",
+      "new": true,
+      "proposed": true
+    },
+    {
+      "id": "cheek_pad",
+      "name_ar": "وسادة خد",
+      "group": "attachments",
+      "file": "png/cheek_pad.png",
+      "svg": "svg/cheek_pad.svg",
+      "new": true,
+      "proposed": true
+    },
+    {
+      "id": "frame_common",
+      "name_ar": "إطار عادي",
+      "group": "rarity_frames",
+      "file": "png/frame_common.png",
+      "svg": "svg/frame_common.svg",
+      "new": true,
+      "proposed": true
+    },
+    {
+      "id": "frame_rare",
+      "name_ar": "إطار نادر",
+      "group": "rarity_frames",
+      "file": "png/frame_rare.png",
+      "svg": "svg/frame_rare.svg",
+      "new": true,
+      "proposed": true
+    },
+    {
+      "id": "frame_legendary",
+      "name_ar": "إطار أسطوري",
+      "group": "rarity_frames",
+      "file": "png/frame_legendary.png",
+      "svg": "svg/frame_legendary.svg",
+      "new": true,
+      "proposed": true
+    },
+    {
+      "id": "weight_kg",
+      "name_ar": "وزن (كيلو)",
+      "group": "bag_ui",
+      "file": "png/weight_kg.png",
+      "svg": "svg/weight_kg.svg",
+      "new": true,
+      "proposed": true
+    },
+    {
+      "id": "slots",
+      "name_ar": "سعة (فتحات)",
+      "group": "bag_ui",
+      "file": "png/slots.png",
+      "svg": "svg/slots.svg",
+      "new": true,
+      "proposed": true
+    }
+  ]
+}
