@@ -132,6 +132,7 @@ function render() {
 
 export const scoreboard = { addDamage, resetDamage, show(ms) { endUntil = performance.now() + (ms || END_SHOW_MS); }, isOpen: () => !!(root && root.classList.contains('show')) };
 export default scoreboard;
+try { if (typeof window !== 'undefined') window.__SB = scoreboard; } catch (e) {}
 
 register('scoreboard', {
   init() {
