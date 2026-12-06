@@ -264,5 +264,15 @@
   "error_storage_full": "مساحة التخزين ممتلئة. احذف بعض الملفات ثم حاول مرة أخرى.",
   "error_low_memory": "ذاكرة الجهاز لا تكفي. اخفض جودة الرسوم من الإعدادات.",
   "error_corrupt_data": "بعض الملفات تالفة. أعد تثبيت اللعبة.",
-  "error_update_failed": "تعذّر التحقق من التحديثات."
+  "error_update_failed": "تعذّر التحقق من التحديثات.",
+  "ui_layout_a": "تخطيط أ",
+  "ui_layout_b": "تخطيط ب",
+  "ui_side_title": "الفريق",
+  "ui_side_ally": "معاك",
+  "ui_side_enemy": "ضدك",
+  "profile_title": "الملف الشخصي",
+  "profile_name": "الاسم",
+  "profile_name_hint": "اكتب اسمك",
+  "profile_avatar": "الصورة",
+  "settings_master_volume": "الصوت العام"
 }
