@@ -138,25 +138,30 @@ function addBox(ctx, batch, o, col, solid = true, kind = 'default') {
 /* ---- النخل: InstancedMesh (جدع + سعف) بدل ميش لكل نخلة ---- */
 // تاج النخلة: سعف حقيقي (٩ سعفات مدببة مايلة لتحت) بدل الكورة المضغوطة
 function palmCrownGeo() {
-  const parts = [], N = 9, SEG = 4;
-  for (let i = 0; i < N; i++) {
-    const a = i / N * Math.PI * 2 + (i % 2 ? 0.21 : 0);
-    const pos = [], idx = [];
-    for (let k = 0; k <= SEG; k++) {
-      const u = k / SEG;
-      const w = 0.17 * (1 - u * 0.82);
-      const drop = -0.62 * u * u + 0.07;
-      const r = u;
-      const x = Math.cos(a) * r, z = Math.sin(a) * r;
-      const px = -Math.sin(a) * w, pz = Math.cos(a) * w;
-      pos.push(x - px, drop, z - pz, x + px, drop, z + pz);
-      if (k < SEG) { const b = k * 2; idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); }
+  const parts = [], SEG = 4;
+  // حلقة تانية أقصر وجوّه: بتفرّق شكل النخلة عن شكل العنكبوت
+  const ring = (N, radius, droop, lift, width, phase) => {
+    for (let i = 0; i < N; i++) {
+      const a = i / N * Math.PI * 2 + (i % 2 ? 0.21 : 0) + phase;
+      const pos = [], idx = [];
+      for (let k = 0; k <= SEG; k++) {
+        const u = k / SEG;
+        const w = width * (1 - u * 0.82);
+        const drop = -droop * u * u + lift;
+        const r = u * radius;
+        const x = Math.cos(a) * r, z = Math.sin(a) * r;
+        const px = -Math.sin(a) * w, pz = Math.cos(a) * w;
+        pos.push(x - px, drop, z - pz, x + px, drop, z + pz);
+        if (k < SEG) { const b2 = k * 2; idx.push(b2, b2 + 1, b2 + 2, b2 + 1, b2 + 3, b2 + 2); }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setIndex(idx); g.computeVertexNormals();
+      parts.push(g);
     }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setIndex(idx); g.computeVertexNormals();
-    parts.push(g);
-  }
+  };
+  ring(9, 1.00, 0.62, 0.07, 0.17, 0);
+  ring(7, 0.62, 0.30, 0.11, 0.13, 0.45);
   const merged = mergeGeometries(parts, false) || parts[0];
   for (const g of parts) if (g !== merged) g.dispose();
   return merged;
