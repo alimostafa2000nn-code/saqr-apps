@@ -49,6 +49,16 @@ const ICONS = {
   star: '<path d="M24 3l6 13 14 2-10 10 2 14-12-7-12 7 2-14L4 18l14-2Z" fill="currentColor"/>',
   crosshair: '<circle cx="24" cy="24" r="13" fill="none" stroke="currentColor" stroke-width="3"/><path d="M24 2v9M24 37v9M2 24h9M37 24h9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
   diamond: '<path d="M24 3 45 24 24 45 3 24Z" fill="currentColor"/>',
+  play: '<path d="M17 11 38 24 17 37Z" fill="currentColor"/>',
+  clock: '<circle cx="24" cy="24" r="17" fill="none" stroke="currentColor" stroke-width="3"/><path d="M24 14v11l8 5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
+  share: '<path d="M24 30V9m0 0-8 8m8-8 8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 25v12h22V25" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
+  gear: '<path d="M8 16h14M30 16h10M8 32h10M26 32h14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="26" cy="16" r="4.5" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="22" cy="32" r="4.5" fill="none" stroke="currentColor" stroke-width="3"/>',
+  user: '<circle cx="24" cy="17" r="7" fill="none" stroke="currentColor" stroke-width="3"/><path d="M11 39c2-8 7-12 13-12s11 4 13 12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
+  whatsapp: '<path d="M24 7a17 17 0 0 0-14 26L7 41l8-3a17 17 0 1 0 9-31Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M18 17c-1 6 5 12 11 11l2-3-4-2-2 1c-2-1-3-2-3-4l1-2-2-4Z" fill="currentColor"/>',
+  gmail: '<rect x="7" y="13" width="34" height="22" rx="3" fill="none" stroke="currentColor" stroke-width="3"/><path d="M8 15l16 12 16-12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
+  back: '<path d="M27 12 15 24l12 12" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>',
+  next: '<path d="M21 12 33 24 21 36" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>',
+  check: '<path d="M12 25l8 8 16-18" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>',
 };
 const GLYPHS = ['emblem', 'target', 'flame', 'bolt', 'shield', 'star', 'crosshair', 'diamond'];
 const COLORS = ['#d8b45a', '#3fae6b', '#3d8ee0', '#d94040', '#9b59d0', '#e08b2c', '#20b2aa', '#c0c0c0'];
@@ -219,11 +229,22 @@ const CSS = `
 #mm .b:active{transform:scale(.985)}
 #mm .row{display:flex;gap:8px}
 #mm .row .b{flex:1}
-#mm .row.ct .b{min-height:34px;padding:5px 10px;font-size:12.5px;opacity:.9}
+#mm .b .ic{width:24px;height:24px;flex:none}
+#mm .b.icononly{gap:0;padding:0;min-height:54px;font-size:0}
+#mm .b.icononly .bl{display:none}
+#mm .b.icononly .ic{width:27px;height:27px;color:#e7d8a6}
+#mm .b.icononly.p{min-height:58px}
+#mm .b.icononly.p .ic{width:34px;height:34px;color:#221a06}
+#mm .row.ico6{gap:9px}
+#mm .row.ico6 .b{flex:1 1 0;min-height:54px}
+#mm .mid.main{justify-content:center}
 #mm .mid.main{gap:7px;padding:4px 0}
 #mm .mid.main .b{min-height:44px;padding:9px 14px}
 #mm .mid.main .b.p{min-height:52px}
 #mm .mid.main .pl{padding:6px 9px}
+#mm .mid.main .b.icononly{min-height:54px;padding:0}
+#mm .mid.main .b.icononly.p{min-height:58px}
+#mm .mid.main .row.ico6 .b{min-height:54px;padding:0;min-width:0}
 #mm .card{background:#ffffff0c;border:1px solid #ffffff1c;border-radius:16px;padding:12px;
  display:flex;flex-direction:column;gap:9px}
 #mm .lbl{font-size:12px;letter-spacing:.5px;color:#d8b45a;font-weight:700}
@@ -341,8 +362,16 @@ function header(withAvatar) {
   }
 }
 
-function btn(label, cls, fn) {
-  const b = h('div', 'b ' + (cls || ''), label);
+function btn(label, cls, fn, ic) {
+  const b = h('div', 'b ' + (cls || ''));
+  if (ic) {
+    b.appendChild(icon(ic));
+    b.appendChild(h('span', 'bl', label));
+    b.title = label;
+    b.setAttribute('aria-label', label);
+  } else {
+    b.textContent = label;
+  }
   b.addEventListener('click', e => { e.stopPropagation(); try { sfxClick(); } catch (er) {} fn(); });
   return b;
 }
@@ -426,25 +455,19 @@ SCREENS.main = () => {
   me.addEventListener('click', () => go('player'));
   box.appendChild(me);
 
-  box.appendChild(btn(tr('menu_play'), 'p', () => {
+  box.appendChild(btn(tr('menu_play'), 'p icononly', () => {
     if (!S.player.name) { go('player', true); return; }
     go('team');
-  }));
+  }, 'play'));
 
-  // زر المشاركة جنب آخر مباراة، مش مخبّي في الإعدادات
-  const rTop = h('div', 'row');
-  rTop.appendChild(btn(tr('menu_last_match'), '', () => go('results')));
-  rTop.appendChild(btn(tr('menu_share'), 'gh', () => shareApp()));
-  box.appendChild(rTop);
-
-  const rMid = h('div', 'row');
-  rMid.appendChild(btn(tr('menu_settings'), 'gh', () => { if (get('settings')) emit('settings_open'); else go('settings_missing'); }));
-  rMid.appendChild(btn('الشخصيات', 'gh', () => emit('charselect_open')));
-  box.appendChild(rMid);
-
-  const ct = h('div', 'row ct');
-  ct.appendChild(btn(tr('contact_whatsapp'), 'gh', () => openContact('whatsapp')));
-  ct.appendChild(btn(tr('contact_gmail'), 'gh', () => openContact('gmail')));
+  // كل الأزرار أيقونات بس (علي طلب كده): آخر مباراة، مشاركة، إعدادات، شخصيات، واتساب، جيميل
+  const ct = h('div', 'row ico6');
+  ct.appendChild(btn(tr('menu_last_match'), 'gh icononly', () => go('results'), 'clock'));
+  ct.appendChild(btn(tr('menu_share'), 'gh icononly', () => shareApp(), 'share'));
+  ct.appendChild(btn(tr('menu_settings'), 'gh icononly', () => { if (get('settings')) emit('settings_open'); else go('settings_missing'); }, 'gear'));
+  ct.appendChild(btn('الشخصيات', 'gh icononly', () => emit('charselect_open'), 'user'));
+  ct.appendChild(btn(tr('contact_whatsapp'), 'gh icononly', () => openContact('whatsapp'), 'whatsapp'));
+  ct.appendChild(btn(tr('contact_gmail'), 'gh icononly', () => openContact('gmail'), 'gmail'));
   box.appendChild(ct);
   el.body.appendChild(box);
   return box;
@@ -455,7 +478,7 @@ SCREENS.settings_missing = () => {
   const box = h('div', 'mid');
   box.appendChild(h('div', 'ttl', tr('menu_settings')));
   box.appendChild(h('div', 'sub', lang === 'en' ? 'Settings module is not loaded.' : 'وحدة الإعدادات مش محمّلة.'));
-  box.appendChild(btn(tr('menu_back'), '', () => back()));
+  box.appendChild(btn(tr('menu_back'), 'icononly', () => back(), 'back'));
   el.body.appendChild(box);
   return box;
 };
@@ -553,7 +576,7 @@ SCREENS.team = () => {
   wrap.appendChild(mk('red', tr('team_red'), '#d94040'));
   box.appendChild(wrap);
 
-  box.appendChild(btn(tr('team_next'), 'p', () => go('bots')));
+  box.appendChild(btn(tr('team_next'), 'p icononly', () => go('bots'), 'next'));
   el.body.appendChild(box);
   return box;
 };
@@ -692,7 +715,7 @@ SCREENS.lobby = () => {
   row.appendChild(side(tr('lobby_enemy_team'), r.theirs, S.cfg.team === 'red' ? '#3fae6b' : '#d94040', false));
   box.appendChild(row);
 
-  box.appendChild(btn(tr('lobby_ready'), 'p', () => startMatch()));
+  box.appendChild(btn(tr('lobby_ready'), 'p icononly', () => startMatch(), 'check'));
   el.body.appendChild(box);
   return box;
 };
@@ -732,7 +755,7 @@ SCREENS.results = () => {
   if (!m) {
     box.appendChild(h('div', 'ttl', tr('menu_last_match')));
     box.appendChild(h('div', 'sub', tr('result_empty')));
-    box.appendChild(btn(tr('menu_back'), '', () => back()));
+    box.appendChild(btn(tr('menu_back'), 'icononly', () => back(), 'back'));
     el.body.appendChild(box);
     return box;
   }
