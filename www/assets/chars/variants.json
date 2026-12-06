@@ -1,152 +1,407 @@
 {
- "base": "char_saqr_base.glb",
- "note": "shemagh/jacket/pants/litham are baseColorFactor multipliers (hex, 0-255) applied over the GLB's own textures; set them on the named material at runtime.",
- "materials": {
-  "shemagh": "cloth on the head",
-  "jacket": "jacket + pockets",
-  "pants": "trousers + thigh pockets",
-  "litham": "face veil"
- },
+ "base": "char_saqr_base_anims.glb",
+ "texDir": "tex/",
+ "note": "20 variants, same 22 bones and same material names as char_saqr_base.glb so the 18 clips apply without retargeting. colours are material.color multipliers (hex). headwear/beard/gear are baked into each file.",
  "variants": [
   {
    "id": "char_01",
-   "shemagh": "#EBE8DE",
-   "jacket": "#5E644A",
-   "pants": "#80745C",
-   "litham": "#38342F"
+   "file": "chars/char_01.glb",
+   "team": "blue",
+   "height": 1.78,
+   "build": "regular",
+   "headwear": "ghutra",
+   "beard": "full",
+   "gear": "vest",
+   "skin": "#C6A187",
+   "colors": {
+    "jacket": "#4A5568",
+    "pants": "#5A6070",
+    "cotton": "#3E4653",
+    "shemagh": "#C9CFD6",
+    "litham": "#2B3038",
+    "cap": "#3D4757",
+    "vest": "#22262C"
+   }
   },
   {
    "id": "char_02",
-   "shemagh": "#D6C49E",
-   "jacket": "#5E644A",
-   "pants": "#80745C",
-   "litham": "#38342F"
+   "file": "chars/char_02.glb",
+   "team": "blue",
+   "height": 1.72,
+   "build": "slim",
+   "headwear": "ghutra",
+   "beard": "goatee",
+   "gear": "backpack",
+   "skin": "#B08A6B",
+   "colors": {
+    "jacket": "#4A5568",
+    "pants": "#5A6070",
+    "cotton": "#3E4653",
+    "shemagh": "#C9CFD6",
+    "litham": "#2B3038",
+    "cap": "#3D4757",
+    "vest": "#22262C"
+   }
   },
   {
    "id": "char_03",
-   "shemagh": "#6E7054",
-   "jacket": "#5E644A",
-   "pants": "#80745C",
-   "litham": "#38342F"
+   "file": "chars/char_03.glb",
+   "team": "blue",
+   "height": 1.88,
+   "build": "heavy",
+   "headwear": "cap",
+   "beard": "moustache",
+   "gear": "satchel",
+   "skin": "#D2B295",
+   "colors": {
+    "jacket": "#4A5568",
+    "pants": "#5A6070",
+    "cotton": "#3E4653",
+    "shemagh": "#C9CFD6",
+    "litham": "#2B3038",
+    "cap": "#3D4757",
+    "vest": "#22262C"
+   }
   },
   {
    "id": "char_04",
-   "shemagh": "#343436",
-   "jacket": "#5E644A",
-   "pants": "#80745C",
-   "litham": "#38342F"
+   "file": "chars/char_04.glb",
+   "team": "blue",
+   "height": 1.81,
+   "build": "regular",
+   "headwear": "bare",
+   "beard": "none",
+   "gear": "belt",
+   "skin": "#9C7355",
+   "colors": {
+    "jacket": "#4A5568",
+    "pants": "#5A6070",
+    "cotton": "#3E4653",
+    "shemagh": "#C9CFD6",
+    "litham": "#2B3038",
+    "cap": "#3D4757",
+    "vest": "#22262C"
+   }
   },
   {
    "id": "char_05",
-   "shemagh": "#34405C",
-   "jacket": "#5E644A",
-   "pants": "#80745C",
-   "litham": "#38342F"
+   "file": "chars/char_05.glb",
+   "team": "blue",
+   "height": 1.69,
+   "build": "slim",
+   "headwear": "ghutra",
+   "beard": "full",
+   "gear": "vest",
+   "skin": "#BE9878",
+   "colors": {
+    "jacket": "#4A5568",
+    "pants": "#5A6070",
+    "cotton": "#3E4653",
+    "shemagh": "#C9CFD6",
+    "litham": "#2B3038",
+    "cap": "#3D4757",
+    "vest": "#22262C"
+   }
   },
   {
    "id": "char_06",
-   "shemagh": "#EBE8DE",
-   "jacket": "#968462",
-   "pants": "#80745C",
-   "litham": "#38342F"
+   "file": "chars/char_06.glb",
+   "team": "blue",
+   "height": 1.9,
+   "build": "heavy",
+   "headwear": "cap",
+   "beard": "moustache",
+   "gear": "satchel",
+   "skin": "#C6A187",
+   "colors": {
+    "jacket": "#4A5568",
+    "pants": "#5A6070",
+    "cotton": "#3E4653",
+    "shemagh": "#C9CFD6",
+    "litham": "#2B3038",
+    "cap": "#3D4757",
+    "vest": "#22262C"
+   }
   },
   {
    "id": "char_07",
-   "shemagh": "#D6C49E",
-   "jacket": "#968462",
-   "pants": "#80745C",
-   "litham": "#38342F"
+   "file": "chars/char_07.glb",
+   "team": "blue",
+   "height": 1.76,
+   "build": "regular",
+   "headwear": "bare",
+   "beard": "goatee",
+   "gear": "backpack",
+   "skin": "#B08A6B",
+   "colors": {
+    "jacket": "#4A5568",
+    "pants": "#5A6070",
+    "cotton": "#3E4653",
+    "shemagh": "#C9CFD6",
+    "litham": "#2B3038",
+    "cap": "#3D4757",
+    "vest": "#22262C"
+   }
   },
   {
    "id": "char_08",
-   "shemagh": "#6E7054",
-   "jacket": "#968462",
-   "pants": "#80745C",
-   "litham": "#38342F"
+   "file": "chars/char_08.glb",
+   "team": "blue",
+   "height": 1.84,
+   "build": "slim",
+   "headwear": "ghutra",
+   "beard": "full",
+   "gear": "belt",
+   "skin": "#D2B295",
+   "colors": {
+    "jacket": "#4A5568",
+    "pants": "#5A6070",
+    "cotton": "#3E4653",
+    "shemagh": "#C9CFD6",
+    "litham": "#2B3038",
+    "cap": "#3D4757",
+    "vest": "#22262C"
+   }
   },
   {
    "id": "char_09",
-   "shemagh": "#343436",
-   "jacket": "#968462",
-   "pants": "#80745C",
-   "litham": "#38342F"
+   "file": "chars/char_09.glb",
+   "team": "blue",
+   "height": 1.71,
+   "build": "heavy",
+   "headwear": "cap",
+   "beard": "none",
+   "gear": "vest",
+   "skin": "#9C7355",
+   "colors": {
+    "jacket": "#4A5568",
+    "pants": "#5A6070",
+    "cotton": "#3E4653",
+    "shemagh": "#C9CFD6",
+    "litham": "#2B3038",
+    "cap": "#3D4757",
+    "vest": "#22262C"
+   }
   },
   {
    "id": "char_10",
-   "shemagh": "#34405C",
-   "jacket": "#968462",
-   "pants": "#80745C",
-   "litham": "#38342F"
+   "file": "chars/char_10.glb",
+   "team": "blue",
+   "height": 1.87,
+   "build": "regular",
+   "headwear": "bare",
+   "beard": "goatee",
+   "gear": "backpack",
+   "skin": "#BE9878",
+   "colors": {
+    "jacket": "#4A5568",
+    "pants": "#5A6070",
+    "cotton": "#3E4653",
+    "shemagh": "#C9CFD6",
+    "litham": "#2B3038",
+    "cap": "#3D4757",
+    "vest": "#22262C"
+   }
   },
   {
    "id": "char_11",
-   "shemagh": "#EBE8DE",
-   "jacket": "#6E7072",
-   "pants": "#686A6C",
-   "litham": "#38342F"
+   "file": "chars/char_11.glb",
+   "team": "red",
+   "height": 1.78,
+   "build": "regular",
+   "headwear": "ghutra",
+   "beard": "full",
+   "gear": "vest",
+   "skin": "#C6A187",
+   "colors": {
+    "jacket": "#6B4038",
+    "pants": "#6E5446",
+    "cotton": "#4A322C",
+    "shemagh": "#D8C6B4",
+    "litham": "#332823",
+    "cap": "#5C3A32",
+    "vest": "#26201D"
+   }
   },
   {
    "id": "char_12",
-   "shemagh": "#D6C49E",
-   "jacket": "#6E7072",
-   "pants": "#686A6C",
-   "litham": "#38342F"
+   "file": "chars/char_12.glb",
+   "team": "red",
+   "height": 1.72,
+   "build": "slim",
+   "headwear": "ghutra",
+   "beard": "goatee",
+   "gear": "backpack",
+   "skin": "#B08A6B",
+   "colors": {
+    "jacket": "#6B4038",
+    "pants": "#6E5446",
+    "cotton": "#4A322C",
+    "shemagh": "#D8C6B4",
+    "litham": "#332823",
+    "cap": "#5C3A32",
+    "vest": "#26201D"
+   }
   },
   {
    "id": "char_13",
-   "shemagh": "#6E7054",
-   "jacket": "#6E7072",
-   "pants": "#686A6C",
-   "litham": "#38342F"
+   "file": "chars/char_13.glb",
+   "team": "red",
+   "height": 1.88,
+   "build": "heavy",
+   "headwear": "cap",
+   "beard": "moustache",
+   "gear": "satchel",
+   "skin": "#D2B295",
+   "colors": {
+    "jacket": "#6B4038",
+    "pants": "#6E5446",
+    "cotton": "#4A322C",
+    "shemagh": "#D8C6B4",
+    "litham": "#332823",
+    "cap": "#5C3A32",
+    "vest": "#26201D"
+   }
   },
   {
    "id": "char_14",
-   "shemagh": "#343436",
-   "jacket": "#6E7072",
-   "pants": "#686A6C",
-   "litham": "#38342F"
+   "file": "chars/char_14.glb",
+   "team": "red",
+   "height": 1.81,
+   "build": "regular",
+   "headwear": "bare",
+   "beard": "none",
+   "gear": "belt",
+   "skin": "#9C7355",
+   "colors": {
+    "jacket": "#6B4038",
+    "pants": "#6E5446",
+    "cotton": "#4A322C",
+    "shemagh": "#D8C6B4",
+    "litham": "#332823",
+    "cap": "#5C3A32",
+    "vest": "#26201D"
+   }
   },
   {
    "id": "char_15",
-   "shemagh": "#34405C",
-   "jacket": "#6E7072",
-   "pants": "#686A6C",
-   "litham": "#38342F"
+   "file": "chars/char_15.glb",
+   "team": "red",
+   "height": 1.69,
+   "build": "slim",
+   "headwear": "ghutra",
+   "beard": "full",
+   "gear": "vest",
+   "skin": "#BE9878",
+   "colors": {
+    "jacket": "#6B4038",
+    "pants": "#6E5446",
+    "cotton": "#4A322C",
+    "shemagh": "#D8C6B4",
+    "litham": "#332823",
+    "cap": "#5C3A32",
+    "vest": "#26201D"
+   }
   },
   {
    "id": "char_16",
-   "shemagh": "#EBE8DE",
-   "jacket": "#38383A",
-   "pants": "#605040",
-   "litham": "#38342F"
+   "file": "chars/char_16.glb",
+   "team": "red",
+   "height": 1.9,
+   "build": "heavy",
+   "headwear": "cap",
+   "beard": "moustache",
+   "gear": "satchel",
+   "skin": "#C6A187",
+   "colors": {
+    "jacket": "#6B4038",
+    "pants": "#6E5446",
+    "cotton": "#4A322C",
+    "shemagh": "#D8C6B4",
+    "litham": "#332823",
+    "cap": "#5C3A32",
+    "vest": "#26201D"
+   }
   },
   {
    "id": "char_17",
-   "shemagh": "#D6C49E",
-   "jacket": "#38383A",
-   "pants": "#605040",
-   "litham": "#38342F"
+   "file": "chars/char_17.glb",
+   "team": "red",
+   "height": 1.76,
+   "build": "regular",
+   "headwear": "bare",
+   "beard": "goatee",
+   "gear": "backpack",
+   "skin": "#B08A6B",
+   "colors": {
+    "jacket": "#6B4038",
+    "pants": "#6E5446",
+    "cotton": "#4A322C",
+    "shemagh": "#D8C6B4",
+    "litham": "#332823",
+    "cap": "#5C3A32",
+    "vest": "#26201D"
+   }
   },
   {
    "id": "char_18",
-   "shemagh": "#6E7054",
-   "jacket": "#38383A",
-   "pants": "#605040",
-   "litham": "#38342F"
+   "file": "chars/char_18.glb",
+   "team": "red",
+   "height": 1.84,
+   "build": "slim",
+   "headwear": "ghutra",
+   "beard": "full",
+   "gear": "belt",
+   "skin": "#D2B295",
+   "colors": {
+    "jacket": "#6B4038",
+    "pants": "#6E5446",
+    "cotton": "#4A322C",
+    "shemagh": "#D8C6B4",
+    "litham": "#332823",
+    "cap": "#5C3A32",
+    "vest": "#26201D"
+   }
   },
   {
    "id": "char_19",
-   "shemagh": "#343436",
-   "jacket": "#38383A",
-   "pants": "#605040",
-   "litham": "#38342F"
+   "file": "chars/char_19.glb",
+   "team": "red",
+   "height": 1.71,
+   "build": "heavy",
+   "headwear": "cap",
+   "beard": "none",
+   "gear": "vest",
+   "skin": "#9C7355",
+   "colors": {
+    "jacket": "#6B4038",
+    "pants": "#6E5446",
+    "cotton": "#4A322C",
+    "shemagh": "#D8C6B4",
+    "litham": "#332823",
+    "cap": "#5C3A32",
+    "vest": "#26201D"
+   }
   },
   {
    "id": "char_20",
-   "shemagh": "#34405C",
-   "jacket": "#38383A",
-   "pants": "#605040",
-   "litham": "#38342F"
+   "file": "chars/char_20.glb",
+   "team": "red",
+   "height": 1.87,
+   "build": "regular",
+   "headwear": "bare",
+   "beard": "goatee",
+   "gear": "backpack",
+   "skin": "#BE9878",
+   "colors": {
+    "jacket": "#6B4038",
+    "pants": "#6E5446",
+    "cotton": "#4A322C",
+    "shemagh": "#D8C6B4",
+    "litham": "#332823",
+    "cap": "#5C3A32",
+    "vest": "#26201D"
+   }
   }
  ]
 }
