@@ -24,3 +24,18 @@ Texture budget: normal maps 128 px, base colour + ORM 256 px (mobile, gameplay d
 
 * before: 19 failed `*.png` requests, 38 texture-related console events, `textureSlots: 0`
 * after: 0 failed png requests, 0 texture-related console events, `textureSlots: 28`
+
+## skinned-merge check (pipeline/mergetest/)
+
+`merge.html` + `merge.mjs`: loads the GLB in headless Chrome, merges the 11 primitives into one
+`SkinnedMesh`, CPU-skins it and compares every vertex against the 11 originals while the rig is
+posed (spine + both upper arms + right forearm). Max vertex error:
+
+| how the merged mesh is bound | max error |
+|---|---|
+| `bind(skeleton)`, sibling of the originals under the same Group | 0.000 m |
+| `bind(skeleton, mesh.matrixWorld)` | 0.100 m |
+| merged mesh parented under a bone | 0.965 m |
+
+Run: `node pipeline/mergetest/merge.mjs` from a dir that has `three@0.187.0`, `puppeteer-core`,
+`char.glb` and `node_modules` on the http root.

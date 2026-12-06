@@ -1,0 +1,99 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import * as BGU from 'three/addons/utils/BufferGeometryUtils.js';
+window.__done=false; window.__res={};
+const log=[]; const W=console.warn, E=console.error;
+console.warn=(...a)=>{log.push('warn '+a.join(' '));W.apply(console,a)};
+console.error=(...a)=>{log.push('err '+a.join(' '));E.apply(console,a)};
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+renderer.setSize(420,640); renderer.setClearColor(0x3a3d42); document.body.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(35,420/640,0.1,60);
+const k=new THREE.DirectionalLight(0xffffff,2.6); k.position.set(2.5,-3,3.5); scene.add(k);
+const f=new THREE.DirectionalLight(0xbfd0e0,1.1); f.position.set(-3,-1.5,1.5); scene.add(f);
+scene.add(new THREE.AmbientLight(0xffffff,0.55));
+
+function skinnedWorld(mesh, stride){
+  mesh.updateMatrixWorld(true);
+  const sk=mesh.skeleton; sk.update();
+  const g=mesh.geometry,pos=g.attributes.position,ji=g.attributes.skinIndex,jw=g.attributes.skinWeight;
+  const B=mesh.bindMatrix,BI=mesh.bindMatrixInverse,MW=mesh.matrixWorld;
+  const out=[]; const v=new THREE.Vector4(),acc=new THREE.Vector4(),t=new THREE.Vector4(),m=new THREE.Matrix4();
+  const s=stride||1;
+  for(let i=0;i<pos.count;i+=s){
+    v.set(pos.getX(i),pos.getY(i),pos.getZ(i),1).applyMatrix4(B);
+    acc.set(0,0,0,0);
+    const js=[ji.getX(i),ji.getY(i),ji.getZ(i),ji.getW(i)], ws=[jw.getX(i),jw.getY(i),jw.getZ(i),jw.getW(i)];
+    for(let q=0;q<4;q++){ if(!ws[q])continue; m.fromArray(sk.boneMatrices, js[q]*16); t.copy(v).applyMatrix4(m); acc.x+=t.x*ws[q]; acc.y+=t.y*ws[q]; acc.z+=t.z*ws[q]; }
+    out.push(new THREE.Vector3(acc.x,acc.y,acc.z).applyMatrix4(BI).applyMatrix4(MW));
+  }
+  return out;
+}
+function maxErr(a,b){ let mx=0,s=0; const n=Math.min(a.length,b.length); for(let i=0;i<n;i++){const d=a[i].distanceTo(b[i]); if(d>mx)mx=d; s+=d;} return {max:+mx.toFixed(4), mean:+(s/n).toFixed(4), n}; }
+function pose(root){ // bend the right upper arm + spine, the classic deform test
+  const names=['upperarm_r','forearm_r','upperarm_l','spine'];
+  const out=[];
+  root.traverse(o=>{ if(o.isBone && names.includes(o.name)){ o.rotation.z += (o.name.startsWith('upperarm_r')?0.9:(o.name.startsWith('upperarm_l')?-0.5:0.4)); out.push(o.name); } });
+  root.updateMatrixWorld(true); return out;
+}
+const gl=new GLTFLoader();
+gl.load('/char.glb', g=>{
+  const R=window.__res; const root=g.scene; scene.add(root); root.updateMatrixWorld(true);
+  const meshes=[]; root.traverse(o=>{ if(o.isSkinnedMesh) meshes.push(o); });
+  const m0=meshes[0];
+  R.source={skinnedMeshes:meshes.length, verts:meshes.reduce((a,m)=>a+m.geometry.attributes.position.count,0),
+    sameSkeletonObject: meshes.every(m=>m.skeleton===m0.skeleton), skeletonCount:new Set(meshes.map(m=>m.skeleton)).size,
+    bones:m0.skeleton.bones.length, boneInverses:m0.skeleton.boneInverses.length,
+    bindMatrix:m0.bindMatrix.elements.map(v=>+v.toFixed(4)), bindMatrixInverse:m0.bindMatrixInverse.elements.map(v=>+v.toFixed(4)),
+    bindMode:m0.bindMode, allBindMatricesEqual: meshes.every(m=>m.bindMatrix.equals(m0.bindMatrix)),
+    matrixWorld:m0.matrixWorld.elements.map(v=>+v.toFixed(4)),
+    skinIndexType:m0.geometry.attributes.skinIndex.array.constructor.name, skinWeightType:m0.geometry.attributes.skinWeight.array.constructor.name,
+    attrSets: [...new Set(meshes.map(m=>Object.keys(m.geometry.attributes).sort().join(',')))],
+    parentTypes: [...new Set(meshes.map(m=>m.parent&&m.parent.type))], parentName: m0.parent&&m0.parent.name,
+    skeletonBonesShared: meshes.every(m=>m.skeleton.bones[0]===m0.skeleton.bones[0])};
+  // rest-pose reference (before posing)
+  const restRef=[]; for(const m of meshes) restRef.push(skinnedWorld(m,1));
+  // ---- merge
+  const geos=meshes.map(m=>m.geometry.clone());
+  const merged=BGU.mergeGeometries(geos,false);
+  R.merge={ok:!!merged, verts:merged&&merged.attributes.position.count, attrs:merged&&Object.keys(merged.attributes),
+    keptSkin:!!(merged&&merged.attributes.skinIndex&&merged.attributes.skinWeight),
+    typesSame: geos.every(g2=>g2.attributes.skinIndex.array.constructor===geos[0].attributes.skinIndex.array.constructor)};
+  if(!merged){ window.__done=true; window.__res=R; return; }
+  const mat=new THREE.MeshStandardMaterial({color:0x8d9483,roughness:0.8,metalness:0});
+  const mk=()=>new THREE.SkinnedMesh(merged.clone(),mat);
+  const parent=m0.parent;
+  const SC=1.75/1.85; root.scale.setScalar(SC); root.updateMatrixWorld(true);
+  const variants={};
+  // M1: bind BEFORE parenting into the scaled root (matrixWorld still identity at bind time)
+  const M1=mk(); M1.bind(m0.skeleton); parent.add(M1); variants.M1_bind_before_add=M1;
+  // M2: parent first, update world, bind with that world matrix
+  const M2=mk(); parent.add(M2); M2.updateMatrixWorld(true); M2.bind(m0.skeleton, M2.matrixWorld); variants.M2_bind_after_add=M2;
+  // M3: parent first, plain bind() (uses current matrixWorld)
+  const M3=mk(); parent.add(M3); M3.updateMatrixWorld(true); M3.bind(m0.skeleton); variants.M3_plain_bind_after_add=M3;
+  // M4: added to the scene root instead of under the scaled character root
+  const M4=mk(); scene.add(M4); M4.updateMatrixWorld(true); M4.bind(m0.skeleton); variants.M4_scene_root=M4;
+  // M5: parented under a bone (classic double-transform)
+  const M5=mk(); m0.skeleton.bones[0].add(M5); M5.updateMatrixWorld(true); M5.bind(m0.skeleton); variants.M5_under_bone=M5;
+  for(const v of Object.values(variants)) v.frustumCulled=false;
+  const refFlat=[]; for(const arr of restRef) refFlat.push(...arr);
+  R.rest={}; R.scale=+SC.toFixed(4);
+  for(const [name,v] of Object.entries(variants)) R.rest[name]=maxErr(skinnedWorld(v,1),refFlat);
+  const posed=pose(root);
+  R.posedBones=posed;
+  const posedRef=[]; for(const m of meshes) posedRef.push(...skinnedWorld(m,1));
+  R.posed={};
+  for(const [name,v] of Object.entries(variants)) R.posed[name]=maxErr(skinnedWorld(v,1),posedRef);
+  R.restBBox=(()=>{const b=new THREE.Box3(); for(const p of refFlat) b.expandByPoint(p); return {min:b.min.toArray().map(v=>+v.toFixed(3)),max:b.max.toArray().map(v=>+v.toFixed(3))}})();
+  window.__shots={};
+  const shoot=(obj,label)=>{ for(const v of Object.values(variants)) v.visible=(v===obj); for(const m of meshes) m.visible=(obj===null); for(const m of meshes) m.visible=(obj===null);
+    const b=new THREE.Box3().setFromObject(obj||root); const c=b.getCenter(new THREE.Vector3()); const h=b.getSize(new THREE.Vector3()).length();
+    cam.position.set(c.x+h*0.55,c.y-h*1.15,c.z+h*0.75); cam.lookAt(c); renderer.render(scene,cam);
+    window.__shots[label]=renderer.domElement.toDataURL('image/png'); };
+  shoot(null,'originals'); for(const [n,v] of Object.entries(variants)) shoot(v,n);
+  window.__res=R; window.__done=true;
+}, undefined, e=>{ window.__res={loadError:String(e&&e.message||e)}; window.__done=true; });
+</script>

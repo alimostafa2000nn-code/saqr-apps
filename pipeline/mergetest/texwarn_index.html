@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#222">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const logs=[];
+for (const k of ['warn','error']) { const o=console[k]; console[k]=(...a)=>{logs.push(k+': '+a.map(String).join(' ')); o.apply(console,a);}; }
+
+const sc=new THREE.Scene(); const cam=new THREE.PerspectiveCamera(50,1,0.1,50); cam.position.set(0,1.2,3);
+window.__done=false;
+new GLTFLoader().load('/char.glb', g=>{
+  sc.add(g.scene);
+  let maps=0, mats=0, names=[];
+  g.scene.traverse(o=>{ if(o.isMesh){ const ms=Array.isArray(o.material)?o.material:[o.material]; for(const m of ms){ mats++; names.push(m.name); for(const k of ['map','normalMap','roughnessMap','metalnessMap','aoMap','emissiveMap']) if(m[k]) maps++; } } });
+  window.__info={ok:true, meshes:(()=>{let n=0;g.scene.traverse(o=>{if(o.isMesh)n++});return n})(), materials:mats, textureSlots:maps, names:names.slice(0,15), anims:g.animations.length};
+  window.__logs=logs; window.__done=true;
+}, undefined, e=>{ window.__info={ok:false,err:String(e&&e.message||e)}; window.__logs=logs; window.__done=true; });
+</script>

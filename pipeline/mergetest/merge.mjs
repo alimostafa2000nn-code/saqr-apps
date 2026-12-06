@@ -1,0 +1,13 @@
+import puppeteer from 'puppeteer-core';import http from 'http';import fs from 'fs';import path from 'path';
+const ROOT='/tmp/harness',PORT=8793;
+const srv=http.createServer((q,r)=>{let u=decodeURIComponent(q.url.split('?')[0]);let p=path.join(ROOT,u==='/'?'index.html':u);const mt={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html','.glb':'model/gltf-binary','.png':'image/png'}[path.extname(p)]||'application/octet-stream';fs.readFile(p,(e,d)=>{if(e){r.writeHead(404);r.end('nf')}else{r.writeHead(200,{'Content-Type':mt});r.end(d)}})}).listen(PORT);
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--disable-dev-shm-usage','--disable-gpu']});
+const pg=await b.newPage(); await pg.setViewport({width:420,height:640});
+pg.on('pageerror',e=>console.log('PAGEERR',e.message));
+await pg.goto(`http://localhost:${PORT}/merge.html`);
+await pg.waitForFunction('window.__done===true',{timeout:60000});
+const res=await pg.evaluate(()=>window.__res), shots=await pg.evaluate(()=>window.__shots||{});
+await b.close(); srv.close();
+console.log(JSON.stringify(res,null,1));
+for(const [k,v] of Object.entries(shots)) fs.writeFileSync('/tmp/m_'+k+'.png', Buffer.from(v.split(',')[1],'base64'));
+process.exit(0);
