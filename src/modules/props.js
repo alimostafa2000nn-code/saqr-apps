@@ -35,17 +35,13 @@ function windowCanvas() {
   // الفتحة الغاطسة: ظل جوّه من فوق ومن الشمال
   x.fillStyle = '#1b2129'; x.fillRect(14, 14, 100, 132);
   const g = x.createLinearGradient(0, 14, 0, 146);
-  g.addColorStop(0, '#7d93a8'); g.addColorStop(.45, '#4a5b6b'); g.addColorStop(1, '#232c35');
+  g.addColorStop(0, '#3c4a58'); g.addColorStop(.45, '#25303a'); g.addColorStop(1, '#0d1116');
   x.fillStyle = g; x.fillRect(14, 14, 100, 132);
-  x.fillStyle = 'rgba(255,255,255,.22)'; x.beginPath();
+  x.fillStyle = 'rgba(255,255,255,.10)'; x.beginPath();
   x.moveTo(20, 146); x.lineTo(74, 14); x.lineTo(96, 14); x.lineTo(42, 146); x.closePath(); x.fill();
   // الشبكة
   x.fillStyle = '#8d8271'; x.fillRect(60, 14, 6, 132); x.fillRect(14, 74, 100, 6);
   x.fillStyle = 'rgba(0,0,0,.45)'; x.fillRect(14, 14, 100, 7);
-  // لمعة زجاج: انعكاس سماوي خفيف فوق النص
-  const gl = x.createLinearGradient(14, 146, 114, 14);
-  gl.addColorStop(0, 'rgba(190,215,235,.05)'); gl.addColorStop(.5, 'rgba(210,230,245,.30)'); gl.addColorStop(1, 'rgba(255,255,255,.04)');
-  x.fillStyle = gl; x.fillRect(14, 14, 100, 132);
   noise(x, 260, .10, 40);
   return c;
 }
@@ -96,6 +92,55 @@ function decalCanvas(kind) {
       x.stroke();
     }
   }
+  return c;
+}
+/* ---------- أطلس النخل: فوق لحاء، تحت وريقات ---------- */
+function palmCanvas() {
+  const c = cv(256, 256), x = c.getContext('2d');
+  x.fillStyle = '#a87c4c'; x.fillRect(0, 0, 256, 128);
+  for (let i = 0; i < 26; i++) {
+    const y = i * 5 + Math.random() * 3;
+    x.fillStyle = i % 2 ? 'rgba(215,185,140,.22)' : 'rgba(120,86,52,.20)';
+    x.fillRect(0, y, 256, 1.5 + Math.random() * 2.5);
+  }
+  for (let i = 0; i < 90; i++) {
+    x.fillStyle = 'rgba(' + (90 + Math.random() * 60) + ',' + (60 + Math.random() * 40) + ',28,' + (.10 + Math.random() * .25) + ')';
+    x.fillRect(Math.random() * 256, Math.random() * 128, 2 + Math.random() * 3, 8 + Math.random() * 26);
+  }
+  x.clearRect(0, 128, 256, 128);
+  const n = 30;
+  for (let i = 0; i < n; i++) {
+    const y = 128 + i * (128 / n);
+    const taper = 1 - Math.abs(i / n - 0.5) * 1.15;
+    x.fillStyle = i % 2 ? '#cfe0a8' : '#bcd49a';
+    x.fillRect(128 - 128 * taper, y, 256 * taper, (128 / n) - 1.5);
+  }
+  x.fillStyle = '#e8f2c6'; x.fillRect(124, 128, 8, 128);
+  return c;
+}
+/* ---------- رمل ---------- */
+function sandCanvas() {
+  const c = cv(256, 256), x = c.getContext('2d');
+  x.fillStyle = '#dcc49a'; x.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 26; i++) {
+    const px = Math.random() * 256, py = Math.random() * 256;
+    const rx = 22 + Math.random() * 70, ry = 14 + Math.random() * 46, rot = Math.random() * 3;
+    const light = Math.random() > 0.5;
+    x.fillStyle = light ? 'rgba(238,216,170,.30)' : 'rgba(186,158,112,.26)';
+    for (const ox of [-256, 0, 256]) for (const oy of [-256, 0, 256]) {
+      x.beginPath(); x.ellipse(px + ox, py + oy, rx, ry, rot, 0, 6.3); x.fill();
+    }
+  }
+  x.strokeStyle = 'rgba(196,168,122,.22)'; x.lineWidth = 1.6;
+  for (let i = 0; i < 12; i++) {
+    x.beginPath();
+    for (let px = 0; px <= 256; px += 8) {
+      const yy = (i * 21.3 + Math.sin(px / 256 * Math.PI * 4 + i) * 6 + Math.sin(px / 256 * Math.PI * 2 + i * 2) * 3) % 256;
+      px ? x.lineTo(px, yy) : x.moveTo(px, yy);
+    }
+    x.stroke();
+  }
+  noise(x, 2200, .14, 34);
   return c;
 }
 /* ---------- برميل معدن: أضلاع وصدأ ---------- */
@@ -257,7 +302,7 @@ function boxOf(m) {
 
 /* ---------- وشوش المباني ---------- */
 function buildFacades(blds, boxes, doors) {
-  batch('win', GEO.plane, new THREE.MeshLambertMaterial({ map: tex(windowCanvas()), emissive: 0x2b333c, emissiveIntensity: 0.55 }), false);
+  batch('win', GEO.plane, new THREE.MeshLambertMaterial({ map: tex(windowCanvas()) }), false);
   batch('door', GEO.plane, new THREE.MeshLambertMaterial({ map: tex(doorCanvas()) }), false);
   batch('trim', GEO.box, new THREE.MeshLambertMaterial({ color: 0xffffff }), true);
   const C = {
@@ -360,11 +405,28 @@ function buildFacades(blds, boxes, doors) {
 /* ---------- طبانة فوق الحوائط ---------- */
 function buildWallCaps(walls) {
   batch('cap', GEO.box, new THREE.MeshLambertMaterial({ color: 0xffffff }), true);
+  batch('rubble', GEO.box, new THREE.MeshLambertMaterial({ color: 0xffffff }), true);
   const c = new THREE.Color(0xd2c6ab);
+  const c1 = new THREE.Color(0xc9ad84), c2 = new THREE.Color(0xb79a71), c3 = new THREE.Color(0xd8c19b);
+  let seed = 4241;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
   for (const w of walls) {
     const MB = new THREE.Matrix4().compose(new THREE.Vector3(w.x, w.y, w.z),
       new THREE.Quaternion().setFromAxisAngle(YUP, w.r), ONE);
     put('cap', local(MB, 0, w.h / 2 + 0.06, 0, 0, w.w + 0.16, 0.14, w.d + 0.16), c);
+    const alongX = w.w >= w.d;
+    const L = Math.max(w.w, w.d), T = Math.min(w.w, w.d);
+    const n = Math.max(2, Math.round(L / 2.0));
+    for (let i = 0; i < n; i++) {
+      if (rnd() < 0.26) continue;
+      const off = ((i + 0.5) / n * 2 - 1) * L * 0.48 + (rnd() - 0.5) * 0.25;
+      const bw = 0.4 + rnd() * 0.8, bh = 0.16 + rnd() * 0.46;
+      const lx = alongX ? off : (rnd() - 0.5) * T * 0.35;
+      const lz = alongX ? (rnd() - 0.5) * T * 0.35 : off;
+      const cc = [c1, c2, c3][Math.floor(rnd() * 3)];
+      put('rubble', local(MB, lx, w.h / 2 + 0.12 + bh / 2, lz, (rnd() - 0.5) * 0.4,
+        alongX ? bw : T * (0.9 + rnd() * 0.25), bh, alongX ? T * (0.9 + rnd() * 0.25) : bw), cc);
+    }
   }
 }
 
@@ -622,7 +684,7 @@ function mergeParts(parts) {
 // جذع: وحدة الارتفاع ١، نصف قطر ٠.٠٣٢، مايل شوية، بحلقات
 function trunkPart(rings, rad, lean, rnd) {
   const seg = 6, pos = [], nor = [], uv = [], col = [], sway = [], idx = [];
-  const c1 = new THREE.Color(0x7a5230), c2 = new THREE.Color(0xa17a4c), c3 = new THREE.Color(0x4e3219);
+  const c1 = new THREE.Color(0xa87c50), c2 = new THREE.Color(0xc49c6c), c3 = new THREE.Color(0x7a5432);
   for (let i = 0; i <= rings; i++) {
     const t = i / rings;
     const rr = rad * (1 - 0.42 * t) * (1 + 0.09 * Math.sin(t * Math.PI * 2 * rings * 0.5));
@@ -633,7 +695,7 @@ function trunkPart(rings, rad, lean, rnd) {
       const a = j / seg * Math.PI * 2;
       pos.push(cx + Math.cos(a) * rr, cy, Math.sin(a) * rr);
       nor.push(Math.cos(a), 0.15, Math.sin(a));
-      uv.push(j / seg, t);
+      uv.push(j / seg, ((t * 3) % 1) * 0.5);
       col.push(cc.r, cc.g, cc.b);
       sway.push(0);
     }
@@ -658,9 +720,9 @@ function frondPart(yaw, elev, len, wid, droop, segs, cBase, cTip) {
     const cc = new THREE.Color().copy(cBase).lerp(cTip, t);
     for (let k = -1; k <= 1; k++) {
       const off = k * w;
-      pos.push(px + nx * off, py - Math.abs(k) * w * 0.45, pz + nz * off);
+      pos.push(px + nx * off, 1.0 + py - Math.abs(k) * w * 0.45, pz + nz * off);
       nor.push(0, 1, 0);
-      uv.push(k * 0.5 + 0.5, t);
+      uv.push(k * 0.5 + 0.5, 0.5 + t * 0.5);
       col.push(cc.r, cc.g, cc.b);
       sway.push(Math.pow(t, 1.5));
     }
@@ -675,7 +737,7 @@ function frondPart(yaw, elev, len, wid, droop, segs, cBase, cTip) {
 function palmGeometry(variant, rnd) {
   const parts = [trunkPart(8, 0.042, 0.05, rnd)];
   const n = 10 + variant;
-  const g1 = new THREE.Color(0x35602a), g2 = new THREE.Color(0x7ba33f), g3 = new THREE.Color(0x4e7d2e);
+  const g1 = new THREE.Color(0x9dbe6a), g2 = new THREE.Color(0xd2e6a4), g3 = new THREE.Color(0x84a854);
   for (let i = 0; i < n; i++) {
     const yaw = i / n * Math.PI * 2 + rnd() * 0.35;
     const elev = 0.72 - 0.12 * rnd() - (i % 4) * 0.11;
@@ -690,7 +752,7 @@ function palmGeometry(variant, rnd) {
 }
 
 function palmMaterial() {
-  const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, map: tex(palmCanvas()), alphaTest: 0.45 });
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uWind = WIND;
     sh.vertexShader = 'uniform float uWind;\nattribute float aSway;\n' + sh.vertexShader.replace(
@@ -827,11 +889,29 @@ function build(ctx, groundMesh) {
   const doors = [];
   const t0 = performance.now();
   const palms = buildPalms(ctx, root);
+  // رمل حقيقي للأرض + وضوح أعلى لتكستشر المباني
+  const sandT = tex(sandCanvas());
+  for (const g of grounds) {
+    const mm = g.m.material;
+    if (!mm || !mm.map) continue;
+    {
+      const t = sandT.clone();
+      t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(Math.max(1.2, g.w / 34), Math.max(1.2, g.d / 34));
+      t.anisotropy = 8;
+      mm.map = t;
+      mm.needsUpdate = true;
+    }
+  }
+  for (const b of blds.concat(walls, covers)) {
+    const mm = b.m.material;
+    if (mm && mm.map) { mm.map.anisotropy = 8; mm.map.needsUpdate = true; }
+  }
   const coverFix = polish(ctx, covers);
   S.palmTris = root.children.filter(o => o.isInstancedMesh && /palm/.test(o.name))
     .reduce((a, o) => a + (o.geometry.index ? o.geometry.index.count / 3 : 0) * o.count, 0);
   const windows = buildFacades(blds, ctx.boxes, doors);
-  buildWallCaps(walls);
+  buildWallCaps(walls.concat(covers.filter(c => Math.min(c.w, c.d) <= 1.9 && c.h <= 3.2)));
   const decor = buildDecor({
     boxes: ctx.boxes, loot: ctx.loot || [], doors, half, groundY, blds,
     px: (ctx.P && ctx.P.x) || 0, pz: (ctx.P && ctx.P.z) || 0,
@@ -870,6 +950,7 @@ register('props', {
 // هوك تشخيص للاختبار (زي __T في main.js): أرقام الوحدة وتكلفة المشهد
 window.__PROPS = {
   info: () => S.info,
+  scene: () => S.ctx && S.ctx.scene,
   perf: () => { const r = S.ctx && S.ctx.renderer; return r ? { calls: r.info.render.calls, tris: r.info.render.triangles } : null; },
   rebuild: () => { S.built = false; S.groundUuid = ''; },
 };
