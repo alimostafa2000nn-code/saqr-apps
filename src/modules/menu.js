@@ -22,7 +22,7 @@ const LS_CFG = 'maydan_match_cfg_v1';
 const LS_LAST = 'maydan_lastmatch_v1';
 const LS_BEST = 'maydan_best_v1';
 const LS_LANG = 'maydan_lang';
-const BOOT_MAP = 'map_arena_yard';   // الخريطة اللي main.js بيفتحها عند الإقلاع
+const BOOT_MAP = 'map_classic_falcon';   // الخريطة اللي main.js بيفتحها عند الإقلاع (كبرناها 900×900)
 
 const MAPS = [
   { id: 'map_arena_yard', mode: 'mode_arena' },
@@ -55,7 +55,7 @@ const COLORS = ['#d8b45a', '#3fae6b', '#3d8ee0', '#d94040', '#9b59d0', '#e08b2c'
 const NAMES = ['فهد', 'صقر', 'نمر', 'ذئب', 'أسد', 'سيف', 'خالد', 'عمر', 'رمزي', 'جبل',
   'حر', 'شاهين', 'باز', 'ضرغام', 'طارق', 'زياد', 'منصور', 'يوسف', 'أنس', 'رفعت'];
 
-const DEF_CFG = { map: 'map_arena_yard', bots: 8, level: 2, relation: 'against', team: 'green', weapon: 'm416' };
+const DEF_CFG = { map: 'map_classic_falcon', bots: 8, level: 2, relation: 'against', team: 'green', weapon: 'm416' };
 const DEF_PLAYER = { name: '', glyph: 'emblem', color: '#d8b45a' };
 
 // ---------- نصوص ----------
@@ -153,6 +153,8 @@ function writeJson(key, val) {
 
 function readCfg() {
   const c = readJson(LS_CFG, DEF_CFG), d = clone(DEF_CFG);
+  // ترقية: أي حد متخزّن عنده الخريطة الصغيرة القديمة يتنقل للكبيرة الافتراضية
+  if (c && c.map === 'map_arena_yard') c.map = DEF_CFG.map;
   if (MAPS.some(m => m.id === c.map)) d.map = c.map;
   if (typeof c.bots === 'number') d.bots = clamp(Math.round(c.bots), 2, 20);
   if (typeof c.level === 'number') d.level = clamp(Math.round(c.level), 0, 4);

@@ -956,7 +956,7 @@ function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;step(dt);updateAll(
 const BOOT={map:null,wpn:null,err:null};
 (async()=>{try{
   giveAmmo('5.56',90);giveAmmo('7.62',60);giveAmmo('9mm',60);giveAmmo('45',30);giveAmmo('12g',12);
-  BOOT.map=await loadMap('map_arena_yard');
+  BOOT.map=await loadMap('map_classic_falcon');
   try{af.setBasePath('assets/free/audio/');af.preload()}catch(e){}
   try{chars.preload().then(r=>{window.__CHARS=r;dressBots()})}catch(e){}
   {const _lo=(typeof get==='function')?get('loadout'):null;const _lw=(_lo&&_lo.weapon)?_lo.weapon():'m416';
