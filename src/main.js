@@ -1,5 +1,12 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
+import {RGBELoader} from 'three/examples/jsm/loaders/RGBELoader.js';
+import {EffectComposer} from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/examples/jsm/postprocessing/RenderPass.js';
+import {GTAOPass} from 'three/examples/jsm/postprocessing/GTAOPass.js';
+import {UnrealBloomPass} from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import {SMAAPass} from 'three/examples/jsm/postprocessing/SMAAPass.js';
+import {OutputPass} from 'three/examples/jsm/postprocessing/OutputPass.js';
 import {initTouch} from './touch.js';
 import {initAudio, resumeAudio, preload, sfx, WARM} from './audio.js';
 import {WEAPONS, AMMO, LOOT, LOOT_T, ammoFor, epicPointsFor} from './data.js';
@@ -42,8 +49,10 @@ function reload(){ try{af.reload(W.id)}catch(e){} return wReload(); }
 
 const AD=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const cv=document.getElementById('c');
-const R=new THREE.WebGLRenderer({canvas:cv,antialias:false});
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
 R.setSize(innerWidth,innerHeight);R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=0.72;R.outputColorSpace=THREE.SRGBColorSpace;
+R.info.autoReset=false;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xbcd6ee);
 scene.fog=new THREE.Fog(0xd6e3ee,120,420);
 // gradient sky dome (no texture files)
@@ -56,14 +65,77 @@ const skyMat=new THREE.ShaderMaterial({
 });
 const sky=new THREE.Mesh(skyGeo,skyMat);sky.frustumCulled=false;scene.add(sky);
 const cam=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.05,600);scene.add(cam);
-scene.add(new THREE.HemisphereLight(0xcfe3ff,0xb08a5a,1.05));
-const sun=new THREE.DirectionalLight(0xfff2d6,2.2);sun.position.set(38,70,26);scene.add(sun);
-sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
-sun.shadow.camera.left=-60;sun.shadow.camera.right=60;
-sun.shadow.camera.top=60;sun.shadow.camera.bottom=-60;
-sun.shadow.camera.near=1;sun.shadow.camera.far=260;sun.shadow.bias=-0.0009;
+const hemi=new THREE.HemisphereLight(0xcfe3ff,0xb08a5a,1.05);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff2d6,1.7);sun.position.set(38,70,26);scene.add(sun);
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left=-42;sun.shadow.camera.right=42;
+sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;
+sun.shadow.camera.near=1;sun.shadow.camera.far=240;sun.shadow.bias=-0.0006;
+sun.shadow.normalBias=0.02;
 scene.add(sun.target);
 const fill=new THREE.DirectionalLight(0x9db8d8,0.45);fill.position.set(-40,30,-30);scene.add(fill);
+
+/* ================= visual pass: HDRI + ACES + post chain ================= */
+const SKYHDR='assets/env/sky_desert_2k.hdr';
+let ENVOK=false;
+const PMREM=new THREE.PMREMGenerator(R);PMREM.compileEquirectangularShader();
+new RGBELoader().load(SKYHDR,tex=>{
+  tex.mapping=THREE.EquirectangularReflectionMapping;
+  try{
+    const rt=PMREM.fromEquirectangular(tex);
+    scene.environment=rt.texture;
+    scene.environmentIntensity=0.55;
+    scene.background=tex;
+    scene.backgroundIntensity=0.55;
+    sky.visible=false;
+    // سماء HDRI بتضيف إضاءة محيطية فوق اللي lighting.js بيحسبه: نقلل التعريض مرة واحدة
+    window.__EXPO_K=0.72;
+    R.toneMappingExposure*=0.72;
+    ENVOK=true;
+  }catch(e){console.warn('[hdr]',e&&e.message||e)}
+},undefined,e=>console.warn('[hdr] load',e&&e.message||e));
+
+const composer=new EffectComposer(R);
+composer.setPixelRatio(Math.min(devicePixelRatio||1,1));
+composer.setSize(innerWidth,innerHeight);
+composer.addPass(new RenderPass(scene,cam));
+let gtao=null;
+try{
+  gtao=new GTAOPass(scene,cam,innerWidth,innerHeight);
+  try{gtao.output=GTAOPass.OUTPUT.Default}catch(e){}
+  try{gtao.updateGtaoMaterial({radius:0.35,distanceExponent:1.0,thickness:1.0,scale:1.0,samples:12})}catch(e){}
+  composer.addPass(gtao);
+}catch(e){console.warn('[gtao]',e&&e.message||e);gtao=null}
+const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0.10,0.30,5.00);
+bloom.enabled=false; // مقفول: شمس الـHDRI قيمها عالية جدًا فالبلوم بيغطي الكادر بضباب أبيض (اتأكد بالسكرين شوت)
+composer.addPass(bloom);
+const smaa=new SMAAPass(innerWidth,innerHeight);
+composer.addPass(smaa);
+composer.addPass(new OutputPass());
+let POST=true;
+/* قياس وقت الفريم: لو عدّى ٣٤ms نقلل البوست بدل ما نسيب اللعبة سلايد شو */
+const PERF={t0:0,sum:0,n:0,avg:0,stage:0};
+function perfTick(){
+  const now=performance.now();
+  if(PERF.t0){
+    PERF.sum+=now-PERF.t0;PERF.n++;
+    if(PERF.n>=45){
+      PERF.avg=PERF.sum/PERF.n;PERF.sum=0;PERF.n=0;
+      if(PERF.avg>34){
+        if(gtao&&gtao.enabled){gtao.enabled=false;PERF.stage=1;console.log('[perf] gtao off @',PERF.avg.toFixed(1),'ms')}
+        else if(bloom&&bloom.enabled){bloom.enabled=false;PERF.stage=2;console.log('[perf] bloom off @',PERF.avg.toFixed(1),'ms')}
+      }
+    }
+  }
+  PERF.t0=now;
+}
+window.__FT=()=>({avg:+PERF.avg.toFixed(2),stage:PERF.stage,gtao:!!(gtao&&gtao.enabled),bloom:!!bloom.enabled,post:POST,env:ENVOK});
+window.__VP=(o)=>{o=o||{};if('post'in o)POST=!!o.post;if('gtao'in o&&gtao)gtao.enabled=!!o.gtao;if('bloom'in o)bloom.enabled=!!o.bloom;if('smaa'in o&&smaa)smaa.enabled=!!o.smaa;if('exp'in o)R.toneMappingExposure=o.exp;if('bs'in o)bloom.strength=o.bs;if('bt'in o)bloom.threshold=o.bt;if('br'in o)bloom.radius=o.br;return {post:POST,gtao:!!(gtao&&gtao.enabled),bloom:bloom.enabled,bs:bloom.strength,bt:bloom.threshold,exp:+R.toneMappingExposure.toFixed(2)}};
+function renderFrame(){if(POST){R.info.reset();composer.render()}else{R.info.reset();R.render(scene,cam)}}
+function sunFollow(){
+  sun.target.position.set(P.x,0,P.z);sun.target.updateMatrixWorld();
+  sun.position.set(P.x+38,70,P.z+26);
+}
 let BND=125;
 let MAPJSON=null;            // ملف الخريطة الحالية (للميني ماب: أسماء الأماكن ونقاط السيطرة)
 const boxes=[];
@@ -812,6 +884,12 @@ function applyGfx(q){
   GFX=q;try{localStorage.setItem('maydan_gfx',q)}catch(e){}
   R.shadowMap.enabled=(q!=='low');
   sun.castShadow=(q!=='low');
+  const sm=q==='high'?2048:1024;
+  if(sun.shadow.mapSize.x!==sm){sun.shadow.mapSize.set(sm,sm);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
+  POST=(q!=='low');
+  if(gtao)gtao.enabled=(q!=='low');
+  if(bloom)bloom.enabled=false; // البلوم مقفول لحد ما يتحل موضوع شمس الـHDR
+  if(smaa)smaa.enabled=(q!=='low');
   scene.fog.near=q==='low'?70:120;scene.fog.far=q==='low'?260:420;
   for(const m of worldMeshes){m.castShadow=(q!=='low');m.receiveShadow=(q!=='low')}
   R.shadowMap.needsUpdate=true;
@@ -848,7 +926,8 @@ window.__VIB=VIB;
   for(const el of setEl.querySelectorAll('.q'))el.addEventListener('click',()=>{applyGfx(el.dataset.q);sfx.ui('tab')});
 })();
 function fit(){const cap=GFXCAP[GFX]||1;const d=Math.min(devicePixelRatio||1,cap);R.setPixelRatio(d);
-  R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+  R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();
+  try{composer.setPixelRatio(Math.min(devicePixelRatio||1,1));composer.setSize(innerWidth,innerHeight)}catch(e){}}
 addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,250));fit();
 initTouch(P,keys,shoot,reload,switchSlot);
 
@@ -869,7 +948,7 @@ try{localStorage.setItem('maydan_view',VIEW)}catch(e){}
 try{window.dispatchEvent(new CustomEvent('saqr:view',{detail:{mode:VIEW}}))}catch(e){}
 /* ضوء محيط خفيف: يمنع الظل إنه يبقى أسود تقريباً (كان بيخلي أرضية الحوش تبان زيتي غامق) */
 const FILL_AMBIENT=new THREE.AmbientLight(0xd9c8b0,0.32);scene.add(FILL_AMBIENT);
-function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;step(dt);updateAll(dt,n);R.render(scene,cam);requestAnimationFrame(loop)}
+function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;step(dt);updateAll(dt,n);sunFollow();renderFrame();perfTick();requestAnimationFrame(loop)}
 
 const BOOT={map:null,wpn:null,err:null};
 (async()=>{try{
@@ -909,7 +988,8 @@ window.__T={loadMap,setWeapon,P,W,loot,
     const md=MAN&&MAN[W.id];
     return {id:W.id,pos:gun.position.toArray().map(x=>+x.toFixed(2)),rot:[+gun.rotation.x.toFixed(2),+gun.rotation.y.toFixed(2),+gun.rotation.z.toFixed(2)],
       scale:+gun.scale.x.toFixed(2),rear:p(md.rear_sight_point),front:p(md.front_sight_point),muzzle:p(md.muzzle_point),
-      stock:[0,0,md.bbox.max[2]]}},step:(n,dt)=>{for(let i=0;i<n;i++)step(dt);R.render(scene,cam)},
+      stock:[0,0,md.bbox.max[2]]}},step:(n,dt)=>{for(let i=0;i<n;i++)step(dt);renderFrame()},
+  ft:()=>window.__FT(),
   proj:()=>{const v=a=>{const w=a.clone().applyMatrix4(gun.matrixWorld).project(cam);return [w.x,w.y]};
     gun.updateMatrixWorld(true);return {rear:v(REAR),front:v(FRONT)}},
   shoot,reload,switchSlot,takeWeapon,giveAmmo,pickup,addLoot,bots,setBots:(n,l)=>{const k=spawnBotsNow(n,l);return k},

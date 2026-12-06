@@ -16,11 +16,16 @@
 import * as THREE from 'three';
 import { register, clamp, lerp } from '../shared.js';
 
+// معامل التعريض: main.js بيحطه لما سماء HDRI تشتغل (بيئة HDRI بتحسب إضاءة زيادة)
+function expoK() {
+  try { return (typeof window !== 'undefined' && window.__EXPO_K) ? window.__EXPO_K : 1; } catch (e) { return 1; }
+}
+
 // ---------- ١. مستويات الجودة ----------
 // الموبايل الهدف ٣٠ إطار: 'mid' هو الافتراضي.
 const PRESETS = {
   low:  { shadow: 0, shadowSize: 512,  tex: 256,  aniso: 1, pbr: false, dust: 0,   fogD: 0.0085, exposure: 1.00, nScale: 0.0, cloud: 0.0 },
-  mid:  { shadow: 1, shadowSize: 1024, tex: 512,  aniso: 2, pbr: false, dust: 180, fogD: 0.0042, exposure: 1.05, nScale: 1.0, cloud: 0.90 },
+  mid:  { shadow: 1, shadowSize: 2048, tex: 512,  aniso: 2, pbr: false, dust: 180, fogD: 0.0042, exposure: 1.05, nScale: 1.0, cloud: 0.90 },
   high: { shadow: 1, shadowSize: 2048, tex: 1024, aniso: 4, pbr: true,  dust: 420, fogD: 0.0048, exposure: 1.10, nScale: 1.0, cloud: 0.95 },
 };
 
@@ -570,7 +575,7 @@ function applyQuality(q) {
   const R = S.renderer, sun = S.sun, scene = S.scene;
   if (R) {
     R.toneMapping = THREE.ACESFilmicToneMapping;
-    R.toneMappingExposure = S.preset.exposure * (S.tod ? S.tod.exp : 1) * 1.30;
+    R.toneMappingExposure = S.preset.exposure * (S.tod ? S.tod.exp : 1) * 1.30 * expoK();
     R.shadowMap.enabled = !!S.preset.shadow;
     R.shadowMap.type = THREE.PCFSoftShadowMap;
   }
@@ -638,10 +643,11 @@ function applyTOD(h) {
     if (!S.scene.fog || !S.scene.fog.isFogExp2) S.scene.fog = new THREE.FogExp2(p.hor.clone(), S.preset.fogD);
     else S.scene.fog.color.copy(p.hor);
     S.scene.fog.density = S.preset.fogD;
-    if (S.scene.background && S.scene.background.isColor) S.scene.background.copy(p.hor);
+    if (S.scene.background && S.scene.background.isTexture) { /* سماء HDRI هي المسؤولة */ }
+    else if (S.scene.background && S.scene.background.isColor) S.scene.background.copy(p.hor);
     else S.scene.background = p.hor.clone();
   }
-  if (S.renderer) S.renderer.toneMappingExposure = S.preset.exposure * p.exp * 1.30;
+  if (S.renderer) S.renderer.toneMappingExposure = S.preset.exposure * p.exp * 1.30 * expoK();
 }
 
 // ---------- ١٢. مسح العالم ----------

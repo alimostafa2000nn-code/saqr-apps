@@ -217,3 +217,7 @@ the HUD text colour directly.
   (they remain in git history only). Everything CC0 available for desert props in these sources is
   stylised low-poly, not realistic.
 - **Freesound was not used**: downloads need an account token, so nothing from it is included.
+
+## Sky HDRI
+- `www/assets/env/sky_desert_2k.hdr` — "Syferfontein 18d Clear (Pure Sky)" by Greg Zaal / Jarod Guest, Poly Haven, CC0 (public domain).
+  Source: https://polyhaven.com/a/syferfontein_18d_clear_puresky
