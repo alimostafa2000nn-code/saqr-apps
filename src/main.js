@@ -33,6 +33,7 @@ import * as charselect from './modules/charselect.js';
 import './modules/perf.js';
 import './modules/tutorial.js';
 import './modules/firstrun.js';
+import './modules/interiors.js';
 import './modules/scopemap.js';
 import * as sm from './modules/scopemap.js';
 import './modules/surfacesfx.js';

@@ -498,13 +498,25 @@ function duneRadius() {
     const e = Math.max(Math.abs(b.x) + (b.w || 0) / 2, Math.abs(b.z) + (b.d || 0) / 2);
     if (e > m) m = e;
   }
+  // صناديق التصادم بتقف عند الحيطة، والخريطة نفسها أوسع (٩٠٠م). الحلقة كانت بتعدّي فوق
+  // اللاعب في الأركان فيبان وش الرملة من تحت غامق — بنقرا أكبر أرضية كمان.
+  const gm = (S.ctx && S.ctx.worldMeshes) || [];
+  for (let i = 0; i < gm.length; i++) {
+    const o = gm[i];
+    if (!o || !o.userData || !o.userData.ground || !o.geometry || !o.geometry.parameters) continue;
+    const e = Math.max(Math.abs(o.position.x) + (o.geometry.parameters.width || 0) / 2,
+      Math.abs(o.position.z) + (o.geometry.parameters.depth || 0) / 2);
+    if (e > m) m = e;
+  }
   return m > 40 ? m : 230;
 }
 
 function buildDunes() {
   if (S.dunes || !S.scene) return;
   const AN = 96, R0 = duneRadius();
-  const rows = [R0 + 90, R0 + 170, R0 + 270, R0 + 380];
+  // أول صف بره قطر الخريطة (الركن ≈ R0×١.٤٢) عشان الرملة متعديش فوق اللاعب
+  const IN = Math.max(R0 + 90, R0 * 1.42 + 30);
+  const rows = [IN, IN + 80, IN + 180, IN + 290];
   const pos = [], idx = [];
   const ridge = a => 0.5 + (Math.sin(a * 3.1) * 0.5 + Math.sin(a * 7.3 + 1.7) * 0.28 + Math.sin(a * 13.7 + 4.1) * 0.16) * 0.5;
   for (let r = 0; r < rows.length; r++) {
@@ -684,7 +696,9 @@ void main(){
   float sd = max(dot(d, normalize(uSunDir)), 0.0);
   float ah = e < 0.0 ? 1.0 : uHazeA * exp(-e * uHazeK);
   float at = uTint * pow(sd, 6.0) * (1.0 - smoothstep(0.0, 0.5, e));
-  float ag = clamp(uGlowA * (0.16 * pow(sd, 12.0) + 0.22 * pow(sd, 160.0)) + 1.6 * pow(sd, 3000.0), 0.0, 1.0);
+  // من غير قرص حاد عند الشمس: الـHDRI هو اللي بيرسم قرص الشمس، والدوم كان بيرسم دايرة
+  // برتقالي فوقه/جنبه (الشبح) — بنسيب هالة واسعة بس، وأقصى ألفا ٠.٨٥ عشان تفضل شفافة.
+  float ag = clamp(uGlowA * (0.16 * pow(sd, 12.0) + 0.22 * pow(sd, 160.0)), 0.0, 0.85);
   float ab = uBaseA * (1.0 - 0.5 * sd);
   float a = 1.0 - (1.0 - ab) * (1.0 - ah) * (1.0 - at) * (1.0 - ag);
   vec3 c = (uBase * ab + uHaze * ah * (1.0 - ab) + uWarm * at * (1.0 - ah) * (1.0 - ab) + uGlow * ag * (1.0 - ah) * (1.0 - at) * (1.0 - ab)) / max(a, 1e-4);
@@ -758,9 +772,17 @@ function applyAtmos(p) {
   atmU.uGlowA.value = 0.8;
   atmU.uHazeA.value = 0.88;
   atmU.uHazeK.value = 24;
+  // شمس عالية = خلفية الـHDRI (سما ليل + نجوم) مش مناسبة للنهار. الدوم بيغطيها بلون السما
+  // النهاري لما الشمس تعدي ٢٠°، وصفر عند golden hour فالشكل المعتمد مش بيتغير.
+  atmU.uBaseA.value = clamp((sd.y - 0.35) / 0.35, 0, 1) * 0.96;
   if (S.scene && S.scene.fog) S.scene.fog.color.copy(atmU.uHaze.value);
   const sc = S.scene;
-  if (sc && sc.background && sc.background.isTexture) { sc.backgroundIntensity = 0.56; sc.environmentIntensity = 0.26; clampSunDisc(sc.background); }
+  if (sc && sc.background && sc.background.isTexture) {
+    sc.backgroundIntensity = 0.56; sc.environmentIntensity = 0.26; clampSunDisc(sc.background);
+    // نجوم الـHDRI مطبوعة في التكستشر نفسه، مفيش ترم في الشيدر يطفيها. بنغبّش الخلفية
+    // لما الشمس تطلع (صفر عند golden hour فالشكل المعتمد زي ما هو) عشان النجوم تختفي في النهار.
+    sc.backgroundBlurriness = clamp((sd.y - 0.30) * 3, 0, 0.4);
+  }
   alignHdri(sd, p);
 }
 
