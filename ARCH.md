@@ -23,3 +23,16 @@
 ## Test harness
 `node run.mjs steps.json` - puppeteer + /usr/bin/google-chrome (swiftshader), serves www/ on :8766.
 Step object: {sleep}, {eval}, {shot}. `window.__T` exposes loadMap/setWeapon/P/step/proj.
+
+## Stage 2 (2026-12-06): ammo, weapons, loot
+- `src/data.js`: gameplay stats for all 34 weapons (ar name, ammo type, damage, rpm, mag, reload,
+  auto, pellets, loot tier) + 6 ammo types + loot tables by tier. Geometry/poses stay in the manifest.
+- Ammo: per-type reserve, magazine per weapon, reload timer, fire rate gating, recoil kick.
+- Weapon slots: two (primary/secondary), per-slot magazine state kept, switch = Q / 1 / 2 / touch
+  button. Switching cancels a reload. Picking up when both slots are full drops the old one as loot.
+- Loot: 38 items spawned from the map's `loot_points` (tier -> weapon or ammo box). Walk within
+  1.9 m to pick up. Weapons auto-fill an empty slot; ammo stacks into the reserve.
+- Aim assist: fixed 15% nudge toward the nearest bot inside 3 degrees.
+- HUD: weapon name + ammo type, mag/reserve, toast for pickups and reloads.
+- Viewmodel scale: hip 0.32, ADS 0.46 (sights still land on NDC ~0).
+- Touch: hold-to-fire (rate-limited by rpm), ADS toggle, reload, switch, left stick, right drag.

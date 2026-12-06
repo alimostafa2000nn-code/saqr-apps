@@ -1,0 +1,35 @@
+import puppeteer from 'puppeteer-core';
+import http from 'http'; import fs from 'fs'; import path from 'path';
+const srv=http.createServer((q,r)=>{let p=path.join('www',q.url==='/'?'index.html':q.url.split('?')[0]);
+ fs.readFile(p,(e,d)=>{if(e){r.writeHead(404);r.end()}else{r.writeHead(200);r.end(d)}})}).listen(8777);
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',
+ args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const pg=await b.newPage();
+await pg.setViewport({width:1280,height:640,hasTouch:true,isMobile:true,deviceScaleFactor:1});
+pg.on('pageerror',e=>console.log('PAGEERR',e.message));
+await pg.goto('http://localhost:8777/');
+await new Promise(r=>setTimeout(r,3500));
+console.log('BOOT',JSON.stringify(await pg.evaluate(()=>window.__BOOT())));
+const rects=await pg.evaluate(()=>[...document.querySelectorAll('#tc > div')].map(d=>{
+ const r=d.getBoundingClientRect();return {t:d.textContent,c:[Math.round(r.left+r.width/2),Math.round(r.top+r.height/2)]}}));
+console.log('BUTTONS',JSON.stringify(rects));
+const fire=rects[2].c, ads=rects[3].c, rl=rects[4].c, sw=rects[5].c;
+const st=async(tag)=>console.log(tag,JSON.stringify(await pg.evaluate(()=>window.__T.state())));
+await st('before');
+await pg.touchscreen.touchStart(fire[0],fire[1]);
+await new Promise(r=>setTimeout(r,450));
+await pg.touchscreen.touchEnd();
+await st('after-fire-hold');
+await pg.touchscreen.touchStart(ads[0],ads[1]);await pg.touchscreen.touchEnd();
+console.log('ads',await pg.evaluate(()=>window.__T.P.ads));
+await pg.evaluate(async()=>{await window.__T.takeWeapon('ump45');await new Promise(r=>setTimeout(r,800))});
+await pg.touchscreen.touchStart(sw[0],sw[1]);await pg.touchscreen.touchEnd();
+await new Promise(r=>setTimeout(r,700));
+await st('after-switch');
+await pg.touchscreen.touchStart(200,500);await pg.touchscreen.touchMove(200,410);
+await new Promise(r=>setTimeout(r,200));
+console.log('keys',JSON.stringify(await pg.evaluate(()=>window.__T.P&&{w:0}&&window.__T.state().pos)));
+await pg.touchscreen.touchEnd();
+await pg.screenshot({path:'/home/sandbox/shots/touch.png'});
+console.log('shot touch.png');
+await b.close(); srv.close();
