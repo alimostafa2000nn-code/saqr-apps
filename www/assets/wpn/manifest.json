@@ -1,0 +1,3978 @@
+{
+ "rifle": {
+  "file": "wpn_rifle.glb",
+  "triangles": 6192,
+  "bytes": 936908,
+  "length_m": 0.989,
+  "bbox": {
+   "min": [
+    -0.081,
+    -0.206,
+    -0.685
+   ],
+   "max": [
+    0.108,
+    0.118,
+    0.304
+   ]
+  },
+  "origin": "grip/receiver; barrel along -Z; up +Y; metres; 1:1 real size (scale in engine)",
+  "muzzle_point": [
+   0.0,
+   0.014,
+   -0.688
+  ],
+  "muzzle_direction": [
+   0,
+   0,
+   -1
+  ],
+  "rear_sight_point": [
+   0.0,
+   0.106,
+   0.02
+  ],
+  "front_sight_point": [
+   0.0,
+   0.118,
+   -0.545
+  ],
+  "sight_line_tilt_rad": -0.0212,
+  "hip": {
+   "pos": [
+    0.26,
+    -0.15,
+    -0.56
+   ],
+   "euler_xyz": [
+    0.42,
+    0.44,
+    -0.2
+   ],
+   "fov": 62
+  },
+  "ads": {
+   "pos": [
+    -0.0,
+    -0.1064,
+    -0.1977
+   ],
+   "euler_xyz": [
+    -0.0212,
+    0,
+    0
+   ],
+   "fov": 62
+  },
+  "materials": [
+   "wpn_grip_rubber",
+   "wpn_gunmetal",
+   "wpn_polymer_black",
+   "wpn_steel_blued",
+   "wpn_steel_polished",
+   "wpn_wood_light_worn",
+   "wpn_wood_walnut_dark"
+  ],
+  "uv": {
+   "projection": "box projection per face",
+   "tiling_metres": 0.15,
+   "tangents": "TANGENT (VEC4) included",
+   "textures_embedded": false
+  },
+  "license": "original procedural work, no third-party assets",
+  "lod1": {
+   "file": "wpn_rifle_lod1.glb",
+   "triangles": 3304,
+   "bytes": 503704,
+   "ratio": 0.534,
+   "bbox_matches_full": true,
+   "bbox_delta_m": 0.0003,
+   "mag": {
+    "node": "mag",
+    "parent": "wpn_rifle_lod1",
+    "triangles": 144,
+    "pivot": [
+     0.0,
+     -0.045,
+     -0.114
+    ]
+   },
+   "nodes": [
+    "wpn_rifle_lod1",
+    "mag"
+   ],
+   "grip_point": [
+    0,
+    -0.075,
+    -0.02
+   ],
+   "grip_normal": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "grip_axis": [
+    0.1763,
+    0.9795,
+    0.0979
+   ],
+   "support_point": [
+    0,
+    -0.008,
+    -0.245
+   ]
+  },
+  "grip_point": [
+   0,
+   -0.075,
+   -0.02
+  ],
+  "grip_normal": [
+   -1.0,
+   0.0,
+   0.0
+  ],
+  "grip_axis": [
+   0.1763,
+   0.9795,
+   0.0979
+  ],
+  "support_point": [
+   0,
+   -0.008,
+   -0.245
+  ],
+  "hand_notes": "grip_normal = the direction the right palm faces (model -X, toward the weapon); grip_axis = the axis the fingers wrap around (the grip's long axis, normalized); grip_point = the grip centre the palm wraps; support_point = the handguard/pump centre the left hand wraps",
+  "mag": {
+   "node": "mag",
+   "parent": "wpn_rifle",
+   "triangles": 176,
+   "pivot": [
+    0.0,
+    -0.045,
+    -0.114
+   ]
+  },
+  "nodes": [
+   "wpn_rifle",
+   "mag"
+  ]
+ },
+ "smg": {
+  "file": "wpn_smg.glb",
+  "triangles": 6352,
+  "bytes": 957944,
+  "length_m": 0.562,
+  "bbox": {
+   "min": [
+    -0.081,
+    -0.206,
+    -0.314
+   ],
+   "max": [
+    0.108,
+    0.063,
+    0.248
+   ]
+  },
+  "origin": "grip/receiver; barrel along -Z; up +Y; metres; 1:1 real size (scale in engine)",
+  "muzzle_point": [
+   0.0,
+   0.012,
+   -0.3
+  ],
+  "muzzle_direction": [
+   0,
+   0,
+   -1
+  ],
+  "rear_sight_point": [
+   0.0,
+   0.054,
+   0.06
+  ],
+  "front_sight_point": [
+   0.0,
+   0.041,
+   -0.3
+  ],
+  "sight_line_tilt_rad": 0.0361,
+  "hip": {
+   "pos": [
+    0.3,
+    -0.19,
+    -0.78
+   ],
+   "euler_xyz": [
+    0.42,
+    0.44,
+    -0.2
+   ],
+   "fov": 62
+  },
+  "ads": {
+   "pos": [
+    -0.0,
+    -0.0518,
+    -0.2186
+   ],
+   "euler_xyz": [
+    0.0361,
+    0,
+    0
+   ],
+   "fov": 62
+  },
+  "materials": [
+   "wpn_grip_rubber",
+   "wpn_gunmetal",
+   "wpn_polymer_black",
+   "wpn_steel_polished"
+  ],
+  "uv": {
+   "projection": "box projection per face",
+   "tiling_metres": 0.15,
+   "tangents": "TANGENT (VEC4) included",
+   "textures_embedded": false
+  },
+  "license": "original procedural work, no third-party assets",
+  "lod1": {
+   "file": "wpn_smg_lod1.glb",
+   "triangles": 2644,
+   "bytes": 401740,
+   "ratio": 0.416,
+   "bbox_matches_full": true,
+   "bbox_delta_m": 0.0003,
+   "mag": {
+    "node": "mag",
+    "parent": "wpn_smg_lod1",
+    "triangles": 220,
+    "pivot": [
+     0.0,
+     -0.026,
+     -0.035
+    ]
+   },
+   "nodes": [
+    "wpn_smg_lod1",
+    "mag"
+   ],
+   "grip_point": [
+    0,
+    -0.075,
+    0.04
+   ],
+   "grip_normal": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "grip_axis": [
+    0.1763,
+    0.9795,
+    0.0979
+   ],
+   "support_point": [
+    0,
+    0.006,
+    -0.19
+   ]
+  },
+  "grip_point": [
+   0,
+   -0.075,
+   0.04
+  ],
+  "grip_normal": [
+   -1.0,
+   0.0,
+   0.0
+  ],
+  "grip_axis": [
+   0.1763,
+   0.9795,
+   0.0979
+  ],
+  "support_point": [
+   0,
+   0.006,
+   -0.19
+  ],
+  "hand_notes": "grip_normal = the direction the right palm faces (model -X, toward the weapon); grip_axis = the axis the fingers wrap around (the grip's long axis, normalized); grip_point = the grip centre the palm wraps; support_point = the handguard/pump centre the left hand wraps",
+  "mag": {
+   "node": "mag",
+   "parent": "wpn_smg",
+   "triangles": 220,
+   "pivot": [
+    0.0,
+    -0.026,
+    -0.035
+   ]
+  },
+  "nodes": [
+   "wpn_smg",
+   "mag"
+  ]
+ },
+ "shotgun": {
+  "file": "wpn_shotgun.glb",
+  "triangles": 6328,
+  "bytes": 954472,
+  "length_m": 1.048,
+  "bbox": {
+   "min": [
+    -0.081,
+    -0.191,
+    -0.64
+   ],
+   "max": [
+    0.108,
+    0.068,
+    0.408
+   ]
+  },
+  "origin": "grip/receiver; barrel along -Z; up +Y; metres; 1:1 real size (scale in engine)",
+  "muzzle_point": [
+   0.0,
+   0.014,
+   -0.642
+  ],
+  "muzzle_direction": [
+   0,
+   0,
+   -1
+  ],
+  "rear_sight_point": [
+   0.0,
+   0.05,
+   0.02
+  ],
+  "front_sight_point": [
+   0.0,
+   0.046,
+   -0.63
+  ],
+  "sight_line_tilt_rad": 0.0062,
+  "hip": {
+   "pos": [
+    0.26,
+    -0.15,
+    -0.56
+   ],
+   "euler_xyz": [
+    0.42,
+    0.44,
+    -0.2
+   ],
+   "fov": 62
+  },
+  "ads": {
+   "pos": [
+    -0.0,
+    -0.0499,
+    -0.2035
+   ],
+   "euler_xyz": [
+    0.0062,
+    0,
+    0
+   ],
+   "fov": 62
+  },
+  "materials": [
+   "wpn_grip_rubber",
+   "wpn_gunmetal",
+   "wpn_steel_polished",
+   "wpn_wood_light_worn",
+   "wpn_wood_walnut_dark"
+  ],
+  "uv": {
+   "projection": "box projection per face",
+   "tiling_metres": 0.15,
+   "tangents": "TANGENT (VEC4) included",
+   "textures_embedded": false
+  },
+  "license": "original procedural work, no third-party assets",
+  "lod1": {
+   "file": "wpn_shotgun_lod1.glb",
+   "triangles": 2700,
+   "bytes": 410272,
+   "ratio": 0.427,
+   "bbox_matches_full": false,
+   "bbox_delta_m": 0.0061,
+   "mag": null,
+   "nodes": [
+    "wpn_shotgun_lod1"
+   ],
+   "grip_point": [
+    0,
+    -0.06,
+    0.1
+   ],
+   "grip_normal": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "grip_axis": [
+    0.1763,
+    0.9795,
+    0.0979
+   ],
+   "support_point": [
+    0,
+    -0.03,
+    -0.33
+   ]
+  },
+  "grip_point": [
+   0,
+   -0.06,
+   0.1
+  ],
+  "grip_normal": [
+   -1.0,
+   0.0,
+   0.0
+  ],
+  "grip_axis": [
+   0.1763,
+   0.9795,
+   0.0979
+  ],
+  "support_point": [
+   0,
+   -0.03,
+   -0.33
+  ],
+  "hand_notes": "grip_normal = the direction the right palm faces (model -X, toward the weapon); grip_axis = the axis the fingers wrap around (the grip's long axis, normalized); grip_point = the grip centre the palm wraps; support_point = the handguard/pump centre the left hand wraps",
+  "mag": null,
+  "nodes": [
+   "wpn_shotgun"
+  ]
+ },
+ "sniper": {
+  "file": "wpn_sniper.glb",
+  "triangles": 6388,
+  "bytes": 964372,
+  "length_m": 1.198,
+  "bbox": {
+   "min": [
+    -0.081,
+    -0.191,
+    -0.778
+   ],
+   "max": [
+    0.108,
+    0.11,
+    0.42
+   ]
+  },
+  "origin": "grip/receiver; barrel along -Z; up +Y; metres; 1:1 real size (scale in engine)",
+  "muzzle_point": [
+   0.0,
+   0.012,
+   -0.778
+  ],
+  "muzzle_direction": [
+   0,
+   0,
+   -1
+  ],
+  "rear_sight_point": [
+   0.0,
+   0.086,
+   -0.15
+  ],
+  "front_sight_point": [
+   0.0,
+   0.086,
+   -0.15
+  ],
+  "sight_line_tilt_rad": 0.0,
+  "hip": {
+   "pos": [
+    0.3,
+    -0.18,
+    -0.62
+   ],
+   "euler_xyz": [
+    0.42,
+    0.44,
+    -0.2
+   ],
+   "fov": 62
+  },
+  "ads": {
+   "pos": [
+    -0.0,
+    -0.086,
+    -0.0414
+   ],
+   "euler_xyz": [
+    0.0,
+    0,
+    0
+   ],
+   "fov": 62
+  },
+  "materials": [
+   "wpn_grip_rubber",
+   "wpn_gunmetal",
+   "wpn_steel_polished",
+   "wpn_wood_light_worn",
+   "wpn_wood_walnut_dark"
+  ],
+  "uv": {
+   "projection": "box projection per face",
+   "tiling_metres": 0.15,
+   "tangents": "TANGENT (VEC4) included",
+   "textures_embedded": false
+  },
+  "license": "original procedural work, no third-party assets",
+  "lod1": {
+   "file": "wpn_sniper_lod1.glb",
+   "triangles": 2540,
+   "bytes": 387168,
+   "ratio": 0.398,
+   "bbox_matches_full": true,
+   "bbox_delta_m": 0.0003,
+   "mag": {
+    "node": "mag",
+    "parent": "wpn_sniper_lod1",
+    "triangles": 44,
+    "pivot": [
+     0.0,
+     -0.025,
+     -0.04
+    ]
+   },
+   "nodes": [
+    "wpn_sniper_lod1",
+    "mag"
+   ],
+   "grip_point": [
+    0,
+    -0.06,
+    0.105
+   ],
+   "grip_normal": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "grip_axis": [
+    0.1763,
+    0.9795,
+    0.0979
+   ],
+   "support_point": [
+    0,
+    -0.005,
+    -0.12
+   ]
+  },
+  "grip_point": [
+   0,
+   -0.06,
+   0.105
+  ],
+  "grip_normal": [
+   -1.0,
+   0.0,
+   0.0
+  ],
+  "grip_axis": [
+   0.1763,
+   0.9795,
+   0.0979
+  ],
+  "support_point": [
+   0,
+   -0.005,
+   -0.12
+  ],
+  "hand_notes": "grip_normal = the direction the right palm faces (model -X, toward the weapon); grip_axis = the axis the fingers wrap around (the grip's long axis, normalized); grip_point = the grip centre the palm wraps; support_point = the handguard/pump centre the left hand wraps",
+  "mag": {
+   "node": "mag",
+   "parent": "wpn_sniper",
+   "triangles": 44,
+   "pivot": [
+    0.0,
+    -0.025,
+    -0.04
+   ]
+  },
+  "nodes": [
+   "wpn_sniper",
+   "mag"
+  ]
+ },
+ "pistol": {
+  "file": "wpn_pistol.glb",
+  "triangles": 6352,
+  "bytes": 958100,
+  "length_m": 0.2696,
+  "bbox": {
+   "min": [
+    -0.042,
+    -0.193,
+    -0.128
+   ],
+   "max": [
+    0.108,
+    0.044,
+    0.142
+   ]
+  },
+  "origin": "grip/receiver; barrel along -Z; up +Y; metres; 1:1 real size (scale in engine)",
+  "muzzle_point": [
+   0.0,
+   0.024,
+   -0.13
+  ],
+  "muzzle_direction": [
+   0,
+   0,
+   -1
+  ],
+  "rear_sight_point": [
+   0.0,
+   0.042,
+   0.07
+  ],
+  "front_sight_point": [
+   0.0,
+   0.044,
+   -0.11
+  ],
+  "sight_line_tilt_rad": -0.0111,
+  "hip": {
+   "pos": [
+    0.26,
+    -0.16,
+    -0.62
+   ],
+   "euler_xyz": [
+    0.42,
+    0.44,
+    -0.2
+   ],
+   "fov": 62
+  },
+  "ads": {
+   "pos": [
+    -0.0,
+    -0.0428,
+    -0.2103
+   ],
+   "euler_xyz": [
+    -0.0111,
+    0,
+    0
+   ],
+   "fov": 62
+  },
+  "materials": [
+   "wpn_grip_rubber",
+   "wpn_gunmetal",
+   "wpn_polymer_black",
+   "wpn_steel_polished"
+  ],
+  "uv": {
+   "projection": "box projection per face",
+   "tiling_metres": 0.15,
+   "tangents": "TANGENT (VEC4) included",
+   "textures_embedded": false
+  },
+  "license": "original procedural work, no third-party assets",
+  "lod1": {
+   "file": "wpn_pistol_lod1.glb",
+   "triangles": 2272,
+   "bytes": 346072,
+   "ratio": 0.358,
+   "bbox_matches_full": true,
+   "bbox_delta_m": 0.0003,
+   "mag": {
+    "node": "mag",
+    "parent": "wpn_pistol_lod1",
+    "triangles": 12,
+    "pivot": [
+     0.0,
+     -0.03,
+     0.048
+    ]
+   },
+   "nodes": [
+    "wpn_pistol_lod1",
+    "mag"
+   ],
+   "grip_point": [
+    0,
+    -0.062,
+    0.048
+   ],
+   "grip_normal": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "grip_axis": [
+    0.1763,
+    0.9795,
+    0.0979
+   ],
+   "support_point": null
+  },
+  "grip_point": [
+   0,
+   -0.062,
+   0.048
+  ],
+  "grip_normal": [
+   -1.0,
+   0.0,
+   0.0
+  ],
+  "grip_axis": [
+   0.1763,
+   0.9795,
+   0.0979
+  ],
+  "support_point": null,
+  "hand_notes": "grip_normal = the direction the right palm faces (model -X, toward the weapon); grip_axis = the axis the fingers wrap around (the grip's long axis, normalized); grip_point = the grip centre the palm wraps; support_point = the handguard/pump centre the left hand wraps",
+  "mag": {
+   "node": "mag",
+   "parent": "wpn_pistol",
+   "triangles": 44,
+   "pivot": [
+    0.0,
+    -0.03,
+    0.048
+   ]
+  },
+  "nodes": [
+   "wpn_pistol",
+   "mag"
+  ]
+ },
+ "lmg": {
+  "file": "wpn_lmg.glb",
+  "triangles": 6300,
+  "bytes": 953000,
+  "length_m": 1.19,
+  "bbox": {
+   "min": [
+    -0.105,
+    -0.206,
+    -0.74
+   ],
+   "max": [
+    0.108,
+    0.07,
+    0.45
+   ]
+  },
+  "origin": "grip/receiver; barrel along -Z; up +Y; metres; 1:1 real size (scale in engine)",
+  "muzzle_point": [
+   0.0,
+   0.016,
+   -0.74
+  ],
+  "muzzle_direction": [
+   0,
+   0,
+   -1
+  ],
+  "rear_sight_point": [
+   0.0,
+   0.046,
+   0.06
+  ],
+  "front_sight_point": [
+   0.0,
+   0.044,
+   -0.33
+  ],
+  "sight_line_tilt_rad": 0.0051,
+  "hip": {
+   "pos": [
+    0.28,
+    -0.17,
+    -0.6
+   ],
+   "euler_xyz": [
+    0.42,
+    0.44,
+    -0.2
+   ],
+   "fov": 62
+  },
+  "ads": {
+   "pos": [
+    -0.0,
+    -0.0457,
+    -0.2512
+   ],
+   "euler_xyz": [
+    0.0051,
+    0,
+    0
+   ],
+   "fov": 62
+  },
+  "materials": [
+   "wpn_grip_rubber",
+   "wpn_gunmetal",
+   "wpn_polymer_black",
+   "wpn_steel_polished",
+   "wpn_wood_light_worn",
+   "wpn_wood_walnut_dark"
+  ],
+  "uv": {
+   "projection": "box projection per face",
+   "tiling_metres": 0.15,
+   "tangents": "TANGENT (VEC4) included",
+   "textures_embedded": false
+  },
+  "license": "original procedural work, no third-party assets",
+  "lod1": {
+   "file": "wpn_lmg_lod1.glb",
+   "triangles": 2624,
+   "bytes": 401580,
+   "ratio": 0.417,
+   "bbox_matches_full": true,
+   "bbox_delta_m": 0.0003,
+   "mag": {
+    "node": "mag",
+    "parent": "wpn_lmg_lod1",
+    "triangles": 56,
+    "pivot": [
+     0.062,
+     -0.012,
+     -0.01
+    ]
+   },
+   "nodes": [
+    "wpn_lmg_lod1",
+    "mag"
+   ],
+   "grip_point": [
+    0,
+    -0.075,
+    0.06
+   ],
+   "grip_normal": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "grip_axis": [
+    0.1763,
+    0.9795,
+    0.0979
+   ],
+   "support_point": [
+    0,
+    -0.02,
+    -0.36
+   ]
+  },
+  "grip_point": [
+   0,
+   -0.075,
+   0.06
+  ],
+  "grip_normal": [
+   -1.0,
+   0.0,
+   0.0
+  ],
+  "grip_axis": [
+   0.1763,
+   0.9795,
+   0.0979
+  ],
+  "support_point": [
+   0,
+   -0.02,
+   -0.36
+  ],
+  "hand_notes": "grip_normal = the direction the right palm faces (model -X, toward the weapon); grip_axis = the axis the fingers wrap around (the grip's long axis, normalized); grip_point = the grip centre the palm wraps; support_point = the handguard/pump centre the left hand wraps",
+  "mag": {
+   "node": "mag",
+   "parent": "wpn_lmg",
+   "triangles": 88,
+   "pivot": [
+    0.062,
+    -0.012,
+    -0.01
+   ]
+  },
+  "nodes": [
+   "wpn_lmg",
+   "mag"
+  ]
+ },
+ "m416": {
+  "file": "wpn_m416.glb",
+  "label": "M416",
+  "triangles": 6364,
+  "bytes": 959776,
+  "length_m": 0.763,
+  "bbox": {
+   "min": [
+    -0.081,
+    -0.224,
+    -0.447
+   ],
+   "max": [
+    0.108,
+    0.106,
+    0.316
+   ]
+  },
+  "origin": "grip/receiver; forward along -Z; up +Y; metres; 1:1 real size",
+  "muzzle_point": [
+   0.0,
+   0.002,
+   -0.47
+  ],
+  "muzzle_direction": [
+   0,
+   0,
+   -1
+  ],
+  "materials": [
+   "wpn_grip_rubber",
+   "wpn_gunmetal",
+   "wpn_polymer_black",
+   "wpn_steel_polished"
+  ],
+  "uv": {
+   "projection": "box projection per face",
+   "tiling_metres": 0.15,
+   "tangents": "TANGENT (VEC4) included",
+   "textures_embedded": false
+  },
+  "hip": {
+   "pos": [
+    0.3,
+    -0.2,
+    -0.7
+   ],
+   "euler_xyz": [
+    0.42,
+    0.44,
+    -0.2
+   ],
+   "fov": 62
+  },
+  "grip_normal": [
+   -1.0,
+   0.0,
+   0.0
+  ],
+  "grip_axis": [
+   0.1763,
+   0.9795,
+   0.0979
+  ],
+  "license": "original procedural work, no third-party assets",
+  "rear_sight_point": [
+   0.0,
+   0.09,
+   0.055
+  ],
+  "front_sight_point": [
+   0.0,
+   0.09,
+   -0.435
+  ],
+  "sight_line_tilt_rad": 0.0,
+  "ads": {
+   "pos": [
+    -0.0,
+    -0.09,
+    -0.235
+   ],
+   "euler_xyz": [
+    0.0,
+    0,
+    0
+   ],
+   "fov": 62
+  },
+  "grip_point": [
+   0.0,
+   -0.07,
+   -0.03
+  ],
+  "support_point": [
+   0.0,
+   0.03,
+   -0.31
+  ],
+  "mag": {
+   "node": "mag",
+   "parent": "wpn_m416",
+   "triangles": 176,
+   "pivot": [
+    0.0,
+    -0.04,
+    -0.074
+   ]
+  },
+  "nodes": [
+   "wpn_m416",
+   "mag"
+  ]
+ },
+ "m762": {
+  "file": "wpn_m762.glb",
+  "label": "M762",
+  "triangles": 6320,
+  "bytes": 953260,
+  "length_m": 0.755,
+  "bbox": {
+   "min": [
+    -0.081,
+    -0.226,
+    -0.427
+   ],
+   "max": [
+    0.108,
+    0.106,
+    0.328
+   ]
+  },
+  "origin": "grip/receiver; forward along -Z; up +Y; metres; 1:1 real size",
+  "muzzle_point": [
+   0.0,
+   0.002,
+   -0.45
+  ],
+  "muzzle_direction": [
+   0,
+   0,
+   -1
+  ],
+  "materials": [
+   "wpn_grip_rubber",
+   "wpn_gunmetal",
+   "wpn_polymer_black",
+   "wpn_steel_polished"
+  ],
+  "uv": {
+   "projection": "box projection per face",
+   "tiling_metres": 0.15,
+   "tangents": "TANGENT (VEC4) included",
+   "textures_embedded": false
+  },
+  "hip": {
+   "pos": [
+    0.3,
+    -0.2,
+    -0.7
+   ],
+   "euler_xyz": [
+    0.42,
+    0.44,
+    -0.2
+   ],
+   "fov": 62
+  },
+  "grip_normal": [
+   -1.0,
+   0.0,
+   0.0
+  ],
+  "grip_axis": [
+   0.1763,
+   0.9795,
+   0.0979
+  ],
+  "license": "original procedural work, no third-party assets",
+  "rear_sight_point": [
+   0.0,
+   0.09,
+   0.055
+  ],
+  "front_sight_point": [
+   0.0,
+   0.09,
+   -0.415
+  ],
+  "sight_line_tilt_rad": 0.0,
+  "ads": {
+   "pos": [
+    -0.0,
+    -0.09,
+    -0.235
+   ],
+   "euler_xyz": [
+    0.0,
+    0,
+    0
+   ],
+   "fov": 62
+  },
+  "grip_point": [
+   0.0,
+   -0.07,
+   -0.03
+  ],
+  "support_point": [
+   0.0,
+   0.03,
+   -0.295
+  ],
+  "mag": {
+   "node": "mag",
+   "parent": "wpn_m762",
+   "triangles": 176,
+   "pivot": [
+    0.0,
+    -0.038,
+    -0.079
+   ]
+  },
+  "nodes": [
+   "wpn_m762",
+   "mag"
+  ]
+ },
+ "ump45": {
+  "file": "wpn_ump45.glb",
+  "label": "UMP45",
+  "triangles": 6348,
+  "bytes": 957436,
+  "length_m": 0.634,
+  "bbox": {
+   "min": [
+    -0.081,
+    -0.191,
+    -0.327
+   ],
+   "max": [
+    0.108,
+    0.104,
+    0.307
+   ]
+  },
+  "origin": "grip/receiver; forward along -Z; up +Y; metres; 1:1 real size",
+  "muzzle_point": [
+   0.0,
+   0.012,
+   -0.33
+  ],
+  "muzzle_direction": [
+   0,
+   0,
+   -1
+  ],
+  "materials": [
+   "wpn_grip_rubber",
+   "wpn_gunmetal",
+   "wpn_polymer_black",
+   "wpn_steel_polished"
+  ],
+  "uv": {
+   "projection": "box projection per face",
+   "tiling_metres": 0.15,
+   "tangents": "TANGENT (VEC4) included",
+   "textures_embedded": false
+  },
+  "hip": {
+   "pos": [
+    0.26,
+    -0.17,
+    -0.6
+   ],
+   "euler_xyz": [
+    0.42,
+    0.44,
+    -0.2
+   ],
+   "fov": 62
+  },
+  "grip_normal": [
+   -1.0,
+   0.0,
+   0.0
+  ],
+  "grip_axis": [
+   0.1763,
+   0.9795,
+   0.0979
+  ],
+  "license": "original procedural work, no third-party assets",
+  "rear_sight_point": [
+   0.0,
+   0.088,
+   0.075
+  ],
+  "front_sight_point": [
+   0.0,
+   0.088,
+   -0.315
+  ],
+  "sight_line_tilt_rad": 0.0,
+  "ads": {
+   "pos": [
+    -0.0,
+    -0.088,
+    -0.255
+   ],
+   "euler_xyz": [
+    0.0,
+    0,
+    0
+   ],
+   "fov": 62
+  },
+  "grip_point": [
+   0.0,
+   -0.06,
+   -0.04
+  ],
+  "support_point": [
+   0.0,
+   0.028,
+   -0.23
+  ],
+  "mag": {
+   "node": "mag",
+   "parent": "wpn_ump45",
+   "triangles": 44,
+   "pivot": [
+    0.0,
+    -0.041,
+    -0.105
+   ]
+  },
+  "nodes": [
+   "wpn_ump45",
+   "mag"
+  ]
+ },
+ "kar98k": {
+  "file": "wpn_kar98k.glb",
+  "label": "Kar98k",
+  "triangles": 6360,
+  "bytes": 959316,
+  "length_m": 0.903,
+  "bbox": {
+   "min": [
+    -0.081,
+    -0.191,
+    -0.547
+   ],
+   "max": [
+    0.108,
+    0.104,
+    0.356
+   ]
+  },
+  "origin": "grip/receiver; forward along -Z; up +Y; metres; 1:1 real size",
+  "muzzle_point": [
+   0.0,
+   0.012,
+   -0.56
+  ],
+  "muzzle_direction": [
+   0,
+   0,
+   -1
+  ],
+  "materials": [
+   "wpn_grip_rubber",
+   "wpn_gunmetal",
+   "wpn_steel_polished",
+   "wpn_wood_light_worn",
+   "wpn_wood_walnut_dark"
+  ],
+  "uv": {
+   "projection": "box projection per face",
+   "tiling_metres": 0.15,
+   "tangents": "TANGENT (VEC4) included",
+   "textures_embedded": false
+  },
+  "hip": {
+   "pos": [
+    0.32,
+    -0.22,
+    -0.78
+   ],
+   "euler_xyz": [
+    0.42,
+    0.44,
+    -0.2
+   ],
+   "fov": 62
+  },
+  "grip_normal": [
+   -1.0,
+   0.0,
+   0.0
+  ],
+  "grip_axis": [
+   0.1763,
+   0.9795,
+   0.0979
+  ],
+  "license": "original procedural work, no third-party assets",
+  "rear_sight_point": [
+   0.0,
+   0.088,
+   0.03
+  ],
+  "front_sight_point": [
+   0.0,
+   0.088,
+   -0.535
+  ],
+  "sight_line_tilt_rad": 0.0,
+  "ads": {
+   "pos": [
+    -0.0,
+    -0.088,
+    -0.21
+   ],
+   "euler_xyz": [
+    0.0,
+    0,
+    0
+   ],
+   "fov": 62
+  },
+  "grip_point": [
+   0.0,
+   -0.06,
+   -0.03
+  ],
+  "support_point": [
+   0.0,
+   0.028,
+   -0.32
+  ],
+  "mag": null,
+  "nodes": [
+   "wpn_kar98k"
+  ]
+ },
+ "m24": {
+  "file": "wpn_m24.glb",
+  "label": "M24",
+  "triangles": 6316,
+  "bytes": 951724,
+  "length_m": 0.878,
+  "bbox": {
+   "min": [
+    -0.081,
+    -0.191,
+    -0.527
+   ],
+   "max": [
+    0.108,
+    0.104,
+    0.351
+   ]
+  },
+  "origin": "grip/receiver; forward along -Z; up +Y; metres; 1:1 real size",
+  "muzzle_point": [
+   0.0,
+   0.012,
+   -0.54
+  ],
+  "muzzle_direction": [
+   0,
+   0,
+   -1
+  ],
+  "materials": [
+   "wpn_grip_rubber",
+   "wpn_gunmetal",
+   "wpn_polymer_black",
+   "wpn_steel_polished"
+  ],
+  "uv": {
+   "projection": "box projection per face",
+   "tiling_metres": 0.15,
+   "tangents": "TANGENT (VEC4) included",
+   "textures_embedded": false
+  },
+  "hip": {
+   "pos": [
+    0.32,
+    -0.22,
+    -0.78
+   ],
+   "euler_xyz": [
+    0.42,
+    0.44,
+    -0.2
+   ],
+   "fov": 62
+  },
+  "grip_normal": [
+   -1.0,
+   0.0,
+   0.0
+  ],
+  "grip_axis": [
+   0.1763,
+   0.9795,
+   0.0979
+  ],
+  "license": "original procedural work, no third-party assets",
+  "rear_sight_point": [
+   0.0,
+   0.088,
+   0.03
+  ],
+  "front_sight_point": [
+   0.0,
+   0.088,
+   -0.515
+  ],
+  "sight_line_tilt_rad": 0.0,
+  "ads": {
+   "pos": [
+    -0.0,
+    -0.088,
+    -0.21
+   ],
+   "euler_xyz": [
+    0.0,
+    0,
+    0
+   ],
+   "fov": 62
+  },
+  "grip_point": [
+   0.0,
+   -0.06,
+   -0.03
+  ],
+  "support_point": [
+   0.0,
+   0.028,
+   -0.33
+  ],
+  "mag": null,
+  "nodes": [
+   "wpn_m24"
+  ]
+ },
+ "knife": {
+  "file": "wpn_knife.glb",
+  "label": "combat knife",
+  "triangles": 6032,
+  "bytes": 908116,
+  "length_m": 0.3516,
+  "bbox": {
+   "min": [
+    -0.031,
+    -0.131,
+    -0.198
+   ],
+   "max": [
+    0.108,
+    0.06,
+    0.154
+   ]
+  },
+  "origin": "grip/receiver; forward along -Z; up +Y; metres; 1:1 real size",
+  "muzzle_point": [
+   0.0,
+   0.004,
+   -0.198
+  ],
+  "muzzle_direction": [
+   0,
+   0,
+   -1
+  ],
+  "materials": [
+   "wpn_grip_rubber",
+   "wpn_polymer_black",
+   "wpn_steel_polished"
+  ],
+  "uv": {
+   "projection": "box projection per face",
+   "tiling_metres": 0.15,
+   "tangents": "TANGENT (VEC4) included",
+   "textures_embedded": false
+  },
+  "hip": {
+   "pos": [
+    0.2,
+    -0.14,
+    -0.42
+   ],
+   "euler_xyz": [
+    0.42,
+    0.44,
+    -0.2
+   ],
+   "fov": 62
+  },
+  "grip_normal": [
+   -1.0,
+   0.0,
+   0.0
+  ],
+  "grip_axis": [
+   0.1763,
+   0.9795,
+   0.0979
+  ],
+  "license": "original procedural work, no third-party assets",
+  "kind": "melee",
+  "rear_sight_point": null,
+  "front_sight_point": null,
+  "ads": null,
+  "grip_point": [
+   0.0,
+   0.0,
+   0.06
+  ],
+  "support_point": null,
+  "mag": null,
+  "nodes": [
+   "wpn_knife"
+  ]
+ },
+ "grenade": {
+  "file": "wpn_grenade.glb",
+  "label": "frag grenade",
+  "triangles": 6032,
+  "bytes": 908052,
+  "length_m": 0.1296,
+  "bbox": {
+   "min": [
+    -0.037,
+    -0.141,
+    -0.036
+   ],
+   "max": [
+    0.108,
+    0.09,
+    0.094
+   ]
+  },
+  "origin": "grip/receiver; forward along -Z; up +Y; metres; 1:1 real size",
+  "muzzle_point": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "muzzle_direction": [
+   0,
+   0,
+   -1
+  ],
+  "materials": [
+   "wpn_grip_rubber",
+   "wpn_gunmetal",
+   "wpn_steel_polished"
+  ],
+  "uv": {
+   "projection": "box projection per face",
+   "tiling_metres": 0.15,
+   "tangents": "TANGENT (VEC4) included",
+   "textures_embedded": false
+  },
+  "hip": {
+   "pos": [
+    0.13,
+    -0.09,
+    -0.28
+   ],
+   "euler_xyz": [
+    0.42,
+    0.44,
+    -0.2
+   ],
+   "fov": 62
+  },
+  "grip_normal": [
+   -1.0,
+   0.0,
+   0.0
+  ],
+  "grip_axis": [
+   0.1763,
+   0.9795,
+   0.0979
+  ],
+  "license": "original procedural work, no third-party assets",
+  "kind": "throwable",
+  "rear_sight_point": null,
+  "front_sight_point": null,
+  "ads": null,
+  "grip_point": [
+   0.0,
+   -0.01,
+   0.0
+  ],
+  "support_point": null,
+  "mag": null,
+  "nodes": [
+   "wpn_grenade"
+  ]
+ },
+ "groza": {
+  "file": "wpn_groza.glb",
+  "label": "Groza",
+  "triangles": 6364,
+  "bytes": 959784,
+  "length_m": 0.528,
+  "bbox": {
+   "min": [
+    -0.081,
+    -0.224,
+    -0.247
+   ],
+   "max": [
+    0.108,
+    0.106,
+    0.281
+   ]
+  },
+  "origin": "grip/receiver; forward along -Z; up +Y; metres; 1:1 real size",
+  "muzzle_point": [
+   0.0,
+   0.002,
+   -0.25
+  ],
+  "muzzle_direction": [
+   0,
+   0,
+   -1
+  ],
+  "rear_sight_point": [
+   0.0,
+   0.09,
+   0.03
+  ],
+  "front_sight_point": [
+   0.0,
+   0.09,
+   -0.235
+  ],
+  "sight_line_tilt_rad": 0.0,
+  "hip": {
+   "pos": [
+    0.26,
+    -0.17,
+    -0.6
+   ],
+   "euler_xyz": [
+    0.42,
+    0.44,
+    -0.2
+   ],
+   "fov": 62
+  },
+  "ads": {
+   "pos": [
+    -0.0,
+    -0.09,
+    -0.21
+   ],
+   "euler_xyz": [
+    0.0,
+    0,
+    0
+   ],
+   "fov": 62
+  },
+  "materials": [
+   "wpn_grip_rubber",
+   "wpn_gunmetal",
+   "wpn_polymer_black",
+   "wpn_steel_polished"
+  ],
+  "uv": {
+   "projection": "box projection per face",
+   "tiling_metres": 0.15,
+   "tangents": "TANGENT (VEC4) included",
+   "textures_embedded": false
+  },
+  "grip_normal": [
+   -1.0,
+   0.0,
+   0.0
+  ],
+  "grip_axis": [
+   0.1763,
+   0.9795,
+   0.0979
+  ],
+  "grip_point": [
+   0.0,
+   -0.07,
+   -0.02
+  ],
+  "support_point": [
+   0.0,
+   0.028,
+   -0.16
+  ],
+  "license": "original procedural work, no third-party assets",
+  "mag": {
+   "node": "mag",
+   "parent": "wpn_groza",
+   "triangles": 176,
+   "pivot": [
+    0.0,
+    -0.04,
+    0.126
+   ]
+  },
+  "nodes": [
+   "wpn_groza",
+   "mag"
+  ]
+ },
+ "aug": {
+  "file": "wpn_aug.glb",
+  "label": "AUG",
+  "triangles": 6416,
+  "bytes": 967664,
+  "length_m": 0.583,
+  "bbox": {
+   "min": [
+    -0.081,
+    -0.224,
+    -0.287
+   ],
+   "max": [
+    0.108,
+    0.106,
+    0.296
+   ]
+  },
+  "origin": "grip/receiver; forward along -Z; up +Y; metres; 1:1 real size",
+  "muzzle_point": [
+   0.0,
+   0.002,
+   -0.29
+  ],
+  "muzzle_direction": [
+   0,
+   0,
+   -1
+  ],
+  "rear_sight_point": [
+   0.0,
+   0.09,
+   0.04
+  ],
+  "front_sight_point": [
+   0.0,
+   0.09,
+   -0.275
+  ],
+  "sight_line_tilt_rad": 0.0,
+  "hip": {
+   "pos": [
+    0.28,
+    -0.18,
+    -0.64
+   ],
+   "euler_xyz": [
+    0.42,
+    0.44,
+    -0.2
+   ],
+   "fov": 62
+  },
+  "ads": {
+   "pos": [
+    -0.0,
+    -0.09,
+    -0.22
+   ],
+   "euler_xyz": [
+    0.0,
+    0,
+    0
+   ],
+   "fov": 62
+  },
+  "materials": [
+   "wpn_grip_rubber",
+   "wpn_gunmetal",
+   "wpn_polymer_black",
+   "wpn_steel_polished"
+  ],
+  "uv": {
+   "projection": "box projection per face",
+   "tiling_metres": 0.15,
+   "tangents": "TANGENT (VEC4) included",
+   "textures_embedded": false
+  },
+  "grip_normal": [
+   -1.0,
+   0.0,
+   0.0
+  ],
+  "grip_axis": [
+   0.1763,
+   0.9795,
+   0.0979
+  ],
+  "grip_point": [
+   0.0,
+   -0.07,
+   -0.02
+  ],
+  "support_point": [
+   0.0,
+   0.03,
+   -0.19
+  ],
+  "license": "original procedural work, no third-party assets",
+  "mag": {
+   "node": "mag",
+   "parent": "wpn_aug",
+   "triangles": 176,
+   "pivot": [
+    0.0,
+    -0.04,
+    0.131
+   ]
+  },
+  "nodes": [
+   "wpn_aug",
+   "mag"
+  ]
+ },
+ "scar_l": {
+  "file": "wpn_scar_l.glb",
+  "label": "SCAR-L",
+  "triangles": 6348,
+  "bytes": 957492,
+  "length_m": 0.744,
+  "bbox": {
+   "min": [
+    -0.081,
+    -0.201,
+    -0.427
+   ],
+   "max": [
+    0.108,
+    0.106,
+    0.317
+   ]
+  },
+  "origin": "grip/receiver; forward along -Z; up +Y; metres; 1:1 real size",
+  "muzzle_point": [
+   0.0,
+   0.002,
+   -0.44
+  ],
+  "muzzle_direction": [
+   0,
+   0,
+   -1
+  ],
+  "rear_sight_point": [
+   0.0,
+   0.09,
+   0.055
+  ],
+  "front_sight_point": [
+   0.0,
+   0.09,
+   -0.415
+  ],
+  "sight_line_tilt_rad": 0.0,
+  "hip": {
+   "pos": [
+    0.3,
+    -0.2,
+    -0.7
+   ],
+   "euler_xyz": [
+    0.42,
+    0.44,
+    -0.2
+   ],
+   "fov": 62
+  },
+  "ads": {
+   "pos": [
+    -0.0,
+    -0.09,
+    -0.235
+   ],
+   "euler_xyz": [
+    0.0,
+    0,
+    0
+   ],
+   "fov": 62
+  },
+  "materials": [
+   "wpn_grip_rubber",
+   "wpn_gunmetal",
+   "wpn_polymer_black",
+   "wpn_steel_polished"
+  ],
+  "uv": {
+   "projection": "box projection per face",
+   "tiling_metres": 0.15,
+   "tangents": "TANGENT (VEC4) included",
+   "textures_embedded": false
+  },
+  "grip_normal": [
+   -1.0,
+   0.0,
+   0.0
+  ],
+  "grip_axis": [
+   0.1763,
+   0.9795,
+   0.0979
+  ],
+  "grip_point": [
+   0.0,
+   -0.07,
+   -0.03
+  ],
+  "support_point": [
+   0.0,
+   0.03,
+   -0.295
+  ],
+  "license": "original procedural work, no third-party assets",
+  "mag": {
+   "node": "mag",
+   "parent": "wpn_scar_l",
+   "triangles": 44,
+   "pivot": [
+    0.0,
+    -0.04,
+    -0.095
+   ]
+  },
+  "nodes": [
+   "wpn_scar_l",
+   "mag"
+  ]
+ },
+ "qbz": {
+  "file": "wpn_qbz.glb",
+  "label": "QBZ",
+  "triangles": 6432,
+  "bytes": 969988,
+  "length_m": 0.608,
+  "bbox": {
+   "min": [
+    -0.081,
+    -0.224,
+    -0.307
+   ],
+   "max": [
+    0.108,
+    0.106,
+    0.301
+   ]
+  },
+  "origin": "grip/receiver; forward along -Z; up +Y; metres; 1:1 real size",
+  "muzzle_point": [
+   0.0,
+   0.002,
+   -0.31
+  ],
+  "muzzle_direction": [
+   0,
+   0,
+   -1
+  ],
+  "rear_sight_point": [
+   0.0,
+   0.09,
+   0.035
+  ],
+  "front_sight_point": [
+   0.0,
+   0.09,
+   -0.295
+  ],
+  "sight_line_tilt_rad": 0.0,
+  "hip": {
+   "pos": [
+    0.28,
+    -0.18,
+    -0.64
+   ],
+   "euler_xyz": [
+    0.42,
+    0.44,
+    -0.2
+   ],
+   "fov": 62
+  },
+  "ads": {
+   "pos": [
+    -0.0,
+    -0.09,
+    -0.215
+   ],
+   "euler_xyz": [
+    0.0,
+    0,
+    0
+   ],
+   "fov": 62
+  },
+  "materials": [
+   "wpn_grip_rubber",
+   "wpn_gunmetal",
+   "wpn_polymer_black",
+   "wpn_steel_polished"
+  ],
+  "uv": {
+   "projection": "box projection per face",
+   "tiling_metres": 0.15,
+   "tangents": "TANGENT (VEC4) included",
+   "textures_embedded": false
+  },
+  "grip_normal": [
+   -1.0,
+   0.0,
+   0.0
+  ],
+  "grip_axis": [
+   0.1763,
+   0.9795,
+   0.0979
+  ],
+  "grip_point": [
+   0.0,
+   -0.07,
+   -0.02
+  ],
+  "support_point": [
+   0.0,
+   0.028,
+   -0.21
+  ],
+  "license": "original procedural work, no third-party assets",
+  "mag": {
+   "node": "mag",
+   "parent": "wpn_qbz",
+   "triangles": 176,
+   "pivot": [
+    0.0,
+    -0.04,
+    0.121
+   ]
+  },
+  "nodes": [
+   "wpn_qbz",
+   "mag"
+  ]
+ },
+ "m16a4": {
+  "file": "wpn_m16a4.glb",
+  "label": "M16A4",
+  "triangles": 6392,
+  "bytes": 963984,
+  "length_m": 0.888,
+  "bbox": {
+   "min": [
+    -0.081,
+    -0.201,
+    -0.532
+   ],
+   "max": [
+    0.108,
+    0.106,
+    0.356
+   ]
+  },
+  "origin": "grip/receiver; forward along -Z; up +Y; metres; 1:1 real size",
+  "muzzle_point": [
+   0.0,
+   0.002,
+   -0.54
+  ],
+  "muzzle_direction": [
+   0,
+   0,
+   -1
+  ],
+  "rear_sight_point": [
+   0.0,
+   0.09,
+   0.05
+  ],
+  "front_sight_point": [
+   0.0,
+   0.09,
+   -0.52
+  ],
+  "sight_line_tilt_rad": 0.0,
+  "hip": {
+   "pos": [
+    0.32,
+    -0.22,
+    -0.78
+   ],
+   "euler_xyz": [
+    0.42,
+    0.44,
+    -0.2
+   ],
+   "fov": 62
+  },
+  "ads": {
+   "pos": [
+    -0.0,
+    -0.09,
+    -0.23
+   ],
+   "euler_xyz": [
+    0.0,
+    0,
+    0
+   ],
+   "fov": 62
+  },
+  "materials": [
+   "wpn_grip_rubber",
+   "wpn_gunmetal",
+   "wpn_polymer_black",
+   "wpn_steel_polished"
+  ],
+  "uv": {
+   "projection": "box projection per face",
+   "tiling_metres": 0.15,
+   "tangents": "TANGENT (VEC4) included",
+   "textures_embedded": false
+  },
+  "grip_normal": [
+   -1.0,
+   0.0,
+   0.0
+  ],
+  "grip_axis": [
+   0.1763,
+   0.9795,
+   0.0979
+  ],
+  "grip_point": [
+   0.0,
+   -0.07,
+   -0.03
+  ],
+  "support_point": [
+   0.0,
+   0.028,
+   -0.32
+  ],
+  "license": "original procedural work, no third-party assets",
+  "mag": {
+   "node": "mag",
+   "parent": "wpn_m16a4",
+   "triangles": 44,
+   "pivot": [
+    0.0,
+    -0.04,
+    -0.1
+   ]
+  },
+  "nodes": [
+   "wpn_m16a4",
+   "mag"
+  ]
+ },
+ "uzi": {
+  "file": "wpn_uzi.glb",
+  "label": "UZI",
+  "triangles": 6348,
+  "bytes": 957364,
+  "length_m": 0.4695,
+  "bbox": {
+   "min": [
+    -0.081,
+    -0.191,
+    -0.203
+   ],
+   "max": [
+    0.108,
+    0.094,
+    0.267
+   ]
+  },
+  "origin": "grip/receiver; forward along -Z; up +Y; metres; 1:1 real size",
+  "muzzle_point": [
+   0.0,
+   0.012,
+   -0.19
+  ],
+  "muzzle_direction": [
+   0,
+   0,
+   -1
+  ],
+  "rear_sight_point": [
+   0.0,
+   0.078,
+   0.03
+  ],
+  "front_sight_point": [
+   0.0,
+   0.078,
+   -0.175
+  ],
+  "sight_line_tilt_rad": 0.0,
+  "hip": {
+   "pos": [
+    0.22,
+    -0.14,
+    -0.48
+   ],
+   "euler_xyz": [
+    0.42,
+    0.44,
+    -0.2
+   ],
+   "fov": 62
+  },
+  "ads": {
+   "pos": [
+    -0.0,
+    -0.078,
+    -0.21
+   ],
+   "euler_xyz": [
+    0.0,
+    0,
+    0
+   ],
+   "fov": 62
+  },
+  "materials": [
+   "wpn_grip_rubber",
+   "wpn_gunmetal",
+   "wpn_polymer_black",
+   "wpn_steel_polished"
+  ],
+  "uv": {
+   "projection": "box projection per face",
+   "tiling_metres": 0.15,
+   "tangents": "TANGENT (VEC4) included",
+   "textures_embedded": false
+  },
+  "grip_normal": [
+   -1.0,
+   0.0,
+   0.0
+  ],
+  "grip_axis": [
+   0.1763,
+   0.9795,
+   0.0979
+  ],
+  "grip_point": [
+   0.0,
+   -0.06,
+   -0.02
+  ],
+  "support_point": [
+   0.0,
+   0.026,
+   -0.13
+  ],
+  "license": "original procedural work, no third-party assets",
+  "mag": {
+   "node": "mag",
+   "parent": "wpn_uzi",
+   "triangles": 44,
+   "pivot": [
+    0.0,
+    -0.044,
+    -0.02
+   ]
+  },
+  "nodes": [
+   "wpn_uzi",
+   "mag"
+  ]
+ },
+ "vector": {
+  "file": "wpn_vector.glb",
+  "label": "Vector",
+  "triangles": 6348,
+  "bytes": 957396,
+  "length_m": 0.4445,
+  "bbox": {
+   "min": [
+    -0.081,
+    -0.191,
+    -0.183
+   ],
+   "max": [
+    0.108,
+    0.094,
+    0.262
+   ]
+  },
+  "origin": "grip/receiver; forward along -Z; up +Y; metres; 1:1 real size",
+  "muzzle_point": [
+   0.0,
+   0.012,
+   -0.17
+  ],
+  "muzzle_direction": [
+   0,
+   0,
+   -1
+  ],
+  "rear_sight_point": [
+   0.0,
+   0.078,
+   0.02
+  ],
+  "front_sight_point": [
+   0.0,
+   0.078,
+   -0.155
+  ],
+  "sight_line_tilt_rad": 0.0,
+  "hip": {
+   "pos": [
+    0.22,
+    -0.14,
+    -0.48
+   ],
+   "euler_xyz": [
+    0.42,
+    0.44,
+    -0.2
+   ],
+   "fov": 62
+  },
+  "ads": {
+   "pos": [
+    -0.0,
+    -0.078,
+    -0.2
+   ],
+   "euler_xyz": [
+    0.0,
+    0,
+    0
+   ],
+   "fov": 62
+  },
+  "materials": [
+   "wpn_grip_rubber",
+   "wpn_gunmetal",
+   "wpn_polymer_black",
+   "wpn_steel_polished"
+  ],
+  "uv": {
+   "projection": "box projection per face",
+   "tiling_metres": 0.15,
+   "tangents": "TANGENT (VEC4) included",
+   "textures_embedded": false
+  },
+  "grip_normal": [
+   -1.0,
+   0.0,
+   0.0
+  ],
+  "grip_axis": [
+   0.1763,
+   0.9795,
+   0.0979
+  ],
+  "grip_point": [
+   0.0,
+   -0.06,
+   -0.03
+  ],
+  "support_point": [
+   0.0,
+   0.024,
+   -0.11
+  ],
+  "license": "original procedural work, no third-party assets",
+  "mag": {
+   "node": "mag",
+   "parent": "wpn_vector",
+   "triangles": 44,
+   "pivot": [
+    0.0,
+    -0.04,
+    -0.06
+   ]
+  },
+  "nodes": [
+   "wpn_vector",
+   "mag"
+  ]
+ },
+ "tommy": {
+  "file": "wpn_tommy.glb",
+  "label": "Tommy",
+  "triangles": 6356,
+  "bytes": 959644,
+  "length_m": 0.698,
+  "bbox": {
+   "min": [
+    -0.081,
+    -0.191,
+    -0.362
+   ],
+   "max": [
+    0.108,
+    0.104,
+    0.336
+   ]
+  },
+  "origin": "grip/receiver; forward along -Z; up +Y; metres; 1:1 real size",
+  "muzzle_point": [
+   0.0,
+   0.012,
+   -0.37
+  ],
+  "muzzle_direction": [
+   0,
+   0,
+   -1
+  ],
+  "rear_sight_point": [
+   0.0,
+   0.088,
+   0.04
+  ],
+  "front_sight_point": [
+   0.0,
+   0.088,
+   -0.35
+  ],
+  "sight_line_tilt_rad": 0.0,
+  "hip": {
+   "pos": [
+    0.3,
+    -0.2,
+    -0.7
+   ],
+   "euler_xyz": [
+    0.42,
+    0.44,
+    -0.2
+   ],
+   "fov": 62
+  },
+  "ads": {
+   "pos": [
+    -0.0,
+    -0.088,
+    -0.22
+   ],
+   "euler_xyz": [
+    0.0,
+    0,
+    0
+   ],
+   "fov": 62
+  },
+  "materials": [
+   "wpn_grip_rubber",
+   "wpn_gunmetal",
+   "wpn_steel_polished",
+   "wpn_wood_light_worn",
+   "wpn_wood_walnut_dark"
+  ],
+  "uv": {
+   "projection": "box projection per face",
+   "tiling_metres": 0.15,
+   "tangents": "TANGENT (VEC4) included",
+   "textures_embedded": false
+  },
+  "grip_normal": [
+   -1.0,
+   0.0,
+   0.0
+  ],
+  "grip_axis": [
+   0.1763,
+   0.9795,
+   0.0979
+  ],
+  "grip_point": [
+   0.0,
+   -0.06,
+   -0.03
+  ],
+  "support_point": [
+   0.0,
+   0.026,
+   -0.23
+  ],
+  "license": "original procedural work, no third-party assets",
+  "mag": {
+   "node": "mag",
+   "parent": "wpn_tommy",
+   "triangles": 72,
+   "pivot": [
+    0.0,
+    -0.085,
+    -0.11
+   ]
+  },
+  "nodes": [
+   "wpn_tommy",
+   "mag"
+  ]
+ },
+ "pp19": {
+  "file": "wpn_pp19.glb",
+  "label": "PP-19",
+  "triangles": 6376,
+  "bytes": 961692,
+  "length_m": 0.594,
+  "bbox": {
+   "min": [
+    -0.081,
+    -0.191,
+    -0.287
+   ],
+   "max": [
+    0.108,
+    0.104,
+    0.307
+   ]
+  },
+  "origin": "grip/receiver; forward along -Z; up +Y; metres; 1:1 real size",
+  "muzzle_point": [
+   0.0,
+   0.012,
+   -0.29
+  ],
+  "muzzle_direction": [
+   0,
+   0,
+   -1
+  ],
+  "rear_sight_point": [
+   0.0,
+   0.088,
+   0.04
+  ],
+  "front_sight_point": [
+   0.0,
+   0.088,
+   -0.275
+  ],
+  "sight_line_tilt_rad": 0.0,
+  "hip": {
+   "pos": [
+    0.26,
+    -0.17,
+    -0.6
+   ],
+   "euler_xyz": [
+    0.42,
+    0.44,
+    -0.2
+   ],
+   "fov": 62
+  },
+  "ads": {
+   "pos": [
+    -0.0,
+    -0.088,
+    -0.22
+   ],
+   "euler_xyz": [
+    0.0,
+    0,
+    0
+   ],
+   "fov": 62
+  },
+  "materials": [
+   "wpn_grip_rubber",
+   "wpn_gunmetal",
+   "wpn_polymer_black",
+   "wpn_steel_polished"
+  ],
+  "uv": {
+   "projection": "box projection per face",
+   "tiling_metres": 0.15,
+   "tangents": "TANGENT (VEC4) included",
+   "textures_embedded": false
+  },
+  "grip_normal": [
+   -1.0,
+   0.0,
+   0.0
+  ],
+  "grip_axis": [
+   0.1763,
+   0.9795,
+   0.0979
+  ],
+  "grip_point": [
+   0.0,
+   -0.06,
+   -0.03
+  ],
+  "support_point": [
+   0.0,
+   0.026,
+   -0.19
+  ],
+  "license": "original procedural work, no third-party assets",
+  "mag": {
+   "node": "mag",
+   "parent": "wpn_pp19",
+   "triangles": 72,
+   "pivot": [
+    0.0,
+    -0.06,
+    -0.17
+   ]
+  },
+  "nodes": [
+   "wpn_pp19",
+   "mag"
+  ]
+ },
+ "sks": {
+  "file": "wpn_sks.glb",
+  "label": "SKS",
+  "triangles": 6332,
+  "bytes": 955104,
+  "length_m": 0.803,
+  "bbox": {
+   "min": [
+    -0.081,
+    -0.196,
+    -0.447
+   ],
+   "max": [
+    0.108,
+    0.104,
+    0.356
+   ]
+  },
+  "origin": "grip/receiver; forward along -Z; up +Y; metres; 1:1 real size",
+  "muzzle_point": [
+   0.0,
+   0.007,
+   -0.46
+  ],
+  "muzzle_direction": [
+   0,
+   0,
+   -1
+  ],
+  "rear_sight_point": [
+   0.0,
+   0.088,
+   0.05
+  ],
+  "front_sight_point": [
+   0.0,
+   0.088,
+   -0.435
+  ],
+  "sight_line_tilt_rad": 0.0,
+  "hip": {
+   "pos": [
+    0.32,
+    -0.22,
+    -0.78
+   ],
+   "euler_xyz": [
+    0.42,
+    0.44,
+    -0.2
+   ],
+   "fov": 62
+  },
+  "ads": {
+   "pos": [
+    -0.0,
+    -0.088,
+    -0.23
+   ],
+   "euler_xyz": [
+    0.0,
+    0,
+    0
+   ],
+   "fov": 62
+  },
+  "materials": [
+   "wpn_grip_rubber",
+   "wpn_gunmetal",
+   "wpn_steel_polished",
+   "wpn_wood_light_worn",
+   "wpn_wood_walnut_dark"
+  ],
+  "uv": {
+   "projection": "box projection per face",
+   "tiling_metres": 0.15,
+   "tangents": "TANGENT (VEC4) included",
+   "textures_embedded": false
+  },
+  "grip_normal": [
+   -1.0,
+   0.0,
+   0.0
+  ],
+  "grip_axis": [
+   0.1763,
+   0.9795,
+   0.0979
+  ],
+  "grip_point": [
+   0.0,
+   -0.065,
+   -0.03
+  ],
+  "support_point": [
+   0.0,
+   0.028,
+   -0.31
+  ],
+  "license": "original procedural work, no third-party assets",
+  "mag": null,
+  "nodes": [
+   "wpn_sks"
+  ]
+ },
+ "mini14": {
+  "file": "wpn_mini14.glb",
+  "label": "Mini14",
+  "triangles": 6376,
+  "bytes": 961652,
+  "length_m": 0.703,
+  "bbox": {
+   "min": [
+    -0.081,
+    -0.196,
+    -0.367
+   ],
+   "max": [
+    0.108,
+    0.104,
+    0.336
+   ]
+  },
+  "origin": "grip/receiver; forward along -Z; up +Y; metres; 1:1 real size",
+  "muzzle_point": [
+   0.0,
+   0.007,
+   -0.38
+  ],
+  "muzzle_direction": [
+   0,
+   0,
+   -1
+  ],
+  "rear_sight_point": [
+   0.0,
+   0.088,
+   0.045
+  ],
+  "front_sight_point": [
+   0.0,
+   0.088,
+   -0.355
+  ],
+  "sight_line_tilt_rad": 0.0,
+  "hip": {
+   "pos": [
+    0.3,
+    -0.2,
+    -0.7
+   ],
+   "euler_xyz": [
+    0.42,
+    0.44,
+    -0.2
+   ],
+   "fov": 62
+  },
+  "ads": {
+   "pos": [
+    -0.0,
+    -0.088,
+    -0.225
+   ],
+   "euler_xyz": [
+    0.0,
+    0,
+    0
+   ],
+   "fov": 62
+  },
+  "materials": [
+   "wpn_grip_rubber",
+   "wpn_gunmetal",
+   "wpn_polymer_black",
+   "wpn_steel_polished"
+  ],
+  "uv": {
+   "projection": "box projection per face",
+   "tiling_metres": 0.15,
+   "tangents": "TANGENT (VEC4) included",
+   "textures_embedded": false
+  },
+  "grip_normal": [
+   -1.0,
+   0.0,
+   0.0
+  ],
+  "grip_axis": [
+   0.1763,
+   0.9795,
+   0.0979
+  ],
+  "grip_point": [
+   0.0,
+   -0.065,
+   -0.03
+  ],
+  "support_point": [
+   0.0,
+   0.026,
+   -0.25
+  ],
+  "license": "original procedural work, no third-party assets",
+  "mag": {
+   "node": "mag",
+   "parent": "wpn_mini14",
+   "triangles": 44,
+   "pivot": [
+    0.0,
+    -0.042,
+    -0.09
+   ]
+  },
+  "nodes": [
+   "wpn_mini14",
+   "mag"
+  ]
+ },
+ "mk14": {
+  "file": "wpn_mk14.glb",
+  "label": "Mk14",
+  "triangles": 6392,
+  "bytes": 964128,
+  "length_m": 0.773,
+  "bbox": {
+   "min": [
+    -0.081,
+    -0.196,
+    -0.427
+   ],
+   "max": [
+    0.108,
+    0.104,
+    0.346
+   ]
+  },
+  "origin": "grip/receiver; forward along -Z; up +Y; metres; 1:1 real size",
+  "muzzle_point": [
+   0.0,
+   0.007,
+   -0.44
+  ],
+  "muzzle_direction": [
+   0,
+   0,
+   -1
+  ],
+  "rear_sight_point": [
+   0.0,
+   0.088,
+   0.045
+  ],
+  "front_sight_point": [
+   0.0,
+   0.088,
+   -0.415
+  ],
+  "sight_line_tilt_rad": 0.0,
+  "hip": {
+   "pos": [
+    0.32,
+    -0.22,
+    -0.78
+   ],
+   "euler_xyz": [
+    0.42,
+    0.44,
+    -0.2
+   ],
+   "fov": 62
+  },
+  "ads": {
+   "pos": [
+    -0.0,
+    -0.088,
+    -0.225
+   ],
+   "euler_xyz": [
+    0.0,
+    0,
+    0
+   ],
+   "fov": 62
+  },
+  "materials": [
+   "wpn_grip_rubber",
+   "wpn_gunmetal",
+   "wpn_polymer_black",
+   "wpn_steel_polished"
+  ],
+  "uv": {
+   "projection": "box projection per face",
+   "tiling_metres": 0.15,
+   "tangents": "TANGENT (VEC4) included",
+   "textures_embedded": false
+  },
+  "grip_normal": [
+   -1.0,
+   0.0,
+   0.0
+  ],
+  "grip_axis": [
+   0.1763,
+   0.9795,
+   0.0979
+  ],
+  "grip_point": [
+   0.0,
+   -0.065,
+   -0.03
+  ],
+  "support_point": [
+   0.0,
+   0.028,
+   -0.29
+  ],
+  "license": "original procedural work, no third-party assets",
+  "mag": {
+   "node": "mag",
+   "parent": "wpn_mk14",
+   "triangles": 44,
+   "pivot": [
+    0.0,
+    -0.044,
+    -0.1
+   ]
+  },
+  "nodes": [
+   "wpn_mk14",
+   "mag"
+  ]
+ },
+ "awm": {
+  "file": "wpn_awm.glb",
+  "label": "AWM",
+  "origin": "grip/receiver; forward along -Z; up +Y; metres; 1:1 real size",
+  "muzzle_point": [
+   0.0,
+   0.012,
+   -0.74
+  ],
+  "muzzle_direction": [
+   0,
+   0,
+   -1
+  ],
+  "rear_sight_point": [
+   0.0,
+   0.088,
+   0.04
+  ],
+  "front_sight_point": [
+   0.0,
+   0.088,
+   -0.7
+  ],
+  "sight_line_tilt_rad": 0.0,
+  "hip": {
+   "pos": [
+    0.32,
+    -0.22,
+    -0.78
+   ],
+   "euler_xyz": [
+    0.42,
+    0.44,
+    -0.2
+   ],
+   "fov": 62
+  },
+  "ads": {
+   "pos": [
+    -0.0,
+    -0.088,
+    -0.22
+   ],
+   "euler_xyz": [
+    0.0,
+    0,
+    0
+   ],
+   "fov": 62
+  },
+  "uv": {
+   "projection": "box projection per face",
+   "tiling_metres": 0.15,
+   "tangents": "TANGENT (VEC4) included",
+   "textures_embedded": false
+  },
+  "grip_normal": [
+   -1.0,
+   0.0,
+   0.0
+  ],
+  "grip_axis": [
+   0.1763,
+   0.9795,
+   0.0979
+  ],
+  "grip_point": [
+   0.0,
+   -0.06,
+   -0.03
+  ],
+  "support_point": [
+   0.0,
+   0.028,
+   -0.37
+  ],
+  "license": "original procedural work, no third-party assets",
+  "triangles": 6396,
+  "bytes": 964656,
+  "length_m": 1.114,
+  "bbox": {
+   "min": [
+    -0.081,
+    -0.191,
+    -0.738
+   ],
+   "max": [
+    0.108,
+    0.104,
+    0.376
+   ]
+  },
+  "materials": [
+   "wpn_grip_rubber",
+   "wpn_gunmetal",
+   "wpn_polymer_black",
+   "wpn_steel_polished"
+  ],
+  "mag": {
+   "node": "mag",
+   "parent": "wpn_awm",
+   "triangles": 44,
+   "pivot": [
+    0.0,
+    -0.045,
+    -0.1
+   ]
+  },
+  "nodes": [
+   "wpn_awm",
+   "mag"
+  ]
+ },
+ "s686": {
+  "file": "wpn_s686.glb",
+  "label": "S686",
+  "origin": "grip/receiver; forward along -Z; up +Y; metres; 1:1 real size",
+  "muzzle_point": [
+   0.0,
+   0.02,
+   -0.65
+  ],
+  "muzzle_direction": [
+   0,
+   0,
+   -1
+  ],
+  "rear_sight_point": [
+   0.0,
+   0.038,
+   0.02
+  ],
+  "front_sight_point": [
+   0,
+   0.038,
+   -0.63
+  ],
+  "sight_line_tilt_rad": 0.0,
+  "hip": {
+   "pos": [
+    0.3,
+    -0.2,
+    -0.72
+   ],
+   "euler_xyz": [
+    0.42,
+    0.44,
+    -0.2
+   ],
+   "fov": 62
+  },
+  "ads": {
+   "pos": [
+    -0.0,
+    -0.038,
+    -0.2
+   ],
+   "euler_xyz": [
+    0.0,
+    0,
+    0
+   ],
+   "fov": 62
+  },
+  "uv": {
+   "projection": "box projection per face",
+   "tiling_metres": 0.15,
+   "tangents": "TANGENT (VEC4) included",
+   "textures_embedded": false
+  },
+  "grip_normal": [
+   -1.0,
+   0.0,
+   0.0
+  ],
+  "grip_axis": [
+   0.1763,
+   0.9795,
+   0.0979
+  ],
+  "grip_point": [
+   0,
+   -0.065,
+   -0.02
+  ],
+  "support_point": [
+   0,
+   -0.012,
+   -0.33
+  ],
+  "license": "original procedural work, no third-party assets",
+  "triangles": 6424,
+  "bytes": 968804,
+  "length_m": 1.018,
+  "bbox": {
+   "min": [
+    -0.081,
+    -0.196,
+    -0.642
+   ],
+   "max": [
+    0.108,
+    0.072,
+    0.376
+   ]
+  },
+  "materials": [
+   "wpn_grip_rubber",
+   "wpn_gunmetal",
+   "wpn_steel_polished",
+   "wpn_wood_light_worn",
+   "wpn_wood_walnut_dark"
+  ],
+  "mag": null,
+  "nodes": [
+   "wpn_s686"
+  ]
+ },
+ "sawed_off": {
+  "file": "wpn_sawed_off.glb",
+  "label": "Sawed-off",
+  "origin": "grip/receiver; forward along -Z; up +Y; metres; 1:1 real size",
+  "muzzle_point": [
+   0.0,
+   0.018,
+   -0.308
+  ],
+  "muzzle_direction": [
+   0,
+   0,
+   -1
+  ],
+  "rear_sight_point": [
+   0.0,
+   0.034,
+   0.01
+  ],
+  "front_sight_point": [
+   0,
+   0.034,
+   -0.288
+  ],
+  "sight_line_tilt_rad": 0.0,
+  "hip": {
+   "pos": [
+    0.24,
+    -0.16,
+    -0.5
+   ],
+   "euler_xyz": [
+    0.42,
+    0.44,
+    -0.2
+   ],
+   "fov": 62
+  },
+  "ads": {
+   "pos": [
+    -0.0,
+    -0.034,
+    -0.19
+   ],
+   "euler_xyz": [
+    0.0,
+    0,
+    0
+   ],
+   "fov": 62
+  },
+  "uv": {
+   "projection": "box projection per face",
+   "tiling_metres": 0.15,
+   "tangents": "TANGENT (VEC4) included",
+   "textures_embedded": false
+  },
+  "grip_normal": [
+   -1.0,
+   0.0,
+   0.0
+  ],
+  "grip_axis": [
+   0.1763,
+   0.9795,
+   0.0979
+  ],
+  "grip_point": [
+   0,
+   -0.065,
+   0.02
+  ],
+  "support_point": [
+   0,
+   -0.01,
+   -0.15
+  ],
+  "license": "original procedural work, no third-party assets",
+  "triangles": 6276,
+  "bytes": 946684,
+  "length_m": 0.4146,
+  "bbox": {
+   "min": [
+    -0.081,
+    -0.196,
+    -0.301
+   ],
+   "max": [
+    0.108,
+    0.068,
+    0.114
+   ]
+  },
+  "materials": [
+   "wpn_grip_rubber",
+   "wpn_gunmetal",
+   "wpn_steel_polished",
+   "wpn_wood_light_worn",
+   "wpn_wood_walnut_dark"
+  ],
+  "mag": null,
+  "nodes": [
+   "wpn_sawed_off"
+  ]
+ },
+ "dp28": {
+  "file": "wpn_dp28.glb",
+  "label": "DP-28",
+  "origin": "grip/receiver; forward along -Z; up +Y; metres; 1:1 real size",
+  "muzzle_point": [
+   0.0,
+   0.024,
+   -0.672
+  ],
+  "muzzle_direction": [
+   0,
+   0,
+   -1
+  ],
+  "rear_sight_point": [
+   0.0,
+   0.046,
+   -0.2
+  ],
+  "front_sight_point": [
+   0,
+   0.046,
+   -0.6
+  ],
+  "sight_line_tilt_rad": 0.0,
+  "hip": {
+   "pos": [
+    0.32,
+    -0.22,
+    -0.76
+   ],
+   "euler_xyz": [
+    0.42,
+    0.44,
+    -0.2
+   ],
+   "fov": 62
+  },
+  "ads": {
+   "pos": [
+    -0.0,
+    -0.046,
+    0.02
+   ],
+   "euler_xyz": [
+    0.0,
+    0,
+    0
+   ],
+   "fov": 62
+  },
+  "uv": {
+   "projection": "box projection per face",
+   "tiling_metres": 0.15,
+   "tangents": "TANGENT (VEC4) included",
+   "textures_embedded": false
+  },
+  "grip_normal": [
+   -1.0,
+   0.0,
+   0.0
+  ],
+  "grip_axis": [
+   0.1763,
+   0.9795,
+   0.0979
+  ],
+  "grip_point": [
+   0,
+   -0.06,
+   -0.03
+  ],
+  "support_point": [
+   0,
+   -0.005,
+   -0.3
+  ],
+  "license": "original procedural work, no third-party assets",
+  "triangles": 6340,
+  "bytes": 957084,
+  "length_m": 1.024,
+  "bbox": {
+   "min": [
+    -0.081,
+    -0.191,
+    -0.668
+   ],
+   "max": [
+    0.108,
+    0.092,
+    0.356
+   ]
+  },
+  "materials": [
+   "wpn_grip_rubber",
+   "wpn_gunmetal",
+   "wpn_steel_polished",
+   "wpn_wood_walnut_dark"
+  ],
+  "mag": {
+   "node": "mag",
+   "parent": "wpn_dp28",
+   "triangles": 492,
+   "pivot": [
+    0.0,
+    0.067,
+    -0.095
+   ]
+  },
+  "nodes": [
+   "wpn_dp28",
+   "mag"
+  ]
+ },
+ "m249": {
+  "file": "wpn_m249.glb",
+  "label": "M249",
+  "origin": "grip/receiver; forward along -Z; up +Y; metres; 1:1 real size",
+  "muzzle_point": [
+   0.0,
+   0.028,
+   -0.672
+  ],
+  "muzzle_direction": [
+   0,
+   0,
+   -1
+  ],
+  "rear_sight_point": [
+   0.0,
+   0.058,
+   0.04
+  ],
+  "front_sight_point": [
+   0,
+   0.052,
+   -0.56
+  ],
+  "sight_line_tilt_rad": 0.01,
+  "hip": {
+   "pos": [
+    0.32,
+    -0.22,
+    -0.8
+   ],
+   "euler_xyz": [
+    0.42,
+    0.44,
+    -0.2
+   ],
+   "fov": 62
+  },
+  "ads": {
+   "pos": [
+    -0.0,
+    -0.0576,
+    -0.2206
+   ],
+   "euler_xyz": [
+    0.01,
+    0,
+    0
+   ],
+   "fov": 62
+  },
+  "uv": {
+   "projection": "box projection per face",
+   "tiling_metres": 0.15,
+   "tangents": "TANGENT (VEC4) included",
+   "textures_embedded": false
+  },
+  "grip_normal": [
+   -1.0,
+   0.0,
+   0.0
+  ],
+  "grip_axis": [
+   0.1763,
+   0.9795,
+   0.0979
+  ],
+  "grip_point": [
+   0,
+   -0.06,
+   -0.03
+  ],
+  "support_point": [
+   0,
+   -0.005,
+   -0.33
+  ],
+  "license": "original procedural work, no third-party assets",
+  "triangles": 6336,
+  "bytes": 956456,
+  "length_m": 1.003,
+  "bbox": {
+   "min": [
+    -0.081,
+    -0.191,
+    -0.665
+   ],
+   "max": [
+    0.108,
+    0.086,
+    0.338
+   ]
+  },
+  "materials": [
+   "wpn_grip_rubber",
+   "wpn_gunmetal",
+   "wpn_polymer_black",
+   "wpn_steel_polished"
+  ],
+  "mag": {
+   "node": "mag",
+   "parent": "wpn_m249",
+   "triangles": 132,
+   "pivot": [
+    0.0,
+    -0.034,
+    -0.09
+   ]
+  },
+  "nodes": [
+   "wpn_m249",
+   "mag"
+  ]
+ },
+ "deagle": {
+  "file": "wpn_deagle.glb",
+  "label": "Deagle",
+  "origin": "grip/receiver; forward along -Z; up +Y; metres; 1:1 real size",
+  "muzzle_point": [
+   0.0,
+   0.032,
+   -0.13
+  ],
+  "muzzle_direction": [
+   0,
+   0,
+   -1
+  ],
+  "rear_sight_point": [
+   0.0,
+   0.051,
+   -0.012
+  ],
+  "front_sight_point": [
+   0,
+   0.051,
+   -0.106
+  ],
+  "sight_line_tilt_rad": 0.0,
+  "hip": {
+   "pos": [
+    0.18,
+    -0.11,
+    -0.38
+   ],
+   "euler_xyz": [
+    0.36,
+    0.42,
+    -0.16
+   ],
+   "fov": 62
+  },
+  "ads": {
+   "pos": [
+    -0.0,
+    -0.051,
+    -0.168
+   ],
+   "euler_xyz": [
+    0.0,
+    0,
+    0
+   ],
+   "fov": 62
+  },
+  "uv": {
+   "projection": "box projection per face",
+   "tiling_metres": 0.15,
+   "tangents": "TANGENT (VEC4) included",
+   "textures_embedded": false
+  },
+  "grip_normal": [
+   -1.0,
+   0.0,
+   0.0
+  ],
+  "grip_axis": [
+   0.1763,
+   0.9795,
+   0.0979
+  ],
+  "grip_point": [
+   0,
+   -0.07,
+   -0.008
+  ],
+  "support_point": null,
+  "license": "original procedural work, no third-party assets",
+  "triangles": 6044,
+  "bytes": 911836,
+  "length_m": 0.2185,
+  "bbox": {
+   "min": [
+    -0.042,
+    -0.213,
+    -0.122
+   ],
+   "max": [
+    0.108,
+    0.085,
+    0.097
+   ]
+  },
+  "materials": [
+   "wpn_grip_rubber",
+   "wpn_gunmetal",
+   "wpn_polymer_black",
+   "wpn_steel_polished"
+  ],
+  "mag": {
+   "node": "mag",
+   "parent": "wpn_deagle",
+   "triangles": 44,
+   "pivot": [
+    0.0,
+    -0.024,
+    -0.008
+   ]
+  },
+  "nodes": [
+   "wpn_deagle",
+   "mag"
+  ]
+ },
+ "p92": {
+  "file": "wpn_p92.glb",
+  "label": "P92",
+  "origin": "grip/receiver; forward along -Z; up +Y; metres; 1:1 real size",
+  "muzzle_point": [
+   0.0,
+   0.03,
+   -0.12
+  ],
+  "muzzle_direction": [
+   0,
+   0,
+   -1
+  ],
+  "rear_sight_point": [
+   0.0,
+   0.046,
+   -0.012
+  ],
+  "front_sight_point": [
+   0,
+   0.046,
+   -0.096
+  ],
+  "sight_line_tilt_rad": 0.0,
+  "hip": {
+   "pos": [
+    0.17,
+    -0.1,
+    -0.35
+   ],
+   "euler_xyz": [
+    0.36,
+    0.42,
+    -0.16
+   ],
+   "fov": 62
+  },
+  "ads": {
+   "pos": [
+    -0.0,
+    -0.046,
+    -0.168
+   ],
+   "euler_xyz": [
+    0.0,
+    0,
+    0
+   ],
+   "fov": 62
+  },
+  "uv": {
+   "projection": "box projection per face",
+   "tiling_metres": 0.15,
+   "tangents": "TANGENT (VEC4) included",
+   "textures_embedded": false
+  },
+  "grip_normal": [
+   -1.0,
+   0.0,
+   0.0
+  ],
+  "grip_axis": [
+   0.1763,
+   0.9795,
+   0.0979
+  ],
+  "grip_point": [
+   0,
+   -0.062,
+   -0.008
+  ],
+  "support_point": null,
+  "license": "original procedural work, no third-party assets",
+  "triangles": 6044,
+  "bytes": 911832,
+  "length_m": 0.2085,
+  "bbox": {
+   "min": [
+    -0.042,
+    -0.205,
+    -0.112
+   ],
+   "max": [
+    0.108,
+    0.08,
+    0.097
+   ]
+  },
+  "materials": [
+   "wpn_grip_rubber",
+   "wpn_gunmetal",
+   "wpn_polymer_black",
+   "wpn_steel_polished"
+  ],
+  "mag": {
+   "node": "mag",
+   "parent": "wpn_p92",
+   "triangles": 44,
+   "pivot": [
+    0.0,
+    -0.018,
+    -0.008
+   ]
+  },
+  "nodes": [
+   "wpn_p92",
+   "mag"
+  ]
+ },
+ "p1911": {
+  "file": "wpn_p1911.glb",
+  "label": "P1911",
+  "origin": "grip/receiver; forward along -Z; up +Y; metres; 1:1 real size",
+  "muzzle_point": [
+   0.0,
+   0.03,
+   -0.124
+  ],
+  "muzzle_direction": [
+   0,
+   0,
+   -1
+  ],
+  "rear_sight_point": [
+   0.0,
+   0.046,
+   -0.012
+  ],
+  "front_sight_point": [
+   0,
+   0.046,
+   -0.1
+  ],
+  "sight_line_tilt_rad": 0.0,
+  "hip": {
+   "pos": [
+    0.17,
+    -0.1,
+    -0.35
+   ],
+   "euler_xyz": [
+    0.36,
+    0.42,
+    -0.16
+   ],
+   "fov": 62
+  },
+  "ads": {
+   "pos": [
+    -0.0,
+    -0.046,
+    -0.168
+   ],
+   "euler_xyz": [
+    0.0,
+    0,
+    0
+   ],
+   "fov": 62
+  },
+  "uv": {
+   "projection": "box projection per face",
+   "tiling_metres": 0.15,
+   "tangents": "TANGENT (VEC4) included",
+   "textures_embedded": false
+  },
+  "grip_normal": [
+   -1.0,
+   0.0,
+   0.0
+  ],
+  "grip_axis": [
+   0.1763,
+   0.9795,
+   0.0979
+  ],
+  "grip_point": [
+   0,
+   -0.064,
+   -0.008
+  ],
+  "support_point": null,
+  "license": "original procedural work, no third-party assets",
+  "triangles": 6044,
+  "bytes": 911852,
+  "length_m": 0.2125,
+  "bbox": {
+   "min": [
+    -0.042,
+    -0.207,
+    -0.116
+   ],
+   "max": [
+    0.108,
+    0.08,
+    0.097
+   ]
+  },
+  "materials": [
+   "wpn_grip_rubber",
+   "wpn_gunmetal",
+   "wpn_steel_polished",
+   "wpn_wood_walnut_dark"
+  ],
+  "mag": {
+   "node": "mag",
+   "parent": "wpn_p1911",
+   "triangles": 44,
+   "pivot": [
+    0.0,
+    -0.018,
+    -0.008
+   ]
+  },
+  "nodes": [
+   "wpn_p1911",
+   "mag"
+  ]
+ },
+ "r1895": {
+  "file": "wpn_r1895.glb",
+  "label": "R1895",
+  "origin": "grip/receiver; forward along -Z; up +Y; metres; 1:1 real size",
+  "muzzle_point": [
+   0.0,
+   0.028,
+   -0.196
+  ],
+  "muzzle_direction": [
+   0,
+   0,
+   -1
+  ],
+  "rear_sight_point": [
+   0.0,
+   0.04,
+   0.02
+  ],
+  "front_sight_point": [
+   0,
+   0.038,
+   -0.18
+  ],
+  "sight_line_tilt_rad": 0.01,
+  "hip": {
+   "pos": [
+    0.17,
+    -0.1,
+    -0.36
+   ],
+   "euler_xyz": [
+    0.36,
+    0.42,
+    -0.16
+   ],
+   "fov": 62
+  },
+  "ads": {
+   "pos": [
+    -0.0,
+    -0.0398,
+    -0.2004
+   ],
+   "euler_xyz": [
+    0.01,
+    0,
+    0
+   ],
+   "fov": 62
+  },
+  "uv": {
+   "projection": "box projection per face",
+   "tiling_metres": 0.15,
+   "tangents": "TANGENT (VEC4) included",
+   "textures_embedded": false
+  },
+  "grip_normal": [
+   -1.0,
+   0.0,
+   0.0
+  ],
+  "grip_axis": [
+   0.1763,
+   0.9795,
+   0.0979
+  ],
+  "grip_point": [
+   0,
+   -0.058,
+   0.042
+  ],
+  "support_point": null,
+  "license": "original procedural work, no third-party assets",
+  "triangles": 6036,
+  "bytes": 910656,
+  "length_m": 0.3276,
+  "bbox": {
+   "min": [
+    -0.042,
+    -0.189,
+    -0.192
+   ],
+   "max": [
+    0.108,
+    0.072,
+    0.136
+   ]
+  },
+  "materials": [
+   "wpn_grip_rubber",
+   "wpn_gunmetal",
+   "wpn_steel_polished",
+   "wpn_wood_walnut_dark"
+  ],
+  "mag": {
+   "node": "mag",
+   "parent": "wpn_r1895",
+   "triangles": 336,
+   "pivot": [
+    0.0,
+    0.028,
+    -0.04
+   ]
+  },
+  "nodes": [
+   "wpn_r1895",
+   "mag"
+  ]
+ }
+}

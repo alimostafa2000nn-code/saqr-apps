@@ -1,0 +1,2 @@
+[{"sleep":800},{"eval":"__T.loadMap('map_arena_yard')"},{"eval":"__T.setWeapon('m416')"},{"sleep":500},{"eval":"(__T.P.ads=0,__T.step(40,1/60),1)"},{"shot":"/downloads/w1.png"},
+{"eval":"(__T.P.ads=1,__T.step(60,1/60),JSON.stringify(__T.proj()))"},{"shot":"/downloads/w2.png"}]
