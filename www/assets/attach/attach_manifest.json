@@ -404,9 +404,9 @@
   ],
   "animations": {
     "file": "../vm/wpn_m416_anim.glb",
-    "tris": 2284,
-    "bytes": 114688,
-    "structure": "vm_root (identity, animated) > wpn_m416 (rifle, no magazine) + mag (pivot at the magwell mouth)",
+    "tris": 2724,
+    "bytes": 140476,
+    "structure": "vm_root (identity, animated) > wpn_m416 (rifle with a red dot mounted on the rail, no magazine) + mag (pivot at the magwell mouth)",
     "clips": {
       "recoil": {
         "seconds": 0.16,
@@ -422,18 +422,19 @@
         ],
         "end_pose_camera_space": {
           "position": [
-            0.001,
-            -0.056,
-            -0.173
+            -0.081,
+            0.0884,
+            0.0062
           ],
-          "rotation_euler_xyz_deg": [
+          "rotation_quaternion_xyzw": [
             0.0,
-            180.0,
+            -0.995,
+            0.09983,
             0.0
           ],
-          "scale": 1.2704
+          "note": "this is the vm_root node's own transform, the same values the baked `ads` clip ends on"
         },
-        "note": "Sight picture: the weapon is pushed out and down and centred on the view axis. The GLB's bore runs along -Z, so the end rotation carries a 180 deg yaw about Y: without it the muzzle points back at the camera and the player sees the back of the receiver with the barrel up. Measured in the live build on map_classic_falcon with the char_saqr_base_anims.glb 'aim' clip playing (mixer stepped, world matrices updated, hand_r read at [-0.126,1.389,0.192] local): the hip pose puts the weapon 0.104 m right, 0.191 m down and 0.263 m forward of the eye, and this end pose moves it to the numbers above. Lerp the weapon's camera-local transform from the hip pose to end_pose_camera_space and back.",
+        "note": "Sight picture through the red dot: the window sits on the view axis 17.6 cm from the eye with the world visible through it, and the receiver and rail fill the lower third. The GLB's bore runs along -Z while the game's hip delta already applies ry = PI, so the end pose carries a 180 deg yaw about Y; without it the muzzle points back at the camera and the player sees the back of the receiver with the barrel up. The baked `ads` clip ends on exactly this transform, so playing the clip alone reaches the correct pose from the game's own hip. All rotation channels in this file are VEC4 quaternions (they were VEC3 before this commit, which glTF does not allow).",
         "sight_reference": {
           "model_space_point": [
             0.0,
@@ -446,6 +447,20 @@
             -0.3
           ],
           "what_it_is": "top rear edge of the upper receiver rail: the point the eye lines up on when the weapon is shouldered"
+        },
+        "eye_box": {
+          "model_space_point": [
+            0.0,
+            0.0643,
+            -0.045
+          ],
+          "what_it_is": "centre of the red dot's window",
+          "lands_at_camera_space": [
+            0.001,
+            -0.001,
+            -0.176
+          ],
+          "dot_sprite_hint": "the window is open geometry with no lens; drop a 2-3 px emissive sprite at this point in the weapon's local space for the dot itself"
         }
       },
       "reload": {
