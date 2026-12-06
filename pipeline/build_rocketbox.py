@@ -56,7 +56,60 @@ m.uv = [tuple(x) for x in UV2]
 m.t = [tuple(map(int, q)) for q in F2]
 m.w = [{} for _ in range(len(V2))]
 sk = cbody4.skeleton4(HEIGHT)
-skinner.auto_weights(m, sk, k=3, power=4.0, smooth_passes=2)
+
+# ---- the avatar's own skin weights, remapped onto the 22 game bones
+MAP = {
+    'Bip01 Pelvis': 'hips', 'Bip01 Spine': 'spine', 'Bip01 Spine1': 'spine1',
+    'Bip01 Spine2': 'chest', 'Bip01 Neck': 'neck', 'Bip01 Head': 'head',
+    'Bip01 L Clavicle': 'shoulder_l', 'Bip01 L UpperArm': 'upperarm_l',
+    'Bip01 L Forearm': 'forearm_l', 'Bip01 L Hand': 'hand_l',
+    'Bip01 R Clavicle': 'shoulder_r', 'Bip01 R UpperArm': 'upperarm_r',
+    'Bip01 R Forearm': 'forearm_r', 'Bip01 R Hand': 'hand_r',
+    'Bip01 L Thigh': 'thigh_l', 'Bip01 L Calf': 'shin_l',
+    'Bip01 L Foot': 'foot_l', 'Bip01 L Toe0': 'toe_l',
+    'Bip01 R Thigh': 'thigh_r', 'Bip01 R Calf': 'shin_r',
+    'Bip01 R Foot': 'foot_r', 'Bip01 R Toe0': 'toe_r',
+}
+HEADBITS = ('Head', 'Eye', 'Jaw', 'Lip', 'Brow', 'Cheek', 'Nose', 'Tongue',
+            'Masseter', 'Caninus', 'Mouth')
+
+
+def game_bone(n):
+    if n in MAP:
+        return MAP[n]
+    if 'Finger' in n:
+        return 'hand_l' if ' L ' in n else 'hand_r'
+    if any(b in n for b in HEADBITS):
+        return 'head'
+    return None
+
+
+WN = d['WN']; WW = d['WW']
+missing = 0
+for i in range(len(V2)):
+    vi = vi_list[i]
+    acc = {}
+    for k in range(WN.shape[1]):
+        w = float(WW[vi, k])
+        if w <= 1e-5:
+            continue
+        g = game_bone(str(WN[vi, k]))
+        if g:
+            acc[g] = acc.get(g, 0.0) + w
+    if not acc:
+        missing += 1
+        continue
+    top = sorted(acc.items(), key=lambda kv: -kv[1])[:4]
+    ssum = sum(v for _, v in top) or 1.0
+    m.w[i] = {k: v / ssum for k, v in top}
+print('avatar weights used; verts without a mapped influence', missing)
+if missing:
+    tmp = Mesh(); tmp.p = m.p; tmp.uv = m.uv; tmp.t = m.t
+    tmp.w = [{} for _ in m.p]
+    skinner.auto_weights(tmp, sk, k=3, power=4.0, smooth_passes=2)
+    for i in range(len(m.w)):
+        if not m.w[i]:
+            m.w[i] = tmp.w[i]
 nz = sum(1 for w in m.w if w)
 print('weighted verts', nz, '/', len(m.w))
 
@@ -80,28 +133,8 @@ MATDEF = {
 COVER = {'mil_mask': dict(col=(46, 48, 44), rough=0.95, metal=0.0),
          'mil_goggles': dict(col=(18, 20, 22), rough=0.22, metal=0.0)}
 
-# ---- limb lock: vertices nearer the arm chain than the torso use arm bones only
-segs = bone_segments(sk)
-ARMB = [n for n in segs if n.split('_')[0] in ('upperarm', 'forearm', 'hand')]
-SHOULDER = [n for n in segs if n.startswith('shoulder')]
-TORSO = ['hips', 'spine', 'spine1', 'chest', 'neck', 'head']
-locked = 0
-for i, p in enumerate(m.p):
-    da = min(seg_dist(p, *segs[n]) for n in ARMB + SHOULDER)
-    dt = min(seg_dist(p, *segs[n]) for n in TORSO)
-    if da < dt * 0.95:
-        w = {k: v for k, v in m.w[i].items() if k.split('_')[0] in ('upperarm', 'forearm', 'hand')}
-        if not w:
-            w = {k: v for k, v in m.w[i].items() if k.startswith('shoulder') or k.split('_')[0] == 'upperarm'}
-        if w:
-            sm_ = sum(w.values())
-            m.w[i] = {k: v / sm_ for k, v in w.items()}
-            locked += 1
-print('limb-locked verts', locked)
-
 
 def lin255(rgb):
-    """glTF baseColorFactor is linear: convert sRGB 0-255 to the linear 0-255 the exporter writes"""
     out = []
     for c in rgb:
         c = c / 255.0
@@ -122,7 +155,6 @@ def vnormals(V, F):
 
 
 def shell(V, F, sel, off):
-    """offset copy of the selected faces along the vertex normals"""
     N = vnormals(V, F)
     faces = F[sel]
     used = np.unique(faces)
@@ -161,9 +193,9 @@ for mi, mname in enumerate(MATS):
 hi = MATS.index('sm002_head')
 head_faces = np.where(MAT == hi)[0]
 C = V2[F2[head_faces]].mean(1)
-sel_mask = (C[:, 1] > 1.545) & (C[:, 1] < 1.800) & (C[:, 2] > -0.035)
+sel_mask = (C[:, 1] > 1.500) & (C[:, 1] < 1.805) & (C[:, 2] > -0.045)
 MV, MF, MU = shell(V2, F2[head_faces], sel_mask, 0.013)
-sel_gog = (C[:, 1] > 1.688) & (C[:, 1] < 1.742) & (C[:, 2] > 0.020)
+sel_gog = (C[:, 1] > 1.648) & (C[:, 1] < 1.700) & (C[:, 2] > 0.010)
 GV, GF, GU = shell(V2, F2[head_faces], sel_gog, 0.024)
 for nm, VV, FF, UU, c in (('mil_mask', MV, MF, MU, lin255((38, 42, 36))), ('mil_goggles', GV, GF, GU, lin255((14, 16, 18)))):
     sm = Mesh()
