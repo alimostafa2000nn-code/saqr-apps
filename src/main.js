@@ -340,7 +340,7 @@ function placeBots(){
     b.grace=performance.now()+3000;placed.push([x,z]);
   };
   enemy.forEach((b,i)=>put(b,i,25,6));
-  friend.forEach((b,i)=>put(b,i,8,6));
+  friend.forEach((b,i)=>put(b,i,25,6));
 }
 function botCanSee(b,tx,tz){
   const dx=tx-b.m.position.x,dz=tz-b.m.position.z;
