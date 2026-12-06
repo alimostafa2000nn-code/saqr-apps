@@ -1,0 +1,320 @@
+{
+ "_meta": {
+  "source": "ملفات الخرايط في فرع assets-maps (map_*.json و map_*_b.json)، الأعداد مقروءة منها مباشرة",
+  "note_ar": "max_players وrecommended_players مقترحة من عدد السبانات. biome وsuitable_modes من تصميم الخريطة."
+ },
+ "maps": [
+  {
+   "id": "map_classic_falcon",
+   "name_ar": "وادي الصقر",
+   "size_m": [
+    900,
+    900
+   ],
+   "biome": "صحراوي",
+   "max_players": 16,
+   "recommended_players": 12,
+   "players_source": "مقترح: مأخوذ من عدد نقاط السبان، مش رقم متفق عليه",
+   "has_vehicles": true,
+   "vehicle_points": 11,
+   "buildings": 149,
+   "walls": 166,
+   "cover": 162,
+   "grass_patches": 40,
+   "spawn_points": 16,
+   "spawn_points_team_a": 8,
+   "spawn_points_team_b": 8,
+   "control_flags": 0,
+   "native_mode": "mode_classic",
+   "suitable_modes": [
+    "mode_classic"
+   ]
+  },
+  {
+   "id": "map_classic_falcon_b",
+   "name_ar": "وادي الصقر (النسخة ب)",
+   "size_m": [
+    900,
+    900
+   ],
+   "biome": "صحراوي",
+   "max_players": 16,
+   "recommended_players": 12,
+   "players_source": "مقترح: مأخوذ من عدد نقاط السبان، مش رقم متفق عليه",
+   "has_vehicles": true,
+   "vehicle_points": 9,
+   "buildings": 167,
+   "walls": 191,
+   "cover": 168,
+   "grass_patches": 40,
+   "spawn_points": 16,
+   "spawn_points_team_a": 8,
+   "spawn_points_team_b": 8,
+   "control_flags": 0,
+   "native_mode": "mode_classic",
+   "suitable_modes": [
+    "mode_classic"
+   ]
+  },
+  {
+   "id": "map_control_fort",
+   "name_ar": "حصن الوادي",
+   "size_m": [
+    420,
+    420
+   ],
+   "biome": "صحراوي",
+   "max_players": 12,
+   "recommended_players": 9,
+   "players_source": "مقترح: مأخوذ من عدد نقاط السبان، مش رقم متفق عليه",
+   "has_vehicles": true,
+   "vehicle_points": 5,
+   "buildings": 88,
+   "walls": 130,
+   "cover": 68,
+   "grass_patches": 12,
+   "spawn_points": 12,
+   "spawn_points_team_a": 6,
+   "spawn_points_team_b": 6,
+   "control_flags": 3,
+   "native_mode": "mode_control",
+   "suitable_modes": [
+    "mode_control"
+   ]
+  },
+  {
+   "id": "map_control_fort_b",
+   "name_ar": "حصن الوادي (النسخة ب)",
+   "size_m": [
+    420,
+    420
+   ],
+   "biome": "صحراوي",
+   "max_players": 12,
+   "recommended_players": 9,
+   "players_source": "مقترح: مأخوذ من عدد نقاط السبان، مش رقم متفق عليه",
+   "has_vehicles": true,
+   "vehicle_points": 5,
+   "buildings": 84,
+   "walls": 103,
+   "cover": 77,
+   "grass_patches": 12,
+   "spawn_points": 12,
+   "spawn_points_team_a": 6,
+   "spawn_points_team_b": 6,
+   "control_flags": 3,
+   "native_mode": "mode_control",
+   "suitable_modes": [
+    "mode_control"
+   ]
+  },
+  {
+   "id": "map_arena_yard",
+   "name_ar": "الحوش",
+   "size_m": [
+    250,
+    250
+   ],
+   "biome": "حارة",
+   "max_players": 8,
+   "recommended_players": 6,
+   "players_source": "مقترح: مأخوذ من عدد نقاط السبان، مش رقم متفق عليه",
+   "has_vehicles": false,
+   "vehicle_points": 0,
+   "buildings": 68,
+   "walls": 95,
+   "cover": 48,
+   "grass_patches": 14,
+   "spawn_points": 8,
+   "spawn_points_team_a": 4,
+   "spawn_points_team_b": 4,
+   "control_flags": 0,
+   "native_mode": "mode_arena",
+   "suitable_modes": [
+    "mode_arena"
+   ]
+  },
+  {
+   "id": "map_arena_yard_b",
+   "name_ar": "الحوش (النسخة ب)",
+   "size_m": [
+    250,
+    250
+   ],
+   "biome": "حارة",
+   "max_players": 8,
+   "recommended_players": 6,
+   "players_source": "مقترح: مأخوذ من عدد نقاط السبان، مش رقم متفق عليه",
+   "has_vehicles": false,
+   "vehicle_points": 0,
+   "buildings": 61,
+   "walls": 80,
+   "cover": 63,
+   "grass_patches": 16,
+   "spawn_points": 8,
+   "spawn_points_team_a": 4,
+   "spawn_points_team_b": 4,
+   "control_flags": 0,
+   "native_mode": "mode_arena",
+   "suitable_modes": [
+    "mode_arena"
+   ]
+  },
+  {
+   "id": "map_tdm_ridge",
+   "name_ar": "التبة الغربية",
+   "size_m": [
+    500,
+    500
+   ],
+   "biome": "صحراوي",
+   "max_players": 12,
+   "recommended_players": 9,
+   "players_source": "مقترح: مأخوذ من عدد نقاط السبان، مش رقم متفق عليه",
+   "has_vehicles": true,
+   "vehicle_points": 2,
+   "buildings": 91,
+   "walls": 142,
+   "cover": 69,
+   "grass_patches": 0,
+   "spawn_points": 12,
+   "spawn_points_team_a": 6,
+   "spawn_points_team_b": 6,
+   "control_flags": 0,
+   "native_mode": "mode_team_deathmatch",
+   "suitable_modes": [
+    "mode_team_deathmatch"
+   ]
+  },
+  {
+   "id": "map_tdm_ridge_b",
+   "name_ar": "التبة الغربية (النسخة ب)",
+   "size_m": [
+    500,
+    500
+   ],
+   "biome": "صحراوي",
+   "max_players": 12,
+   "recommended_players": 9,
+   "players_source": "مقترح: مأخوذ من عدد نقاط السبان، مش رقم متفق عليه",
+   "has_vehicles": true,
+   "vehicle_points": 2,
+   "buildings": 125,
+   "walls": 152,
+   "cover": 124,
+   "grass_patches": 12,
+   "spawn_points": 12,
+   "spawn_points_team_a": 6,
+   "spawn_points_team_b": 6,
+   "control_flags": 0,
+   "native_mode": "mode_team_deathmatch",
+   "suitable_modes": [
+    "mode_team_deathmatch"
+   ]
+  },
+  {
+   "id": "map_training_ground",
+   "name_ar": "ميدان التدريب",
+   "size_m": [
+    300,
+    300
+   ],
+   "biome": "ميداني",
+   "max_players": 6,
+   "recommended_players": 4,
+   "players_source": "مقترح: مأخوذ من عدد نقاط السبان، مش رقم متفق عليه",
+   "has_vehicles": false,
+   "vehicle_points": 0,
+   "buildings": 14,
+   "walls": 12,
+   "cover": 34,
+   "grass_patches": 16,
+   "spawn_points": 6,
+   "spawn_points_team_a": 3,
+   "spawn_points_team_b": 3,
+   "control_flags": 0,
+   "native_mode": "mode_training",
+   "suitable_modes": [
+    "mode_training"
+   ]
+  },
+  {
+   "id": "map_training_ground_b",
+   "name_ar": "ميدان التدريب (النسخة ب)",
+   "size_m": [
+    300,
+    300
+   ],
+   "biome": "ميداني",
+   "max_players": 6,
+   "recommended_players": 4,
+   "players_source": "مقترح: مأخوذ من عدد نقاط السبان، مش رقم متفق عليه",
+   "has_vehicles": false,
+   "vehicle_points": 0,
+   "buildings": 14,
+   "walls": 12,
+   "cover": 31,
+   "grass_patches": 16,
+   "spawn_points": 6,
+   "spawn_points_team_a": 3,
+   "spawn_points_team_b": 3,
+   "control_flags": 0,
+   "native_mode": "mode_training",
+   "suitable_modes": [
+    "mode_training"
+   ]
+  },
+  {
+   "id": "map_domination_oasis",
+   "name_ar": "واحة النقط",
+   "size_m": [
+    600,
+    600
+   ],
+   "biome": "صحراوي",
+   "max_players": 16,
+   "recommended_players": 12,
+   "players_source": "مقترح: مأخوذ من عدد نقاط السبان، مش رقم متفق عليه",
+   "has_vehicles": true,
+   "vehicle_points": 4,
+   "buildings": 94,
+   "walls": 129,
+   "cover": 118,
+   "grass_patches": 28,
+   "spawn_points": 16,
+   "spawn_points_team_a": 8,
+   "spawn_points_team_b": 8,
+   "control_flags": 3,
+   "native_mode": "mode_control",
+   "suitable_modes": [
+    "mode_control"
+   ]
+  },
+  {
+   "id": "map_domination_oasis_b",
+   "name_ar": "واحة النقط (النسخة ب)",
+   "size_m": [
+    600,
+    600
+   ],
+   "biome": "صحراوي",
+   "max_players": 16,
+   "recommended_players": 12,
+   "players_source": "مقترح: مأخوذ من عدد نقاط السبان، مش رقم متفق عليه",
+   "has_vehicles": true,
+   "vehicle_points": 4,
+   "buildings": 113,
+   "walls": 124,
+   "cover": 138,
+   "grass_patches": 28,
+   "spawn_points": 16,
+   "spawn_points_team_a": 8,
+   "spawn_points_team_b": 8,
+   "control_flags": 3,
+   "native_mode": "mode_control",
+   "suitable_modes": [
+    "mode_control"
+   ]
+  }
+ ]
+}
