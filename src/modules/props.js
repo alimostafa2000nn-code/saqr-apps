@@ -35,13 +35,17 @@ function windowCanvas() {
   // الفتحة الغاطسة: ظل جوّه من فوق ومن الشمال
   x.fillStyle = '#1b2129'; x.fillRect(14, 14, 100, 132);
   const g = x.createLinearGradient(0, 14, 0, 146);
-  g.addColorStop(0, '#3c4a58'); g.addColorStop(.45, '#25303a'); g.addColorStop(1, '#0d1116');
+  g.addColorStop(0, '#7d93a8'); g.addColorStop(.45, '#4a5b6b'); g.addColorStop(1, '#232c35');
   x.fillStyle = g; x.fillRect(14, 14, 100, 132);
-  x.fillStyle = 'rgba(255,255,255,.10)'; x.beginPath();
+  x.fillStyle = 'rgba(255,255,255,.22)'; x.beginPath();
   x.moveTo(20, 146); x.lineTo(74, 14); x.lineTo(96, 14); x.lineTo(42, 146); x.closePath(); x.fill();
   // الشبكة
   x.fillStyle = '#8d8271'; x.fillRect(60, 14, 6, 132); x.fillRect(14, 74, 100, 6);
   x.fillStyle = 'rgba(0,0,0,.45)'; x.fillRect(14, 14, 100, 7);
+  // لمعة زجاج: انعكاس سماوي خفيف فوق النص
+  const gl = x.createLinearGradient(14, 146, 114, 14);
+  gl.addColorStop(0, 'rgba(190,215,235,.05)'); gl.addColorStop(.5, 'rgba(210,230,245,.30)'); gl.addColorStop(1, 'rgba(255,255,255,.04)');
+  x.fillStyle = gl; x.fillRect(14, 14, 100, 132);
   noise(x, 260, .10, 40);
   return c;
 }
@@ -253,7 +257,7 @@ function boxOf(m) {
 
 /* ---------- وشوش المباني ---------- */
 function buildFacades(blds, boxes, doors) {
-  batch('win', GEO.plane, new THREE.MeshLambertMaterial({ map: tex(windowCanvas()) }), false);
+  batch('win', GEO.plane, new THREE.MeshLambertMaterial({ map: tex(windowCanvas()), emissive: 0x2b333c, emissiveIntensity: 0.55 }), false);
   batch('door', GEO.plane, new THREE.MeshLambertMaterial({ map: tex(doorCanvas()) }), false);
   batch('trim', GEO.box, new THREE.MeshLambertMaterial({ color: 0xffffff }), true);
   const C = {
