@@ -1,0 +1,1 @@
+[{"sleep":1000},{"eval":"__T.loadGLB('assets/vehicles/',0,-6)"},{"sleep":800},{"eval":"(__T.P.yaw=0,__T.P.z=2,__T.P.ads=0,__T.step(40,1/60),1)"},{"shot":"/downloads/p3.png"}]

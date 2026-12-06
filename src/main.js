@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
+import {initTouch} from './touch.js';
 const AD=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const cv=document.getElementById('c');const R=new THREE.WebGLRenderer({canvas:cv,antialias:false});
 const W0=innerWidth,H0=innerHeight;R.setSize(W0,H0);R.shadowMap.enabled=false;
@@ -42,4 +44,6 @@ addEventListener('mousemove',e=>{if(document.pointerLockElement){P.yaw-=e.moveme
 addEventListener('mousedown',e=>{if(e.button==0)shoot();if(e.button==2)P.ads=1});addEventListener('mouseup',e=>{if(e.button==2)P.ads=0});
 addEventListener('contextmenu',e=>e.preventDefault());
 window.__T={P,step:(n,dt)=>{for(let i=0;i<n;i++)step(dt);R.render(scene,cam)},proj:()=>{const v=a=>{const w=a.clone().applyMatrix4(gun.matrixWorld).project(cam);return [w.x,w.y]};gun.updateMatrixWorld(true);return {rear:v(REAR),front:v(FRONT)}}};
+initTouch(P,keys,shoot,()=>{P.mag=30});
+window.__T.loadGLB=(u,x,z)=>new Promise(r=>new GLTFLoader().load(u,g=>{g.scene.position.set(x,0,z);scene.add(g.scene);r(g.scene.children.length)}));
 requestAnimationFrame(loop);
