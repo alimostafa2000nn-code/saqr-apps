@@ -26,6 +26,15 @@ def main():
     V, F = d['V'], d['F'].astype(np.int64)
     NBODY = int(d['NB'])
     NH = int(d['NH'])
+    BD = float(os.environ.get('BODY_DEC', '1.0'))
+    if BD < 1.0:
+        fbm = F[(F < NBODY).all(1)]
+        vb, fbd = gear5.dec(V[:NBODY], fbm, int(len(fbm) * BD))
+        hm = (F >= NBODY).all(1) & (F < NBODY + NH).all(1)
+        vh, fhd = gear5.dec(V[NBODY:NBODY + NH], F[hm] - NBODY, int(hm.sum() * BD))
+        V = np.vstack([vb, vh]); F = np.vstack([fbd, fhd + len(vb)])
+        NBODY, NH = len(vb), len(vh)
+        print('body decimated: %d + %d verts' % (NBODY, NH))
     Fb = F[(F < NBODY).all(1)]
     FACE = os.environ.get('FACE', '0') == '1'
     if FACE:

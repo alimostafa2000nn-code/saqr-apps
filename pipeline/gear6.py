@@ -21,7 +21,7 @@ def shell_region(V, F, pred, off):
 
 def r_torso(C):
     x, y = np.abs(C[:, 0]), C[:, 1]
-    return (x < 0.255) & (y > 1.030) & (y < 1.565)
+    return (x < 0.255) & (y > 0.952) & (y < 1.565)
 
 
 def r_arms(C):
@@ -36,7 +36,7 @@ def r_hands(C):
 
 def r_legs(C):
     x, y = np.abs(C[:, 0]), C[:, 1]
-    return (y > 0.155) & (y < 0.995) & (x < 0.31)
+    return (y > 0.155) & (y < 1.030) & (x < 0.31)
 
 
 def r_feet(C):
@@ -84,23 +84,22 @@ def shemagh2():
         sheet.append(row)
     Vs, Fs = loft(sheet, NCS, closed=False)
     V.append(Vs); F.append(Fs + n0); n0 += len(Vs)
-    NM, NRM = 22, 7
+    NM, NRM = 24, 8
     mask = []
     for k in range(NRM):
         u = k / float(NRM - 1)
-        y = 1.752 + (1.556 - 1.752) * u
+        y = 1.754 + (1.552 - 1.754) * u
         row = []
         for i in range(NM):
-            phi = -1.42 + 2.84 * i / float(NM - 1)
-            if y > 1.665:
-                rx, rz = skull_r(y)
-            else:
-                f = min(1.0, (1.665 - y) / 0.09)
-                rx, rz = 0.078 - 0.014 * f, 0.092 - 0.026 * f
-            nose = 0.038 * math.exp(-((phi / 0.46) ** 2)) * math.exp(-(((y - 1.700) / 0.062) ** 2))
+            phi = -1.38 + 2.76 * i / float(NM - 1)
+            rx, rz = skull_r(y)
+            rz = max(rz, 0.094)
+            nose = 0.050 * math.exp(-((phi / 0.50) ** 2)) * math.exp(-(((y - 1.704) / 0.072) ** 2))
+            mouth = 0.034 * math.exp(-((phi / 0.44) ** 2)) * math.exp(-(((y - 1.678) / 0.034) ** 2))
+            nose = nose + mouth
             fold = 0.005 * math.sin(phi * 4.5)
-            row.append(((rx + 0.013) * math.sin(phi) * 1.02, y,
-                        CZH * 0.35 + (rz + 0.015) * math.cos(phi) + nose + fold))
+            row.append(((rx + 0.013) * math.sin(phi) * 0.98, y,
+                        CZH * 0.35 + (rz + 0.030) * math.cos(phi) + nose + fold))
         mask.append(row)
     Vm, Fm = loft(mask, NM, closed=False)
     V.append(Vm); F.append(Fm + n0); n0 += len(Vm)
@@ -122,18 +121,18 @@ def shemagh2():
 
 def goggles():
     rows = []
-    for y in (1.750, 1.770, 1.790):
+    for y in (1.744, 1.762, 1.780):
         rx, rz = skull_r(y)
-        r = max(rx, rz) + 0.019
+        r = max(rx, rz) + 0.030
         rows.append([(r * math.sin(-0.95 + 1.90 * i / 13.0) * 1.02, y,
                       CZH * 0.4 + r * math.cos(-0.95 + 1.90 * i / 13.0))
                      for i in range(14)])
     Vb, Fb = loft(rows, 14, closed=False)
-    rx, rz = skull_r(1.771)
-    r = max(rx, rz) + 0.026
+    rx, rz = skull_r(1.762)
+    r = max(rx, rz) + 0.038
     lens = [[(r * math.sin(-0.72 + 1.44 * i / 9.0) * 1.02, y,
               CZH * 0.4 + r * math.cos(-0.72 + 1.44 * i / 9.0))
-             for i in range(10)] for y in (1.756, 1.786)]
+             for i in range(10)] for y in (1.748, 1.776)]
     Vl, Fl = loft(lens, 10, closed=False)
     return (np.vstack([Vb, Vl]), np.vstack([Fb, Fl + len(Vb)]))
 
@@ -153,7 +152,7 @@ def build(V, F, lod=1.0):
     Vj, Fj = shell_region(V, F, lambda C: (r_torso(C) & (C[:, 1] > 1.02)) | r_arms(C), 0.024)
     if len(Fj):
         C = Vj[Fj].mean(1)
-        keep = ~((C[:, 2] > 0.03) & (np.abs(C[:, 0]) < 0.040) & (C[:, 1] < 1.50))
+        keep = ~((C[:, 2] > 0.03) & (np.abs(C[:, 0]) < 0.026) & (C[:, 1] < 1.50))
         Fj = Fj[keep]
         u = np.unique(Fj)
         rm = -np.ones(len(Vj), np.int64); rm[u] = np.arange(len(u))
