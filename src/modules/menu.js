@@ -91,8 +91,10 @@ const EN = {
   loading_map_named: 'Loading {name}...', loading_bots: 'Getting the bots ready...',
   loading_almost_done: 'Almost there', err_load_failed: 'Could not load. Try again.',
   screen_main_menu: 'Main menu', app_name: 'Maydan Saqr',
+  menu_share: 'Share the game', contact_title: 'Contact me', contact_whatsapp: 'WhatsApp', contact_gmail: 'Gmail',
 };
 const FB = {
+  menu_share: 'شارك اللعبة', contact_title: 'تواصل معي', contact_whatsapp: 'واتساب', contact_gmail: 'جيميل',
   menu_last_match: 'آخر مباراة', menu_team: 'الفريق', setup_relation: 'البوتات', setup_next: 'التالي',
   relation_with: 'معاك', relation_against: 'ضدك', relation_both: 'الاتنين',
   team_title: 'اختار فريقك', team_green: 'الفريق الأخضر', team_red: 'الفريق الأحمر',
@@ -217,6 +219,11 @@ const CSS = `
 #mm .b:active{transform:scale(.985)}
 #mm .row{display:flex;gap:8px}
 #mm .row .b{flex:1}
+#mm .row.ct .b{min-height:34px;padding:5px 10px;font-size:12.5px;opacity:.9}
+#mm .mid.main{gap:7px;padding:4px 0}
+#mm .mid.main .b{min-height:44px;padding:9px 14px}
+#mm .mid.main .b.p{min-height:52px}
+#mm .mid.main .pl{padding:6px 9px}
 #mm .card{background:#ffffff0c;border:1px solid #ffffff1c;border-radius:16px;padding:12px;
  display:flex;flex-direction:column;gap:9px}
 #mm .lbl{font-size:12px;letter-spacing:.5px;color:#d8b45a;font-weight:700}
@@ -346,6 +353,29 @@ function sfxClick() {
   if (a && a.sfx && a.sfx.ui) a.sfx.ui('click');
 }
 
+// ---------- جسر التطبيق (أندرويد) ----------
+// زر المشاركة وزراير التواصل بتكلم التطبيق نفسه. مفيش رقم ولا اسم ولا يوزر مكتوب هنا
+// ولا في أي ملف تاني في اللعبة: الزراير بتفتح التطبيقات بس، والمشاركة بتبعت ملف الـAPK.
+function nativeBridge() {
+  try { return (typeof window !== 'undefined' && window.Android) ? window.Android : null; } catch (e) { return null; }
+}
+function shareApp() {
+  const b = nativeBridge();
+  if (b && b.share) { try { b.share(); return true; } catch (e) {} }
+  try {
+    if (typeof navigator !== 'undefined' && navigator.share) {
+      navigator.share({ title: tr('app_name'), text: tr('app_name') }).catch(() => {});
+      return true;
+    }
+  } catch (e) {}
+  return false;
+}
+function openContact(kind) {
+  const b = nativeBridge();
+  if (b && b.contact) { try { b.contact(kind); return true; } catch (e) {} }
+  return false;
+}
+
 function chips(items, cur, pick) {
   const w = h('div', 'chips');
   items.forEach(([v, label]) => {
@@ -381,12 +411,7 @@ SCREENS.splash = () => {
 SCREENS.main = () => {
   header(false);
   const p = S.player;
-  const box = h('div', 'mid');
-
-  const hero = h('div', 'hero');
-  hero.appendChild(icon('emblem'));
-  hero.appendChild(h('div', 'hname', tr('app_name')));
-  box.appendChild(hero);
+  const box = h('div', 'mid main');
   box.style.margin = '0';
   box.style.justifyContent = 'flex-start';
 
@@ -401,17 +426,26 @@ SCREENS.main = () => {
   me.addEventListener('click', () => go('player'));
   box.appendChild(me);
 
-  const sp = h('div');
-  sp.style.cssText = 'flex:1 1 auto;min-height:14px';
-  box.appendChild(sp);
-
   box.appendChild(btn(tr('menu_play'), 'p', () => {
     if (!S.player.name) { go('player', true); return; }
     go('team');
   }));
-  box.appendChild(btn(tr('menu_last_match'), '', () => go('results')));
-  box.appendChild(btn(tr('menu_settings'), 'gh', () => { if (get('settings')) emit('settings_open'); else go('settings_missing'); }));
-  box.appendChild(btn('الشخصيات', 'gh', () => emit('charselect_open')));
+
+  // زر المشاركة جنب آخر مباراة، مش مخبّي في الإعدادات
+  const rTop = h('div', 'row');
+  rTop.appendChild(btn(tr('menu_last_match'), '', () => go('results')));
+  rTop.appendChild(btn(tr('menu_share'), 'gh', () => shareApp()));
+  box.appendChild(rTop);
+
+  const rMid = h('div', 'row');
+  rMid.appendChild(btn(tr('menu_settings'), 'gh', () => { if (get('settings')) emit('settings_open'); else go('settings_missing'); }));
+  rMid.appendChild(btn('الشخصيات', 'gh', () => emit('charselect_open')));
+  box.appendChild(rMid);
+
+  const ct = h('div', 'row ct');
+  ct.appendChild(btn(tr('contact_whatsapp'), 'gh', () => openContact('whatsapp')));
+  ct.appendChild(btn(tr('contact_gmail'), 'gh', () => openContact('gmail')));
+  box.appendChild(ct);
   el.body.appendChild(box);
   return box;
 };

@@ -31,6 +31,7 @@ public class MainActivity extends Activity {
     s.setAllowContentAccess(true);
     s.setCacheMode(WebSettings.LOAD_NO_CACHE);
     s.setTextZoom(100);
+    wv.addJavascriptInterface(new Bridge(this), "Android");
     wv.setBackgroundColor(Color.BLACK);
     wv.setWebViewClient(new WebViewClient() {
       @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {

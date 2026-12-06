@@ -9,7 +9,7 @@ WWW=${1:-/home/sandbox/saqr/www}
 OUT=${2:-/home/sandbox/apk/out}
 cd /home/sandbox/apk
 rm -rf build "$OUT"; mkdir -p build/classes build/dex "$OUT"
-javac --release 8 -nowarn -cp "$AJAR" -d build/classes $(find java -name '*.java')
+javac -encoding UTF-8 --release 8 -nowarn -cp "$AJAR" -d build/classes $(find java -name '*.java')
 "$BT/d8" --min-api 24 --lib "$AJAR" --output build/dex $(find build/classes -name '*.class')
 "$BT/aapt2" compile --dir res -o build/res.zip
 "$BT/aapt2" link -o build/base.apk -I "$AJAR" --manifest AndroidManifest.xml -R build/res.zip -A "$WWW" --auto-add-overlay
