@@ -31,6 +31,23 @@ function blocked(boxes, BND, x, z) {
   return false;
 }
 
+// أعلى سطح مشي تحت اللاعب. الموديولات (interiors) بتنشر أسطحها في window.__FLOORS
+// بالشكل {x,z,w,d,r,y}. لو مفيش، بترجّع 0 = الأرض زي الأول بالظبط.
+const STEP_UP = 0.45;
+function floorAt(x, z, feet) {
+  const F = window.__FLOORS;
+  if (!F || !F.length) return 0;
+  let best = 0;
+  for (let i = 0; i < F.length; i++) {
+    const f = F[i];
+    if (f.y > feet + STEP_UP) continue;
+    const dx = x - f.x, dz = z - f.z, c = Math.cos(f.r || 0), s = Math.sin(f.r || 0);
+    const lx = Math.abs(dx * c - dz * s), lz = Math.abs(dx * s + dz * c);
+    if (lx <= (f.w || 1) / 2 + 0.25 && lz <= (f.d || 1) / 2 + 0.25 && f.y > best) best = f.y;
+  }
+  return best;
+}
+
 // بترجّع المسافة اللي اتحركت فعلاً (عشان الخطوات)
 export function move(dt, env) {
   env = env || {};
@@ -48,13 +65,18 @@ export function move(dt, env) {
   }
   // قفز وجاذبية: قفزة قصيرة، والطول بيتغيّر مع القعود
   const eye = P.crouch ? EYE_CROUCH : EYE_STAND;
+  const feet = P.y - eye;
+  const target = floorAt(P.x, P.z, feet) + eye;
   if (!P.grounded) {
     P.vy -= GRAV * dt;
     P.y += P.vy * dt;
-    if (P.y <= eye) { P.y = eye; P.vy = 0; P.grounded = 1; }
+    if (P.y <= target) { P.y = target; P.vy = 0; P.grounded = 1; }
+  } else if (target < P.y - 0.08) {
+    // الحرف: الأرض اختفت من تحتنا (نزلنا من السطح) — الجاذبية تشتغل
+    P.grounded = 0; P.vy = 0;
   } else {
-    P.y += (eye - P.y) * Math.min(1, dt * 12);
-    if (Math.abs(P.y - eye) < .01) P.y = eye;
+    P.y += (target - P.y) * Math.min(1, dt * 12);
+    if (Math.abs(P.y - target) < .01) P.y = target;
   }
   return Math.hypot(P.x - x0, P.z - z0);
 }
