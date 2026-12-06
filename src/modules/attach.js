@@ -1,0 +1,472 @@
+// src/modules/attach.js — تركيب الملحقات فعليًا: عدسة + فوهة + مخزن لكل سلاح.
+//
+// اللي بيعمله:
+//   ١. شاشة صغيرة (RTL، نفس بالِت المنيو) بتفتح من شاشة الأسلحة (#lo) أو بـ open(id).
+//   ٢. بيحفظ الاختيار على الجهاز (localStorage['maydan_attach_v1']) وبيرجّعه في الماتش.
+//   ٣. العدسة: بتتحط في جدول scopemap (اللي main.js بيسأله وقت التصويب) فالسكوب
+//      اللي بيفتح هو اللي اللاعب اختاره، وبالزوم اللي scopes.js معرّفة بيه (fovFor).
+//   ٤. الفوهة: بتغيّر صوت الطلقة (WEAPONS.soundFire عن طريق نسخة W.def) ووميض الفوهة
+//      (وميض بسيط بيتولّد هنا، لأن اللعبة ماكانش فيها وميض فوهة أصلاً).
+//   ٥. المخزن: بيغيّر سعة المخزن ووقت التلقيم (W.def.mag / W.def.reload).
+//
+// قواعد التوافق مش مكررة: بتتاخد من fitsFor() في weaponsscreen.js.
+//
+// ملاحظات مهمة (اللي مش ممكن من غير تعديل ملف تاني):
+//   • «بدون عدسة» مش ممكنة: main.js بينادي scopes.open(sm.adsScope(id)) وadsScope()
+//     بترجّع أول عدسة في الجدول، ومفيش طريقة ترجّع null غير السكينة/القنبلة.
+//     فبدون اختيار = عدسة السلاح الافتراضية.
+//   • طبقة الصوت التانية: main.js بينادي sfx.fire(id,false,W.def.soundFire) وكمان
+//     af.shot(id) بدون أي باراميتر للكاتم. غيّرت الطبقة الأولى للكاتم (soundFire)،
+//     والطبقة التانية محتاجة سطر واحد في main.js:
+//       if (!get('attach').isSuppressed()) af.shot(W.id)
+//   • مفيش جدول إحصائيات للملحقات في الريبو، فأرقام المخزن/التلقيم تحت (MAG_EFFECT)
+//     هي المكان الوحيد، ومبنية على نسب مكتوبة صريحة.
+//
+// اللي بيستخدمها من بره (get('attach') أو window.__ATTACH):
+//   open(id) close() isOpen() set(id, slot, att) get(id) effects(id) isSuppressed()
+import * as THREE from 'three';
+import { register, on, EV } from '../shared.js';
+import { W } from './weapons.js';
+import { WEAPONS, SPEC } from '../data.js';
+import * as sm from './scopemap.js';
+import { weaponClass } from '../audio.js';
+import { fitsFor, SLOT_OF } from './weaponsscreen.js';
+import { t, has } from '../strings.js';
+
+const LS = 'maydan_attach_v1';
+const AR = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+const S_ = (key, fb) => (has(key) ? t(key) : (fb || key));
+
+// ---------- معرّفات العدسات بين الشاشة ومحرك السكوب ----------
+// الشاشة بتستخدم مفاتيح strings (attach_scope_4x)، والمحرك بيستخدم مفاتيح scopes.js
+const OPTIC_ENGINE = { red_dot: 'red_dot', scope_2x: '2x', scope_4x: '4x', scope_8x: '8x' };
+const OPTIC_ZOOM = { red_dot: 'زوم ١', scope_2x: 'زوم ٢', scope_4x: 'زوم ٤', scope_8x: 'زوم ٨' };
+const OPTIC_ORDER = ['red_dot', 'scope_2x', 'scope_4x', 'scope_8x'];
+
+// ---------- تأثير المخزن (المكان الوحيد للأرقام) ----------
+const MAG_EFFECT = {
+  ext_mag: { magMul: 1.4, reloadMul: 1.12, note: 'سعة أكبر، تلقيم أبطأ' },
+  quick_mag: { magMul: 1, reloadMul: 0.72, note: 'تلقيم أسرع ٢٨٪' },
+};
+
+// ---------- تأثير الفوهة ----------
+// flash = مضاعف حجم الوميض، sound = ملف الصوت المكتوم (الموجود فعلاً في الأصول)
+const MUZZLE_EFFECT = {
+  suppressor: { flash: 0.45, opacity: 0.55, sound: 'suppressed/shot_suppressed_rifle.ogg',
+    soundPistol: 'suppressed/shot_suppressed_pistol.ogg', note: 'صوت مكتوم ووميض أقل' },
+  compensator: { flash: 1.3, opacity: 1, sound: null, note: 'وميض أكبر' },
+  flash_hider: { flash: 0.14, opacity: 0.7, sound: null, note: 'وميض شبه معدوم' },
+};
+
+const SLOTS = [
+  { key: 'optic', label: 'العدسة' },
+  { key: 'muzzle', label: 'الفوهة' },
+  { key: 'mag', label: 'المخزن' },
+];
+
+// ---------- الحالة ----------
+const S = {
+  saved: {},        // id -> {optic, muzzle, mag}
+  origOptic: {},    // id -> نسخة من جدول scopemap الأصلي للسلاح
+  man: null,        // مانيفست الأسلحة (نقطة الفوهة)
+  flash: null, flashUntil: 0, tex: null, flashId: null,
+  lastId: null, lastMag: -1,
+  el: null, css: false, open: false, wid: null, mo: null, tick: 0,
+};
+
+function nameOf(id) {
+  const s = SPEC[id] || {}, w = WEAPONS[id] || {};
+  return (s.name_ar && String(s.name_ar).trim()) || w.ar || id;
+}
+
+// ---------- التخزين ----------
+function loadSaved() {
+  try {
+    const j = JSON.parse(localStorage.getItem(LS) || '{}');
+    S.saved = (j && j.by && typeof j.by === 'object') ? j.by : {};
+  } catch (e) { S.saved = {}; }
+}
+function persist() {
+  try { localStorage.setItem(LS, JSON.stringify({ v: 1, by: S.saved })); } catch (e) {}
+}
+function getAtt(id) {
+  const a = S.saved[id] || {};
+  return { optic: a.optic || null, muzzle: a.muzzle || null, mag: a.mag || null };
+}
+
+// ---------- الحساب ----------
+function effects(id) {
+  const base = WEAPONS[id] || {};
+  const a = getAtt(id);
+  const me = MAG_EFFECT[a.mag] || null;
+  const mz = MUZZLE_EFFECT[a.muzzle] || null;
+  const mag = (me && base.mag) ? Math.round(base.mag * me.magMul) : (base.mag || 0);
+  const reload = (me && base.reload) ? Math.round(base.reload * me.reloadMul * 100) / 100 : (base.reload || 0);
+  let soundFire = base.soundFire || null;
+  if (mz && mz.sound) soundFire = (weaponClass(id) === 'pistol' && mz.soundPistol) ? mz.soundPistol : mz.sound;
+  return {
+    id, optic: a.optic, muzzle: a.muzzle, mag: a.mag,
+    baseMag: base.mag || 0, baseReload: base.reload || 0,
+    magNow: mag, reloadNow: reload, soundFire,
+    flashScale: mz ? mz.flash : 1, flashOpacity: mz ? mz.opacity : 1,
+    suppressed: !!(mz && mz.sound),
+    engineOptic: a.optic ? (OPTIC_ENGINE[a.optic] || null) : null,
+  };
+}
+
+// ---------- تركيب العدسة في جدول scopemap ----------
+function patchOptic(id, engineOptic) {
+  let api = null;
+  try { api = sm.api ? sm.api() : null; } catch (e) { api = null; }
+  const map = api && api.map;
+  if (!map) return false;
+  const cur = map[id];
+  if (!S.origOptic[id] && cur && cur.length) S.origOptic[id] = cur.slice();
+  const orig = S.origOptic[id] || cur || [];
+  const want = engineOptic ? [engineOptic].concat(orig.filter(x => x !== engineOptic)) : orig.slice();
+  if (!want.length) return false;
+  if (cur && cur.length === want.length && cur[0] === want[0]) return true;
+  map[id] = want;
+  return true;
+}
+
+// ---------- تركيب الأرقام على W.def ----------
+// مش بنلمس WEAPONS خالص: بنعمل نسخة للاعب بس، فالبوتات والأسلحة التانية زي ما هي.
+function applyDef(id, force) {
+  if (!W || W.id !== id) return false;
+  const base = WEAPONS[id];
+  if (!base) return false;
+  const e = effects(id);
+  const d = W.def;
+  const same = d && d.__att === id && d.mag === e.magNow && d.reload === e.reloadNow &&
+    d.soundFire === e.soundFire;
+  if (!force && same) return false;
+  W.def = Object.assign({}, base, { mag: e.magNow, reload: e.reloadNow, soundFire: e.soundFire, __att: id });
+  return true;
+}
+
+// ---------- وميض الفوهة ----------
+function flashTexture() {
+  if (S.tex) return S.tex;
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  if (!g) return null;
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,248,222,1)');
+  gr.addColorStop(0.35, 'rgba(255,214,120,0.85)');
+  gr.addColorStop(1, 'rgba(255,150,40,0)');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 64, 64);
+  const tx = new THREE.CanvasTexture(c);
+  try { tx.colorSpace = THREE.SRGBColorSpace; } catch (e) {}
+  S.tex = tx;
+  return tx;
+}
+
+async function loadManifest() {
+  if (S.man) return S.man;
+  try {
+    const r = await fetch('assets/wpn/manifest.json', { cache: 'force-cache' });
+    S.man = await r.json();
+  } catch (e) { S.man = {}; }
+  return S.man;
+}
+
+function muzzlePoint(id) {
+  const m = S.man && S.man[id];
+  const p = m && m.muzzle_point;
+  return Array.isArray(p) && p.length === 3 ? new THREE.Vector3(p[0], p[1], p[2])
+    : new THREE.Vector3(0, 0.013, -0.6);
+}
+
+function ensureFlash() {
+  const model = W && W.model;
+  if (!model || typeof model.add !== 'function') return null;
+  const id = W.id;
+  if (S.flash && S.flash.parent === model && S.flashId === id) return S.flash;
+  if (S.flash && S.flash.parent) { try { S.flash.parent.remove(S.flash); } catch (e) {} }
+  const tex = flashTexture();
+  const mat = new THREE.SpriteMaterial({
+    map: tex || null, color: 0xffd27a, transparent: true, opacity: 0.9,
+    blending: THREE.AdditiveBlending, depthWrite: false,
+  });
+  const sp = new THREE.Sprite(mat);
+  sp.position.copy(muzzlePoint(id));
+  sp.scale.setScalar(0.0001);
+  sp.visible = false;
+  try { model.add(sp); } catch (e) { return null; }
+  S.flash = sp; S.flashId = id;
+  return sp;
+}
+
+function fireFlash() {
+  const sp = ensureFlash();
+  if (!sp) return;
+  const e = effects(W.id);
+  const size = 0.18 * (e.flashScale || 1);
+  sp.scale.setScalar(size);
+  sp.material.opacity = 0.9 * (e.flashOpacity || 1);
+  sp.visible = true;
+  S.flashUntil = (typeof performance !== 'undefined' ? performance.now() : Date.now()) + 55;
+}
+
+// ---------- المزامنة ----------
+function sync(now) {
+  const id = W && W.id;
+  if (!id) return;
+  if (id !== S.lastId) {
+    S.lastId = id;
+    applyDef(id, true);
+    patchOptic(id, effects(id).engineOptic);
+    ensureFlash();
+    S.lastMag = typeof W.mag === 'number' ? W.mag : -1;
+  } else {
+    applyDef(id, false);
+    if ((S.tick = (S.tick + 1) % 60) === 0) patchOptic(id, effects(id).engineOptic);
+  }
+  // وميض: بنلاحظ نقص الطلقة في المخزن (main.js مش بيبعت حدث لكل طلقة)
+  if (typeof W.mag === 'number') {
+    if (S.lastMag >= 0 && W.mag < S.lastMag) fireFlash();
+    S.lastMag = W.mag;
+  }
+  if (S.flash && S.flash.visible && now > S.flashUntil) S.flash.visible = false;
+}
+
+// ---------- الستايل ----------
+function injectCss() {
+  if (S.css || document.getElementById('att-css')) { S.css = true; return; }
+  const s = document.createElement('style');
+  s.id = 'att-css';
+  s.textContent = `
+#att{position:fixed;inset:0;z-index:76;display:none;direction:rtl;color:#f2eee2;
+  font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+  background:linear-gradient(180deg,#0e131b,#070a0f);overflow:hidden}
+#att.on{display:flex;flex-direction:column}
+#att *{box-sizing:border-box}
+#att .hd{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:0 0 auto;
+  padding:calc(12px + env(safe-area-inset-top)) 14px 6px}
+#att .ttl{font-size:19px;font-weight:800}
+#att .sub{font-size:12.5px;opacity:.62;margin-top:3px}
+#att .x{background:#ffffff14;border:1px solid #ffffff2b;color:#fff;border-radius:999px;
+  padding:9px 16px;font-size:13.5px;font-family:inherit;min-height:40px;touch-action:manipulation}
+#att .body{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding:6px 14px 12px;display:flex;flex-direction:column;gap:12px}
+#att .sec{background:#ffffff0a;border:1px solid #ffffff1c;border-radius:14px;padding:10px 12px}
+#att .lb{font-size:12px;letter-spacing:.4px;color:#d8b45a;font-weight:700;margin-bottom:8px}
+#att .ch{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+#att .o{min-width:0;text-align:right;padding:9px 11px;border-radius:12px;
+  background:#ffffff0f;border:1px solid #ffffff22;color:#f2eee2;font-family:inherit;
+  font-size:13.5px;min-height:46px;touch-action:manipulation;display:flex;flex-direction:column;gap:2px}
+#att .o b{font-weight:700;font-size:13.5px}
+#att .o span{font-size:10.5px;opacity:.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#att .o.on{background:#d8b45a2e;border-color:#d8b45a;color:#ffe9b0}
+#att .o.on span{opacity:.8}
+#att .ft{flex:0 0 auto;padding:8px 14px calc(12px + env(safe-area-inset-bottom));
+  border-top:1px solid #ffffff14;font-size:12px;opacity:.75;line-height:1.7}
+#att .ft b{color:#ffe9b0;font-weight:700}
+#att-entry{margin-inline-start:8px}
+`;
+  document.head.appendChild(s);
+  S.css = true;
+}
+
+// ---------- الشاشة ----------
+function build() {
+  if (S.el) return S.el;
+  injectCss();
+  const root = document.createElement('div');
+  root.id = 'att';
+  root.setAttribute('dir', 'rtl');
+  root.innerHTML = `
+  <div class="hd"><div><div class="ttl"></div><div class="sub"></div></div>
+    <button class="x" type="button"></button></div>
+  <div class="body"></div>
+  <div class="ft"></div>`;
+  document.body.appendChild(root);
+  S.el = root;
+  root.querySelector('.x').textContent = 'تم';
+  root.querySelector('.x').addEventListener('click', e => { e.preventDefault(); close(); });
+  root.addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
+  root.addEventListener('mousedown', e => e.stopPropagation());
+  return root;
+}
+
+function fits(id, slot) {
+  const list = fitsFor(SPEC[id] || {});
+  if (slot === 'optic') return OPTIC_ORDER.filter(o => list.indexOf(o) >= 0);
+  return list.filter(a => SLOT_OF[a] === slot);
+}
+
+function label(att) { return S_('attach_' + att, att); }
+
+function chipNote(id, slot, att) {
+  if (slot === 'optic') return OPTIC_ZOOM[att] || '';
+  const base = WEAPONS[id] || {};
+  if (slot === 'mag') {
+    const e = MAG_EFFECT[att];
+    if (!e) return '';
+    const m = base.mag ? Math.round(base.mag * e.magMul) : 0;
+    if (e.magMul !== 1) return AR(m) + ' طلقة بدل ' + AR(base.mag || 0);
+    return e.note;
+  }
+  if (slot === 'muzzle') {
+    const e = MUZZLE_EFFECT[att];
+    return e ? e.note : '';
+  }
+  return '';
+}
+
+function renderBody() {
+  const root = build();
+  const id = S.wid;
+  const body = root.querySelector('.body');
+  body.innerHTML = '';
+  const cur = getAtt(id);
+  for (const sl of SLOTS) {
+    const opts = fits(id, sl.key);
+    const sec = document.createElement('div');
+    sec.className = 'sec';
+    const lb = document.createElement('div');
+    lb.className = 'lb';
+    lb.textContent = sl.label + (opts.length ? '' : ' — مش متاح للسلاح ده');
+    sec.appendChild(lb);
+    const ch = document.createElement('div');
+    ch.className = 'ch';
+    for (const att of opts) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'o' + (cur[sl.key] === att ? ' on' : '');
+      b.dataset.slot = sl.key;
+      b.dataset.att = att;
+      const t1 = document.createElement('b'); t1.textContent = label(att);
+      const t2 = document.createElement('span'); t2.textContent = chipNote(id, sl.key, att);
+      b.appendChild(t1); b.appendChild(t2);
+      b.addEventListener('click', e => {
+        e.preventDefault();
+        const now = getAtt(id);
+        set(id, sl.key, now[sl.key] === att ? null : att); // الضغط تاني بيشيل الملحق
+      });
+      ch.appendChild(b);
+    }
+    if (!opts.length) {
+      const d = document.createElement('div');
+      d.style.cssText = 'font-size:12px;opacity:.5';
+      d.textContent = 'السلاح ده مالوش مكان للملحق ده';
+      ch.appendChild(d);
+    }
+    sec.appendChild(ch);
+    body.appendChild(sec);
+  }
+  paintFooter();
+}
+
+function paintFooter() {
+  const root = build();
+  const e = effects(S.wid);
+  const parts = [];
+  if (e.mag) parts.push('المخزن من <b>' + AR(e.baseMag) + '</b> لـ <b>' + AR(e.magNow) + '</b>');
+  if (e.mag && e.reloadNow !== e.baseReload) parts.push('التلقيم من <b>' + AR(e.baseReload) + '</b> لـ <b>' + AR(e.reloadNow) + ' ث</b>');
+  if (e.optic) parts.push('العدسة <b>' + label(e.optic) + '</b>');
+  if (e.muzzle) parts.push('الفوهة <b>' + label(e.muzzle) + '</b>' + (e.suppressed ? ' — صوت مكتوم' : ''));
+  if (!parts.length) parts.push('مفيش ملحقات مركّبة — السلاح على حالته الأصلية');
+  root.querySelector('.ft').innerHTML = parts.map(x => '<div>' + x + '</div>').join('');
+}
+
+function paintHeader() {
+  const root = build();
+  root.querySelector('.ttl').textContent = 'الملحقات';
+  root.querySelector('.sub').textContent = nameOf(S.wid);
+}
+
+// ---------- الواجهة ----------
+function open(id) {
+  const root = build();
+  const wid = id || currentWeaponId();
+  if (!wid || !WEAPONS[wid]) return false;
+  S.wid = wid;
+  paintHeader();
+  renderBody();
+  root.classList.add('on');
+  S.open = true;
+  return true;
+}
+function close() { if (S.el) S.el.classList.remove('on'); S.open = false; return true; }
+function isOpen() { return S.open; }
+
+function set(id, slot, att) {
+  if (!id || !WEAPONS[id]) return false;
+  if (att && SLOTS.every(s => s.key !== slot)) return false;
+  const cur = S.saved[id] || (S.saved[id] = {});
+  if (att) cur[slot] = att; else delete cur[slot];
+  persist();
+  if (id === (W && W.id)) {
+    applyDef(id, true);
+    if (slot === 'optic') patchOptic(id, effects(id).engineOptic);
+    if (slot === 'muzzle') ensureFlash();
+  } else if (slot === 'optic') {
+    patchOptic(id, effects(id).engineOptic);
+  }
+  if (S.open && S.wid === id) renderBody();
+  return true;
+}
+
+function currentWeaponId() {
+  try {
+    if (window.__LOADOUT && typeof window.__LOADOUT.weapon === 'function') {
+      const w = window.__LOADOUT.weapon();
+      if (w && WEAPONS[w]) return w;
+    }
+  } catch (e) {}
+  try {
+    const j = JSON.parse(localStorage.getItem('maydan_loadout_v1') || '{}');
+    if (j && j.weapon && WEAPONS[j.weapon]) return j.weapon;
+  } catch (e) {}
+  if (W && W.id && WEAPONS[W.id]) return W.id;
+  return null;
+}
+
+// ---------- زرار جوه شاشة الأسلحة (#lo) ----------
+function injectEntry() {
+  const lo = document.getElementById('lo');
+  if (!lo || lo.querySelector('#att-entry')) return;
+  const ft = lo.querySelector('.ft') || lo.querySelector('.hd');
+  if (!ft) return;
+  const b = document.createElement('button');
+  b.id = 'att-entry';
+  b.type = 'button';
+  b.textContent = 'الملحقات';
+  b.style.cssText = 'min-height:48px;padding:0 16px;border-radius:14px;border:1px solid #ffffff33;' +
+    'background:#ffffff14;color:#fff;font-family:inherit;font-size:14px;touch-action:manipulation;flex:0 0 auto';
+  b.addEventListener('click', e => { e.preventDefault(); open(); });
+  const go = ft.querySelector('.go');
+  if (go) ft.insertBefore(b, go); else ft.appendChild(b);
+}
+function watchLoadout() {
+  if (S.mo || typeof MutationObserver === 'undefined' || !document.body) return;
+  S.mo = new MutationObserver(() => { if (document.getElementById('lo')) injectEntry(); });
+  S.mo.observe(document.body, { childList: true, subtree: true });
+}
+
+// ---------- الوحدة ----------
+const api = {
+  init() {
+    loadSaved();
+    loadManifest();
+    if (document.body) { build(); watchLoadout(); }
+    on(EV.WEAPON_SWITCH, d => { if (d && d.id) { S.lastId = null; sync(performance.now()); } });
+    if (typeof window !== 'undefined') {
+      window.__ATTACH = {
+        open, close, isOpen, set, get: getAtt, effects, isSuppressed: (id) => effects(id || (W && W.id)).suppressed,
+        flash: () => (S.flash ? { visible: S.flash.visible, scale: S.flash.scale.x, childOfModel: S.flash.parent === (W && W.model) } : null),
+        state: () => ({ open: S.open, wid: S.wid, saved: S.saved, defMag: W && W.def ? W.def.mag : null }),
+      };
+    }
+  },
+  update(dt, now) { sync(typeof now === 'number' ? now : performance.now()); },
+  open, close, isOpen, set,
+  get: getAtt,
+  effects,
+  isSuppressed: (id) => effects(id || (W && W.id)).suppressed,
+};
+register('attach', api);

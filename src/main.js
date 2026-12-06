@@ -25,6 +25,10 @@ import * as sm from './modules/scopemap.js';
 import './modules/surfacesfx.js';
 import './modules/loadout.js';
 import './modules/grenades.js';
+import './modules/weaponsscreen.js';
+import './modules/attach.js';
+import './modules/scoreboard.js';
+import './modules/loadingscreen.js';
 // botselect: الملف عمره ما وصل الفرع (كان بيوقف الـbuild). شاشة البوتات موجودة أصلاً في menu.js (العدد 2-20 + 5 مستويات)
 // import './modules/botselect.js';
 import {initHud as initPhud, updateHud as updatePhud, pushKill} from './ui/hud.js';
@@ -495,7 +499,7 @@ function shoot(){
   W.next=now+60000/d.rpm;
   W.mag--;
   sfx.fire(W.id,false,W.def.soundFire);
-  try{af.shot(W.id)}catch(e){}
+  try{if(!get('attach').isSuppressed())af.shot(W.id)}catch(e){}
   try{botMod.hearShot(P.x,P.z,1)}catch(e){}
   const pellets=d.pellets||1;
   const spread=(P.ads?.0035:.018)*(P.crouch?.7:1);
