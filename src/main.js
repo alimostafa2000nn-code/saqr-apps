@@ -58,7 +58,7 @@ function step(dt){const sp=4.5*(P.ads?.6:1);let f=(keys.KeyW?1:0)-(keys.KeyS?1:0
  gun.position.lerpVectors(pH,pA,t);gun.rotation.set(eH.x+(eA.x-eH.x)*t,eH.y+(eA.y-eH.y)*t,eH.z+(eA.z-eH.z)*t);gun.scale.setScalar(sH+(sA-sH)*t);
  cam.fov=70-t*10;cam.updateProjectionMatrix();
  cam.position.set(P.x,P.y,P.z);cam.rotation.set(P.pitch,P.yaw,0,'YXZ');
- hl.textContent='❤ '+AD(100);am.textContent=AD(P.mag)+' / '+AD(90)}
+ hl.textContent='\u202D'+AD(100)+'\u202C ❤';am.textContent='\u202D'+AD(P.mag)+' / '+AD(90)+'\u202C'}
 let last=performance.now();function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;step(dt);R.render(scene,cam);requestAnimationFrame(loop)}
 cv.addEventListener('click',()=>cv.requestPointerLock&&cv.requestPointerLock());
 addEventListener('mousemove',e=>{if(document.pointerLockElement){P.yaw-=e.movementX*.0022;P.pitch=Math.max(-1.4,Math.min(1.4,P.pitch-e.movementY*.0022))}});
