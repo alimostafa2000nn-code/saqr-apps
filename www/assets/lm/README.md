@@ -12,11 +12,11 @@
 ## Files
 | file | height | footprint (m) | tris | KB |
 | --- | --- | --- | --- | --- |
-| lm_water_tower.glb | 12.2 | 5.4 x 5.4 | 1360 | 114 |
-| lm_minaret.glb | 20.5 | 3.5 x 3.5 | 1438 | 122 |
-| lm_comm_mast.glb | 30.3 | 3.8 x 3.8 | 1992 | 148 |
-| lm_ruin_house.glb | 7.0 | 10.0 x 8.0 | 1644 | 142 |
-| lm_fuel_station.glb | 6.0 | 15.0 x 11.0 | 1512 | 160 |
-| lm_checkpoint.glb | 5.9 | 12.4 x 5.5 | 2584 | 236 |
+| lm_water_tower.glb | 12.2 | 5.40 x 5.40 | 1360 | 114 |
+| lm_minaret.glb | 20.5 | 3.50 x 3.50 | 1438 | 122 |
+| lm_comm_mast.glb | 30.3 | 3.80 x 3.80 | 1992 | 148 |
+| lm_ruin_house.glb | 7.0 | 10.93 x 8.47 | 1644 | 142 |
+| lm_fuel_station.glb | 6.0 | 16.62 x 12.00 | 1512 | 160 |
+| lm_checkpoint.glb | 5.9 | 12.40 x 5.50 | 2584 | 236 |
 
 `landmarks_manifest.json` carries per-file bytes, triangles, vertices, embedded image count, bbox, height and footprint.
