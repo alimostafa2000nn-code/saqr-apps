@@ -570,7 +570,7 @@ function ensurePlayerModel() {
 try { window.addEventListener('charselect_change', () => { playerModelIdx = -1; ensurePlayerModel(); }); } catch (e) {}
 
 // ---- السلاح في إيد اللاعب في الشخص الثالث ----
-const GUN_TUNE = { s: 1, px: 0.02, py: -0.06, pz: -0.12, rx: -1.571, ry: 0, rz: 0 };
+const GUN_TUNE = { s: 1, px: 0.02, py: -0.03, pz: 0.10, rx: -0.20, ry: 3.1416, rz: 0 };
 let heldSrc = null, heldLoading = false;
 try { const j = localStorage.getItem('maydan_gun_tune'); if (j) Object.assign(GUN_TUNE, JSON.parse(j)); } catch (e) {}
 window.__GUNSET = (o) => { Object.assign(GUN_TUNE, o || {}); try { localStorage.setItem('maydan_gun_tune', JSON.stringify(GUN_TUNE)); } catch (e) {} playerModelIdx = -1; return GUN_TUNE; };
@@ -582,20 +582,27 @@ function putGunInHand(pm) {
   const place = (src) => {
     try {
       const g = src.clone(true);
-      g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+      g.traverse(o => { if (o.isMesh) {
+        o.castShadow = true; o.frustumCulled = false;
+        const n = (o.material && o.material.name) || '';
+        o.material = new THREE.MeshPhongMaterial({ color: WC[n] || 0x3a3d40, specular: 0x9aa3ab, shininess: 38 });
+      } });
       const bb = new THREE.Box3().setFromObject(g);
       const sz = new THREE.Vector3(); bb.getSize(sz);
       const L = Math.max(sz.x, sz.y, sz.z) || 1;
-      const k = (0.78 / L) * GUN_TUNE.s;
-      const hs = new THREE.Vector3(); hand.getWorldScale(hs);
-      const hAvg = (Math.abs(hs.x) + Math.abs(hs.y) + Math.abs(hs.z)) / 3 || 1;
-      const inv = 1 / hAvg;
-      g.scale.setScalar(k * inv);
+      const ps = new THREE.Vector3(); pm.getWorldScale(ps);
+      const pAvg = (Math.abs(ps.x) + Math.abs(ps.y) + Math.abs(ps.z)) / 3 || 1;
+      const k = (0.78 / L) * GUN_TUNE.s / pAvg;
+      g.scale.setScalar(k);
       const c = new THREE.Vector3(); bb.getCenter(c);
-      g.position.set((-c.x * k + GUN_TUNE.px) * inv, (-c.y * k + GUN_TUNE.py) * inv, (-c.z * k + GUN_TUNE.pz) * inv);
+      // الماسورة في الموديل على -Z؛ اللاعب بيبص على +Z بتاع الموديل
       g.rotation.set(GUN_TUNE.rx, GUN_TUNE.ry, GUN_TUNE.rz);
-      hand.add(g);
-      window.__GUNINFO = { hand: hand.name, hs: [+hs.x.toFixed(4), +hs.y.toFixed(4), +hs.z.toFixed(4)], k: +k.toFixed(4), inv: +inv.toFixed(3), len: +L.toFixed(3) };
+      g.position.set(-c.x * k, -c.y * k, -c.z * k);
+      pm.add(g);
+      pm.userData.heldGun = g; pm.userData.heldHand = hand;
+      pm.userData.heldOff = new THREE.Vector3(GUN_TUNE.px, GUN_TUNE.py, GUN_TUNE.pz);
+      window.__GUN = g; window.__GUNHAND = hand;
+      window.__GUNINFO = { hand: hand.name, k: +k.toFixed(4), len: +L.toFixed(3), pAvg: +pAvg.toFixed(3), rot: [GUN_TUNE.rx, GUN_TUNE.ry, GUN_TUNE.rz] };
     } catch (e) { console.warn('[gun]', e); }
   };
   if (heldSrc) { place(heldSrc); return; }
@@ -636,7 +643,7 @@ function step(dt){
   if(W.reloading){const k=1-Math.max(0,(W.reloadEnd-now)/(W.reloadDur*1000||1));
     gun.position.y-=.09*Math.sin(k*Math.PI);gun.rotation.z+=.35*Math.sin(k*Math.PI)}
   const _sc=scopes.isOpen();
-  if(gun)gun.visible=!_sc;
+  if(gun)gun.visible=!_sc && !(VIEW==='tps' && !P.ads && !P.dead);
   if(!_sc){cam.fov=70-t*10;cam.updateProjectionMatrix();}
   // ---- كاميرا الشخص الثالث (زي ببجي): الكاميرا ورا اللاعب، والتصويب بيرجّعها أول شخص ----
   const tpsOn = VIEW === 'tps' && !P.ads && !(function(){try{return scopes.isOpen()}catch(e){return false}})() && !P.dead;
@@ -656,16 +663,30 @@ function step(dt){
         else if (P.ads) want = 'aim';
         else if (spd > 3.2) want = 'run';
         else if (spd > 0.4) want = 'walk';
+        // وقوف ثابت في الشخص الثالث = وقفة حمل السلاح (الإيدين مرفوعة على البندقية)
+        if (want === 'idle' && rig.actions.aim && !P.dead) want = 'aim';
         if (rig.actions[want] && rig.cur !== want) { try { pm.userData.play(want, 0.15); } catch (e) {} }
         try { rig.mixer.update(dt); } catch (e) {}
+      }
+      // السلاح يتبع إيد اللاعب، واتجاهه ثابت مع الجسم
+      const hg = pm.userData.heldGun;
+      if (hg && pm.userData.heldHand) {
+        try {
+          pm.updateMatrixWorld(true);
+          const hp = new THREE.Vector3();
+          pm.userData.heldHand.getWorldPosition(hp);
+          pm.worldToLocal(hp);
+          hg.position.copy(hp).add(pm.userData.heldOff);
+        } catch (e) {}
       }
     }
   }
   if (tpsOn) {
     const feet = P.y - 1.7;
-    const dist = 3.4, headY = feet + 1.55;
-    let cx = P.x + Math.sin(P.yaw) * dist * Math.cos(P.pitch);
-    let cz = P.z + Math.cos(P.yaw) * dist * Math.cos(P.pitch);
+    const _cd = (window.__CAMDBG || {}), _yo = _cd.yaw || 0;
+    const dist = 3.4 + (_cd.dist || 0), headY = feet + 1.55;
+    let cx = P.x + Math.sin(P.yaw + _yo) * dist * Math.cos(P.pitch);
+    let cz = P.z + Math.cos(P.yaw + _yo) * dist * Math.cos(P.pitch);
     let cy = headY + 0.28 - Math.sin(P.pitch) * dist;
     try {
       _tpsRay.set(_tpsA.set(P.x, headY, P.z), _tpsB.set(cx - P.x, cy - headY, cz - P.z).normalize());
