@@ -820,7 +820,7 @@ function applyGfx(q){
   fit();
 }
 window.__DBG={scene,boxes,worldMeshes,loot,keys};
-window.__BOTS=()=>bots.map(b=>({x:+b.x.toFixed(1),z:+b.z.toFixed(1),yaw:(b.m?+b.m.rotation.y.toFixed(2):0),gun:!!(b._ch&&b._ch.userData&&b._ch.userData.heldGun),vis:!!(b._ch&&b._ch.visible)}));
+window.__BOTS=()=>bots.map(b=>({name:b.name,x:+b.x.toFixed(1),z:+b.z.toFixed(1),yaw:(b.m?+b.m.rotation.y.toFixed(2):0),gun:!!(b._ch&&b._ch.userData&&b._ch.userData.heldGun),vis:!!(b._ch&&b._ch.visible)}));
 window.__GUNDIR=(i)=>{
   const b=bots[i|0]; if(!b||!b._ch) return null;
   const g=b._ch.userData&&b._ch.userData.heldGun; if(!g) return null;
