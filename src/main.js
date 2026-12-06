@@ -16,6 +16,7 @@ import {mapFor, MAT, mcol, loadMapInto, clearMapGeometry, surfaceAt as worldSurf
 import './modules/props.js';
 import * as af from './modules/audio_free.js';
 import * as chars from './modules/character.js';
+import * as charselect from './modules/charselect.js';
 import './modules/perf.js';
 import './modules/tutorial.js';
 import './modules/scopemap.js';

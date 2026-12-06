@@ -1,0 +1,10 @@
+import puppeteer from 'puppeteer-core';
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox']});
+const p=await b.newPage();
+await p.setViewport({width:1000,height:900});
+await p.goto('https://alimostafa2000nn-code.github.io/saqr-apps/?t='+Date.now(),{waitUntil:'networkidle2',timeout:60000});
+await new Promise(r=>setTimeout(r,3000));
+const src=await p.evaluate(()=>{const i=document.querySelector('img[src*="icon-field"]');return i?i.getAttribute('src')+' '+i.naturalWidth+'x'+i.naturalHeight:'no img'});
+console.log('IMG',src);
+await p.screenshot({path:'/tmp/gh_pages.png',fullPage:false});
+await b.close();

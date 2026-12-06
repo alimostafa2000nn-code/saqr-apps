@@ -404,6 +404,7 @@ SCREENS.main = () => {
   }));
   box.appendChild(btn(tr('menu_last_match'), '', () => go('results')));
   box.appendChild(btn(tr('menu_settings'), 'gh', () => { if (get('settings')) emit('settings_open'); else go('settings_missing'); }));
+  box.appendChild(btn('الشخصيات', 'gh', () => emit('charselect_open')));
   el.body.appendChild(box);
   return box;
 };

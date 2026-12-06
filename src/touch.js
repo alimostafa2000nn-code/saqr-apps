@@ -1,12 +1,12 @@
 // Touch controls: left stick moves, right half drags to look, editable round buttons.
 // Button positions/sizes are per-device and saved in localStorage.
-const KEY='maydan_btns_v1';
+const KEY='maydan_btns_v2';
 const DEF=[
-  {id:'fire',  t:'نار',   x:.709, y:.869, s:.30, act:'fire'},
-  {id:'ads',   t:'تصويب', x:.53,  y:.93,  s:.13, act:'ads'},
-  {id:'reload',t:'تعمير', x:.07,  y:.45,  s:.11, act:'reload'},
-  {id:'swap',  t:'تبديل', x:.07,  y:.36,  s:.11, act:'swap'},
-  {id:'cam',   t:'نظر',  x:.07,  y:.27,  s:.11, act:'cam'},
+  {id:'fire',  t:'نار',   x:.709, y:.85,  s:.27, act:'fire'},
+  {id:'ads',   t:'تصويب', x:.53,  y:.91,  s:.13, act:'ads'},
+  {id:'reload',t:'تعمير', x:.07,  y:.54,  s:.09, act:'reload'},
+  {id:'swap',  t:'تبديل', x:.07,  y:.42,  s:.09, act:'swap'},
+  {id:'cam',   t:'نظر',  x:.07,  y:.30,  s:.09, act:'cam'},
 ];
 function loadLayout(){
   let saved={};
@@ -51,7 +51,7 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
   }
   const gear=document.createElement('div');
   gear.textContent='⚙';
-  gear.style.cssText='position:absolute;right:2vmin;top:2vmin;width:9vmin;height:9vmin;border-radius:50%;'+
+  gear.style.cssText='position:absolute;'+(innerWidth<innerHeight?'right:2vmin;top:41vmin;':'right:40vmin;top:2vmin;')+'width:9vmin;height:9vmin;border-radius:50%;'+
     'display:flex;align-items:center;justify-content:center;background:#00000055;border:2px solid #ffffff44;'+
     'color:#fff;font:bold 5vmin sans-serif';
   root.appendChild(gear);

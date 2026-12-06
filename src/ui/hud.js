@@ -19,6 +19,8 @@ let ctx2d = null;
 let mapCanvas = null;
 let kills = [];
 let hooks = {};
+let lastP = null;
+let viewMode = 'fps';
 
 const CSS = `
 #modehud{top:8.6vmin !important}
@@ -28,25 +30,36 @@ const CSS = `
 #ph-map canvas{display:block;width:100%;height:100%}
 #ph-comp{left:50%;top:1.6vmin;transform:translateX(-50%);width:42vmin;height:5vmin;overflow:hidden}
 #ph-comp canvas{display:block;width:100%;height:100%}
-#ph-hp{left:50%;bottom:2.2vmin;transform:translateX(-50%);width:46vmin;height:2.6vmin;border-radius:6px;overflow:hidden;background:#00000077}
+#ph-hp{left:3vmin;bottom:1.4vmin;width:28vmin;height:3.2vmin;border-radius:6px;overflow:hidden;background:#00000077}
 #ph-hpfill{position:absolute;inset:0;width:100%;background:#f2f2f2cc;transition:width .12s linear}
-#ph-hptx{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 1.7vmin/1 system-ui;color:#111;text-shadow:0 1px 0 #fff8}
+#ph-hptx{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 2vmin/1 system-ui;color:#111;text-shadow:0 1px 0 #fff8}
 #ph-ammo{right:3vmin;bottom:4vmin;min-width:22vmin;padding:1.1vmin 1.6vmin;text-align:center}
 #ph-mag{font:800 5vmin/1 system-ui;color:#fff;text-shadow:0 2px 4px #0009;direction:ltr;unicode-bidi:isolate}
 #ph-mag span{font-size:1.9vmin;color:#ffffffb0;font-weight:600}
 #ph-wn{font:600 2.6vmin/1 system-ui;color:#ffffffcc;margin-top:.6vmin;display:flex;align-items:center;gap:.6vmin;justify-content:center}
 #ph .hud-icon{width:3.2vmin;height:3.2vmin;stroke:currentColor;fill:none;flex:none;opacity:.92;vertical-align:-.4vmin}
 #ph-ammo{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5vmin}
-#ph-hpicon{position:absolute;left:-3.6vmin;top:50%;transform:translateY(-50%);width:2.8vmin;height:2.8vmin;stroke:#fff;fill:none;opacity:.9}
+#ph-hpicon{position:absolute;left:.8vmin;top:50%;transform:translateY(-50%);width:2.2vmin;height:2.2vmin;stroke:#111;fill:none;opacity:.9}
 #ph-kf{position:absolute;left:2vmin;top:2vmin;display:flex;flex-direction:column;gap:.6vmin;max-width:40vmin}
 #ph-kf .row{background:#00000070;border:1px solid #ffffff26;border-radius:8px;padding:.5vmin 1vmin;font:600 1.6vmin/1.2 system-ui;color:#fff}
 #ph-kf .row b{color:${COPPER}}
-#ph-slots{position:absolute;left:4vmin;bottom:24vh;display:flex;flex-direction:column;gap:1.2vmin;pointer-events:auto}
+#ph-slots{position:absolute;left:54vmin;bottom:1.6vmin;display:flex;flex-direction:row;gap:1.2vmin;pointer-events:auto}
 #ph-slots .sl{width:8vmin;height:8vmin;border-radius:12px;background:#00000066;border:1px solid #ffffff3a;display:flex;align-items:center;justify-content:center;font:700 2.6vmin/1 system-ui;color:#fff;text-shadow:0 1px 2px #0008}
 #ph-slots .sl.on{border-color:${COPPER};box-shadow:0 0 0 1px ${COPPER}55 inset;color:${COPPER}}
 #ph-act{right:3vmin;bottom:34vmin;position:absolute;pointer-events:auto}
 #ph-act .ab{position:absolute;right:0;width:8vmin;height:8vmin;border-radius:50%;background:#00000066;border:1px solid #ffffff3a;display:flex;align-items:center;justify-content:center;font:600 1.7vmin/1 system-ui;color:#fff;text-align:center;text-shadow:0 1px 2px #0008}
 #ph-act .ab:active{background:#ffffff33}
+#ph-fl{position:absolute;left:33vmin;bottom:8vmin;width:12vmin;height:12vmin;border-radius:50%;background:#d9402088;border:2px solid #ff6a4a99;display:flex;align-items:center;justify-content:center;font:700 2.6vmin/1 system-ui;color:#fff;text-shadow:0 1px 2px #0008;pointer-events:auto;touch-action:none;user-select:none}
+#ph-fl.on{background:#ff4a2acc}
+#ph-eye{position:absolute;right:31vmin;top:2vmin;width:8vmin;height:8vmin;border-radius:50%;background:#00000066;border:1px solid #ffffff3a;display:flex;align-items:center;justify-content:center;color:#fff;pointer-events:auto;touch-action:none}
+#ph-eye svg{width:4.6vmin;height:4.6vmin;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#ph-eye.tp{border-color:${COPPER};color:${COPPER}}
+@media (orientation:portrait){
+#ph-slots{left:4vmin;bottom:34vmin}
+#ph-eye{right:2vmin;top:31vmin}
+#ph-fl{left:33vmin}
+#ph-hp{width:36vmin}
+}
 `;
 
 function mk(tag, id, css) {
@@ -153,6 +166,55 @@ export function initHud(opts) {
   }
   root.appendChild(act);
 
+  // زر إطلاق تاني على الشمال (زي ببجي): نفس P.firing بتاع زر اليمين
+  const fl = mk('div', 'ph-fl');
+  fl.textContent = 'نار';
+  let flId = null;
+  const flOn = e => {
+    e.preventDefault();
+    if (flId !== null) return;
+    flId = e.changedTouches ? e.changedTouches[0].identifier : 'mouse';
+    fl.classList.add('on');
+    if (lastP) lastP.firing = 1;
+    try { if (hooks.onFire) hooks.onFire(true); } catch (_) {}
+  };
+  const flOff = e => {
+    if (flId === null) return;
+    if (e.changedTouches) {
+      let mine = false;
+      for (const t of e.changedTouches) if (t.identifier === flId) mine = true;
+      if (!mine) return;
+    }
+    flId = null;
+    fl.classList.remove('on');
+    if (lastP) lastP.firing = 0;
+    try { if (hooks.onFire) hooks.onFire(false); } catch (_) {}
+  };
+  fl.addEventListener('touchstart', flOn, { passive: false });
+  fl.addEventListener('touchend', flOff);
+  fl.addEventListener('touchcancel', flOff);
+  fl.addEventListener('mousedown', flOn);
+  addEventListener('mouseup', flOff);
+  root.appendChild(fl);
+  el.fl = fl;
+
+  // زر العين فوق يمين: يبدّل أول/تالت شخص
+  const eye = mk('div', 'ph-eye');
+  eye.innerHTML = '<svg viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const toggleView = e => {
+    if (e) e.preventDefault();
+    viewMode = viewMode === 'fps' ? 'tps' : 'fps';
+    eye.classList.toggle('tp', viewMode === 'tps');
+    if (lastP) lastP.view = viewMode;
+    try { af.ui('click'); } catch (_) {}
+    try { if (hooks.onView) hooks.onView(viewMode); } catch (_) {}
+    try { window.dispatchEvent(new CustomEvent('saqr:view', { detail: { mode: viewMode } })); } catch (_) {}
+  };
+  eye.addEventListener('touchstart', toggleView, { passive: false });
+  eye.addEventListener('click', () => toggleView());
+  root.appendChild(eye);
+  el.eye = eye;
+
   window.__PHUD = () => ({ kills: kills.length, hp: el.hpTx.textContent, mag: el.mag.textContent, wn: el.wn.textContent });
 }
 
@@ -209,6 +271,7 @@ function drawCompass(s) {
 
 export function updateHud(s) {
   if (!s || !el.hpFill) return;
+  if (s.P) lastP = s.P;
   const hp = Math.max(0, Math.round(s.P.hp));
   el.hpFill.style.width = Math.min(100, hp) + '%';
   el.hpTx.textContent = ad(hp);
