@@ -1,0 +1,1 @@
+[{"sleep":1000},{"eval":"(__T.P.yaw=0.5,__T.P.ads=0,__T.step(60,1/60),1)"},{"shot":"/downloads/p1.png"}]

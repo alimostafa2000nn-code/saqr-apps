@@ -1,0 +1,1 @@
+[{"sleep":1500},{"eval":"(__T.P.yaw=0.5,__T.step(5,1/60),JSON.stringify(__T.proj()))"},{"eval":"(__T.P.ads=1,__T.step(60,1/60),JSON.stringify(__T.proj()))"},{"shot":"/downloads/p2.png"}]
