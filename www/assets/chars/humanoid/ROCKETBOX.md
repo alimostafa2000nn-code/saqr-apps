@@ -30,6 +30,21 @@ Skeleton: unchanged, 22 joints, same names, same order, same bind.
 Materials: `body`, `head`, `helmet`, `equipment`, `knife`. Tri counts 5,458 /
 3,532 / 1,386 / 4,347 / 664.
 
+## Materials
+`mil_body`, `mil_head`, `mil_helmet`, `mil_equip`, `mil_knife`, plus the face cover
+`mil_mask` (dark olive wrap over the whole face) and `mil_goggles` (dark band over
+the eyes, sits on the helmet). The `mil_` prefix is deliberate: the engine paints
+materials by name from variants.json and its fallback table, and the old names
+(`body`, `head`, `helmet`) collided with it.
+
+Colours in a GLB are LINEAR: flat colours here are converted sRGB to linear before
+being written, or they come out several stops too light.
+
+## Textures
+512 colour JPEG + 256 normal PNG, 456 KB total (was 1.77 MB at 1024/512). At
+740x360 the character is about 200 px tall, so 1024 was ~5 texels per screen pixel
+and bought nothing; the 512 set renders the same at gameplay distance.
+
 ## Status
 The mesh loads in the game at 1.80 m, feet on the ground, and plays all 18
 clips. Open issue: in the standing `aim` stance the arms come up too high and

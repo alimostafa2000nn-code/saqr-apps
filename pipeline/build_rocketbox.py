@@ -11,6 +11,7 @@ import numpy as np
 from PIL import Image
 from cgeom import Mesh
 import cbody4, skinner, cglb2
+from skinner import bone_segments, seg_dist
 
 SRC = '/downloads/rocketbox/rb_mesh.npz'
 TEXDIR = '/downloads/rocketbox/png'
@@ -69,12 +70,66 @@ def tex(name):
 
 
 MATDEF = {
-    'sm002_body': dict(name='body', base='sm002_body_color_acu', nrm='sm002_body_normal', rough=0.86),
-    'sm002_head': dict(name='head', base='sm002_head_color', nrm='sm002_head_normal', rough=0.62),
-    'sm002_helmet': dict(name='helmet', base='sm002_helmet_color_acu', nrm='sm002_helmet_normal', rough=0.72),
-    'sm002_equipment': dict(name='equipment', base='sm002_equipment_color_acu', nrm='sm002_equipment_normal', rough=0.80),
-    'sm002_combat_knife': dict(name='knife', base=None, nrm=None, rough=0.45),
+    'sm002_body': dict(name='mil_body', base='sm002_body_color_acu', nrm='sm002_body_normal', rough=0.86),
+    'sm002_head': dict(name='mil_head', base='sm002_head_color', nrm='sm002_head_normal', rough=0.62),
+    'sm002_helmet': dict(name='mil_helmet', base='sm002_helmet_color_acu', nrm='sm002_helmet_normal', rough=0.72),
+    'sm002_equipment': dict(name='mil_equip', base='sm002_equipment_color_acu', nrm='sm002_equipment_normal', rough=0.80),
+    'sm002_combat_knife': dict(name='mil_knife', base=None, nrm=None, rough=0.45),
 }
+# face cover: a wrap over the whole face plus a goggle band, so no skin shows
+COVER = {'mil_mask': dict(col=(46, 48, 44), rough=0.95, metal=0.0),
+         'mil_goggles': dict(col=(18, 20, 22), rough=0.22, metal=0.0)}
+
+# ---- limb lock: vertices nearer the arm chain than the torso use arm bones only
+segs = bone_segments(sk)
+ARMB = [n for n in segs if n.split('_')[0] in ('upperarm', 'forearm', 'hand')]
+SHOULDER = [n for n in segs if n.startswith('shoulder')]
+TORSO = ['hips', 'spine', 'spine1', 'chest', 'neck', 'head']
+locked = 0
+for i, p in enumerate(m.p):
+    da = min(seg_dist(p, *segs[n]) for n in ARMB + SHOULDER)
+    dt = min(seg_dist(p, *segs[n]) for n in TORSO)
+    if da < dt * 0.95:
+        w = {k: v for k, v in m.w[i].items() if k.split('_')[0] in ('upperarm', 'forearm', 'hand')}
+        if not w:
+            w = {k: v for k, v in m.w[i].items() if k.startswith('shoulder') or k.split('_')[0] == 'upperarm'}
+        if w:
+            sm_ = sum(w.values())
+            m.w[i] = {k: v / sm_ for k, v in w.items()}
+            locked += 1
+print('limb-locked verts', locked)
+
+
+def lin255(rgb):
+    """glTF baseColorFactor is linear: convert sRGB 0-255 to the linear 0-255 the exporter writes"""
+    out = []
+    for c in rgb:
+        c = c / 255.0
+        out.append(round((c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4) * 255))
+    return tuple(out)
+
+
+def vnormals(V, F):
+    N = np.zeros_like(V)
+    a = V[F[:, 1]] - V[F[:, 0]]
+    b = V[F[:, 2]] - V[F[:, 0]]
+    n = np.cross(a, b)
+    for k in range(3):
+        np.add.at(N, F[:, k], n)
+    L = np.linalg.norm(N, axis=1)
+    L[L < 1e-9] = 1.0
+    return N / L[:, None]
+
+
+def shell(V, F, sel, off):
+    """offset copy of the selected faces along the vertex normals"""
+    N = vnormals(V, F)
+    faces = F[sel]
+    used = np.unique(faces)
+    remap = -np.ones(len(V), np.int64)
+    remap[used] = np.arange(len(used))
+    return V[used] + N[used] * off, remap[faces], used
+
 
 parts = []
 for mi, mname in enumerate(MATS):
@@ -100,6 +155,26 @@ for mi, mname in enumerate(MATS):
         mat['color'] = (23, 23, 26)
     parts.append(dict(mesh=sm, mat=mat))
     print('  part %-10s v %5d t %5d tex %s' % (md['name'], len(sm.p), len(sm.t), bool(mat['base'])))
+
+
+# ---- face cover: a wrap over the face plus a goggle band, so no skin shows
+hi = MATS.index('sm002_head')
+head_faces = np.where(MAT == hi)[0]
+C = V2[F2[head_faces]].mean(1)
+sel_mask = (C[:, 1] > 1.545) & (C[:, 1] < 1.800) & (C[:, 2] > -0.035)
+MV, MF, MU = shell(V2, F2[head_faces], sel_mask, 0.013)
+sel_gog = (C[:, 1] > 1.688) & (C[:, 1] < 1.742) & (C[:, 2] > 0.020)
+GV, GF, GU = shell(V2, F2[head_faces], sel_gog, 0.024)
+for nm, VV, FF, UU, c in (('mil_mask', MV, MF, MU, lin255((38, 42, 36))), ('mil_goggles', GV, GF, GU, lin255((14, 16, 18)))):
+    sm = Mesh()
+    sm.p = [tuple(map(float, q)) for q in VV]
+    sm.uv = [(0.5, 0.5)] * len(VV)
+    sm.t = [tuple(map(int, q)) for q in FF]
+    sm.w = [m.w[i] for i in UU]
+    parts.append(dict(mesh=sm, mat={'name': nm, 'base': None, 'normal': None, 'orm': None,
+                                    'tile': None, 'rough': COVER[nm]['rough'], 'metal': 0.0,
+                                    'color': c}))
+    print('  cover %-12s v %5d t %5d' % (nm, len(sm.p), len(sm.t)))
 
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 cglb2.EXTERNAL_DIR = os.path.join(os.path.dirname(OUT), 'tex')
