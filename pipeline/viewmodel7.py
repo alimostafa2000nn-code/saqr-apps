@@ -89,8 +89,10 @@ def hand(V, F, C, a, n, R, side):
     sgn = 1.0
     # palm: sits just outside the cylinder, its long axis along the grip axis
     pc = C + e1 * (R + 0.026) + e2 * 0.004
-    box(V, F, pc, (0.0130, 0.040, 0.026),
-        rot=np.column_stack([e1, a, e2]))
+    R3 = np.column_stack([e1, a, e2])
+    box(V, F, pc, (0.0125, 0.0395, 0.0255), rot=R3)
+    for off, sc in ((0.0122, 0.90), (-0.0122, 0.90)):
+        box(V, F, pc + e1 * off, (0.0012, 0.0395 * sc, 0.0255 * sc), rot=R3)
     # four fingers, each an arc at its own slice along the grip axis
     for fi, hy in enumerate((-0.0285, -0.0095, 0.0095, 0.0285)):
         r = 0.0072 - 0.0004 * fi
@@ -99,6 +101,7 @@ def hand(V, F, C, a, n, R, side):
             t = math.radians(th)
             rad = R + 0.0072 if th < 140 else R + 0.0060
             pts.append(C + a * hy + (math.cos(t) * e1 + math.sin(t) * e2) * rad)
+        pts = [pts[0] + (p - pts[0]) * 0.85 for p in pts]
         for k in range(3):
             capsule(V, F, pts[k], pts[k + 1], r, r * 0.92, seg=8)
         capsule(V, F, pts[3], pts[3] + (pts[3] - pts[2]) * 0.35, r * 0.9, r * 0.55, seg=8)
@@ -114,14 +117,14 @@ def arm(V, F, C, a, n, R, side, sleeve=True):
     e1, e2 = frame(a, n)
     wrist = C + e1 * (R + 0.030) + e2 * 0.004
     out = np.array([1.0 if side == 'r' else -1.0, 0.0, 0.0])
-    elbow = wrist + e1 * 0.080 + a * (-0.245) + out * 0.060
+    elbow = wrist + e1 * 0.115 + a * (-0.330) + out * 0.075
     mid = elbow + (wrist - elbow) * 0.55
-    capsule(V, F, elbow, mid, 0.047, 0.036, seg=12, cap0=True, cap1=False)
-    capsule(V, F, mid, wrist, 0.036, 0.026, seg=12, cap0=True, cap1=False)
+    capsule(V, F, elbow, mid, 0.040, 0.031, seg=12, cap0=True, cap1=False)
+    capsule(V, F, mid, wrist, 0.031, 0.024, seg=12, cap0=True, cap1=False)
     if sleeve:
         s0 = elbow + (wrist - elbow) * (-0.05)
-        s1 = elbow + (wrist - elbow) * 0.32
-        capsule(V, F, s0, s1, 0.054, 0.044, seg=12, cap0=True, cap1=False)
+        s1 = elbow + (wrist - elbow) * 0.30
+        capsule(V, F, s0, s1, 0.047, 0.038, seg=12, cap0=True, cap1=False)
     return wrist, elbow
 
 
@@ -138,6 +141,33 @@ def build():
     V = np.array(V, float); F = np.array(F, np.int64)
     side = np.array(['r' if i < n_r else 'l' for i in range(len(V))])
     return V, F, side, n_r, n_hand_r, n_hand_l0
+
+
+def load_glb(path):
+    import struct, json
+    b = open(path, 'rb').read()
+    ln = struct.unpack('<I', b[12:16])[0]
+    J = json.loads(b[20:20 + ln])
+    bin_ = b[20 + ln + 8:]
+    V, F = [], []
+    for m in J['meshes']:
+        for p in m['primitives']:
+            pa = J['accessors'][p['attributes']['POSITION']]
+            pv = J['bufferViews'][pa['bufferView']]
+            off = pv.get('byteOffset', 0) + pa.get('byteOffset', 0)
+            base = len(V)
+            for i in range(pa['count']):
+                x, y, z = struct.unpack_from('<3f', bin_, off + 12 * i)
+                V.append((x, y, z))
+            ia = J['accessors'][p['indices']]
+            iv = J['bufferViews'][ia['bufferView']]
+            io = iv.get('byteOffset', 0) + ia.get('byteOffset', 0)
+            fmt = {5123: 'H', 5125: 'I'}[ia['componentType']]
+            sz = 2 if fmt == 'H' else 4
+            idx = [struct.unpack_from('<' + fmt, bin_, io + sz * k)[0] for k in range(ia['count'])]
+            for k in range(0, len(idx), 3):
+                F.append((idx[k] + base, idx[k + 1] + base, idx[k + 2] + base))
+    return np.array(V, float), np.array(F, np.int64)
 
 
 def shotc(V, F, yaw, Wd, H, cx, cy, half, cz, COL):
@@ -166,12 +196,16 @@ def export(V, F, side, sk):
 if __name__ == '__main__':
     V, F, side, n_r, nhr, nhl = build()
     sk = cbody4.skeleton4(HEIGHT)
-    COL = np.where((side == 'r')[:, None], np.array([[0.80, 0.64, 0.55]]), np.array([[0.74, 0.60, 0.52]]))
+    WV, WF = load_glb('/downloads/chars/wpn_m416.glb')
+    WV = np.column_stack([WV[:, 0], WV[:, 1], -WV[:, 2]]) + W
+    VV = np.vstack([V, WV]); FF = np.vstack([F, WF + len(V)])
+    COL = np.vstack([np.where((side == 'r')[:, None], np.array([[0.80, 0.64, 0.55]]), np.array([[0.74, 0.60, 0.52]])),
+                     np.full((len(WV), 3), (0.16, 0.17, 0.18))])
     sh = Image.new('RGB', (1560, 820), (38, 38, 40))
-    for k, (yaw, cx, cy, hf, cz) in enumerate(((0.0, 0.0, 1.32, 0.24, 0.46),
-                                               (0.0, float(GRIP[0]), float(GRIP[1]) + 0.02, 0.135, float(GRIP[2])),
-                                               (0.9, float(SUP[0]), float(SUP[1]) + 0.02, 0.135, float(SUP[2])))):
-        sh.paste(shotc(V, F, yaw, 520, 820, cx, cy, hf, cz, COL), (520 * k, 0))
+    for k, (yaw, cx, cy, hf, cz) in enumerate(((1.5708, 0.0, 1.22, 0.30, 0.36),
+                                               (1.5708, 0.0, 1.21, 0.10, 0.33),
+                                               (0.60, 0.0, 1.24, 0.30, 0.40))):
+        sh.paste(shotc(VV, FF, yaw, 520, 820, cx, cy, hf, cz, COL), (520 * k, 0))
     sh.save(PREVIEW)
     print('tris', len(F), 'verts', len(V), 'preview', PREVIEW)
     if os.environ.get('EXPORT', '0') == '1':
