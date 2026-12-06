@@ -24,7 +24,7 @@ function addPalm(t){const tr=new THREE.Mesh(new THREE.CylinderGeometry(.2,.3,t.h
  c.position.set(t.position[0],t.height_m,t.position[2]);c.scale.y=.45;scene.add(c)}
 
 // ---------------- player + weapon state ----------------
-const P={x:0,z:0,y:1.7,yaw:0,pitch:0,ads:0,fire:0,firing:0};
+const P={x:0,z:0,y:1.7,yaw:0,pitch:0,ads:0,fire:0,firing:0,hp:100,dead:0,respawnAt:0};
 const keys={};let mix=0;
 const W={id:null,def:null,mag:0,slots:[null,null],mags:[0,0],slot:0,reloading:0,reloadEnd:0,reloadDur:0,
          next:0,reserve:{},model:null,prim:null,token:0};
@@ -79,7 +79,7 @@ async function setWeapon(id){
 // ---------------- hud ----------------
 function updateHUD(){
   const d=W.def;
-  hl.textContent='\u202D'+AD(100)+'\u202C ❤';
+  hl.textContent='\u202D'+AD(Math.max(0,Math.round(P.hp)))+'\u202C ❤';
   if(!d){am.textContent='';if(wn)wn.textContent='';return}
   const res=d.ammo?(W.reserve[d.ammo]||0):0;
   am.textContent='\u202D'+AD(W.mag)+' / '+AD(res)+'\u202C';
@@ -101,17 +101,129 @@ async function loadMap(id){
   const sp=j.spawns.team_a[0];
   SPAWN=[sp.position[0],sp.position[2]];
   P.x=SPAWN[0];P.z=SPAWN[1];P.yaw=(sp.rotation_y||0)*Math.PI/180-Math.PI/2;
-  bots.forEach((b,i)=>b.m.position.set(P.x+8+i*5,1,P.z+(i%2?-14:14)));
+  placeBots();
   spawnMapLoot(j);
   return {b:j.buildings.length,w:j.walls.length,c:j.cover.length,t:j.trees.length,loot:loot.length,name:j.meta.name_ar};
 }
 
-// ---------------- bots ----------------
+// ---------------- bots (5 difficulty levels) ----------------
+const DIFF=[
+  {ar:'سهل',    react:850, err:.085, dmg:8,  rpm:260, spd:2.1, hp:100, range:45, burst:3, rest:950, turn:2.2},
+  {ar:'عادي',   react:600, err:.060, dmg:11, rpm:360, spd:2.7, hp:100, range:60, burst:4, rest:750, turn:3.0},
+  {ar:'صعب',    react:420, err:.042, dmg:14, rpm:470, spd:3.2, hp:110, range:75, burst:5, rest:600, turn:3.8},
+  {ar:'محترف',  react:300, err:.026, dmg:17, rpm:560, spd:3.6, hp:120, range:90, burst:6, rest:480, turn:4.6},
+  {ar:'أسطوري', react:190, err:.014, dmg:21, rpm:650, spd:4.0, hp:140, range:110,burst:8, rest:360, turn:5.4},
+];
+const BOT_NAMES=['فهد','صقر','نمر','ذئب','أسد','سيف','خالد','عمر','رمزي','جبل','حر','شاهين','باز','ضرغام'];
 const bots=[];
-for(let i=0;i<6;i++){
-  const m=new THREE.Mesh(new THREE.CapsuleGeometry(.3,1.1,4,8),new THREE.MeshLambertMaterial({color:0x4a5a3a}));
-  const a=i*1.05,r=22+i*3;m.position.set(Math.sin(a)*r,1,-Math.cos(a)*r);scene.add(m);
-  bots.push({m,hp:100});
+let DIFF_LEVEL=1;
+function losClear(x0,z0,x1,z1){
+  for(const b of boxes){
+    if(b.h<1.6)continue;
+    const c=Math.cos(b.r),s2=Math.sin(b.r);
+    const tx=(x,z)=>{const dx=x-b.x,dz=z-b.z;return [dx*c-dz*s2,dx*s2+dz*c]};
+    const [ax,az]=tx(x0,z0),[bx,bz]=tx(x1,z1);
+    const dx=bx-ax,dz=bz-az,hw=b.w/2,hd=b.d/2;
+    let t0=0,t1=1,ok=true;
+    const clip=(pp,q)=>{if(Math.abs(pp)<1e-9)return q>=0;const r=q/pp;
+      if(pp<0){if(r>t1)return false;if(r>t0)t0=r}else{if(r<t0)return false;if(r<t1)t1=r}return true};
+    ok=clip(-dx,ax+hw)&&clip(dx,hw-ax)&&clip(-dz,az+hd)&&clip(dz,hd-az);
+    if(ok)return false;
+  }
+  return true;
+}
+function makeBot(i,team){
+  const d=DIFF[DIFF_LEVEL];
+  const col=team?0xa63a2a:0x2f6a3a;
+  const m=new THREE.Mesh(new THREE.CapsuleGeometry(.3,1.1,4,8),new THREE.MeshLambertMaterial({color:col}));
+  scene.add(m);
+  return {m,team,hp:d.hp,max:d.hp,name:BOT_NAMES[(i+DIFF_LEVEL*3)%BOT_NAMES.length],d,
+    nextThink:0,nextShot:0,burst:0,restUntil:0,lastSeen:0,seenX:0,seenZ:0,strafe:Math.random()<.5?1:-1,strafeUntil:0};
+}
+function spawnBots(n,level,enemyShare=.7){
+  for(const b of bots)scene.remove(b.m);
+  bots.length=0;DIFF_LEVEL=Math.max(0,Math.min(4,level|0));
+  const ne=Math.max(1,Math.round(n*enemyShare)),nf=n-ne;
+  for(let i=0;i<ne;i++)bots.push(makeBot(i,1));
+  for(let i=0;i<nf;i++)bots.push(makeBot(i+ne,0));
+  placeBots();
+  return bots.length;
+}
+function placeBots(){
+  const enemy=bots.filter(b=>b.team===1),friend=bots.filter(b=>b.team===0);
+  enemy.forEach((b,i)=>{const a=i*1.4,r=26+i*4;
+    b.m.position.set(P.x+Math.sin(a)*r,1,P.z-Math.cos(a)*r);b.m.visible=true;b.hp=b.max});
+  friend.forEach((b,i)=>{const a=i*1.1+.6,r=4+i*2.5;
+    b.m.position.set(P.x+Math.sin(a)*r,1,P.z-Math.cos(a)*r);b.m.visible=true;b.hp=b.max});
+}
+function botCanSee(b,tx,tz){
+  const dx=tx-b.m.position.x,dz=tz-b.m.position.z;
+  const dist=Math.hypot(dx,dz);
+  if(dist>b.d.range)return false;
+  return losClear(b.m.position.x,b.m.position.z,tx,tz);
+}
+function moveBot(b,dx,dz,dt){
+  const len=Math.hypot(dx,dz)||1;const sp=b.d.spd*dt;
+  const nx=b.m.position.x+dx/len*sp,nz=b.m.position.z+dz/len*sp;
+  const blocked=(x,z)=>Math.abs(x)>BND-1||Math.abs(z)>BND-1||boxes.some(bb=>{
+    const ddx=x-bb.x,ddz=z-bb.z,c=Math.cos(bb.r),s2=Math.sin(bb.r);
+    const lx=ddx*c-ddz*s2,lz=ddx*s2+ddz*c;return Math.abs(lx)<bb.w/2+.4&&Math.abs(lz)<bb.d/2+.4});
+  if(!blocked(nx,b.m.position.z))b.m.position.x=nx;
+  if(!blocked(b.m.position.x,nz))b.m.position.z=nz;
+}
+function updateBots(dt){
+  const now=performance.now();
+  for(const b of bots){
+    if(!b.m.visible)continue;
+    const bp=b.m.position;
+    // pick target: nearest visible enemy (player if team 1, enemy bots if team 0)
+    let tx=null,tz=null,tbest=1e9,tid=null;
+    if(b.team===1&&!P.dead){
+      if(botCanSee(b,P.x,P.z)){const dd=Math.hypot(P.x-bp.x,P.z-bp.z);if(dd<tbest){tbest=dd;tx=P.x;tz=P.z;tid='P'}}
+    }
+    for(const o of bots){
+      if(!o.m.visible||o.team===b.team)continue;
+      if(!botCanSee(b,o.m.position.x,o.m.position.z))continue;
+      const dd=Math.hypot(o.m.position.x-bp.x,o.m.position.z-bp.z);
+      if(dd<tbest){tbest=dd;tx=o.m.position.x;tz=o.m.position.z;tid=o}
+    }
+    if(tx!==null){b.lastSeen=now;b.seenX=tx;b.seenZ=tz}
+    // face target
+    const aimX=tx!==null?tx:b.seenX,aimZ=tx!==null?tz:b.seenZ;
+    if(tx!==null||b.lastSeen){
+      const want=Math.atan2(aimX-bp.x,aimZ-bp.z);
+      b.m.rotation.y=want;
+    }
+    // movement
+    if(tx!==null){
+      if(tbest>9)moveBot(b,tx-bp.x,tz-bp.z,dt);
+      else{
+        if(now>b.strafeUntil){b.strafe*=-1;b.strafeUntil=now+700+Math.random()*900}
+        moveBot(b,Math.cos(b.m.rotation.y)*b.strafe,-Math.sin(b.m.rotation.y)*b.strafe,dt);
+      }
+    }else if(b.lastSeen&&now-b.lastSeen<6000){
+      moveBot(b,b.seenX-bp.x,b.seenZ-bp.z,dt);
+    }
+    // shooting
+    if(tx!==null&&now>b.nextShot&&now>b.restUntil){
+      const d=b.d;
+      if(b.burst<=0){b.burst=d.burst;b.restUntil=now+d.rest}
+      b.burst--;b.nextShot=now+60000/d.rpm;
+      const err=d.err*(1+tbest/60);
+      const hit=Math.random()>err;
+      if(hit){
+        if(tid==='P'){damagePlayer(d.dmg);}
+        else if(tid&&tid.hp!==undefined){tid.hp-=d.dmg;if(tid.hp<=0){tid.m.visible=false}}
+      }
+    }
+  }
+}
+function damagePlayer(n){
+  if(P.dead)return;
+  P.hp-=n;
+  if(P.hp<=0){P.hp=0;P.dead=1;P.respawnAt=performance.now()+3000;
+    if(tipEl){tipEl.textContent='قتلت — إعادة بعد ٣ ثواني';tipEl.style.opacity=1;tipT=performance.now()+3000}}
+  updateHUD();
 }
 const ray=new THREE.Raycaster();
 
@@ -225,8 +337,9 @@ function step(dt){
     const lx=dx*c-dz*s,lz=dx*s+dz*c;return Math.abs(lx)<b.w/2+.35&&Math.abs(lz)<b.d/2+.35});
   if(!hit(nx,P.z))P.x=nx;
   if(!hit(P.x,nz))P.z=nz;
-  if(P.firing)shoot();
-  pickup();
+  if(P.dead&&now>P.respawnAt){P.dead=0;P.hp=100;P.x=SPAWN[0];P.z=SPAWN[1];updateHUD()}
+  if(!P.dead){if(P.firing)shoot();pickup()}
+  updateBots(dt);
   for(const it of loot){it.spin+=dt*1.6;it.m.rotation.y=it.spin;it.m.position.y=.34+Math.sin(it.spin)*.06}
   mix+=((P.ads?1:0)-mix)*Math.min(1,dt*11);
   const t=mix;
@@ -282,7 +395,8 @@ window.__T={loadMap,setWeapon,P,W,loot,
       stock:[0,0,md.bbox.max[2]]}},step:(n,dt)=>{for(let i=0;i<n;i++)step(dt);R.render(scene,cam)},
   proj:()=>{const v=a=>{const w=a.clone().applyMatrix4(gun.matrixWorld).project(cam);return [w.x,w.y]};
     gun.updateMatrixWorld(true);return {rear:v(REAR),front:v(FRONT)}},
-  shoot,reload,switchSlot,takeWeapon,giveAmmo,pickup,
+  shoot,reload,switchSlot,takeWeapon,giveAmmo,pickup,bots,setBots:(n,l)=>spawnBots(n,l),
+  botsState:()=>bots.map(b=>({n:b.name,team:b.team,hp:b.hp,vis:b.m.visible,pos:[+b.m.position.x.toFixed(1),+b.m.position.z.toFixed(1)]})),
   state:()=>({id:W.id,mag:W.mag,mags:W.mags.slice(),reserve:W.reserve,slots:W.slots.slice(),slot:W.slot,loot:loot.length,
     pos:[+P.x.toFixed(2),+P.z.toFixed(2)],reloading:!!W.reloading})};
 window.__T.loadGLB=(u,x,z)=>new Promise(r=>new GLTFLoader().load(u,g=>{g.scene.position.set(x,0,z);scene.add(g.scene);r(g.scene.children.length)}));

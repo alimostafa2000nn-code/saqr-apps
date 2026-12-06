@@ -36,3 +36,13 @@ Step object: {sleep}, {eval}, {shot}. `window.__T` exposes loadMap/setWeapon/P/s
 - HUD: weapon name + ammo type, mag/reserve, toast for pickups and reloads.
 - Viewmodel scale: hip 0.32, ADS 0.46 (sights still land on NDC ~0).
 - Touch: hold-to-fire (rate-limited by rpm), ADS toggle, reload, switch, left stick, right drag.
+
+## Stage 3 (2026-12-06): bots at five difficulty levels
+- `DIFF[]` in main.js: 5 levels (سهل / عادي / صعب / محترف / أسطوري) with reaction time, aim error,
+  damage, rpm, move speed, health, sight range, burst length, turn rate.
+- Bots have teams: team 1 = enemy (red), team 0 = friendly (green). Enemies target the player and
+  friendly bots; friendlies target enemies. Each bot has an Arabic name.
+- Line of sight: 2D segment vs rotated-box test over the map collision set (`losClear`).
+- Movement uses the same OBB collision as the player; they close to ~9 m then strafe.
+- Player now has HP: damage, death, 3 s respawn at spawn point, HP in the HUD.
+- Hooks: `__T.setBots(n, level)`, `__T.botsState()`.
