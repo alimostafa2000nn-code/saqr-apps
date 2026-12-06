@@ -1,0 +1,16 @@
+import puppeteer from 'puppeteer-core';import http from 'http';import fs from 'fs';import path from 'path';
+const srv=http.createServer((q,r)=>{let u=q.url.split('?')[0];let p=path.join('www',u==='/'?'index.html':u);fs.readFile(p,(e,d)=>{if(e){r.writeHead(404);r.end()}else r.end(d)})}).listen(8782);
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const pg=await b.newPage();await pg.setViewport({width:412,height:915,deviceScaleFactor:1,isMobile:true,hasTouch:true});
+const miss=[];
+pg.on('response',r=>{if(r.status()>=400)miss.push(r.status()+' '+r.url().replace('http://localhost:8782',''))});
+await pg.goto('http://localhost:8782/?touch');await new Promise(r=>setTimeout(r,2500));
+await pg.evaluate('__BOOT()');await new Promise(r=>setTimeout(r,6000));
+await pg.evaluate('(()=>{try{window.__TUT&&window.__TUT.skip&&window.__TUT.skip()}catch(e){};return 1})()');
+await pg.evaluate('__MENU.setPlayer({name:"علي",glyph:"emblem",color:"#d8b45a"})');
+await pg.evaluate('__MENU.setCfg({map:"map_control_fort",bots:8,level:2,relation:"against",team:"green"});__MENU.startMatch();1');
+await new Promise(r=>setTimeout(r,12000));
+await pg.evaluate('(()=>{try{window.__T.firing=true}catch(e){};window.__PLAYER.P.firing=true;return 1})()');
+await new Promise(r=>setTimeout(r,1500));
+console.log('MISSING',miss.length);[...new Set(miss)].slice(0,20).forEach(m=>console.log(' ',m));
+await b.close();srv.close();

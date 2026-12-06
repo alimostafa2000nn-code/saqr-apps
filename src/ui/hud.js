@@ -41,7 +41,7 @@ const CSS = `
 #ph-kf{position:absolute;left:2vmin;top:2vmin;display:flex;flex-direction:column;gap:.6vmin;max-width:40vmin}
 #ph-kf .row{background:#00000070;border:1px solid #ffffff26;border-radius:8px;padding:.5vmin 1vmin;font:600 1.6vmin/1.2 system-ui;color:#fff}
 #ph-kf .row b{color:${COPPER}}
-#ph-slots{position:absolute;left:4vmin;bottom:36vh;display:flex;flex-direction:column;gap:1.2vmin;pointer-events:auto}
+#ph-slots{position:absolute;left:4vmin;bottom:24vh;display:flex;flex-direction:column;gap:1.2vmin;pointer-events:auto}
 #ph-slots .sl{width:8vmin;height:8vmin;border-radius:12px;background:#00000066;border:1px solid #ffffff3a;display:flex;align-items:center;justify-content:center;font:700 2.6vmin/1 system-ui;color:#fff;text-shadow:0 1px 2px #0008}
 #ph-slots .sl.on{border-color:${COPPER};box-shadow:0 0 0 1px ${COPPER}55 inset;color:${COPPER}}
 #ph-act{right:3vmin;bottom:34vmin;position:absolute;pointer-events:auto}

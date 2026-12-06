@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as skeletonClone } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const DIR = 'assets/chars/';
 const TINT_KEYS = ['shemagh', 'jacket', 'pants', 'litham'];
@@ -73,6 +74,55 @@ export function applyVariant(root, v) {
   return root;
 }
 
+// دمج أجزاء الشخصية (١١ مادة) في SkinnedMesh واحد بألوان vertex — -١٠ draw calls لكل بوت
+function mergeSkinned(root) {
+  const parts = [];
+  root.traverse(o => { if (o.isSkinnedMesh && o.geometry) parts.push(o); });
+  if (parts.length < 2) return root;
+  const skel = parts[0].skeleton;
+  const bones = skel && skel.bones ? skel.bones : null;
+  // كل جزء عنده كائن Skeleton خاص بيه بس العظام نفسها مشتركة — نتحقق من العظام مش من الكائن
+  const sameRig = !!bones && parts.every(p => p.skeleton && p.skeleton.bones && p.skeleton.bones.length === bones.length && p.skeleton.bones.every((b, i) => b === bones[i]));
+  if (!sameRig) { root.userData.mergeSkip = 'rig'; return root; }
+  const geos = [];
+  for (const p of parts) {
+    const g = p.geometry.clone();
+    g.morphAttributes = {};
+    const n = g.attributes.position.count;
+    if (!g.attributes.normal) g.computeVertexNormals();
+    // نوحّد السمات: mergeGeometries بيرجع null لو مجموعة السمات مختلفة
+    for (const k of Object.keys(g.attributes)) {
+      if (!['position', 'normal', 'uv', 'skinIndex', 'skinWeight', 'color'].includes(k)) g.deleteAttribute(k);
+    }
+    if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
+    if (!g.attributes.skinIndex || !g.attributes.skinWeight) { for (const x of geos) x.dispose(); root.userData.mergeSkip = 'skinattrs'; return root; }
+    g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Uint16Array(g.attributes.skinIndex.array), 4));
+    g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.skinWeight.array), 4));
+    const col = new Float32Array(n * 3);
+    const mats = Array.isArray(p.material) ? p.material : [p.material];
+    const c = (mats[0] && mats[0].color) || new THREE.Color(0xffffff);
+    for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    g.clearGroups();
+    geos.push(g);
+  }
+  let merged = null;
+  try { merged = mergeGeometries(geos, false); } catch (e) { merged = null; }
+  for (const g of geos) if (g !== merged) g.dispose();
+  if (!merged) { root.userData.mergeSkip = 'merge'; console.warn('mergeSkinned: mergeGeometries returned null, keeping original parts'); return root; }
+  root.userData.diag = parts.map(p => ({ par: (p.parent && (p.parent.name || p.parent.type)), pos: p.position.toArray(), bm: p.bindMatrix.elements.slice(12, 15), bmi: p.bindMatrixInverse.elements.slice(12, 15), n: p.geometry.attributes.position.count, si: p.geometry.attributes.skinIndex.array.constructor.name, mode: p.bindMode }));
+  const sk = new THREE.SkinnedMesh(merged, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  const parent = parts[0].parent || root;
+  sk.bindMode = parts[0].bindMode || 'attached';
+  parent.add(sk);
+  try { sk.bind(skel, parts[0].bindMatrix); } catch (e) {}
+  sk.frustumCulled = false; sk.castShadow = false; sk.receiveShadow = true;
+  for (const p of parts) { if (p.parent) p.parent.remove(p); }
+  root.userData.merged = true;
+  root.userData.mergedCount = parts.length;
+  return root;
+}
+
 function findRig(root) {
   for (let i = 0; i < rigs.length; i++) if (rigs[i].root === root) return rigs[i];
   return null;
@@ -111,6 +161,9 @@ export function make(index, opts) {
   applyVariant(root, v);
   if (o.yaw !== undefined) root.rotation.y = o.yaw;
   root.userData.variant = v ? v.id : null;
+  // دمج الـ11 مادة اتجرب وطلع بيكسر الـskinning (البوت بيظهر كابسولة) — مرجوع لحد ما نلاقي طريقة آمنة
+  // الدمج اتجرب: بينزل 88 skinned mesh لـ8 وdraw calls 297→206، بس التشوه بيطلع blob من قريب. متوقف لحد ما يتظبط
+  // try { mergeSkinned(root); } catch (e) {}
 
   // ميكسر الأنيميشن: idle افتراضياً، والحركة بتتحدد من حركة المجموعة
   const rig = { root, mixer: null, actions: {}, cur: null, last: new THREE.Vector3().copy(root.position) };
