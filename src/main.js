@@ -118,18 +118,19 @@ const MAT={sand:0xd8bd86,paving:0xb9b0a0,stone:0xc9b48a,mud_brick:0xb5936a,concr
  dirt_road:0xc0a878,metal:0x8f9498,wood:0x9a6f43,rock:0xa89a86,default:0xb8a27a};
 const mcol=m=>MAT[m]||MAT.default;let BND=125;
 const boxes=[];
+const worldMeshes=[];
 let GROUND_MAT='sand';
 function addBox(o,col,solid=true,kind){const [w,h,d]=o.size;
  const k=kind||'default';
  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),
    new THREE.MeshLambertMaterial({color:col,map:mapFor(k,Math.max(2,Math.max(w,d)/1.4))}));
  m.position.set(o.position[0],o.position[1]+h/2,o.position[2]);m.rotation.y=(o.rotation_y||0)*Math.PI/180;
- m.castShadow=true;m.receiveShadow=true;scene.add(m);
+ m.castShadow=true;m.receiveShadow=true;m.userData.kind=k;worldMeshes.push(m);scene.add(m);
  if(solid)boxes.push({x:o.position[0],z:o.position[2],w,d,r:(o.rotation_y||0)*Math.PI/180,h,k})}
 function addPalm(t){const tr=new THREE.Mesh(new THREE.CylinderGeometry(.2,.3,t.height_m,6),new THREE.MeshLambertMaterial({color:0x7a5a3a}));
- tr.position.set(t.position[0],t.height_m/2,t.position[2]);scene.add(tr);
+ tr.position.set(t.position[0],t.height_m/2,t.position[2]);tr.userData.kind='wood';worldMeshes.push(tr);scene.add(tr);
  const c=new THREE.Mesh(new THREE.SphereGeometry(t.canopy_m*.6,8,6),new THREE.MeshLambertMaterial({color:0x4f7a3a}));
- c.position.set(t.position[0],t.height_m,t.position[2]);c.scale.y=.45;scene.add(c)}
+ c.position.set(t.position[0],t.height_m,t.position[2]);c.scale.y=.45;c.userData.kind='wood';worldMeshes.push(c);scene.add(c)}
 
 // ---------------- player + weapon state ----------------
 const P={x:0,z:0,y:1.7,yaw:0,pitch:0,ads:0,fire:0,firing:0,hp:100,dead:0,respawnAt:0};
@@ -203,7 +204,7 @@ async function loadMap(id){
     if(g.id==='ground_main')GROUND_MAT=g.material||'sand';
     const m=new THREE.Mesh(new THREE.BoxGeometry(g.size[0],g.size[1],g.size[2]),
     new THREE.MeshLambertMaterial({color:mcol(g.material),map:mapFor(kind,Math.max(3,g.size[0]/3))}));
-    m.receiveShadow=true;
+    m.receiveShadow=true;m.userData.kind=g.material||'sand';worldMeshes.push(m);
     m.position.set(g.position[0],g.position[1]-g.size[1]/2-(g.id==='ground_main'?.02:-.01),g.position[2]);scene.add(m)}
   for(const o of j.buildings)addBox(o,mcol(o.material),true,o.material||'default');
   for(const o of j.walls)addBox(o,mcol(o.material),true,o.material||'stone');
@@ -214,6 +215,7 @@ async function loadMap(id){
   P.x=SPAWN[0];P.z=SPAWN[1];P.yaw=(sp.rotation_y||0)*Math.PI/180-Math.PI/2;
   placeBots();
   spawnMapLoot(j);
+  applyGfx(GFX);
   return {b:j.buildings.length,w:j.walls.length,c:j.cover.length,t:j.trees.length,loot:loot.length,name:j.meta.name_ar};
 }
 
@@ -452,6 +454,7 @@ function shoot(){
   const origin=cam.getWorldPosition(new THREE.Vector3());
   const base=cam.getWorldDirection(new THREE.Vector3());
   const live=bots.filter(b=>b.m.visible).map(b=>b.m);
+  let nearest=1e9;
   for(let i=0;i<pellets;i++){
     const v=base.clone();
     v.x+=(Math.random()-.5)*spread*2;v.y+=(Math.random()-.5)*spread*2;v.normalize();
@@ -462,9 +465,12 @@ function shoot(){
     if(best){const to=best.position.clone().sub(origin).normalize();v.lerp(to,.15).normalize()}
     ray.set(origin,v);
     const h=ray.intersectObjects(live)[0];
-    if(h){const b=bots.find(b=>b.m===h.object);b.hp-=d.dmg;sfx.hit(h.point.y>(b.m.position.y+1.3));
+    if(h){nearest=Math.min(nearest,h.distance);const b=bots.find(b=>b.m===h.object);b.hp-=d.dmg;sfx.hit(h.point.y>(b.m.position.y+1.3));
       if(b.hp<=0){b.m.visible=false;sfx.kill();toast('إصابة قاتلة')}}
   }
+  ray.set(origin,base);
+  const wh=ray.intersectObjects(worldMeshes,false)[0];
+  if(wh&&wh.distance<nearest)sfx.bullet((wh.object.userData&&wh.object.userData.kind)||'concrete');
   P.pitch=Math.min(1.4,P.pitch+(P.ads?.006:.012));
   P.yaw+=(Math.random()-.5)*.003;
   updateHUD();
@@ -527,7 +533,28 @@ addEventListener('mousedown',e=>{if(e.button==0)P.firing=1;if(e.button==2)P.ads=
 addEventListener('mouseup',e=>{if(e.button==0)P.firing=0;if(e.button==2)P.ads=0});
 addEventListener('contextmenu',e=>e.preventDefault());
 
-function fit(){const d=Math.min(devicePixelRatio||1,1.5);R.setPixelRatio(d);
+let GFX=(()=>{try{return localStorage.getItem('maydan_gfx')||'mid'}catch(e){return 'mid'}})();
+const GFXCAP={high:1.5,mid:1,low:.75};
+function applyGfx(q){
+  GFX=q;try{localStorage.setItem('maydan_gfx',q)}catch(e){}
+  R.shadowMap.enabled=(q!=='low');
+  sun.castShadow=(q!=='low');
+  scene.fog.near=q==='low'?70:120;scene.fog.far=q==='low'?260:420;
+  for(const m of worldMeshes){m.castShadow=(q!=='low');m.receiveShadow=(q!=='low')}
+  R.shadowMap.needsUpdate=true;
+  const qs=document.querySelectorAll('#set .q');
+  for(const el of qs)el.classList.toggle('on',el.dataset.q===q);
+  fit();
+}
+window.__GFX=()=>GFX;
+(function(){
+  const setEl=document.getElementById('set'),btn=document.getElementById('setbtn'),cl=document.getElementById('setclose');
+  if(!setEl||!btn)return;
+  btn.addEventListener('click',()=>{setEl.style.display='flex';sfx.ui('menu_open')});
+  if(cl)cl.addEventListener('click',()=>{setEl.style.display='none';sfx.ui('menu_close')});
+  for(const el of setEl.querySelectorAll('.q'))el.addEventListener('click',()=>{applyGfx(el.dataset.q);sfx.ui('tab')});
+})();
+function fit(){const cap=GFXCAP[GFX]||1;const d=Math.min(devicePixelRatio||1,cap);R.setPixelRatio(d);
   R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
 addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,250));fit();
 initTouch(P,keys,shoot,reload,switchSlot);

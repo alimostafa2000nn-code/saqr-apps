@@ -84,3 +84,11 @@ Step object: {sleep}, {eval}, {shot}. `window.__T` exposes loadMap/setWeapon/P/s
   (rifle/smg/shotgun/sniper/pistol/lmg), weapon swap, ADS in/out, footsteps by ground material
   (sand/concrete/gravel/metal/wood/asphalt, walk+run), hit body/headshot, kill confirm, UI clicks.
 - Audio context unlocks on the first tap/keypress (browser autoplay rule).
+
+## Stage 10 (2026-12-06): camera pad, graphics settings, bullet impacts
+- Touch: a small "نظر" camera pad in the middle (drag to look without moving your hands off the
+  fire buttons); joystick + drag-to-look already existed.
+- Settings panel (gear top-left): عالي / متوسط / خفيف. Saves to localStorage `maydan_gfx`, controls
+  devicePixelRatio cap (1.5/1/0.75), shadow maps on/off, fog distance.
+- Bullet impacts: every world mesh carries `userData.kind`; each shot raycasts the world and plays
+  the matching surface sound (concrete/wood/metal/sand/dirt) unless a bot was hit closer.

@@ -7,6 +7,7 @@ const DEF=[
   {id:'ads',   t:'تصويب', x:.72, y:.90, s:.15, act:'ads'},
   {id:'reload',t:'تعمير', x:.92, y:.60, s:.12, act:'reload'},
   {id:'swap',  t:'تبديل', x:.78, y:.64, s:.12, act:'swap'},
+  {id:'cam',   t:'نظر',  x:.50, y:.62, s:.14, act:'cam'},
 ];
 function loadLayout(){
   let saved={};
@@ -71,7 +72,7 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
     else if(b.act==='swap'&&onSwitch)onSwitch();
   };
 
-  let mid=null,lid=null,mo,lp,fid=null,drag=null;
+  let mid=null,lid=null,mo,lp,fid=null,drag=null,cid=null,cp=null;
   root.addEventListener('touchstart',e=>{e.preventDefault();
     for(const t of e.changedTouches){
       if(editing){
@@ -79,6 +80,7 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
         if(b){drag={b,t0:{x:t.clientX,y:t.clientY},orig:{x:b.x,y:b.y}};continue}
       }
       const b=hit(t);
+      if(b&&b.act==='cam'){cid=t.identifier;cp={x:t.clientX,y:t.clientY};continue}
       if(b){if(b.act==='fire'){fid=t.identifier;P.firing=1;shoot();els[b.id].style.background='#ff4a2acc'}
         else doAct(b);continue}
       if(t.clientX<innerWidth*.42&&mid===null){mid=t.identifier;mo={x:t.clientX,y:t.clientY}}
@@ -97,6 +99,10 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
         keys.KeyD=dx>.3;keys.KeyA=dx<-.3;keys.KeyS=dy>.3;keys.KeyW=dy<-.3;
         const l=Math.min(1,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);
         knob.style.transform=`translate(${Math.cos(a)*l*30}px,${Math.sin(a)*l*30}px)`}
+      else if(t.identifier===cid){const k=P.ads?.0025:.005;
+        P.yaw-=(t.clientX-cp.x)*k;
+        P.pitch=Math.max(-1.4,Math.min(1.4,P.pitch-(t.clientY-cp.y)*k));
+        cp={x:t.clientX,y:t.clientY}}
       else if(t.identifier===lid){const k=P.ads?.0025:.005;
         P.yaw-=(t.clientX-lp.x)*k;
         P.pitch=Math.max(-1.4,Math.min(1.4,P.pitch-(t.clientY-lp.y)*k));
@@ -106,6 +112,7 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
     if(drag){saveLayout(layout);drag=null}
     if(t.identifier===mid){mid=null;keys.KeyW=keys.KeyA=keys.KeyS=keys.KeyD=0;knob.style.transform=''}
     if(t.identifier===lid)lid=null;
+    if(t.identifier===cid){cid=null;cp=null}
     if(t.identifier===fid){fid=null;P.firing=0;for(const b of layout)if(b.act==='fire')
       els[b.id].style.background='#d9402088'}}};
   root.addEventListener('touchend',end);root.addEventListener('touchcancel',end);
