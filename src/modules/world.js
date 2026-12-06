@@ -156,3 +156,13 @@ export function clearMapGeometry(ctx) {
   for (const m of ctx.worldMeshes) { ctx.scene.remove(m); if (m.geometry) m.geometry.dispose(); }
   ctx.worldMeshes.length = 0; ctx.boxes.length = 0;
 }
+
+// مادة السطح تحت نقطة معيّنة (لأصوات الخطوات وأثر الرصاص)
+export function surfaceAt(boxes, groundMat, x, z) {
+  for (const b of boxes) {
+    const dx = x - b.x, dz = z - b.z, c = Math.cos(b.r), sn = Math.sin(b.r);
+    const lx = dx * c - dz * sn, lz = dx * sn + dz * c;
+    if (Math.abs(lx) < b.w / 2 && Math.abs(lz) < b.d / 2) return b.k || groundMat;
+  }
+  return groundMat;
+}

@@ -12,7 +12,7 @@ import * as menu from './modules/menu.js';
 import * as settings from './modules/settings.js';
 import './modules/lighting.js';
 import * as botMod from './modules/bots.js';
-import {mapFor, MAT, mcol, buildMapGeometry, clearMapGeometry} from './modules/world.js';
+import {mapFor, MAT, mcol, buildMapGeometry, clearMapGeometry, surfaceAt as worldSurfaceAt} from './modules/world.js';
 import './modules/props.js';
 import {initHud as initPhud, updateHud as updatePhud, pushKill} from './ui/hud.js';
 import {P, setup as setupPlayer, move as playerMove, tickRespawn, damage as damagePlayer, toggleCrouch, jump} from './modules/player.js';
@@ -473,8 +473,7 @@ function shoot(){
   updateHUD();
 }
 
-function surfaceAt(x,z){for(const b of boxes){const dx=x-b.x,dz=z-b.z,c=Math.cos(b.r),s=Math.sin(b.r);
-  const lx=dx*c-dz*s,lz=dx*s+dz*c;if(Math.abs(lx)<b.w/2&&Math.abs(lz)<b.d/2)return b.k||GROUND_MAT}return GROUND_MAT}
+function surfaceAt(x,z){return worldSurfaceAt(boxes,GROUND_MAT,x,z)}
 let stepAcc=0,prevAds=0;
 
 // ---------------- movement ----------------
