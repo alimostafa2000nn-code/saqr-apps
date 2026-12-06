@@ -23,6 +23,7 @@ import * as sm from './modules/scopemap.js';
 import './modules/surfacesfx.js';
 import './modules/loadout.js';
 import './modules/grenades.js';
+import './modules/botselect.js';
 import {initHud as initPhud, updateHud as updatePhud, pushKill} from './ui/hud.js';
 import {P, setup as setupPlayer, move as playerMove, tickRespawn, damage as damagePlayer, toggleCrouch, jump} from './modules/player.js';
 import {W, setup as setupWeapons, equip, switchSlot, reload as wReload, giveAmmo, takeWeapon} from './modules/weapons.js';
