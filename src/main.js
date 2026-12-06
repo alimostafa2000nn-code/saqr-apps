@@ -15,6 +15,7 @@ import * as botMod from './modules/bots.js';
 import {mapFor, MAT, mcol, buildMapGeometry, clearMapGeometry, surfaceAt as worldSurfaceAt} from './modules/world.js';
 import './modules/props.js';
 import * as af from './modules/audio_free.js';
+import * as chars from './modules/character.js';
 import {initHud as initPhud, updateHud as updatePhud, pushKill} from './ui/hud.js';
 import {P, setup as setupPlayer, move as playerMove, tickRespawn, damage as damagePlayer, toggleCrouch, jump} from './modules/player.js';
 import {W, setup as setupWeapons, equip, switchSlot, reload as wReload, giveAmmo, takeWeapon} from './modules/weapons.js';
@@ -154,15 +155,9 @@ async function _doLoad(id){
   const sp=j.spawns.team_a[0];
   SPAWN=[sp.position[0],sp.position[2]];
   P.x=SPAWN[0];P.z=SPAWN[1];P.yaw=(sp.rotation_y||0)*Math.PI/180-Math.PI/2;
-  // لو فيه مبنى لاصق في وش اللاعب أول ما يبدأ، نلفّه ناحية الميدان
-  try{
-    let nb=null,nd=1e9;
-    for(const b of boxes){const d=Math.hypot(b.x-SPAWN[0],b.z-SPAWN[1]);if(d<nd){nd=d;nb=b}}
-    if(nb&&nd<16){
-      const dx=SPAWN[0]-nb.x, dz=SPAWN[1]-nb.z, L=Math.hypot(dx,dz)||1;
-      P.yaw=Math.atan2(-dx/L,-dz/L);
-    }
-  }catch(e){}
+  // اللاعب بيبدأ ووشه ناحية مركز الميدان (مش ناحية حدود الخريطة)
+  {const dx=0-SPAWN[0], dz=0-SPAWN[1], L=Math.hypot(dx,dz)||1;
+   P.yaw=Math.atan2(-dx/L,-dz/L);}
 
   initBots(j);
   spawnMapLoot(j);
@@ -238,11 +233,25 @@ function initBots(j){
   }catch(e){ console.warn('bots init',e); botApi=null; }
   syncBots();
 }
+function dressBots(){
+  if(!chars.ready()) return 0;
+  let n=0;
+  for(const b of bots){
+    if(b._ch||!b.m) continue;
+    const g=chars.make(chars.randomIndex(),{height:1.75});
+    if(!g) continue;
+    g.position.set(0,-1.0,0);
+    b.m.add(g); b._ch=g;
+    try{ const mt=b.m.material; if(mt){ mt.transparent=true; mt.opacity=0; mt.depthWrite=false; } }catch(e){}
+    n++;
+  }
+  return n;
+}
 function syncBots(){ bots.length=0; if(botApi){ for(const b of botMod.list()) bots.push(b); } }
 function spawnBotsNow(n,level){
   if(!botApi) return 0;
   const k=botApi.spawn(n|0, Math.max(0,Math.min(4,(level|0))), {enemyShare:.7, nameTags:true});
-  syncBots(); return k;
+  syncBots(); dressBots(); return k;
 }
 let DIFF_LEVEL=1;
 function losClear(x0,z0,x1,z1){
@@ -495,7 +504,7 @@ function step(dt){
   if(!(P.dead&&_md.mode==='classic')){if(tickRespawn(now,SPAWN))graceUntil=now+3000}
   if(!P.dead){if(P.firing)shoot();updateLootPanel()}
   if(botApi){ try{ botApi.update(dt,{x:P.x,z:P.z,y:P.y,hp:P.hp,dead:!!P.dead,team:0,isPlayer:true}); }catch(e){}
-    syncBots(); }
+    syncBots(); dressBots(); }
   try{modes.update(dt,now)}catch(e){}
   const _ph=modePhase();
   if(_ph!==lastPhase){ if(_ph==='live'){graceUntil=now+3000} lastPhase=_ph; }
@@ -587,6 +596,7 @@ const BOOT={map:null,wpn:null,err:null};
   giveAmmo('5.56',90);giveAmmo('7.62',60);giveAmmo('9mm',60);giveAmmo('45',30);giveAmmo('12g',12);
   BOOT.map=await loadMap('map_arena_yard');
   try{af.setBasePath('assets/free/audio/');af.preload()}catch(e){}
+  try{chars.preload().then(r=>{window.__CHARS=r;dressBots()})}catch(e){}
   W.slots[0]='m416';W.mags[0]=WEAPONS.m416.mag;
   await equip(0,true);
   BOOT.wpn=W.id;
