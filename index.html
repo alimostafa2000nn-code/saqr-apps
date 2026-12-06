@@ -77,6 +77,7 @@ text-decoration:none;font-weight:700}
 .warnbox[hidden]{display:none}
 .note{margin:12px 0 0;padding:10px 12px;border:1px dashed #3a5b8c;border-radius:12px;font-size:13px;color:#9fb6d6}
 footer{max-width:600px;margin:24px auto 0;text-align:center;color:var(--muted);font-size:12.5px;line-height:1.9}
+.page-date{margin-top:6px;font-size:11.5px;color:#6f86a6}
 .loading{color:var(--muted);font-size:13px;text-align:center;margin:8px 0}
 .err{color:#ffc9c9;font-size:13px;text-align:center;margin:14px 0}
 noscript ul{max-width:600px;margin:0 auto;padding-inline-start:18px;color:var(--muted);font-size:13px}
@@ -121,7 +122,7 @@ noscript ul{max-width:600px;margin:0 auto;padding-inline-start:18px;color:var(--
  </div>
 </div>
 
-<footer>كل التطبيقات بتشتغل من غير إنترنت ومن غير إعلانات.<br>الأرقام والتواريخ فوق بتتحدّث من ملف واحد في الريبو.<br><br>صقر قيادة</footer>
+<footer>كل التطبيقات بتشتغل من غير إنترنت ومن غير إعلانات.<br>الأرقام والتواريخ فوق بتتحدّث من ملف واحد في الريبو.<div class="page-date" id="page-date"></div><br>صقر قيادة</footer>
 </div>
 <noscript><p class="loading">الصفحة دي محتاجة جافاسكريبت. اللينكات المباشرة:</p><ul>
 <li>ميدان صقر: قريب</li>
@@ -339,6 +340,8 @@ noscript ul{max-width:600px;margin:0 auto;padding-inline-start:18px;color:var(--
    apps = (res[0] && res[0].apps) || [];
    guides = res[1] || {};
    apps.forEach(function (a) { byId[a.id] = a; });
+   var pd = document.getElementById('page-date');
+   if (pd && res[0] && res[0].updated) { pd.textContent = 'آخر تحديث للصفحة: ' + fmtDate(res[0].updated); }
    renderLatest();
    renderCards();
    if (location.hash) { openApp(location.hash.slice(1)); }
