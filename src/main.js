@@ -12,6 +12,7 @@ import {initAudio, resumeAudio, preload, sfx, WARM} from './audio.js';
 import {WEAPONS, AMMO, LOOT, LOOT_T, ammoFor, epicPointsFor} from './data.js';
 import {t} from './strings.js';
 import {game, register, initAll, updateAll, get, EV, emit, on, surfaceAt as sharedSurfaceAt, AD as AD2, rng, hash as shash} from './shared.js';
+import {segmentBoxes} from './spatial.js';
 import {toast, updateHUD as hudUpdate} from './modules/hud.js';
 import * as scopes from './modules/scopes.js';
 import * as modes from './modules/modes.js';
@@ -774,6 +775,51 @@ function surfaceAt(x,z){return worldSurfaceAt(boxes,GROUND_MAT,x,z)}
 let stepAcc=0,prevAds=0;
 
 // ---------------- movement ----------------
+// ---------------- حجب كاميرا الشخص الثالث -------------
+// الشعاع هنا كان بيمشي على كل مثلثات الماب كل فريم (intersectObjects على worldMeshes):
+// 0.01ms على classic_falcon لكن 6.6ms على خريطة 1260م — التكلفة بتكبر مع حجم الماب.
+// بقى شعاع تحليلي على صناديق التصادم عن طريق الـspatial hash (segmentBoxes بيرجّع مرشحين
+// زيادة بس، فمستحيل يفوت حاجز). التكلفة بقت بعدد الخلايا اللي الشعاع بيعديها، مش بعدد المثلثات.
+// بيرجّع مسافة أول حاجز على الشعاع، أو -1 لو مفيش.
+function camOccRay(x0,y0,z0, x1,y1,z1){
+  const dx=x1-x0, dy=y1-y0, dz=z1-z0;
+  const L=Math.hypot(dx,dy,dz);
+  if(!(L>1e-4)) return -1;
+  const cand=segmentBoxes(boxes, x0,z0, x1,z1);
+  if(!cand.length) return -1;
+  const nx=dx/L, ny=dy/L, nz=dz/L;
+  let best=-1;
+  for(let i=0;i<cand.length;i++){
+    const b=cand[i]; if(!b) continue;
+    const c=Math.cos(b.r||0), s=Math.sin(b.r||0);
+    const px=x0-b.x, pz=z0-b.z;
+    const ox=px*c-pz*s, oz=px*s+pz*c;      // الشعاع في محاور الصندوق
+    const vx=nx*c-nz*s, vz=nx*s+nz*c;
+    const hw=(b.w||1)*.5+0.04, hd=(b.d||1)*.5+0.04, hh=(b.h||3);
+    let t0=0, t1=L;
+    if(Math.abs(vx)<1e-6){ if(ox<-hw||ox>hw) continue; }
+    else { let a=(-hw-ox)/vx, q=(hw-ox)/vx; if(a>q){const w=a;a=q;q=w;} if(a>t0)t0=a; if(q<t1)t1=q; if(t0>t1) continue; }
+    if(Math.abs(vz)<1e-6){ if(oz<-hd||oz>hd) continue; }
+    else { let a=(-hd-oz)/vz, q=(hd-oz)/vz; if(a>q){const w=a;a=q;q=w;} if(a>t0)t0=a; if(q<t1)t1=q; if(t0>t1) continue; }
+    if(Math.abs(ny)<1e-6){ if(y0<0||y0>hh) continue; }
+    else { let a=(0-y0)/ny, q=(hh-y0)/ny; if(a>q){const w=a;a=q;q=w;} if(a>t0)t0=a; if(q<t1)t1=q; if(t0>t1) continue; }
+    if(t0>=0 && t0<L && (best<0||t0<best)) best=t0;
+  }
+  return best;
+}
+window.__CAMOCC=(a,b,c,d,e,f)=>camOccRay(a,b,c,d,e,f);
+window.__CAM=()=>({x:+cam.position.x.toFixed(2),y:+cam.position.y.toFixed(2),z:+cam.position.z.toFixed(2),d:+Math.hypot(cam.position.x-P.x,cam.position.z-P.z).toFixed(2)});
+// للتشخيص: نفس الشعاع بس على الميشات — للمقارنة والتحقق من إن التحليلي مش بيفوّت حاجز
+const _mray=new THREE.Raycaster();
+window.__MESHRAY=(x0,y0,z0,x1,y1,z1)=>{
+  const d=new THREE.Vector3(x1-x0,y1-y0,z1-z0), L=d.length(); if(!(L>1e-4)) return {d:-1,i:-1,k:''};
+  _mray.set(new THREE.Vector3(x0,y0,z0), d.normalize()); _mray.far=L;
+  const h=_mray.intersectObjects(worldMeshes,false)[0];
+  if(!h) return {d:-1,i:-1,k:''};
+  const i=worldMeshes.indexOf(h.object), m=h.object;
+  return {d:+h.distance.toFixed(3),i,k:(m&&m.userData&&m.userData.kind)||(m&&m.type)||''};
+};
+
 function step(dt){
   const now=performance.now();
   const _ox=P.x,_oz=P.z;
@@ -839,12 +885,13 @@ function step(dt){
     let cz = P.z + Math.cos(P.yaw + _yo) * dist * Math.cos(P.pitch);
     let cy = headY + 0.28 - Math.sin(P.pitch) * dist;
     try {
-      _tpsRay.set(_tpsA.set(P.x, headY, P.z), _tpsB.set(cx - P.x, cy - headY, cz - P.z).normalize());
-      const hit = _tpsRay.intersectObjects(worldMeshes, false)[0];
-      if (hit && hit.distance < dist) {
-        const k = Math.max(0.22, (hit.distance - 0.3) / dist);
+      const hitD = camOccRay(P.x, headY, P.z, cx, cy, cz);
+      if (hitD >= 0 && hitD < dist) {
+        const k = Math.max(0.22, (hitD - 0.3) / dist);
         cx = P.x + (cx - P.x) * k; cy = headY + (cy - headY) * k; cz = P.z + (cz - P.z) * k;
       }
+      // الكاميرا مش بتنزل تحت رجلين اللاعب (كانت الأرض بتحجبها في الشعاع القديم)
+      if (cy < feet + 0.25) cy = feet + 0.25;
     } catch (e) {}
     cam.position.set(cx, cy, cz);
     cam.lookAt(P.x, feet + 1.30, P.z);
