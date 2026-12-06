@@ -53,6 +53,8 @@ function mk(tag, id, css) {
   return d;
 }
 
+import * as af from '../modules/audio_free.js';
+
 export function initHud(opts) {
   hooks = opts || {};
   if (document.getElementById('ph')) return;
@@ -109,7 +111,7 @@ export function initHud(opts) {
     const b = mk('div', 'ph-sl' + i);
     b.className = 'sl';
     b.textContent = ad(i + 1);
-    b.addEventListener('touchstart', e => { e.preventDefault(); if (hooks.onSlot) hooks.onSlot(i); }, { passive: false });
+    b.addEventListener('touchstart', e => { e.preventDefault(); try{af.ui('click')}catch(_){} if (hooks.onSlot) hooks.onSlot(i); }, { passive: false });
     b.addEventListener('click', () => { if (hooks.onSlot) hooks.onSlot(i); });
     slots.appendChild(b);
     el['sl' + i] = b;
@@ -128,7 +130,7 @@ export function initHud(opts) {
     b.className = 'ab';
     b.textContent = a.t;
     b.style.bottom = a.bottom;
-    b.addEventListener('touchstart', e => { e.preventDefault(); if (hooks[a.fn]) hooks[a.fn](); }, { passive: false });
+    b.addEventListener('touchstart', e => { e.preventDefault(); try{af.ui('click')}catch(_){} if (hooks[a.fn]) hooks[a.fn](); }, { passive: false });
     b.addEventListener('click', () => { if (hooks[a.fn]) hooks[a.fn](); });
     act.appendChild(b);
     el['a' + a.id] = b;

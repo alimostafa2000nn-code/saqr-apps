@@ -14,9 +14,11 @@ import './modules/lighting.js';
 import * as botMod from './modules/bots.js';
 import {mapFor, MAT, mcol, buildMapGeometry, clearMapGeometry, surfaceAt as worldSurfaceAt} from './modules/world.js';
 import './modules/props.js';
+import * as af from './modules/audio_free.js';
 import {initHud as initPhud, updateHud as updatePhud, pushKill} from './ui/hud.js';
 import {P, setup as setupPlayer, move as playerMove, tickRespawn, damage as damagePlayer, toggleCrouch, jump} from './modules/player.js';
-import {W, setup as setupWeapons, equip, switchSlot, reload, giveAmmo, takeWeapon} from './modules/weapons.js';
+import {W, setup as setupWeapons, equip, switchSlot, reload as wReload, giveAmmo, takeWeapon} from './modules/weapons.js';
+function reload(){ try{af.reload(W.id)}catch(e){} return wReload(); }
 
 const AD=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const cv=document.getElementById('c');
@@ -442,6 +444,7 @@ function shoot(){
   W.next=now+60000/d.rpm;
   W.mag--;
   sfx.fire(W.id,false,W.def.soundFire);
+  try{af.shot(W.id)}catch(e){}
   try{botMod.hearShot(P.x,P.z,1)}catch(e){}
   const pellets=d.pellets||1;
   const spread=(P.ads?.0035:.018)*(P.crouch?.7:1);
@@ -462,7 +465,7 @@ function shoot(){
     const h=ray.intersectObjects(live)[0];
     if(h){nearest=Math.min(nearest,h.distance);const b=bots.find(b=>b.m===h.object);
       if(performance.now()<(b.grace||0))continue;
-      const head=h.point.y>(b.m.position.y+1.35);b.hp-=d.dmg*(head?(d.hs||2):1);sfx.hit(head);
+      const head=h.point.y>(b.m.position.y+1.35);b.hp-=d.dmg*(head?(d.hs||2):1);sfx.hit(head);try{af.hit()}catch(e){}
       if(b.hp<=0){b.m.visible=false;sfx.kill();toast('إصابة قاتلة');try{pushKill('أنت',b.name||'بوت')}catch(e){}}}
   }
   ray.set(origin,base);
@@ -505,7 +508,7 @@ function step(dt){
   cam.position.set(P.x,P.y,P.z);cam.rotation.set(P.pitch,P.yaw,0,'YXZ');sky.position.set(P.x,0,P.z);sun.position.set(P.x+38,70,P.z+26);sun.target.position.set(P.x,0,P.z);
   const _mv=Math.hypot(P.x-_ox,P.z-_oz);
   if(_mv>0&&!P.dead){stepAcc+=_mv;const _run=!!(keys.ShiftLeft||keys.ShiftRight);
-    if(stepAcc>(_run?2.1:1.7)){stepAcc=0;sfx.step(surfaceAt(P.x,P.z),_run)}}
+    if(stepAcc>(_run?2.1:1.7)){stepAcc=0;sfx.step(surfaceAt(P.x,P.z),_run);try{af.footstep()}catch(e){}}}
   if((P.ads?1:0)!==prevAds){prevAds=P.ads?1:0;sfx.ads(W.id,!!P.ads);
     if(P.ads&&W.def&&(W.def.tier>=2||['sniper','kar98k','m24','awm','sks','mini14','mk14'].includes(W.id)))scopes.open('4x');else scopes.close()}
 }
@@ -576,6 +579,7 @@ const BOOT={map:null,wpn:null,err:null};
 (async()=>{try{
   giveAmmo('5.56',90);giveAmmo('7.62',60);giveAmmo('9mm',60);giveAmmo('45',30);giveAmmo('12g',12);
   BOOT.map=await loadMap('map_arena_yard');
+  try{af.setBasePath('assets/free/audio/');af.preload()}catch(e){}
   W.slots[0]='m416';W.mags[0]=WEAPONS.m416.mag;
   await equip(0,true);
   BOOT.wpn=W.id;
