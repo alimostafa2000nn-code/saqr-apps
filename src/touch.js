@@ -4,8 +4,8 @@ const KEY='maydan_btns_v1';
 const DEF=[
   {id:'fire',  t:'نار',   x:.709, y:.869, s:.30, act:'fire'},
   {id:'ads',   t:'تصويب', x:.53,  y:.93,  s:.13, act:'ads'},
-  {id:'reload',t:'تعمير', x:.50,  y:.82,  s:.11, act:'reload'},
-  {id:'swap',  t:'تبديل', x:.58,  y:.72,  s:.11, act:'swap'},
+  {id:'reload',t:'تعمير', x:.80,  y:.77,  s:.11, act:'reload'},
+  {id:'swap',  t:'تبديل', x:.85,  y:.70,  s:.11, act:'swap'},
   {id:'cam',   t:'نظر',  x:.88,  y:.62,  s:.11, act:'cam'},
 ];
 function loadLayout(){
