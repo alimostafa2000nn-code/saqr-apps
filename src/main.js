@@ -505,6 +505,7 @@ function step(dt){
   if(botApi){ try{ botApi.update(dt,{x:P.x,z:P.z,y:P.y,hp:P.hp,dead:!!P.dead,team:0,isPlayer:true}); }catch(e){}
     syncBots(); dressBots(); }
   try{modes.update(dt,now)}catch(e){}
+  try{chars.update(dt)}catch(e){}
   const _ph=modePhase();
   if(_ph!==lastPhase){ if(_ph==='live'){graceUntil=now+3000} lastPhase=_ph; }
   modes.setEntities([{id:'player',team:0,x:P.x,z:P.z,alive:!P.dead}].concat(
