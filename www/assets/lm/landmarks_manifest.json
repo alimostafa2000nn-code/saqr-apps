@@ -146,14 +146,14 @@
    "file": "lm_checkpoint.glb",
    "name_ar": "نقطة تفتيش",
    "name_en": "checkpoint gate",
-   "bytes": 162376,
-   "triangles": 1408,
-   "vertices": 2816,
+   "bytes": 241632,
+   "triangles": 2584,
+   "vertices": 5072,
    "images": 6,
-   "height_m": 2.62,
+   "height_m": 5.9,
    "footprint_m": [
-    11.9,
-    5.4
+    12.4,
+    5.5
    ],
    "bbox": [
     [
@@ -163,7 +163,7 @@
     ],
     [
      6.2,
-     2.61,
+     5.83,
      2.8
     ]
    ],
