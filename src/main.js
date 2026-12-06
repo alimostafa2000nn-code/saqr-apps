@@ -527,6 +527,40 @@ function shoot(){
   updateHUD();
 }
 
+// ---- الشخص الثالث: موديل اللاعب + زر العين ----
+let VIEW = 'tps';
+try { const v = localStorage.getItem('maydan_view'); if (v === 'fps' || v === 'tps') VIEW = v; } catch (e) {}
+window.addEventListener('saqr:view', e => {
+  try { const md = e && e.detail && e.detail.mode; if (md === 'fps' || md === 'tps') { VIEW = md; localStorage.setItem('maydan_view', md); } } catch (_) {}
+});
+const _tpsRay = new THREE.Raycaster();
+const _tpsA = new THREE.Vector3(), _tpsB = new THREE.Vector3();
+let playerModel = null, playerModelIdx = -1;
+function ensurePlayerModel() {
+  if (!scene || !chars || !chars.ready || !chars.ready()) return playerModel;
+  let idx = 0;
+  try { idx = charselect.selectedIndex() | 0; } catch (e) { idx = 0; }
+  if (playerModel && idx === playerModelIdx) return playerModel;
+  try {
+    if (playerModel && playerModel.parent) playerModel.parent.remove(playerModel);
+    const g = chars.make(idx, { height: 1.75 });
+    if (g) {
+      // تصحيح المقاس: لو الموديل طلع مش ١.٧٥م بالظبط (اختلاف bind pose) نظبطه بالـ bounding box
+      try {
+        const bb = new THREE.Box3().setFromObject(g);
+        const h = bb.max.y - bb.min.y;
+        if (h > 0.2 && Math.abs(h - 1.75) > 0.08) g.scale.multiplyScalar(1.75 / h);
+        const bb2 = new THREE.Box3().setFromObject(g);
+        g.userData.baseY = bb2.min.y; // لو الأرجل مش على 0
+      } catch (e) {}
+      g.position.set(P.x, P.y - 1.7, P.z); scene.add(g); playerModel = g; playerModelIdx = idx;
+    }
+  } catch (e) { console.warn('[tps] model', e); }
+  return playerModel;
+}
+try { window.addEventListener('charselect_change', () => { playerModelIdx = -1; ensurePlayerModel(); }); } catch (e) {}
+window.__VIEW = { get: () => VIEW, set: m => { VIEW = m; try { localStorage.setItem('maydan_view', m); } catch (e) {} } };
+window.__PM = () => ({ h: (function(){try{const b=new THREE.Box3().setFromObject(playerModel);return +(b.max.y-b.min.y).toFixed(2)}catch(e){return null}})(), faceDot: (function(){try{const v=new THREE.Vector3(0,0,1).applyQuaternion(playerModel.quaternion);const t=new THREE.Vector3(cam.position.x-playerModel.position.x,0,cam.position.z-playerModel.position.z).normalize();return +v.dot(t).toFixed(2)}catch(e){return null}})(), idx: playerModelIdx, cur: playerModel && playerModel.userData && playerModel.userData.rig ? playerModel.userData.rig.cur : null, vis: playerModel ? playerModel.visible : null, rot: playerModel ? +playerModel.rotation.y.toFixed(2) : null, yaw: +P.yaw.toFixed(2), clips: (chars.clipNames ? chars.clipNames().length : -1) });
 function surfaceAt(x,z){return worldSurfaceAt(boxes,GROUND_MAT,x,z)}
 let stepAcc=0,prevAds=0;
 
@@ -557,7 +591,30 @@ function step(dt){
   const _sc=scopes.isOpen();
   if(gun)gun.visible=!_sc;
   if(!_sc){cam.fov=70-t*10;cam.updateProjectionMatrix();}
-  cam.position.set(P.x,P.y,P.z);cam.rotation.set(P.pitch,P.yaw,0,'YXZ');sky.position.set(P.x,0,P.z);sun.position.set(P.x+38,70,P.z+26);sun.target.position.set(P.x,0,P.z);
+  // ---- كاميرا الشخص الثالث (زي ببجي): الكاميرا ورا اللاعب، والتصويب بيرجّعها أول شخص ----
+  const tpsOn = VIEW === 'tps' && !P.ads && !(function(){try{return scopes.isOpen()}catch(e){return false}})() && !P.dead;
+  const pm = tpsOn ? ensurePlayerModel() : playerModel;
+  if (pm) { pm.visible = !!tpsOn; if (tpsOn) { pm.position.set(P.x, P.y - 1.7 - (pm.userData.baseY || 0), P.z); pm.rotation.y = P.yaw + Math.PI; } }
+  if (tpsOn) {
+    const feet = P.y - 1.7;
+    const dist = 3.4, headY = feet + 1.55;
+    let cx = P.x + Math.sin(P.yaw) * dist * Math.cos(P.pitch);
+    let cz = P.z + Math.cos(P.yaw) * dist * Math.cos(P.pitch);
+    let cy = headY + 0.28 - Math.sin(P.pitch) * dist;
+    try {
+      _tpsRay.set(_tpsA.set(P.x, headY, P.z), _tpsB.set(cx - P.x, cy - headY, cz - P.z).normalize());
+      const hit = _tpsRay.intersectObjects(worldMeshes, false)[0];
+      if (hit && hit.distance < dist) {
+        const k = Math.max(0.22, (hit.distance - 0.3) / dist);
+        cx = P.x + (cx - P.x) * k; cy = headY + (cy - headY) * k; cz = P.z + (cz - P.z) * k;
+      }
+    } catch (e) {}
+    cam.position.set(cx, cy, cz);
+    cam.lookAt(P.x, feet + 1.30, P.z);
+  } else {
+    cam.position.set(P.x,P.y,P.z);cam.rotation.set(P.pitch,P.yaw,0,'YXZ');
+  }
+  sky.position.set(P.x,0,P.z);sun.position.set(P.x+38,70,P.z+26);sun.target.position.set(P.x,0,P.z);
   const _mv=Math.hypot(P.x-_ox,P.z-_oz);
   if(_mv>0&&!P.dead){stepAcc+=_mv;const _run=!!(keys.ShiftLeft||keys.ShiftRight);
     if(stepAcc>(_run?2.1:1.7)){stepAcc=0;try{const _ss=(typeof get==='function')?get('surfacesfx'):null;if(_ss&&_ss.step)_ss.step();else{sfx.step(surfaceAt(P.x,P.z),_run);af.footstep()}}catch(e){}}}
@@ -625,6 +682,9 @@ modes.init({
     bots.map((b,i)=>({id:'bot'+i,team:b.team,x:b.m.position.x,z:b.m.position.z,alive:!!b.m.visible}))),
 });
 try{initPhud({onSlot:(i)=>switchSlot(i), onCrouch:()=>toggleCrouch(), onJump:()=>jump(), onUse:()=>pickup(), onThrow:()=>{}})}catch(e){console.warn('hud',e)}
+// مزامنة زر العين مع وضع الكاميرا الحقيقي (main.js هو المصدر)
+try{localStorage.setItem('maydan_view',VIEW)}catch(e){}
+try{window.dispatchEvent(new CustomEvent('saqr:view',{detail:{mode:VIEW}}))}catch(e){}
 /* ضوء محيط خفيف: يمنع الظل إنه يبقى أسود تقريباً (كان بيخلي أرضية الحوش تبان زيتي غامق) */
 const FILL_AMBIENT=new THREE.AmbientLight(0xd9c8b0,0.32);scene.add(FILL_AMBIENT);
 function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;step(dt);updateAll(dt,n);R.render(scene,cam);requestAnimationFrame(loop)}

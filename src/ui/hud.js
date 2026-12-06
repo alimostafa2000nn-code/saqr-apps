@@ -21,6 +21,7 @@ let kills = [];
 let hooks = {};
 let lastP = null;
 let viewMode = 'fps';
+try { const _v = localStorage.getItem('maydan_view'); if (_v === 'tps' || _v === 'fps') viewMode = _v; } catch (_) {}
 
 const CSS = `
 #modehud{top:8.6vmin !important}
@@ -210,6 +211,7 @@ export function initHud(opts) {
     try { if (hooks.onView) hooks.onView(viewMode); } catch (_) {}
     try { window.dispatchEvent(new CustomEvent('saqr:view', { detail: { mode: viewMode } })); } catch (_) {}
   };
+  try { window.addEventListener('saqr:view', ev => { const m = ev && ev.detail && ev.detail.mode; if (m === 'fps' || m === 'tps') { viewMode = m; eye.classList.toggle('tp', m === 'tps'); if (lastP) lastP.view = m; } }); } catch (_) {}
   eye.addEventListener('touchstart', toggleView, { passive: false });
   eye.addEventListener('click', () => toggleView());
   root.appendChild(eye);

@@ -32,8 +32,12 @@ function measure(obj) {
 export function preload() {
   if (loading) return loading;
   const gl = new GLTFLoader();
+  // النسخة المتحركة (١٨ كليب) الأول، ولو مش موجودة نرجع للنسخة الثابتة
+  const loadModel = () => new Promise((res, rej) => gl.load(DIR + 'char_saqr_base_anims.glb', g => res(g), undefined, () => {
+    gl.load(DIR + 'char_saqr_base.glb', g => res(g), undefined, rej);
+  }));
   loading = Promise.all([
-    new Promise((res, rej) => gl.load(DIR + 'char_saqr_base.glb', g => res(g), undefined, rej)),
+    loadModel(),
     fetch(DIR + 'variants.json').then(r => r.json()).catch(() => ({ variants: [] })),
   ]).then(([gltf, json]) => {
     base = gltf.scene || gltf.scenes[0];
