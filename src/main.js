@@ -12,6 +12,7 @@ import * as menu from './modules/menu.js';
 import * as settings from './modules/settings.js';
 import './modules/lighting.js';
 import * as botMod from './modules/bots.js';
+import {mapFor, MAT, mcol} from './modules/world.js';
 import './modules/props.js';
 import {initHud as initPhud, updateHud as updatePhud, pushKill} from './ui/hud.js';
 import {P, setup as setupPlayer, move as playerMove, tickRespawn, damage as damagePlayer} from './modules/player.js';
@@ -41,95 +42,7 @@ sun.shadow.camera.top=60;sun.shadow.camera.bottom=-60;
 sun.shadow.camera.near=1;sun.shadow.camera.far=260;sun.shadow.bias=-0.0009;
 scene.add(sun.target);
 const fill=new THREE.DirectionalLight(0x9db8d8,0.45);fill.position.set(-40,30,-30);scene.add(fill);
-// ---- procedural textures (no image files, offline) ----
-function noiseCanvas(base,spots,alpha,size=128){
-  const c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d');
-  x.fillStyle=base;x.fillRect(0,0,size,size);
-  for(let i=0;i<size*size*0.35;i++){
-    const g=(Math.random()-.5)*spots;
-    x.fillStyle='rgba('+(g>0?255:0)+','+(g>0?255:0)+','+(g>0?255:0)+','+(Math.abs(g)/255*alpha)+')';
-    x.fillRect(Math.random()*size,Math.random()*size,1+Math.random()*2,1+Math.random()*2);
-  }
-  return c;
-}
-function brickCanvas(){
-  const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
-  x.fillStyle='#8d7154';x.fillRect(0,0,128,128);
-  const bh=16,bw=32;
-  for(let r=0;r<8;r++)for(let col=-1;col<5;col++){
-    const ox=(r%2)*bw/2;
-    const v=Math.random()*18-9;
-    x.fillStyle='rgb('+(181+v)+','+(147+v)+','+(106+v)+')';
-    x.fillRect(col*bw+ox+1,r*bh+1,bw-2,bh-2);
-  }
-  return c;
-}
-function plankCanvas(){
-  const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
-  x.fillStyle='#7a5632';x.fillRect(0,0,128,128);
-  for(let i=0;i<4;i++){
-    const v=Math.random()*20-10;
-    x.fillStyle='rgb('+(154+v)+','+(111+v)+','+(67+v)+')';
-    x.fillRect(i*32+1,0,30,128);
-    x.strokeStyle='rgba(60,40,20,.5)';x.lineWidth=1;
-    for(let g=0;g<5;g++){x.beginPath();x.moveTo(i*32+4+Math.random()*24,0);
-      x.lineTo(i*32+4+Math.random()*24,128);x.stroke()}
-  }
-  return c;
-}
-function metalCanvas(){
-  const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
-  x.fillStyle='#8f9498';x.fillRect(0,0,128,128);
-  for(let i=0;i<220;i++){const y=Math.random()*128;
-    x.strokeStyle='rgba(255,255,255,'+(Math.random()*.12)+')';
-    x.beginPath();x.moveTo(0,y);x.lineTo(128,y);x.stroke();
-    x.strokeStyle='rgba(0,0,0,'+(Math.random()*.10)+')';
-    x.beginPath();x.moveTo(0,y+1);x.lineTo(128,y+1);x.stroke()}
-  return c;
-}
-function rockCanvas(){
-  const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
-  x.fillStyle='#a89a86';x.fillRect(0,0,128,128);
-  for(let i=0;i<90;i++){
-    const r=4+Math.random()*16,v=Math.random()*40-20;
-    x.fillStyle='rgba('+(168+v)+','+(154+v)+','+(134+v)+',.55)';
-    x.beginPath();x.arc(Math.random()*128,Math.random()*128,r,0,6.3);x.fill();
-  }
-  return c;
-}
-function tileCanvas(){
-  const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
-  x.fillStyle='#8f887c';x.fillRect(0,0,128,128);
-  for(let i=0;i<2;i++)for(let j=0;j<2;j++){
-    const v=Math.random()*14-7;
-    x.fillStyle='rgb('+(185+v)+','+(176+v)+','+(160+v)+')';
-    x.fillRect(i*64+2,j*64+2,60,60);
-  }
-  return c;
-}
-const TEXCACHE={};
-function mapFor(kind,rep){
-  const k=kind+'|'+Math.round(rep);
-  if(TEXCACHE[k])return TEXCACHE[k];
-  let cv;
-  if(kind==='mud_brick')cv=brickCanvas();
-  else if(kind==='paving')cv=tileCanvas();
-  else if(kind==='stone')cv=noiseCanvas('#c2ad86',70,.5);
-  else if(kind==='sand')cv=noiseCanvas('#d8bd86',50,.35);
-  else if(kind==='concrete')cv=noiseCanvas('#c3c0b8',40,.3);
-  else if(kind==='dirt_road')cv=noiseCanvas('#bda072',60,.4);
-  else if(kind==='wood')cv=plankCanvas();
-  else if(kind==='metal')cv=metalCanvas();
-  else if(kind==='rock')cv=rockCanvas();
-  else cv=noiseCanvas('#b8a27a',60,.4);
-  const t=new THREE.CanvasTexture(cv);
-  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep,rep);
-  t.anisotropy=2;
-  TEXCACHE[k]=t;return t;
-}
-const MAT={sand:0xd8bd86,paving:0xb9b0a0,stone:0xc9b48a,mud_brick:0xb5936a,concrete:0xbfbcb4,
- dirt_road:0xc0a878,metal:0x8f9498,wood:0x9a6f43,rock:0xa89a86,default:0xb8a27a};
-const mcol=m=>MAT[m]||MAT.default;let BND=125;
+let BND=125;
 const boxes=[];
 const worldMeshes=[];
 let GROUND_MAT='sand';
@@ -635,6 +548,7 @@ function applyGfx(q){
   for(const el of qs)el.classList.toggle('on',el.dataset.q===q);
   fit();
 }
+window.__DBG={scene,boxes,worldMeshes,loot};
 window.__GFX=()=>GFX;window.__SC=scopes;window.__DMG=damagePlayer;
 (function(){
   const setEl=document.getElementById('set'),btn=document.getElementById('setbtn'),cl=document.getElementById('setclose');

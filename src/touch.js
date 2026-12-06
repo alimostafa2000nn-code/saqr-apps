@@ -3,11 +3,10 @@
 const KEY='maydan_btns_v1';
 const DEF=[
   {id:'fire',  t:'نار',   x:.88, y:.80, s:.21, act:'fire'},
-  {id:'fire2', t:'نار',   x:.34, y:.86, s:.15, act:'fire'},
   {id:'ads',   t:'تصويب', x:.72, y:.90, s:.15, act:'ads'},
-  {id:'reload',t:'تعمير', x:.92, y:.60, s:.12, act:'reload'},
-  {id:'swap',  t:'تبديل', x:.78, y:.64, s:.12, act:'swap'},
-  {id:'cam',   t:'نظر',  x:.50, y:.62, s:.14, act:'cam'},
+  {id:'reload',t:'تعمير', x:.94, y:.52, s:.12, act:'reload'},
+  {id:'swap',  t:'تبديل', x:.94, y:.40, s:.12, act:'swap'},
+  {id:'cam',   t:'نظر',  x:.955, y:.28, s:.12, act:'cam'},
 ];
 function loadLayout(){
   let saved={};
