@@ -7,6 +7,7 @@ import {t} from './strings.js';
 import {game, register, initAll, updateAll, EV, emit, surfaceAt as sharedSurfaceAt, AD as AD2, rng, hash as shash} from './shared.js';
 import {toast, updateHUD as hudUpdate} from './modules/hud.js';
 import * as scopes from './modules/scopes.js';
+import * as modes from './modules/modes.js';
 import {P, setup as setupPlayer, move as playerMove, tickRespawn, damage as damagePlayer} from './modules/player.js';
 import {W, setup as setupWeapons, equip, switchSlot, reload, giveAmmo, takeWeapon} from './modules/weapons.js';
 
@@ -141,6 +142,7 @@ function addPalm(t){const tr=new THREE.Mesh(new THREE.CylinderGeometry(.2,.3,t.h
 // ---------------- player + weapon state ----------------
 const keys={};let mix=0;
 const loadEl=document.getElementById('load');
+const mhT=document.getElementById('mh-t'),mhM=document.getElementById('mh-m'),mhS=document.getElementById('mh-s');
 
 // ---------------- viewmodel ----------------
 const gun=new THREE.Group();const gm=new THREE.MeshLambertMaterial({color:0x2b2f33});
@@ -209,6 +211,7 @@ async function loadMap(id){
   P.x=SPAWN[0];P.z=SPAWN[1];P.yaw=(sp.rotation_y||0)*Math.PI/180-Math.PI/2;
   placeBots();
   spawnMapLoot(j);
+  try{modes.setMap(j);modes.start({mode:'classic',minutes:5,teams:2});}catch(e){}
   spawnEpic(id,j);
   const props=await spawnEnv(j);
   applyGfx(GFX);
@@ -502,6 +505,8 @@ function step(dt){
   tickRespawn(now,SPAWN);
   if(!P.dead){if(P.firing)shoot();updateLootPanel()}
   updateBots(dt);
+  if(!P.dead)modes.setEntities([{id:'player',team:0,x:P.x,z:P.z,alive:true}].concat(
+    bots.map((b,i)=>({id:'bot'+i,team:b.team,x:b.m.position.x,z:b.m.position.z,alive:!!b.m.visible}))));
   for(const it of loot){it.spin+=dt*1.6;it.m.rotation.y=it.spin;it.m.position.y=.34+Math.sin(it.spin)*.06}
   mix+=((P.ads?1:0)-mix)*Math.min(1,dt*11);
   const t=mix;
@@ -517,6 +522,7 @@ function step(dt){
   const _mv=Math.hypot(P.x-_ox,P.z-_oz);
   if(_mv>0&&!P.dead){stepAcc+=_mv;const _run=!!(keys.ShiftLeft||keys.ShiftRight);
     if(stepAcc>(_run?2.1:1.7)){stepAcc=0;sfx.step(surfaceAt(P.x,P.z),_run)}}
+  try{const ht=modes.hudText();if(ht&&mhT){mhT.textContent=ht.title||'';mhM.textContent=ht.main||'';mhS.textContent=ht.sub||''}}catch(e){}
   if((P.ads?1:0)!==prevAds){prevAds=P.ads?1:0;sfx.ads(W.id,!!P.ads);
     if(P.ads&&W.def&&(W.def.tier>=2||['sniper','kar98k','m24','awm','sks','mini14','mk14'].includes(W.id)))scopes.open('4x');else scopes.close()}
 }
@@ -570,6 +576,13 @@ let last=performance.now();
 register('scopes',{init(ctx){scopes.init({camera:ctx.camera,weapon:ctx.W,opticBase:'assets/'})},update(dt){scopes.update(dt)}});
 Object.assign(game,{scene,camera:cam,renderer:R,sun,sky,P,W,keys,boxes,worldMeshes,bots,loot,ray,audio:null,strings:null});
 initAll(game);
+modes.init({
+  register:(n,m)=>register(n,m), t,
+  player:{damage:(n)=>damagePlayer(n)},
+  hud:{setTimer(){},setScore(){},toast:(m)=>toast(m)},
+  entities:()=>[{id:'player',team:0,x:P.x,z:P.z,alive:!P.dead}].concat(
+    bots.map((b,i)=>({id:'bot'+i,team:b.team,x:b.m.position.x,z:b.m.position.z,alive:!!b.m.visible}))),
+});
 function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;step(dt);updateAll(dt,n);R.render(scene,cam);requestAnimationFrame(loop)}
 
 const BOOT={map:null,wpn:null,err:null};

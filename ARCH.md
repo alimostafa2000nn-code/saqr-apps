@@ -148,3 +148,11 @@ Step object: {sleep}, {eval}, {shot}. `window.__T` exposes loadMap/setWeapon/P/s
 - `spawnEpic(mapId, j)` adds the table's `proposed_epic_points` (2 in classic_falcon, 1 in
   control_fort / domination_oasis / tdm_ridge, 0 in arena_yard / training_ground), avoiding
   buildings and the spawn point. Verified: arena 38 points 0 epic, classic 100 points 2 epic.
+
+## Stage 19 (2026-12-06): modes module merged (2/22)
+- `src/modules/modes.js` from branch `mod-modes` (c9b51f7): 8 modes, teams 1-4, 2-10 players,
+  zone shrink stages, control points, defend waves, ticket respawns, win conditions, 3-line counter.
+- Wired: `modes.init({register, t, player.damage, hud, entities})` after `initAll`; `setMap(j)` and
+  `start({mode:'classic',minutes:5,teams:2})` after a map loads; `setEntities` every frame; the
+  counter renders into `#modehud` (title/main/sub) in Arabic-Indic digits.
+- i18n: 6 new mode keys (283 total).

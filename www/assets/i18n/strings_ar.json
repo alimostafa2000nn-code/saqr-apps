@@ -275,5 +275,11 @@
   "profile_name_hint": "اكتب اسمك",
   "profile_avatar": "الصورة",
   "settings_master_volume": "الصوت العام",
-  "slot_empty": "مكان فاضي"
+  "slot_empty": "مكان فاضي",
+  "mode_defend": "الدفاع عن النقطة",
+  "mode_defend_desc": "موجات متتالية على نقطة واحدة. صمد لأطول وقت.",
+  "mode_solo_time": "سولو ضد الزمن",
+  "mode_solo_desc": "لوحدك ضد البوتات، أعلى عدد قتل قبل ما الوقت يخلص.",
+  "mode_challenge_3": "تحدي ٣ دقايق",
+  "mode_challenge_desc": "٣ دقايق بس. اقتل أكبر عدد تقدر عليه."
 }
