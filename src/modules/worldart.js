@@ -9,6 +9,7 @@
 // اللي بيستخدمها من بره: window.__WORLDART.stats() / rebuild() / setEnabled(bool)
 import * as THREE from 'three';
 import { register } from '../shared.js';
+import { mapFor } from './world.js';
 
 const CFG = 'maydan_match_cfg_v1';
 const S = {
@@ -57,9 +58,6 @@ function buildSets() {
   newSet('door', new THREE.PlaneGeometry(1.05, 2.15), 0x5b4028, { kind: 'wood', cast: false });
   newSet('window', new THREE.PlaneGeometry(0.95, 1.0), 0x2a3038, { kind: 'metal', cast: false });
   newSet('stairs', new THREE.BoxGeometry(1.7, 0.2, 0.36), 0xa89880, { kind: 'stone', cast: false });
-  newSet('patch', new THREE.PlaneGeometry(1, 1), 0xffffff, { kind: 'sand', cast: false });
-  newSet('road', new THREE.PlaneGeometry(1, 1), 0xcdb488, { kind: 'dirt_road', cast: false });
-  newSet('hole', new THREE.CircleGeometry(1, 9), 0x8a7350, { kind: 'dirt_road', cast: false });
   newSet('fence', new THREE.BoxGeometry(2.2, 0.95, 0.09), 0x8a6a44, { kind: 'wood', cast: false });
   newSet('silo', new THREE.CylinderGeometry(2.1, 2.1, 1, 10), 0x9aa0a4, { kind: 'metal' });
 }
@@ -230,32 +228,6 @@ function build() {
   put(S.sets.silo, farm.x + 8, 4.5, farm.z - 6, 0, 1, 9, 1);
   put(S.sets.silo, farm.x + 13, 3.4, farm.z - 6, 0, 0.8, 6.8, 0.8);
 
-  // ===== ٤) الأرض: طرق ترابية + بقع لون + حفر =====
-  for (let i = 0; i < S.zones.length; i++) {
-    const a = S.zones[i], b = S.zones[(i + 1) % S.zones.length];
-    const dx = b.x - a.x, dz = b.z - a.z, len = Math.hypot(dx, dz);
-    const steps = Math.max(2, Math.round(len / 9));
-    for (let k = 0; k < steps; k++) {
-      const t = (k + 0.5) / steps;
-      const x = a.x + dx * t, zz = a.z + dz * t;
-      if (Math.abs(x) > B * 0.96 || Math.abs(zz) > B * 0.96) continue;
-      put(S.sets.road, x, 0.02, zz, Math.atan2(dx, dz), 7.5, 1, len / steps + 1.4, 0xffffff, -Math.PI / 2);
-    }
-  }
-  for (let i = 0; i < 120; i++) {
-    const x = rr(-B * 0.95, B * 0.95), zz = rr(-B * 0.95, B * 0.95);
-    if (blocked(x, zz, 0.5)) continue;
-    const gk = groundKindAt(x, zz);
-    const tint = gk === 'paving' ? 0xe2d4b6 : gk === 'dirt_road' ? 0xd2bb92 : 0xdcc49c;
-    const c = new THREE.Color(tint).offsetHSL(rr(-0.02, 0.02), rr(-0.05, 0.05), rr(-0.07, 0.05));
-    put(S.sets.patch, x, 0.015, zz, rr(0, 6.28), rr(3, 8), 1, rr(3, 8), c.getHex(), -Math.PI / 2);
-  }
-  for (let i = 0; i < 55; i++) {
-    const x = rr(-B * 0.9, B * 0.9), zz = rr(-B * 0.9, B * 0.9);
-    if (blocked(x, zz, 1)) continue;
-    put(S.sets.hole, x, 0.018, zz, rr(0, 6.28), rr(0.7, 2.0), 1, rr(0.7, 2.0), 0xffffff, -Math.PI / 2);
-  }
-
   // ===== ٥) تحويل كل مجموعة لـInstancedMesh =====
   let draws = 0;
   const counts = {};
@@ -290,10 +262,296 @@ function build() {
     counts[name] = s.items.length;
   }
   S.scene.add(group);
+  // ===== ٦) الأرض: تكستشرات حقيقية + طبقة تدرّج + ديكالز =====
+  try { applyGroundTextures(j); } catch (e) {}
+  try { buildGroundOverlay(j, B); draws++; } catch (e) {}
+  buildDecals(j, B).then(n => { if (n) { S.draws++; S.counts.decals = n; } }).catch(() => {});
   S.draws = draws;
   S.counts = counts;
   S.built = true;
   return draws;
+}
+
+
+// ===========================================================================
+// الأرض والجو (بريف الديكور البصري: أولوية ١ و٤)
+// ===========================================================================
+const ASSET_SURF = 'assets/env/surf/';
+const ASSET_DEC = 'assets/env/decals/';
+const TL = new THREE.TextureLoader();
+const TCACHE = {};
+function tex(url, rep) {
+  const k = url + '|' + rep;
+  if (TCACHE[k]) return TCACHE[k];
+  const t = TL.load(url);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(rep, rep);
+  if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  TCACHE[k] = t;
+  return t;
+}
+const SURF_FOR = {
+  sand: 'surf_earth_dry.jpg',
+  dirt_road: 'surf_earth_dry.jpg',
+  paving: 'surf_gravel.jpg',
+  stone: 'surf_stone_face.jpg',
+  concrete: 'surf_plaster_gray.jpg',
+  mud_brick: 'surf_plaster_brown.jpg',
+  default: 'surf_earth_dry.jpg',
+};
+
+// تكستشر الأرض: بدل تكرار noise ٨٣ مرة على الخريطة، بلاطة ~٧م + طبقة تانية بمقياس مختلف
+function applyGroundTextures(j) {
+  const ms = (S.ctx && S.ctx.worldMeshes) || [];
+  let n = 0;
+  for (const g of (j.ground || [])) {
+    let m = null;
+    for (const x of ms) {
+      if (!x.material || !x.position) continue;
+      const gp = x.geometry && x.geometry.parameters;
+      const okSize = gp && Math.abs((gp.width || 0) - g.size[0]) < 1.2 && Math.abs((gp.depth || 0) - g.size[2]) < 1.2;
+      if (okSize && Math.abs(x.position.x - g.position[0]) < 0.7 && Math.abs(x.position.z - g.position[2]) < 0.7) { m = x; break; }
+    }
+    if (!m) continue;
+    const kind = g.material || 'sand';
+    const tile = g.id === 'ground_main' ? 14 : 9;
+    const rep = Math.max(2, Math.round(Math.max(g.size[0], g.size[2]) / tile));
+    // الرمل: نعومة الكانفس الأصلي (مش صورة حصى) — والصور الحقيقية للحصى/الأسفلت حوالين المباني والطرق
+    if (kind === 'sand' || kind === 'dirt_road' || kind === 'default') {
+      m.material.map = smoothSand(kind === 'dirt_road' ? '#d3b688' : '#e2c99b', Math.max(6, Math.round(Math.max(g.size[0], g.size[2]) / 3)));
+      m.material.color.setHex(0xffffff);
+    } else if (kind === 'paving' || kind === 'concrete') {
+      m.material.map = smoothSand('#cfc8ba', Math.max(6, Math.round(Math.max(g.size[0], g.size[2]) / 4)));
+      m.material.color.setHex(0xffffff);
+    } else {
+      m.material.map = tex(ASSET_SURF + (SURF_FOR[kind] || SURF_FOR.default), rep);
+      m.material.color.setHex(0xfdf0d6);
+    }
+    m.material.needsUpdate = true;
+    n++;
+  }
+  S.groundMeshes = n;
+  S.groundDbg = (S.ctx.worldMeshes || []).filter(x => x.material && x.material.map).slice(0, 6)
+    .map(x => (x.userData.kind || '?') + ':' + (x.material.map.image ? (x.material.map.image.src || 'canvas').toString().slice(-28) : 'nomap'));
+  return n;
+}
+
+// رمل ناعم: تكستشر كانفس هادي (مفيش حصى) — بيتكرر على ~٩م
+const SAND_CACHE = {};
+function smoothSand(base, rep) {
+  const k = base + '|' + rep;
+  if (SAND_CACHE[k]) return SAND_CACHE[k];
+  const S2 = 128;
+  const cv = document.createElement('canvas'); cv.width = cv.height = S2;
+  const x = cv.getContext('2d');
+  x.fillStyle = base; x.fillRect(0, 0, S2, S2);
+  const rnd = rngOf(4242);
+  for (let i = 0; i < 900; i++) {
+    const v = (rnd() - 0.5) * 16;
+    const c = new THREE.Color(base);
+    c.offsetHSL(0, 0, v / 255);
+    x.fillStyle = '#' + c.getHexString();
+    x.beginPath();
+    x.arc(rnd() * S2, rnd() * S2, 1 + rnd() * 3.5, 0, 6.29);
+    x.fill();
+  }
+  const t = new THREE.CanvasTexture(cv);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(rep, rep);
+  if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 2;
+  SAND_CACHE[k] = t;
+  return t;
+}
+
+// طبقة تدرّج واحدة (draw call واحد) بvertex colors: طرق، زلط حوالين المباني، بقع أغمق
+function buildGroundOverlay(j, B) {
+  if (S.overlay) { S.scene.remove(S.overlay); S.overlay.geometry.dispose(); S.overlay.material.dispose(); S.overlay = null; }
+  const size = B * 2.04;
+  const seg = 72;
+  const geo = new THREE.PlaneGeometry(size, size, seg, seg);
+  geo.rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position;
+  const colArr = new Float32Array(pos.count * 3);
+  const c = new THREE.Color();
+  const rnd = rngOf(hash((S.mapId || 'm') + 'ov'));
+  const zones = S.zones || [];
+  const roads = [];
+  for (let i = 0; i < zones.length; i++) {
+    const a = zones[i], b = zones[(i + 1) % zones.length];
+    roads.push([a.x, a.z, b.x, b.z]);
+  }
+  const blds = (j.buildings || []).map(b => [b.position[0], b.position[2], Math.max(b.size[0], b.size[2]) / 2 + 2.5]);
+  const noise = (x, z) => Math.sin(x * 0.07 + 1.3) * Math.cos(z * 0.055 - 0.7) * 0.5 + Math.sin((x + z) * 0.021) * 0.5;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i);
+    let lum = 1.02 + noise(x, z) * 0.05 + (rnd() - 0.5) * 0.02;
+    let r = 1.0, g = 0.96, bl = 0.90;
+    // طرق ترابية: أفتح وأدفى مع حواف مهترية
+    for (const rd of roads) {
+      const dx = rd[2] - rd[0], dz = rd[3] - rd[1];
+      const L = Math.hypot(dx, dz) || 1;
+      const t = Math.max(0, Math.min(1, ((x - rd[0]) * dx + (z - rd[1]) * dz) / (L * L)));
+      const px = rd[0] + dx * t, pz = rd[1] + dz * t;
+      const d = Math.hypot(x - px, z - pz) + (rnd() - 0.5) * 0.8;
+      if (d < 4.2) { const k = 1 - d / 4.2; lum += 0.10 * k; r = 1.0; g = 0.93 + 0.04 * k; bl = 0.83 + 0.05 * k; }
+    }
+    // زلط/غبار حوالين المباني
+    for (const b of blds) {
+      const d = Math.hypot(x - b[0], z - b[1]) - b[2];
+      if (d < 3.5) { const k = 1 - Math.max(0, d) / 3.5; lum += 0.06 * k; r -= 0.04 * k; g -= 0.03 * k; bl -= 0.05 * k; }
+    }
+    // بقع رمل أغمق (رطوبة/منخفضات)
+    if (noise(x * 0.4 + 11, z * 0.4 - 5) < -0.55) lum -= 0.07;
+    lum = Math.max(0.55, Math.min(1.25, lum));
+    c.setRGB(r * lum, g * lum, bl * lum);
+    colArr[i * 3] = c.r; colArr[i * 3 + 1] = c.g; colArr[i * 3 + 2] = c.b;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(colArr, 3));
+  const mat = new THREE.MeshLambertMaterial({
+    map: smoothSand('#efe3c8', Math.max(3, Math.round(size / 85))),
+    vertexColors: true, transparent: true, opacity: 0.55, color: 0xffffff,
+    depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+  });
+  const ov = new THREE.Mesh(geo, mat);
+  ov.position.y = 0.035;
+  ov.receiveShadow = true;
+  ov.renderOrder = 1;
+  ov.name = 'wa_ground_overlay';
+  ov.userData.kind = 'sand';
+  S.scene.add(ov);
+  S.overlay = ov;
+  return ov;
+}
+
+// أطلس ديكالز واحد (tyre / oil / crack / bullet / gravel) = draw call واحد
+function loadImg(url) {
+  return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = url; });
+}
+async function buildDecals(j, B) {
+  if (S.decals) { S.scene.remove(S.decals); S.decals.geometry.dispose(); S.decals.material.dispose(); S.decals = null; }
+  const files = ['decal_tyre_tracks_01.png', 'decal_oil_stain_01.png', 'decal_crack_01.png', 'decal_bullet_hole.png'];
+  const imgs = await Promise.all(files.map(f => loadImg(ASSET_DEC + f).catch(() => null)));
+  let gravel = null;
+  try { gravel = await loadImg(ASSET_SURF + 'surf_gravel.jpg'); } catch (e) {}
+  const cell = 512, cols = 3, rows = 2;
+  const cv = document.createElement('canvas');
+  cv.width = cell * cols; cv.height = cell * rows;
+  const x = cv.getContext('2d');
+  const cells = [];
+  for (let i = 0; i < imgs.length; i++) {
+    if (!imgs[i]) continue;
+    const cx = (i % cols) * cell, cy = Math.floor(i / cols) * cell;
+    x.drawImage(imgs[i], cx, cy, cell, cell);
+    cells.push({ i, u0: cx / cv.width, v0: 1 - (cy + cell) / cv.height, u1: (cx + cell) / cv.width, v1: 1 - cy / cv.height });
+  }
+  if (gravel) {
+    const cx = (4 % cols) * cell, cy = Math.floor(4 / cols) * cell;
+    x.drawImage(gravel, cx, cy, cell, cell);
+    cells.push({ i: 4, u0: cx / cv.width, v0: 1 - (cy + cell) / cv.height, u1: (cx + cell) / cv.width, v1: 1 - cy / cv.height });
+  }
+  if (!cells.length) return 0;
+  const cellOf = id => cells.find(c => c.i === id) || cells[0];
+  const atlas = new THREE.CanvasTexture(cv);
+  if (THREE.SRGBColorSpace) atlas.colorSpace = THREE.SRGBColorSpace;
+
+  const quads = [];
+  const push = (id, px, pz, w, h, ry, lum) => {
+    const c = cellOf(id);
+    if (c) quads.push({ c, px, pz, w, h, ry, lum: lum == null ? 1 : lum });
+  };
+  const rnd = rngOf(hash((S.mapId || 'm') + 'dec'));
+  // آثار كاوتش على الطرق
+  const zs = S.zones || [];
+  for (let i = 0; i < zs.length; i++) {
+    const a = zs[i], b = zs[(i + 1) % zs.length];
+    const dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz);
+    const steps = Math.round(L / 6.5);
+    const yaw = Math.atan2(dx, dz);
+    for (let k = 0; k < steps; k++) {
+      const t = (k + 0.5) / steps;
+      const cx = a.x + dx * t, cz = a.z + dz * t;
+      if (Math.abs(cx) > B * 0.95 || Math.abs(cz) > B * 0.95) continue;
+      for (const off of [-0.75, 0.75]) {
+        push(0, cx + Math.cos(yaw) * off, cz + Math.sin(yaw) * off, 1.2, 2.2, yaw + (rnd() - 0.5) * 0.06, 0.42);
+      }
+    }
+  }
+  // بقع زيت حوالين المحطة + حفر وشقوق
+  for (let i = 0; i < 16; i++) {
+    const z = zs[2] || { x: 0, z: 0 };
+    const a = rnd() * 6.28, r = Math.sqrt(rnd()) * (z.r || 30);
+    push(1, z.x + Math.cos(a) * r, z.z + Math.sin(a) * r, 1.6 + rnd() * 0.9, 1.6 + rnd() * 0.9, rnd() * 6.28, 0.5);
+  }
+  for (let i = 0; i < 70; i++) {
+    const px = (rnd() * 2 - 1) * B * 0.9, pz = (rnd() * 2 - 1) * B * 0.9;
+    if (blocked(px, pz, 0.3)) continue;
+    push(2, px, pz, 0.8 + rnd() * 0.5, 0.8 + rnd() * 0.5, rnd() * 6.28, 0.55);
+  }
+  // زلط حوالين المباني
+  for (const b of (j.buildings || [])) {
+    const n = 1 + Math.floor(rnd() * 2);
+    for (let i = 0; i < n; i++) {
+      const a = rnd() * 6.28, r = Math.max(b.size[0], b.size[2]) * 0.6 + rnd() * 3;
+      const px = b.position[0] + Math.cos(a) * r, pz = b.position[2] + Math.sin(a) * r;
+      if (blocked(px, pz, 0.2)) continue;
+      push(4, px, pz, 2.5 + rnd() * 2.5, 2.5 + rnd() * 2.5, rnd() * 6.28, 0.62);
+    }
+  }
+  // ثقوب رصاص حوالين السواتر
+  for (let i = 0; i < 60; i++) {
+    const b = (j.cover || [])[Math.floor(rnd() * (j.cover || []).length)];
+    if (!b) break;
+    push(3, b.position[0] + (rnd() - 0.5) * b.size[0] * 1.4, b.position[2] + (rnd() - 0.5) * b.size[2] * 1.4,
+      0.5 + rnd() * 0.4, 0.5 + rnd() * 0.4, rnd() * 6.28, 0.9);
+  }
+  if (!quads.length) return 0;
+
+  const P = [], N = [], U = [], C = [], I = [];
+  const col = new THREE.Color();
+  for (let i = 0; i < quads.length; i++) {
+    const q = quads[i];
+    const cs = Math.cos(q.ry), sn = Math.sin(q.ry);
+    const hw = q.w / 2, hh = q.h / 2;
+    const corners = [[-hw, -hh, q.c.u0, q.c.v0], [hw, -hh, q.c.u1, q.c.v0], [hw, hh, q.c.u1, q.c.v1], [-hw, hh, q.c.u0, q.c.v1]];
+    const base = P.length / 3;
+    col.setRGB(q.lum, q.lum, q.lum);
+    for (const cn of corners) {
+      const lx = cn[0], lz = cn[1];
+      P.push(q.px + lx * cs - lz * sn, 0.045, q.pz + lx * sn + lz * cs);
+      N.push(0, 1, 0);
+      U.push(cn[2], cn[3]);
+      C.push(col.r, col.g, col.b);
+    }
+    I.push(base, base + 2, base + 1, base, base + 3, base + 2);
+  }
+  const g2 = new THREE.BufferGeometry();
+  g2.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  g2.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+  g2.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+  g2.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+  g2.setIndex(I);
+  const mat = new THREE.MeshLambertMaterial({
+    map: atlas, transparent: true, vertexColors: true,
+    depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+  });
+  const mesh = new THREE.Mesh(g2, mat);
+  mesh.name = 'wa_decals';
+  mesh.renderOrder = 2;
+  mesh.receiveShadow = false;
+  S.scene.add(mesh);
+  S.decals = mesh;
+  return quads.length;
+}
+
+// الجو: شمس أوطى وأدفى (الأرض بتستقبل ضل أطول) — بنستخدم API الإضاءة نفسه
+function atmosphere() {
+  try {
+    const L = window.__LIGHT;
+    if (L && L.setTimeOfDay) { L.setTimeOfDay(16.6); S.tod = 16.6; }
+    if (S.scene && S.scene.fog) { S.scene.fog.density = 0.0086; S.fogD = 0.0086; }
+  } catch (e) {}
 }
 
 function disposeGroup(g) {
@@ -314,17 +572,24 @@ async function loadAndBuild() {
     S.json = null; S.mapId = id;
     return 0;
   }
-  return S.enabled ? build() : 0;
+  const r2 = S.enabled ? build() : 0;
+  // الإضاءة بترتّب تكستشرات البيئة بعدنا، فبنعيد تثبيت تكستشر الأرض بعد ما تخلص
+  setTimeout(() => { try { if (S.json && S.enabled) applyGroundTextures(S.json); } catch (e) {} }, 1800);
+  setTimeout(() => { try { if (S.json && S.enabled) applyGroundTextures(S.json); } catch (e) {} }, 5000);
+  setTimeout(atmosphere, 1200);
+  return r2;
 }
 
 register('worldart', {
   init(ctx) {
     if (!ctx || !ctx.scene) return;
     S.ctx = ctx; S.scene = ctx.scene;
+    atmosphere();
+    setTimeout(atmosphere, 1500); setTimeout(atmosphere, 4000);
     loadAndBuild();
     if (typeof window !== 'undefined') {
       window.__WORLDART = {
-        stats: () => ({ map: S.mapId, built: S.built, draws: S.draws, counts: S.counts, zones: S.zones.map(z => z.id) }),
+        stats: () => ({ map: S.mapId, built: S.built, draws: S.draws, counts: S.counts, zones: S.zones.map(z => z.id), ground: S.groundMeshes || 0, groundDbg: S.groundDbg || [], decals: S.counts.decals || 0, tod: S.tod || null }),
         rebuild: () => loadAndBuild(),
         setEnabled: (v) => { S.enabled = !!v; if (!v && S.group) { S.scene.remove(S.group); S.built = false; } else loadAndBuild(); },
       };

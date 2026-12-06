@@ -367,7 +367,7 @@ const skyUniforms = {
 const S = {
   ready: false, scene: null, renderer: null, cam: null, sun: null, sky: null, hemi: null, fill: null, P: null,
   preset: PRESETS.mid, quality: 'mid',
-  hour: 16.6, cycleMin: 0, hour0: 16.6,
+  hour: 17.2, cycleMin: 0, hour0: 17.2,
   sunDir: new THREE.Vector3(0, 1, 0),
   queue: [], processed: new WeakSet(),
   meshes: 0, texCount: 0,
@@ -570,7 +570,7 @@ function applyQuality(q) {
   const R = S.renderer, sun = S.sun, scene = S.scene;
   if (R) {
     R.toneMapping = THREE.ACESFilmicToneMapping;
-    R.toneMappingExposure = S.preset.exposure * (S.tod ? S.tod.exp : 1);
+    R.toneMappingExposure = S.preset.exposure * (S.tod ? S.tod.exp : 1) * 1.30;
     R.shadowMap.enabled = !!S.preset.shadow;
     R.shadowMap.type = THREE.PCFSoftShadowMap;
   }
@@ -631,8 +631,9 @@ function applyTOD(h) {
     S.sun.intensity = p.sunI;
     S.sun.castShadow = !!S.preset.shadow && p.sunI > 0.25;
   }
-  if (S.hemi) { S.hemi.color.copy(p.hemiSky); S.hemi.groundColor.copy(p.hemiGnd); S.hemi.intensity = p.hemiI; }
-  if (S.fill) { S.fill.intensity = 0.35 + p.hemiI * 0.30; }
+  if (S.hemi) { S.hemi.color.copy(p.hemiSky); S.hemi.groundColor.copy(p.hemiGnd); S.hemi.intensity = p.hemiI + 0.15; }
+  // أرضية للوش المظلوم: ضوء مالئ بارد من ناحية عكس الشمس، عشان الحيطة اللي في الضل تفضل حيطة مش فاضي
+  if (S.fill) { S.fill.intensity = 0.55 + p.hemiI * 0.45; try { S.fill.color.setHex(0x8fb0d8); } catch (e) {} }
   if (S.scene) {
     if (!S.scene.fog || !S.scene.fog.isFogExp2) S.scene.fog = new THREE.FogExp2(p.hor.clone(), S.preset.fogD);
     else S.scene.fog.color.copy(p.hor);
@@ -640,7 +641,7 @@ function applyTOD(h) {
     if (S.scene.background && S.scene.background.isColor) S.scene.background.copy(p.hor);
     else S.scene.background = p.hor.clone();
   }
-  if (S.renderer) S.renderer.toneMappingExposure = S.preset.exposure * p.exp;
+  if (S.renderer) S.renderer.toneMappingExposure = S.preset.exposure * p.exp * 1.30;
 }
 
 // ---------- ١٢. مسح العالم ----------

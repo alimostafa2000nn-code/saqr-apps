@@ -182,7 +182,7 @@ const relName = r => tr('relation_' + r);
 // ---------- CSS ----------
 const CSS = `
 #mm{position:fixed;inset:0;z-index:40;display:none;color:#f2eee2;font-family:system-ui,sans-serif;
- background:radial-gradient(125% 95% at 50% 0%,#222a35 0%,#12161c 45%,#080a0d 100%);overflow:hidden}
+ background:linear-gradient(#05070a66,#05070acc),url(assets/brand/bg-menu-1920x1080.png) center/cover no-repeat,#0a0c10;overflow:hidden}
 #mm.on{display:block}
 #mm .wm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
  opacity:.05;pointer-events:none;user-select:none}
@@ -194,8 +194,9 @@ const CSS = `
  box-sizing:border-box;padding:calc(12px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom));overflow-y:auto}
 #mm .top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none;min-height:46px}
 #mm .brand{display:flex;align-items:center;gap:9px}
+#mm .wmimg{height:30px;width:auto;max-width:44vw;object-fit:contain;filter:drop-shadow(0 2px 6px #000a)}
 #mm .logo{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;
- background:linear-gradient(160deg,#2b313b,#12151a);border:1px solid #d8b45a66;font-size:22px;flex:none}
+ background:linear-gradient(160deg,#2b313b,#12151a);border:1px solid #d8b45a66;font-size:22px;flex:none;overflow:hidden}
 #mm .nm{font-weight:800;font-size:17px;letter-spacing:.3px}
 #mm .nm small{display:block;font-weight:400;font-size:11px;opacity:.55;letter-spacing:0}
 #mm .av{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;
@@ -317,10 +318,14 @@ function header(withAvatar) {
   top.innerHTML = '';
   const brand = h('div', 'brand');
   const lg = h('div', 'logo');
-  lg.appendChild(icon('emblem'));
+  const eimg = document.createElement('img');
+  eimg.src = 'assets/brand/emblem-192.png'; eimg.alt = '';
+  eimg.style.cssText = 'width:100%;height:100%;object-fit:contain;border-radius:50%';
+  lg.appendChild(eimg);
   brand.appendChild(lg);
-  const nm = h('div', 'nm', tr('app_name'));
-  brand.appendChild(nm);
+  const wm = document.createElement('img');
+  wm.className = 'wmimg'; wm.src = 'assets/brand/wordmark-1024.png'; wm.alt = tr('app_name');
+  brand.appendChild(wm);
   top.appendChild(brand);
   if (withAvatar) {
     const a = avatarEl(S.player);
