@@ -1,0 +1,2 @@
+[{"sleep":800},{"eval":"__T.loadMap('map_arena_yard')"},{"eval":"(__T.step(30,1/60),1)"},{"shot":"/downloads/m1.png"},
+{"eval":"(__T.P.y=120,__T.P.pitch=-1.5,__T.P.x=0,__T.P.z=0,__T.step(2,1/60),1)"},{"shot":"/downloads/m2.png"}]

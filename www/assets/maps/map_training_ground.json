@@ -1,0 +1,1629 @@
+{
+ "meta": {
+  "game": "ميدان صقر",
+  "map_id": "map_training_ground",
+  "mode_id": "mode_training",
+  "name_ar": "ميدان التدريب",
+  "name_en": "Training Ground",
+  "version": "2.0",
+  "format": "maydan-saqr-map-layout/1",
+  "units": "meters",
+  "axis": "x east, z north, y up. origin is the center of the map.",
+  "anchor": "position is the center of the box footprint at its bottom face. size is the full width, height and depth.",
+  "rotation": "rotation_y in degrees, clockwise seen from above. 0 means the box depth runs along +z.",
+  "description_ar": "ميدان تدريب ٣٠٠ في ٣٠٠ متر: خط رمي في الجنوب، وأهداف على ٢٥ و٥٠ و١٠٠ متر، ومناطق تدريب على الرمي والتغطية والحركة، وساحة بوتات.",
+  "description_en": "Training ground, 300 by 300 m: a firing line in the south, targets at 25, 50 and 100 m, drills for shooting, cover and movement, and a bot yard."
+ },
+ "bounds": {
+  "size_m": [
+   300,
+   300
+  ],
+  "min": [
+   -150.0,
+   -150.0
+  ],
+  "max": [
+   150.0,
+   150.0
+  ],
+  "hard_wall": true,
+  "ceiling_m": 120
+ },
+ "ground": [
+  {
+   "id": "ground_main",
+   "position": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    300,
+    0.4,
+    300
+   ],
+   "rotation_y": 0,
+   "type": "ground",
+   "material": "sand"
+  },
+  {
+   "id": "ground_firing",
+   "position": [
+    0,
+    0,
+    -110
+   ],
+   "size": [
+    200,
+    0.4,
+    40
+   ],
+   "rotation_y": 0,
+   "type": "ground",
+   "material": "concrete"
+  },
+  {
+   "id": "ground_range",
+   "position": [
+    0,
+    0,
+    20
+   ],
+   "size": [
+    200,
+    0.4,
+    200
+   ],
+   "rotation_y": 0,
+   "type": "ground",
+   "material": "dirt_road"
+  },
+  {
+   "id": "ground_bot_yard",
+   "position": [
+    -100,
+    0,
+    100
+   ],
+   "size": [
+    90,
+    0.4,
+    80
+   ],
+   "rotation_y": 0,
+   "type": "ground",
+   "material": "paving"
+  }
+ ],
+ "areas": [
+  {
+   "id": "zone_firing_line",
+   "name_ar": "خط الرمي",
+   "name_en": "Firing Line",
+   "kind": "zone",
+   "center": [
+    0,
+    -110
+   ],
+   "size": [
+    200,
+    40
+   ]
+  },
+  {
+   "id": "zone_range_25",
+   "name_ar": "هدف ٢٥ متر",
+   "name_en": "25 m Range",
+   "kind": "zone",
+   "center": [
+    0,
+    -60
+   ],
+   "size": [
+    180,
+    30
+   ]
+  },
+  {
+   "id": "zone_range_50",
+   "name_ar": "هدف ٥٠ متر",
+   "name_en": "50 m Range",
+   "kind": "zone",
+   "center": [
+    0,
+    -25
+   ],
+   "size": [
+    180,
+    30
+   ]
+  },
+  {
+   "id": "zone_range_100",
+   "name_ar": "هدف ١٠٠ متر",
+   "name_en": "100 m Range",
+   "kind": "zone",
+   "center": [
+    0,
+    35
+   ],
+   "size": [
+    180,
+    40
+   ]
+  },
+  {
+   "id": "zone_bot_yard",
+   "name_ar": "ساحة البوتات",
+   "name_en": "Bot Yard",
+   "kind": "zone",
+   "center": [
+    -100,
+    100
+   ],
+   "size": [
+    90,
+    80
+   ]
+  },
+  {
+   "id": "zone_weapon_rack",
+   "name_ar": "رصيف الأسلحة",
+   "name_en": "Weapon Rack",
+   "kind": "zone",
+   "center": [
+    80,
+    -110
+   ],
+   "size": [
+    60,
+    30
+   ]
+  },
+  {
+   "id": "zone_movement",
+   "name_ar": "مضمار الحركة",
+   "name_en": "Movement Course",
+   "kind": "zone",
+   "center": [
+    90,
+    60
+   ],
+   "size": [
+    90,
+    110
+   ]
+  }
+ ],
+ "buildings": [
+  {
+   "id": "town_house_row_001",
+   "position": [
+    0,
+    0,
+    -85
+   ],
+   "size": [
+    12.0,
+    2.8,
+    1.0
+   ],
+   "rotation_y": 0,
+   "floors": 1,
+   "material": "concrete",
+   "roof": false
+  },
+  {
+   "id": "town_house_row_002",
+   "position": [
+    0,
+    0,
+    -60
+   ],
+   "size": [
+    12.0,
+    2.8,
+    1.0
+   ],
+   "rotation_y": 0,
+   "floors": 1,
+   "material": "concrete",
+   "roof": false
+  },
+  {
+   "id": "town_house_row_003",
+   "position": [
+    0,
+    0,
+    -10
+   ],
+   "size": [
+    12.0,
+    2.8,
+    1.0
+   ],
+   "rotation_y": 0,
+   "floors": 1,
+   "material": "concrete",
+   "roof": false
+  },
+  {
+   "id": "town_house_row_004",
+   "position": [
+    -34,
+    0,
+    -85
+   ],
+   "size": [
+    8.0,
+    2.6,
+    0.9
+   ],
+   "rotation_y": 0,
+   "floors": 1,
+   "material": "concrete",
+   "roof": false
+  },
+  {
+   "id": "town_house_row_005",
+   "position": [
+    34,
+    0,
+    -85
+   ],
+   "size": [
+    8.0,
+    2.6,
+    0.9
+   ],
+   "rotation_y": 0,
+   "floors": 1,
+   "material": "concrete",
+   "roof": false
+  },
+  {
+   "id": "town_house_row_006",
+   "position": [
+    -34,
+    0,
+    -60
+   ],
+   "size": [
+    8.0,
+    2.6,
+    0.9
+   ],
+   "rotation_y": 0,
+   "floors": 1,
+   "material": "concrete",
+   "roof": false
+  },
+  {
+   "id": "town_house_row_007",
+   "position": [
+    34,
+    0,
+    -60
+   ],
+   "size": [
+    8.0,
+    2.6,
+    0.9
+   ],
+   "rotation_y": 0,
+   "floors": 1,
+   "material": "concrete",
+   "roof": false
+  },
+  {
+   "id": "town_house_row_008",
+   "position": [
+    -34,
+    0,
+    -10
+   ],
+   "size": [
+    8.0,
+    2.6,
+    0.9
+   ],
+   "rotation_y": 0,
+   "floors": 1,
+   "material": "concrete",
+   "roof": false
+  },
+  {
+   "id": "town_house_row_009",
+   "position": [
+    34,
+    0,
+    -10
+   ],
+   "size": [
+    8.0,
+    2.6,
+    0.9
+   ],
+   "rotation_y": 0,
+   "floors": 1,
+   "material": "concrete",
+   "roof": false
+  },
+  {
+   "id": "town_b_001",
+   "position": [
+    80,
+    0,
+    -112
+   ],
+   "size": [
+    14,
+    4.0,
+    8
+   ],
+   "rotation_y": 0,
+   "floors": 1,
+   "material": "wood",
+   "roof": true
+  },
+  {
+   "id": "town_house_row_010",
+   "position": [
+    60,
+    0,
+    58
+   ],
+   "size": [
+    9,
+    3.4,
+    8
+   ],
+   "rotation_y": 90,
+   "floors": 1,
+   "material": "mud_brick",
+   "roof": true
+  },
+  {
+   "id": "town_house_row_011",
+   "position": [
+    86,
+    0,
+    82
+   ],
+   "size": [
+    9,
+    3.4,
+    8
+   ],
+   "rotation_y": 90,
+   "floors": 1,
+   "material": "mud_brick",
+   "roof": true
+  },
+  {
+   "id": "town_house_row_012",
+   "position": [
+    60,
+    0,
+    106
+   ],
+   "size": [
+    9,
+    3.4,
+    8
+   ],
+   "rotation_y": 90,
+   "floors": 1,
+   "material": "mud_brick",
+   "roof": true
+  },
+  {
+   "id": "town_house_row_013",
+   "position": [
+    86,
+    0,
+    130
+   ],
+   "size": [
+    9,
+    3.4,
+    8
+   ],
+   "rotation_y": 90,
+   "floors": 1,
+   "material": "mud_brick",
+   "roof": true
+  }
+ ],
+ "walls": [
+  {
+   "id": "perim_001",
+   "position": [
+    0,
+    0,
+    62
+   ],
+   "size": [
+    200,
+    4.0,
+    3.0
+   ],
+   "rotation_y": 0,
+   "material": "dirt_road"
+  },
+  {
+   "id": "perim_002",
+   "position": [
+    90,
+    0,
+    20
+   ],
+   "size": [
+    18,
+    1.2,
+    0.5
+   ],
+   "rotation_y": 0,
+   "material": "concrete"
+  },
+  {
+   "id": "perim_003",
+   "position": [
+    110,
+    0,
+    42
+   ],
+   "size": [
+    18,
+    1.2,
+    0.5
+   ],
+   "rotation_y": 0,
+   "material": "concrete"
+  },
+  {
+   "id": "perim_004",
+   "position": [
+    90,
+    0,
+    64
+   ],
+   "size": [
+    18,
+    1.2,
+    0.5
+   ],
+   "rotation_y": 0,
+   "material": "concrete"
+  },
+  {
+   "id": "perim_005",
+   "position": [
+    110,
+    0,
+    86
+   ],
+   "size": [
+    18,
+    1.2,
+    0.5
+   ],
+   "rotation_y": 0,
+   "material": "concrete"
+  },
+  {
+   "id": "perim_006",
+   "position": [
+    90,
+    0,
+    108
+   ],
+   "size": [
+    18,
+    1.2,
+    0.5
+   ],
+   "rotation_y": 0,
+   "material": "concrete"
+  },
+  {
+   "id": "perim_007",
+   "position": [
+    -100,
+    0,
+    60
+   ],
+   "size": [
+    80,
+    1.6,
+    0.5
+   ],
+   "rotation_y": 0,
+   "material": "mud_brick"
+  },
+  {
+   "id": "perim_008",
+   "position": [
+    -140,
+    0,
+    100
+   ],
+   "size": [
+    0.5,
+    1.6,
+    80
+   ],
+   "rotation_y": 0,
+   "material": "mud_brick"
+  },
+  {
+   "id": "perim_009",
+   "position": [
+    -100,
+    0,
+    100
+   ],
+   "size": [
+    80,
+    1.6,
+    0.5
+   ],
+   "rotation_y": 0,
+   "material": "mud_brick"
+  },
+  {
+   "id": "perim_010",
+   "position": [
+    -100,
+    0,
+    100
+   ],
+   "size": [
+    0.5,
+    1.6,
+    80
+   ],
+   "rotation_y": 0,
+   "material": "mud_brick"
+  },
+  {
+   "id": "perim_011",
+   "position": [
+    -100,
+    0,
+    140
+   ],
+   "size": [
+    80,
+    1.6,
+    0.5
+   ],
+   "rotation_y": 0,
+   "material": "mud_brick"
+  },
+  {
+   "id": "perim_012",
+   "position": [
+    -60,
+    0,
+    100
+   ],
+   "size": [
+    0.5,
+    1.6,
+    80
+   ],
+   "rotation_y": 0,
+   "material": "mud_brick"
+  }
+ ],
+ "cover": [
+  {
+   "id": "checkpoint_barrier_001",
+   "position": [
+    -40,
+    0,
+    -110
+   ],
+   "size": [
+    6.0,
+    1.4,
+    0.6
+   ],
+   "rotation_y": 0,
+   "type": "concrete"
+  },
+  {
+   "id": "checkpoint_barrier_002",
+   "position": [
+    0,
+    0,
+    -110
+   ],
+   "size": [
+    6.0,
+    1.4,
+    0.6
+   ],
+   "rotation_y": 0,
+   "type": "concrete"
+  },
+  {
+   "id": "checkpoint_barrier_003",
+   "position": [
+    40,
+    0,
+    -110
+   ],
+   "size": [
+    6.0,
+    1.4,
+    0.6
+   ],
+   "rotation_y": 0,
+   "type": "concrete"
+  },
+  {
+   "id": "lane_cover_001",
+   "position": [
+    -60,
+    0,
+    -96
+   ],
+   "size": [
+    4.0,
+    0.9,
+    0.8
+   ],
+   "rotation_y": 0,
+   "type": "sandbag"
+  },
+  {
+   "id": "corner_cover_001",
+   "position": [
+    -54,
+    0,
+    -104
+   ],
+   "size": [
+    1.4,
+    1.1,
+    1.4
+   ],
+   "rotation_y": 0,
+   "type": "crate"
+  },
+  {
+   "id": "lane_cover_002",
+   "position": [
+    -20,
+    0,
+    -96
+   ],
+   "size": [
+    4.0,
+    0.9,
+    0.8
+   ],
+   "rotation_y": 0,
+   "type": "sandbag"
+  },
+  {
+   "id": "corner_cover_002",
+   "position": [
+    -14,
+    0,
+    -104
+   ],
+   "size": [
+    1.4,
+    1.1,
+    1.4
+   ],
+   "rotation_y": 0,
+   "type": "crate"
+  },
+  {
+   "id": "lane_cover_003",
+   "position": [
+    20,
+    0,
+    -96
+   ],
+   "size": [
+    4.0,
+    0.9,
+    0.8
+   ],
+   "rotation_y": 0,
+   "type": "sandbag"
+  },
+  {
+   "id": "corner_cover_003",
+   "position": [
+    26,
+    0,
+    -104
+   ],
+   "size": [
+    1.4,
+    1.1,
+    1.4
+   ],
+   "rotation_y": 0,
+   "type": "crate"
+  },
+  {
+   "id": "lane_cover_004",
+   "position": [
+    60,
+    0,
+    -96
+   ],
+   "size": [
+    4.0,
+    0.9,
+    0.8
+   ],
+   "rotation_y": 0,
+   "type": "sandbag"
+  },
+  {
+   "id": "corner_cover_004",
+   "position": [
+    66,
+    0,
+    -104
+   ],
+   "size": [
+    1.4,
+    1.1,
+    1.4
+   ],
+   "rotation_y": 0,
+   "type": "crate"
+  },
+  {
+   "id": "lane_cover_005",
+   "position": [
+    -34,
+    0,
+    -79
+   ],
+   "size": [
+    4.0,
+    0.9,
+    0.8
+   ],
+   "rotation_y": 0,
+   "type": "sandbag"
+  },
+  {
+   "id": "lane_cover_006",
+   "position": [
+    34,
+    0,
+    -79
+   ],
+   "size": [
+    4.0,
+    0.9,
+    0.8
+   ],
+   "rotation_y": 0,
+   "type": "sandbag"
+  },
+  {
+   "id": "lane_cover_007",
+   "position": [
+    -34,
+    0,
+    -54
+   ],
+   "size": [
+    4.0,
+    0.9,
+    0.8
+   ],
+   "rotation_y": 0,
+   "type": "sandbag"
+  },
+  {
+   "id": "lane_cover_008",
+   "position": [
+    34,
+    0,
+    -54
+   ],
+   "size": [
+    4.0,
+    0.9,
+    0.8
+   ],
+   "rotation_y": 0,
+   "type": "sandbag"
+  },
+  {
+   "id": "lane_cover_009",
+   "position": [
+    -34,
+    0,
+    -4
+   ],
+   "size": [
+    4.0,
+    0.9,
+    0.8
+   ],
+   "rotation_y": 0,
+   "type": "sandbag"
+  },
+  {
+   "id": "lane_cover_010",
+   "position": [
+    34,
+    0,
+    -4
+   ],
+   "size": [
+    4.0,
+    0.9,
+    0.8
+   ],
+   "rotation_y": 0,
+   "type": "sandbag"
+  },
+  {
+   "id": "checkpoint_barrier_004",
+   "position": [
+    -60,
+    0,
+    -118
+   ],
+   "size": [
+    5.0,
+    1.4,
+    0.6
+   ],
+   "rotation_y": 0,
+   "type": "concrete"
+  },
+  {
+   "id": "checkpoint_barrier_005",
+   "position": [
+    -20,
+    0,
+    -118
+   ],
+   "size": [
+    5.0,
+    1.4,
+    0.6
+   ],
+   "rotation_y": 0,
+   "type": "concrete"
+  },
+  {
+   "id": "checkpoint_barrier_006",
+   "position": [
+    20,
+    0,
+    -118
+   ],
+   "size": [
+    5.0,
+    1.4,
+    0.6
+   ],
+   "rotation_y": 0,
+   "type": "concrete"
+  },
+  {
+   "id": "checkpoint_barrier_007",
+   "position": [
+    60,
+    0,
+    -118
+   ],
+   "size": [
+    5.0,
+    1.4,
+    0.6
+   ],
+   "rotation_y": 0,
+   "type": "concrete"
+  },
+  {
+   "id": "corner_cover_005",
+   "position": [
+    70,
+    0,
+    -100
+   ],
+   "size": [
+    2.0,
+    1.0,
+    0.8
+   ],
+   "rotation_y": 0,
+   "type": "crate"
+  },
+  {
+   "id": "corner_cover_006",
+   "position": [
+    78,
+    0,
+    -100
+   ],
+   "size": [
+    2.0,
+    1.0,
+    0.8
+   ],
+   "rotation_y": 0,
+   "type": "crate"
+  },
+  {
+   "id": "corner_cover_007",
+   "position": [
+    86,
+    0,
+    -100
+   ],
+   "size": [
+    2.0,
+    1.0,
+    0.8
+   ],
+   "rotation_y": 0,
+   "type": "crate"
+  },
+  {
+   "id": "lane_cover_011",
+   "position": [
+    100,
+    0,
+    30
+   ],
+   "size": [
+    3.0,
+    0.9,
+    0.8
+   ],
+   "rotation_y": 90,
+   "type": "sandbag"
+  },
+  {
+   "id": "lane_cover_012",
+   "position": [
+    110,
+    0,
+    52
+   ],
+   "size": [
+    3.0,
+    0.9,
+    0.8
+   ],
+   "rotation_y": 90,
+   "type": "sandbag"
+  },
+  {
+   "id": "lane_cover_013",
+   "position": [
+    100,
+    0,
+    74
+   ],
+   "size": [
+    3.0,
+    0.9,
+    0.8
+   ],
+   "rotation_y": 90,
+   "type": "sandbag"
+  },
+  {
+   "id": "lane_cover_014",
+   "position": [
+    110,
+    0,
+    96
+   ],
+   "size": [
+    3.0,
+    0.9,
+    0.8
+   ],
+   "rotation_y": 90,
+   "type": "sandbag"
+  },
+  {
+   "id": "lane_cover_015",
+   "position": [
+    100,
+    0,
+    118
+   ],
+   "size": [
+    3.0,
+    0.9,
+    0.8
+   ],
+   "rotation_y": 90,
+   "type": "sandbag"
+  },
+  {
+   "id": "checkpoint_barrier_008",
+   "position": [
+    -112.48,
+    0,
+    119.47
+   ],
+   "size": [
+    4.63,
+    1.5,
+    0.6
+   ],
+   "rotation_y": 0,
+   "type": "concrete"
+  },
+  {
+   "id": "fuel_pump_001",
+   "position": [
+    -137.84,
+    0,
+    77.53
+   ],
+   "size": [
+    0.9,
+    1.1,
+    0.9
+   ],
+   "rotation_y": 0,
+   "type": "barrel"
+  },
+  {
+   "id": "corner_cover_008",
+   "position": [
+    -124.96,
+    0,
+    106.01
+   ],
+   "size": [
+    1.4,
+    1.1,
+    1.4
+   ],
+   "rotation_y": 60,
+   "type": "crate"
+  },
+  {
+   "id": "fuel_pump_002",
+   "position": [
+    -122.04,
+    0,
+    73.06
+   ],
+   "size": [
+    0.9,
+    1.1,
+    0.9
+   ],
+   "rotation_y": 0,
+   "type": "barrel"
+  },
+  {
+   "id": "checkpoint_barrier_009",
+   "position": [
+    -148.07,
+    0,
+    122.56
+   ],
+   "size": [
+    3.14,
+    1.5,
+    0.6
+   ],
+   "rotation_y": 90,
+   "type": "concrete"
+  }
+ ],
+ "trees": [
+  {
+   "id": "palm_001",
+   "type": "palm",
+   "position": [
+    -135,
+    0,
+    -130
+   ],
+   "height_m": 7.5,
+   "canopy_m": 4.2,
+   "trunk_m": 0.65
+  },
+  {
+   "id": "palm_002",
+   "type": "palm",
+   "position": [
+    -127,
+    0,
+    -130
+   ],
+   "height_m": 7.5,
+   "canopy_m": 4.2,
+   "trunk_m": 0.65
+  },
+  {
+   "id": "palm_003",
+   "type": "palm",
+   "position": [
+    -119,
+    0,
+    -130
+   ],
+   "height_m": 7.5,
+   "canopy_m": 4.2,
+   "trunk_m": 0.65
+  },
+  {
+   "id": "palm_004",
+   "type": "palm",
+   "position": [
+    -111,
+    0,
+    -130
+   ],
+   "height_m": 7.5,
+   "canopy_m": 4.2,
+   "trunk_m": 0.65
+  },
+  {
+   "id": "palm_005",
+   "type": "palm",
+   "position": [
+    -103,
+    0,
+    -130
+   ],
+   "height_m": 7.5,
+   "canopy_m": 4.2,
+   "trunk_m": 0.65
+  },
+  {
+   "id": "palm_006",
+   "type": "palm",
+   "position": [
+    -95,
+    0,
+    -130
+   ],
+   "height_m": 7.5,
+   "canopy_m": 4.2,
+   "trunk_m": 0.65
+  }
+ ],
+ "tall_grass": [
+  {
+   "id": "grass_0",
+   "position": [
+    -51.73,
+    0,
+    -128.65
+   ],
+   "size": [
+    12,
+    1.2,
+    12
+   ]
+  },
+  {
+   "id": "grass_1",
+   "position": [
+    75.44,
+    0,
+    128.88
+   ],
+   "size": [
+    12,
+    1.2,
+    12
+   ]
+  },
+  {
+   "id": "grass_2",
+   "position": [
+    8.19,
+    0,
+    -21.53
+   ],
+   "size": [
+    12,
+    1.2,
+    12
+   ]
+  },
+  {
+   "id": "grass_3",
+   "position": [
+    -14.42,
+    0,
+    0.33
+   ],
+   "size": [
+    12,
+    1.2,
+    12
+   ]
+  },
+  {
+   "id": "grass_4",
+   "position": [
+    -29.57,
+    0,
+    29.41
+   ],
+   "size": [
+    12,
+    1.2,
+    12
+   ]
+  },
+  {
+   "id": "grass_5",
+   "position": [
+    101.55,
+    0,
+    -110.05
+   ],
+   "size": [
+    12,
+    1.2,
+    12
+   ]
+  },
+  {
+   "id": "grass_6",
+   "position": [
+    69.51,
+    0,
+    -119.11
+   ],
+   "size": [
+    12,
+    1.2,
+    12
+   ]
+  },
+  {
+   "id": "grass_7",
+   "position": [
+    -137.62,
+    0,
+    -62.64
+   ],
+   "size": [
+    12,
+    1.2,
+    12
+   ]
+  },
+  {
+   "id": "grass_8",
+   "position": [
+    -75.18,
+    0,
+    71.88
+   ],
+   "size": [
+    12,
+    1.2,
+    12
+   ]
+  },
+  {
+   "id": "grass_9",
+   "position": [
+    -3.66,
+    0,
+    27.68
+   ],
+   "size": [
+    12,
+    1.2,
+    12
+   ]
+  },
+  {
+   "id": "grass_10",
+   "position": [
+    22.05,
+    0,
+    -103.55
+   ],
+   "size": [
+    12,
+    1.2,
+    12
+   ]
+  },
+  {
+   "id": "grass_11",
+   "position": [
+    -55.26,
+    0,
+    8.55
+   ],
+   "size": [
+    12,
+    1.2,
+    12
+   ]
+  },
+  {
+   "id": "grass_12",
+   "position": [
+    70.95,
+    0,
+    34.47
+   ],
+   "size": [
+    12,
+    1.2,
+    12
+   ]
+  },
+  {
+   "id": "grass_13",
+   "position": [
+    23.81,
+    0,
+    5.54
+   ],
+   "size": [
+    12,
+    1.2,
+    12
+   ]
+  },
+  {
+   "id": "grass_14",
+   "position": [
+    -105.09,
+    0,
+    -14.84
+   ],
+   "size": [
+    12,
+    1.2,
+    12
+   ]
+  },
+  {
+   "id": "grass_15",
+   "position": [
+    -139.49,
+    0,
+    -76.63
+   ],
+   "size": [
+    12,
+    1.2,
+    12
+   ]
+  }
+ ],
+ "spawns": {
+  "team_a": [
+   {
+    "id": "spawn_a_0",
+    "position": [
+     -10,
+     0,
+     -124
+    ],
+    "rotation_y": 0
+   },
+   {
+    "id": "spawn_a_1",
+    "position": [
+     0,
+     0,
+     -124
+    ],
+    "rotation_y": 0
+   },
+   {
+    "id": "spawn_a_2",
+    "position": [
+     10,
+     0,
+     -124
+    ],
+    "rotation_y": 0
+   }
+  ],
+  "team_b": [
+   {
+    "id": "spawn_b_0",
+    "position": [
+     -10,
+     0,
+     124
+    ],
+    "rotation_y": 180
+   },
+   {
+    "id": "spawn_b_1",
+    "position": [
+     0,
+     0,
+     124
+    ],
+    "rotation_y": 180
+   },
+   {
+    "id": "spawn_b_2",
+    "position": [
+     10,
+     0,
+     124
+    ],
+    "rotation_y": 180
+   }
+  ],
+  "solo_drop_zones": []
+ },
+ "loot_points": [
+  {
+   "id": "loot_training_001",
+   "position": [
+    -57,
+    0,
+    -104
+   ],
+   "tier": "common",
+   "kind": "crate"
+  },
+  {
+   "id": "loot_training_002",
+   "position": [
+    -17,
+    0,
+    -104
+   ],
+   "tier": "common",
+   "kind": "crate"
+  },
+  {
+   "id": "loot_training_003",
+   "position": [
+    23,
+    0,
+    -104
+   ],
+   "tier": "common",
+   "kind": "crate"
+  },
+  {
+   "id": "loot_training_004",
+   "position": [
+    63,
+    0,
+    -104
+   ],
+   "tier": "common",
+   "kind": "crate"
+  },
+  {
+   "id": "loot_training_005",
+   "position": [
+    7.03,
+    0,
+    -69.53
+   ],
+   "tier": "common",
+   "kind": "ground"
+  },
+  {
+   "id": "loot_training_006",
+   "position": [
+    79.06,
+    0,
+    19.08
+   ],
+   "tier": "common",
+   "kind": "ground"
+  },
+  {
+   "id": "loot_training_007",
+   "position": [
+    48.35,
+    0,
+    23.5
+   ],
+   "tier": "common",
+   "kind": "ground"
+  },
+  {
+   "id": "loot_training_008",
+   "position": [
+    14.44,
+    0,
+    -48.99
+   ],
+   "tier": "common",
+   "kind": "ground"
+  },
+  {
+   "id": "loot_training_009",
+   "position": [
+    20.86,
+    0,
+    -8.31
+   ],
+   "tier": "common",
+   "kind": "ground"
+  },
+  {
+   "id": "loot_training_010",
+   "position": [
+    -45.67,
+    0,
+    -41.82
+   ],
+   "tier": "common",
+   "kind": "ground"
+  },
+  {
+   "id": "loot_rack",
+   "position": [
+    80,
+    0,
+    -104
+   ],
+   "tier": "rare",
+   "kind": "crate"
+  },
+  {
+   "id": "loot_bots",
+   "position": [
+    -100,
+    0,
+    100
+   ],
+   "tier": "common",
+   "kind": "crate"
+  }
+ ],
+ "control_flags": [],
+ "safe_zones": [
+  {
+   "id": "safe_map_edge",
+   "type": "safe",
+   "center": [
+    0,
+    0
+   ],
+   "radius_m": 148
+  },
+  {
+   "id": "safe_firing",
+   "type": "safe",
+   "center": [
+    0,
+    -124
+   ],
+   "radius_m": 20
+  }
+ ],
+ "vehicle_spawns": [],
+ "routes": [],
+ "notes": [
+  "مفيش خسارة ومفيش نقاط بتتحسب هنا.",
+  "اللاعب بيختار عدد البوتات وصعوبتها من التجهيز.",
+  "الأهداف على ٢٥ و٥٠ و١٠٠ متر من خط الرمي، وفي مضمار حركة شرق وساحة بوتات غرب.",
+  "كل التدريب بالنهار، ومفيش مكافآت تدريب ولا مساعدة تصويب."
+ ]
+}
