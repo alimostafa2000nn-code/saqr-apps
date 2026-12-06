@@ -124,3 +124,11 @@ Step object: {sleep}, {eval}, {shot}. `window.__T` exposes loadMap/setWeapon/P/s
 - Wired in main.js: registered as a module, `scopes.update(dt)` runs after the camera line, ADS on a
   sniper/DMR opens the 4x scope and the viewmodel hides while scoped, the camera FOV line is skipped
   while a scope is open (the module owns fov), and `shoot()` aims through `zeroing.dir()`.
+
+## Stage 16 (2026-12-06): weapons.js extracted
+- `src/modules/weapons.js` owns the weapon state machine: `W` (two slots, per-slot mags, reload
+  timers, fire-rate gate), `takeWeapon`, `equip`, `switchSlot`, `reload`, `finishReload`, `tick`,
+  `canFire`, `consume`, `giveAmmo`. It knows nothing about the scene: `main.js` injects `setModel`
+  (GLB view model), `hud`, `toast`, `sfx`, `dropWeapon` through `setup()`.
+- main.js no longer defines the weapon functions; it imports them. Reload timing now ticks inside
+  the module's `update`, not in the movement step.

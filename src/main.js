@@ -7,6 +7,7 @@ import {t} from './strings.js';
 import {game, register, initAll, updateAll, EV, emit, surfaceAt as sharedSurfaceAt, AD as AD2} from './shared.js';
 import {toast, updateHUD as hudUpdate} from './modules/hud.js';
 import * as scopes from './modules/scopes.js';
+import {W, setup as setupWeapons, equip, switchSlot, reload, giveAmmo, takeWeapon} from './modules/weapons.js';
 
 const AD=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const cv=document.getElementById('c');
@@ -139,10 +140,7 @@ function addPalm(t){const tr=new THREE.Mesh(new THREE.CylinderGeometry(.2,.3,t.h
 // ---------------- player + weapon state ----------------
 const P={x:0,z:0,y:1.7,yaw:0,pitch:0,ads:0,fire:0,firing:0,hp:100,dead:0,respawnAt:0};
 const keys={};let mix=0;
-const W={id:null,def:null,mag:0,slots:[null,null],mags:[0,0],slot:0,reloading:0,reloadEnd:0,reloadDur:0,
-         next:0,reserve:{},model:null,prim:null,token:0};
 const loadEl=document.getElementById('load');
-function giveAmmo(t,n){if(!t)return;W.reserve[t]=(W.reserve[t]||0)+n}
 
 // ---------------- viewmodel ----------------
 const gun=new THREE.Group();const gm=new THREE.MeshLambertMaterial({color:0x2b2f33});
@@ -155,6 +153,8 @@ let dir=new THREE.Vector3(),q=new THREE.Quaternion(),eA=new THREE.Euler(),pA=new
 const sH=.32,sA=.46;                       // viewmodel scale: hip / ADS
 const pH=new THREE.Vector3(.23,-.185,-.40);
 let eH=new THREE.Euler(.45,.46,-.18);
+setupWeapons({setModel:setWeapon,hud:updateHUD,toast,sfx,
+  dropWeapon:(id)=>{try{addLoot('weapon',id,P.x,P.z,'common')}catch(e){}}});
 function aim(){                            // rear sight onto the crosshair axis
   dir.copy(FRONT).sub(REAR).normalize();
   q.setFromUnitVectors(dir,new THREE.Vector3(0,0,-1));
@@ -425,25 +425,6 @@ function updateLootPanel(){
     lootEl.appendChild(row);
   }
 }
-function takeWeapon(id){
-  let i=W.slots.indexOf(null);
-  if(i<0){i=W.slot;const old=W.slots[i];
-    if(old)addLoot('weapon',old,P.x,P.z,'common')}
-  W.slots[i]=id;W.mags[i]=(WEAPONS[id]||{mag:30}).mag;equip(i,true);
-}
-async function equip(i,fresh){
-  if(!W.slots[i])return;
-  if(i!==W.slot){W.mags[W.slot]=W.mag;W.reloading=0}
-  W.slot=i;
-  const id=W.slots[i];
-  await setWeapon(id);
-  if(W.slots[W.slot]!==id)return;               // switched again while loading
-  W.mag=W.mags[i];
-  updateHUD();
-  sfx.swap(id);
-  toast((WEAPONS[id]||{ar:id}).ar);
-}
-function switchSlot(){const o=1-W.slot;if(W.slots[o]){equip(o)}else toast('مكان فاضي')}
 function pickup(){
   for(const it of loot.slice()){
     const dx=it.m.position.x-P.x,dz=it.m.position.z-P.z;
@@ -459,19 +440,6 @@ function pickup(){
 }
 
 // ---------------- shooting ----------------
-function reload(){
-  if(!W.def||W.reloading)return;
-  const a=W.def.ammo;if(!a)return;
-  if(W.mag>=W.def.mag)return;
-  if((W.reserve[a]||0)<=0){toast(t('hud_no_ammo'));return}
-  sfx.reload(W.id,false,W.def&&(W.def.soundReload||null));
-  W.reloading=1;W.reloadDur=W.def.reload;W.reloadEnd=performance.now()+W.reloadDur*1000;
-  toast(t('hud_reload'));
-}
-function finishReload(){
-  const a=W.def.ammo,need=W.def.mag-W.mag,have=W.reserve[a]||0,take=Math.min(need,have);
-  W.mag+=take;W.reserve[a]=have-take;W.reloading=0;updateHUD();
-}
 function shoot(){
   const now=performance.now();
   if(!W.def)return;
@@ -519,7 +487,6 @@ let stepAcc=0,prevAds=0;
 function step(dt){
   const now=performance.now();
   const _ox=P.x,_oz=P.z;
-  if(W.reloading&&now>=W.reloadEnd)finishReload();
   const sp=4.5*(P.ads?.6:1);
   const f=(keys.KeyW?1:0)-(keys.KeyS?1:0),r=(keys.KeyD?1:0)-(keys.KeyA?1:0);
   const nx=P.x+(Math.sin(P.yaw)*-f+Math.cos(P.yaw)*r)*sp*dt,
