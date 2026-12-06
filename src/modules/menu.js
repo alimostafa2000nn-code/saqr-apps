@@ -724,6 +724,17 @@ SCREENS.results = () => {
   row.appendChild(btn(tr('result_play_again'), 'p', () => startMatch()));
   row.appendChild(btn(tr('result_main_menu'), 'gh', () => go('main')));
   box.appendChild(row);
+  // جولة تانية تبدأ لوحدها بعد ٨ ثواني
+  const auto = h('div', 'sub', '');
+  box.appendChild(auto);
+  let left = 8;
+  auto.textContent = 'الجولة الجاية بعد ' + AD(left) + ' ث';
+  clearInterval(_autoIv);
+  _autoIv = setInterval(() => {
+    left--;
+    if (left <= 0) { clearInterval(_autoIv); _autoIv = null; try { startMatch(); } catch (e) {} return; }
+    auto.textContent = 'الجولة الجاية بعد ' + AD(left) + ' ث';
+  }, 1000);
   el.body.appendChild(box);
   return box;
 };
@@ -759,7 +770,9 @@ export function show(name) {
   render();
   return true;
 }
+let _autoIv = null;
 function go(name, reset) {
+  if (_autoIv) { clearInterval(_autoIv); _autoIv = null; }
   if (reset) stack.length = 0;
   stack.push(S.screen);
   show(name);

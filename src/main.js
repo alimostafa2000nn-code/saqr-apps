@@ -14,6 +14,7 @@ import './modules/lighting.js';
 import * as botMod from './modules/bots.js';
 import {mapFor, MAT, mcol, loadMapInto, clearMapGeometry, surfaceAt as worldSurfaceAt} from './modules/world.js';
 import './modules/props.js';
+import './modules/cover.js';
 import * as af from './modules/audio_free.js';
 import * as chars from './modules/character.js';
 import * as charselect from './modules/charselect.js';
@@ -502,6 +503,8 @@ function shoot(){
   const base=cam.getWorldDirection(new THREE.Vector3());
   if(scopes.isOpen()){const zd=scopes.zeroing.dir({x:base.x,y:base.y,z:base.z});base.set(zd.x,zd.y,zd.z).normalize()}
   const live=bots.filter(b=>b.m.visible).map(b=>b.m);
+  ray.set(origin,base);
+  const wh=ray.intersectObjects(worldMeshes,false)[0];
   let nearest=1e9;
   for(let i=0;i<pellets;i++){
     const v=base.clone();
@@ -513,13 +516,11 @@ function shoot(){
     if(best){const to=best.position.clone().sub(origin).normalize();v.lerp(to,.15).normalize()}
     ray.set(origin,v);
     const h=ray.intersectObjects(live)[0];
-    if(h){nearest=Math.min(nearest,h.distance);const b=bots.find(b=>b.m===h.object);
+    if(h){nearest=Math.min(nearest,h.distance);if(wh&&h.distance>=wh.distance)continue;const b=bots.find(b=>b.m===h.object);
       if(performance.now()<(b.grace||0))continue;
       const head=h.point.y>(b.m.position.y+1.35);b.hp-=d.dmg*(head?(d.hs||2):1);sfx.hit(head);try{af.hit()}catch(e){}
       if(b.hp<=0){b.m.visible=false;sfx.kill();toast('إصابة قاتلة');try{pushKill('أنت',b.name||'بوت')}catch(e){}}}
   }
-  ray.set(origin,base);
-  const wh=ray.intersectObjects(worldMeshes,false)[0];
   if(wh&&wh.distance<nearest)sfx.bullet((wh.object.userData&&wh.object.userData.kind)||'concrete');
   P.pitch=Math.min(1.4,P.pitch+(P.ads?.006:.012));
   P.yaw+=(Math.random()-.5)*.003;
@@ -542,7 +543,7 @@ function step(dt){
   try{modes.update(dt,now)}catch(e){}
   try{chars.update(dt)}catch(e){}
   const _ph=modePhase();
-  if(_ph!==lastPhase){ if(_ph==='live'){graceUntil=now+3000; try{af.roundStart()}catch(e){}} lastPhase=_ph; }
+  if(_ph!==lastPhase){ if(_ph==='live'){graceUntil=now+3000; try{af.roundStart()}catch(e){}} if(_ph==='over'){try{showResultScreen()}catch(e){console.warn('[results]',e)}} lastPhase=_ph; }
   modes.setEntities([{id:'player',team:0,x:P.x,z:P.z,alive:!P.dead}].concat(
     bots.map((b,i)=>({id:'bot'+i,team:b.team,x:b.m.position.x,z:b.m.position.z,alive:!!b.m.visible}))));
   for(const it of loot){it.spin+=dt*1.6;it.m.rotation.y=it.spin;it.m.position.y=.34+Math.sin(it.spin)*.06}
@@ -644,6 +645,23 @@ const BOOT={map:null,wpn:null,err:null};
   if(loadEl){loadEl.style.display='flex';loadEl.textContent='مشكلة في التحميل:\n'+BOOT.err}}})();
 window.onerror=(m)=>{if(loadEl&&loadEl.style.display!=='none'){loadEl.textContent='خطأ: '+m}};
 
+// نهاية المباراة: افتح شاشة النتيجة (modes بيبعت 'end') وبعدها الجولة التانية بتبدأ لوحدها
+function showResultScreen(){ try {
+    const r = modes.state().result || {};
+    const rows = (r && r.scoreboard) || [];
+    const me = rows.find(x => x.human) || {};
+    const rank = rows.findIndex(x => x.human) + 1;
+    menu.showResults({
+      win: r && r.draw ? null : (r && r.winner === 0),
+      kills: (r && r.kills) || 0, damage: me.damage || 0,
+      accuracy: me.accuracy == null ? null : me.accuracy,
+      headshots: me.headshots || 0, time: (r && r.duration) || 0,
+      rank: rank || 0, score: (r && r.score) || 0,
+      mode: r && r.mode, map: menu.cfg().map
+    });
+    emit(EV.MATCH_END, r);
+  } catch (e) { console.warn('[results]', e); } }
+on('end', () => { try { showResultScreen(); } catch (e) {} });
 window.__T={loadMap,setWeapon,P,W,loot,
   dbg:()=>{gun.updateMatrixWorld(true);const p=v=>{const w=new THREE.Vector3().fromArray(v).applyMatrix4(gun.matrixWorld).project(cam);return [+w.x.toFixed(3),+w.y.toFixed(3)]};
     const md=MAN&&MAN[W.id];
