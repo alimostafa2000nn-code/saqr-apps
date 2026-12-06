@@ -66,5 +66,10 @@ addEventListener('mousedown',e=>{if(e.button==0)shoot();if(e.button==2)P.ads=1})
 addEventListener('contextmenu',e=>e.preventDefault());
 window.__T={loadMap,setWeapon,P,step:(n,dt)=>{for(let i=0;i<n;i++)step(dt);R.render(scene,cam)},proj:()=>{const v=a=>{const w=a.clone().applyMatrix4(gun.matrixWorld).project(cam);return [w.x,w.y]};gun.updateMatrixWorld(true);return {rear:v(REAR),front:v(FRONT)}}};
 initTouch(P,keys,shoot,()=>{P.mag=30});
+function fit(){const d=Math.min(devicePixelRatio||1,1.5);R.setPixelRatio(d);R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,250));fit();
+const BOOT={map:null,wpn:null,err:null};
+(async()=>{try{BOOT.map=await loadMap('map_arena_yard');BOOT.wpn=await setWeapon('m416');document.title='ready'}catch(e){BOOT.err=String((e&&e.message)||e);document.title='err:'+BOOT.err}})();
+window.__BOOT=()=>BOOT;
 window.__T.loadGLB=(u,x,z)=>new Promise(r=>new GLTFLoader().load(u,g=>{g.scene.position.set(x,0,z);scene.add(g.scene);r(g.scene.children.length)}));
 requestAnimationFrame(loop);
