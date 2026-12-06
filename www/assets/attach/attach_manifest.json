@@ -399,6 +399,38 @@
     "Both M416 mags share one pivot, so a single reload animation works for either; swap the mesh only.",
     "Pistol mag pivot is at the magazine mouth, so the drop is a straight -Y translation plus gravity.",
     "Hide 'sheath' on wpn_knife_cbt while the knife is drawn.",
-    "Size normalisation: the current loader scales every weapon so its longest dimension is 0.78 m. Right for a rifle, wrong for the pistol (0.20 m long, so it becomes a 78 cm pistol). Skip the normalisation for the pistol, or scale by a per-weapon factor."
-  ]
+    "Size normalisation: the current loader scales every weapon so its longest dimension is 0.78 m. Right for a rifle, wrong for the pistol (0.20 m long, so it becomes a 78 cm pistol). Skip the normalisation for the pistol, or scale by a per-weapon factor.",
+    "Animations live in www/assets/vm/wpn_m416_anim.glb: three clips named recoil, ads, reload. Load with any glTF loader and play by clip name."
+  ],
+  "animations": {
+    "file": "../vm/wpn_m416_anim.glb",
+    "tris": 2284,
+    "bytes": 114688,
+    "structure": "vm_root (identity, animated) > wpn_m416 (rifle, no magazine) + mag (pivot at the magwell mouth)",
+    "clips": {
+      "recoil": {
+        "seconds": 0.16,
+        "targets": [
+          "vm_root"
+        ],
+        "note": "kick: 3.0 cm back, 3.5 mm up, 3.5 deg muzzle rise, sharp attack then settle; play once per shot, do not loop"
+      },
+      "ads": {
+        "seconds": 0.3,
+        "targets": [
+          "vm_root"
+        ],
+        "note": "hip -> sight picture: 11.5 cm left, 10.0 cm up, 16.0 cm toward the eye, so the rear sight lands on the screen centre; clampWhenFinished, use it reversed to come out of ADS"
+      },
+      "reload": {
+        "seconds": 2.1,
+        "targets": [
+          "vm_root",
+          "mag"
+        ],
+        "note": "dip and roll the weapon (5.5 cm left, 9.0 cm down, 12.5 deg roll), mag node drops 26 cm and comes back in at 0.95 s, weapon returns by 2.10 s; the mag clip assumes the mag starts seated"
+      }
+    },
+    "note": "Because vm_root rests at identity, every clip is a pure offset from whatever transform the engine already applies to the weapon. Play them on the weapon group, not on the socket."
+  }
 }
