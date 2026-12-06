@@ -397,7 +397,11 @@ function create(ctx) {
     }
     if (S.phase === 'over' && S.result) {
       const r = S.result;
-      title = r.draw ? tr('draw_title') : (r.winnerName ? tr('win_title') + ' — ' + r.winnerName : tr('loss_title'));
+      const humanRow = (r.scoreboard || []).find(x => x.human);
+      const humanWon = !r.draw && !!humanRow && r.winner === humanRow.team;
+      title = r.draw ? tr('draw_title')
+        : (humanWon ? (r.winnerName ? tr('win_title') + ' — ' + r.winnerName : tr('win_title'))
+                    : tr('loss_title'));
       mainParts.length = 0; subParts.length = 0;
       if (r.reasonText) mainParts.push(r.reasonText);
       if (r.scoreboard && r.scoreboard.length) {
