@@ -14,6 +14,7 @@ import './modules/lighting.js';
 import * as botMod from './modules/bots.js';
 import {mapFor, MAT, mcol, loadMapInto, clearMapGeometry, surfaceAt as worldSurfaceAt} from './modules/world.js';
 import './modules/props.js';
+import './modules/worldart.js';
 import './modules/cover.js';
 import * as af from './modules/audio_free.js';
 import * as chars from './modules/character.js';
