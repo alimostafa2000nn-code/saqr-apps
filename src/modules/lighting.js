@@ -430,6 +430,7 @@ function upgradeMesh(m) {
   S.processed.add(m);
   m.castShadow = true;
   m.receiveShadow = true;
+  if (m.userData && m.userData.ground) return;      // الأرض: مادتها ملك worldart/envar — بنقراها ومش بنكتبها
   if (isAssetMesh(m)) return;                       // أصول GLB سايبينها زي ما هي
   const kind = normKind(m.userData && m.userData.kind, m);
   const old = m.material;

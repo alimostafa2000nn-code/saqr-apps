@@ -169,7 +169,7 @@ export function buildMapGeometry(ctx, j) {
     if (g.id === 'ground_main') groundMat = g.material || 'sand';
     const m = new THREE.Mesh(new THREE.BoxGeometry(g.size[0], g.size[1], g.size[2]),
       new THREE.MeshLambertMaterial({ color: mcol(g.material), map: mapFor(kind, Math.max(3, g.size[0] / 3)) }));
-    m.receiveShadow = true; m.userData.kind = g.material || 'sand';
+    m.receiveShadow = true; m.userData.kind = g.material || 'sand'; m.userData.ground = true; // الأرض ملك envart/worldart — lighting.js ممنوع يغيّر مادتها
     ctx.worldMeshes.push(m);
     m.position.set(g.position[0], g.position[1] - g.size[1] / 2 - (g.id === 'ground_main' ? .02 : -.01), g.position[2]);
     ctx.scene.add(m);
