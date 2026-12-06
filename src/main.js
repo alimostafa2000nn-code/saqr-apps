@@ -139,7 +139,14 @@ on('menu_start', cfg => { (async () => {
   } catch (e) { console.warn('menu_start', e); }
 })(); });
 
+let _loadP=null;
 async function loadMap(id){
+  // تحميل واحد في المرة: لو فيه تحميل شغّال نستناه الأول عشان الخرائط متتراكمش
+  if(_loadP){ try{ await _loadP; }catch(e){} }
+  const p=_doLoad(id); _loadP=p;
+  try{ return await p; } finally{ if(_loadP===p) _loadP=null; }
+}
+async function _doLoad(id){
   // تنضيف الخريطة القديمة قبل تحميل جديدة (كانت بتتراكم فوق بعضها)
   for(const m of worldMeshes){scene.remove(m);if(m.geometry)m.geometry.dispose()}
   worldMeshes.length=0;boxes.length=0;
@@ -574,6 +581,8 @@ modes.init({
     bots.map((b,i)=>({id:'bot'+i,team:b.team,x:b.m.position.x,z:b.m.position.z,alive:!!b.m.visible}))),
 });
 try{initPhud({onSlot:(i)=>switchSlot(i), onCrouch:()=>{}, onUse:()=>pickup(), onThrow:()=>{}})}catch(e){console.warn('hud',e)}
+/* ضوء محيط خفيف: يمنع الظل إنه يبقى أسود تقريباً (كان بيخلي أرضية الحوش تبان زيتي غامق) */
+const FILL_AMBIENT=new THREE.AmbientLight(0xd9c8b0,0.32);scene.add(FILL_AMBIENT);
 function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;step(dt);updateAll(dt,n);R.render(scene,cam);requestAnimationFrame(loop)}
 
 const BOOT={map:null,wpn:null,err:null};

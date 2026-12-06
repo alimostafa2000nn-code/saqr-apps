@@ -24,7 +24,7 @@ const CSS = `
 #modehud{top:8.6vmin !important}
 #ph{position:fixed;inset:0;pointer-events:none;z-index:6;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;direction:rtl}
 #ph .pn{position:absolute;background:#00000066;border:1px solid #ffffff2e;border-radius:10px;backdrop-filter:blur(2px)}
-#ph-map{right:2vmin;top:2vmin;width:24vmin;height:24vmin;border-radius:12px;overflow:hidden}
+#ph-map{right:2vmin;top:2vmin;width:27vmin;height:27vmin;border-radius:12px;overflow:hidden}
 #ph-map canvas{display:block;width:100%;height:100%}
 #ph-comp{left:50%;top:1.6vmin;transform:translateX(-50%);width:42vmin;height:5vmin;overflow:hidden}
 #ph-comp canvas{display:block;width:100%;height:100%}
@@ -156,7 +156,7 @@ function drawMap(s) {
   const { w, h } = sizeCanvas(mapCanvas);
   const g = ctx2d;
   g.clearRect(0, 0, w, h);
-  g.fillStyle = 'rgba(20,18,14,.55)';
+  g.fillStyle = 'rgba(14,13,11,.86)';
   g.fillRect(0, 0, w, h);
   const B = s.bounds || 500;
   const sc = Math.min(w, h) / (B * 2);            // عالم → بكسل
@@ -164,7 +164,7 @@ function drawMap(s) {
   const tx = x => cx + x * sc, tz = z => cy + z * sc;
 
   // مباني
-  g.fillStyle = 'rgba(235,225,200,.42)';
+  g.fillStyle = 'rgba(244,236,214,.8)';
   for (const b of (s.boxes || [])) {
     const bw = Math.max(1, (b.w || 1) * sc), bd = Math.max(1, (b.d || 1) * sc);
     g.fillRect(tx(b.x) - bw / 2, tz(b.z) - bd / 2, bw, bd);
@@ -172,14 +172,14 @@ function drawMap(s) {
   // دايرة المنطقة
   if (s.zone && s.zone.r) {
     g.strokeStyle = 'rgba(216,180,90,.9)';
-    g.lineWidth = 1.5;
+    g.lineWidth = 2.2;
     g.beginPath(); g.arc(tx(s.zone.cx), tz(s.zone.cz), s.zone.r * sc, 0, Math.PI * 2); g.stroke();
   }
   // بوتات
   for (const b of (s.bots || [])) {
     if (!b.m || !b.m.visible) continue;
     g.fillStyle = b.team === 0 ? '#5fbf72' : '#d9583f';
-    g.beginPath(); g.arc(tx(b.m.position.x), tz(b.m.position.z), 2.2, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(tx(b.m.position.x), tz(b.m.position.z), 3, 0, Math.PI * 2); g.fill();
   }
   // اللاعب
   const px = tx(s.P.x), pz = tz(s.P.z);
@@ -187,11 +187,12 @@ function drawMap(s) {
   g.translate(px, pz);
   g.rotate(-s.P.yaw);
   g.fillStyle = '#ffffff';
-  g.beginPath(); g.moveTo(0, -5); g.lineTo(3.6, 4); g.lineTo(-3.6, 4); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(0, -7); g.lineTo(5, 5.5); g.lineTo(-5, 5.5); g.closePath(); g.fill();
   g.restore();
   // إطار
-  g.strokeStyle = 'rgba(255,255,255,.18)';
-  g.strokeRect(.5, .5, w - 1, h - 1);
+  g.strokeStyle = 'rgba(255,255,255,.45)';
+  g.lineWidth = 2;
+  g.strokeRect(1, 1, w - 2, h - 2);
 }
 
 function drawCompass(s) {
