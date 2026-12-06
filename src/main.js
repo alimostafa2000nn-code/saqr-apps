@@ -137,10 +137,16 @@ function modePhase(){try{return (modes.state()||{}).phase}catch(e){return null}}
 function modeLive(){return modePhase()==='live'}
 // ---- الاهتزاز: إعداد في الشاشة، وتنفيذ عبر جسر التطبيق أو navigator.vibrate ----
 const VIB = { on: true, fire: true, strength: 2 };
+let FOVBASE = 70;
+function readFov() {
+  try {
+    const cfg = settings.getSettings ? settings.getSettings() : null;
+    if (cfg && cfg.fov >= 60 && cfg.fov <= 100) FOVBASE = cfg.fov | 0;
+  } catch (e) {}
+}
 function readVib() {
   try {
-    const st = get('settings');
-    const cfg = st && st.getSettings ? st.getSettings() : null;
+    const cfg = settings.getSettings ? settings.getSettings() : null;
     if (cfg && cfg.vib) {
       VIB.on = cfg.vib.on !== false;
       VIB.fire = cfg.vib.fire !== false;
@@ -155,8 +161,8 @@ function vibrate(ms) {
   try { if (window.Android && window.Android.vibrate) { window.Android.vibrate(d); return; } } catch (e) {}
   try { if (navigator.vibrate) navigator.vibrate(d); } catch (e) {}
 }
-try { readVib(); } catch (e) {}
-try { on('settings_change', () => readVib()); } catch (e) {}
+try { readVib(); readFov(); } catch (e) {}
+try { on('settings_change', () => { readVib(); readFov(); }); } catch (e) {}
 
 function hurt(n){if(performance.now()<graceUntil)return; if(!modeLive())return; damagePlayer(n); try{vibrate(38)}catch(e){}}
 
@@ -552,7 +558,7 @@ function shoot(){
     if(h){nearest=Math.min(nearest,h.distance);if(wh&&h.distance>=wh.distance)continue;const b=bots.find(b=>b.m===h.object);
       if(performance.now()<(b.grace||0))continue;
       const head=h.point.y>(b.m.position.y+1.35);const _dm=d.dmg*(head?(d.hs||2):1);b.hp-=_dm;sfx.hit(head);try{af.hit()}catch(e){};try{emit(EV.HIT,{target:'bot'+bots.indexOf(b),damage:_dm,by:'player',head:head})}catch(e){}
-      if(b.hp<=0){b.m.visible=false;sfx.kill();toast('إصابة قاتلة');try{pushKill('أنت',b.name||'بوت')}catch(e){}}}
+      if(b.hp<=0){b.m.visible=false;sfx.kill();toast('إصابة قاتلة');try{pushKill('أنت',b.name||'بوت',head)}catch(e){}}}
   }
   if(wh&&wh.distance<nearest)sfx.bullet((wh.object.userData&&wh.object.userData.kind)||'concrete');
   P.pitch=Math.min(1.4,P.pitch+(P.ads?.006:.012));
@@ -721,7 +727,7 @@ function step(dt){
     gun.position.y-=.09*Math.sin(k*Math.PI);gun.rotation.z+=.35*Math.sin(k*Math.PI)}
   const _sc=scopes.isOpen();
   if(gun)gun.visible=!_sc && !(VIEW==='tps' && !P.ads && !P.dead);
-  if(!_sc){cam.fov=70-t*10;cam.updateProjectionMatrix();}
+  if(!_sc){cam.fov=FOVBASE-t*10;cam.updateProjectionMatrix();}
   // ---- كاميرا الشخص الثالث (زي ببجي): الكاميرا ورا اللاعب، والتصويب بيرجّعها أول شخص ----
   const tpsOn = VIEW === 'tps' && !P.ads && !(function(){try{return scopes.isOpen()}catch(e){return false}})() && !P.dead;
   const pm = tpsOn ? ensurePlayerModel() : playerModel;
@@ -829,6 +835,9 @@ window.__CALLS=()=>({calls:R.info.render.calls,tris:R.info.render.triangles,mesh
 window.__AF=af;
 window.__GFX=()=>GFX;window.__SC=scopes;window.__DMG=damagePlayer;window.__PLAYER={P,toggleCrouch,jump};
 window.__HURT=(n)=>hurt(n);
+window.__KF=(a,b,h)=>pushKill(a,b,h);
+window.__FOV=()=>FOVBASE;
+window.__CAMFOV=()=>cam.fov;
 window.__VIB=VIB;
 (function(){
   const setEl=document.getElementById('set'),btn=document.getElementById('setbtn'),cl=document.getElementById('setclose');

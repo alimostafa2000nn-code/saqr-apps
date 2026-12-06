@@ -44,6 +44,9 @@ const CSS = `
 #ph-kf{position:absolute;left:2vmin;top:2vmin;display:flex;flex-direction:column;gap:.6vmin;max-width:40vmin}
 #ph-kf .row{background:#00000070;border:1px solid #ffffff26;border-radius:8px;padding:.5vmin 1vmin;font:600 1.6vmin/1.2 system-ui;color:#fff}
 #ph-kf .row b{color:${COPPER}}
+#ph-kf .row i.hs{display:inline-block;width:1.5vmin;height:1.5vmin;border-radius:50%;border:.22vmin solid #ff6a4a;
+ margin-inline-start:.7vmin;vertical-align:-.25vmin;position:relative;box-shadow:0 0 6px #ff6a4a66}
+#ph-kf .row i.hs::before{content:"";position:absolute;inset:.42vmin;border-radius:50%;background:#ff6a4a}
 #ph-slots{position:absolute;left:54vmin;bottom:1.6vmin;display:flex;flex-direction:row;gap:1.2vmin;pointer-events:auto}
 #ph-slots .sl{width:8vmin;height:8vmin;border-radius:12px;background:#00000066;border:1px solid #ffffff3a;display:flex;align-items:center;justify-content:center;font:700 2.6vmin/1 system-ui;color:#fff;text-shadow:0 1px 2px #0008}
 #ph-slots .sl.on{border-color:${COPPER};box-shadow:0 0 0 1px ${COPPER}55 inset;color:${COPPER}}
@@ -220,11 +223,11 @@ export function initHud(opts) {
   window.__PHUD = () => ({ kills: kills.length, hp: el.hpTx.textContent, mag: el.mag.textContent, wn: el.wn.textContent });
 }
 
-export function pushKill(killer, victim) {
-  kills.unshift({ killer, victim, t: performance.now() });
+export function pushKill(killer, victim, head) {
+  kills.unshift({ killer, victim, head: !!head, t: performance.now() });
   kills = kills.slice(0, 4);
   if (!el.kf) return;
-  el.kf.innerHTML = kills.map(k => `<div class="row"><b>${k.killer}</b> ← ${k.victim}</div>`).join('');
+  el.kf.innerHTML = kills.map(k => `<div class="row"><b>${k.killer}</b> ← ${k.victim}${k.head ? '<i class="hs" title="هيدشوت"></i>' : ''}</div>`).join('');
 }
 
 function sizeCanvas(c) {

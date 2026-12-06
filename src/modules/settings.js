@@ -21,7 +21,7 @@ const LS_LANG = 'maydan_lang';
 
 const DEF = { gfx: 'mid', fps: false, crosshair: true,
   sound: { on: true, fx: true, steps: true, ambient: true }, lang: 'ar',
-  vib: { on: true, fire: true, strength: 2 } };
+  vib: { on: true, fire: true, strength: 2 }, fov: 70 };
 
 // نصوص إنجليزي للشاشة. ملف النصوص في الريبو عربي بس، فلحد ما strings_en.json يوصل
 // الشاشة دي بتترجم نفسها.
@@ -35,6 +35,7 @@ const EN = {
   reset_confirm: 'Tap again to confirm', button_close: 'Close', saved: 'Saved',
   reset_done: 'Settings reset', on: 'On', off: 'Off', gfx_note: 'Quality changes apply right away.',
   settings_vibration: 'Vibration', settings_vib_hit: 'Vibrate when hit', settings_vib_fire: 'Vibrate on firing',
+  settings_fov: 'Field of view',
   vib_low: 'Light', vib_mid: 'Medium', vib_high: 'Strong',
 };
 
@@ -44,6 +45,7 @@ const FB = {
   reset_done: 'الإعدادات رجعت للوضع الافتراضي', on: 'مفعّل', off: 'معطّل',
   gfx_note: 'جودة الرسوم بتتغير على طول.',
   settings_vibration: 'الاهتزاز', settings_vib_hit: 'اهتزاز عند الإصابة', settings_vib_fire: 'اهتزاز عند الضرب',
+  settings_fov: 'مجال الرؤية',
   vib_low: 'خفيف', vib_mid: 'متوسط', vib_high: 'قوي',
 };
 
@@ -83,6 +85,7 @@ function read() {
           if (j.vib.strength >= 1 && j.vib.strength <= 3) d.vib.strength = j.vib.strength | 0;
         }
         if (j.lang === 'ar' || j.lang === 'en') d.lang = j.lang;
+        if (j.fov >= 60 && j.fov <= 100) d.fov = j.fov | 0;
       }
     } else {
       // أول تشغيل بعد النسخة القديمة: نحترم اللي كان محفوظ قبل كده
@@ -191,6 +194,8 @@ const CSS = `
 #mset .chip.on{background:#d8b45a2e;border-color:#d8b45a;color:#ffe9b0;font-weight:700}
 #mset .row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 13px;
  background:#ffffff0b;border:1px solid #ffffff1a;border-radius:13px;font-size:15px}
+#mset input[type=range]{flex:1;min-width:90px;height:24px;accent-color:#d8b45a;background:transparent}
+#mset .fovv{width:34px;text-align:center;font-size:13px;color:#e8dcbf;flex:none}
 #mset .sw{width:52px;height:30px;border-radius:16px;background:#ffffff22;position:relative;flex:none;
  transition:background .15s}
 #mset .sw i{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;
@@ -252,6 +257,18 @@ function renderBody() {
   g.appendChild(h('div', 'note', tr('gfx_note')));
   g.appendChild(toggleRow(tr('settings_show_fps'), S.fps, v => setSetting('fps', v)));
   g.appendChild(toggleRow(tr('settings_crosshair'), S.crosshair, v => setSetting('crosshair', v)));
+  {
+    const fr = h('div', 'row');
+    fr.appendChild(h('span', null, tr('settings_fov')));
+    const rng = document.createElement('input');
+    rng.type = 'range'; rng.min = '60'; rng.max = '100'; rng.step = '5'; rng.value = String(S.fov);
+    const out = h('b', 'fovv', String(S.fov));
+    rng.addEventListener('input', () => { out.textContent = rng.value; });
+    rng.addEventListener('change', () => setSetting('fov', +rng.value));
+    fr.appendChild(rng);
+    fr.appendChild(out);
+    g.appendChild(fr);
+  }
   b.appendChild(g);
 
   const s = h('div', 'sec');
@@ -326,6 +343,10 @@ export function setSetting(key, val) {
     S.lang = val;
   } else if (key === 'fps' || key === 'crosshair') {
     S[key] = !!val;
+  } else if (key === 'fov') {
+    const n = Math.round(+val);
+    if (!(n >= 60 && n <= 100)) return;
+    S.fov = n;
   } else if (key === 'vib.on' || key === 'vib.fire') {
     S.vib[key.slice(4)] = !!val;
   } else if (key === 'vib.strength') {
