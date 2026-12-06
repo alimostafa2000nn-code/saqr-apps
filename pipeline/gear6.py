@@ -53,7 +53,7 @@ def shemagh2():
             phi = 2 * math.pi * i / NC
             d = abs(((math.degrees(phi) + 180) % 360) - 180) / 180.0
             t = k / float(NR - 1)
-            hem = 1.744 - 0.104 * (max(0.0, (d - 0.24)) / 0.76) ** 0.70
+            hem = 1.748 - 0.108 * (max(0.0, (d - 0.24)) / 0.76) ** 0.70
             y = 1.8345 + (hem - 1.8345) * t
             rx, rz = skull_r(y)
             row.append(((rx + mg) * math.sin(phi), y, CZH + (rz + mg) * math.cos(phi)))
@@ -72,7 +72,7 @@ def shemagh2():
         for i in range(NCS):
             phi = P0 + (P1 - P0) * i / float(NCS - 1)
             d = abs(((math.degrees(phi) + 180) % 360) - 180) / 180.0
-            y0 = 1.744 - 0.104 * (max(0.0, (d - 0.24)) / 0.76) ** 0.70
+            y0 = 1.748 - 0.108 * (max(0.0, (d - 0.24)) / 0.76) ** 0.70
             rx0, rz0 = skull_r(y0)
             hem = 1.600 - 0.128 * np.clip((d - 0.45) / 0.55, 0, 1) ** 0.8
             y = y0 + (hem - y0) * u
@@ -88,22 +88,22 @@ def shemagh2():
     mask = []
     for k in range(NRM):
         u = k / float(NRM - 1)
-        y = 1.754 + (1.552 - 1.754) * u
+        y = 1.7135 + (1.545 - 1.7135) * u
         row = []
         for i in range(NM):
-            phi = -1.38 + 2.76 * i / float(NM - 1)
+            phi = (-1.38 + 2.76 * i / float(NM - 1)) * (0.62 + 0.38 * u)
             rx, rz = skull_r(y)
             rz = max(rz, 0.094)
             nose = 0.050 * math.exp(-((phi / 0.50) ** 2)) * math.exp(-(((y - 1.704) / 0.072) ** 2))
             mouth = 0.034 * math.exp(-((phi / 0.44) ** 2)) * math.exp(-(((y - 1.678) / 0.034) ** 2))
             nose = nose + mouth
-            fold = 0.005 * math.sin(phi * 4.5)
+            fold = 0.005 * math.sin(phi * 4.5) + 0.004 * math.sin(u * 9.0)
             row.append(((rx + 0.013) * math.sin(phi) * 0.98, y,
                         CZH * 0.35 + (rz + 0.030) * math.cos(phi) + nose + fold))
         mask.append(row)
     Vm, Fm = loft(mask, NM, closed=False)
-    V.append(Vm); F.append(Fm + n0); n0 += len(Vm)
     cloth = (np.vstack(V), np.vstack(F))
+    litham = (Vm, Fm)
     AV, AF, na = [], [], 0
     for yc, rr in ((1.788, 0.0125), (1.806, 0.0115)):
         rings = []
@@ -116,7 +116,7 @@ def shemagh2():
                           for i in range(20)])
         Va, Fa = loft(rings, 20)
         AV.append(Va); AF.append(Fa + na); na += len(Va)
-    return cloth, (np.vstack(AV), np.vstack(AF))
+    return cloth, litham, (np.vstack(AV), np.vstack(AF))
 
 
 def goggles():
@@ -178,8 +178,9 @@ def build(V, F, lod=1.0):
     add('leather_black', Vb, Fb, 800)
     Vg, Fg = shell_region(V, F, r_hands, 0.006)
     add('leather_black', Vg, Fg, 500)
-    (Vh, Fh), (Va, Fa) = shemagh2()
+    (Vh, Fh), (Vl, Fl), (Va, Fa) = shemagh2()
     add('shemagh', Vh, Fh, 1300)
+    add('litham', Vl, Fl, 420)
     add('leather_black', Va, Fa, 260)
     Vgo, Fgo = goggles()
     add('leather_black', Vgo, Fgo, 200)

@@ -5,7 +5,7 @@ sys.path.insert(0, '/downloads/chars')
 import numpy as np
 from PIL import Image
 from cgeom import Mesh
-import cbody4, skinner, matlib, cglb2, raster2, gear6 as gear5, facelib, skin_base as SB
+import cbody4, skinner, matlib, cglb2, raster2, gear6 as gear5, facelib, face2, skin_base as SB
 from PIL import Image as PImage
 
 HEIGHT = 1.850
@@ -17,7 +17,8 @@ PREVIEW = os.environ.get('OUT_PNG', '/downloads/chars/zz_clothed.png')
 PALETTE = [(196, 163, 142), (196, 163, 142), (104, 99, 88), (128, 112, 86), (72, 58, 46), (60, 62, 66), (52, 54, 58)]
 PAL = {'skin': (198, 166, 145), 'face': (198, 166, 145), 'cotton': (201, 184, 152),
        'canvas': (94, 100, 74), 'denim': (112, 106, 88), 'leather': (58, 46, 38),
-       'leather_black': (40, 41, 44), 'kevlar': (66, 68, 72), 'shemagh': (210, 200, 176)}
+       'leather_black': (40, 41, 44), 'kevlar': (66, 68, 72), 'shemagh': (210, 200, 176), 'litham': (58, 54, 50), 'white': (222, 216, 208),
+       'iris': (96, 64, 34), 'pupil': (16, 14, 12), 'brow': (48, 35, 26)}
 
 
 def main():
@@ -45,7 +46,9 @@ def main():
         rm[msk] = np.arange(int(msk.sum()))
         Fs = rm[F[msk[F].all(1)]]
         Fh = F[(F >= NBODY).all(1) & (F < NBODY + NH).all(1)] - NBODY
-        parts = [('skin', V[msk], Fs), ('face', V[NBODY:NBODY + NH], Fh)]
+        parts = [('skin', V[msk], Fs)]
+        for (nm, vv, ff, _c) in face2.build(V[NBODY:NBODY + NH], Fh):
+            parts.append(('face' if nm == 'skin' else nm, vv, ff))
     else:
         parts = [('skin', V, F)]
     for name, pv, pf in gear5.build(V[:NBODY], Fb, LOD):
@@ -113,12 +116,13 @@ def main():
     print('wrote', OUT, os.path.getsize(OUT), 'bytes')
 
     # ---- preview: one flat colour per material through a palette texture
-    pal = np.zeros((8, 112, 3), np.uint8)
+    NW = 16 * max(1, len(order))
+    pal = np.zeros((8, NW, 3), np.uint8)
     for i, c in enumerate([PAL.get(n, (150, 150, 150)) for n in order]):
         pal[:, i * 16:(i + 1) * 16] = np.array(c, np.uint8)
     uv = np.zeros((len(Vall), 2))
     for k, name in enumerate(order):
-        uv[np.isin(pid, [i for i, p in enumerate(parts) if p[0] == name])] = ((k * 16 + 8) / 112.0, 0.5)
+        uv[np.isin(pid, [i for i, p in enumerate(parts) if p[0] == name])] = ((k * 16 + 8) / float(NW), 0.5)
     m.uv = [tuple(u) for u in uv]
 
     def render(pose, yaw, W, H, cx, cy, half):

@@ -6,8 +6,8 @@ import numpy as np
 
 EYE_X, EYE_Y = 0.0305, 1.7265
 SOCKET_RX, SOCKET_RY, SOCKET_DEPTH = 0.0290, 0.0210, 0.0055
-LENS_RX, LENS_RY = 0.0142, 0.0070
-IRIS_R, PUPIL_R = 0.0066, 0.0028
+LENS_RX, LENS_RY = 0.0128, 0.0064
+IRIS_R, PUPIL_R = 0.0060, 0.0026
 
 
 def surf_z(V, x, y, win=0.012):
@@ -101,7 +101,7 @@ def brow(s, V, n=7):
     return V2, np.array(F, np.int64)
 
 
-def build(H, FH):
+def build(H, FH, brows=False):
     """returns parts: (name, V, F, colour) for the head with a real face."""
     V = socket(H)
     lids = []
@@ -118,6 +118,7 @@ def build(H, FH):
         parts.append(('white', w[0], w[1], (236, 236, 232)))
         parts.append(('iris', i[0], i[1], (96, 62, 34)))
         parts.append(('pupil', p[0], p[1], (14, 12, 10)))
-        bv, bf = brow(s, V)
-        parts.append(('brow', bv, bf, (48, 35, 26)))
+        if brows:
+            bv, bf = brow(s, V)
+            parts.append(('brow', bv, bf, (48, 35, 26)))
     return parts
