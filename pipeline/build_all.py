@@ -140,9 +140,12 @@ def main():
             'thigh_l': ((1, 0, 0), 3), 'shin_l': ((1, 0, 0), -5),
             'thigh_r': ((1, 0, 0), -3), 'shin_r': ((1, 0, 0), 4)}
     sh = Image.new('RGB', (440 * 2 + 560, 820), (38, 38, 40))
-    sh.paste(render(IDLE, 0.25, 440, 820, 0.0, 0.92, 0.95), (0, 0))
-    sh.paste(render(IDLE, 1.25, 440, 820, 0.0, 0.92, 0.95), (440, 0))
-    sh.paste(render(IDLE, 0.35, 560, 560, 0.0, 1.66, 0.24), (880, 0))
+    p0 = render(IDLE, 0.25, 440, 820, 0.0, 0.92, 0.95)
+    p1 = render(IDLE, 1.25, 440, 820, 0.0, 0.92, 0.95)
+    p2 = render(IDLE, 0.35, 560, 560, 0.0, 1.66, 0.24)
+    sh.paste(p0, (0, 0)); sh.paste(p1, (440, 0)); sh.paste(p2, (880, 0))
+    if os.environ.get('PANELS') == '1':
+        p0.save('/tmp/panel_front.png'); p1.save('/tmp/panel_side.png'); p2.save('/tmp/panel_head.png')
     if FACE:
         hp = [i for i, p in enumerate(parts) if p[0] == 'face'][0]
         hv = parts[hp][1]
