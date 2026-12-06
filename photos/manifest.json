@@ -1,0 +1,48 @@
+{
+  "pack": "ميدان صقر — صور الشاشات والخرائط والخلفيات",
+  "loading": [
+    "loading/loading_1_1920x1080.jpg",
+    "loading/loading_2_1920x1080.jpg",
+    "loading/loading_3_1920x1080.jpg"
+  ],
+  "maps": [
+    {
+      "id": "map_01",
+      "file": "maps/map_01_512x288.jpg"
+    },
+    {
+      "id": "map_02",
+      "file": "maps/map_02_512x288.jpg"
+    },
+    {
+      "id": "map_03",
+      "file": "maps/map_03_512x288.jpg"
+    },
+    {
+      "id": "map_04",
+      "file": "maps/map_04_512x288.jpg"
+    },
+    {
+      "id": "map_05",
+      "file": "maps/map_05_512x288.jpg"
+    },
+    {
+      "id": "map_06",
+      "file": "maps/map_06_512x288.jpg"
+    }
+  ],
+  "backgrounds": [
+    "backgrounds/bg_04_1920x1080.jpg",
+    "backgrounds/bg_05_1920x1080.jpg",
+    "backgrounds/bg_06_1920x1080.jpg",
+    "backgrounds/bg_07_1920x1080.jpg",
+    "backgrounds/bg_08_1920x1080.jpg",
+    "backgrounds/bg_09_1920x1080.jpg",
+    "backgrounds/bg_10_1920x1080.jpg",
+    "backgrounds/bg_11_1920x1080.jpg",
+    "backgrounds/bg_12_1920x1080.jpg",
+    "backgrounds/bg_13_1920x1080.jpg",
+    "backgrounds/bg_14_1920x1080.jpg"
+  ],
+  "notes": "صور مولّدة. شاشات التحميل ١٩٢٠×١٠٨٠ وفيها شريط سفلي مغمّق فاضي للتلميح. صور الخرائط ٥١٢×٢٨٨. الخلفيات ١٩٢٠×١٠٨٠. مفيش أي نص جوه الصور."
+}
