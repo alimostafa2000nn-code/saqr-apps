@@ -5,7 +5,7 @@ sys.path.insert(0, '/downloads/chars')
 import numpy as np
 from PIL import Image
 from cgeom import Mesh
-import cbody4, skinner, matlib, cglb2, raster2, gear5, facelib, skin_base as SB
+import cbody4, skinner, matlib, cglb2, raster2, gear6 as gear5, facelib, skin_base as SB
 from PIL import Image as PImage
 
 HEIGHT = 1.850
@@ -15,6 +15,9 @@ MERGED = os.environ.get('MERGED_NPZ', '/downloads/chars/base_merged.npz')
 LOD = float(os.environ.get('LOD', 1.0))
 PREVIEW = os.environ.get('OUT_PNG', '/downloads/chars/zz_clothed.png')
 PALETTE = [(196, 163, 142), (196, 163, 142), (104, 99, 88), (128, 112, 86), (72, 58, 46), (60, 62, 66), (52, 54, 58)]
+PAL = {'skin': (198, 166, 145), 'face': (198, 166, 145), 'cotton': (201, 184, 152),
+       'canvas': (94, 100, 74), 'denim': (112, 106, 88), 'leather': (58, 46, 38),
+       'leather_black': (40, 41, 44), 'kevlar': (66, 68, 72), 'shemagh': (210, 200, 176)}
 
 
 def main():
@@ -102,7 +105,7 @@ def main():
 
     # ---- preview: one flat colour per material through a palette texture
     pal = np.zeros((8, 112, 3), np.uint8)
-    for i, c in enumerate(PALETTE[:len(order)]):
+    for i, c in enumerate([PAL.get(n, (150, 150, 150)) for n in order]):
         pal[:, i * 16:(i + 1) * 16] = np.array(c, np.uint8)
     uv = np.zeros((len(Vall), 2))
     for k, name in enumerate(order):
