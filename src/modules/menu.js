@@ -261,7 +261,8 @@ const CSS = `
 #mm .st b{font-size:19px;font-weight:800}
 #mm .st.best{background:#d8b45a1a;border-color:#d8b45a55}
 #mm .out{text-align:center;font-size:30px;font-weight:900;letter-spacing:.5px}
-@media (max-height:560px){#mm .mid{overflow-y:auto;max-height:calc(100vh - 58px);gap:4px;padding:2px 0;margin:0}#mm .grid2{grid-template-columns:repeat(4,1fr);gap:6px}#mm .st{padding:4px 6px}#mm .st b{font-size:14px}#mm .st span{font-size:11px}#mm .st.best{padding:4px 8px}#mm .sub{font-size:12px}#mm .out{font-size:20px}#mm .row{margin-top:4px;gap:6px}#mm .ttl{font-size:18px}}
+#mm .auto{text-align:center;font-size:13px;color:#d8b45a;margin:2px 0}
+@media (max-height:560px){#mm .mid{overflow-y:auto;max-height:calc(100vh - 52px);gap:2px;padding:0;margin:0}#mm .mid .sub{display:none}#mm .st{padding:2px 4px}#mm .st span{font-size:10px}#mm .out{margin:0;font-size:18px}#mm .grid2{gap:4px}#mm .auto{margin:0;font-size:12px}#mm .st.best{padding:2px 8px}#mm .grid2{grid-template-columns:repeat(6,1fr);gap:4px}#mm .st{padding:4px 6px}#mm .st b{font-size:14px}#mm .st span{font-size:11px}#mm .st.best{padding:4px 8px}#mm .sub{font-size:12px}#mm .out{font-size:20px}#mm .row{margin-top:4px;gap:6px}#mm .ttl{font-size:18px}}
 #mm .out.win{color:#5fd68d;text-shadow:0 0 26px #2f9d5f55}
 #mm .out.lose{color:#ff7b62;text-shadow:0 0 26px #b33a2255}
 #mm .namein{width:100%;box-sizing:border-box;padding:14px 16px;border-radius:14px;background:#ffffff10;
@@ -699,6 +700,8 @@ SCREENS.results = () => {
   const out = h('div', 'out ' + (m.win === true ? 'win' : m.win === false ? 'lose' : ''));
   out.textContent = m.win === true ? tr('result_victory') : m.win === false ? tr('result_defeat') : tr('draw_title');
   box.appendChild(out);
+  const auto = h('div', 'auto', '');
+  box.appendChild(auto);
   box.appendChild(h('div', 'sub', modeName(m.mode || 'mode_arena') + ' · ' + mapName(m.map || S.cfg.map)));
 
   const grid = h('div', 'grid2');
@@ -726,8 +729,7 @@ SCREENS.results = () => {
   row.appendChild(btn(tr('result_main_menu'), 'gh', () => go('main')));
   box.appendChild(row);
   // جولة تانية تبدأ لوحدها بعد ٨ ثواني
-  const auto = h('div', 'sub', '');
-  box.appendChild(auto);
+
   let left = 8;
   auto.textContent = 'الجولة الجاية بعد ' + AD(left) + ' ث';
   clearInterval(_autoIv);
