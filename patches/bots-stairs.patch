@@ -1,0 +1,65 @@
+diff --git a/src/modules/bots.js b/src/modules/bots.js
+index 11fc42d..ae2b658 100644
+--- a/src/modules/bots.js
++++ b/src/modules/bots.js
+@@ -180,6 +180,39 @@ function rebuildBoxSets(st) {
+ // ---------------------------------------------------------------------------
+ // ٤) التصادم وخط النظر (OBB على تصادم المباني)
+ // ---------------------------------------------------------------------------
++// أعلى سطح مشي تحت البوت — نفس منطق player.js بالظبط (window.__FLOORS من موديول interiors)
++const STEP_UP = 0.45;
++function floorAt(x, z, feet) {
++  const F = window.__FLOORS;
++  if (!F || !F.length) return 0;
++  let best = 0;
++  for (let i = 0; i < F.length; i++) {
++    const f = F[i];
++    if (f.y > feet + STEP_UP) continue;
++    const dx = x - f.x, dz = z - f.z, c = Math.cos(f.r || 0), s = Math.sin(f.r || 0);
++    const lx = Math.abs(dx * c - dz * s), lz = Math.abs(dx * s + dz * c);
++    if (lx <= (f.w || 1) / 2 + 0.2 && lz <= (f.d || 1) / 2 + 0.2 && f.y > best) best = f.y;
++  }
++  return best;
++}
++
++// بوابة المرور: لو الهدف جوّه مجمع والبوت برّه، يعدّي من الباب الأول
++function viaDoor(b, tx, tz) {
++  const D = window.__DOORS;
++  if (!D || !D.length) return null;
++  for (let i = 0; i < D.length; i++) {
++    const d = D[i];
++    const c = Math.cos(d.r || 0), s = Math.sin(d.r || 0);
++    const inT = (() => { const dx = tx - d.cx, dz = tz - d.cz; return Math.abs(dx * c - dz * s) < d.w / 2 && Math.abs(dx * s + dz * c) < d.d / 2; })();
++    if (!inT) continue;
++    const dx = b.x - d.cx, dz = b.z - d.cz;
++    const inB = Math.abs(dx * c - dz * s) < d.w / 2 && Math.abs(dx * s + dz * c) < d.d / 2;
++    if (inB) return null;                    // البوت جوّه خلاص — يكمّل على طول
++    return { x: d.x, z: d.z };               // برّه والهدف جوّه — الباب الأول
++  }
++  return null;
++}
++
+ function blocked(x, z, pad) {
+   if (Math.abs(x) > S.bounds - 1 || Math.abs(z) > S.bounds - 1) return true;
+   const bs = pointBoxes(S.boxes, x, z), p = pad === undefined ? 0.42 : pad;
+@@ -328,7 +361,10 @@ function makeBot(team, level, style, name) {
+ const STAND_Y = 0.85;   // نص طول الكبسولة (0.3 نصف قطر + 1.1 طول) = البوت واقف على الأرض
+ function syncMesh(b) {
+   const m = b.m;
+-  m.position.set(b.x, b.crouch ? STAND_Y * 0.72 : STAND_Y, b.z);
++  // ارتفاع الأرض تحت البوت: سلم/سطح/أرضية — وبيقع لو الأرض اختفت
++  const gy = floorAt(b.x, b.z, b.gy || 0);
++  b.gy = gy;
++  m.position.set(b.x, gy + (b.crouch ? STAND_Y * 0.72 : STAND_Y), b.z);
+   m.rotation.y = b.yaw;
+   m.scale.set(1, b.crouch ? 0.72 : 1, 1);
+ }
+@@ -810,6 +846,8 @@ function think(b, now) {
+ // ١٠) الحركة: تصادم + انزلاق + تفادي الزحمة + كشف التعليق
+ // ---------------------------------------------------------------------------
+ function moveToward(b, tx, tz, dt, mul) {
++  const wp = viaDoor(b, tx, tz);
++  if (wp) { tx = wp.x; tz = wp.z; }
+   const dx = tx - b.x, dz = tz - b.z;
+   const dist = Math.hypot(dx, dz);
+   if (dist < 0.06) { b.moving = false; return 0; }
