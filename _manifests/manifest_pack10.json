@@ -1,0 +1,888 @@
+{
+ "pack": "medan_saqr audio pack 10",
+ "built": "2026-12-06",
+ "format": {
+  "codec": "OGG Vorbis",
+  "sample_rate": 44100,
+  "channels": "mono",
+  "peak_ceiling_dbfs": -3.0,
+  "loudness_target": "-20 LUFS per file; ADS and scope deliberately 6-8 dB lower (peak -9 / -11 / -8 dBFS)"
+ },
+ "file_count": 49,
+ "total_duration_s": 50.1,
+ "files": [
+  {
+   "path": "assets/audio/handling/rifle_reload_full.ogg",
+   "group": "handling",
+   "name": "rifle_reload_full",
+   "duration_s": 3.45,
+   "channels": 1,
+   "peak_dbfs": -3.4,
+   "rms_dbfs": -25.1,
+   "lufs": -19.7,
+   "sources": [
+    725397,
+    435293
+   ],
+   "description": "ASSEMBLED from real reload parts of this class (pack 6 cuts) plus a real cloth-rustle recording for the handling noise. mag release, magazine out, fresh magazine seated and slapped, charging handle pulled; cloth and gear movement underneath"
+  },
+  {
+   "path": "assets/audio/handling/smg_reload_full.ogg",
+   "group": "handling",
+   "name": "smg_reload_full",
+   "duration_s": 3.2,
+   "channels": 1,
+   "peak_dbfs": -3.2,
+   "rms_dbfs": -24.6,
+   "lufs": -20.2,
+   "sources": [
+    677160,
+    435293
+   ],
+   "description": "ASSEMBLED from real reload parts of this class (pack 6 cuts) plus a real cloth-rustle recording for the handling noise. compact magazine out, fresh one seated and slapped, bolt racked; cloth movement underneath"
+  },
+  {
+   "path": "assets/audio/handling/shotgun_reload_full.ogg",
+   "group": "handling",
+   "name": "shotgun_reload_full",
+   "duration_s": 3.4,
+   "channels": 1,
+   "peak_dbfs": -3.6,
+   "rms_dbfs": -24.2,
+   "lufs": -20.6,
+   "sources": [
+    882671,
+    435293
+   ],
+   "description": "ASSEMBLED from real reload parts of this class (pack 6 cuts) plus a real cloth-rustle recording for the handling noise. shell worked out of the chamber, three shells pushed into the loading port, pump action cycled"
+  },
+  {
+   "path": "assets/audio/handling/sniper_reload_full.ogg",
+   "group": "handling",
+   "name": "sniper_reload_full",
+   "duration_s": 3.95,
+   "channels": 1,
+   "peak_dbfs": -3.3,
+   "rms_dbfs": -24.2,
+   "lufs": -20.7,
+   "sources": [
+    508747,
+    435293
+   ],
+   "description": "ASSEMBLED from real reload parts of this class (pack 6 cuts) plus a real cloth-rustle recording for the handling noise. box magazine out, fresh one seated, full bolt cycle (lift, pull back, push, lock down)"
+  },
+  {
+   "path": "assets/audio/handling/pistol_reload_full.ogg",
+   "group": "handling",
+   "name": "pistol_reload_full",
+   "duration_s": 3.15,
+   "channels": 1,
+   "peak_dbfs": -3.9,
+   "rms_dbfs": -24.2,
+   "lufs": -20.0,
+   "sources": [
+    854460,
+    435293
+   ],
+   "description": "ASSEMBLED from real reload parts of this class (pack 6 cuts) plus a real cloth-rustle recording for the handling noise. magazine released and dropped, fresh one seated and slapped, slide racked"
+  },
+  {
+   "path": "assets/audio/handling/lmg_reload_full.ogg",
+   "group": "handling",
+   "name": "lmg_reload_full",
+   "duration_s": 3.75,
+   "channels": 1,
+   "peak_dbfs": -4.1,
+   "rms_dbfs": -24.9,
+   "lufs": -19.4,
+   "sources": [
+    725397,
+    435293
+   ],
+   "description": "ASSEMBLED from real reload parts of this class (pack 6 cuts) plus a real cloth-rustle recording for the handling noise. heavy magazine out, fresh one seated, bolt pulled; same parts pitched down 2 semitones for the weight of a belt-fed gun"
+  },
+  {
+   "path": "assets/audio/handling/rifle_reload_quick.ogg",
+   "group": "handling",
+   "name": "rifle_reload_quick",
+   "duration_s": 1.45,
+   "channels": 1,
+   "peak_dbfs": -4.6,
+   "rms_dbfs": -24.7,
+   "lufs": -20.3,
+   "sources": [
+    725397
+   ],
+   "description": "ASSEMBLED from the same real parts, tightened to about 1.5 s. short magazine change with the bolt left alone, a round is still in the chamber"
+  },
+  {
+   "path": "assets/audio/handling/smg_reload_quick.ogg",
+   "group": "handling",
+   "name": "smg_reload_quick",
+   "duration_s": 1.35,
+   "channels": 1,
+   "peak_dbfs": -3.6,
+   "rms_dbfs": -24.8,
+   "lufs": -19.9,
+   "sources": [
+    677160
+   ],
+   "description": "ASSEMBLED from the same real parts, tightened to about 1.5 s. fast magazine change, bolt untouched"
+  },
+  {
+   "path": "assets/audio/handling/shotgun_reload_quick.ogg",
+   "group": "handling",
+   "name": "shotgun_reload_quick",
+   "duration_s": 1.4,
+   "channels": 1,
+   "peak_dbfs": -4.5,
+   "rms_dbfs": -23.2,
+   "lufs": -20.6,
+   "sources": [
+    882671
+   ],
+   "description": "ASSEMBLED from the same real parts, tightened to about 1.5 s. two shells pushed straight into the port, no pump"
+  },
+  {
+   "path": "assets/audio/handling/sniper_reload_quick.ogg",
+   "group": "handling",
+   "name": "sniper_reload_quick",
+   "duration_s": 1.5,
+   "channels": 1,
+   "peak_dbfs": -3.9,
+   "rms_dbfs": -22.5,
+   "lufs": -19.5,
+   "sources": [
+    508747
+   ],
+   "description": "ASSEMBLED from the same real parts, tightened to about 1.5 s. quick magazine change, bolt untouched"
+  },
+  {
+   "path": "assets/audio/handling/pistol_reload_quick.ogg",
+   "group": "handling",
+   "name": "pistol_reload_quick",
+   "duration_s": 1.4,
+   "channels": 1,
+   "peak_dbfs": -3.6,
+   "rms_dbfs": -24.4,
+   "lufs": -20.5,
+   "sources": [
+    854460
+   ],
+   "description": "ASSEMBLED from the same real parts, tightened to about 1.5 s. fast magazine change and slide release, no full rack"
+  },
+  {
+   "path": "assets/audio/handling/lmg_reload_quick.ogg",
+   "group": "handling",
+   "name": "lmg_reload_quick",
+   "duration_s": 1.55,
+   "channels": 1,
+   "peak_dbfs": -3.2,
+   "rms_dbfs": -24.3,
+   "lufs": -20.2,
+   "sources": [
+    725397
+   ],
+   "description": "ASSEMBLED from the same real parts, tightened to about 1.5 s. fast magazine change, pitched down for the heavy gun"
+  },
+  {
+   "path": "assets/audio/handling/rifle_swap.ogg",
+   "group": "handling",
+   "name": "rifle_swap",
+   "duration_s": 1.2,
+   "channels": 1,
+   "peak_dbfs": -4.1,
+   "rms_dbfs": -20.2,
+   "lufs": -19.4,
+   "sources": [
+    755986,
+    725397
+   ],
+   "description": "weapon lowered and the next one drawn: real holster/unholster foley (one take), pitched per class, with a short metal tick of that class on top. ASSEMBLED, one generic recording for all six classes"
+  },
+  {
+   "path": "assets/audio/handling/smg_swap.ogg",
+   "group": "handling",
+   "name": "smg_swap",
+   "duration_s": 0.91,
+   "channels": 1,
+   "peak_dbfs": -3.7,
+   "rms_dbfs": -22.7,
+   "lufs": -20.9,
+   "sources": [
+    755986,
+    677160
+   ],
+   "description": "weapon lowered and the next one drawn: real holster/unholster foley (one take), pitched per class, with a short metal tick of that class on top. ASSEMBLED, one generic recording for all six classes"
+  },
+  {
+   "path": "assets/audio/handling/shotgun_swap.ogg",
+   "group": "handling",
+   "name": "shotgun_swap",
+   "duration_s": 1.14,
+   "channels": 1,
+   "peak_dbfs": -3.4,
+   "rms_dbfs": -21.9,
+   "lufs": -20.8,
+   "sources": [
+    755986,
+    882671
+   ],
+   "description": "weapon lowered and the next one drawn: real holster/unholster foley (one take), pitched per class, with a short metal tick of that class on top. ASSEMBLED, one generic recording for all six classes"
+  },
+  {
+   "path": "assets/audio/handling/sniper_swap.ogg",
+   "group": "handling",
+   "name": "sniper_swap",
+   "duration_s": 1.27,
+   "channels": 1,
+   "peak_dbfs": -3.9,
+   "rms_dbfs": -20.2,
+   "lufs": -19.7,
+   "sources": [
+    755986,
+    508747
+   ],
+   "description": "weapon lowered and the next one drawn: real holster/unholster foley (one take), pitched per class, with a short metal tick of that class on top. ASSEMBLED, one generic recording for all six classes"
+  },
+  {
+   "path": "assets/audio/handling/pistol_swap.ogg",
+   "group": "handling",
+   "name": "pistol_swap",
+   "duration_s": 0.82,
+   "channels": 1,
+   "peak_dbfs": -4.2,
+   "rms_dbfs": -22.6,
+   "lufs": -20.9,
+   "sources": [
+    755986,
+    854460
+   ],
+   "description": "weapon lowered and the next one drawn: real holster/unholster foley (one take), pitched per class, with a short metal tick of that class on top. ASSEMBLED, one generic recording for all six classes"
+  },
+  {
+   "path": "assets/audio/handling/lmg_swap.ogg",
+   "group": "handling",
+   "name": "lmg_swap",
+   "duration_s": 1.21,
+   "channels": 1,
+   "peak_dbfs": -4.0,
+   "rms_dbfs": -21.9,
+   "lufs": -20.6,
+   "sources": [
+    755986,
+    725397
+   ],
+   "description": "weapon lowered and the next one drawn: real holster/unholster foley (one take), pitched per class, with a short metal tick of that class on top. ASSEMBLED, one generic recording for all six classes"
+  },
+  {
+   "path": "assets/audio/handling/rifle_ads_in.ogg",
+   "group": "handling",
+   "name": "rifle_ads_in",
+   "duration_s": 0.32,
+   "channels": 1,
+   "peak_dbfs": -9.0,
+   "rms_dbfs": -25.0,
+   "lufs": null,
+   "sources": [
+    435293,
+    725397
+   ],
+   "description": "weapon comes up to the shoulder: one shaped cloth-and-gear shift plus a light metal tick of this class. ASSEMBLED, kept about 6 dB under the reloads on purpose"
+  },
+  {
+   "path": "assets/audio/handling/rifle_ads_out.ogg",
+   "group": "handling",
+   "name": "rifle_ads_out",
+   "duration_s": 0.28,
+   "channels": 1,
+   "peak_dbfs": -10.5,
+   "rms_dbfs": -25.4,
+   "lufs": null,
+   "sources": [
+    435293,
+    725397
+   ],
+   "description": "weapon lowered from the shoulder: one shaped cloth shift plus a softer tick. ASSEMBLED, kept about 8 dB under the reloads on purpose"
+  },
+  {
+   "path": "assets/audio/handling/smg_ads_in.ogg",
+   "group": "handling",
+   "name": "smg_ads_in",
+   "duration_s": 0.32,
+   "channels": 1,
+   "peak_dbfs": -9.0,
+   "rms_dbfs": -24.9,
+   "lufs": null,
+   "sources": [
+    435293,
+    677160
+   ],
+   "description": "weapon comes up to the shoulder: one shaped cloth-and-gear shift plus a light metal tick of this class. ASSEMBLED, kept about 6 dB under the reloads on purpose"
+  },
+  {
+   "path": "assets/audio/handling/smg_ads_out.ogg",
+   "group": "handling",
+   "name": "smg_ads_out",
+   "duration_s": 0.28,
+   "channels": 1,
+   "peak_dbfs": -11.7,
+   "rms_dbfs": -27.9,
+   "lufs": null,
+   "sources": [
+    435293,
+    677160
+   ],
+   "description": "weapon lowered from the shoulder: one shaped cloth shift plus a softer tick. ASSEMBLED, kept about 8 dB under the reloads on purpose"
+  },
+  {
+   "path": "assets/audio/handling/shotgun_ads_in.ogg",
+   "group": "handling",
+   "name": "shotgun_ads_in",
+   "duration_s": 0.32,
+   "channels": 1,
+   "peak_dbfs": -9.1,
+   "rms_dbfs": -27.9,
+   "lufs": null,
+   "sources": [
+    435293,
+    882671
+   ],
+   "description": "weapon comes up to the shoulder: one shaped cloth-and-gear shift plus a light metal tick of this class. ASSEMBLED, kept about 6 dB under the reloads on purpose"
+  },
+  {
+   "path": "assets/audio/handling/shotgun_ads_out.ogg",
+   "group": "handling",
+   "name": "shotgun_ads_out",
+   "duration_s": 0.28,
+   "channels": 1,
+   "peak_dbfs": -11.4,
+   "rms_dbfs": -29.6,
+   "lufs": null,
+   "sources": [
+    435293,
+    882671
+   ],
+   "description": "weapon lowered from the shoulder: one shaped cloth shift plus a softer tick. ASSEMBLED, kept about 8 dB under the reloads on purpose"
+  },
+  {
+   "path": "assets/audio/handling/sniper_ads_in.ogg",
+   "group": "handling",
+   "name": "sniper_ads_in",
+   "duration_s": 0.32,
+   "channels": 1,
+   "peak_dbfs": -9.0,
+   "rms_dbfs": -24.9,
+   "lufs": null,
+   "sources": [
+    435293,
+    508747
+   ],
+   "description": "weapon comes up to the shoulder: one shaped cloth-and-gear shift plus a light metal tick of this class. ASSEMBLED, kept about 6 dB under the reloads on purpose"
+  },
+  {
+   "path": "assets/audio/handling/sniper_ads_out.ogg",
+   "group": "handling",
+   "name": "sniper_ads_out",
+   "duration_s": 0.28,
+   "channels": 1,
+   "peak_dbfs": -11.7,
+   "rms_dbfs": -25.8,
+   "lufs": null,
+   "sources": [
+    435293,
+    508747
+   ],
+   "description": "weapon lowered from the shoulder: one shaped cloth shift plus a softer tick. ASSEMBLED, kept about 8 dB under the reloads on purpose"
+  },
+  {
+   "path": "assets/audio/handling/pistol_ads_in.ogg",
+   "group": "handling",
+   "name": "pistol_ads_in",
+   "duration_s": 0.32,
+   "channels": 1,
+   "peak_dbfs": -9.0,
+   "rms_dbfs": -25.0,
+   "lufs": null,
+   "sources": [
+    435293,
+    854460
+   ],
+   "description": "weapon comes up to the shoulder: one shaped cloth-and-gear shift plus a light metal tick of this class. ASSEMBLED, kept about 6 dB under the reloads on purpose"
+  },
+  {
+   "path": "assets/audio/handling/pistol_ads_out.ogg",
+   "group": "handling",
+   "name": "pistol_ads_out",
+   "duration_s": 0.28,
+   "channels": 1,
+   "peak_dbfs": -10.5,
+   "rms_dbfs": -25.1,
+   "lufs": null,
+   "sources": [
+    435293,
+    854460
+   ],
+   "description": "weapon lowered from the shoulder: one shaped cloth shift plus a softer tick. ASSEMBLED, kept about 8 dB under the reloads on purpose"
+  },
+  {
+   "path": "assets/audio/handling/lmg_ads_in.ogg",
+   "group": "handling",
+   "name": "lmg_ads_in",
+   "duration_s": 0.32,
+   "channels": 1,
+   "peak_dbfs": -9.0,
+   "rms_dbfs": -24.8,
+   "lufs": null,
+   "sources": [
+    435293,
+    725397
+   ],
+   "description": "weapon comes up to the shoulder: one shaped cloth-and-gear shift plus a light metal tick of this class. ASSEMBLED, kept about 6 dB under the reloads on purpose"
+  },
+  {
+   "path": "assets/audio/handling/lmg_ads_out.ogg",
+   "group": "handling",
+   "name": "lmg_ads_out",
+   "duration_s": 0.28,
+   "channels": 1,
+   "peak_dbfs": -11.6,
+   "rms_dbfs": -26.2,
+   "lufs": null,
+   "sources": [
+    435293,
+    725397
+   ],
+   "description": "weapon lowered from the shoulder: one shaped cloth shift plus a softer tick. ASSEMBLED, kept about 8 dB under the reloads on purpose"
+  },
+  {
+   "path": "assets/audio/handling/scope_in.ogg",
+   "group": "handling",
+   "name": "scope_in",
+   "duration_s": 0.22,
+   "channels": 1,
+   "peak_dbfs": -7.9,
+   "rms_dbfs": -33.5,
+   "lufs": null,
+   "sources": [
+    210018
+   ],
+   "description": "scope clicked open / zoomed in. SYNTHETIC source (author recorded an air hose being unplugged and edited it)"
+  },
+  {
+   "path": "assets/audio/handling/scope_out.ogg",
+   "group": "handling",
+   "name": "scope_out",
+   "duration_s": 0.22,
+   "channels": 1,
+   "peak_dbfs": -8.7,
+   "rms_dbfs": -34.4,
+   "lufs": null,
+   "sources": [
+    210018
+   ],
+   "description": "scope closed / zoomed out: the same recording reversed, as the author suggests. SYNTHETIC source"
+  },
+  {
+   "path": "assets/audio/surfaces/concrete_hit_1.ogg",
+   "group": "surfaces",
+   "name": "concrete_hit_1",
+   "duration_s": 0.09,
+   "channels": 1,
+   "peak_dbfs": -4.8,
+   "rms_dbfs": -21.0,
+   "lufs": null,
+   "sources": [
+    321477
+   ],
+   "description": "metal axe on a concrete slab, used as a bullet strike on concrete (FOLEY, not a recorded bullet). Not a recorded bullet strike on this material"
+  },
+  {
+   "path": "assets/audio/surfaces/concrete_hit_2.ogg",
+   "group": "surfaces",
+   "name": "concrete_hit_2",
+   "duration_s": 0.6,
+   "channels": 1,
+   "peak_dbfs": -4.2,
+   "rms_dbfs": -19.4,
+   "lufs": -20.1,
+   "sources": [
+    683775
+   ],
+   "description": "light impact on concrete, recorded close with a large-diaphragm mic (FOLEY). Not a recorded bullet strike on this material"
+  },
+  {
+   "path": "assets/audio/surfaces/concrete_hit_3.ogg",
+   "group": "surfaces",
+   "name": "concrete_hit_3",
+   "duration_s": 0.51,
+   "channels": 1,
+   "peak_dbfs": -4.5,
+   "rms_dbfs": -18.9,
+   "lufs": -21.9,
+   "sources": [
+    683775
+   ],
+   "description": "a second, harder impact from the same concrete session (FOLEY). Not a recorded bullet strike on this material"
+  },
+  {
+   "path": "assets/audio/surfaces/metal_hit_1.ogg",
+   "group": "surfaces",
+   "name": "metal_hit_1",
+   "duration_s": 0.3,
+   "channels": 1,
+   "peak_dbfs": -4.7,
+   "rms_dbfs": -29.8,
+   "lufs": null,
+   "sources": [
+    140718
+   ],
+   "description": "sharp strike on a metal plate (author dropped a small firecracker on the plate). Not a recorded bullet strike on this material"
+  },
+  {
+   "path": "assets/audio/surfaces/metal_hit_2.ogg",
+   "group": "surfaces",
+   "name": "metal_hit_2",
+   "duration_s": 0.53,
+   "channels": 1,
+   "peak_dbfs": -4.3,
+   "rms_dbfs": -21.6,
+   "lufs": -22.1,
+   "sources": [
+    140719
+   ],
+   "description": "same session, longer ring on the plate. Not a recorded bullet strike on this material"
+  },
+  {
+   "path": "assets/audio/surfaces/metal_hit_3.ogg",
+   "group": "surfaces",
+   "name": "metal_hit_3",
+   "duration_s": 0.28,
+   "channels": 1,
+   "peak_dbfs": -5.6,
+   "rms_dbfs": -30.3,
+   "lufs": null,
+   "sources": [
+    140722
+   ],
+   "description": "same session, shorter and tighter strike. Not a recorded bullet strike on this material"
+  },
+  {
+   "path": "assets/audio/surfaces/wood_hit_1.ogg",
+   "group": "surfaces",
+   "name": "wood_hit_1",
+   "duration_s": 0.44,
+   "channels": 1,
+   "peak_dbfs": -4.1,
+   "rms_dbfs": -20.0,
+   "lufs": -20.1,
+   "sources": [
+    325274
+   ],
+   "description": "a hit on a piece of wood (FOLEY). Not a recorded bullet strike on this material"
+  },
+  {
+   "path": "assets/audio/surfaces/wood_hit_2.ogg",
+   "group": "surfaces",
+   "name": "wood_hit_2",
+   "duration_s": 0.5,
+   "channels": 1,
+   "peak_dbfs": -4.2,
+   "rms_dbfs": -22.1,
+   "lufs": -21.4,
+   "sources": [
+    319213
+   ],
+   "description": "wood hitting wood, thuddy (FOLEY, author made it for thuddy woody hits). Not a recorded bullet strike on this material"
+  },
+  {
+   "path": "assets/audio/surfaces/wood_hit_3.ogg",
+   "group": "surfaces",
+   "name": "wood_hit_3",
+   "duration_s": 0.44,
+   "channels": 1,
+   "peak_dbfs": -4.5,
+   "rms_dbfs": -22.3,
+   "lufs": -21.1,
+   "sources": [
+    319213
+   ],
+   "description": "a harder wood-on-wood hit from the same session (FOLEY). Not a recorded bullet strike on this material"
+  },
+  {
+   "path": "assets/audio/surfaces/sand_hit_1.ogg",
+   "group": "surfaces",
+   "name": "sand_hit_1",
+   "duration_s": 0.65,
+   "channels": 1,
+   "peak_dbfs": -4.6,
+   "rms_dbfs": -21.8,
+   "lufs": -22.4,
+   "sources": [
+    683788
+   ],
+   "description": "hard impact on sand, recorded close (FOLEY). Not a recorded bullet strike on this material"
+  },
+  {
+   "path": "assets/audio/surfaces/sand_hit_2.ogg",
+   "group": "surfaces",
+   "name": "sand_hit_2",
+   "duration_s": 0.6,
+   "channels": 1,
+   "peak_dbfs": -4.3,
+   "rms_dbfs": -18.9,
+   "lufs": -21.2,
+   "sources": [
+    683788
+   ],
+   "description": "a softer sand impact from the same session (FOLEY). Not a recorded bullet strike on this material"
+  },
+  {
+   "path": "assets/audio/surfaces/sand_hit_3.ogg",
+   "group": "surfaces",
+   "name": "sand_hit_3",
+   "duration_s": 0.62,
+   "channels": 1,
+   "peak_dbfs": -4.5,
+   "rms_dbfs": -21.5,
+   "lufs": -23.3,
+   "sources": [
+    319222
+   ],
+   "description": "single rock hitting dirt, made by the author for bullets hitting the ground. Not a recorded bullet strike on this material"
+  },
+  {
+   "path": "assets/audio/surfaces/glass_hit_1.ogg",
+   "group": "surfaces",
+   "name": "glass_hit_1",
+   "duration_s": 0.6,
+   "channels": 1,
+   "peak_dbfs": -4.6,
+   "rms_dbfs": -19.6,
+   "lufs": -20.6,
+   "sources": [
+    406261
+   ],
+   "description": "a glass window hit with a wooden spoon (FOLEY, sharp glassy crack). Not a recorded bullet strike on this material"
+  },
+  {
+   "path": "assets/audio/surfaces/glass_hit_2.ogg",
+   "group": "surfaces",
+   "name": "glass_hit_2",
+   "duration_s": 0.51,
+   "channels": 1,
+   "peak_dbfs": -4.7,
+   "rms_dbfs": -22.2,
+   "lufs": -20.9,
+   "sources": [
+    179354
+   ],
+   "description": "a struck pint glass, ringing (FOLEY). Not a recorded bullet strike on this material"
+  },
+  {
+   "path": "assets/audio/surfaces/glass_hit_3.ogg",
+   "group": "surfaces",
+   "name": "glass_hit_3",
+   "duration_s": 0.51,
+   "channels": 1,
+   "peak_dbfs": -5.4,
+   "rms_dbfs": -21.2,
+   "lufs": -20.0,
+   "sources": [
+    179354
+   ],
+   "description": "a second struck pint glass from the same session (FOLEY). Not a recorded bullet strike on this material"
+  },
+  {
+   "path": "assets/audio/health/heartbeat_low_loop.ogg",
+   "group": "health",
+   "name": "heartbeat_low_loop",
+   "duration_s": 2.18,
+   "channels": 1,
+   "peak_dbfs": -4.4,
+   "rms_dbfs": -17.2,
+   "lufs": -22.3,
+   "sources": [],
+   "description": "SYNTHESISED heartbeat for health under 25 percent: four lub-dub cycles at about 110 bpm, 2.18 s seamless loop, mono. No music, no melody, no pulse other than the beat itself"
+  },
+  {
+   "path": "assets/audio/health/heartbeat_single.ogg",
+   "group": "health",
+   "name": "heartbeat_single",
+   "duration_s": 0.56,
+   "channels": 1,
+   "peak_dbfs": -4.4,
+   "rms_dbfs": -17.1,
+   "lufs": -22.8,
+   "sources": [],
+   "description": "SYNTHESISED single lub-dub, for triggering one beat at a time from code instead of a loop"
+  }
+ ],
+ "sources": [
+  {
+   "id": 725397,
+   "author": "serøutōnin--deprivəd",
+   "title": "An M16 Rifle being reloaded while empty; full sequence",
+   "url": "https://freesound.org/s/725397/",
+   "license": "CC0 1.0",
+   "license_checked": "2026-12-06"
+  },
+  {
+   "id": 677160,
+   "author": "serøutōnin--deprivəd",
+   "title": "Uzi submachine gun being reloaded while empty. Full sequence",
+   "url": "https://freesound.org/s/677160/",
+   "license": "CC0 1.0",
+   "license_checked": "2026-12-06"
+  },
+  {
+   "id": 854460,
+   "author": "serøutōnin--deprivəd",
+   "title": "A Glock handgun having its magazine removed and re-inserted // 3 takes",
+   "url": "https://freesound.org/s/854460/",
+   "license": "CC0 1.0",
+   "license_checked": "2026-12-06"
+  },
+  {
+   "id": 508747,
+   "author": "AugustSandberg",
+   "title": "Bolt Action Rifle Reload",
+   "url": "https://freesound.org/s/508747/",
+   "license": "CC0 1.0",
+   "license_checked": "2026-12-06"
+  },
+  {
+   "id": 882671,
+   "author": "serøutōnin--deprivəd",
+   "title": "A SPAS 12 shotgun being loaded with 3 shells and cocked",
+   "url": "https://freesound.org/s/882671/",
+   "license": "CC0 1.0",
+   "license_checked": "2026-12-06"
+  },
+  {
+   "id": 435293,
+   "author": "zazz.sound.design",
+   "title": "Cloth Rustle 6.wav",
+   "url": "https://freesound.org/s/435293/",
+   "license": "CC0 1.0",
+   "license_checked": "2026-12-06"
+  },
+  {
+   "id": 755986,
+   "author": "serøutōnin--deprivəd",
+   "title": "A pistol or revolver being holstered/unholstered; 3 takes",
+   "url": "https://freesound.org/s/755986/",
+   "license": "CC0 1.0",
+   "license_checked": "2026-12-06"
+  },
+  {
+   "id": 210018,
+   "author": "Supakid13",
+   "title": "Sniper Scope zoom in",
+   "url": "https://freesound.org/s/210018/",
+   "license": "CC0 1.0",
+   "license_checked": "2026-12-06"
+  },
+  {
+   "id": 321477,
+   "author": "dslrguide",
+   "title": "Concrete Hit",
+   "url": "https://freesound.org/s/321477/",
+   "license": "CC0 1.0",
+   "license_checked": "2026-12-06"
+  },
+  {
+   "id": 683775,
+   "author": "Elements-Library",
+   "title": "Light Impact on Concrete",
+   "url": "https://freesound.org/s/683775/",
+   "license": "CC0 1.0",
+   "license_checked": "2026-12-06"
+  },
+  {
+   "id": 140718,
+   "author": "j1987",
+   "title": "metalimpact",
+   "url": "https://freesound.org/s/140718/",
+   "license": "CC0 1.0",
+   "license_checked": "2026-12-06"
+  },
+  {
+   "id": 140719,
+   "author": "j1987",
+   "title": "metalimpact_2.wav",
+   "url": "https://freesound.org/s/140719/",
+   "license": "CC0 1.0",
+   "license_checked": "2026-12-06"
+  },
+  {
+   "id": 140722,
+   "author": "j1987",
+   "title": "metalimpact_4.wav",
+   "url": "https://freesound.org/s/140722/",
+   "license": "CC0 1.0",
+   "license_checked": "2026-12-06"
+  },
+  {
+   "id": 325274,
+   "author": "deleted_user_2104797",
+   "title": "Wood impact 2.wav",
+   "url": "https://freesound.org/s/325274/",
+   "license": "CC0 1.0",
+   "license_checked": "2026-12-06"
+  },
+  {
+   "id": 319213,
+   "author": "worthahep88",
+   "title": "Wood Hitting wood.wav",
+   "url": "https://freesound.org/s/319213/",
+   "license": "CC0 1.0",
+   "license_checked": "2026-12-06"
+  },
+  {
+   "id": 683788,
+   "author": "Elements-Library",
+   "title": "Hard Impact on Sand",
+   "url": "https://freesound.org/s/683788/",
+   "license": "CC0 1.0",
+   "license_checked": "2026-12-06"
+  },
+  {
+   "id": 319222,
+   "author": "worthahep88",
+   "title": "Single Rock hit Dirt.wav",
+   "url": "https://freesound.org/s/319222/",
+   "license": "CC0 1.0",
+   "license_checked": "2026-12-06"
+  },
+  {
+   "id": 406261,
+   "author": "Anthousai",
+   "title": "hit - glass - window 01.wav",
+   "url": "https://freesound.org/s/406261/",
+   "license": "CC0 1.0",
+   "license_checked": "2026-12-06"
+  },
+  {
+   "id": 179354,
+   "author": "lolamadeus",
+   "title": "Pint Glass Hits 2.wav",
+   "url": "https://freesound.org/s/179354/",
+   "license": "CC0 1.0",
+   "license_checked": "2026-12-06"
+  }
+ ],
+ "caveats_ar": [
+  "كل الملفات OGG Vorbis 44.1 kHz مونو، القمة تحت -3 dBFS، صفر clipping، DC متشال، والمقاسات بعد فك الترميز.",
+  "المستويات اتظبطت على -20 LUFS لكل ملف (مش peak فقط) عشان مفيش صوت أعلى من التاني: الفرق بين أعلى وأوطى ملف 3.9 LU. الاستثناء المقصود هو التصويب داخل/خارج (قمة -9 و-11 dBFS) والسكوب (قمة -7.9 و-8.7) لأنهم المفروض يبقوا خافتين؛ لو عايز توحيد كامل ارفعهم 6-8 dB في الكود.",
+  "الفرق بين أعلى وأوطى ملف في الحزمة 3.9 LU. لو المهندس عايز توحيد أكتر، ده هيبقى بـ compression زيادة على حساب الطبيعة.",
+  "تلقيم كامل وتلقيم سريع وتبديل وتصويب كلهم مُركّبين من مقاطع حقيقية من باكج 6 (نفس تسجيلات الأسلحة) + تسجيل قماش حقيقي. مش تسجيل واحد متصل لكل فئة.",
+  "أصوات التبديل كلها من نفس تسجيل الحافظة (مسدس) متغير النغمة لكل فئة، مش تسجيل لكل سلاح.",
+  "التصويب داخل/خارج (ADS) مركّب: قطعة قماش بشكل منحنى + نقرة معدنية خفيفة من الفئة. مقصود إنه هادي.",
+  "صوت السكوب مصدره صناعي (صاحبه سجّل خرطوم هواء وعدّله)، والخروج هو نفس الصوت بالعكس زي ما صاحبه اقترح.",
+  "ضربات الأسطح كلها foley مش طلقات مسجلة: خرسانة (فأس على بلاطة)، حديد (شظية صغيرة على لوح معدني)، خشب (خشب على خشب)، رمل (ضربة على رمل/تراب)، زجاج (كوب وملعقة على زجاج).",
+  "نبضات القلب مُصنّعة بالكود (sine sweep + نقرة)، 110 نبضة/دقيقة، مفيش أي نغمة أو لحن أو إيقاع غير النبض نفسه.",
+  "مفيش موسيقى ولا لحن في أي ملف في الحزمة.",
+  "مش بسمع؛ الثقة في الشكل الموجي والطيف والمقاسات مش في السمع."
+ ]
+}
