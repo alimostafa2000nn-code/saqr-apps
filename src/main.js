@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {initTouch} from './touch.js';
 import {initAudio, resumeAudio, preload, sfx, WARM} from './audio.js';
-import {WEAPONS, AMMO, LOOT, ammoFor} from './data.js';
+import {WEAPONS, AMMO, LOOT, LOOT_T, ammoFor, epicPointsFor} from './data.js';
 import {t} from './strings.js';
-import {game, register, initAll, updateAll, EV, emit, surfaceAt as sharedSurfaceAt, AD as AD2} from './shared.js';
+import {game, register, initAll, updateAll, EV, emit, surfaceAt as sharedSurfaceAt, AD as AD2, rng, hash as shash} from './shared.js';
 import {toast, updateHUD as hudUpdate} from './modules/hud.js';
 import * as scopes from './modules/scopes.js';
 import {P, setup as setupPlayer, move as playerMove, tickRespawn, damage as damagePlayer} from './modules/player.js';
@@ -209,6 +209,7 @@ async function loadMap(id){
   P.x=SPAWN[0];P.z=SPAWN[1];P.yaw=(sp.rotation_y||0)*Math.PI/180-Math.PI/2;
   placeBots();
   spawnMapLoot(j);
+  spawnEpic(id,j);
   const props=await spawnEnv(j);
   applyGfx(GFX);
   return {b:j.buildings.length,w:j.walls.length,c:j.cover.length,t:j.trees.length,loot:loot.length,name:j.meta.name_ar,props};
@@ -378,10 +379,26 @@ function addLoot(kind,id,x,z,tier){
   return loot[loot.length-1];
 }
 function removeLoot(it){scene.remove(it.m);const i=loot.indexOf(it);if(i>=0)loot.splice(i,1)}
+function spawnEpic(mapId,j){
+  const n=epicPointsFor(mapId);if(!n||!LOOT_T.epic.length)return 0;
+  const half=((j.bounds&&j.bounds.max&&j.bounds.max[0])||120)*0.85;
+  const r=rng(hash(mapId)||7);
+  let made=0;
+  for(let i=0;i<n*12&&made<n;i++){
+    const x=(r()*2-1)*half,z=(r()*2-1)*half;
+    const inside=boxes.some(b=>{const dx=x-b.x,dz=z-b.z,c=Math.cos(b.r),s=Math.sin(b.r);
+      const lx=dx*c-dz*s,lz=dx*s+dz*c;return Math.abs(lx)<b.w/2+1&&Math.abs(lz)<b.d/2+1});
+    if(inside)continue;
+    if(Math.hypot(x-SPAWN[0],z-SPAWN[1])<8)continue;
+    const wid=LOOT_T.epic[Math.floor(r()*LOOT_T.epic.length)];
+    addLoot('weapon',wid,x,z,'epic');made++;
+  }
+  return made;
+}
 function spawnMapLoot(j){
   for(const it of loot.slice())removeLoot(it);
   for(const lp of j.loot_points||[]){
-    const tier=lp.tier||'common',h=hash(lp.id),list=LOOT[tier]||LOOT.common;
+    const tier=lp.tier||'common',h=hash(lp.id),list=LOOT_T[tier]&&LOOT_T[tier].length?LOOT_T[tier]:(LOOT[tier]||LOOT.common);
     if(h%10<7) addLoot('weapon',list[h%list.length],lp.position[0],lp.position[2],tier);
     else {const wid=list[(h>>3)%list.length];addLoot('ammo',ammoFor(wid)||'5.56',lp.position[0],lp.position[2],tier)}
   }

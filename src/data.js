@@ -80,3 +80,26 @@ for (const id in WEAPONS) {
   d.nameEn = s.name_en;
 }
 export const SPEC = _S;
+
+// ---- loot_tables.json (فرع mod-loot) — الندرة ونقاط اللوت ----
+import TABLES from '../www/assets/data/loot_tables.json';
+export const TABLES_DATA = TABLES;
+const _RAR = (TABLES && TABLES.rarity && TABLES.rarity.weapons) || {};
+const _byRar = { common: [], rare: [], epic: [] };
+for (const id in _RAR) { const t = _RAR[id].rarity; if (_byRar[t] && WEAPONS[id]) _byRar[t].push(id); }
+// أي سلاح مش في جدول الندرة بيتحط في العادي بدل ما يختفي من اللعب
+for (const id in WEAPONS) {
+  if (_byRar.common.includes(id) || _byRar.rare.includes(id) || _byRar.epic.includes(id)) continue;
+  if (!WEAPONS[id].ammo) continue;
+  _byRar.common.push(id);
+}
+// الجداول النهائية: مفيش تكرار بين المستويات، وكل سلاح بيطلع
+export const LOOT_T = {
+  common: [...new Set(_byRar.common)],
+  rare: [...new Set(_byRar.rare)],
+  epic: [...new Set(_byRar.epic)],
+};
+export function epicPointsFor(mapId) {
+  const pm = (TABLES && TABLES.ground_loot && TABLES.ground_loot.per_map) || {};
+  return (pm[mapId] && +pm[mapId].proposed_epic_points) || 0;
+}

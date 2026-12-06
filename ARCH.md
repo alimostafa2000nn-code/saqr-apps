@@ -139,3 +139,12 @@ Step object: {sleep}, {eval}, {shot}. `window.__T` exposes loadMap/setWeapon/P/s
 - main.js injects `hud`, `toast` and the death message; the movement block in `step()` is one call.
 - Verified: damage 120 -> dead, respawn after 3 s at spawn with hp 100; other maps load by id.
 - i18n: `slot_empty` added (277 keys) and used by weapons.switchSlot.
+
+## Stage 18 (2026-12-06): loot tables merged
+- `www/assets/data/loot_tables.json` + `docs/loot_tables_README.md` from branch `mod-loot` (60c7261).
+- `src/data.js` now derives `LOOT_T` from the table's `rarity.weapons`: 11 common / 16 rare / 7 epic,
+  no duplicates, and every weapon with ammo appears (AKM/DP-28/sawed-off/R1895 and the primitives
+  used to be missing). m24 and deagle are rare (tier 2) as the specs say.
+- `spawnEpic(mapId, j)` adds the table's `proposed_epic_points` (2 in classic_falcon, 1 in
+  control_fort / domination_oasis / tdm_ridge, 0 in arena_yard / training_ground), avoiding
+  buildings and the spawn point. Verified: arena 38 points 0 epic, classic 100 points 2 epic.

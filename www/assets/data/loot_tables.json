@@ -1,0 +1,1251 @@
+{
+ "schema_version": 1,
+ "game": "ميدان صقر",
+ "file": "loot_tables.json",
+ "branch": "mod-loot",
+ "updated": "2026-12-06",
+ "lang": "ar",
+ "depends_on": {
+  "wpn_specs": {
+   "branch": "mod-wpnspecs",
+   "path": "wpn_specs.json",
+   "schema_version": 1,
+   "used_fields": [
+    "id",
+    "category_en",
+    "weight",
+    "loot_tier",
+    "mag_size"
+   ],
+   "rule": "وزن كل سلاح وندرته من الملف ده، مش مكررين هنا."
+  },
+  "maps": {
+   "branch": "assets-maps",
+   "path": "maydan-saqr-all.zip → maps/map_*.json",
+   "used_fields": [
+    "meta.map_id",
+    "meta.mode_id",
+    "meta.name_ar",
+    "loot_points[].id",
+    "loot_points[].tier",
+    "loot_points[].kind",
+    "loot_points[].position"
+   ]
+  },
+  "engine": {
+   "branch": "maydan-src",
+   "paths": [
+    "src/data.js",
+    "src/main.js"
+   ],
+   "used": [
+    "LOOT (مفاتيح المستويات)",
+    "spawnMapLoot",
+    "addLoot",
+    "AMMO"
+   ]
+  },
+  "strings": {
+   "branch": "mod-strings",
+   "path": "strings_ar.json",
+   "used": "مفاتيح الأسماء العربية"
+  }
+ },
+ "fairness": {
+  "rule": "مفيش حاجة بتدي ميزة قتالية لحد على حساب التاني. الندرة للشكل مش للقوة.",
+  "rules": [
+   "الندرة مش بتغير أي رقم: ضرر السلاح ومعدل ناره ومجلته وارتداده كلها من wpn_specs.json زي ما هي، مهما كانت ندرته.",
+   "الجدول واحد لكل اللاعبين. مفيش رول لكل لاعب ولا لكل فريق، ومفيش ترجيح لحد.",
+   "النسخة (ب) من أي خريطة بنفس نِسَب النسخة (أ)، فمفيش نسخة أسهل في اللوت من التانية.",
+   "صندوق المكافآت شكلي بس: ملابس وألوان، ومفيش فيه فلوس ولا حاجة بتغير الأرقام.",
+   "الألوان مادة مصمتة: مفيش شفافية ومفيش دمج مع لون الأرض، فاللون مش بيخفيك أكتر.",
+   "مفيش حاجة متاحة النهارده بتتقفل: كل الأشكال والألوان اللي متاحة من الأول تفضل متاحة."
+  ]
+ },
+ "rarity": {
+  "tiers": [
+   {
+    "id": "common",
+    "name_ar": "عادي",
+    "wpn_specs_loot_tier": 1,
+    "color": "#9aa7ad"
+   },
+   {
+    "id": "rare",
+    "name_ar": "نادر",
+    "wpn_specs_loot_tier": 2,
+    "color": "#3aa0d8"
+   },
+   {
+    "id": "epic",
+    "name_ar": "أسطوري",
+    "wpn_specs_loot_tier": 3,
+    "color": "#c9a227"
+   }
+  ],
+  "tier_map_from_wpn_specs": {
+   "1": "common",
+   "2": "rare",
+   "3": "epic"
+  },
+  "stat_modifiers": "none",
+  "share_basis": "نسبة المستوى جوه الفئة: لو طلعت الفئة دي، كل مستوى ليه النسبة دي. المستويات اللي فئتها مفيهاش ولا سلاح = صفر.",
+  "by_class_pct": {
+   "ar": {
+    "common": 0,
+    "rare": 75,
+    "epic": 25
+   },
+   "smg": {
+    "common": 72,
+    "rare": 28,
+    "epic": 0
+   },
+   "shotgun": {
+    "common": 100,
+    "rare": 0,
+    "epic": 0
+   },
+   "sniper": {
+    "common": 0,
+    "rare": 62,
+    "epic": 38
+   },
+   "lmg": {
+    "common": 0,
+    "rare": 45,
+    "epic": 55
+   },
+   "pistol": {
+    "common": 85,
+    "rare": 15,
+    "epic": 0
+   },
+   "melee": {
+    "common": 100,
+    "rare": 0,
+    "epic": 0
+   },
+   "throwable": {
+    "common": 0,
+    "rare": 100,
+    "epic": 0
+   }
+  },
+  "by_class_tier_counts": {
+   "ar|epic": 2,
+   "ar|rare": 6,
+   "lmg|epic": 2,
+   "lmg|rare": 1,
+   "melee|common": 1,
+   "pistol|common": 4,
+   "pistol|rare": 1,
+   "shotgun|common": 3,
+   "smg|common": 3,
+   "smg|rare": 3,
+   "sniper|epic": 3,
+   "sniper|rare": 4,
+   "throwable|rare": 1
+  },
+  "weapons": {
+   "rifle": {
+    "class": "ar",
+    "rarity": "rare",
+    "weight_kg_from_wpn_specs": 3.6
+   },
+   "m416": {
+    "class": "ar",
+    "rarity": "rare",
+    "weight_kg_from_wpn_specs": 3.4
+   },
+   "m762": {
+    "class": "ar",
+    "rarity": "rare",
+    "weight_kg_from_wpn_specs": 3.8
+   },
+   "scar_l": {
+    "class": "ar",
+    "rarity": "rare",
+    "weight_kg_from_wpn_specs": 3.3
+   },
+   "qbz": {
+    "class": "ar",
+    "rarity": "rare",
+    "weight_kg_from_wpn_specs": 3.3
+   },
+   "m16a4": {
+    "class": "ar",
+    "rarity": "rare",
+    "weight_kg_from_wpn_specs": 3.2
+   },
+   "groza": {
+    "class": "ar",
+    "rarity": "epic",
+    "weight_kg_from_wpn_specs": 3.5
+   },
+   "aug": {
+    "class": "ar",
+    "rarity": "epic",
+    "weight_kg_from_wpn_specs": 3.6
+   },
+   "smg": {
+    "class": "smg",
+    "rarity": "common",
+    "weight_kg_from_wpn_specs": 2.6
+   },
+   "ump45": {
+    "class": "smg",
+    "rarity": "rare",
+    "weight_kg_from_wpn_specs": 2.5
+   },
+   "uzi": {
+    "class": "smg",
+    "rarity": "common",
+    "weight_kg_from_wpn_specs": 2.4
+   },
+   "vector": {
+    "class": "smg",
+    "rarity": "rare",
+    "weight_kg_from_wpn_specs": 2.7
+   },
+   "tommy": {
+    "class": "smg",
+    "rarity": "common",
+    "weight_kg_from_wpn_specs": 4.5
+   },
+   "pp19": {
+    "class": "smg",
+    "rarity": "rare",
+    "weight_kg_from_wpn_specs": 2.9
+   },
+   "shotgun": {
+    "class": "shotgun",
+    "rarity": "common",
+    "weight_kg_from_wpn_specs": 3.6
+   },
+   "s686": {
+    "class": "shotgun",
+    "rarity": "common",
+    "weight_kg_from_wpn_specs": 3.4
+   },
+   "sawed_off": {
+    "class": "shotgun",
+    "rarity": "common",
+    "weight_kg_from_wpn_specs": 2.4
+   },
+   "sniper": {
+    "class": "sniper",
+    "rarity": "epic",
+    "weight_kg_from_wpn_specs": 4.1
+   },
+   "kar98k": {
+    "class": "sniper",
+    "rarity": "rare",
+    "weight_kg_from_wpn_specs": 3.9
+   },
+   "m24": {
+    "class": "sniper",
+    "rarity": "rare",
+    "weight_kg_from_wpn_specs": 4.0
+   },
+   "awm": {
+    "class": "sniper",
+    "rarity": "epic",
+    "weight_kg_from_wpn_specs": 6.5
+   },
+   "sks": {
+    "class": "sniper",
+    "rarity": "rare",
+    "weight_kg_from_wpn_specs": 3.9
+   },
+   "mini14": {
+    "class": "sniper",
+    "rarity": "rare",
+    "weight_kg_from_wpn_specs": 2.9
+   },
+   "mk14": {
+    "class": "sniper",
+    "rarity": "epic",
+    "weight_kg_from_wpn_specs": 5.1
+   },
+   "lmg": {
+    "class": "lmg",
+    "rarity": "epic",
+    "weight_kg_from_wpn_specs": 8.0
+   },
+   "dp28": {
+    "class": "lmg",
+    "rarity": "rare",
+    "weight_kg_from_wpn_specs": 9.1
+   },
+   "m249": {
+    "class": "lmg",
+    "rarity": "epic",
+    "weight_kg_from_wpn_specs": 8.0
+   },
+   "pistol": {
+    "class": "pistol",
+    "rarity": "common",
+    "weight_kg_from_wpn_specs": 1.0
+   },
+   "deagle": {
+    "class": "pistol",
+    "rarity": "rare",
+    "weight_kg_from_wpn_specs": 1.9
+   },
+   "p92": {
+    "class": "pistol",
+    "rarity": "common",
+    "weight_kg_from_wpn_specs": 0.96
+   },
+   "p1911": {
+    "class": "pistol",
+    "rarity": "common",
+    "weight_kg_from_wpn_specs": 1.1
+   },
+   "r1895": {
+    "class": "pistol",
+    "rarity": "common",
+    "weight_kg_from_wpn_specs": 1.2
+   },
+   "knife": {
+    "class": "melee",
+    "rarity": "common",
+    "weight_kg_from_wpn_specs": 0.3
+   },
+   "grenade": {
+    "class": "throwable",
+    "rarity": "rare",
+    "weight_kg_from_wpn_specs": 0.4
+   }
+  }
+ },
+ "ammo": {
+  "weight_unit": "كجم للطلقة الواحدة",
+  "items": [
+   {
+    "id": "5.56",
+    "name_ar": "خرطوش ٥.٥٦",
+    "strings_key": "ammo_556",
+    "weight_kg_per_round": 0.012,
+    "stack": 180,
+    "classes": [
+     "ar",
+     "sniper",
+     "lmg"
+    ]
+   },
+   {
+    "id": "7.62",
+    "name_ar": "خرطوش ٧.٦٢",
+    "strings_key": "ammo_762",
+    "weight_kg_per_round": 0.016,
+    "stack": 180,
+    "classes": [
+     "ar",
+     "sniper",
+     "lmg",
+     "pistol"
+    ]
+   },
+   {
+    "id": "9mm",
+    "name_ar": "خرطوش ٩ ملم",
+    "strings_key": "ammo_9mm",
+    "weight_kg_per_round": 0.008,
+    "stack": 180,
+    "classes": [
+     "smg",
+     "pistol"
+    ]
+   },
+   {
+    "id": "45",
+    "name_ar": "خرطوش ٤٥",
+    "strings_key": "ammo_45acp",
+    "weight_kg_per_round": 0.014,
+    "stack": 120,
+    "classes": [
+     "smg",
+     "pistol"
+    ]
+   },
+   {
+    "id": "12g",
+    "name_ar": "خرطوش ١٢",
+    "strings_key": "ammo_12g",
+    "weight_kg_per_round": 0.05,
+    "stack": 40,
+    "classes": [
+     "shotgun"
+    ]
+   },
+   {
+    "id": "300",
+    "name_ar": "خرطوش ٣٠٠ ماجنم",
+    "strings_key": "ammo_300",
+    "weight_kg_per_round": 0.025,
+    "stack": 30,
+    "classes": [
+     "sniper"
+    ]
+   }
+  ]
+ },
+ "ground_loot": {
+  "kinds": [
+   "weapon",
+   "ammo",
+   "heal",
+   "armor",
+   "helmet",
+   "bag",
+   "grenade"
+  ],
+  "point_kind_note": "كل نقطة لوت في الخرايط نوعها crate أو ground، ومستواها متحدد في ملف الخريطة. نسبة النادر في نقط الـground أعلى من الكراتين في ١٠ خرايط من ال١٢، والاستثناء ميدان التدريب ونسخته.",
+  "kind_notes": {
+   "weapon": "سلاح على الأرض، ندرته من نقطة اللوت.",
+   "ammo": "خرطوش للنوع اللي بيطلع في النقطة، نفس المستوى.",
+   "heal": "ضمادة أو إسعافات أو شنطة إسعاف أو مسكنات أو مشروب طاقة أو أدرينالين.",
+   "armor": "درع ١ أو ٢ أو ٣.",
+   "helmet": "خوذة ١ أو ٢ أو ٣.",
+   "bag": "حقيبة ١ أو ٢ أو ٣.",
+   "grenade": "قنبلة يدوية أو دخان أو مُعمية أو مولوتوف."
+  },
+  "engine_current_split": {
+   "weapon_pct": 70,
+   "ammo_pct": 30,
+   "source": "maydan-src/src/main.js → spawnMapLoot",
+   "note": "الكود دلوقتي بيرمي سلاح أو ذخيرة بس، والهيلس والعتاد والقنابل لسه مش عناصر لوت في الكود."
+  },
+  "per_map": {
+   "map_arena_yard": {
+    "name_ar": "الحوش",
+    "strings_key": "map_arena_yard",
+    "mode_id": "mode_arena",
+    "loot_points": 38,
+    "points_by_tier": {
+     "common": 30,
+     "rare": 8,
+     "epic": 0
+    },
+    "point_kinds_in_map": {
+     "crate": 20,
+     "ground": 18
+    },
+    "rare_rate_by_point_kind": {
+     "crate": {
+      "points": 20,
+      "rare": 2,
+      "rare_pct": 10.0
+     },
+     "ground": {
+      "points": 18,
+      "rare": 6,
+      "rare_pct": 33.3
+     }
+    },
+    "mix_pct": {
+     "weapon": 40,
+     "ammo": 24,
+     "heal": 16,
+     "armor": 7,
+     "helmet": 6,
+     "bag": 3,
+     "grenade": 4
+    },
+    "mix_note": "نِسَب النوع من نقاط الخريطة. النسخة (ب) بنفس النِّسَب بالظبط.",
+    "proposed_epic_points": 0
+   },
+   "map_arena_yard_b": {
+    "name_ar": "الحوش (النسخة ب)",
+    "strings_key": "map_arena_yard_b",
+    "mode_id": "mode_arena",
+    "loot_points": 44,
+    "points_by_tier": {
+     "common": 35,
+     "rare": 9,
+     "epic": 0
+    },
+    "point_kinds_in_map": {
+     "crate": 30,
+     "ground": 14
+    },
+    "rare_rate_by_point_kind": {
+     "crate": {
+      "points": 30,
+      "rare": 3,
+      "rare_pct": 10.0
+     },
+     "ground": {
+      "points": 14,
+      "rare": 6,
+      "rare_pct": 42.9
+     }
+    },
+    "mix_pct": {
+     "weapon": 40,
+     "ammo": 24,
+     "heal": 16,
+     "armor": 7,
+     "helmet": 6,
+     "bag": 3,
+     "grenade": 4
+    },
+    "mix_note": "نِسَب النوع من نقاط الخريطة. النسخة (ب) بنفس النِّسَب بالظبط.",
+    "proposed_epic_points": 0
+   },
+   "map_classic_falcon": {
+    "name_ar": "وادي الصقر",
+    "strings_key": "map_classic_falcon",
+    "mode_id": "mode_classic",
+    "loot_points": 98,
+    "points_by_tier": {
+     "common": 83,
+     "rare": 15,
+     "epic": 0
+    },
+    "point_kinds_in_map": {
+     "crate": 64,
+     "ground": 34
+    },
+    "rare_rate_by_point_kind": {
+     "crate": {
+      "points": 64,
+      "rare": 5,
+      "rare_pct": 7.8
+     },
+     "ground": {
+      "points": 34,
+      "rare": 10,
+      "rare_pct": 29.4
+     }
+    },
+    "mix_pct": {
+     "weapon": 34,
+     "ammo": 22,
+     "heal": 20,
+     "armor": 8,
+     "helmet": 7,
+     "bag": 5,
+     "grenade": 4
+    },
+    "mix_note": "نِسَب النوع من نقاط الخريطة. النسخة (ب) بنفس النِّسَب بالظبط.",
+    "proposed_epic_points": 2
+   },
+   "map_classic_falcon_b": {
+    "name_ar": "وادي الصقر (النسخة ب)",
+    "strings_key": "map_classic_falcon_b",
+    "mode_id": "mode_classic",
+    "loot_points": 101,
+    "points_by_tier": {
+     "common": 87,
+     "rare": 14,
+     "epic": 0
+    },
+    "point_kinds_in_map": {
+     "crate": 67,
+     "ground": 34
+    },
+    "rare_rate_by_point_kind": {
+     "crate": {
+      "points": 67,
+      "rare": 4,
+      "rare_pct": 6.0
+     },
+     "ground": {
+      "points": 34,
+      "rare": 10,
+      "rare_pct": 29.4
+     }
+    },
+    "mix_pct": {
+     "weapon": 34,
+     "ammo": 22,
+     "heal": 20,
+     "armor": 8,
+     "helmet": 7,
+     "bag": 5,
+     "grenade": 4
+    },
+    "mix_note": "نِسَب النوع من نقاط الخريطة. النسخة (ب) بنفس النِّسَب بالظبط.",
+    "proposed_epic_points": 2
+   },
+   "map_control_fort": {
+    "name_ar": "حصن الوادي",
+    "strings_key": "map_control_fort",
+    "mode_id": "mode_control",
+    "loot_points": 51,
+    "points_by_tier": {
+     "common": 40,
+     "rare": 11,
+     "epic": 0
+    },
+    "point_kinds_in_map": {
+     "crate": 34,
+     "ground": 17
+    },
+    "rare_rate_by_point_kind": {
+     "crate": {
+      "points": 34,
+      "rare": 5,
+      "rare_pct": 14.7
+     },
+     "ground": {
+      "points": 17,
+      "rare": 6,
+      "rare_pct": 35.3
+     }
+    },
+    "mix_pct": {
+     "weapon": 36,
+     "ammo": 21,
+     "heal": 19,
+     "armor": 8,
+     "helmet": 7,
+     "bag": 5,
+     "grenade": 4
+    },
+    "mix_note": "نِسَب النوع من نقاط الخريطة. النسخة (ب) بنفس النِّسَب بالظبط.",
+    "proposed_epic_points": 1
+   },
+   "map_control_fort_b": {
+    "name_ar": "حصن الوادي (النسخة ب)",
+    "strings_key": "map_control_fort_b",
+    "mode_id": "mode_control",
+    "loot_points": 54,
+    "points_by_tier": {
+     "common": 44,
+     "rare": 10,
+     "epic": 0
+    },
+    "point_kinds_in_map": {
+     "crate": 33,
+     "ground": 21
+    },
+    "rare_rate_by_point_kind": {
+     "crate": {
+      "points": 33,
+      "rare": 5,
+      "rare_pct": 15.2
+     },
+     "ground": {
+      "points": 21,
+      "rare": 5,
+      "rare_pct": 23.8
+     }
+    },
+    "mix_pct": {
+     "weapon": 36,
+     "ammo": 21,
+     "heal": 19,
+     "armor": 8,
+     "helmet": 7,
+     "bag": 5,
+     "grenade": 4
+    },
+    "mix_note": "نِسَب النوع من نقاط الخريطة. النسخة (ب) بنفس النِّسَب بالظبط.",
+    "proposed_epic_points": 1
+   },
+   "map_domination_oasis": {
+    "name_ar": "واحة النقط",
+    "strings_key": "map_domination_oasis",
+    "mode_id": "mode_control",
+    "loot_points": 82,
+    "points_by_tier": {
+     "common": 69,
+     "rare": 13,
+     "epic": 0
+    },
+    "point_kinds_in_map": {
+     "crate": 49,
+     "ground": 33
+    },
+    "rare_rate_by_point_kind": {
+     "crate": {
+      "points": 49,
+      "rare": 3,
+      "rare_pct": 6.1
+     },
+     "ground": {
+      "points": 33,
+      "rare": 10,
+      "rare_pct": 30.3
+     }
+    },
+    "mix_pct": {
+     "weapon": 35,
+     "ammo": 22,
+     "heal": 20,
+     "armor": 8,
+     "helmet": 7,
+     "bag": 5,
+     "grenade": 3
+    },
+    "mix_note": "نِسَب النوع من نقاط الخريطة. النسخة (ب) بنفس النِّسَب بالظبط.",
+    "proposed_epic_points": 1
+   },
+   "map_domination_oasis_b": {
+    "name_ar": "واحة النقط (النسخة ب)",
+    "strings_key": "map_domination_oasis_b",
+    "mode_id": "mode_control",
+    "loot_points": 93,
+    "points_by_tier": {
+     "common": 75,
+     "rare": 18,
+     "epic": 0
+    },
+    "point_kinds_in_map": {
+     "crate": 61,
+     "ground": 32
+    },
+    "rare_rate_by_point_kind": {
+     "crate": {
+      "points": 61,
+      "rare": 8,
+      "rare_pct": 13.1
+     },
+     "ground": {
+      "points": 32,
+      "rare": 10,
+      "rare_pct": 31.2
+     }
+    },
+    "mix_pct": {
+     "weapon": 35,
+     "ammo": 22,
+     "heal": 20,
+     "armor": 8,
+     "helmet": 7,
+     "bag": 5,
+     "grenade": 3
+    },
+    "mix_note": "نِسَب النوع من نقاط الخريطة. النسخة (ب) بنفس النِّسَب بالظبط.",
+    "proposed_epic_points": 1
+   },
+   "map_tdm_ridge": {
+    "name_ar": "التبة الغربية",
+    "strings_key": "map_tdm_ridge",
+    "mode_id": "mode_team_deathmatch",
+    "loot_points": 53,
+    "points_by_tier": {
+     "common": 38,
+     "rare": 15,
+     "epic": 0
+    },
+    "point_kinds_in_map": {
+     "crate": 32,
+     "ground": 21
+    },
+    "rare_rate_by_point_kind": {
+     "crate": {
+      "points": 32,
+      "rare": 8,
+      "rare_pct": 25.0
+     },
+     "ground": {
+      "points": 21,
+      "rare": 7,
+      "rare_pct": 33.3
+     }
+    },
+    "mix_pct": {
+     "weapon": 38,
+     "ammo": 23,
+     "heal": 18,
+     "armor": 8,
+     "helmet": 6,
+     "bag": 4,
+     "grenade": 3
+    },
+    "mix_note": "نِسَب النوع من نقاط الخريطة. النسخة (ب) بنفس النِّسَب بالظبط.",
+    "proposed_epic_points": 1
+   },
+   "map_tdm_ridge_b": {
+    "name_ar": "التبة الغربية (النسخة ب)",
+    "strings_key": "map_tdm_ridge_b",
+    "mode_id": "mode_team_deathmatch",
+    "loot_points": 72,
+    "points_by_tier": {
+     "common": 57,
+     "rare": 15,
+     "epic": 0
+    },
+    "point_kinds_in_map": {
+     "crate": 40,
+     "ground": 32
+    },
+    "rare_rate_by_point_kind": {
+     "crate": {
+      "points": 40,
+      "rare": 7,
+      "rare_pct": 17.5
+     },
+     "ground": {
+      "points": 32,
+      "rare": 8,
+      "rare_pct": 25.0
+     }
+    },
+    "mix_pct": {
+     "weapon": 38,
+     "ammo": 23,
+     "heal": 18,
+     "armor": 8,
+     "helmet": 6,
+     "bag": 4,
+     "grenade": 3
+    },
+    "mix_note": "نِسَب النوع من نقاط الخريطة. النسخة (ب) بنفس النِّسَب بالظبط.",
+    "proposed_epic_points": 1
+   },
+   "map_training_ground": {
+    "name_ar": "ميدان التدريب",
+    "strings_key": "map_training_ground",
+    "mode_id": "mode_training",
+    "loot_points": 12,
+    "points_by_tier": {
+     "common": 11,
+     "rare": 1,
+     "epic": 0
+    },
+    "point_kinds_in_map": {
+     "crate": 6,
+     "ground": 6
+    },
+    "rare_rate_by_point_kind": {
+     "crate": {
+      "points": 6,
+      "rare": 1,
+      "rare_pct": 16.7
+     },
+     "ground": {
+      "points": 6,
+      "rare": 0,
+      "rare_pct": 0.0
+     }
+    },
+    "mix_pct": {
+     "weapon": 25,
+     "ammo": 42,
+     "heal": 17,
+     "armor": 4,
+     "helmet": 4,
+     "bag": 4,
+     "grenade": 4
+    },
+    "mix_note": "نِسَب النوع من نقاط الخريطة. النسخة (ب) بنفس النِّسَب بالظبط.",
+    "proposed_epic_points": 0
+   },
+   "map_training_ground_b": {
+    "name_ar": "ميدان التدريب (النسخة ب)",
+    "strings_key": "map_training_ground_b",
+    "mode_id": "mode_training",
+    "loot_points": 12,
+    "points_by_tier": {
+     "common": 11,
+     "rare": 1,
+     "epic": 0
+    },
+    "point_kinds_in_map": {
+     "crate": 6,
+     "ground": 6
+    },
+    "rare_rate_by_point_kind": {
+     "crate": {
+      "points": 6,
+      "rare": 1,
+      "rare_pct": 16.7
+     },
+     "ground": {
+      "points": 6,
+      "rare": 0,
+      "rare_pct": 0.0
+     }
+    },
+    "mix_pct": {
+     "weapon": 25,
+     "ammo": 42,
+     "heal": 17,
+     "armor": 4,
+     "helmet": 4,
+     "bag": 4,
+     "grenade": 4
+    },
+    "mix_note": "نِسَب النوع من نقاط الخريطة. النسخة (ب) بنفس النِّسَب بالظبط.",
+    "proposed_epic_points": 0
+   }
+  },
+  "proposed_epic_note": "مفيش ولا نقطة لوت بمستوى أسطوري في ال١٢ خريطة. الرقم المقترح فوق ده زيادة اختيارية للمراجعة، ومش متطبق في ملفات الخرايط."
+ },
+ "reward_box": {
+  "opens_when": "آخر المباراة، فوز أو خسارة",
+  "count_per_match": 1,
+  "contains_money": false,
+  "contains_currency": false,
+  "contains_combat_items": false,
+  "can_be_bought": false,
+  "rarity_weights_pct": {
+   "common": 70,
+   "rare": 25,
+   "epic": 5
+  },
+  "pool": {
+   "outfit": [
+    {
+     "id": "outfit_desert",
+     "name_ar": "زي الصحرا",
+     "rarity": "common"
+    },
+    {
+     "id": "outfit_night",
+     "name_ar": "زي الليل",
+     "rarity": "common"
+    },
+    {
+     "id": "outfit_olive",
+     "name_ar": "زي الزيتوني",
+     "rarity": "common"
+    },
+    {
+     "id": "outfit_stone",
+     "name_ar": "زي الحجر",
+     "rarity": "rare"
+    },
+    {
+     "id": "outfit_tiger",
+     "name_ar": "زي النمر",
+     "rarity": "rare"
+    },
+    {
+     "id": "outfit_winter",
+     "name_ar": "زي الشتا",
+     "rarity": "rare"
+    },
+    {
+     "id": "outfit_falcon",
+     "name_ar": "زي الصقر",
+     "rarity": "epic"
+    },
+    {
+     "id": "outfit_gold",
+     "name_ar": "زي الدهبي",
+     "rarity": "epic"
+    }
+   ],
+   "color": [
+    {
+     "id": "color_red",
+     "name_ar": "أحمر",
+     "rarity": "common"
+    },
+    {
+     "id": "color_blue",
+     "name_ar": "أزرق",
+     "rarity": "common"
+    },
+    {
+     "id": "color_green",
+     "name_ar": "أخضر",
+     "rarity": "common"
+    },
+    {
+     "id": "color_sand",
+     "name_ar": "رملي",
+     "rarity": "common"
+    },
+    {
+     "id": "color_black",
+     "name_ar": "أسود",
+     "rarity": "common"
+    },
+    {
+     "id": "color_silver",
+     "name_ar": "فضي",
+     "rarity": "rare"
+    },
+    {
+     "id": "color_turquoise",
+     "name_ar": "فيروزي",
+     "rarity": "rare"
+    },
+    {
+     "id": "color_gold",
+     "name_ar": "دهبي",
+     "rarity": "epic"
+    }
+   ]
+  },
+  "duplicate_policy": "لو العنصر معاك خلاص، الصندوق بيتجاهله. مفيش تحويل لفلوس ومفيش عملة.",
+  "not_in_box": [
+   "أسلحة",
+   "ذخيرة",
+   "درع",
+   "خوذة",
+   "حقيبة",
+   "قنابل",
+   "هيلس",
+   "بدلة تمويه",
+   "أي حاجة بتغير أرقام السلاح أو الضرر أو السرعة"
+  ]
+ },
+ "bag": {
+  "weight_unit": "كجم",
+  "weapon_weight_source": "wpn_specs.json → weapons[].weight (مش مكرر هنا)",
+  "counts_bag_itself": true,
+  "capacity_kg": {
+   "none": 8.0,
+   "bag_1": 14.0,
+   "bag_2": 20.0,
+   "bag_3": 26.0
+  },
+  "items": {
+   "heal": {
+    "bandage": {
+     "name_ar": "ضمادة",
+     "strings_key": "heal_bandage",
+     "weight_kg": 0.1,
+     "stack": 10,
+     "rarity": "common"
+    },
+    "first_aid": {
+     "name_ar": "إسعافات أولية",
+     "strings_key": "heal_first_aid",
+     "weight_kg": 0.5,
+     "stack": 5,
+     "rarity": "common"
+    },
+    "med_kit": {
+     "name_ar": "شنطة إسعاف",
+     "strings_key": "heal_med_kit",
+     "weight_kg": 1.5,
+     "stack": 2,
+     "rarity": "rare"
+    },
+    "painkillers": {
+     "name_ar": "مسكنات",
+     "strings_key": "heal_painkillers",
+     "weight_kg": 0.1,
+     "stack": 5,
+     "rarity": "common"
+    },
+    "energy_drink": {
+     "name_ar": "مشروب طاقة",
+     "strings_key": "heal_energy_drink",
+     "weight_kg": 0.35,
+     "stack": 4,
+     "rarity": "common"
+    },
+    "adrenaline": {
+     "name_ar": "إبرة أدرينالين",
+     "strings_key": "heal_adrenaline",
+     "weight_kg": 0.2,
+     "stack": 2,
+     "rarity": "rare"
+    }
+   },
+   "armor": {
+    "vest_1": {
+     "name_ar": "درع ١",
+     "strings_key": "gear_vest_1",
+     "weight_kg": 3.0,
+     "stack": 1,
+     "rarity": "common"
+    },
+    "vest_2": {
+     "name_ar": "درع ٢",
+     "strings_key": "gear_vest_2",
+     "weight_kg": 4.0,
+     "stack": 1,
+     "rarity": "rare"
+    },
+    "vest_3": {
+     "name_ar": "درع ٣",
+     "strings_key": "gear_vest_3",
+     "weight_kg": 5.0,
+     "stack": 1,
+     "rarity": "epic"
+    }
+   },
+   "helmet": {
+    "helmet_1": {
+     "name_ar": "خوذة ١",
+     "strings_key": "gear_helmet_1",
+     "weight_kg": 1.2,
+     "stack": 1,
+     "rarity": "common"
+    },
+    "helmet_2": {
+     "name_ar": "خوذة ٢",
+     "strings_key": "gear_helmet_2",
+     "weight_kg": 1.6,
+     "stack": 1,
+     "rarity": "rare"
+    },
+    "helmet_3": {
+     "name_ar": "خوذة ٣",
+     "strings_key": "gear_helmet_3",
+     "weight_kg": 2.0,
+     "stack": 1,
+     "rarity": "epic"
+    }
+   },
+   "bag": {
+    "bag_1": {
+     "name_ar": "حقيبة ١",
+     "strings_key": "gear_bag_1",
+     "weight_kg": 1.0,
+     "stack": 1,
+     "rarity": "common"
+    },
+    "bag_2": {
+     "name_ar": "حقيبة ٢",
+     "strings_key": "gear_bag_2",
+     "weight_kg": 1.4,
+     "stack": 1,
+     "rarity": "rare"
+    },
+    "bag_3": {
+     "name_ar": "حقيبة ٣",
+     "strings_key": "gear_bag_3",
+     "weight_kg": 1.8,
+     "stack": 1,
+     "rarity": "epic"
+    }
+   },
+   "grenade": {
+    "grenade": {
+     "name_ar": "قنبلة يدوية",
+     "strings_key": "throw_grenade",
+     "weight_kg": 0.4,
+     "stack": 3,
+     "rarity": "rare"
+    },
+    "smoke": {
+     "name_ar": "قنبلة دخان",
+     "strings_key": "throw_smoke",
+     "weight_kg": 0.5,
+     "stack": 3,
+     "rarity": "common"
+    },
+    "flash": {
+     "name_ar": "قنبلة مُعمية",
+     "strings_key": "throw_flash",
+     "weight_kg": 0.3,
+     "stack": 3,
+     "rarity": "common"
+    },
+    "molotov": {
+     "name_ar": "مولوتوف",
+     "strings_key": "throw_molotov",
+     "weight_kg": 0.7,
+     "stack": 2,
+     "rarity": "rare"
+    }
+   }
+  },
+  "example_loadout": {
+   "note": "مثال بيتأكد إن السعات معقولة",
+   "bag_2": {
+    "items": [
+     "rifle 3.6",
+     "5.56 × 90 = 1.08",
+     "med_kit 1.5",
+     "vest_2 4.0",
+     "helmet_2 1.6",
+     "bag_2 1.4"
+    ],
+    "total_kg": 13.18,
+    "capacity_kg": 20.0
+   },
+   "bag_3": {
+    "items": [
+     "awm 6.5",
+     "dp28 9.1",
+     "vest_3 5.0",
+     "helmet_3 2.0",
+     "bag_3 1.8",
+     "300 × 15 = 0.375"
+    ],
+    "total_kg": 24.775,
+    "capacity_kg": 26.0
+   }
+  }
+ },
+ "integration": {
+  "engine_tier_keys": [
+   "common",
+   "rare",
+   "epic"
+  ],
+  "map_loot_point_field": "loot_points[].tier",
+  "addloot_kinds_supported_today": [
+   "weapon",
+   "ammo"
+  ],
+  "addloot_kinds_needing_code": [
+   "heal",
+   "armor",
+   "helmet",
+   "bag",
+   "grenade"
+  ],
+  "engine_gaps": {
+   "weapons_never_in_LOOT": [
+    "rifle",
+    "dp28",
+    "sawed_off",
+    "r1895",
+    "sniper",
+    "lmg",
+    "knife",
+    "grenade"
+   ],
+   "duplicated_in_LOOT": {
+    "ump45": [
+     "common",
+     "rare"
+    ],
+    "m762": [
+     "rare",
+     "epic"
+    ]
+   },
+   "rarity_mismatch_vs_wpn_specs": {
+    "ump45": {
+     "engine": [
+      "common",
+      "rare"
+     ],
+     "wpn_specs_loot_tier": 2,
+     "should_be": "rare"
+    },
+    "m762": {
+     "engine": [
+      "rare",
+      "epic"
+     ],
+     "wpn_specs_loot_tier": 3,
+     "should_be": "epic"
+    },
+    "m24": {
+     "engine": [
+      "epic"
+     ],
+     "wpn_specs_loot_tier": 2,
+     "should_be": "rare"
+    },
+    "deagle": {
+     "engine": [
+      "epic"
+     ],
+     "wpn_specs_loot_tier": 2,
+     "should_be": "rare"
+    }
+   },
+   "epic_loot_points_in_any_map": 0,
+   "note": "الملف ده ماشي على wpn_specs، والفروق فوق محتاجة تتصلح في data.js عند المهندس."
+  },
+  "ammo_id_note": "مفاتيح الذخيرة في data.js: '5.56','7.62','9mm','45','12g','300'، والملف ده بيستخدم نفس المفاتيح."
+ }
+}
