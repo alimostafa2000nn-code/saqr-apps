@@ -12,8 +12,8 @@ import cbody4, cglb2, raster2
 
 OUT = os.environ.get('OUT_GLB', '/downloads/chars/wpn_m416_built.glb')
 PREVIEW = os.environ.get('OUT_PNG', '/downloads/chars/zz_m416.png')
-MAT = {'poly': (0.055, 0.058, 0.060, 0.72), 'steel': (0.085, 0.088, 0.095, 0.42),
-       'rubber': (0.035, 0.035, 0.037, 0.85)}
+MAT = {'poly': (0.048, 0.050, 0.053, 0.74), 'hg': (0.086, 0.082, 0.074, 0.66),
+       'steel': (0.085, 0.088, 0.095, 0.42), 'rubber': (0.035, 0.035, 0.037, 0.85)}
 
 
 class B:
@@ -98,32 +98,32 @@ def cyl(b, p0, p1, r0, r1, mat, seg=14, caps=True):
 def build():
     b = B()
     # upper receiver
-    chamfer_box(b, (0, 0.014, -0.045), (0.017, 0.016, 0.115), 0.0018, 'poly')
+    chamfer_box(b, (0, 0.010, -0.045), (0.017, 0.011, 0.115), 0.0018, 'poly')
     # lower receiver + magwell
-    chamfer_box(b, (0, -0.020, -0.020), (0.016, 0.016, 0.075), 0.0018, 'poly')
+    chamfer_box(b, (0, -0.018, -0.020), (0.016, 0.014, 0.075), 0.0018, 'poly')
     # handguard: 6 slats with real gaps = vents
     z0 = -0.300; sl = 0.0205; gap = 0.0045
     for i in range(6):
         z = z0 + i * (sl + gap)
-        chamfer_box(b, (0, 0.014, z), (0.0150, 0.0130, sl * 0.5), 0.0016, 'poly')
+        chamfer_box(b, (0, 0.011, z), (0.0150, 0.0125, sl * 0.5), 0.0016, 'hg')
     # top rail with teeth
     chamfer_box(b, (0, 0.032, -0.150), (0.010, 0.004, 0.150), 0.0012, 'poly')
     for i in range(18):
         z = -0.295 + i * 0.0165
         chamfer_box(b, (0, 0.038, z), (0.009, 0.003, 0.0035), 0.0008, 'poly')
     # barrel: tapered + flash hider
-    cyl(b, (0, 0.012, -0.300), (0, 0.006, -0.430), 0.0115, 0.0060, 'steel', 14)
-    cyl(b, (0, 0.006, -0.430), (0, 0.006, -0.470), 0.0090, 0.0075, 'steel', 14)
-    cyl(b, (0, 0.006, -0.470), (0, 0.006, -0.488), 0.0105, 0.0105, 'steel', 14)
+    cyl(b, (0, 0.012, -0.300), (0, 0.006, -0.410), 0.0120, 0.0072, 'steel', 14)
+    cyl(b, (0, 0.006, -0.410), (0, 0.006, -0.452), 0.0115, 0.0095, 'steel', 14)
+    cyl(b, (0, 0.006, -0.452), (0, 0.006, -0.472), 0.0135, 0.0135, 'steel', 14)
     # gas block
     chamfer_box(b, (0, 0.020, -0.330), (0.008, 0.010, 0.014), 0.0012, 'steel')
     # magazine: 6 segments on a 22 deg arc
-    for i in range(7):
-        a = math.radians(22.0) * (i / 6.0)
-        y = -0.050 - 0.0165 * i
-        z = -0.030 - 0.004 * i - 0.024 * math.sin(a)
+    for i in range(8):
+        a = math.radians(30.0) * (i / 7.0)
+        y = -0.048 - 0.0195 * i
+        z = -0.030 - 0.0045 * i - 0.030 * math.sin(a)
         R = np.array([[1, 0, 0], [0, math.cos(a), -math.sin(a)], [0, math.sin(a), math.cos(a)]])
-        chamfer_box(b, (0, y, z), (0.0115, 0.0075, 0.026), 0.0014, 'poly', rot=R)
+        chamfer_box(b, (0, y, z), (0.0115, 0.0090, 0.026), 0.0014, 'poly', rot=R)
     # pistol grip: raked back 15 deg, tapered
     Rg = np.array([[1, 0, 0], [0, math.cos(math.radians(15)), -math.sin(math.radians(15))],
                    [0, math.sin(math.radians(15)), math.cos(math.radians(15))]])
@@ -134,10 +134,15 @@ def build():
     cyl(b, (0, 0.012, 0.070), (0, 0.012, 0.135), 0.0125, 0.0125, 'poly', 12)
     chamfer_box(b, (0, 0.010, 0.090), (0.011, 0.007, 0.045), 0.0014, 'poly')
     chamfer_box(b, (0, -0.030, 0.090), (0.011, 0.007, 0.045), 0.0014, 'poly')
-    chamfer_box(b, (0, -0.010, 0.128), (0.013, 0.026, 0.006), 0.0016, 'poly')
+    chamfer_box(b, (0, -0.010, 0.132), (0.014, 0.030, 0.009), 0.0020, 'poly')
+    chamfer_box(b, (0, 0.022, 0.112), (0.010, 0.008, 0.030), 0.0016, 'poly')
     chamfer_box(b, (0, -0.010, 0.052), (0.012, 0.022, 0.005), 0.0014, 'poly')
     # rear sight
-    chamfer_box(b, (0, 0.048, 0.010), (0.010, 0.008, 0.012), 0.0012, 'steel')
+    chamfer_box(b, (0, 0.038, 0.012), (0.011, 0.006, 0.010), 0.0012, 'steel')      # rear sight base
+    chamfer_box(b, (0, 0.045, 0.012), (0.008, 0.003, 0.003), 0.0008, 'steel')      # rear aperture
+    chamfer_box(b, (0, 0.030, -0.288), (0.004, 0.010, 0.004), 0.0008, 'steel')     # front sight post
+    chamfer_box(b, (0.019, 0.016, -0.010), (0.004, 0.004, 0.020), 0.0010, 'steel') # charging handle
+    chamfer_box(b, (0.017, 0.012, -0.060), (0.002, 0.006, 0.020), 0.0008, 'hg')    # ejection port
     return b
 
 
@@ -151,11 +156,34 @@ def shot(b, yaw, W, H, cx, cy, half, cz, mats):
     bg = Image.new('RGB', im.size, (196, 200, 206)); bg.paste(im, (0, 0), im); return bg
 
 
+def strip_skin(path):
+    """weapons are not skinned: drop the skin, its joints and the joint attributes."""
+    import json, struct
+    b = open(path, 'rb').read()
+    ln = struct.unpack('<I', b[12:16])[0]
+    J = json.loads(b[20:20 + ln]); bin_ = b[20 + ln + 8:]
+    J.pop('skins', None)
+    for n in J['nodes']:
+        n.pop('skin', None)
+    for m in J['meshes']:
+        for p in m['primitives']:
+            p['attributes'].pop('JOINTS_0', None)
+            p['attributes'].pop('WEIGHTS_0', None)
+    keep = [i for i, n in enumerate(J['nodes']) if n.get('name', '') not in ()]
+    js = json.dumps(J, separators=(',', ':')).encode()
+    while len(js) % 4:
+        js += b' '
+    out = struct.pack('<III', 0x46546C67, 2, 12 + 8 + len(js) + 8 + len(bin_)) + \
+        struct.pack('<II', len(js), 0x4E4F534A) + js + struct.pack('<II', len(bin_), 0x004E4942) + bin_
+    open(path, 'wb').write(out)
+    print('  skins now', len(J.get('skins', [])))
+
+
 if __name__ == '__main__':
     b = build()
     print('tris', len(b.F), 'verts', len(b.V))
-    CM = {'poly': np.array([0.30, 0.31, 0.33]), 'steel': np.array([0.46, 0.47, 0.49]),
-          'rubber': np.array([0.22, 0.22, 0.23])}
+    CM = {'poly': np.array([0.26, 0.27, 0.29]), 'hg': np.array([0.40, 0.38, 0.34]),
+          'steel': np.array([0.46, 0.47, 0.49]), 'rubber': np.array([0.22, 0.22, 0.23])}
     col = np.array([CM[m] for m in b.M])
     sh = Image.new('RGB', (1560, 760), (196, 200, 206))
     for k, (yaw, half) in enumerate(((1.5708, 0.34), (0.85, 0.34), (0.0, 0.34))):
@@ -164,7 +192,7 @@ if __name__ == '__main__':
     if os.environ.get('EXPORT', '0') == '1':
         sk = cbody4.skeleton4(1.85)
         parts = []
-        for name in ('poly', 'steel'):
+        for name in ('poly', 'hg', 'steel'):
             sel = [i for i, mm in enumerate(b.M) if mm == name]
             if not sel:
                 continue
@@ -175,4 +203,5 @@ if __name__ == '__main__':
                                                rough=c[3], metal=0.85 if name == 'steel' else 0.15)))
         cglb2.EXTERNAL_DIR = None
         r = cglb2.export_multi(OUT, parts, sk, 'wpn_m416', 1.85)
+        strip_skin(OUT)
         print('wrote', OUT, os.path.getsize(OUT), r)
