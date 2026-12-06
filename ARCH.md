@@ -54,3 +54,9 @@ Step object: {sleep}, {eval}, {shot}. `window.__T` exposes loadMap/setWeapon/P/s
 - Left stick + right-half look drag unchanged. Hold-to-fire on both fire buttons.
 - Verified under emulated touch: right fire 5 rounds in 400 ms, left fire 3 more, editor drag
   persisted across a page reload.
+
+## Stage 5 (2026-12-06): loot window
+- Standing near loot (within 4.5 m) shows the 4 nearest items as a tappable list (name + distance);
+  tap takes it. Ammo adds to the reserve, a weapon goes to an empty slot or replaces the current one
+  (the replaced weapon is dropped back on the floor as loot). No more auto-pickup on walk-over.
+- Panel is DOM (#lootbox), above the touch layer, rows stop propagation so they don't trigger look/fire.

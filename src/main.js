@@ -247,6 +247,38 @@ function spawnMapLoot(j){
   }
 }
 const AMMO_PICK={common:30,rare:45,epic:60};
+const lootEl=document.getElementById('lootbox');
+let lootKey='';
+function takeItem(it){
+  if(it.kind==='ammo'){const n=AMMO_PICK[it.tier]||30;giveAmmo(it.id,n);
+    toast('+'+AD(n)+' '+AMMO[it.id].ar);removeLoot(it);updateHUD()}
+  else{takeWeapon(it.id);removeLoot(it)}
+  lootKey='';updateLootPanel();
+}
+function updateLootPanel(){
+  if(!lootEl)return;
+  const near=loot.map(it=>({it,d:Math.hypot(it.m.position.x-P.x,it.m.position.z-P.z)}))
+    .filter(o=>o.d<4.5).sort((a,b)=>a.d-b.d).slice(0,4);
+  const key=near.map(o=>o.it.m.uuid).join('|');
+  if(key===lootKey)return;
+  lootKey=key;
+  if(!near.length){lootEl.style.display='none';lootEl.innerHTML='';return}
+  lootEl.style.display='block';lootEl.innerHTML='';
+  for(const {it,d} of near){
+    const w=WEAPONS[it.id]||{ar:it.id,ammo:null};
+    const label=it.kind==='weapon'
+      ? w.ar+(w.ammo?' · '+(AMMO[w.ammo]||{ar:''}).ar:'')
+      : '+'+AD(AMMO_PICK[it.tier]||30)+' '+(AMMO[it.id]||{ar:''}).ar;
+    const row=document.createElement('div');row.className='lrow';
+    const t=document.createElement('span');t.textContent=label;
+    const dd=document.createElement('b');dd.textContent=AD(Math.round(d*10)/10)+' م';
+    row.appendChild(t);row.appendChild(dd);
+    const grab=e=>{e.preventDefault();e.stopPropagation();takeItem(it)};
+    row.addEventListener('touchstart',grab,{passive:false});
+    row.addEventListener('mousedown',grab);
+    lootEl.appendChild(row);
+  }
+}
 function takeWeapon(id){
   let i=W.slots.indexOf(null);
   if(i<0){i=W.slot;const old=W.slots[i];
@@ -338,7 +370,7 @@ function step(dt){
   if(!hit(nx,P.z))P.x=nx;
   if(!hit(P.x,nz))P.z=nz;
   if(P.dead&&now>P.respawnAt){P.dead=0;P.hp=100;P.x=SPAWN[0];P.z=SPAWN[1];updateHUD()}
-  if(!P.dead){if(P.firing)shoot();pickup()}
+  if(!P.dead){if(P.firing)shoot();updateLootPanel()}
   updateBots(dt);
   for(const it of loot){it.spin+=dt*1.6;it.m.rotation.y=it.spin;it.m.position.y=.34+Math.sin(it.spin)*.06}
   mix+=((P.ads?1:0)-mix)*Math.min(1,dt*11);
@@ -395,7 +427,7 @@ window.__T={loadMap,setWeapon,P,W,loot,
       stock:[0,0,md.bbox.max[2]]}},step:(n,dt)=>{for(let i=0;i<n;i++)step(dt);R.render(scene,cam)},
   proj:()=>{const v=a=>{const w=a.clone().applyMatrix4(gun.matrixWorld).project(cam);return [w.x,w.y]};
     gun.updateMatrixWorld(true);return {rear:v(REAR),front:v(FRONT)}},
-  shoot,reload,switchSlot,takeWeapon,giveAmmo,pickup,bots,setBots:(n,l)=>spawnBots(n,l),
+  shoot,reload,switchSlot,takeWeapon,giveAmmo,pickup,addLoot,bots,setBots:(n,l)=>spawnBots(n,l),
   botsState:()=>bots.map(b=>({n:b.name,team:b.team,hp:b.hp,vis:b.m.visible,pos:[+b.m.position.x.toFixed(1),+b.m.position.z.toFixed(1)]})),
   state:()=>({id:W.id,mag:W.mag,mags:W.mags.slice(),reserve:W.reserve,slots:W.slots.slice(),slot:W.slot,loot:loot.length,
     pos:[+P.x.toFixed(2),+P.z.toFixed(2)],reloading:!!W.reloading})};
