@@ -20,7 +20,8 @@ const LS_GFX = 'maydan_gfx';
 const LS_LANG = 'maydan_lang';
 
 const DEF = { gfx: 'mid', fps: false, crosshair: true,
-  sound: { on: true, fx: true, steps: true, ambient: true }, lang: 'ar' };
+  sound: { on: true, fx: true, steps: true, ambient: true }, lang: 'ar',
+  vib: { on: true, fire: true, strength: 2 } };
 
 // نصوص إنجليزي للشاشة. ملف النصوص في الريبو عربي بس، فلحد ما strings_en.json يوصل
 // الشاشة دي بتترجم نفسها.
@@ -33,6 +34,8 @@ const EN = {
   lang_arabic: 'Arabic', lang_english: 'English', settings_reset: 'Reset settings',
   reset_confirm: 'Tap again to confirm', button_close: 'Close', saved: 'Saved',
   reset_done: 'Settings reset', on: 'On', off: 'Off', gfx_note: 'Quality changes apply right away.',
+  settings_vibration: 'Vibration', settings_vib_hit: 'Vibrate when hit', settings_vib_fire: 'Vibrate on firing',
+  vib_low: 'Light', vib_mid: 'Medium', vib_high: 'Strong',
 };
 
 // عربي لسه مش في strings_ar.json (طلبته من المهندس يضيفه)
@@ -40,6 +43,8 @@ const FB = {
   settings_sound_master: 'الصوت', reset_confirm: 'اضغط تاني للتأكيد', saved: 'اتحفظ',
   reset_done: 'الإعدادات رجعت للوضع الافتراضي', on: 'مفعّل', off: 'معطّل',
   gfx_note: 'جودة الرسوم بتتغير على طول.',
+  settings_vibration: 'الاهتزاز', settings_vib_hit: 'اهتزاز عند الإصابة', settings_vib_fire: 'اهتزاز عند الضرب',
+  vib_low: 'خفيف', vib_mid: 'متوسط', vib_high: 'قوي',
 };
 
 let S = read();
@@ -72,6 +77,11 @@ function read() {
         if (typeof j.crosshair === 'boolean') d.crosshair = j.crosshair;
         if (j.sound && typeof j.sound === 'object')
           for (const k in d.sound) if (typeof j.sound[k] === 'boolean') d.sound[k] = j.sound[k];
+        if (j.vib && typeof j.vib === 'object') {
+          if (typeof j.vib.on === 'boolean') d.vib.on = j.vib.on;
+          if (typeof j.vib.fire === 'boolean') d.vib.fire = j.vib.fire;
+          if (j.vib.strength >= 1 && j.vib.strength <= 3) d.vib.strength = j.vib.strength | 0;
+        }
         if (j.lang === 'ar' || j.lang === 'en') d.lang = j.lang;
       }
     } else {
@@ -252,6 +262,14 @@ function renderBody() {
   s.appendChild(toggleRow(tr('settings_sound_ambient'), S.sound.ambient, v => setSetting('sound.ambient', v)));
   b.appendChild(s);
 
+  const vb = h('div', 'sec');
+  vb.appendChild(h('div', 'lbl', tr('settings_vibration')));
+  vb.appendChild(toggleRow(tr('settings_vib_hit'), S.vib.on, v => setSetting('vib.on', v)));
+  vb.appendChild(toggleRow(tr('settings_vib_fire'), S.vib.fire, v => setSetting('vib.fire', v)));
+  vb.appendChild(chips([['1', tr('vib_low')], ['2', tr('vib_mid')], ['3', tr('vib_high')]],
+    String(S.vib.strength), v => setSetting('vib.strength', +v)));
+  b.appendChild(vb);
+
   const l = h('div', 'sec');
   l.appendChild(h('div', 'lbl', tr('settings_language')));
   l.appendChild(chips([['ar', tr('lang_arabic')], ['en', tr('lang_english')]], S.lang, v => setSetting('lang', v)));
@@ -308,6 +326,12 @@ export function setSetting(key, val) {
     S.lang = val;
   } else if (key === 'fps' || key === 'crosshair') {
     S[key] = !!val;
+  } else if (key === 'vib.on' || key === 'vib.fire') {
+    S.vib[key.slice(4)] = !!val;
+  } else if (key === 'vib.strength') {
+    const n = Math.round(+val);
+    if (!(n >= 1 && n <= 3)) return;
+    S.vib.strength = n;
   } else return;
 
   save();

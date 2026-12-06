@@ -135,7 +135,30 @@ let SPAWN=[0,0];
 let graceUntil=0, classicEnded=0, lastPhase=null;
 function modePhase(){try{return (modes.state()||{}).phase}catch(e){return null}}
 function modeLive(){return modePhase()==='live'}
-function hurt(n){if(performance.now()<graceUntil)return; if(!modeLive())return; damagePlayer(n)}
+// ---- الاهتزاز: إعداد في الشاشة، وتنفيذ عبر جسر التطبيق أو navigator.vibrate ----
+const VIB = { on: true, fire: true, strength: 2 };
+function readVib() {
+  try {
+    const st = get('settings');
+    const cfg = st && st.getSettings ? st.getSettings() : null;
+    if (cfg && cfg.vib) {
+      VIB.on = cfg.vib.on !== false;
+      VIB.fire = cfg.vib.fire !== false;
+      VIB.strength = cfg.vib.strength >= 1 && cfg.vib.strength <= 3 ? cfg.vib.strength : 2;
+    }
+  } catch (e) {}
+}
+function vibrate(ms) {
+  if (!VIB.on) return;
+  const k = [0.55, 1, 1.6][Math.max(0, Math.min(2, (VIB.strength | 0) - 1))];
+  const d = Math.max(6, Math.round(ms * k));
+  try { if (window.Android && window.Android.vibrate) { window.Android.vibrate(d); return; } } catch (e) {}
+  try { if (navigator.vibrate) navigator.vibrate(d); } catch (e) {}
+}
+try { readVib(); } catch (e) {}
+try { on('settings_change', () => readVib()); } catch (e) {}
+
+function hurt(n){if(performance.now()<graceUntil)return; if(!modeLive())return; damagePlayer(n); try{vibrate(38)}catch(e){}}
 
 /* ---- توصيل المنيو باللعبة: menu_start → تحميل الخريطة + بدء الوضع ---- */
 const MENU_MODE = {mode_classic:'classic', mode_arena:'arena', mode_control:'control',
@@ -503,6 +526,7 @@ function shoot(){
   const d=W.def;
   W.next=now+60000/d.rpm;
   W.mag--;
+  if (VIB.fire) { try { vibrate(18); } catch (e) {} }
   sfx.fire(W.id,false,W.def.soundFire);
   try{if(!get('attach').isSuppressed())af.shot(W.id)}catch(e){}
   try{botMod.hearShot(P.x,P.z,1)}catch(e){}
@@ -804,6 +828,8 @@ window.__GUNDIR=(i)=>{
 window.__CALLS=()=>({calls:R.info.render.calls,tris:R.info.render.triangles,meshes:scene.children.length});
 window.__AF=af;
 window.__GFX=()=>GFX;window.__SC=scopes;window.__DMG=damagePlayer;window.__PLAYER={P,toggleCrouch,jump};
+window.__HURT=(n)=>hurt(n);
+window.__VIB=VIB;
 (function(){
   const setEl=document.getElementById('set'),btn=document.getElementById('setbtn'),cl=document.getElementById('setclose');
   if(!setEl||!btn)return;
