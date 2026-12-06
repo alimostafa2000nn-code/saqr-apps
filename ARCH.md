@@ -76,3 +76,11 @@ Step object: {sleep}, {eval}, {shot}. `window.__T` exposes loadMap/setWeapon/P/s
   cast+receive, ground receives, bots cast.
 - Textures added for concrete, dirt_road, wood (planks), metal (brushed), rock (blotches); every
   material name used by the 12 map files now has a colour and a texture (no more `default` fallback).
+
+## Stage 9 (2026-12-06): sound
+- `src/audio.js`: WebAudio, lazy fetch+decode of local OGG files (assets/audio), master gain, mute.
+  No network: every sound is a file inside the APK.
+- Wired: weapon fire (66 per-weapon sounds, primitives mapped), dry fire, reload per weapon class
+  (rifle/smg/shotgun/sniper/pistol/lmg), weapon swap, ADS in/out, footsteps by ground material
+  (sand/concrete/gravel/metal/wood/asphalt, walk+run), hit body/headshot, kill confirm, UI clicks.
+- Audio context unlocks on the first tap/keypress (browser autoplay rule).

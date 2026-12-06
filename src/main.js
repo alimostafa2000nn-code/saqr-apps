@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {initTouch} from './touch.js';
+import {initAudio, resumeAudio, preload, sfx, WARM} from './audio.js';
 import {WEAPONS, AMMO, LOOT, ammoFor} from './data.js';
 
 const AD=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
@@ -117,13 +118,14 @@ const MAT={sand:0xd8bd86,paving:0xb9b0a0,stone:0xc9b48a,mud_brick:0xb5936a,concr
  dirt_road:0xc0a878,metal:0x8f9498,wood:0x9a6f43,rock:0xa89a86,default:0xb8a27a};
 const mcol=m=>MAT[m]||MAT.default;let BND=125;
 const boxes=[];
+let GROUND_MAT='sand';
 function addBox(o,col,solid=true,kind){const [w,h,d]=o.size;
  const k=kind||'default';
  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),
    new THREE.MeshLambertMaterial({color:col,map:mapFor(k,Math.max(2,Math.max(w,d)/1.4))}));
  m.position.set(o.position[0],o.position[1]+h/2,o.position[2]);m.rotation.y=(o.rotation_y||0)*Math.PI/180;
  m.castShadow=true;m.receiveShadow=true;scene.add(m);
- if(solid)boxes.push({x:o.position[0],z:o.position[2],w,d,r:(o.rotation_y||0)*Math.PI/180,h})}
+ if(solid)boxes.push({x:o.position[0],z:o.position[2],w,d,r:(o.rotation_y||0)*Math.PI/180,h,k})}
 function addPalm(t){const tr=new THREE.Mesh(new THREE.CylinderGeometry(.2,.3,t.height_m,6),new THREE.MeshLambertMaterial({color:0x7a5a3a}));
  tr.position.set(t.position[0],t.height_m/2,t.position[2]);scene.add(tr);
  const c=new THREE.Mesh(new THREE.SphereGeometry(t.canopy_m*.6,8,6),new THREE.MeshLambertMaterial({color:0x4f7a3a}));
@@ -198,6 +200,7 @@ async function loadMap(id){
   const j=await (await fetch('assets/maps/'+id+'.json')).json();
   BND=j.bounds.max[0];
   for(const g of j.ground){const kind=MAT[g.material]?g.material:'default';
+    if(g.id==='ground_main')GROUND_MAT=g.material||'sand';
     const m=new THREE.Mesh(new THREE.BoxGeometry(g.size[0],g.size[1],g.size[2]),
     new THREE.MeshLambertMaterial({color:mcol(g.material),map:mapFor(kind,Math.max(3,g.size[0]/3))}));
     m.receiveShadow=true;
@@ -402,6 +405,7 @@ async function equip(i,fresh){
   if(W.slots[W.slot]!==id)return;               // switched again while loading
   W.mag=W.mags[i];
   updateHUD();
+  sfx.swap(id);
   toast((WEAPONS[id]||{ar:id}).ar);
 }
 function switchSlot(){const o=1-W.slot;if(W.slots[o]){equip(o)}else toast('مكان فاضي')}
@@ -425,6 +429,7 @@ function reload(){
   const a=W.def.ammo;if(!a)return;
   if(W.mag>=W.def.mag)return;
   if((W.reserve[a]||0)<=0){toast('مفيش ذخيرة');return}
+  sfx.reload(W.id,false);
   W.reloading=1;W.reloadDur=W.def.reload;W.reloadEnd=performance.now()+W.reloadDur*1000;
   toast('تعمير');
 }
@@ -436,11 +441,12 @@ function shoot(){
   const now=performance.now();
   if(!W.def)return;
   if(W.reloading)return;
-  if(W.mag<=0){reload();return}
+  if(W.mag<=0){sfx.dryFire();reload();return}
   if(now<W.next)return;
   const d=W.def;
   W.next=now+60000/d.rpm;
   W.mag--;
+  sfx.fire(W.id,false);
   const pellets=d.pellets||1;
   const spread=P.ads?.0035:.018;
   const origin=cam.getWorldPosition(new THREE.Vector3());
@@ -456,17 +462,22 @@ function shoot(){
     if(best){const to=best.position.clone().sub(origin).normalize();v.lerp(to,.15).normalize()}
     ray.set(origin,v);
     const h=ray.intersectObjects(live)[0];
-    if(h){const b=bots.find(b=>b.m===h.object);b.hp-=d.dmg;
-      if(b.hp<=0){b.m.visible=false;toast('إصابة قاتلة')}}
+    if(h){const b=bots.find(b=>b.m===h.object);b.hp-=d.dmg;sfx.hit(h.point.y>(b.m.position.y+1.3));
+      if(b.hp<=0){b.m.visible=false;sfx.kill();toast('إصابة قاتلة')}}
   }
   P.pitch=Math.min(1.4,P.pitch+(P.ads?.006:.012));
   P.yaw+=(Math.random()-.5)*.003;
   updateHUD();
 }
 
+function surfaceAt(x,z){for(const b of boxes){const dx=x-b.x,dz=z-b.z,c=Math.cos(b.r),s=Math.sin(b.r);
+  const lx=dx*c-dz*s,lz=dx*s+dz*c;if(Math.abs(lx)<b.w/2&&Math.abs(lz)<b.d/2)return b.k||GROUND_MAT}return GROUND_MAT}
+let stepAcc=0,prevAds=0;
+
 // ---------------- movement ----------------
 function step(dt){
   const now=performance.now();
+  const _ox=P.x,_oz=P.z;
   if(W.reloading&&now>=W.reloadEnd)finishReload();
   const sp=4.5*(P.ads?.6:1);
   const f=(keys.KeyW?1:0)-(keys.KeyS?1:0),r=(keys.KeyD?1:0)-(keys.KeyA?1:0);
@@ -490,10 +501,20 @@ function step(dt){
     gun.position.y-=.09*Math.sin(k*Math.PI);gun.rotation.z+=.35*Math.sin(k*Math.PI)}
   cam.fov=70-t*10;cam.updateProjectionMatrix();
   cam.position.set(P.x,P.y,P.z);cam.rotation.set(P.pitch,P.yaw,0,'YXZ');sky.position.set(P.x,0,P.z);sun.position.set(P.x+38,70,P.z+26);sun.target.position.set(P.x,0,P.z);
+  const _mv=Math.hypot(P.x-_ox,P.z-_oz);
+  if(_mv>0&&!P.dead){stepAcc+=_mv;const _run=!!(keys.ShiftLeft||keys.ShiftRight);
+    if(stepAcc>(_run?2.1:1.7)){stepAcc=0;sfx.step(surfaceAt(P.x,P.z),_run)}}
+  if((P.ads?1:0)!==prevAds){prevAds=P.ads?1:0;sfx.ads(W.id,!!P.ads)}
   if(tipT&&now>tipT&&tipEl){tipEl.style.opacity=0;tipT=0}
 }
 
 // ---------------- input ----------------
+function unlockAudio(){initAudio();resumeAudio();preload(WARM)}
+addEventListener('pointerdown',unlockAudio,{once:true});
+addEventListener('touchstart',unlockAudio,{once:true,passive:true});
+addEventListener('keydown',unlockAudio,{once:true});
+addEventListener('touchstart',e=>{if(e.target&&e.target.closest&&e.target.closest('.btn,.row,#gear'))sfx.ui('click')},{capture:true,passive:true});
+addEventListener('mousedown',e=>{if(e.target&&e.target.closest&&e.target.closest('.btn,.row,#gear'))sfx.ui('click')},{capture:true});
 addEventListener('keydown',e=>{keys[e.code]=1;
   if(e.code==='KeyR')reload();
   if(e.code==='KeyQ'||e.code==='Digit1'||e.code==='Digit2')switchSlot()});
