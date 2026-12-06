@@ -47,7 +47,7 @@ def paint():
     base += n[..., None]
     # soft shadow in the eye sockets
     for s in (-1, 1):
-        a = _ell(u, v, 0.5 + s * 0.0475, 0.607, 0.042, 0.030, 1.1)[..., None] * 0.22
+        a = _ell(u, v, 0.5 + s * 0.0475, 0.598, 0.040, 0.028, 1.1)[..., None] * 0.13
         base = base * (1 - a) + np.array([150, 120, 108]) * a
     # soft shadow under the nose
     a = _ell(u, v, 0.5, 0.452, 0.020, 0.016, 1.3)[..., None] * 0.18
@@ -65,6 +65,20 @@ def paint():
     for s in (-1, 1):
         a = _ell(u, v, 0.5 + s * 0.145, 0.640, 0.045, 0.120, 1.0)[..., None] * 0.10
         base = base * (1 - a) + np.array([170, 138, 124]) * a
+    # lips: warmer and a touch darker, with a fine dark mouth line
+    a = _ell(u, v, 0.5, 0.3355, 0.030, 0.0165, 1.5)[..., None] * 0.85
+    base = base * (1 - a) + np.array([176, 116, 104]) * a
+    a = _ell(u, v, 0.5, 0.3340, 0.026, 0.0035, 2.2)[..., None] * 0.7
+    base = base * (1 - a) + np.array([96, 58, 52]) * a
+    # stubble on the jaw, chin and upper lip
+    stub = np.zeros((PX, PX))
+    stub += _ell(u, v, 0.5, 0.240, 0.105, 0.085, 0.9)
+    for s_ in (-1, 1):
+        stub += _ell(u, v, 0.5 + s_ * 0.075, 0.330, 0.045, 0.075, 1.1)
+    stub += _ell(u, v, 0.5, 0.372, 0.050, 0.020, 1.4)
+    stub = np.clip(stub, 0, 1) * (0.55 + 0.45 * (_blur(rng.rand(PX, PX), 1) > 0.45))
+    a = np.clip(stub, 0, 0.55)[..., None]
+    base = base * (1 - a) + np.array([112, 92, 80]) * a
     img = np.clip(_blur(base, 2), 0, 255).astype(np.uint8)
     buf = io.BytesIO()
     Image.fromarray(img).save(buf, 'PNG', optimize=True)
