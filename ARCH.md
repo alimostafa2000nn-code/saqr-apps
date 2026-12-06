@@ -60,3 +60,8 @@ Step object: {sleep}, {eval}, {shot}. `window.__T` exposes loadMap/setWeapon/P/s
   tap takes it. Ammo adds to the reserve, a weapon goes to an empty slot or replaces the current one
   (the replaced weapon is dropped back on the floor as loot). No more auto-pickup on walk-over.
 - Panel is DOM (#lootbox), above the touch layer, rows stop propagation so they don't trigger look/fire.
+
+## Stage 6 (2026-12-06): procedural materials
+- No image files: textures are drawn into canvases at load (sand noise, brick, paving tiles, stone).
+  Cached by kind+repeat in TEXCACHE, applied to ground/buildings/walls/cover with world-scale repeats.
+  Replaces the flat per-material colours that made the map look like a greybox.

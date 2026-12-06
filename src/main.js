@@ -11,11 +11,61 @@ const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ec8ee);scene.f
 const cam=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.05,600);scene.add(cam);
 scene.add(new THREE.HemisphereLight(0xffffff,0xc2a878,1.1));
 const sun=new THREE.DirectionalLight(0xfff0d8,2);sun.position.set(40,80,30);scene.add(sun);
+// ---- procedural textures (no image files, offline) ----
+function noiseCanvas(base,spots,alpha,size=128){
+  const c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d');
+  x.fillStyle=base;x.fillRect(0,0,size,size);
+  for(let i=0;i<size*size*0.35;i++){
+    const g=(Math.random()-.5)*spots;
+    x.fillStyle='rgba('+(g>0?255:0)+','+(g>0?255:0)+','+(g>0?255:0)+','+(Math.abs(g)/255*alpha)+')';
+    x.fillRect(Math.random()*size,Math.random()*size,1+Math.random()*2,1+Math.random()*2);
+  }
+  return c;
+}
+function brickCanvas(){
+  const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
+  x.fillStyle='#8d7154';x.fillRect(0,0,128,128);
+  const bh=16,bw=32;
+  for(let r=0;r<8;r++)for(let col=-1;col<5;col++){
+    const ox=(r%2)*bw/2;
+    const v=Math.random()*18-9;
+    x.fillStyle='rgb('+(181+v)+','+(147+v)+','+(106+v)+')';
+    x.fillRect(col*bw+ox+1,r*bh+1,bw-2,bh-2);
+  }
+  return c;
+}
+function tileCanvas(){
+  const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
+  x.fillStyle='#8f887c';x.fillRect(0,0,128,128);
+  for(let i=0;i<2;i++)for(let j=0;j<2;j++){
+    const v=Math.random()*14-7;
+    x.fillStyle='rgb('+(185+v)+','+(176+v)+','+(160+v)+')';
+    x.fillRect(i*64+2,j*64+2,60,60);
+  }
+  return c;
+}
+const TEXCACHE={};
+function mapFor(kind,rep){
+  const k=kind+'|'+Math.round(rep);
+  if(TEXCACHE[k])return TEXCACHE[k];
+  let cv;
+  if(kind==='mud_brick')cv=brickCanvas();
+  else if(kind==='paving')cv=tileCanvas();
+  else if(kind==='stone')cv=noiseCanvas('#c2ad86',70,.5);
+  else if(kind==='sand')cv=noiseCanvas('#d8bd86',50,.35);
+  else cv=noiseCanvas('#b8a27a',60,.4);
+  const t=new THREE.CanvasTexture(cv);
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep,rep);
+  t.anisotropy=2;
+  TEXCACHE[k]=t;return t;
+}
 const MAT={sand:0xd8bd86,paving:0xb9b0a0,stone:0xc9b48a,mud_brick:0xb5936a,default:0xb8a27a};
 const mcol=m=>MAT[m]||MAT.default;let BND=125;
 const boxes=[];
-function addBox(o,col,solid=true){const [w,h,d]=o.size;
- const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:col}));
+function addBox(o,col,solid=true,kind){const [w,h,d]=o.size;
+ const k=kind||'default';
+ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),
+   new THREE.MeshLambertMaterial({color:col,map:mapFor(k,Math.max(2,Math.max(w,d)/1.4))}));
  m.position.set(o.position[0],o.position[1]+h/2,o.position[2]);m.rotation.y=(o.rotation_y||0)*Math.PI/180;scene.add(m);
  if(solid)boxes.push({x:o.position[0],z:o.position[2],w,d,r:(o.rotation_y||0)*Math.PI/180,h})}
 function addPalm(t){const tr=new THREE.Mesh(new THREE.CylinderGeometry(.2,.3,t.height_m,6),new THREE.MeshLambertMaterial({color:0x7a5a3a}));
@@ -91,12 +141,13 @@ let SPAWN=[0,0];
 async function loadMap(id){
   const j=await (await fetch('assets/maps/'+id+'.json')).json();
   BND=j.bounds.max[0];
-  for(const g of j.ground){const m=new THREE.Mesh(new THREE.BoxGeometry(g.size[0],g.size[1],g.size[2]),
-    new THREE.MeshLambertMaterial({color:mcol(g.material)}));
+  for(const g of j.ground){const kind=MAT[g.material]?g.material:'default';
+    const m=new THREE.Mesh(new THREE.BoxGeometry(g.size[0],g.size[1],g.size[2]),
+    new THREE.MeshLambertMaterial({color:mcol(g.material),map:mapFor(kind,Math.max(3,g.size[0]/3))}));
     m.position.set(g.position[0],g.position[1]-g.size[1]/2-(g.id==='ground_main'?.02:-.01),g.position[2]);scene.add(m)}
-  for(const o of j.buildings)addBox(o,mcol(o.material));
-  for(const o of j.walls)addBox(o,mcol(o.material));
-  for(const o of j.cover)addBox(o,0x8a7a5a);
+  for(const o of j.buildings)addBox(o,mcol(o.material),true,o.material||'default');
+  for(const o of j.walls)addBox(o,mcol(o.material),true,o.material||'stone');
+  for(const o of j.cover)addBox(o,0x8a7a5a,true,'default');
   for(const t of j.trees)addPalm(t);
   const sp=j.spawns.team_a[0];
   SPAWN=[sp.position[0],sp.position[2]];
