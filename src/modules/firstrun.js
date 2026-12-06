@@ -25,7 +25,7 @@ const LS_TUT = 'maydan_tutorial_v1';
 const S_ = (k, fb) => { if (has && has(k)) { const v = t(k); if (v && v !== k) return v; } return fb; };
 const TXT = {
   play: () => S_('first_run_play', 'ابدأ التدريب'),
-  under: () => S_('first_run_under_play', '٥ دقايق وهتعرف تتحرك وتضرب وتعمّر'),
+  under: () => S_('first_run_under_play', 'خمس دقايق وهتعرف تتحرك وتضرب وتعمّر'),
   nameT: () => S_('player_title', 'اسمك في الميدان'),
   nameHint: () => S_('first_run_player_hint', 'مش لازم صورة، سيبها فاضية لو حابب'),
   lobbyT: () => S_('first_run_lobby_title', 'الفريق جاهز'),
