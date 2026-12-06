@@ -92,3 +92,9 @@ Step object: {sleep}, {eval}, {shot}. `window.__T` exposes loadMap/setWeapon/P/s
   devicePixelRatio cap (1.5/1/0.75), shadow maps on/off, fog distance.
 - Bullet impacts: every world mesh carries `userData.kind`; each shot raycasts the world and plays
   the matching surface sound (concrete/wood/metal/sand/dirt) unless a bot was hit closer.
+
+## Stage 11 (2026-12-06): environment props from assets-env
+- 16 models copied from branch `assets-env` (palms, cacti, bushes, rocks, barrels, crates, urn,
+  lightpost, stone wall, column, sandbags, ammo crate) into `www/assets/env/`.
+- `spawnEnv(j)`: deterministic scatter (seeded), up to 150 props on map A, skips building footprints
+  and the spawn point, casts/receives shadows, joins `worldMeshes` so bullets hit them.

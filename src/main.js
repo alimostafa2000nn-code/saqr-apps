@@ -215,8 +215,48 @@ async function loadMap(id){
   P.x=SPAWN[0];P.z=SPAWN[1];P.yaw=(sp.rotation_y||0)*Math.PI/180-Math.PI/2;
   placeBots();
   spawnMapLoot(j);
+  const props=await spawnEnv(j);
   applyGfx(GFX);
-  return {b:j.buildings.length,w:j.walls.length,c:j.cover.length,t:j.trees.length,loot:loot.length,name:j.meta.name_ar};
+  return {b:j.buildings.length,w:j.walls.length,c:j.cover.length,t:j.trees.length,loot:loot.length,name:j.meta.name_ar,props};
+}
+
+
+// ---------------- env props (assets-env) ----------------
+const ENV_MODELS=[
+ 'desert_batch1_plants_rocks/tree_palm.glb',
+ 'desert_batch1_plants_rocks/tree_palmTall.glb',
+ 'desert_batch1_plants_rocks/cactus_tall.glb',
+ 'desert_batch1_plants_rocks/cactus_short.glb',
+ 'desert_batch1_plants_rocks/plant_bushLarge.glb',
+ 'desert_batch1_plants_rocks/rock_largeA.glb',
+ 'desert_batch1_plants_rocks/rock_largeC.glb',
+ 'desert_batch1_plants_rocks/rock_smallA.glb',
+ 'desert_batch2_props/barrel.glb',
+ 'desert_batch2_props/crate.glb',
+ 'desert_batch2_props/urn-round.glb',
+ 'desert_batch2_props/lightpost-single.glb',
+ 'desert_batch3_ruins/stone-wall-damaged.glb',
+ 'desert_batch3_ruins/column-large.glb',
+ 'desert_sandbags/sandbag_wall_2m.glb',
+ 'desert_C2_props/ammo_crate.glb'];
+async function spawnEnv(j){
+  const gl=new GLTFLoader();const cache={};
+  const one=p=>cache[p]||(cache[p]=new Promise(r=>gl.load('assets/env/'+p,x=>r(x.scene),undefined,()=>r(null))));
+  let seed=1337;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff};
+  const half=(j.bounds.max[0]||120)*0.9;let placed=0;
+  for(let i=0;i<260&&placed<150;i++){
+    const src=await one(ENV_MODELS[Math.floor(rnd()*ENV_MODELS.length)]);if(!src)continue;
+    const x=(rnd()*2-1)*half,z=(rnd()*2-1)*half;
+    const inside=boxes.some(b=>{const dx=x-b.x,dz=z-b.z,c=Math.cos(b.r),s=Math.sin(b.r);
+      const lx=dx*c-dz*s,lz=dx*s+dz*c;return Math.abs(lx)<b.w/2+1.3&&Math.abs(lz)<b.d/2+1.3});
+    if(inside)continue;
+    if(Math.hypot(x-SPAWN[0],z-SPAWN[1])<4)continue;
+    const m=src.clone(true);
+    m.position.set(x,0,z);m.rotation.y=rnd()*Math.PI*2;m.scale.setScalar(.9+rnd()*.35);
+    m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.userData.kind='wood';worldMeshes.push(o)}});
+    scene.add(m);placed++;
+  }
+  return placed;
 }
 
 // ---------------- bots (5 difficulty levels) ----------------
