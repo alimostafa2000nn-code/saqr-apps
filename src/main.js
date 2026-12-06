@@ -26,12 +26,13 @@ import './modules/worldart.js';
 import './modules/landmarks.js';
 import './modules/interiors.js';
 import './modules/cover.js';
-import './modules/vehicles.js';
+import { vehicleApi } from './modules/vehicles.js';
 import * as af from './modules/audio_free.js';
 import * as chars from './modules/character.js';
 import * as charselect from './modules/charselect.js';
 import './modules/perf.js';
 import './modules/tutorial.js';
+import './modules/firstrun.js';
 import './modules/scopemap.js';
 import * as sm from './modules/scopemap.js';
 import './modules/surfacesfx.js';
@@ -368,6 +369,7 @@ function initBots(j){
   try{
     botApi = botMod.init({
       scene, boxes, mapJson:j||null, spawns:(j&&j.spawns)||null, bounds:BND,
+      vehicles: vehicleApi,
       onPlayerHit:(dmg)=>hurt(dmg),
       onKill:(killer,victim)=>{try{pushKill((killer&&killer.name)||'بوت','أنت')}catch(e){}},
       onKill:(killer,victim)=>{ try{ sfx.kill(); }catch(e){}
