@@ -19,9 +19,9 @@ import { register, clamp, lerp } from '../shared.js';
 // ---------- ١. مستويات الجودة ----------
 // الموبايل الهدف ٣٠ إطار: 'mid' هو الافتراضي.
 const PRESETS = {
-  low:  { shadow: 0, shadowSize: 512,  tex: 256,  aniso: 1, pbr: false, dust: 0,   fogD: 0.0085, exposure: 1.00, nScale: 0.0 },
-  mid:  { shadow: 1, shadowSize: 1024, tex: 512,  aniso: 2, pbr: false, dust: 180, fogD: 0.0060, exposure: 1.05, nScale: 1.0 },
-  high: { shadow: 1, shadowSize: 2048, tex: 1024, aniso: 4, pbr: true,  dust: 420, fogD: 0.0048, exposure: 1.10, nScale: 1.0 },
+  low:  { shadow: 0, shadowSize: 512,  tex: 256,  aniso: 1, pbr: false, dust: 0,   fogD: 0.0085, exposure: 1.00, nScale: 0.0, cloud: 0.0 },
+  mid:  { shadow: 1, shadowSize: 1024, tex: 512,  aniso: 2, pbr: false, dust: 180, fogD: 0.0060, exposure: 1.05, nScale: 1.0, cloud: 0.90 },
+  high: { shadow: 1, shadowSize: 2048, tex: 1024, aniso: 4, pbr: true,  dust: 420, fogD: 0.0048, exposure: 1.10, nScale: 1.0, cloud: 0.95 },
 };
 
 // ---------- ٢. طاولة وقت اليوم ----------
@@ -30,10 +30,10 @@ const PRESETS = {
 const TOD = [
   { h: 4.4,  sun: 0x1a2a48, sunI: 0.00, zen: 0x060a12, hor: 0x101a2a, gnd: 0x080a0e, hemiSky: 0x1a2540, hemiGnd: 0x0b0d12, hemiI: 0.30, exp: 0.85 },
   { h: 6.0,  sun: 0xffb070, sunI: 1.30, zen: 0x2a4877, hor: 0xe6a678, gnd: 0x2a2018, hemiSky: 0x6a86b0, hemiGnd: 0x4a3a2a, hemiI: 0.75, exp: 1.00 },
-  { h: 8.0,  sun: 0xffe0b4, sunI: 2.35, zen: 0x3d6ea8, hor: 0xd6c9b0, gnd: 0x3a2e22, hemiSky: 0x9dc0e8, hemiGnd: 0x6a5238, hemiI: 0.95, exp: 1.02 },
-  { h: 12.0, sun: 0xfff4e2, sunI: 3.20, zen: 0x3a72b8, hor: 0xc8d4e0, gnd: 0x3a2e22, hemiSky: 0xa8c8ec, hemiGnd: 0x70563a, hemiI: 0.78, exp: 1.00 },
-  { h: 16.6, sun: 0xffc07a, sunI: 3.10, zen: 0x4a80c0, hor: 0xe8cfa0, gnd: 0x3a2c1e, hemiSky: 0x9dbde0, hemiGnd: 0x7a5a38, hemiI: 0.62, exp: 1.02 },
-  { h: 18.3, sun: 0xff8c42, sunI: 2.10, zen: 0x2f5890, hor: 0xf0a862, gnd: 0x342418, hemiSky: 0x8aa0c8, hemiGnd: 0x6a4526, hemiI: 0.58, exp: 1.02 },
+  { h: 8.0,  sun: 0xffe0b4, sunI: 2.25, zen: 0x3d6ea8, hor: 0xd6c9b0, gnd: 0x3a2e22, hemiSky: 0xa8c8ec, hemiGnd: 0x8a6a48, hemiI: 1.05, exp: 0.98 },
+  { h: 12.0, sun: 0xfff4e2, sunI: 2.90, zen: 0x3a72b8, hor: 0xc8d4e0, gnd: 0x3a2e22, hemiSky: 0xb4d0f0, hemiGnd: 0x8a6a44, hemiI: 1.00, exp: 0.96 },
+  { h: 16.6, sun: 0xffc07a, sunI: 2.45, zen: 0x4a80c0, hor: 0xe8cfa0, gnd: 0x3a2c1e, hemiSky: 0xb2c6dc, hemiGnd: 0x9a7448, hemiI: 1.00, exp: 0.96 },
+  { h: 18.3, sun: 0xff9c52, sunI: 1.85, zen: 0x2f5890, hor: 0xf0a862, gnd: 0x342418, hemiSky: 0x8aa4cc, hemiGnd: 0x8a5c34, hemiI: 0.92, exp: 0.98 },
   { h: 19.4, sun: 0xff6a3a, sunI: 0.55, zen: 0x1c2c4c, hor: 0x9a5c44, gnd: 0x1e1610, hemiSky: 0x44567a, hemiGnd: 0x34281e, hemiI: 0.55, exp: 1.00 },
   { h: 20.6, sun: 0x22304a, sunI: 0.05, zen: 0x080d16, hor: 0x141c2a, gnd: 0x0a0c10, hemiSky: 0x1c2842, hemiGnd: 0x0c0e14, hemiI: 0.35, exp: 0.90 },
   { h: 24.0, sun: 0x1a2a48, sunI: 0.00, zen: 0x060a12, hor: 0x101a2a, gnd: 0x080a0e, hemiSky: 0x1a2540, hemiGnd: 0x0b0d12, hemiI: 0.30, exp: 0.85 },
@@ -115,7 +115,7 @@ function pavingAlbedo(S) {
     const fx = (x % T) / T, fy = (y % T) / T;
     const tile = h2(tx, ty, 5);
     const edge = Math.min(fx, 1 - fx, fy, 1 - fy);
-    const grout = edge < 0.014 ? 1 : 0;
+    const grout = edge < 0.009 ? 1 : 0;
     const speck = (h2(x, y, 7) - 0.5) * 12;
     const stain = fbm(u * 2, v * 2, 2, 3, 13);
     const dust = fbm(u * 4 + 0.3, v * 4, 4, 3, 17);
@@ -123,7 +123,7 @@ function pavingAlbedo(S) {
     r -= stain * 30; gg -= stain * 30; b -= stain * 26;
     const dm = Math.max(0, (dust - 0.52)) * 2.6;          // غبار رمل فاتح
     r = r * (1 - dm) + 214 * dm; gg = gg * (1 - dm) + 194 * dm; b = b * (1 - dm) + 160 * dm;
-    if (grout) { r = 150; gg = 145; b = 132; }
+    if (grout) { r = 163; gg = 157; b = 143; }
     const i = (y * S + x) * 4; d[i] = r; d[i + 1] = gg; d[i + 2] = b; d[i + 3] = 255;
   }
   g.putImageData(img, 0, 0); return c;
@@ -180,12 +180,12 @@ function stoneAlbedo(S) {
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
     const u = x / S, v = y / S;
     const n = fbm(u * 5, v * 5, 5, 4, 51);
-    const crack = Math.abs(fbm(u * 3 + 0.3, v * 3, 3, 2, 61) - 0.5) < 0.012 ? 1 : 0;
+    const crack = Math.abs(fbm(u * 3 + 0.3, v * 3, 3, 2, 61) - 0.5) < 0.006 ? 1 : 0;
     const grain = h2(x, y, 71) - 0.5;
     let r = 186 + (n - 0.5) * 44 + grain * 10;
     let gg = 172 + (n - 0.5) * 40 + grain * 10;
     let b = 148 + (n - 0.5) * 34 + grain * 9;
-    if (crack) { r -= 46; gg -= 44; b -= 40; }
+    if (crack) { r -= 18; gg -= 17; b -= 15; }
     const i = (y * S + x) * 4; d[i] = r; d[i + 1] = gg; d[i + 2] = b; d[i + 3] = 255;
   }
   g.putImageData(img, 0, 0); return c;
@@ -239,7 +239,9 @@ function normalFromHeight(S, fn, strength) {
 const HEIGHT = {
   sand: (u, v, x, y) => {
     const big = fbm(u * 3, v * 3, 3, 4, 11);
-    const rip = Math.sin((u * 15 + big * 2.4) * Math.PI * 2) * 0.22;
+    const warp = fbm(u * 6 + 0.2, v * 6, 6, 3, 19);
+    const rip = Math.sin((u * 15 + big * 2.4) * Math.PI * 2) * 0.20
+              + Math.sin((v * 11 + warp * 3.1) * Math.PI * 2) * 0.13;
     return rip + (h2(x, y, 3) - 0.5) * 0.34 + big * 0.55;
   },
   paving: (u, v, x, y) => {
@@ -286,23 +288,38 @@ varying vec3 vDir;
 void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }
 `;
 const SKY_FRAG = `
-uniform vec3 uTop, uHor, uGnd, uSunCol;
+uniform vec3 uTop, uHor, uGnd, uSunCol, uHazeCol;
 uniform vec3 uSunDir;
-uniform float uHaze;
+uniform float uHaze, uCloud;
+uniform vec2 uCloudOff;
+uniform sampler2D uCloudTex;
 varying vec3 vDir;
 void main(){
   vec3 d = normalize(vDir);
   float h = d.y;
-  float t = pow(clamp(h, 0.0, 1.0), 0.42);
+  // ١) تدرّج: أزرق فاتح فوق ← رملي دافي عند الأفق
+  float t = pow(clamp(h, 0.0, 1.0), 0.45);
   vec3 col = mix(uHor, uTop, t);
   vec3 below = mix(uHor, uGnd, clamp(-h * 2.5, 0.0, 1.0));
   col = (h >= 0.0) ? col : below;
+  // ٢) ضباب أفق: طبقة رملية فاتحة حوالين خط الأفق
+  float band = exp(-abs(h) * 9.0);
+  col = mix(col, uHazeCol, band * uHaze);
+  // ٣) شمس: قرص + هالة
   float sd = max(dot(d, uSunDir), 0.0);
-  float disc = smoothstep(0.99988, 0.99996, sd);
-  float glow = pow(sd, 420.0) * 0.40 + pow(sd, 32.0) * 0.10 + pow(sd, 6.0) * 0.03;
-  col += uSunCol * (disc * 2.4 + glow);
-  float band = pow(1.0 - clamp(abs(h), 0.0, 1.0), 8.0);
-  col += uSunCol * band * pow(sd, 2.0) * uHaze;
+  float up = smoothstep(-0.02, 0.06, h);
+  float disc = smoothstep(0.99982, 0.99994, sd) * up;
+  float halo = pow(sd, 260.0) * 0.55 + pow(sd, 24.0) * 0.12;
+  col += uSunCol * (disc * 3.0 + halo * up);
+  // ٤) سحاب رقيق (لين بتكستشر ناعم)
+  if (uCloud > 0.001) {
+    float cu = atan(d.z, d.x) * 0.15915494 + 0.5;
+    vec2 uv = vec2(cu * 3.0 + uCloudOff.x, clamp(h, 0.0, 1.0) * 1.6 + uCloudOff.y);
+    float cl = texture2D(uCloudTex, uv).a;
+    cl *= smoothstep(0.02, 0.20, h) * (1.0 - smoothstep(0.50, 0.95, h));
+    vec3 cc = mix(vec3(1.0, 0.99, 0.97), uSunCol * 1.25, pow(sd, 3.0) * 0.7);
+    col = mix(col, cc, cl * uCloud);
+  }
   float dither = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
   col += (dither - 0.5) * 0.0025;
   gl_FragColor = vec4(col, 1.0);
@@ -310,13 +327,40 @@ void main(){
   #include <colorspace_fragment>
 }
 `;
+// سحاب إجرائي: ألفا ناعمة (fbm) على ٢٥٦×٢٥٦ — رخيصة على الموبايل
+function cloudCanvas(size) {
+  const c = canvasOf(size), g = c.getContext('2d'), img = g.createImageData(size, size), d = img.data;
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const u = x / size, v = y / size;
+    let n = fbm(u * 4, v * 4, 4, 4, 201) * 0.65 + fbm(u * 9 + 0.3, v * 9, 9, 3, 211) * 0.35;
+    n = Math.max(0, n - 0.44) * 3.0;
+    const a = Math.min(1, Math.pow(n, 1.2)) * 232;
+    const i = (y * size + x) * 4;
+    d[i] = 255; d[i + 1] = 253; d[i + 2] = 248; d[i + 3] = a;
+  }
+  g.putImageData(img, 0, 0); return c;
+}
+let cloudTex = null;
+function ensureCloudTexture() {
+  if (cloudTex) return cloudTex;
+  const t = new THREE.CanvasTexture(cloudCanvas(256));
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.needsUpdate = true;
+  cloudTex = t;
+  return t;
+}
 const skyUniforms = {
   uTop: { value: new THREE.Color(0x4a80c0) },
   uHor: { value: new THREE.Color(0xe4cda4) },
   uGnd: { value: new THREE.Color(0x3a2c1e) },
   uSunCol: { value: new THREE.Color(0xffcf8e) },
+  uHazeCol: { value: new THREE.Color(0xe8d3ae) },
   uSunDir: { value: new THREE.Vector3(0, 1, 0) },
-  uHaze: { value: 0.9 },
+  uHaze: { value: 0.55 },
+  uCloud: { value: 0.0 },
+  uCloudOff: { value: new THREE.Vector2(0, 0) },
+  uCloudTex: { value: null },
 };
 
 // ---------- ٥. حالة الوحدة ----------
@@ -329,7 +373,7 @@ const S = {
   meshes: 0, texCount: 0,
   floor: null, dunes: null, dust: null, dustGeo: null,
   fps: 0, frames: 0, acc: 0, lastSync: 0, frame: 0,
-  shadowExt: 72, canvThisFrame: 0, lastWorldLen: -1,
+  shadowExt: 64, canvThisFrame: 0, lastWorldLen: -1,
 };
 
 // كاش التكستشرات: canvas واحد لكل (نوع، مقاس) + texture لكل (نوع، مقاس، تكرار)
@@ -411,7 +455,12 @@ function upgradeMesh(m) {
   } else {                                   // 'low': Lambert بسيط
     mat = new THREE.MeshLambertMaterial({ color: 0xffffff, map });
   }
-  if (old && old.color && old.color.isColor && kind === 'foliage') mat.color = old.color.clone();
+  // ورق النخل: اللون من التكستشر بس — من غير tint غامق (كان بيسوّد السعف)
+  if (kind === 'foliage') mat.color = new THREE.Color(0xffffff);
+  else if (old && old.color && old.color.isColor && kind === 'wood') {
+    // الخشب: نحافظ على درجة اللون الأصلية بس مخفّفة
+    mat.color = old.color.clone().lerp(new THREE.Color(0xffffff), 0.55);
+  }
   m.material = mat;
   S.meshes++;
 }
@@ -497,7 +546,7 @@ function foliageAlbedo(size) {
     const leaf = fbm(u * 9, v * 9, 9, 3, 121);
     const vein = Math.abs(Math.sin((u * 7 + v * 3 + leaf) * Math.PI * 3)) < 0.12 ? 1 : 0;
     const shade = (h2(x, y, 123) - 0.5) * 16;
-    let r = 74 + leaf * 46 + shade, gg = 116 + leaf * 58 + shade, b = 52 + leaf * 30 + shade;
+    let r = 92 + leaf * 50 + shade, gg = 132 + leaf * 62 + shade, b = 64 + leaf * 34 + shade;
     if (vein) { r *= 0.72; gg *= 0.8; b *= 0.7; }
     const i = (y * size + x) * 4; d[i] = r; d[i + 1] = gg; d[i + 2] = b; d[i + 3] = 255;
   }
@@ -541,6 +590,14 @@ function applyQuality(q) {
   if (scene && scene.fog) {
     scene.fog = new THREE.FogExp2(scene.fog.color ? scene.fog.color.clone() : new THREE.Color(0xe4cda4), S.preset.fogD);
   }
+  // سحاب: يتفعّل حسب الجودة
+  if (S.preset.cloud > 0) {
+    skyUniforms.uCloudTex.value = ensureCloudTexture();
+    skyUniforms.uCloud.value = S.preset.cloud;
+  } else {
+    skyUniforms.uCloud.value = 0;
+  }
+  if (S.sky && S.sky.material) S.sky.material.needsUpdate = true;
   // إعادة بناء المواد بالمقاس الجديد
   disposeTexCache();
   S.processed = new WeakSet();
@@ -565,6 +622,8 @@ function applyTOD(h) {
   skyUniforms.uHor.value.copy(p.hor);
   skyUniforms.uGnd.value.copy(p.gnd);
   skyUniforms.uSunCol.value.copy(p.sun);
+  skyUniforms.uHazeCol.value.copy(p.hor).lerp(p.sun, 0.45);
+  skyUniforms.uHaze.value = 0.35 + clamp(1 - Math.abs(p.sunI) * 0.28, 0, 1) * 0.35;
   skyUniforms.uSunDir.value.copy(S.sunDir);
   if (S.sun) {
     S.sun.color.copy(p.sun);
@@ -572,7 +631,7 @@ function applyTOD(h) {
     S.sun.castShadow = !!S.preset.shadow && p.sunI > 0.25;
   }
   if (S.hemi) { S.hemi.color.copy(p.hemiSky); S.hemi.groundColor.copy(p.hemiGnd); S.hemi.intensity = p.hemiI; }
-  if (S.fill) { S.fill.intensity = 0.20 + p.hemiI * 0.22; }
+  if (S.fill) { S.fill.intensity = 0.35 + p.hemiI * 0.30; }
   if (S.scene) {
     if (!S.scene.fog || !S.scene.fog.isFogExp2) S.scene.fog = new THREE.FogExp2(p.hor.clone(), S.preset.fogD);
     else S.scene.fog.color.copy(p.hor);
@@ -698,6 +757,10 @@ function update(dt, now) {
       if (arr[i + 1] > 16) arr[i + 1] = 0;
     }
     a.needsUpdate = true;
+  }
+  if (skyUniforms.uCloud.value > 0.001) {
+    skyUniforms.uCloudOff.value.x += dt * 0.0016;
+    skyUniforms.uCloudOff.value.y += dt * 0.0004;
   }
   if (S.queue.length) pumpQueue(S.quality === 'high' ? 18 : 26);
   if (S.frame % 45 === 0) rescan();
