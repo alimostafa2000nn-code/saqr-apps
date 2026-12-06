@@ -18,6 +18,7 @@ import './modules/worldart.js';
 import './modules/landmarks.js';
 import './modules/interiors.js';
 import './modules/cover.js';
+import './modules/vehicles.js';
 import * as af from './modules/audio_free.js';
 import * as chars from './modules/character.js';
 import * as charselect from './modules/charselect.js';
@@ -561,12 +562,50 @@ function ensurePlayerModel() {
         g.userData.baseY = bb2.min.y; // لو الأرجل مش على 0
       } catch (e) {}
       try { chars.forget(g); } catch (e) {}   // إحنا اللي بنختار الكليب للاعب (وقوف/قرفصاء/تصويب)
-      g.position.set(P.x, P.y - 1.7, P.z); scene.add(g); playerModel = g; playerModelIdx = idx;
+      g.position.set(P.x, P.y - 1.7, P.z); scene.add(g); playerModel = g; playerModelIdx = idx; putGunInHand(g);
     }
   } catch (e) { console.warn('[tps] model', e); }
   return playerModel;
 }
 try { window.addEventListener('charselect_change', () => { playerModelIdx = -1; ensurePlayerModel(); }); } catch (e) {}
+
+// ---- السلاح في إيد اللاعب في الشخص الثالث ----
+const GUN_TUNE = { s: 1, px: 0.02, py: -0.06, pz: -0.12, rx: -1.571, ry: 0, rz: 0 };
+let heldSrc = null, heldLoading = false;
+try { const j = localStorage.getItem('maydan_gun_tune'); if (j) Object.assign(GUN_TUNE, JSON.parse(j)); } catch (e) {}
+window.__GUNSET = (o) => { Object.assign(GUN_TUNE, o || {}); try { localStorage.setItem('maydan_gun_tune', JSON.stringify(GUN_TUNE)); } catch (e) {} playerModelIdx = -1; return GUN_TUNE; };
+function putGunInHand(pm) {
+  if (!pm) return;
+  let hand = null;
+  pm.traverse(o => { if (!hand && o.isBone && /hand_r|handR|hand_R/i.test(o.name)) hand = o; });
+  if (!hand) return;
+  const place = (src) => {
+    try {
+      const g = src.clone(true);
+      g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+      const bb = new THREE.Box3().setFromObject(g);
+      const sz = new THREE.Vector3(); bb.getSize(sz);
+      const L = Math.max(sz.x, sz.y, sz.z) || 1;
+      const k = (0.78 / L) * GUN_TUNE.s;
+      const hs = new THREE.Vector3(); hand.getWorldScale(hs);
+      const hAvg = (Math.abs(hs.x) + Math.abs(hs.y) + Math.abs(hs.z)) / 3 || 1;
+      const inv = 1 / hAvg;
+      g.scale.setScalar(k * inv);
+      const c = new THREE.Vector3(); bb.getCenter(c);
+      g.position.set((-c.x * k + GUN_TUNE.px) * inv, (-c.y * k + GUN_TUNE.py) * inv, (-c.z * k + GUN_TUNE.pz) * inv);
+      g.rotation.set(GUN_TUNE.rx, GUN_TUNE.ry, GUN_TUNE.rz);
+      hand.add(g);
+      window.__GUNINFO = { hand: hand.name, hs: [+hs.x.toFixed(4), +hs.y.toFixed(4), +hs.z.toFixed(4)], k: +k.toFixed(4), inv: +inv.toFixed(3), len: +L.toFixed(3) };
+    } catch (e) { console.warn('[gun]', e); }
+  };
+  if (heldSrc) { place(heldSrc); return; }
+  if (heldLoading) return;
+  heldLoading = true;
+  new GLTFLoader().load('assets/wpn/weapons/wpn_m416.glb', gl => {
+    heldSrc = gl.scene; heldLoading = false; place(heldSrc);
+  }, undefined, e => { heldLoading = false; console.warn('[gun] load', e); });
+}
+
 window.__VIEW = { get: () => VIEW, set: m => { VIEW = m; try { localStorage.setItem('maydan_view', m); } catch (e) {} } };
 window.__PM = () => ({ h: (function(){try{const b=new THREE.Box3().setFromObject(playerModel);return +(b.max.y-b.min.y).toFixed(2)}catch(e){return null}})(), faceDot: (function(){try{const v=new THREE.Vector3(0,0,1).applyQuaternion(playerModel.quaternion);const t=new THREE.Vector3(cam.position.x-playerModel.position.x,0,cam.position.z-playerModel.position.z).normalize();return +v.dot(t).toFixed(2)}catch(e){return null}})(), idx: playerModelIdx, cur: playerModel && playerModel.userData && playerModel.userData.rig ? playerModel.userData.rig.cur : null, vis: playerModel ? playerModel.visible : null, rot: playerModel ? +playerModel.rotation.y.toFixed(2) : null, yaw: +P.yaw.toFixed(2), clips: (chars.clipNames ? chars.clipNames().length : -1) });
 function surfaceAt(x,z){return worldSurfaceAt(boxes,GROUND_MAT,x,z)}
@@ -681,7 +720,7 @@ function applyGfx(q){
   for(const el of qs)el.classList.toggle('on',el.dataset.q===q);
   fit();
 }
-window.__DBG={scene,boxes,worldMeshes,loot};
+window.__DBG={scene,boxes,worldMeshes,loot,keys};
 window.__CALLS=()=>({calls:R.info.render.calls,tris:R.info.render.triangles,meshes:scene.children.length});
 window.__AF=af;
 window.__GFX=()=>GFX;window.__SC=scopes;window.__DMG=damagePlayer;window.__PLAYER={P,toggleCrouch,jump};

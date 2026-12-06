@@ -1,0 +1,196 @@
+{
+  "asset": "motorcycle",
+  "format": "glTF 2.0 binary (.glb)",
+  "units": "meters",
+  "scale": "1:1",
+  "axes": {
+    "up": "+Y",
+    "forward": "-Z",
+    "right": "+X"
+  },
+  "origin": "ground level (y=0), midpoint of the wheelbase, on the centreline",
+  "triangles": 2404,
+  "vertices": 1356,
+  "bounding_box": {
+    "min": [
+      -0.355,
+      0.0,
+      -1.1592
+    ],
+    "max": [
+      0.355,
+      1.17,
+      1.1955
+    ],
+    "size": [
+      0.71,
+      1.17,
+      2.3546
+    ]
+  },
+  "materials": [
+    "body",
+    "chrome",
+    "interior",
+    "lights_head",
+    "lights_tail",
+    "rim",
+    "trim",
+    "tyre"
+  ],
+  "nodes": [
+    "motorcycle_body",
+    "wheel_front",
+    "wheel_rear"
+  ],
+  "wheels": {
+    "wheel_front": {
+      "position": [
+        0,
+        0.335,
+        -0.74
+      ],
+      "radius": 0.335,
+      "width": 0.105,
+      "steer": true,
+      "drive": false
+    },
+    "wheel_rear": {
+      "position": [
+        0,
+        0.345,
+        0.74
+      ],
+      "radius": 0.345,
+      "width": 0.135,
+      "steer": false,
+      "drive": true
+    }
+  },
+  "driver": {
+    "eye": [
+      0.0,
+      1.28,
+      0.05
+    ],
+    "seat": "seat_driver"
+  },
+  "seats": [
+    {
+      "name": "seat_rider",
+      "position": [
+        0,
+        0.86,
+        0.22
+      ],
+      "facing": "-Z"
+    }
+  ],
+  "entry_points": [
+    {
+      "name": "mount_left",
+      "position": [
+        -0.55,
+        0.75,
+        0.2
+      ],
+      "side": "left"
+    }
+  ],
+  "dimensions": {
+    "length": 2.16,
+    "width": 0.68,
+    "height": 1.18,
+    "wheelbase": 1.48,
+    "track": 0
+  },
+  "notes": "dirt motorcycle, 2 wheels, single rider. Wheel nodes are named wheel_front and wheel_rear (not fl/fr/rl/rr).",
+  "weapon_mounts": [],
+  "cover_points": [
+    {
+      "name": "cover_right_1",
+      "side": "right",
+      "position": [
+        0.79,
+        0.85,
+        -0.6
+      ],
+      "crouch_position": [
+        1.09,
+        0.0,
+        -0.6
+      ]
+    },
+    {
+      "name": "cover_right_2",
+      "side": "right",
+      "position": [
+        0.79,
+        0.85,
+        0.0
+      ],
+      "crouch_position": [
+        1.09,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "cover_right_3",
+      "side": "right",
+      "position": [
+        0.79,
+        0.85,
+        0.6
+      ],
+      "crouch_position": [
+        1.09,
+        0.0,
+        0.6
+      ]
+    },
+    {
+      "name": "cover_left_1",
+      "side": "left",
+      "position": [
+        -0.79,
+        0.85,
+        -0.6
+      ],
+      "crouch_position": [
+        -1.09,
+        0.0,
+        -0.6
+      ]
+    },
+    {
+      "name": "cover_left_2",
+      "side": "left",
+      "position": [
+        -0.79,
+        0.85,
+        0.0
+      ],
+      "crouch_position": [
+        -1.09,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "cover_left_3",
+      "side": "left",
+      "position": [
+        -0.79,
+        0.85,
+        0.6
+      ],
+      "crouch_position": [
+        -1.09,
+        0.0,
+        0.6
+      ]
+    }
+  ],
+  "notes_mounts": "no mounted weapon: a 2-wheeler uses the rider's carried weapon"
+}

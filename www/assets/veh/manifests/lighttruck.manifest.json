@@ -1,0 +1,281 @@
+{
+  "asset": "lighttruck",
+  "format": "glTF 2.0 binary (.glb)",
+  "units": "meters",
+  "scale": "1:1",
+  "axes": {
+    "up": "+Y",
+    "forward": "-Z",
+    "right": "+X"
+  },
+  "origin": "ground level (y=0), midpoint of the wheelbase, on the centreline",
+  "triangles": 3060,
+  "vertices": 1716,
+  "bounding_box": {
+    "min": [
+      -1.2,
+      0.0,
+      -2.89
+    ],
+    "max": [
+      1.2,
+      2.53,
+      2.84
+    ],
+    "size": [
+      2.4,
+      2.53,
+      5.73
+    ]
+  },
+  "materials": [
+    "body",
+    "chrome",
+    "glass",
+    "interior",
+    "lights_head",
+    "lights_tail",
+    "rim",
+    "trim",
+    "tyre"
+  ],
+  "nodes": [
+    "lighttruck_body",
+    "wheel_fl",
+    "wheel_fr",
+    "wheel_rl",
+    "wheel_rr"
+  ],
+  "wheels": {
+    "wheel_fl": {
+      "position": [
+        -0.82,
+        0.42,
+        -1.65
+      ],
+      "radius": 0.42,
+      "width": 0.26,
+      "steer": true,
+      "drive": false
+    },
+    "wheel_fr": {
+      "position": [
+        0.82,
+        0.42,
+        -1.65
+      ],
+      "radius": 0.42,
+      "width": 0.26,
+      "steer": true,
+      "drive": false
+    },
+    "wheel_rl": {
+      "position": [
+        -0.82,
+        0.42,
+        1.65
+      ],
+      "radius": 0.42,
+      "width": 0.26,
+      "steer": false,
+      "drive": true
+    },
+    "wheel_rr": {
+      "position": [
+        0.82,
+        0.42,
+        1.65
+      ],
+      "radius": 0.42,
+      "width": 0.26,
+      "steer": false,
+      "drive": true
+    }
+  },
+  "driver": {
+    "eye": [
+      -0.4,
+      1.75,
+      -1.95
+    ],
+    "seat": "seat_driver"
+  },
+  "seats": [
+    {
+      "name": "seat_driver",
+      "position": [
+        -0.4,
+        1.16,
+        -1.8
+      ],
+      "facing": "-Z"
+    },
+    {
+      "name": "seat_passenger",
+      "position": [
+        0.4,
+        1.16,
+        -1.8
+      ],
+      "facing": "-Z"
+    }
+  ],
+  "entry_points": [
+    {
+      "name": "door_fl",
+      "position": [
+        -1.22,
+        1.15,
+        -1.8
+      ],
+      "side": "left",
+      "door": "front"
+    },
+    {
+      "name": "door_fr",
+      "position": [
+        1.22,
+        1.15,
+        -1.8
+      ],
+      "side": "right",
+      "door": "front"
+    },
+    {
+      "name": "entry_cargo",
+      "position": [
+        0.0,
+        1.2,
+        2.95
+      ],
+      "side": "rear",
+      "door": "cargo"
+    }
+  ],
+  "dimensions": {
+    "length": 5.6,
+    "width": 2.0,
+    "height": 2.56,
+    "wheelbase": 3.3,
+    "track": 1.64
+  },
+  "notes": "cab-over light cargo truck, 2 seats, box body with rear door",
+  "weapon_mounts": [
+    {
+      "name": "mount_roof",
+      "type": "roof",
+      "position": [
+        0.0,
+        2.28,
+        -1.75
+      ],
+      "yaw": 0.0
+    },
+    {
+      "name": "mount_cargo_roof",
+      "type": "cargo_roof",
+      "position": [
+        0.0,
+        2.56,
+        0.9
+      ],
+      "yaw": 0.0
+    },
+    {
+      "name": "mount_cargo_floor",
+      "type": "cargo_floor",
+      "position": [
+        0.0,
+        0.98,
+        1.6
+      ],
+      "yaw": 0.0
+    }
+  ],
+  "cover_points": [
+    {
+      "name": "cover_right_1",
+      "side": "right",
+      "position": [
+        1.45,
+        0.85,
+        -2.1
+      ],
+      "crouch_position": [
+        1.75,
+        0.0,
+        -2.1
+      ]
+    },
+    {
+      "name": "cover_right_2",
+      "side": "right",
+      "position": [
+        1.45,
+        0.85,
+        0.0
+      ],
+      "crouch_position": [
+        1.75,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "cover_right_3",
+      "side": "right",
+      "position": [
+        1.45,
+        0.85,
+        2.1
+      ],
+      "crouch_position": [
+        1.75,
+        0.0,
+        2.1
+      ]
+    },
+    {
+      "name": "cover_left_1",
+      "side": "left",
+      "position": [
+        -1.45,
+        0.85,
+        -2.1
+      ],
+      "crouch_position": [
+        -1.75,
+        0.0,
+        -2.1
+      ]
+    },
+    {
+      "name": "cover_left_2",
+      "side": "left",
+      "position": [
+        -1.45,
+        0.85,
+        0.0
+      ],
+      "crouch_position": [
+        -1.75,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "cover_left_3",
+      "side": "left",
+      "position": [
+        -1.45,
+        0.85,
+        2.1
+      ],
+      "crouch_position": [
+        -1.75,
+        0.0,
+        2.1
+      ]
+    }
+  ]
+}

@@ -107,7 +107,7 @@ function build() {
   S.group = group;
 
   const B = Math.max(60, (j.bounds && j.bounds.max && j.bounds.max[0]) || 125);
-  S.zones = makeZones(B);
+  S.zones = makeZones(B); S.bound = B;
   const sp = (j.spawns && j.spawns.team_a && j.spawns.team_a[0]) ? j.spawns.team_a[0].position : [0, 0];
   const spawn = [sp[0] || 0, sp[2] || 0];
 
@@ -265,7 +265,7 @@ function build() {
   // ===== ٦) الأرض: تكستشرات حقيقية + طبقة تدرّج + ديكالز =====
   try { applyGroundTextures(j); } catch (e) {}
   try { buildGroundOverlay(j, B); draws++; } catch (e) {}
-  buildDecals(j, B).then(n => { if (n) { S.draws++; S.counts.decals = n; } }).catch(() => {});
+  buildDecals(j, B).then(n => { if (n) { S.draws++; S.counts.decals = n; } }).catch(e => { try { console.warn('worldart decals failed:', e && e.message || e); } catch (x) {} });
   S.draws = draws;
   S.counts = counts;
   S.built = true;
@@ -319,10 +319,10 @@ function applyGroundTextures(j) {
     const rep = Math.max(2, Math.round(Math.max(g.size[0], g.size[2]) / tile));
     // الرمل: نعومة الكانفس الأصلي (مش صورة حصى) — والصور الحقيقية للحصى/الأسفلت حوالين المباني والطرق
     if (kind === 'sand' || kind === 'dirt_road' || kind === 'default') {
-      m.material.map = smoothSand(kind === 'dirt_road' ? '#d3b688' : '#e2c99b', Math.max(6, Math.round(Math.max(g.size[0], g.size[2]) / 3)));
+      m.material.map = smoothSand(kind === 'dirt_road' ? '#bfa276' : '#cbb488', Math.max(6, Math.round(Math.max(g.size[0], g.size[2]) / 3)));
       m.material.color.setHex(0xffffff);
     } else if (kind === 'paving' || kind === 'concrete') {
-      m.material.map = smoothSand('#cfc8ba', Math.max(6, Math.round(Math.max(g.size[0], g.size[2]) / 4)));
+      m.material.map = smoothSand('#b6ada0', Math.max(6, Math.round(Math.max(g.size[0], g.size[2]) / 4)));
       m.material.color.setHex(0xffffff);
     } else {
       m.material.map = tex(ASSET_SURF + (SURF_FOR[kind] || SURF_FOR.default), rep);
@@ -441,9 +441,29 @@ async function buildDecals(j, B) {
   const x = cv.getContext('2d');
   const cells = [];
   for (let i = 0; i < imgs.length; i++) {
-    if (!imgs[i]) continue;
     const cx = (i % cols) * cell, cy = Math.floor(i / cols) * cell;
-    x.drawImage(imgs[i], cx, cy, cell, cell);
+    if (imgs[i]) x.drawImage(imgs[i], cx, cy, cell, cell);
+    else {
+      // بديل مرسوم: البيلد بيفضل شغال لو مجلد الديكالز مش موجود
+      x.save(); x.translate(cx, cy);
+      if (i === 0) {           // آثار كاوتش
+        x.fillStyle = 'rgba(40,32,24,0.55)';
+        x.fillRect(cell * 0.22, 0, cell * 0.13, cell); x.fillRect(cell * 0.62, 0, cell * 0.13, cell);
+      } else if (i === 1) {    // بقعة زيت
+        const gr = x.createRadialGradient(cell / 2, cell / 2, 4, cell / 2, cell / 2, cell * 0.42);
+        gr.addColorStop(0, 'rgba(20,18,16,0.75)'); gr.addColorStop(1, 'rgba(20,18,16,0)');
+        x.fillStyle = gr; x.fillRect(0, 0, cell, cell);
+      } else if (i === 2) {    // شقوق
+        x.strokeStyle = 'rgba(38,30,22,0.7)'; x.lineWidth = 4;
+        x.beginPath(); x.moveTo(cell * 0.1, cell * 0.3);
+        for (let k = 1; k < 7; k++) x.lineTo(cell * (0.1 + k * 0.12), cell * (0.3 + Math.sin(k * 2.1) * 0.22));
+        x.stroke();
+      } else {                 // ثقب رصاص
+        x.fillStyle = 'rgba(28,24,20,0.8)'; x.beginPath(); x.arc(cell / 2, cell / 2, cell * 0.09, 0, 6.29); x.fill();
+        x.strokeStyle = 'rgba(60,52,44,0.5)'; x.lineWidth = 5; x.beginPath(); x.arc(cell / 2, cell / 2, cell * 0.16, 0, 6.29); x.stroke();
+      }
+      x.restore();
+    }
     cells.push({ i, u0: cx / cv.width, v0: 1 - (cy + cell) / cv.height, u1: (cx + cell) / cv.width, v1: 1 - cy / cv.height });
   }
   if (gravel) {
@@ -549,7 +569,7 @@ async function buildDecals(j, B) {
 function atmosphere() {
   try {
     const L = window.__LIGHT;
-    if (L && L.setTimeOfDay) { L.setTimeOfDay(16.6); S.tod = 16.6; }
+    if (L && L.setTimeOfDay) { L.setTimeOfDay(17.2); S.tod = 17.2; }
     if (S.scene && S.scene.fog) { S.scene.fog.density = 0.0086; S.fogD = 0.0086; }
   } catch (e) {}
 }
@@ -580,6 +600,46 @@ async function loadAndBuild() {
   return r2;
 }
 
+
+// ===========================================================================
+// نقطة تركيب العلامة الأرضية (موديلات جاهزة من عميل تاني)
+// ===========================================================================
+function landmarkSlots() {
+  const B = S.bound || 125;
+  const z = S.zones || [];
+  const t = (i, d) => (z[i] ? { x: +(z[i].x + d.x).toFixed(1), z: +(z[i].z + d.z).toFixed(1) } : { x: 0, z: 0 });
+  const out = [
+    { id: 'north-ridge', x: 0, z: +(-B * 1.18).toFixed(1), rotY: 0, scale: 1.6, note: 'على خط الأفق شمال' },
+    { id: 'town-watertower', ...t(0, { x: 14, z: -10 }), rotY: 0, scale: 1, note: 'جوه البلدة، جنب المباني' },
+    { id: 'station-mast', ...t(2, { x: -16, z: 12 }), rotY: 0, scale: 1.1, note: 'عند المحطة' },
+    { id: 'east-ridge', x: +(B * 1.05).toFixed(1), z: 0, rotY: -Math.PI / 2, scale: 1.4, note: 'شرق، بعيد' },
+  ];
+  return out.map(o => Object.assign({}, o, { distFromCenter: +Math.hypot(o.x, o.z).toFixed(1) }));
+}
+function setLandmark(obj, opts) {
+  if (!obj || !S.scene) return null;
+  opts = opts || {};
+  let x = opts.x, z = opts.z, rotY = opts.rotY || 0, sc = opts.scale == null ? 1 : opts.scale;
+  if (opts.slot != null) {
+    const slots = landmarkSlots();
+    const s = typeof opts.slot === 'number' ? slots[opts.slot] : slots.find(v => v.id === opts.slot);
+    if (!s) return null;
+    if (x == null) { x = s.x; z = s.z; }
+    if (!opts.rotY) rotY = s.rotY || 0;
+    if (opts.scale == null) sc = s.scale || 1;
+  }
+  if (S.landmark && S.landmark !== obj) { try { S.scene.remove(S.landmark); } catch (e) {} }
+  obj.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  obj.position.set(x || 0, opts.y == null ? 0 : opts.y, z || 0);
+  obj.rotation.y = rotY;
+  obj.scale.setScalar(sc);
+  obj.name = obj.name || 'landmark';
+  S.scene.add(obj);
+  S.landmark = obj;
+  S.landmarkPos = { x: x || 0, z: z || 0, rotY, scale: sc };
+  return S.landmarkPos;
+}
+
 register('worldart', {
   init(ctx) {
     if (!ctx || !ctx.scene) return;
@@ -588,6 +648,7 @@ register('worldart', {
     setTimeout(atmosphere, 1500); setTimeout(atmosphere, 4000);
     loadAndBuild();
     if (typeof window !== 'undefined') {
+      window.__ENVART = { setLandmark, landmarkSlots, stats: () => window.__WORLDART && window.__WORLDART.stats() };
       window.__WORLDART = {
         stats: () => ({ map: S.mapId, built: S.built, draws: S.draws, counts: S.counts, zones: S.zones.map(z => z.id), ground: S.groundMeshes || 0, groundDbg: S.groundDbg || [], decals: S.counts.decals || 0, tod: S.tod || null }),
         rebuild: () => loadAndBuild(),
