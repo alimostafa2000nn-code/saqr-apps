@@ -1,0 +1,1245 @@
+{
+ "format": "maydan-saqr-maps-meta/1",
+ "note_ar": "أسماء الأماكن ونقاط السيطرة لكل خريطة، مستخرجة من www/assets/maps/*.json. الميني ماب بيقرأ منها.",
+ "source": "www/assets/maps/*.json",
+ "count": 12,
+ "maps": {
+  "map_arena_yard": {
+   "map_id": "map_arena_yard",
+   "mode_id": "mode_arena",
+   "name_ar": "الحوش",
+   "name_en": "The Yard",
+   "size_m": [
+    250,
+    250
+   ],
+   "bounds": {
+    "min": [
+     -125.0,
+     -125.0
+    ],
+    "max": [
+     125.0,
+     125.0
+    ]
+   },
+   "areas": [
+    {
+     "id": "zone_center",
+     "name_ar": "الساحة",
+     "x": 0,
+     "z": 0,
+     "w": 90,
+     "d": 80,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_north_lane",
+     "name_ar": "الحارة الشمالية",
+     "x": 0,
+     "z": 92,
+     "w": 220,
+     "d": 40,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_south_lane",
+     "name_ar": "الحارة الجنوبية",
+     "x": 0,
+     "z": -92,
+     "w": 220,
+     "d": 40,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_east_lane",
+     "name_ar": "الحارة الشرقية",
+     "x": 92,
+     "z": 0,
+     "w": 40,
+     "d": 220,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_west_lane",
+     "name_ar": "الحارة الغربية",
+     "x": -92,
+     "z": 0,
+     "w": 40,
+     "d": 220,
+     "kind": "zone"
+    }
+   ],
+   "flags": []
+  },
+  "map_arena_yard_b": {
+   "map_id": "map_arena_yard_b",
+   "mode_id": "mode_arena",
+   "name_ar": "الحوش — النسخة ب",
+   "name_en": "The Yard B",
+   "size_m": [
+    250,
+    250
+   ],
+   "bounds": {
+    "min": [
+     -125.0,
+     -125.0
+    ],
+    "max": [
+     125.0,
+     125.0
+    ]
+   },
+   "areas": [
+    {
+     "id": "zone_yard_nw",
+     "name_ar": "حوش الشمال الغربي",
+     "x": -55,
+     "z": 55,
+     "w": 60,
+     "d": 60,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_yard_se",
+     "name_ar": "حوش الجنوب الشرقي",
+     "x": 55,
+     "z": -55,
+     "w": 60,
+     "d": 60,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_crossing",
+     "name_ar": "ملتقى الأزقة",
+     "x": 0,
+     "z": 0,
+     "w": 40,
+     "d": 40,
+     "kind": "zone"
+    }
+   ],
+   "flags": []
+  },
+  "map_classic_falcon": {
+   "map_id": "map_classic_falcon",
+   "mode_id": "mode_classic",
+   "name_ar": "وادي الصقر",
+   "name_en": "Falcon Valley",
+   "size_m": [
+    900,
+    900
+   ],
+   "bounds": {
+    "min": [
+     -450.0,
+     -450.0
+    ],
+    "max": [
+     450.0,
+     450.0
+    ]
+   },
+   "areas": [
+    {
+     "id": "zone_falcon_valley",
+     "name_ar": "وادي الصقر",
+     "x": 0,
+     "z": 300,
+     "w": 60,
+     "d": 160,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_town_center",
+     "name_ar": "قلب البلد",
+     "x": 120,
+     "z": 0,
+     "w": 430,
+     "d": 320,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_town_north",
+     "name_ar": "الحي الشمالي",
+     "x": 100,
+     "z": 120,
+     "w": 380,
+     "d": 90,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_town_south",
+     "name_ar": "الحي الجنوبي",
+     "x": 140,
+     "z": -120,
+     "w": 380,
+     "d": 90,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_mud_market",
+     "name_ar": "سوق الطين",
+     "x": -20,
+     "z": -100,
+     "w": 60,
+     "d": 60,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_east_district",
+     "name_ar": "الحي الشرقي",
+     "x": 360,
+     "z": -10,
+     "w": 130,
+     "d": 120,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_sand_hill",
+     "name_ar": "تبة الرمل",
+     "x": -280,
+     "z": -80,
+     "w": 90,
+     "d": 90,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_plane_wreck",
+     "name_ar": "حطام الطيّارة",
+     "x": 40,
+     "z": -180,
+     "w": 70,
+     "d": 60,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_palm_farm",
+     "name_ar": "مزرعة النخل",
+     "x": -200,
+     "z": -300,
+     "w": 110,
+     "d": 110,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_water_well",
+     "name_ar": "بير الميّة",
+     "x": -60,
+     "z": -120,
+     "w": 30,
+     "d": 30,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_road_station",
+     "name_ar": "محطة الطريق",
+     "x": -20,
+     "z": -400,
+     "w": 60,
+     "d": 50,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_iron_mountain",
+     "name_ar": "جبل الحديدة",
+     "x": 395,
+     "z": 195,
+     "w": 120,
+     "d": 150,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_old_tunnels",
+     "name_ar": "الأنفاق القديمة",
+     "x": 200,
+     "z": -260,
+     "w": 60,
+     "d": 80,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_valley_dam",
+     "name_ar": "سد الوادي",
+     "x": 240,
+     "z": 330,
+     "w": 40,
+     "d": 220,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_checkpoint",
+     "name_ar": "نقطة الحراسة",
+     "x": 0,
+     "z": -430,
+     "w": 60,
+     "d": 30,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_west_hamlet",
+     "name_ar": "عزبة الغرب",
+     "x": -300,
+     "z": 220,
+     "w": 90,
+     "d": 90,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_east_hamlet",
+     "name_ar": "عزبة الشرق",
+     "x": 300,
+     "z": -240,
+     "w": 90,
+     "d": 90,
+     "kind": "zone"
+    }
+   ],
+   "flags": []
+  },
+  "map_classic_falcon_b": {
+   "map_id": "map_classic_falcon_b",
+   "mode_id": "mode_classic",
+   "name_ar": "وادي الصقر — النسخة ب",
+   "name_en": "Falcon Valley B",
+   "size_m": [
+    900,
+    900
+   ],
+   "bounds": {
+    "min": [
+     -450.0,
+     -450.0
+    ],
+    "max": [
+     450.0,
+     450.0
+    ]
+   },
+   "areas": [
+    {
+     "id": "zone_town_center",
+     "name_ar": "قلب البلد",
+     "x": -90,
+     "z": 90,
+     "w": 420,
+     "d": 300,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_town_north",
+     "name_ar": "الحي الشمالي",
+     "x": -90,
+     "z": 200,
+     "w": 380,
+     "d": 80,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_town_south",
+     "name_ar": "الحي الجنوبي",
+     "x": -90,
+     "z": -30,
+     "w": 380,
+     "d": 80,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_market",
+     "name_ar": "سوق الطين",
+     "x": -230,
+     "z": 150,
+     "w": 60,
+     "d": 60,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_east_district",
+     "name_ar": "الحي الشرقي",
+     "x": 250,
+     "z": 0,
+     "w": 150,
+     "d": 160,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_palm_farm",
+     "name_ar": "مزرعة النخل",
+     "x": 270,
+     "z": 300,
+     "w": 120,
+     "d": 120,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_iron_mountain",
+     "name_ar": "جبل الحديدة",
+     "x": 340,
+     "z": -300,
+     "w": 130,
+     "d": 140,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_plane_wreck",
+     "name_ar": "حطام الطيّارة",
+     "x": -320,
+     "z": 210,
+     "w": 80,
+     "d": 70,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_water_well",
+     "name_ar": "بير الميّة",
+     "x": -60,
+     "z": -170,
+     "w": 30,
+     "d": 30,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_road_station",
+     "name_ar": "محطة الطريق",
+     "x": 110,
+     "z": -400,
+     "w": 60,
+     "d": 50,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_old_tunnels",
+     "name_ar": "الأنفاق القديمة",
+     "x": 200,
+     "z": -150,
+     "w": 70,
+     "d": 80,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_valley_dam",
+     "name_ar": "سد الوادي",
+     "x": -260,
+     "z": -330,
+     "w": 220,
+     "d": 60,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_checkpoint",
+     "name_ar": "نقطة الحراسة",
+     "x": 110,
+     "z": -430,
+     "w": 60,
+     "d": 30,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_west_hamlet",
+     "name_ar": "عزبة الغرب",
+     "x": -350,
+     "z": -80,
+     "w": 90,
+     "d": 90,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_east_hamlet",
+     "name_ar": "عزبة الشرق",
+     "x": 350,
+     "z": 120,
+     "w": 90,
+     "d": 90,
+     "kind": "zone"
+    }
+   ],
+   "flags": []
+  },
+  "map_control_fort": {
+   "map_id": "map_control_fort",
+   "mode_id": "mode_control",
+   "name_ar": "حصن الوادي",
+   "name_en": "Valley Fort",
+   "size_m": [
+    420,
+    420
+   ],
+   "bounds": {
+    "min": [
+     -210.0,
+     -210.0
+    ],
+    "max": [
+     210.0,
+     210.0
+    ]
+   },
+   "areas": [
+    {
+     "id": "zone_base_a",
+     "name_ar": "قاعدة أ",
+     "x": -175,
+     "z": 0,
+     "w": 60,
+     "d": 120,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_base_b",
+     "name_ar": "قاعدة ب",
+     "x": 175,
+     "z": 0,
+     "w": 60,
+     "d": 120,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_flag_a",
+     "name_ar": "النقطة أ",
+     "x": -100,
+     "z": 0,
+     "w": 50,
+     "d": 50,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_flag_b",
+     "name_ar": "النقطة ب",
+     "x": 0,
+     "z": 0,
+     "w": 80,
+     "d": 80,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_flag_c",
+     "name_ar": "النقطة ج",
+     "x": 100,
+     "z": 0,
+     "w": 50,
+     "d": 50,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_town_north",
+     "name_ar": "الحي الشمالي",
+     "x": 0,
+     "z": 90,
+     "w": 320,
+     "d": 120,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_town_south",
+     "name_ar": "الحي الجنوبي",
+     "x": 0,
+     "z": -90,
+     "w": 320,
+     "d": 120,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_market",
+     "name_ar": "السوق",
+     "x": -40,
+     "z": -40,
+     "w": 60,
+     "d": 60,
+     "kind": "zone"
+    }
+   ],
+   "flags": [
+    {
+     "id": "flag_a",
+     "label": "أ",
+     "x": -100,
+     "z": 0,
+     "r": 13
+    },
+    {
+     "id": "flag_c",
+     "label": "ج",
+     "x": 100,
+     "z": 0,
+     "r": 13
+    },
+    {
+     "id": "flag_b",
+     "label": "ب",
+     "x": 0,
+     "z": 0,
+     "r": 14
+    }
+   ]
+  },
+  "map_control_fort_b": {
+   "map_id": "map_control_fort_b",
+   "mode_id": "mode_control",
+   "name_ar": "حصن الوادي — النسخة ب",
+   "name_en": "Valley Fort B",
+   "size_m": [
+    420,
+    420
+   ],
+   "bounds": {
+    "min": [
+     -210.0,
+     -210.0
+    ],
+    "max": [
+     210.0,
+     210.0
+    ]
+   },
+   "areas": [
+    {
+     "id": "zone_base_n",
+     "name_ar": "قاعدة الشمال",
+     "x": 0,
+     "z": 175,
+     "w": 120,
+     "d": 60,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_base_s",
+     "name_ar": "قاعدة الجنوب",
+     "x": 0,
+     "z": -175,
+     "w": 120,
+     "d": 60,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_flag_a",
+     "name_ar": "النقطة أ",
+     "x": 0,
+     "z": 100,
+     "w": 50,
+     "d": 50,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_flag_b",
+     "name_ar": "النقطة ب",
+     "x": 0,
+     "z": 0,
+     "w": 80,
+     "d": 80,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_flag_c",
+     "name_ar": "النقطة ج",
+     "x": 0,
+     "z": -100,
+     "w": 50,
+     "d": 50,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_town_east",
+     "name_ar": "الحي الشرقي",
+     "x": 90,
+     "z": 0,
+     "w": 120,
+     "d": 320,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_town_west",
+     "name_ar": "الحي الغربي",
+     "x": -90,
+     "z": 0,
+     "w": 120,
+     "d": 320,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_market",
+     "name_ar": "السوق",
+     "x": 40,
+     "z": 40,
+     "w": 60,
+     "d": 60,
+     "kind": "zone"
+    }
+   ],
+   "flags": [
+    {
+     "id": "flag_a",
+     "label": "أ",
+     "x": 0,
+     "z": 100,
+     "r": 13
+    },
+    {
+     "id": "flag_c",
+     "label": "ج",
+     "x": 0,
+     "z": -100,
+     "r": 13
+    },
+    {
+     "id": "flag_b",
+     "label": "ب",
+     "x": 0,
+     "z": 0,
+     "r": 14
+    }
+   ]
+  },
+  "map_domination_oasis": {
+   "map_id": "map_domination_oasis",
+   "mode_id": "mode_control",
+   "name_ar": "واحة النقط",
+   "name_en": "Points Oasis",
+   "size_m": [
+    600,
+    600
+   ],
+   "bounds": {
+    "min": [
+     -300.0,
+     -300.0
+    ],
+    "max": [
+     300.0,
+     300.0
+    ]
+   },
+   "areas": [
+    {
+     "id": "zone_base_a",
+     "name_ar": "قاعدة أ",
+     "x": -255,
+     "z": 0,
+     "w": 70,
+     "d": 130,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_base_b",
+     "name_ar": "قاعدة ب",
+     "x": 255,
+     "z": 0,
+     "w": 70,
+     "d": 130,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_flag_a",
+     "name_ar": "النقطة أ",
+     "x": -160,
+     "z": 0,
+     "w": 60,
+     "d": 60,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_flag_b",
+     "name_ar": "النقطة ب",
+     "x": 0,
+     "z": 0,
+     "w": 90,
+     "d": 90,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_flag_c",
+     "name_ar": "النقطة ج",
+     "x": 160,
+     "z": 0,
+     "w": 60,
+     "d": 60,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_town_north",
+     "name_ar": "الحي الشمالي",
+     "x": 0,
+     "z": 120,
+     "w": 400,
+     "d": 120,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_town_south",
+     "name_ar": "الحي الجنوبي",
+     "x": 0,
+     "z": -120,
+     "w": 400,
+     "d": 120,
+     "kind": "zone"
+    }
+   ],
+   "flags": [
+    {
+     "id": "flag_a",
+     "label": "أ",
+     "x": -160,
+     "z": 0,
+     "r": 13
+    },
+    {
+     "id": "flag_c",
+     "label": "ج",
+     "x": 160,
+     "z": 0,
+     "r": 13
+    },
+    {
+     "id": "flag_b",
+     "label": "ب",
+     "x": 0,
+     "z": 0,
+     "r": 16
+    }
+   ]
+  },
+  "map_domination_oasis_b": {
+   "map_id": "map_domination_oasis_b",
+   "mode_id": "mode_control",
+   "name_ar": "واحة النقط — النسخة ب",
+   "name_en": "Points Oasis B",
+   "size_m": [
+    600,
+    600
+   ],
+   "bounds": {
+    "min": [
+     -300.0,
+     -300.0
+    ],
+    "max": [
+     300.0,
+     300.0
+    ]
+   },
+   "areas": [
+    {
+     "id": "zone_base_a",
+     "name_ar": "قاعدة أ",
+     "x": -238,
+     "z": -128,
+     "w": 120,
+     "d": 70,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_base_b",
+     "name_ar": "قاعدة ب",
+     "x": 238,
+     "z": 128,
+     "w": 120,
+     "d": 70,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_flag_a",
+     "name_ar": "النقطة أ",
+     "x": -160,
+     "z": -90,
+     "w": 60,
+     "d": 60,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_flag_b",
+     "name_ar": "النقطة ب",
+     "x": 0,
+     "z": 0,
+     "w": 90,
+     "d": 90,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_flag_c",
+     "name_ar": "النقطة ج",
+     "x": 160,
+     "z": 90,
+     "w": 60,
+     "d": 60,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_town_mid",
+     "name_ar": "قلب البلدة",
+     "x": 0,
+     "z": 0,
+     "w": 400,
+     "d": 320,
+     "kind": "zone"
+    }
+   ],
+   "flags": [
+    {
+     "id": "flag_a",
+     "label": "أ",
+     "x": -160,
+     "z": -90,
+     "r": 13
+    },
+    {
+     "id": "flag_c",
+     "label": "ج",
+     "x": 160,
+     "z": 90,
+     "r": 13
+    },
+    {
+     "id": "flag_b",
+     "label": "ب",
+     "x": 0,
+     "z": 0,
+     "r": 16
+    }
+   ]
+  },
+  "map_tdm_ridge": {
+   "map_id": "map_tdm_ridge",
+   "mode_id": "mode_team_deathmatch",
+   "name_ar": "التبة الغربية",
+   "name_en": "West Ridge",
+   "size_m": [
+    500,
+    500
+   ],
+   "bounds": {
+    "min": [
+     -250.0,
+     -250.0
+    ],
+    "max": [
+     250.0,
+     250.0
+    ]
+   },
+   "areas": [
+    {
+     "id": "zone_base_a",
+     "name_ar": "قاعدة أ",
+     "x": -210,
+     "z": 0,
+     "w": 70,
+     "d": 90,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_base_b",
+     "name_ar": "قاعدة ب",
+     "x": 210,
+     "z": 0,
+     "w": 70,
+     "d": 90,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_center",
+     "name_ar": "النص",
+     "x": 0,
+     "z": 0,
+     "w": 120,
+     "d": 100,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_north_lane",
+     "name_ar": "المسار الشمالي",
+     "x": 0,
+     "z": 150,
+     "w": 420,
+     "d": 60,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_south_lane",
+     "name_ar": "المسار الجنوبي",
+     "x": 0,
+     "z": -150,
+     "w": 420,
+     "d": 60,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_town_west",
+     "name_ar": "الحي الغربي",
+     "x": -110,
+     "z": 0,
+     "w": 150,
+     "d": 240,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_town_east",
+     "name_ar": "الحي الشرقي",
+     "x": 110,
+     "z": 0,
+     "w": 150,
+     "d": 240,
+     "kind": "zone"
+    }
+   ],
+   "flags": []
+  },
+  "map_tdm_ridge_b": {
+   "map_id": "map_tdm_ridge_b",
+   "mode_id": "mode_team_deathmatch",
+   "name_ar": "التبة الغربية — النسخة ب",
+   "name_en": "West Ridge B",
+   "size_m": [
+    500,
+    500
+   ],
+   "bounds": {
+    "min": [
+     -250.0,
+     -250.0
+    ],
+    "max": [
+     250.0,
+     250.0
+    ]
+   },
+   "areas": [
+    {
+     "id": "zone_base_a",
+     "name_ar": "قاعدة أ",
+     "x": -225,
+     "z": 0,
+     "w": 70,
+     "d": 90,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_base_b",
+     "name_ar": "قاعدة ب",
+     "x": 225,
+     "z": 0,
+     "w": 70,
+     "d": 90,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_center",
+     "name_ar": "القلعة",
+     "x": 0,
+     "z": 0,
+     "w": 90,
+     "d": 90,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_town_north",
+     "name_ar": "الحي الشمالي",
+     "x": 0,
+     "z": 95,
+     "w": 330,
+     "d": 130,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_town_south",
+     "name_ar": "الحي الجنوبي",
+     "x": 0,
+     "z": -95,
+     "w": 330,
+     "d": 130,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_lane_north",
+     "name_ar": "المسار الشمالي",
+     "x": 0,
+     "z": 120,
+     "w": 420,
+     "d": 70,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_lane_south",
+     "name_ar": "المسار الجنوبي",
+     "x": 0,
+     "z": -120,
+     "w": 420,
+     "d": 70,
+     "kind": "zone"
+    }
+   ],
+   "flags": []
+  },
+  "map_training_ground": {
+   "map_id": "map_training_ground",
+   "mode_id": "mode_training",
+   "name_ar": "ميدان التدريب",
+   "name_en": "Training Ground",
+   "size_m": [
+    300,
+    300
+   ],
+   "bounds": {
+    "min": [
+     -150.0,
+     -150.0
+    ],
+    "max": [
+     150.0,
+     150.0
+    ]
+   },
+   "areas": [
+    {
+     "id": "zone_firing_line",
+     "name_ar": "خط الرمي",
+     "x": 0,
+     "z": -110,
+     "w": 200,
+     "d": 40,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_range_25",
+     "name_ar": "هدف ٢٥ متر",
+     "x": 0,
+     "z": -60,
+     "w": 180,
+     "d": 30,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_range_50",
+     "name_ar": "هدف ٥٠ متر",
+     "x": 0,
+     "z": -25,
+     "w": 180,
+     "d": 30,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_range_100",
+     "name_ar": "هدف ١٠٠ متر",
+     "x": 0,
+     "z": 35,
+     "w": 180,
+     "d": 40,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_bot_yard",
+     "name_ar": "ساحة البوتات",
+     "x": -100,
+     "z": 100,
+     "w": 90,
+     "d": 80,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_weapon_rack",
+     "name_ar": "رصيف الأسلحة",
+     "x": 80,
+     "z": -110,
+     "w": 60,
+     "d": 30,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_movement",
+     "name_ar": "مضمار الحركة",
+     "x": 90,
+     "z": 60,
+     "w": 90,
+     "d": 110,
+     "kind": "zone"
+    }
+   ],
+   "flags": []
+  },
+  "map_training_ground_b": {
+   "map_id": "map_training_ground_b",
+   "mode_id": "mode_training",
+   "name_ar": "ميدان التدريب — النسخة ب",
+   "name_en": "Training Ground B",
+   "size_m": [
+    300,
+    300
+   ],
+   "bounds": {
+    "min": [
+     -150.0,
+     -150.0
+    ],
+    "max": [
+     150.0,
+     150.0
+    ]
+   },
+   "areas": [
+    {
+     "id": "zone_firing_line",
+     "name_ar": "خط الرمي",
+     "x": -110,
+     "z": 0,
+     "w": 40,
+     "d": 200,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_range_25",
+     "name_ar": "هدف ٢٥ متر",
+     "x": -85,
+     "z": 0,
+     "w": 30,
+     "d": 180,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_range_50",
+     "name_ar": "هدف ٥٠ متر",
+     "x": -60,
+     "z": 0,
+     "w": 30,
+     "d": 180,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_range_100",
+     "name_ar": "هدف ١٠٠ متر",
+     "x": -10,
+     "z": 0,
+     "w": 40,
+     "d": 180,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_bot_yard",
+     "name_ar": "ساحة البوتات",
+     "x": -100,
+     "z": -100,
+     "w": 90,
+     "d": 80,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_weapon_rack",
+     "name_ar": "رصيف الأسلحة",
+     "x": -110,
+     "z": 80,
+     "w": 30,
+     "d": 60,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_movement",
+     "name_ar": "مضمار الحركة",
+     "x": 90,
+     "z": 90,
+     "w": 90,
+     "d": 110,
+     "kind": "zone"
+    }
+   ],
+   "flags": []
+  }
+ }
+}

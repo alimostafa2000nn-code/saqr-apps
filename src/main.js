@@ -18,6 +18,8 @@ import * as af from './modules/audio_free.js';
 import * as chars from './modules/character.js';
 import './modules/perf.js';
 import './modules/tutorial.js';
+import './modules/scopemap.js';
+import * as sm from './modules/scopemap.js';
 import {initHud as initPhud, updateHud as updatePhud, pushKill} from './ui/hud.js';
 import {P, setup as setupPlayer, move as playerMove, tickRespawn, damage as damagePlayer, toggleCrouch, jump} from './modules/player.js';
 import {W, setup as setupWeapons, equip, switchSlot, reload as wReload, giveAmmo, takeWeapon} from './modules/weapons.js';
@@ -48,6 +50,7 @@ sun.shadow.camera.near=1;sun.shadow.camera.far=260;sun.shadow.bias=-0.0009;
 scene.add(sun.target);
 const fill=new THREE.DirectionalLight(0x9db8d8,0.45);fill.position.set(-40,30,-30);scene.add(fill);
 let BND=125;
+let MAPJSON=null;            // ملف الخريطة الحالية (للميني ماب: أسماء الأماكن ونقاط السيطرة)
 const boxes=[];
 const worldMeshes=[];
 let GROUND_MAT='sand';
@@ -105,8 +108,9 @@ async function setWeapon(id){
 function updateHUD(){
   hudUpdate(P,W);
   try{
-    const z=(modes.state()||{}).zone||null;
-    updatePhud({P,W,bots,boxes,bounds:BND,zone:z,crouchOk:true,grounded:!!P.grounded});
+    const md=modes.state()||{};
+    updatePhud({P,W,bots,boxes,bounds:BND,zone:md.zone||null,points:md.points||[],mapJson:MAPJSON,loot,
+      crouchOk:true,grounded:!!P.grounded});
   }catch(e){}
 }
 ['hp','ammo','wname'].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display='none'});
@@ -152,6 +156,7 @@ async function _doLoad(id){
   for(const b of bots)scene.remove(b.m);bots.length=0;
   const _map=await loadMapInto({scene,worldMeshes,boxes},id);
   const j=_map.json;
+  MAPJSON=j;
   BND=_map.BND; GROUND_MAT=_map.groundMat;
   const sp=j.spawns.team_a[0];
   SPAWN=[sp.position[0],sp.position[2]];
@@ -550,7 +555,7 @@ function step(dt){
   if(_mv>0&&!P.dead){stepAcc+=_mv;const _run=!!(keys.ShiftLeft||keys.ShiftRight);
     if(stepAcc>(_run?2.1:1.7)){stepAcc=0;sfx.step(surfaceAt(P.x,P.z),_run);try{af.footstep()}catch(e){}}}
   if((P.ads?1:0)!==prevAds){prevAds=P.ads?1:0;sfx.ads(W.id,!!P.ads);
-    if(P.ads&&W.def&&(W.def.tier>=2||['sniper','kar98k','m24','awm','sks','mini14','mk14'].includes(W.id)))scopes.open('4x');else scopes.close()}
+    if(P.ads){const _sc2=sm.adsScope(W.id);if(_sc2)scopes.open(_sc2);else scopes.close()}else scopes.close()}
 }
 
 // ---------------- input ----------------
