@@ -5,7 +5,7 @@ const DEF=[
   {id:'fire',  t:'نار',   x:.709, y:.85,  s:.27, act:'fire'},
   {id:'ads',   t:'تصويب', x:.53,  y:.91,  s:.13, act:'ads'},
   {id:'reload',t:'تعمير', x:.07,  y:.54,  s:.09, act:'reload'},
-  {id:'swap',  t:'تبديل', x:.07,  y:.42,  s:.09, act:'swap'},
+  {id:'swap',  t:'بدّل', x:.07,  y:.42,  s:.09, act:'swap'},
   {id:'cam',   t:'نظر',  x:.07,  y:.30,  s:.09, act:'cam'},
 ];
 function loadLayout(){
