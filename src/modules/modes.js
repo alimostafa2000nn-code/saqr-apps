@@ -312,6 +312,11 @@ function create(ctx) {
   /* ---- HUD ---- */
   function ensureHud() {
     if (hudEl || typeof document === 'undefined') return hudEl;
+    // مصدر واحد للشريط العلوي: امسح أي نسخة سايبة قبل ما نعمل واحدة
+    try {
+      const dup = document.querySelectorAll('#modehud');
+      for (let i = 0; i < dup.length; i++) if (dup[i].parentNode) dup[i].parentNode.removeChild(dup[i]);
+    } catch (e) {}
     const host = document.getElementById('hud') || document.body;
     if (!host) return null;
     const el = document.createElement('div');
@@ -1169,6 +1174,13 @@ function create(ctx) {
 let INST = null;
 
 export function init(ctx) {
+  // شريط المود مصدره الوحيد هنا: نضّف أي نسخة قديمة قبل الإنشاء
+  if (typeof document !== 'undefined') {
+    try {
+      const dup = document.querySelectorAll('#modehud');
+      for (let i = 0; i < dup.length; i++) if (dup[i].parentNode) dup[i].parentNode.removeChild(dup[i]);
+    } catch (e) {}
+  }
   INST = create(ctx || {});
   if (ctx && typeof ctx.register === 'function') {
     try { ctx.register('modes', INST); } catch (e) {}
