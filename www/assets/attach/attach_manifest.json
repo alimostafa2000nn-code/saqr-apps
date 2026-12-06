@@ -422,17 +422,31 @@
         ],
         "end_pose_camera_space": {
           "position": [
-            0.0,
-            -0.01,
-            -0.4
+            0.001,
+            -0.056,
+            -0.173
           ],
-          "rotation_euler_xyz": [
+          "rotation_euler_xyz_deg": [
             0.0,
-            0.0,
+            180.0,
             0.0
-          ]
+          ],
+          "scale": 1.2704
         },
-        "note": "sight picture: rear aperture on the screen centre, front post inside it, receiver low and out of the way, 40 cm from the eye. Lerp the weapon's camera-local transform from the hip pose to end_pose_camera_space and back. The hip pose is whatever the game already uses, so this clip is stated in camera space rather than as an offset on vm_root: the hand-bone hip placement in the shipped build sits 0.78 m to the right of the eye in the rest pose, so an offset relative to it would inherit that error."
+        "note": "Sight picture: the weapon is pushed out and down and centred on the view axis. The GLB's bore runs along -Z, so the end rotation carries a 180 deg yaw about Y: without it the muzzle points back at the camera and the player sees the back of the receiver with the barrel up. Measured in the live build on map_classic_falcon with the char_saqr_base_anims.glb 'aim' clip playing (mixer stepped, world matrices updated, hand_r read at [-0.126,1.389,0.192] local): the hip pose puts the weapon 0.104 m right, 0.191 m down and 0.263 m forward of the eye, and this end pose moves it to the numbers above. Lerp the weapon's camera-local transform from the hip pose to end_pose_camera_space and back.",
+        "sight_reference": {
+          "model_space_point": [
+            0.0,
+            0.046,
+            0.1
+          ],
+          "lands_at_camera_space": [
+            0.001,
+            0.003,
+            -0.3
+          ],
+          "what_it_is": "top rear edge of the upper receiver rail: the point the eye lines up on when the weapon is shouldered"
+        }
       },
       "reload": {
         "seconds": 2.1,
