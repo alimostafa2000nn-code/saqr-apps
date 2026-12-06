@@ -1,0 +1,574 @@
+{
+  "pack": {
+    "name": "meidan_saqr_weapon_optics",
+    "version": "1.0.0",
+    "generated": "2026-12-06",
+    "units": "meters",
+    "game": "ميدان صقر"
+  },
+  "conventions": {
+    "scale": "1:1 real world. 1 glTF unit = 1 metre. Every model is authored in millimetres and exported in metres.",
+    "up": "+Y",
+    "forward": "-Z (muzzle direction)",
+    "right": "+X",
+    "origin": "The mounting interface of the part is at (0,0,0). Every file also carries an empty node named 'rail_mount' at (0,0,0) so the game can attach by node name. For rail-mounted parts that point is the rail top surface, centred.",
+    "mount_interfaces": {
+      "rail": "Picatinny top, 21.2 mm wide, surface at y=0",
+      "muzzle_thread": "thread shoulder on the bore axis",
+      "magwell": "magwell opening plane",
+      "receiver_rear": "rear face of the receiver"
+    },
+    "materials": "PBR metallic-roughness with solid base colours only. No textures, no emissive, no baked lighting, no vertex colours, no lights or cameras in the files. Metalness is kept moderate (0.28-0.62) so parts still read under simple mobile lighting without an environment map.",
+    "naming": "lowercase english, underscores. Files, ids and material names all follow it.",
+    "triangles": "triangles as counted in the exported GLB (each quad split in two).",
+    "reticle": "512x512 RGBA PNG, transparent background, aim point at pixel (256,256). Latin digits only, no Arabic text."
+  },
+  "counts": {
+    "scopes": 7,
+    "reticles": 7,
+    "attachments": 6,
+    "scope_triangles": 4640,
+    "attachment_triangles": 1296
+  },
+  "scopes": [
+    {
+      "id": "scope_red_dot",
+      "file": "scopes/scope_red_dot.glb",
+      "triangles": 592,
+      "zoom_factor": 1.0,
+      "label": "red dot",
+      "description": "30 mm tube reflex sight, 66 mm body, integral rail clamp",
+      "materials": [
+        "mat_scope_body_anodized_black",
+        "mat_lens_ocular_coated_violet",
+        "mat_lens_objective_coated_blue",
+        "mat_rail_clamp_blued_steel",
+        "mat_scope_ring_hardcoat_black",
+        "mat_turret_cap_black_polymer"
+      ],
+      "bytes": 19252,
+      "bounds_m": {
+        "min": [
+          -0.0205,
+          0.0,
+          -0.0332
+        ],
+        "max": [
+          0.0245,
+          0.0575,
+          0.0332
+        ]
+      },
+      "reticle": "reticles/reticle_red_dot.png",
+      "reticle_id": "reticle_red_dot",
+      "mount_interface": "rail",
+      "rail_mount": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "scope_holo",
+      "file": "scopes/scope_holo.glb",
+      "triangles": 312,
+      "zoom_factor": 1.0,
+      "label": "holographic",
+      "description": "55 mm hood holographic sight, 74 mm footprint",
+      "materials": [
+        "mat_rail_clamp_blued_steel",
+        "mat_scope_body_anodized_black",
+        "mat_rubber_armor_black",
+        "mat_lens_holographic_glass",
+        "mat_turret_cap_black_polymer"
+      ],
+      "bytes": 22400,
+      "bounds_m": {
+        "min": [
+          -0.0285,
+          0.0,
+          -0.048
+        ],
+        "max": [
+          0.028,
+          0.082,
+          0.053
+        ]
+      },
+      "reticle": "reticles/reticle_holo.png",
+      "reticle_id": "reticle_holo",
+      "mount_interface": "rail",
+      "rail_mount": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "scope_2x",
+      "file": "scopes/scope_2x.glb",
+      "triangles": 728,
+      "zoom_factor": 2.0,
+      "label": "2x",
+      "description": "compact 2x20 riflescope, 212 mm",
+      "materials": [
+        "mat_scope_body_anodized_black",
+        "mat_lens_ocular_coated_violet",
+        "mat_lens_objective_coated_blue",
+        "mat_mag_ring_knurled_rubber",
+        "mat_turret_cap_black_polymer",
+        "mat_rail_clamp_blued_steel",
+        "mat_scope_ring_hardcoat_black"
+      ],
+      "bytes": 25120,
+      "bounds_m": {
+        "min": [
+          -0.02,
+          0.0,
+          -0.1062
+        ],
+        "max": [
+          0.0245,
+          0.0585,
+          0.1062
+        ]
+      },
+      "reticle": "reticles/reticle_2x.png",
+      "reticle_id": "reticle_2x",
+      "mount_interface": "rail",
+      "rail_mount": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "scope_3x",
+      "file": "scopes/scope_3x.glb",
+      "triangles": 728,
+      "zoom_factor": 3.0,
+      "label": "3x",
+      "description": "3x36 riflescope, 240 mm",
+      "materials": [
+        "mat_scope_body_anodized_black",
+        "mat_lens_ocular_coated_violet",
+        "mat_lens_objective_coated_blue",
+        "mat_mag_ring_knurled_rubber",
+        "mat_turret_cap_black_polymer",
+        "mat_rail_clamp_blued_steel",
+        "mat_scope_ring_hardcoat_black"
+      ],
+      "bytes": 25108,
+      "bounds_m": {
+        "min": [
+          -0.0204,
+          0.0,
+          -0.1202
+        ],
+        "max": [
+          0.0245,
+          0.059,
+          0.1202
+        ]
+      },
+      "reticle": "reticles/reticle_3x.png",
+      "reticle_id": "reticle_3x",
+      "mount_interface": "rail",
+      "rail_mount": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "scope_4x",
+      "file": "scopes/scope_4x.glb",
+      "triangles": 728,
+      "zoom_factor": 4.0,
+      "label": "4x",
+      "description": "4x40 riflescope, 300 mm",
+      "materials": [
+        "mat_scope_body_anodized_black",
+        "mat_lens_ocular_coated_violet",
+        "mat_lens_objective_coated_blue",
+        "mat_mag_ring_knurled_rubber",
+        "mat_turret_cap_black_polymer",
+        "mat_rail_clamp_blued_steel",
+        "mat_scope_ring_hardcoat_black"
+      ],
+      "bytes": 25104,
+      "bounds_m": {
+        "min": [
+          -0.0209,
+          0.0,
+          -0.1502
+        ],
+        "max": [
+          0.0245,
+          0.0595,
+          0.1502
+        ]
+      },
+      "reticle": "reticles/reticle_4x.png",
+      "reticle_id": "reticle_4x",
+      "mount_interface": "rail",
+      "rail_mount": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "scope_6x",
+      "file": "scopes/scope_6x.glb",
+      "triangles": 776,
+      "zoom_factor": 6.0,
+      "label": "6x",
+      "description": "6x42 riflescope with side focus, 330 mm",
+      "materials": [
+        "mat_scope_body_anodized_black",
+        "mat_lens_ocular_coated_violet",
+        "mat_lens_objective_coated_blue",
+        "mat_mag_ring_knurled_rubber",
+        "mat_turret_cap_black_polymer",
+        "mat_rail_clamp_blued_steel",
+        "mat_scope_ring_hardcoat_black"
+      ],
+      "bytes": 26624,
+      "bounds_m": {
+        "min": [
+          -0.0225,
+          0.0,
+          -0.1652
+        ],
+        "max": [
+          0.0245,
+          0.0605,
+          0.1652
+        ]
+      },
+      "reticle": "reticles/reticle_6x.png",
+      "reticle_id": "reticle_6x",
+      "mount_interface": "rail",
+      "rail_mount": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "scope_8x",
+      "file": "scopes/scope_8x.glb",
+      "triangles": 776,
+      "zoom_factor": 8.0,
+      "label": "8x",
+      "description": "8x50 riflescope with side focus, 362 mm",
+      "materials": [
+        "mat_scope_body_anodized_black",
+        "mat_lens_ocular_coated_violet",
+        "mat_lens_objective_coated_blue",
+        "mat_mag_ring_knurled_rubber",
+        "mat_turret_cap_black_polymer",
+        "mat_rail_clamp_blued_steel",
+        "mat_scope_ring_hardcoat_black"
+      ],
+      "bytes": 26624,
+      "bounds_m": {
+        "min": [
+          -0.025,
+          0.0,
+          -0.1812
+        ],
+        "max": [
+          0.025,
+          0.0615,
+          0.1812
+        ]
+      },
+      "reticle": "reticles/reticle_8x.png",
+      "reticle_id": "reticle_8x",
+      "mount_interface": "rail",
+      "rail_mount": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "reticles": [
+    {
+      "id": "reticle_red_dot",
+      "file": "reticles/reticle_red_dot.png",
+      "zoom_factor": 1.0,
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "aim_point_px": [
+        256,
+        256
+      ]
+    },
+    {
+      "id": "reticle_holo",
+      "file": "reticles/reticle_holo.png",
+      "zoom_factor": 1.0,
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "aim_point_px": [
+        256,
+        256
+      ]
+    },
+    {
+      "id": "reticle_2x",
+      "file": "reticles/reticle_2x.png",
+      "zoom_factor": 2.0,
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "aim_point_px": [
+        256,
+        256
+      ]
+    },
+    {
+      "id": "reticle_3x",
+      "file": "reticles/reticle_3x.png",
+      "zoom_factor": 3.0,
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "aim_point_px": [
+        256,
+        256
+      ]
+    },
+    {
+      "id": "reticle_4x",
+      "file": "reticles/reticle_4x.png",
+      "zoom_factor": 4.0,
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "aim_point_px": [
+        256,
+        256
+      ]
+    },
+    {
+      "id": "reticle_6x",
+      "file": "reticles/reticle_6x.png",
+      "zoom_factor": 6.0,
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "aim_point_px": [
+        256,
+        256
+      ]
+    },
+    {
+      "id": "reticle_8x",
+      "file": "reticles/reticle_8x.png",
+      "zoom_factor": 8.0,
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "aim_point_px": [
+        256,
+        256
+      ]
+    }
+  ],
+  "attachments": [
+    {
+      "id": "att_suppressor",
+      "file": "attachments/att_suppressor.glb",
+      "triangles": 336,
+      "mount_interface": "muzzle_thread",
+      "description": "38 mm x 175 mm suppressor, 5/8-24 thread shoulder at origin",
+      "materials": [
+        "mat_suppressor_body_cerakote_black",
+        "mat_suppressor_collar_steel"
+      ],
+      "bytes": 8716,
+      "bounds_m": {
+        "min": [
+          -0.0212,
+          -0.0207,
+          -0.175
+        ],
+        "max": [
+          0.0212,
+          0.0207,
+          0.0
+        ]
+      },
+      "rail_mount": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "att_compensator",
+      "file": "attachments/att_compensator.glb",
+      "triangles": 248,
+      "mount_interface": "muzzle_thread",
+      "description": "3-baffle muzzle brake, 62 mm, thread shoulder at origin",
+      "materials": [
+        "mat_muzzle_brake_steel_blued"
+      ],
+      "bytes": 8272,
+      "bounds_m": {
+        "min": [
+          -0.016,
+          -0.016,
+          -0.062
+        ],
+        "max": [
+          0.016,
+          0.016,
+          0.002
+        ]
+      },
+      "rail_mount": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "att_foregrip",
+      "file": "attachments/att_foregrip.glb",
+      "triangles": 312,
+      "mount_interface": "rail",
+      "description": "vertical foregrip, 105 mm drop, Picatinny clamp at origin",
+      "materials": [
+        "mat_rail_clamp_blued_steel",
+        "mat_grip_rubber_overmould",
+        "mat_grip_polymer_black"
+      ],
+      "bytes": 9188,
+      "bounds_m": {
+        "min": [
+          -0.015,
+          -0.113,
+          -0.017
+        ],
+        "max": [
+          0.015,
+          0.0075,
+          0.017
+        ]
+      },
+      "rail_mount": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "att_angled_grip",
+      "file": "attachments/att_angled_grip.glb",
+      "triangles": 76,
+      "mount_interface": "rail",
+      "description": "angled foregrip, 60 mm drop, Picatinny clamp at origin",
+      "materials": [
+        "mat_rail_clamp_blued_steel",
+        "mat_grip_polymer_black"
+      ],
+      "bytes": 3768,
+      "bounds_m": {
+        "min": [
+          -0.014,
+          -0.068,
+          -0.043
+        ],
+        "max": [
+          0.014,
+          0.007,
+          0.022
+        ]
+      },
+      "rail_mount": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "att_extended_mag",
+      "file": "attachments/att_extended_mag.glb",
+      "triangles": 216,
+      "mount_interface": "magwell",
+      "description": "curved 40-round style extended magazine, 230 mm, magwell plane at origin",
+      "materials": [
+        "mat_magazine_body_steel_black",
+        "mat_magazine_floorplate_polymer"
+      ],
+      "bytes": 15604,
+      "bounds_m": {
+        "min": [
+          -0.0175,
+          -0.2479,
+          -0.0791
+        ],
+        "max": [
+          0.0175,
+          0.0,
+          0.041
+        ]
+      },
+      "rail_mount": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "att_stock",
+      "file": "attachments/att_stock.glb",
+      "triangles": 108,
+      "mount_interface": "receiver_rear",
+      "description": "polymer buttstock with cheek riser, 262 mm, receiver interface at origin",
+      "materials": [
+        "mat_stock_polymer_black",
+        "mat_buttpad_rubber"
+      ],
+      "bytes": 5964,
+      "bounds_m": {
+        "min": [
+          -0.024,
+          -0.1,
+          -0.008
+        ],
+        "max": [
+          0.024,
+          0.0145,
+          0.2643
+        ]
+      },
+      "rail_mount": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}
