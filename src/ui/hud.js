@@ -31,10 +31,13 @@ const CSS = `
 #ph-hp{left:50%;bottom:2.2vmin;transform:translateX(-50%);width:46vmin;height:2.6vmin;border-radius:6px;overflow:hidden;background:#00000077}
 #ph-hpfill{position:absolute;inset:0;width:100%;background:#f2f2f2cc;transition:width .12s linear}
 #ph-hptx{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 1.7vmin/1 system-ui;color:#111;text-shadow:0 1px 0 #fff8}
-#ph-ammo{right:3vmin;bottom:4vmin;min-width:15vmin;padding:.7vmin 1.2vmin;text-align:center}
-#ph-mag{font:800 2.8vmin/1 system-ui;color:#fff;text-shadow:0 2px 4px #0009}
+#ph-ammo{right:3vmin;bottom:4vmin;min-width:22vmin;padding:1.1vmin 1.6vmin;text-align:center}
+#ph-mag{font:800 5vmin/1 system-ui;color:#fff;text-shadow:0 2px 4px #0009;direction:ltr;unicode-bidi:isolate}
 #ph-mag span{font-size:1.9vmin;color:#ffffffb0;font-weight:600}
-#ph-wn{font:600 1.6vmin/1 system-ui;color:#ffffffcc;margin-top:.5vmin}
+#ph-wn{font:600 2.6vmin/1 system-ui;color:#ffffffcc;margin-top:.6vmin;display:flex;align-items:center;gap:.6vmin;justify-content:center}
+#ph .hud-icon{width:3.2vmin;height:3.2vmin;stroke:currentColor;fill:none;flex:none;opacity:.92;vertical-align:-.4vmin}
+#ph-ammo{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5vmin}
+#ph-hpicon{position:absolute;left:-3.6vmin;top:50%;transform:translateY(-50%);width:2.8vmin;height:2.8vmin;stroke:#fff;fill:none;opacity:.9}
 #ph-kf{position:absolute;left:2vmin;top:2vmin;display:flex;flex-direction:column;gap:.6vmin;max-width:40vmin}
 #ph-kf .row{background:#00000070;border:1px solid #ffffff26;border-radius:8px;padding:.5vmin 1vmin;font:600 1.6vmin/1.2 system-ui;color:#fff}
 #ph-kf .row b{color:${COPPER}}
@@ -82,12 +85,22 @@ export function initHud(opts) {
   el.comp = cc;
   el.compCtx = cc.getContext('2d');
 
+  const ico = (id, cls) => {
+    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('class', cls || 'hud-icon');
+    const u = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+    u.setAttribute('href', '#' + id);
+    s.appendChild(u);
+    return s;
+  };
+
   // صحة
   const hp = mk('div', 'ph-hp');
   hp.className = 'pn';
   const hpFill = mk('div', 'ph-hpfill');
   const hpTx = mk('div', 'ph-hptx');
   hp.appendChild(hpFill); hp.appendChild(hpTx);
+  try { hp.appendChild(ico('icon_health', 'hud-icon')); hp.lastChild.id = 'ph-hpicon'; } catch (e) {}
   root.appendChild(hp);
   el.hpFill = hpFill; el.hpTx = hpTx;
 
@@ -96,9 +109,11 @@ export function initHud(opts) {
   ammo.className = 'pn';
   const mag = mk('div', 'ph-mag');
   const wn = mk('div', 'ph-wn');
+  try { ammo.appendChild(ico('icon_ammo')); } catch (e) {}
   ammo.appendChild(mag); ammo.appendChild(wn);
   root.appendChild(ammo);
   el.mag = mag; el.wn = wn;
+  try { const wi = ico('icon_weapon'); wi.style.width = '2vmin'; wi.style.height = '2vmin'; wn.appendChild(wi); } catch (e) {}
 
   // سجل القتل
   const kf = mk('div', 'ph-kf');
