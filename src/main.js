@@ -10,6 +10,7 @@ import * as scopes from './modules/scopes.js';
 import * as modes from './modules/modes.js';
 import * as menu from './modules/menu.js';
 import * as settings from './modules/settings.js';
+import './modules/lighting.js';
 import {P, setup as setupPlayer, move as playerMove, tickRespawn, damage as damagePlayer} from './modules/player.js';
 import {W, setup as setupWeapons, equip, switchSlot, reload, giveAmmo, takeWeapon} from './modules/weapons.js';
 

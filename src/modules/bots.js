@@ -1,0 +1,1368 @@
+// ============================================================================
+// ميدان صقر — وحدة البوتات | src/modules/bots.js
+// ----------------------------------------------------------------------------
+// ذكاء البوتات: ٥ مستويات صعوبة، حالات (دورية / توجه لصوت / ساتر / لوت /
+// قيادة عربية)، خط نظر حقيقي على تصادم المباني، فرق (عدو أحمر / صديق أخضر)،
+// أسماء عربية، والبوتات بتتخانق مع بعض.
+//
+// الواجهة (PLAN.md، المستوى ٢، بند ٦):
+//   init(ctx) -> {spawn(n, level, opts), update(dt, P), list()}
+//   ctx = {scene, boxes, world, ballistics, onKill, onPlayerHit}
+//   ctx اختياري إضافي (لو الوحدة موجودة): effects, loot, vehicles, audio,
+//   player, toast, mapJson, spawns, bounds
+//   كل حاجة اختيارية ما عدا القليل: الوحدة بتشتغل لوحدها لو باقي الوحدات مش موجودة.
+//
+// ARCH: البوتات — ٥ مستويات (مبتدئ/سهل/متوسط/صعب/خبير — أسماء bot_level_1..5) بجدول كامل، حالات
+//   دورية/صوت/ساتر/لوت/عربية، خط نظر OBB على تصادم المباني، فرق أحمر/أخضر،
+//   أسماء عربية، قتال بين الفرق، حركة بتصادم ومراوغة.
+// REQS: ٦٦ (بوتات لما مفيش لاعبين)، ٦٨ (اسم ولون لكل بوت)، ٦٩/١٥٠ (٥ مستويات)،
+//   ٧٠/١٢٧ (تصحيح ٣ -> ٥)، ١٥٨ (أسماء عربية)، ٢٠٩ (أنماط بوتات)،
+//   ٤٥ (دورية بعربية)، ٢٩٥ (إظهار/إخفاء الأسماء)، ٣١١ (إحصائيات لكل بوت).
+//
+// صفر نت: مفيش أي fetch. مفيش مكتبات جديدة: three بس.
+// ============================================================================
+import * as THREE from 'three';
+
+// ---------------------------------------------------------------------------
+// ١) جدول الصعوبة — كل مستوى رقمه مختلف في كل خانة
+// ---------------------------------------------------------------------------
+// react  = زمن رد الفعل (مللي ثانية) قبل أول طلقة بعد ما يشوف الهدف
+// err    = خطأ التصويب (راديان، بيتكبر مع المسافة)
+// dmg    = الضرر في الطلقة
+// rpm    = معدل النار (طلقة/دقيقة)
+// spd    = سرعة الحركة (م/ث)
+// hp     = الصحة
+// range  = مدى الرؤية (متر)
+// burst  = طول الرشقة (عدد الطلقات)
+// rest   = الراحة بين الرشقات (مللي)
+// turn   = سرعة اللف (راديان/ث)
+// fov    = زاوية الرؤية (درجة، كاملة)
+// hear   = مدى السمع (متر)
+// coverSkill = احتمال إنه يروح ساتر (٠..١)
+// lootGreed  = مدى انجذابه للوت (متر)
+// vehSkill   = احتمال إنه ياخد العربية (٠..١)
+// strafeSkill= جودة المراوغة (٠..١)
+// moveErr    = عقوبة الدقة وهو بيتحرك (٠..١)
+export const DIFF = [
+  { key: 'easy', i18nKey: 'bot_level_1', ar: 'مبتدئ',    react: 850, err: 0.085, dmg: 8,  rpm: 260, spd: 2.1, hp: 90,  range: 45,  burst: 3, rest: 950, turn: 2.2, fov: 100, hear: 28, coverSkill: 0.15, lootGreed: 8,  vehSkill: 0.10, strafeSkill: 0.25, moveErr: 0.60 },
+  { key: 'normal', i18nKey: 'bot_level_2', ar: 'سهل',   react: 600, err: 0.060, dmg: 10, rpm: 360, spd: 2.7, hp: 100, range: 60,  burst: 4, rest: 750, turn: 3.0, fov: 115, hear: 38, coverSkill: 0.35, lootGreed: 12, vehSkill: 0.30, strafeSkill: 0.40, moveErr: 0.50 },
+  { key: 'hard', i18nKey: 'bot_level_3', ar: 'متوسط',    react: 420, err: 0.042, dmg: 12, rpm: 470, spd: 3.2, hp: 110, range: 75,  burst: 5, rest: 600, turn: 3.8, fov: 130, hear: 48, coverSkill: 0.55, lootGreed: 16, vehSkill: 0.50, strafeSkill: 0.55, moveErr: 0.42 },
+  { key: 'pro', i18nKey: 'bot_level_4', ar: 'صعب',   react: 300, err: 0.026, dmg: 15, rpm: 560, spd: 3.6, hp: 120, range: 90,  burst: 6, rest: 480, turn: 4.6, fov: 145, hear: 58, coverSkill: 0.75, lootGreed: 20, vehSkill: 0.70, strafeSkill: 0.70, moveErr: 0.35 },
+  { key: 'legend', i18nKey: 'bot_level_5', ar: 'خبير', react: 190, err: 0.014, dmg: 17, rpm: 650, spd: 4.0, hp: 140, range: 110, burst: 8, rest: 360, turn: 5.4, fov: 160, hear: 70, coverSkill: 0.90, lootGreed: 24, vehSkill: 0.85, strafeSkill: 0.85, moveErr: 0.28 },
+];
+export const LEVELS = DIFF.map(d => d.ar);   // مبتدئ/سهل/متوسط/صعب/خبير — من strings_ar.json
+
+// أنماط البوت (REQS ٢٠٩): كل بوت بياخد نمط، والنمط بيغيّر مسافة القتال والرشقة
+export const STYLES = {
+  aggressive: { ar: 'عدواني', pref: 7,  burstMul: 1.3, coverMul: 0.55, chaseMul: 1.25 },
+  cautious:   { ar: 'حذر',   pref: 15, burstMul: 1.0, coverMul: 1.45, chaseMul: 0.85 },
+  sniper:     { ar: 'قناص',  pref: 32, burstMul: 0.4, coverMul: 1.20, chaseMul: 0.60 },
+};
+const STYLE_KEYS = ['aggressive', 'cautious', 'sniper'];
+
+export const BOT_NAMES = ['فهد', 'صقر', 'نمر', 'ذئب', 'أسد', 'سيف', 'خالد', 'عمر', 'رمزي', 'جبل',
+  'شاهين', 'باز', 'ضرغام', 'عقاب', 'حاتم', 'طارق', 'زيد', 'ياسر', 'محمود', 'سليم',
+  'غيث', 'مروان', 'بدر', 'ناصر'];
+
+// ---------------------------------------------------------------------------
+// ٢) أدوات صغيرة
+// ---------------------------------------------------------------------------
+const TAU = Math.PI * 2;
+const THINK_MS = 110;          // كل بوت بيفكر ٩ مرات في الثانية
+let SEED = 20261206;
+export function setSeed(n) { SEED = (n >>> 0) || 1; }
+function rnd() { SEED = (SEED * 1103515245 + 12345) & 0x7fffffff; return SEED / 0x7fffffff; }
+function rr(a, b) { return a + rnd() * (b - a); }
+function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+function angDiff(a, b) { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; }
+function turnToward(cur, want, step) { return cur + clamp(angDiff(cur, want), -step, step); }
+function nowMs() { return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(); }
+// ساعة المحاكاة (مللي) — بتتقدم بـ dt مش بساعة الحائط، عشان الاختبار يبقى ثابت
+function clk() { return S ? S.t : 0; }
+function say(key, fallback, vars) {
+  const f = S && S.ctx && typeof S.ctx.t === 'function' ? S.ctx.t : null;
+  let s = fallback;
+  if (f) { try { const v = f(key, vars); if (v && v !== key) s = v; } catch (e) { /* ignore */ } }
+  if (vars) for (const k in vars) s = s.split('{' + k + '}').join(String(vars[k]));
+  return s;
+}
+
+// ---------------------------------------------------------------------------
+// ٣) الحالة
+// ---------------------------------------------------------------------------
+let S = null;   // الحالة النشطة (نسخة واحدة)
+
+const DEF_CFG = {
+  enemyShare: 0.5,      // نسبة الأعداء من عدد البوتات
+  respawnSec: 0,        // ٠ = البوت الميت بيفضل ميت (المود بيقرر)
+  friendlyFire: false,
+  nameTags: true,
+  cover: true,
+  loot: true,
+  vehicles: true,
+  ownVehicles: true,    // لو مفيش ctx.vehicles: الوحدة بتعمل عربيات من الخريطة
+  hear: true,
+  ffa: false,           // كل بوت ضد الكل
+  maxBots: 40,
+  spawnRing: [16, 34],
+  buddyRing: [3, 9],
+  useMapSpawns: false,  // البوتات تبدأ من نقاط فريق الخريطة بدل حوالين اللاعب
+  think: THINK_MS,
+};
+
+function makeState(ctx) {
+  const boxes = Array.isArray(ctx.boxes) ? ctx.boxes
+    : (ctx.world && Array.isArray(ctx.world.boxes)) ? ctx.world.boxes : [];
+  const st = {
+    ctx,
+    scene: ctx.scene || null,
+    world: ctx.world || null,
+    boxes,
+    ballistics: ctx.ballistics || null,
+    effects: ctx.effects || null,
+    lootApi: ctx.loot || null,
+    vehApi: ctx.vehicles || null,
+    audio: ctx.audio || null,
+    player: ctx.player || null,
+    bots: [],
+    byMesh: new Map(),
+    tagRoot: null,
+    level: 1,
+    cfg: Object.assign({}, DEF_CFG),
+    map: ctx.mapJson || ctx.map || (ctx.world && (ctx.world.mapJson || ctx.world.map)) || null,
+    spawns: ctx.spawns || null,
+    bounds: 0,
+    boxLo: [], boxHi: [],
+    vehList: [], vehMode: 'none', vehReady: false,
+    kills: 0, deaths: 0, now: 0, t: 0, uid: 0,
+    enabled: true,
+    stats: { shots: 0, hits: 0 },
+    api: null,
+  };
+  st.bounds = resolveBounds(ctx, st);
+  rebuildBoxSets(st);
+  if (st.map) { st.spawns = st.spawns || st.map.spawns || null; }
+  if (ctx.scene) {
+    st.tagRoot = new THREE.Group();
+    st.tagRoot.name = 'botTags';
+    ctx.scene.add(st.tagRoot);
+  }
+  return st;
+}
+
+function resolveBounds(ctx, st) {
+  const num = v => (typeof v === 'number' && v > 0 ? v : null);
+  if (num(ctx.bounds)) return ctx.bounds;
+  if (ctx.bounds && Array.isArray(ctx.bounds.max)) return Math.min(Math.abs(ctx.bounds.max[0]), Math.abs(ctx.bounds.max[1]));
+  const w = st.world || {};
+  if (num(w.bound)) return w.bound;
+  if (num(w.bounds)) return w.bounds;
+  if (w.bounds && Array.isArray(w.bounds.max)) return Math.min(Math.abs(w.bounds.max[0]), Math.abs(w.bounds.max[1]));
+  if (st.map && st.map.bounds && Array.isArray(st.map.bounds.max)) return Math.min(Math.abs(st.map.bounds.max[0]), Math.abs(st.map.bounds.max[1]));
+  let m = 60;
+  for (const b of st.boxes) m = Math.max(m, Math.abs(b.x) + b.w / 2 + 6, Math.abs(b.z) + b.d / 2 + 6);
+  return m;
+}
+
+function rebuildBoxSets(st) {
+  st.boxLo = []; st.boxHi = [];
+  for (const b of st.boxes) {
+    const h = (b.h === undefined ? 3 : b.h);
+    if (h >= 0.8) st.boxLo.push(b);
+    if (h >= 1.35) st.boxHi.push(b);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// ٤) التصادم وخط النظر (OBB على تصادم المباني)
+// ---------------------------------------------------------------------------
+function blocked(x, z, pad) {
+  if (Math.abs(x) > S.bounds - 1 || Math.abs(z) > S.bounds - 1) return true;
+  const bs = S.boxes, p = pad === undefined ? 0.42 : pad;
+  for (let i = 0; i < bs.length; i++) {
+    const b = bs[i];
+    const dx = x - b.x, dz = z - b.z;
+    const c = Math.cos(b.r), s = Math.sin(b.r);
+    const lx = dx * c - dz * s, lz = dx * s + dz * c;
+    if (Math.abs(lx) < b.w / 2 + p && Math.abs(lz) < b.d / 2 + p) return true;
+  }
+  return false;
+}
+
+// خط نظر: القطعة (x0,z0)->(x1,z1) بتعدي من غير ما تخبط أي صندوق عالي.
+// hMin = أقل ارتفاع بيحجب (1.35 واقف، 0.8 واطي/ساتر).
+export function losClear(x0, z0, x1, z1, hMin) {
+  if (!S) return true;
+  const set = (hMin === undefined || hMin >= 1.3) ? S.boxHi : S.boxLo;
+  for (let i = 0; i < set.length; i++) {
+    const b = set[i];
+    const c = Math.cos(b.r), s = Math.sin(b.r);
+    const ax = (x0 - b.x) * c - (z0 - b.z) * s, az = (x0 - b.x) * s + (z0 - b.z) * c;
+    const bx = (x1 - b.x) * c - (z1 - b.z) * s, bz = (x1 - b.x) * s + (z1 - b.z) * c;
+    const dx = bx - ax, dz = bz - az, hw = b.w / 2, hd = b.d / 2;
+    let t0 = 0, t1 = 1, ok = true;
+    if (Math.abs(dx) < 1e-9) { if (ax < -hw || ax > hw) ok = false; }
+    else {
+      let ra = (-hw - ax) / dx, rb = (hw - ax) / dx;
+      if (ra > rb) { const t = ra; ra = rb; rb = t; }
+      if (ra > t0) t0 = ra; if (rb < t1) t1 = rb; if (t0 > t1) ok = false;
+    }
+    if (ok) {
+      if (Math.abs(dz) < 1e-9) { if (az < -hd || az > hd) ok = false; }
+      else {
+        let ra = (-hd - az) / dz, rb = (hd - az) / dz;
+        if (ra > rb) { const t = ra; ra = rb; rb = t; }
+        if (ra > t0) t0 = ra; if (rb < t1) t1 = rb; if (t0 > t1) ok = false;
+      }
+    }
+    if (ok) return false;
+  }
+  return true;
+}
+
+// ---------------------------------------------------------------------------
+// ٥) الموديل والاسم
+// ---------------------------------------------------------------------------
+const CAPSULE = new THREE.CapsuleGeometry(0.3, 1.1, 4, 8);
+const HEAD_GEO = new THREE.SphereGeometry(0.19, 10, 8);
+const GUN_GEO = new THREE.BoxGeometry(0.07, 0.09, 0.62);
+const FLASH_GEO = new THREE.SphereGeometry(0.09, 6, 5);
+
+function teamColor(team) {
+  if (S.cfg.ffa) return team % 2 ? 0xb03426 : 0x8a5a20;
+  return team === 1 ? 0xb03426 : 0x2f7a3f;   // عدو أحمر / صديق أخضر
+}
+function teamAccent(team) {
+  if (S.cfg.ffa) return 0xd0d0d0;
+  return team === 1 ? 0xff6a4a : 0x66d07a;
+}
+
+function makeTag(name, team) {
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 72;
+  const g2 = c.getContext('2d');
+  const tex = new THREE.CanvasTexture(c);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+  sp.scale.set(2.2, 0.62, 1);
+  const tag = { canvas: c, g: g2, tex, sprite: sp, pct: -1, name, team };
+  drawTag(tag, 1);
+  if (S.tagRoot) S.tagRoot.add(sp); else if (S.scene) S.scene.add(sp);
+  return tag;
+}
+
+function drawTag(tag, pct) {
+  if (!tag) return;
+  const x = tag.g;
+  x.clearRect(0, 0, 256, 72);
+  x.direction = 'rtl';
+  x.textAlign = 'center';
+  x.textBaseline = 'alphabetic';
+  x.font = 'bold 32px sans-serif';
+  x.lineWidth = 6;
+  x.strokeStyle = 'rgba(0,0,0,.85)';
+  x.strokeText(tag.name, 128, 33);
+  x.fillStyle = '#fff';
+  x.fillText(tag.name, 128, 33);
+  x.fillStyle = 'rgba(0,0,0,.6)';
+  x.fillRect(38, 46, 180, 12);
+  x.fillStyle = '#' + teamAccent(tag.team).toString(16).padStart(6, '0');
+  x.fillRect(38, 46, Math.max(0, Math.min(1, pct)) * 180, 12);
+  tag.pct = pct;
+  tag.tex.needsUpdate = true;
+}
+
+function makeBot(team, level, style, name) {
+  const lvl = clamp(level === undefined ? S.level : level, 0, DIFF.length - 1);
+  const d = DIFF[lvl];
+  const col = teamColor(team);
+  const m = new THREE.Mesh(CAPSULE, new THREE.MeshLambertMaterial({ color: col }));
+  m.castShadow = true;
+  m.receiveShadow = true;
+  m.userData.kind = 'flesh';
+  const head = new THREE.Mesh(HEAD_GEO, new THREE.MeshLambertMaterial({ color: 0x2a2a2a }));
+  head.position.set(0, 0.62, 0);
+  head.castShadow = true;
+  m.add(head);
+  const gun = new THREE.Mesh(GUN_GEO, new THREE.MeshLambertMaterial({ color: 0x24241f }));
+  gun.position.set(0.24, 0.06, 0.44);
+  gun.rotation.x = -0.08;
+  m.add(gun);
+  const flash = new THREE.Mesh(FLASH_GEO, new THREE.MeshBasicMaterial({ color: 0xffd27a }));
+  flash.position.set(0.24, 0.08, 0.8);
+  flash.visible = false;
+  m.add(flash);
+  const b = {
+    id: ++S.uid, name: name || 'بوت', team, level: lvl, d, style,
+    m, head, gun, flash, tag: S.cfg.nameTags ? makeTag(name, team) : null,
+    hp: d.hp, max: d.hp, alive: true,
+    x: 0, z: 0, yaw: 0, r: 0.42,
+    state: 'patrol', stateT: 0,
+    wp: null, wpT: 0,
+    target: null, targetKind: null, visNow: false, visDist: 0,
+    lastSeen: -1e9, seenX: 0, seenZ: 0,
+    reactUntil: 0, nextShot: 0, burstLeft: d.burst, restUntil: 0,
+    strafeDir: rnd() < 0.5 ? 1 : -1, strafeUntil: 0,
+    crouch: false, coverX: 0, coverZ: 0, coverUntil: 0, peekUntil: 0,
+    snd: null, invX: 0, invZ: 0,
+    suppressUntil: 0, suppressX: 0, suppressZ: 0,
+    loot: null, lootX: 0, lootZ: 0, lootCool: 0,
+    veh: null, vehT: 0, vehCool: 0,
+    thinkAt: 0, moving: false,
+    stuckAcc: 0, stuckWin: 0, stuckN: 0, lastX: 0, lastZ: 0,
+    kills: 0, deaths: 0, dmgDone: 0, shots: 0, hits: 0,
+    deadAt: 0, flashUntil: 0,
+  };
+  m.userData.bot = b;
+  b.x = b.lastX = 0; b.z = b.lastZ = 0;
+  if (S.scene) S.scene.add(m);
+  S.bots.push(b);
+  S.byMesh.set(m, b);
+  return b;
+}
+
+const STAND_Y = 0.85;   // نص طول الكبسولة (0.3 نصف قطر + 1.1 طول) = البوت واقف على الأرض
+function syncMesh(b) {
+  const m = b.m;
+  m.position.set(b.x, b.crouch ? STAND_Y * 0.72 : STAND_Y, b.z);
+  m.rotation.y = b.yaw;
+  m.scale.set(1, b.crouch ? 0.72 : 1, 1);
+}
+
+function removeBot(b) {
+  if (S.scene && b.m) S.scene.remove(b.m);
+  if (b.tag && b.tag.sprite) {
+    if (S.tagRoot) S.tagRoot.remove(b.tag.sprite); else if (S.scene) S.scene.remove(b.tag.sprite);
+    if (b.tag.tex && b.tag.tex.dispose) b.tag.tex.dispose();
+    if (b.tag.sprite.material && b.tag.sprite.material.dispose) b.tag.sprite.material.dispose();
+  }
+  S.byMesh.delete(b.m);
+}
+
+function botOf(obj) {
+  let o = obj;
+  for (let i = 0; o && i < 6; i++) {
+    if (o.userData && o.userData.bot) return o.userData.bot;
+    o = o.parent;
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// ٦) التوليد والترتيب
+// ---------------------------------------------------------------------------
+function playerPos() {
+  const p = S.player;
+  if (p && typeof p.x === 'number') return { x: p.x, z: p.z };
+  if (S.spawns && S.spawns.team_a && S.spawns.team_a[0]) {
+    const s = S.spawns.team_a[0];
+    return { x: s.position[0], z: s.position[2] };
+  }
+  return { x: 0, z: 0 };
+}
+
+function teamSpawn(team, i) {
+  const sp = S.spawns;
+  if (!sp) return null;
+  const list = team === 1 ? (sp.team_b || sp.team_a) : (sp.team_a || sp.team_b);
+  if (!list || !list.length) return null;
+  const s = list[i % list.length];
+  if (!s || !s.position) return null;
+  return { x: s.position[0], z: s.position[2] };
+}
+
+function placeBot(b, ox, oz, rMin, rMax, tries) {
+  const n = tries || 26;
+  for (let i = 0; i < n; i++) {
+    const a = rnd() * TAU, r = rr(rMin, rMax);
+    const x = ox + Math.sin(a) * r, z = oz + Math.cos(a) * r;
+    if (Math.abs(x) > S.bounds - 2 || Math.abs(z) > S.bounds - 2) continue;
+    if (blocked(x, z, 0.8)) continue;
+    let ok = true;
+    for (const o of S.bots) {
+      if (o === b || !o.alive) continue;
+      if (Math.hypot(o.x - x, o.z - z) < 1.8) { ok = false; break; }
+    }
+    if (!ok) continue;
+    b.x = b.lastX = x; b.z = b.lastZ = z;
+    syncMesh(b);
+    return true;
+  }
+  for (let i = 0; i < 40; i++) {
+    const x = rr(-S.bounds * 0.85, S.bounds * 0.85), z = rr(-S.bounds * 0.85, S.bounds * 0.85);
+    if (blocked(x, z, 0.8)) continue;
+    b.x = b.lastX = x; b.z = b.lastZ = z;
+    syncMesh(b);
+    return true;
+  }
+  b.x = b.lastX = ox; b.z = b.lastZ = oz;
+  syncMesh(b);
+  return false;
+}
+
+// مستوى برقم أو باسم: 3 / 'صعب' / 'pro' / 'bot_level_4'
+function levelIndex(l) {
+  if (typeof l === 'string') {
+    const t = l.trim();
+    const i = DIFF.findIndex(d => d.key === t || d.ar === t || d.i18nKey === t || d.key.toLowerCase() === t.toLowerCase());
+    if (i >= 0) return i;
+    const n = parseInt(t, 10);
+    if (!isNaN(n)) return clamp(n, 0, DIFF.length - 1);
+    return 1;
+  }
+  return clamp(l | 0, 0, DIFF.length - 1);
+}
+
+function clearAll() {
+  if (!S) return;
+  for (const b of S.bots.slice()) removeBot(b);
+  S.bots.length = 0;
+  S.byMesh.clear();
+  for (const v of S.vehList) { if (v.mesh && S.scene) S.scene.remove(v.mesh); }
+  S.vehList.length = 0;
+  S.vehReady = false;
+}
+
+function spawnBots(n, level, opts) {
+  if (!S) return 0;
+  const o = opts || {};
+  if (o.level !== undefined) S.level = levelIndex(o.level);
+  if (level !== undefined && level !== null) S.level = levelIndex(level);
+  if (o.ffa !== undefined) S.cfg.ffa = !!o.ffa;
+  if (o.nameTags !== undefined) S.cfg.nameTags = !!o.nameTags;
+  if (o.respawnSec !== undefined) S.cfg.respawnSec = +o.respawnSec || 0;
+  if (o.enemyShare !== undefined) S.cfg.enemyShare = clamp(+o.enemyShare, 0, 1);
+  if (o.useMapSpawns !== undefined) S.cfg.useMapSpawns = !!o.useMapSpawns;
+  clearAll();
+  const total = clamp(n | 0, 0, S.cfg.maxBots);
+  if (!total) return 0;
+  let ne = Math.max(0, Math.round(total * S.cfg.enemyShare));
+  if (S.cfg.enemyShare > 0 && ne === 0 && total > 0) ne = 1;   // نسبة أعداء > ٠ يبقى فيه عدو واحد على الأقل
+  const nf = Math.max(0, total - ne);
+  const used = new Set();
+  const pick = () => {
+    const pool = BOT_NAMES.filter(x => !used.has(x));
+    const nm = pool.length ? pool[Math.floor(rnd() * pool.length)] : BOT_NAMES[Math.floor(rnd() * BOT_NAMES.length)];
+    used.add(nm);
+    return nm;
+  };
+  const pp = playerPos();
+  const ring = S.cfg.spawnRing;
+  const buddy = S.cfg.buddyRing;
+  for (let i = 0; i < ne; i++) {
+    const b = makeBot(1, S.level, STYLE_KEYS[Math.floor(rnd() * STYLE_KEYS.length)], pick());
+    const sp = S.cfg.useMapSpawns ? teamSpawn(1, i) : null;
+    if (sp) { b.x = b.lastX = sp.x; b.z = b.lastZ = sp.z; syncMesh(b); placeBot(b, sp.x, sp.z, 0, 6); }
+    else placeBot(b, pp.x, pp.z, ring[0], ring[1]);
+    b.yaw = Math.atan2(pp.x - b.x, pp.z - b.z);
+    syncMesh(b);
+    b.thinkAt = clk() + (i % 3) * 37;
+  }
+  for (let i = 0; i < nf; i++) {
+    const team = S.cfg.ffa ? 10 + i : 0;
+    const b = makeBot(team, S.level, STYLE_KEYS[Math.floor(rnd() * STYLE_KEYS.length)], pick());
+    const sp = S.cfg.useMapSpawns ? teamSpawn(0, i) : null;
+    if (sp) { b.x = b.lastX = sp.x; b.z = b.lastZ = sp.z; syncMesh(b); placeBot(b, sp.x, sp.z, 0, 6); }
+    else placeBot(b, pp.x, pp.z, buddy[0], buddy[1]);
+    b.yaw = Math.atan2(pp.x - b.x, pp.z - b.z);
+    syncMesh(b);
+    b.thinkAt = clk() + (i % 3) * 37;
+  }
+  ensureVehicles();
+  return S.bots.length;
+}
+
+// ---------------------------------------------------------------------------
+// ٧) العربيات — لو فيه ctx.vehicles بنستخدمه، وإلا بنعمل عربية بسيطة من الخريطة
+// ---------------------------------------------------------------------------
+function mapVehicleSpawns() {
+  const m = S.map;
+  const list = m && (m.vehicle_spawns || m.vehicles);
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  for (const v of list) {
+    if (!v || !v.position) continue;
+    out.push({ id: v.id || ('veh_' + out.length), type: v.type || 'pickup', x: v.position[0], z: v.position[2], yaw: ((v.rotation_y || 0) * Math.PI) / 180 });
+  }
+  return out;
+}
+
+function makeCarMesh(type) {
+  const g = new THREE.Group();
+  const bodyCol = type === 'buggy' ? 0x6a7a52 : 0x9a7a4a;
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.72, 3.6), new THREE.MeshLambertMaterial({ color: bodyCol }));
+  body.position.y = 0.78; body.castShadow = true; body.receiveShadow = true; body.userData.kind = 'metal';
+  g.add(body);
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.66, 1.5), new THREE.MeshLambertMaterial({ color: 0x5f4f30 }));
+  cab.position.set(0, 1.4, -0.15); cab.castShadow = true; cab.userData.kind = 'metal';
+  g.add(cab);
+  const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.32, 10);
+  const wheelMat = new THREE.MeshLambertMaterial({ color: 0x1f1f1c });
+  for (const p of [[-0.96, 1.2], [0.96, 1.2], [-0.96, -1.2], [0.96, -1.2]]) {
+    const w = new THREE.Mesh(wheelGeo, wheelMat);
+    w.rotation.z = Math.PI / 2;
+    w.position.set(p[0], 0.42, p[1]);
+    w.castShadow = true;
+    g.add(w);
+  }
+  return g;
+}
+
+function ensureVehicles() {
+  if (!S || S.vehReady) return;
+  S.vehReady = true;
+  if (S.vehApi && typeof S.vehApi.nearest === 'function') { S.vehMode = 'api'; return; }
+  if (!S.cfg.vehicles || !S.cfg.ownVehicles) { S.vehMode = 'none'; return; }
+  const spawns = mapVehicleSpawns();
+  for (const sp of spawns) {
+    const mesh = makeCarMesh(sp.type);
+    mesh.position.set(sp.x, 0, sp.z);
+    mesh.rotation.y = sp.yaw;
+    if (S.scene) S.scene.add(mesh);
+    S.vehList.push({ id: sp.id, type: sp.type, mesh, x: sp.x, z: sp.z, yaw: sp.yaw, speed: 0, driver: null, stuck: 0 });
+  }
+  S.vehMode = S.vehList.length ? 'own' : 'none';
+}
+
+function vehPos(v) {
+  if (!v) return null;
+  if (typeof v.x === 'number') return { x: v.x, z: v.z };
+  if (v.position) return { x: v.position.x, z: v.position.z };
+  if (v.mesh && v.mesh.position) return { x: v.mesh.position.x, z: v.mesh.position.z };
+  return null;
+}
+
+function nearestVehicle(b) {
+  if (S.vehMode === 'none') return null;
+  if (S.vehMode === 'api') {
+    try {
+      const v = S.vehApi.nearest(b.x, b.z, 30);
+      if (!v) return null;
+      if (v.driver) return null;
+      return v;
+    } catch (e) { return null; }
+  }
+  let best = null, bd = 30;
+  for (const v of S.vehList) {
+    if (v.driver) continue;
+    const d = Math.hypot(v.x - b.x, v.z - b.z);
+    if (d < bd) { bd = d; best = v; }
+  }
+  return best;
+}
+
+// ---------------------------------------------------------------------------
+// ٨) الإحساس: الرؤية والسمع
+// ---------------------------------------------------------------------------
+function isEnemy(b, other) {
+  if (!other) return false;
+  if (S.cfg.ffa) return true;
+  return other.team !== b.team;
+}
+
+function perceive(b, now) {
+  const halfFov = (b.d.fov * Math.PI) / 360;
+  const cosHalf = Math.cos(halfFov);
+  const fx = Math.sin(b.yaw), fz = Math.cos(b.yaw);
+  let best = null, cur = null;
+  const consider = (obj, kind, x, z) => {
+    const dx = x - b.x, dz = z - b.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist > b.d.range || dist < 0.4) return;
+    const alert = (now - b.lastSeen < 2500) || now < b.suppressUntil || dist < 7;
+    if (!alert && (dx * fx + dz * fz) / (dist || 1) < cosHalf) return;   // برة زاوية الرؤية
+    if (!losClear(b.x, b.z, x, z, 1.35)) return;                          // ورا حيطة
+    const hit = { obj, kind, x, z, dist };
+    if (obj === b.target) cur = hit;
+    if (!best || dist < best.dist) best = hit;
+  };
+  const p = S.player;
+  if (p && !p.dead && b.team === 1) consider(p, 'player', p.x, p.z);
+  for (const o of S.bots) {
+    if (o === b || !o.alive || !isEnemy(b, o)) continue;
+    consider(o, 'bot', o.x, o.z);
+  }
+  // لو الهدف الحالي لسه باين وقريب من الأقرب، منسيبوش (عشان ميعيدش زمن الرد كل لحظة)
+  if (cur && best && cur.dist <= best.dist * 1.3) return cur;
+  return best;
+}
+
+export function hearShot(x, z, loud, src) {
+  if (!S || !S.cfg.hear) return;
+  const now = nowMs();
+  const L = loud === undefined ? 1 : loud;
+  for (const b of S.bots) {
+    if (!b.alive || b === src) continue;
+    const dist = Math.hypot(x - b.x, z - b.z);
+    const r = b.d.hear * L;
+    if (dist > r) continue;
+    if (dist > r * 0.5 && !losClear(b.x, b.z, x, z, 1.2)) continue;  // الحيطة بتخفت الصوت
+    b.snd = { x, z, t: now };
+    if (b.state === 'patrol' || b.state === 'loot') {
+      b.state = 'investigate'; b.stateT = now;
+      b.invX = x; b.invZ = z;
+    }
+  }
+}
+
+export function hearNoise(x, z, radius) {
+  if (!S) return;
+  const now = clk();
+  for (const b of S.bots) {
+    if (!b.alive) continue;
+    const d = Math.hypot(x - b.x, z - b.z);
+    if (d > (radius || 14)) continue;
+    b.snd = { x, z, t: now };
+    if (b.state === 'patrol') { b.state = 'investigate'; b.stateT = now; b.invX = x; b.invZ = z; }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// ٩) التفكير: اختيار الحالة والهدف
+// ---------------------------------------------------------------------------
+function newWaypoint(b) {
+  const startX = b.x, startZ = b.z;
+  for (let i = 0; i < 14; i++) {
+    const a = rnd() * TAU, r = rr(18, 45);
+    const x = startX + Math.sin(a) * r, z = startZ + Math.cos(a) * r;
+    if (Math.abs(x) > S.bounds - 3 || Math.abs(z) > S.bounds - 3) continue;
+    if (blocked(x, z, 0.9)) continue;
+    if (!losClear(startX, startZ, x, z, 1.4)) continue;   // الطريق مش مسدود
+    return { x, z, far: Math.hypot(x - startX, z - startZ) > 40 };
+  }
+  return { x: startX + rr(-12, 12), z: startZ + rr(-12, 12), far: false };
+}
+
+function pickStylePref(b) {
+  const st = STYLES[b.style] || STYLES.cautious;
+  return st.pref + b.level * 1.6;
+}
+
+function findLoot(b) {
+  if (!S.cfg.loot) return null;
+  const api = S.lootApi;
+  let item = null;
+  if (api && typeof api.nearest === 'function') {
+    try { item = api.nearest({ x: b.x, z: b.z, team: b.team, radius: b.d.lootGreed }); } catch (e) { item = null; }
+  } else if (api && Array.isArray(api.items)) {
+    let bd = b.d.lootGreed;
+    for (const it of api.items) {
+      const p = itemPos(it); if (!p) continue;
+      const d = Math.hypot(p.x - b.x, p.z - b.z);
+      if (d < bd) { bd = d; item = it; }
+    }
+  }
+  if (!item) return null;
+  const p = itemPos(item);
+  if (!p) return null;
+  const d = Math.hypot(p.x - b.x, p.z - b.z);
+  if (d > b.d.lootGreed) return null;
+  return { item, x: p.x, z: p.z, dist: d };
+}
+
+function itemPos(it) {
+  if (!it) return null;
+  if (typeof it.x === 'number' && typeof it.z === 'number') return { x: it.x, z: it.z };
+  if (it.m && it.m.position) return { x: it.m.position.x, z: it.m.position.z };
+  if (it.position && typeof it.position.x === 'number') return { x: it.position.x, z: it.position.z };
+  if (Array.isArray(it.position)) return { x: it.position[0], z: it.position[2] };
+  return null;
+}
+
+function chooseCover(b, tx, tz) {
+  let best = null, bestScore = -1e9;
+  for (let i = 0; i < 16; i++) {
+    const a = rnd() * TAU, r = rr(3.5, 11);
+    const cx = b.x + Math.sin(a) * r, cz = b.z + Math.cos(a) * r;
+    if (Math.abs(cx) > S.bounds - 3 || Math.abs(cz) > S.bounds - 3) continue;
+    if (blocked(cx, cz, 0.75)) continue;
+    const dT = Math.hypot(cx - tx, cz - tz);
+    if (dT < 5 || dT > b.d.range) continue;
+    const exposed = losClear(tx, tz, cx, cz, 0.8);         // العدو شايف المكان ده وانت واطي؟
+    const canPeek = losClear(cx, cz, tx, tz, 1.35);        // تقدر تطل منه؟
+    const score = (exposed ? 0 : 60) + (canPeek ? 5 : 0) - r * 1.1 - Math.abs(dT - 16) * 0.4;
+    if (score > bestScore) { bestScore = score; best = { x: cx, z: cz }; }
+  }
+  return best;
+}
+
+function setState(b, st, now) {
+  if (b.state !== st) { b.state = st; b.stateT = now; }
+}
+
+function think(b, now) {
+  const cand = perceive(b, now);
+  b.visNow = !!cand;
+  if (cand) {
+    // اللاعب مش بوت: بنقارن بالنوع مش بالمرجع (main.js ممكن يبعت كائن جديد)
+    const switched = (b.targetKind !== cand.kind) || (cand.kind === 'bot' && b.target !== cand.obj);
+    b.target = cand.obj; b.targetKind = cand.kind;
+    b.visDist = cand.dist;
+    b.seenX = cand.x; b.seenZ = cand.z;
+    b.lastSeen = now;
+    if (switched) {
+      b.reactUntil = now + b.d.react;
+      b.burstLeft = b.d.burst;
+      b.restUntil = 0;
+      b.nextShot = Math.max(b.nextShot, now + b.d.react);
+    }
+  } else {
+    if (b.target) {
+      const t = b.target;
+      const gone = (b.targetKind === 'player' && (!S.player || S.player.dead)) || (b.targetKind === 'bot' && !t.alive);
+      if (gone) { b.target = null; b.targetKind = null; }
+    }
+  }
+
+  // ---- اختيار الحالة ----
+  const hpFrac = b.hp / b.max;
+  const style = STYLES[b.style] || STYLES.cautious;
+
+  if (b.veh) {
+    setState(b, 'vehicle', now);
+    const farEnough = !b.visNow || b.visDist > 18;
+    const wp = b.wp;
+    const atDest = wp ? Math.hypot(wp.x - b.x, wp.z - b.z) < 12 : true;
+    if (!farEnough || atDest || now - b.vehT > 16000 || (b.vehStuck || 0) > 6) {
+      leaveVehicle(b);
+      setState(b, b.visNow ? 'engage' : 'patrol', now);
+    }
+    return;
+  }
+
+  if (b.visNow) {
+    const wantsCover = S.cfg.cover && !b.crouch &&
+      (hpFrac < 0.55 || now < b.suppressUntil) &&
+      rnd() < b.d.coverSkill * style.coverMul;
+    if (wantsCover) {
+      const c = chooseCover(b, b.seenX, b.seenZ);
+      if (c) {
+        b.coverX = c.x; b.coverZ = c.z;
+        b.coverUntil = now + rr(1400, 2800) * (1.2 - b.d.coverSkill * 0.4);
+        setState(b, 'cover', now);
+        return;
+      }
+    }
+    setState(b, 'engage', now);
+    return;
+  }
+
+  if (b.state === 'cover' && now < b.coverUntil) return;
+  if (b.state === 'cover' && now >= b.coverUntil) {
+    b.crouch = false; syncMesh(b);
+    if (b.target && now - b.lastSeen < 4000) { setState(b, 'engage', now); return; }
+    setState(b, 'patrol', now);
+  }
+
+  if (b.target && now - b.lastSeen < 7000) {
+    setState(b, 'investigate', now);
+    b.invX = b.seenX; b.invZ = b.seenZ;
+    return;
+  }
+  if (b.snd && now - b.snd.t < 6000) {
+    setState(b, 'investigate', now);
+    b.invX = b.snd.x; b.invZ = b.snd.z;
+    return;
+  }
+
+  // عربية قريبة والهدف بعيد
+  if (S.cfg.vehicles && now > b.vehCool && rnd() < b.d.vehSkill * 0.5) {
+    const wpNow = b.wp;
+    const far = !wpNow || Math.hypot(wpNow.x - b.x, wpNow.z - b.z) > 34;
+    if (far) {
+      const v = nearestVehicle(b);
+      if (v) {
+        const p = vehPos(v);
+        if (p && Math.hypot(p.x - b.x, p.z - b.z) < 30) {
+          b.veh = v;
+          if (!b.wp) b.wp = newWaypoint(b);
+          setState(b, 'vehicle', now);
+          b.vehT = now;
+          b.vehStuck = 0;
+          return;
+        }
+      }
+    }
+  }
+
+  // لوت قريب ومفيش خطر
+  if (now - b.lastSeen > 4000 && now > b.lootCool) {
+    const l = findLoot(b);
+    if (l) {
+      b.loot = l.item; b.lootX = l.x; b.lootZ = l.z;
+      setState(b, 'loot', now);
+      return;
+    }
+  }
+
+  if (b.state !== 'patrol') setState(b, 'patrol', now);
+  if (!b.wp || Math.hypot(b.wp.x - b.x, b.wp.z - b.z) < 2.2 || now > b.wpT) {
+    b.wp = newWaypoint(b);
+    b.wpT = now + rr(6000, 12000);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// ١٠) الحركة: تصادم + انزلاق + تفادي الزحمة + كشف التعليق
+// ---------------------------------------------------------------------------
+function moveToward(b, tx, tz, dt, mul) {
+  const dx = tx - b.x, dz = tz - b.z;
+  const dist = Math.hypot(dx, dz);
+  if (dist < 0.06) { b.moving = false; return 0; }
+  let ux = dx / dist, uz = dz / dist;
+  // تفادي الزحمة: نبعد عن البوتات القريبة
+  for (const o of S.bots) {
+    if (o === b || !o.alive) continue;
+    const ox = b.x - o.x, oz = b.z - o.z;
+    const d = Math.hypot(ox, oz);
+    if (d > 0.001 && d < 1.6) {
+      const k = (1.6 - d) / 1.6;
+      ux += (ox / d) * k * 0.9; uz += (oz / d) * k * 0.9;
+    }
+  }
+  const l = Math.hypot(ux, uz) || 1; ux /= l; uz /= l;
+  const sp = b.d.spd * (mul === undefined ? 1 : mul) * dt;
+  const ox2 = b.x, oz2 = b.z;
+  const freeX = !blocked(b.x + ux * sp, b.z, b.r);
+  const freeZ = !blocked(b.x, b.z + uz * sp, b.r);
+  if (freeX && freeZ) { b.x += ux * sp; b.z += uz * sp; }
+  else if (freeX) { b.x += ux * sp; }
+  else if (freeZ) { b.z += uz * sp; }
+  else { b.stuckAcc += dt * 3; }
+  b.x = clamp(b.x, -S.bounds + 1, S.bounds - 1);
+  b.z = clamp(b.z, -S.bounds + 1, S.bounds - 1);
+  const moved = Math.hypot(b.x - ox2, b.z - oz2);
+  b.moving = moved > 1e-4;
+  if (b.state !== 'engage' && b.state !== 'cover' && b.moving) {
+    b.yaw = turnToward(b.yaw, Math.atan2(ux, uz), b.d.turn * dt * 0.8);
+  }
+  syncMesh(b);
+  return moved;
+}
+
+function faceTarget(b, tx, tz, dt) {
+  const want = Math.atan2(tx - b.x, tz - b.z);
+  b.yaw = turnToward(b.yaw, want, b.d.turn * dt);
+  b.m.rotation.y = b.yaw;
+}
+
+function trackMotion(b, dt) {
+  const moved = Math.hypot(b.x - b.lastX, b.z - b.lastZ);
+  b.lastX = b.x; b.lastZ = b.z;
+  b.stuckWin += dt;
+  b.stuckAcc += moved;
+  if (b.stuckWin >= 0.9) {
+    const need = b.d.spd * b.stuckWin * 0.22;
+    if (b.stuckAcc < need) {
+      b.stuckN++;
+      b.wp = null; b.wpT = 0;
+      b.yaw += (rnd() < 0.5 ? 1 : -1) * 1.1;
+      b.strafeDir *= -1;
+    } else b.stuckN = 0;
+    b.stuckAcc = 0; b.stuckWin = 0;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// ١١) الطلقات
+// ---------------------------------------------------------------------------
+function muzzleFlash(b) {
+  b.flashUntil = clk() + 55;
+  if (b.flash) b.flash.visible = true;
+  const p = new THREE.Vector3(b.x + Math.sin(b.yaw) * 0.6, b.crouch ? 1.05 : 1.35, b.z + Math.cos(b.yaw) * 0.6);
+  const dir = new THREE.Vector3(Math.sin(b.yaw), 0, Math.cos(b.yaw));
+  if (S.effects && typeof S.effects.muzzle === 'function') { try { S.effects.muzzle(p, dir); } catch (e) { /* ignore */ } }
+}
+
+// احتمال الإصابة: خطأ التصويب زاوية (راديان) والهدف عرضه ~٠.٩م
+function erf(x) {
+  const sgn = x < 0 ? -1 : 1;
+  const ax = Math.abs(x);
+  const t = 1 / (1 + 0.3275911 * ax);
+  const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-ax * ax);
+  return sgn * y;
+}
+function hitChance(err, dist) {
+  const halfAngle = Math.atan(0.45 / Math.max(1, dist));
+  const sigma = Math.max(1e-4, err);
+  return clamp(0.5 * (1 + erf(halfAngle / (sigma * Math.SQRT2))), 0.02, 0.97);
+}
+
+function targetX(t, kind) { return kind === 'player' ? (S.player ? S.player.x : 0) : t.x; }
+function targetZ(t, kind) { return kind === 'player' ? (S.player ? S.player.z : 0) : t.z; }
+
+function gauss() {
+  const u = Math.max(1e-6, rnd()), v = rnd();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * v);
+}
+
+function shootAt(b, tx, tz, dist, now) {
+  if (now < b.reactUntil || now < b.nextShot) return;
+  if (b.burstLeft <= 0) {
+    if (now < b.restUntil) return;
+    b.burstLeft = Math.max(1, Math.round(b.d.burst * (STYLES[b.style] || STYLES.cautious).burstMul));
+  }
+  b.nextShot = now + 60000 / b.d.rpm;
+  b.burstLeft--;
+  if (b.burstLeft <= 0) b.restUntil = now + b.d.rest;
+  b.shots++; S.stats.shots++;
+  muzzleFlash(b);
+  hearShot(b.x, b.z, 0.55, b);
+
+  const style = STYLES[b.style] || STYLES.cautious;
+  let err = b.d.err * (1 + dist / 120);
+  if (b.moving) err *= 1 + b.d.moveErr;
+  if (b.crouch) err *= 0.85;
+  if (style === STYLES.sniper) err *= 0.6;
+  if (b.targetKind === 'bot' && b.target && b.target.moving) err *= 1.2;
+
+  const targetIsPlayer = b.targetKind === 'player';
+  const tObj = b.target;
+  const eye = b.crouch ? 1.05 : 1.55;
+  const tEye = targetIsPlayer ? 1.4 : (tObj && tObj.crouch ? 0.9 : 1.45);
+
+  // اتجاه الطلقة: خط للهدف + خطأ تصويب بزاوية (راديان)
+  const origin = new THREE.Vector3(b.x, eye, b.z);
+  const base = new THREE.Vector3(tx - b.x, tEye - eye, tz - b.z);
+  const distV = base.length() || 1;
+  base.normalize();
+  const up = Math.abs(base.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
+  const u1 = new THREE.Vector3().crossVectors(base, up).normalize();
+  const u2 = new THREE.Vector3().crossVectors(base, u1).normalize();
+  const off = gauss() * err, az = rnd() * TAU;
+  const dir = base.clone()
+    .addScaledVector(u1, Math.tan(off) * Math.cos(az))
+    .addScaledVector(u2, Math.tan(off) * Math.sin(az))
+    .normalize();
+  if (S.effects && typeof S.effects.tracer === 'function') {
+    try { S.effects.tracer(origin, origin.clone().addScaledVector(dir, distV * 1.15)); } catch (e) { /* ignore */ }
+  }
+
+  // مسار حقيقي لو وحدة الباليستكس موجودة (وبوت هدفها بوت) — غير كده هندسة مباشرة
+  if (S.ballistics && typeof S.ballistics.castShot === 'function' && !targetIsPlayer) {
+    let hits = null;
+    try { hits = S.ballistics.castShot(origin, dir, { maxDist: dist * 2 + 12, ignore: [b.m] }); } catch (e) { hits = null; }
+    if (Array.isArray(hits) && hits.length) {
+      const first = hits[0];
+      const hitBot = botOf(first.obj);
+      if (hitBot && hitBot === tObj) { applyHit(b, tObj, 'bot', dist); return; }
+      if (first.kind === 'world' || hitBot) { impactAt(first.point); return; }
+    }
+    // مفيش نتيجة مفهومة من الباليستكس: نكمل بالحساب الهندسي
+  }
+  const halfAngle = Math.atan(0.45 / Math.max(1, distV));
+  if (Math.abs(off) <= halfAngle) applyHit(b, tObj, b.targetKind, dist);
+  else impactAt(null);
+}
+
+function impactAt(point) {
+  if (!point) return;
+  if (S.effects && typeof S.effects.impact === 'function') {
+    try { S.effects.impact(point, new THREE.Vector3(0, 1, 0), 'concrete'); } catch (e) { /* ignore */ }
+  }
+}
+
+function applyHit(b, target, kind, dist) {
+  b.hits++; S.stats.hits++;
+  const falloff = dist > 40 ? 0.85 : 1;
+  const dmg = Math.round(b.d.dmg * falloff);
+  b.dmgDone += dmg;
+  if (kind === 'player') hurtPlayer(dmg, b);
+  else hurtBot(target, dmg, b);
+}
+
+function hurtPlayer(dmg, from) {
+  const P = S.player;
+  if (!P || P.dead) return;
+  if (typeof S.ctx.onPlayerHit === 'function') { try { S.ctx.onPlayerHit(dmg, from); return; } catch (e) { /* ignore */ } }
+  P.hp = (P.hp || 0) - dmg;
+  if (P.hp <= 0) {
+    P.hp = 0; P.dead = 1;
+    P.respawnAt = nowMs() + 3000;  // ساعة الحائط: main.js بيقارنها بـ performance.now
+    const msg = say('bot_player_down', 'قتلت — إعادة بعد ٣ ثواني');
+    if (typeof S.ctx.toast === 'function') { try { S.ctx.toast(msg); } catch (e) { /* ignore */ } }
+  }
+}
+
+export function damageBot(b, dmg, from) {
+  if (!S || !b || !b.alive) return;
+  hurtBot(b, dmg, from);
+}
+
+function hurtBot(victim, dmg, attacker) {
+  if (!victim || !victim.alive) return;
+  victim.hp -= dmg;
+  const now = clk();
+  victim.suppressUntil = now + 1800;
+  if (attacker && attacker !== victim) {
+    victim.suppressX = attacker.x || 0; victim.suppressZ = attacker.z || 0;
+    if (attacker.x !== undefined) { victim.snd = { x: attacker.x, z: attacker.z, t: now }; }
+    if (!victim.visNow && victim.state !== 'vehicle' && !victim.veh) {
+      victim.invX = victim.suppressX; victim.invZ = victim.suppressZ;
+      victim.state = 'investigate'; victim.stateT = now;
+    }
+  }
+  if (victim.hp <= 0) killBot(victim, attacker);
+}
+
+function killBot(victim, killer) {
+  if (!victim.alive) return;
+  victim.alive = false;
+  victim.hp = 0;
+  victim.deadAt = clk();
+  victim.deaths++;
+  victim.m.visible = false;
+  victim.crouch = false;
+  if (victim.tag && victim.tag.sprite) victim.tag.sprite.visible = false;
+  if (victim.veh) leaveVehicle(victim);
+  victim.state = 'dead';
+  S.deaths++;
+  if (killer && killer !== 'player' && killer !== victim) killer.kills++;
+  if (killer === 'player') S.kills++; else if (killer) S.kills++;
+  const kn = killer === 'player' ? say('bot_you', 'انت') : (killer && killer.name) || '؟';
+  const msg = say('bot_kill_feed', '{a} صفّى {b}', { a: kn, b: victim.name });
+  if (typeof S.ctx.toast === 'function') { try { S.ctx.toast(msg); } catch (e) { /* ignore */ } }
+  if (typeof S.ctx.onKill === 'function') {
+    try { S.ctx.onKill(killer === 'player' ? 'player' : killer, victim); } catch (e) { /* ignore */ }
+  }
+}
+
+function maybeRespawn(b, now) {
+  if (!S.cfg.respawnSec) return;
+  if (now - b.deadAt < S.cfg.respawnSec * 1000) return;
+  b.alive = true;
+  b.hp = b.max;
+  b.target = null; b.targetKind = null;
+  b.visNow = false; b.lastSeen = -1e9; b.snd = null;
+  b.crouch = false;
+  b.state = 'patrol'; b.stateT = now;
+  b.wp = null; b.wpT = 0;
+  b.m.visible = true;
+  if (b.tag && b.tag.sprite) b.tag.sprite.visible = true;
+  const sp = teamSpawn(b.team === 1 ? 1 : 0, b.id) || playerPos();
+  placeBot(b, sp.x, sp.z, 4, 14);
+  b.yaw = Math.atan2(playerPos().x - b.x, playerPos().z - b.z);
+  syncMesh(b);
+}
+
+// ---------------------------------------------------------------------------
+// ١٢) العربية: ركوب وقيادة ونزول
+// ---------------------------------------------------------------------------
+function enterVehicle(b, v) {
+  if (!v) return false;
+  if (S.vehMode === 'api') {
+    try {
+      if (S.vehApi.enter) S.vehApi.enter(v, b.id);
+      v.driver = b;
+    } catch (e) { return false; }
+  } else {
+    if (v.driver) return false;
+    v.driver = b;
+    v.speed = 0;
+  }
+  b.veh = v;
+  b.vehT = clk();
+  b.vehStuck = 0;
+  return true;
+}
+
+function leaveVehicle(b) {
+  const v = b.veh;
+  if (!v) return;
+  const p = vehPos(v) || { x: b.x, z: b.z };
+  if (S.vehMode === 'api') {
+    try { if (S.vehApi.exit) S.vehApi.exit(v); } catch (e) { /* ignore */ }
+    v.driver = null;
+  } else {
+    v.driver = null; v.speed = 0;
+    // ننزل جنب العربية (يمين، وإلا شمال، وإلا فوقها)
+    const rx = Math.cos(b.yaw) * 1.9, rz = -Math.sin(b.yaw) * 1.9;
+    if (!blocked(p.x + rx, p.z + rz, 0.5)) { b.x = p.x + rx; b.z = p.z + rz; }
+    else if (!blocked(p.x - rx, p.z - rz, 0.5)) { b.x = p.x - rx; b.z = p.z - rz; }
+    else { b.x = p.x; b.z = p.z; }
+  }
+  b.veh = null;
+  b.vehDriving = false;
+  b.vehCool = clk() + 12000;
+  syncMesh(b);
+}
+
+function driveVehicle(b, dt, now) {
+  const v = b.veh;
+  if (!v) return;
+  const wp = b.wp || { x: b.x + Math.sin(b.yaw) * 30, z: b.z + Math.cos(b.yaw) * 30 };
+  const tx = wp.x, tz = wp.z;
+
+  if (S.vehMode === 'api') {
+    let p = null;
+    try { p = S.vehApi.pos ? S.vehApi.pos(v) : vehPos(v); } catch (e) { p = vehPos(v); }
+    if (p) { b.x = p.x; b.z = p.z; if (typeof p.yaw === 'number') b.yaw = p.yaw; }
+    const steer = clamp(angDiff(b.yaw, Math.atan2(tx - b.x, tz - b.z)), -1, 1);
+    try { if (S.vehApi.drive) S.vehApi.drive(v, { throttle: 1, steer, dt }); } catch (e) { leaveVehicle(b); }
+    syncMesh(b);
+    return;
+  }
+
+  // عربيتنا: بسيطة لكن حقيقية — تتلف وتتصادم
+  const want = Math.atan2(tx - v.x, tz - v.z);
+  const turnRate = 1.9;
+  v.yaw = turnToward(v.yaw, want, turnRate * dt);
+  const off = Math.abs(angDiff(v.yaw, want));
+  const targetSpeed = off > 0.9 ? 4 : 13;
+  v.speed += (targetSpeed - v.speed) * Math.min(1, dt * 2.2);
+  const nx = v.x + Math.sin(v.yaw) * v.speed * dt;
+  const nz = v.z + Math.cos(v.yaw) * v.speed * dt;
+  if (blocked(nx, nz, 1.5) || Math.abs(nx) > S.bounds - 2 || Math.abs(nz) > S.bounds - 2) {
+    v.speed = 0;
+    b.vehStuck = (b.vehStuck || 0) + dt;
+  } else {
+    v.x = nx; v.z = nz;
+    b.vehStuck = Math.max(0, (b.vehStuck || 0) - dt * 0.5);
+  }
+  if (v.mesh) { v.mesh.position.set(v.x, 0, v.z); v.mesh.rotation.y = v.yaw; }
+  b.x = v.x; b.z = v.z; b.yaw = v.yaw;
+  b.m.position.set(v.x, STAND_Y + 0.25, v.z);
+  b.m.rotation.y = v.yaw;
+}
+
+// ---------------------------------------------------------------------------
+// ١٣) الحالات
+// ---------------------------------------------------------------------------
+function actPatrol(b, dt, now) {
+  if (!b.wp) { b.wp = newWaypoint(b); b.wpT = now + rr(6000, 12000); }
+  const d = Math.hypot(b.wp.x - b.x, b.wp.z - b.z);
+  if (d < 2.2) {
+    // وقفة قصيرة ولفة نظر
+    b.yaw += (rnd() < 0.5 ? 1 : -1) * 0.9 * dt * 3;
+    b.m.rotation.y = b.yaw;
+    b.moving = false;
+    if (now > b.wpT - 4000) { b.wp = newWaypoint(b); b.wpT = now + rr(6000, 12000); }
+    return;
+  }
+  moveToward(b, b.wp.x, b.wp.z, dt, 0.8);
+}
+
+function actInvestigate(b, dt, now) {
+  const tx = b.invX, tz = b.invZ;
+  const d = Math.hypot(tx - b.x, tz - b.z);
+  if (d < 2.5) {
+    b.yaw += (rnd() < 0.5 ? 1 : -1) * 1.6 * dt;
+    b.m.rotation.y = b.yaw;
+    b.moving = false;
+    if (now - b.stateT > 2200) { b.snd = null; b.state = 'patrol'; b.stateT = now; b.wp = null; }
+    return;
+  }
+  moveToward(b, tx, tz, dt, 1.05);
+}
+
+function actEngage(b, dt, now) {
+  const t = b.target;
+  if (!t) { b.state = 'patrol'; b.stateT = now; return; }
+  const tx = targetX(t, b.targetKind), tz = targetZ(t, b.targetKind);
+  const dist = Math.hypot(tx - b.x, tz - b.z);
+  faceTarget(b, tx, tz, dt);
+  const style = STYLES[b.style] || STYLES.cautious;
+  const pref = pickStylePref(b);
+  if (b.visNow) {
+    if (dist > pref + 4) moveToward(b, tx, tz, dt, style.chaseMul);
+    else if (dist < pref - 5) moveToward(b, b.x - (tx - b.x), b.z - (tz - b.z), dt, 0.85);
+    else {
+      // مراوغة: بيتحرك يمين/شمال عشان يصعّب التصويب عليك
+      if (now > b.strafeUntil) {
+        b.strafeDir *= -1;
+        b.strafeUntil = now + rr(450, 1300) * (1.25 - b.d.strafeSkill * 0.5);
+      }
+      const rx = Math.cos(b.yaw) * b.strafeDir, rz = -Math.sin(b.yaw) * b.strafeDir;
+      moveToward(b, b.x + rx * 6, b.z + rz * 6, dt, 0.55 + b.d.strafeSkill * 0.55);
+    }
+  } else if (now - b.lastSeen < 5000) {
+    moveToward(b, b.seenX, b.seenZ, dt, 0.9);
+  }
+  if (b.visNow && dist <= b.d.range && losClear(b.x, b.z, tx, tz, 1.3)) {
+    shootAt(b, tx, tz, dist, now);
+  }
+}
+
+function actCover(b, dt, now) {
+  const t = b.target;
+  const tx = t ? targetX(t, b.targetKind) : b.seenX;
+  const tz = t ? targetZ(t, b.targetKind) : b.seenZ;
+  const d = Math.hypot(b.coverX - b.x, b.coverZ - b.z);
+  if (d > 0.9) {
+    b.crouch = false;
+    moveToward(b, b.coverX, b.coverZ, dt, 1.15);
+    return;
+  }
+  if (!b.crouch) { b.crouch = true; syncMesh(b); }
+  faceTarget(b, tx, tz, dt);
+  if (now > b.coverUntil) {
+    // يطل من الساتر: يقف ويضرب شوية، وبعدها يرجع يغطى أو يهجم
+    b.crouch = false; syncMesh(b);
+    if (t && now - b.lastSeen < 3000) {
+      const dist = Math.hypot(tx - b.x, tz - b.z);
+      if (dist <= b.d.range && losClear(b.x, b.z, tx, tz, 1.3)) shootAt(b, tx, tz, dist, now);
+      b.state = 'engage'; b.stateT = now;
+    } else {
+      b.state = 'patrol'; b.stateT = now;
+    }
+  }
+}
+
+function actLoot(b, dt, now) {
+  const d = Math.hypot(b.lootX - b.x, b.lootZ - b.z);
+  if (d > 1.6) { moveToward(b, b.lootX, b.lootZ, dt, 1.0); return; }
+  const api = S.lootApi;
+  const id = b.loot && (b.loot.id !== undefined ? b.loot.id : b.loot);
+  if (api && typeof api.take === 'function' && id !== undefined && id !== null) {
+    try { api.take(id); } catch (e) { /* ignore */ }
+  }
+  if (typeof S.ctx.onBotLoot === 'function') { try { S.ctx.onBotLoot(b, b.loot); } catch (e) { /* ignore */ } }
+  b.loot = null;
+  b.lootCool = now + rr(7000, 14000);   // مش هيلم لوت تاني على طول
+  b.state = 'patrol'; b.stateT = now;
+  b.wp = null;
+}
+
+function actVehicle(b, dt, now) {
+  if (!b.veh) { b.state = 'patrol'; b.stateT = now; return; }
+  if (!b.wp) b.wp = newWaypoint(b);
+  const p = vehPos(b.veh) || { x: b.x, z: b.z };
+  const d = Math.hypot(p.x - b.x, p.z - b.z);
+  if (d < 3.2 && !b.vehDriving) {
+    // وصل جنب العربية — يركب
+    if (!enterVehicle(b, b.veh)) { b.veh = null; b.vehCool = now + 8000; b.state = 'patrol'; return; }
+    b.vehDriving = true;
+    return;
+  }
+  if (!b.vehDriving) {
+    moveToward(b, p.x, p.z, dt, 1.15);
+    return;
+  }
+  driveVehicle(b, dt, now);
+}
+
+// ---------------------------------------------------------------------------
+// ١٤) الأسماء فوق الرأس + الحلقة الرئيسية
+// ---------------------------------------------------------------------------
+function updateTags() {
+  if (!S) return;
+  for (const b of S.bots) {
+    const tag = b.tag;
+    if (!tag || !tag.sprite) continue;
+    tag.sprite.visible = b.alive && S.cfg.nameTags;
+    if (!tag.sprite.visible) continue;
+    tag.sprite.position.set(b.x, b.crouch ? 1.9 : 2.45, b.z);
+    const pct = Math.max(0, Math.min(1, b.hp / b.max));
+    if (Math.abs(pct - tag.pct) > 0.04) drawTag(tag, pct);
+  }
+}
+
+function updateState(dt, P) {
+  if (!S || !S.enabled) return;
+  if (P) S.player = P;
+  const d = Math.min(0.05, Math.max(0, dt || 0));
+  S.t += d * 1000;
+  const now = S.t;
+  S.now = now;
+  for (const b of S.bots) {
+    if (!b.alive) { maybeRespawn(b, now); continue; }
+    if (b.hp <= 0) { killBot(b, 'player'); continue; }   // ضرر جاي من بره (طلقات اللاعب)
+    if (now >= b.thinkAt) {
+      b.thinkAt = now + S.cfg.think + (b.id % 3) * 17;
+      think(b, now);
+    }
+    switch (b.state) {
+      case 'engage': actEngage(b, d, now); break;
+      case 'cover': actCover(b, d, now); break;
+      case 'investigate': actInvestigate(b, d, now); break;
+      case 'loot': actLoot(b, d, now); break;
+      case 'vehicle': actVehicle(b, d, now); break;
+      default: actPatrol(b, d, now); break;
+    }
+    if (b.flash && b.flash.visible && now > b.flashUntil) b.flash.visible = false;
+    trackMotion(b, d);
+  }
+  updateTags();
+}
+
+// ---------------------------------------------------------------------------
+// ١٥) الواجهة
+// ---------------------------------------------------------------------------
+export function init(ctx) {
+  if (S) { clearAll(); if (S.tagRoot && S.scene) S.scene.remove(S.tagRoot); }
+  const c0 = ctx || {};
+  // كل مباراة مختلفة: بذرة عشوائية، إلا لو المتصل حب يثبتها للاختبار
+  setSeed(c0.seed !== undefined ? c0.seed : ((Date.now() ^ (Math.random() * 0x7fffffff)) >>> 0));
+  S = makeState(c0);
+  const api = {
+    spawn: spawnBots,
+    update: (dt, P) => updateState(dt, P),
+    list: () => S.bots,
+    clear: clearAll,
+    stats,
+    setLevel: (l) => { S.level = clamp(l | 0, 0, DIFF.length - 1); return S.level; },
+    getLevel: () => S.level,
+    diff: () => DIFF,
+    setConfig: (c) => { Object.assign(S.cfg, c || {}); return S.cfg; },
+    config: () => S.cfg,
+    setPlayer: (P) => { S.player = P || null; },
+    setEnabled: (v) => { S.enabled = !!v; return S.enabled; },
+    hearShot: (x, z, loud, src) => hearShot(x, z, loud, src),
+    hearNoise: (x, z, r) => hearNoise(x, z, r),
+    damageBot: (b, dmg, from) => damageBot(b, dmg, from),
+    vehicles: () => S.vehList,
+    vehicleMode: () => S.vehMode,
+    loadMap: (json) => {
+      S.map = json || null;
+      if (json && json.spawns) S.spawns = json.spawns;
+      S.bounds = resolveBounds(S.ctx, S);
+      for (const v of S.vehList) { if (v.mesh && S.scene) S.scene.remove(v.mesh); }
+      S.vehList.length = 0; S.vehReady = false;
+      ensureVehicles();
+      return S.vehList.length;
+    },
+    losClear: (x0, z0, x1, z1, hMin) => losClear(x0, z0, x1, z1, hMin),
+    botOf,
+    names: BOT_NAMES,
+    DIFF,
+    LEVELS,
+    STYLES,
+    state: () => S,
+  };
+  S.api = api;
+  ensureVehicles();
+  return api;
+}
+
+// تصديرات على مستوى الملف (عشان main.js ينادي update(dt, now) زي باقي الوحدات)
+export function spawn(n, level, opts) { return S ? spawnBots(n, level, opts) : 0; }
+export function list() { return S ? S.bots : []; }
+export function clear() { if (S) clearAll(); }
+export function stats() {
+  if (!S) return { total: 0, alive: 0, kills: 0, deaths: 0, byState: {}, byTeam: {}, vehicles: 0, vehMode: 'none', level: 0, shots: 0, hits: 0 };
+  const byState = {}, byTeam = {};
+  let alive = 0;
+  for (const b of S.bots) {
+    if (b.alive) alive++;
+    byState[b.state] = (byState[b.state] || 0) + 1;
+    byTeam[b.team] = (byTeam[b.team] || 0) + 1;
+  }
+  return {
+    total: S.bots.length, alive, kills: S.kills, deaths: S.deaths,
+    byState, byTeam, vehicles: S.vehList.length, vehMode: S.vehMode,
+    level: S.level, shots: S.stats.shots, hits: S.stats.hits,
+    accuracy: S.stats.shots ? +(S.stats.hits / S.stats.shots).toFixed(2) : 0,
+  };
+}
+export function setLevel(l) { if (S) S.level = clamp(l | 0, 0, DIFF.length - 1); return S ? S.level : 0; }
+export function getLevel() { return S ? S.level : 0; }
+export function setConfig(c) { if (S) Object.assign(S.cfg, c || {}); }
+export function setPlayer(P) { if (S) S.player = P || null; }
+export function setEnabled(v) { if (S) S.enabled = !!v; }
+export function vehicles() { return S ? S.vehList : []; }
+export function update(dt, arg) {
+  if (!S) return;
+  const P = (arg && typeof arg.x === 'number' && typeof arg.hp === 'number') ? arg : null;
+  updateState(dt, P);
+}
+export default init;

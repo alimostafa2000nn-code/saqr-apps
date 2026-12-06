@@ -1,0 +1,711 @@
+// src/modules/lighting.js — إضاءة وجو ميدان صقر: سماء حقيقية، شمس وظلال، ضباب،
+// تكستشرات أرض إجرائية بـ normal map، درجة ألوان ACES، و٣ مستويات جودة.
+//
+// العقد: register('lighting', { init(ctx), update(dt, now) })
+//   ctx = { scene, camera, renderer, sun, sky, P, worldMeshes, boxes }  — كلهم اختياريّين.
+//
+// مفيش أي طلب خارجي ومفيش ملفات أصول جديدة: كل التكستشرات بتتولّد بـ canvas.
+// مفيش تعديل على main.js ولا shared.js ولا أي وحدة تانية.
+//
+// API عام (اختياري، للاختبار وللوحدات التانية):
+//   window.__LIGHT.setTimeOfDay(h)        الساعة 0..24 (الافتراضي 16.6 = عصر دافي)
+//   window.__LIGHT.setCycle(minutes)      دورة نهار كاملة كل N دقيقة (0 = ثابت)
+//   window.__LIGHT.setQuality('low'|'mid'|'high')
+//   window.__LIGHT.stats()                {quality, hour, sunEl, fps, meshes, textures}
+
+import * as THREE from 'three';
+import { register, clamp, lerp } from '../shared.js';
+
+// ---------- ١. مستويات الجودة ----------
+// الموبايل الهدف ٣٠ إطار: 'mid' هو الافتراضي.
+const PRESETS = {
+  low:  { shadow: 0, shadowSize: 512,  tex: 256,  aniso: 1, pbr: false, dust: 0,   fogD: 0.0085, exposure: 1.00, nScale: 0.0 },
+  mid:  { shadow: 1, shadowSize: 1024, tex: 512,  aniso: 2, pbr: false, dust: 180, fogD: 0.0060, exposure: 1.05, nScale: 1.0 },
+  high: { shadow: 1, shadowSize: 2048, tex: 1024, aniso: 4, pbr: true,  dust: 420, fogD: 0.0048, exposure: 1.10, nScale: 1.0 },
+};
+
+// ---------- ٢. طاولة وقت اليوم ----------
+// كل صف: ساعة، لون الشمس، شدة الشمس، لون السماء فوق، لون الأفق، لون الأرض تحت الأفق،
+// نصف كرة (سما/أرض) وشدته، تعريض الريندر، ولون الضباب.
+const TOD = [
+  { h: 4.4,  sun: 0x1a2a48, sunI: 0.00, zen: 0x060a12, hor: 0x101a2a, gnd: 0x080a0e, hemiSky: 0x1a2540, hemiGnd: 0x0b0d12, hemiI: 0.30, exp: 0.85 },
+  { h: 6.0,  sun: 0xffb070, sunI: 1.30, zen: 0x2a4877, hor: 0xe6a678, gnd: 0x2a2018, hemiSky: 0x6a86b0, hemiGnd: 0x4a3a2a, hemiI: 0.75, exp: 1.00 },
+  { h: 8.0,  sun: 0xffe0b4, sunI: 2.35, zen: 0x3d6ea8, hor: 0xd6c9b0, gnd: 0x3a2e22, hemiSky: 0x9dc0e8, hemiGnd: 0x6a5238, hemiI: 0.95, exp: 1.02 },
+  { h: 12.0, sun: 0xfff4e2, sunI: 3.20, zen: 0x3a72b8, hor: 0xc8d4e0, gnd: 0x3a2e22, hemiSky: 0xa8c8ec, hemiGnd: 0x70563a, hemiI: 0.78, exp: 1.00 },
+  { h: 16.6, sun: 0xffc07a, sunI: 3.10, zen: 0x4a80c0, hor: 0xe8cfa0, gnd: 0x3a2c1e, hemiSky: 0x9dbde0, hemiGnd: 0x7a5a38, hemiI: 0.62, exp: 1.02 },
+  { h: 18.3, sun: 0xff8c42, sunI: 2.10, zen: 0x2f5890, hor: 0xf0a862, gnd: 0x342418, hemiSky: 0x8aa0c8, hemiGnd: 0x6a4526, hemiI: 0.58, exp: 1.02 },
+  { h: 19.4, sun: 0xff6a3a, sunI: 0.55, zen: 0x1c2c4c, hor: 0x9a5c44, gnd: 0x1e1610, hemiSky: 0x44567a, hemiGnd: 0x34281e, hemiI: 0.55, exp: 1.00 },
+  { h: 20.6, sun: 0x22304a, sunI: 0.05, zen: 0x080d16, hor: 0x141c2a, gnd: 0x0a0c10, hemiSky: 0x1c2842, hemiGnd: 0x0c0e14, hemiI: 0.35, exp: 0.90 },
+  { h: 24.0, sun: 0x1a2a48, sunI: 0.00, zen: 0x060a12, hor: 0x101a2a, gnd: 0x080a0e, hemiSky: 0x1a2540, hemiGnd: 0x0b0d12, hemiI: 0.30, exp: 0.85 },
+];
+
+const _cA = new THREE.Color(), _cB = new THREE.Color(), _cOut = new THREE.Color();
+function todAt(h) {
+  const t = ((h % 24) + 24) % 24;
+  let i = 0;
+  while (i < TOD.length - 2 && TOD[i + 1].h <= t) i++;
+  const a = TOD[i], b = TOD[i + 1];
+  const k = clamp((t - a.h) / Math.max(1e-4, b.h - a.h), 0, 1);
+  const col = (ka, kb) => _cOut.copy(_cA.setHex(ka)).lerp(_cB.setHex(kb), k).clone();
+  return {
+    sun: col(a.sun, b.sun), sunI: lerp(a.sunI, b.sunI, k),
+    zen: col(a.zen, b.zen), hor: col(a.hor, b.hor), gnd: col(a.gnd, b.gnd),
+    hemiSky: col(a.hemiSky, b.hemiSky), hemiGnd: col(a.hemiGnd, b.hemiGnd),
+    hemiI: lerp(a.hemiI, b.hemiI, k), exp: lerp(a.exp, b.exp, k),
+  };
+}
+// اتجاه الشمس من الساعة: تشرق ٦، تغرب ١٨، أقصى ارتفاع ٦٢ درجة.
+function sunDir(h, out) {
+  const t = ((h % 24) + 24) % 24;
+  const el = 62 * Math.sin(Math.PI * (t - 6) / 12) * Math.PI / 180;
+  const az = (90 + (t - 6) / 12 * 180) * Math.PI / 180;
+  const ce = Math.cos(el);
+  return out.set(ce * Math.sin(az), Math.sin(el), ce * Math.cos(az)).normalize();
+}
+
+// ---------- ٣. تكستشرات إجرائية (canvas، tileable) ----------
+// دالة عشوائية ثابتة (نفس النتيجة كل مرة) — مفيش Math.random عشان الخرايط تبان زي بعضها.
+// جدول عشوائي ثابت — أسرع بكتير من Math.sin لكل بكسل
+const RANDT = (() => { const a = new Uint8Array(65536); let seed = 20261206;
+  for (let i = 0; i < a.length; i++) { seed = (seed * 1664525 + 1013904223) >>> 0; a[i] = (seed >>> 16) & 255; }
+  return a; })();
+function h2(x, y, s) {
+  const i = (((x | 0) * 73856093) ^ ((y | 0) * 19349663) ^ ((s | 0) * 83492791)) & 65535;
+  return RANDT[i] / 255;
+}
+function vnoise(x, y, per, s) {
+  const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
+  const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+  const P = Math.max(1, Math.round(per));
+  const w = (i, j) => h2(((i % P) + P) % P, ((j % P) + P) % P, s);
+  const a = w(x0, y0), b = w(x0 + 1, y0), c = w(x0, y0 + 1), d = w(x0 + 1, y0 + 1);
+  return (a * (1 - sx) + b * sx) * (1 - sy) + (c * (1 - sx) + d * sx) * sy;
+}
+function fbm(u, v, per, oct, s) {
+  let val = 0, amp = 0.5, f = 1;
+  for (let i = 0; i < oct; i++) { val += vnoise(u * f, v * f, per * f, s + i * 17) * amp; amp *= 0.5; f *= 2; }
+  return val;
+}
+function canvasOf(S) { const c = document.createElement('canvas'); c.width = c.height = S; return c; }
+
+// أرضية رمل: حبيبات + تموّجات ريح + حصى صغير
+function sandAlbedo(S) {
+  const c = canvasOf(S), g = c.getContext('2d'), img = g.createImageData(S, S), d = img.data;
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const u = x / S, v = y / S;
+    const big = fbm(u * 3, v * 3, 3, 3, 11);
+    const rip = Math.sin((u * 9 + big * 1.6) * Math.PI * 2) * 0.5 + 0.5;
+    const grain = h2(x, y, 3) - 0.5;
+    const peb = fbm(u * 26, v * 26, 26, 1, 29);
+    let r = 212 + (big - 0.5) * 30 + (rip - 0.5) * 8 + grain * 10;
+    let gg = 182 + (big - 0.5) * 28 + (rip - 0.5) * 7 + grain * 10;
+    let b = 138 + (big - 0.5) * 22 + (rip - 0.5) * 6 + grain * 9;
+    if (peb > 0.87) { const k = Math.min(1, (peb - 0.87) * 7); r -= 46 * k; gg -= 44 * k; b -= 40 * k; }
+    const i = (y * S + x) * 4; d[i] = r; d[i + 1] = gg; d[i + 2] = b; d[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0); return c;
+}
+// بلاط حوش: ٤×٤ بلاطة مع فواصل غامقة وشقوق
+function pavingAlbedo(S) {
+  const c = canvasOf(S), g = c.getContext('2d'), img = g.createImageData(S, S), d = img.data;
+  const N = 4, T = S / N;
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const u = x / S, v = y / S;
+    const tx = Math.floor(x / T), ty = Math.floor(y / T);
+    const fx = (x % T) / T, fy = (y % T) / T;
+    const tile = h2(tx, ty, 5);
+    const edge = Math.min(fx, 1 - fx, fy, 1 - fy);
+    const grout = edge < 0.014 ? 1 : 0;
+    const speck = (h2(x, y, 7) - 0.5) * 12;
+    const stain = fbm(u * 2, v * 2, 2, 3, 13);
+    const dust = fbm(u * 4 + 0.3, v * 4, 4, 3, 17);
+    let r = 176 + tile * 26 + speck, gg = 168 + tile * 24 + speck, b = 150 + tile * 22 + speck;
+    r -= stain * 30; gg -= stain * 30; b -= stain * 26;
+    const dm = Math.max(0, (dust - 0.52)) * 2.6;          // غبار رمل فاتح
+    r = r * (1 - dm) + 214 * dm; gg = gg * (1 - dm) + 194 * dm; b = b * (1 - dm) + 160 * dm;
+    if (grout) { r = 150; gg = 145; b = 132; }
+    const i = (y * S + x) * 4; d[i] = r; d[i + 1] = gg; d[i + 2] = b; d[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0); return c;
+}
+// تراب طريق: خطوط عجل + حصى
+function dirtAlbedo(S) {
+  const c = canvasOf(S), g = c.getContext('2d'), img = g.createImageData(S, S), d = img.data;
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const u = x / S, v = y / S;
+    const n = fbm(u * 5, v * 5, 5, 3, 21);
+    const rut = Math.exp(-Math.pow((u - 0.28) / 0.09, 2)) + Math.exp(-Math.pow((u - 0.72) / 0.09, 2));
+    const grain = h2(x, y, 31) - 0.5;
+    let r = 176 + (n - 0.5) * 40 - rut * 26 + grain * 12;
+    let gg = 146 + (n - 0.5) * 36 - rut * 24 + grain * 11;
+    let b = 106 + (n - 0.5) * 30 - rut * 20 + grain * 10;
+    const i = (y * S + x) * 4; d[i] = r; d[i + 1] = gg; d[i + 2] = b; d[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0); return c;
+}
+// طوب طيني / حجر / خشب: ألوان مع فواصل
+function brickAlbedo(S) {
+  const c = canvasOf(S), g = c.getContext('2d'), img = g.createImageData(S, S), d = img.data;
+  const rows = 8, cols = 4, bh = S / rows, bw = S / cols;
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const row = Math.floor(y / bh);
+    const off = (row % 2) * bw * 0.5;
+    const col = Math.floor(((x + off) % S) / bw);
+    const fx = ((x + off) % bw) / bw, fy = (y % bh) / bh;
+    const mortar = (fx < 0.035 || fy < 0.09) ? 1 : 0;
+    const v = h2(col, row, 3) * 26 - 13;
+    const n = (fbm(x / S * 10, y / S * 10, 10, 2, 41) - 0.5) * 18;
+    let r = 176 + v + n, gg = 146 + v * 0.9 + n, b = 108 + v * 0.8 + n * 0.9;
+    if (mortar) { r = 138; gg = 126; b = 106; }
+    const i = (y * S + x) * 4; d[i] = r; d[i + 1] = gg; d[i + 2] = b; d[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0); return c;
+}
+function woodAlbedo(S) {
+  const c = canvasOf(S), g = c.getContext('2d'), img = g.createImageData(S, S), d = img.data;
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const u = x / S, v = y / S;
+    const plank = Math.floor(u * 4);
+    const gap = (u * 4) % 1 < 0.03 ? 1 : 0;
+    const grain = Math.sin((v * 26 + fbm(u * 4, v * 3, 4, 2, 9) * 6) * Math.PI) * 0.5 + 0.5;
+    const v2 = h2(plank, 0, 5) * 18 - 9;
+    let r = 150 + v2 + grain * 26, gg = 108 + v2 + grain * 20, b = 68 + v2 + grain * 14;
+    if (gap) { r *= 0.55; gg *= 0.55; b *= 0.55; }
+    const i = (y * S + x) * 4; d[i] = r; d[i + 1] = gg; d[i + 2] = b; d[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0); return c;
+}
+function stoneAlbedo(S) {
+  const c = canvasOf(S), g = c.getContext('2d'), img = g.createImageData(S, S), d = img.data;
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const u = x / S, v = y / S;
+    const n = fbm(u * 5, v * 5, 5, 4, 51);
+    const crack = Math.abs(fbm(u * 3 + 0.3, v * 3, 3, 2, 61) - 0.5) < 0.012 ? 1 : 0;
+    const grain = h2(x, y, 71) - 0.5;
+    let r = 186 + (n - 0.5) * 44 + grain * 10;
+    let gg = 172 + (n - 0.5) * 40 + grain * 10;
+    let b = 148 + (n - 0.5) * 34 + grain * 9;
+    if (crack) { r -= 46; gg -= 44; b -= 40; }
+    const i = (y * S + x) * 4; d[i] = r; d[i + 1] = gg; d[i + 2] = b; d[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0); return c;
+}
+function concreteAlbedo(S) {
+  const c = canvasOf(S), g = c.getContext('2d'), img = g.createImageData(S, S), d = img.data;
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const u = x / S, v = y / S;
+    const n = fbm(u * 6, v * 6, 6, 3, 81);
+    const grain = h2(x, y, 91) - 0.5;
+    const pit = fbm(u * 34, v * 34, 34, 1, 93) > 0.88 ? 1 : 0;
+    let base = 182 + (n - 0.5) * 26 + grain * 10 - pit * 34;
+    const i = (y * S + x) * 4; d[i] = base + 4; d[i + 1] = base + 2; d[i + 2] = base - 4; d[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0); return c;
+}
+function metalAlbedo(S) {
+  const c = canvasOf(S), g = c.getContext('2d'), img = g.createImageData(S, S), d = img.data;
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const u = x / S, v = y / S;
+    const streak = (h2(0, y, 101) - 0.5) * 26 + Math.sin(v * 90) * 4;
+    const rust = fbm(u * 7, v * 7, 7, 3, 103) > 0.62 ? 1 : 0;
+    let base = 142 + streak + (h2(x, y, 107) - 0.5) * 8;
+    let r = base, gg = base + 2, b = base + 4;
+    if (rust) { r = base + 26; gg = base - 10; b = base - 34; }
+    const i = (y * S + x) * 4; d[i] = r; d[i + 1] = gg; d[i + 2] = b; d[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0); return c;
+}
+
+// خريطة normal من حقل ارتفاع (مع لفّ دوري = tileable)
+function normalFromHeight(S, fn, strength) {
+  const H = new Float32Array(S * S);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) H[y * S + x] = fn(x / S, y / S, x, y);
+  const c = canvasOf(S), g = c.getContext('2d'), img = g.createImageData(S, S), d = img.data;
+  const at = (x, y) => H[((y + S) % S) * S + ((x + S) % S)];
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const dx = (at(x + 1, y) - at(x - 1, y)) * strength;
+    const dy = (at(x, y + 1) - at(x, y - 1)) * strength;
+    const len = Math.sqrt(dx * dx + dy * dy + 1);
+    const i = (y * S + x) * 4;
+    d[i] = (-dx / len * 0.5 + 0.5) * 255;
+    d[i + 1] = (dy / len * 0.5 + 0.5) * 255;
+    d[i + 2] = (1 / len * 0.5 + 0.5) * 255;
+    d[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0); return c;
+}
+
+// ارتفاع لكل نوع: التموّجات والحبيبات اللي الـnormal بيشتق منها
+const HEIGHT = {
+  sand: (u, v, x, y) => {
+    const big = fbm(u * 3, v * 3, 3, 4, 11);
+    const rip = Math.sin((u * 15 + big * 2.4) * Math.PI * 2) * 0.22;
+    return rip + (h2(x, y, 3) - 0.5) * 0.34 + big * 0.55;
+  },
+  paving: (u, v, x, y) => {
+    const N = 4, fx = (u * N) % 1, fy = (v * N) % 1;
+    const edge = Math.min(fx, 1 - fx, fy, 1 - fy);
+    return (edge < 0.022 ? -1 : 0.15) + (h2(x, y, 7) - 0.5) * 0.08;
+  },
+  dirt_road: (u, v, x, y) => {
+    const rut = Math.exp(-Math.pow((u - 0.28) / 0.09, 2)) + Math.exp(-Math.pow((u - 0.72) / 0.09, 2));
+    return -rut * 0.9 + fbm(u * 5, v * 5, 5, 3, 21) * 0.5 + (h2(x, y, 31) - 0.5) * 0.2;
+  },
+  mud_brick: (u, v) => {
+    const rows = 8, cols = 4, row = Math.floor(v * rows);
+    const off = (row % 2) * 0.5;
+    const fx = ((u * cols + off) % 1), fy = (v * rows) % 1;
+    return (fx < 0.035 || fy < 0.09) ? -0.8 : 0.2;
+  },
+  stone: (u, v, x, y) => fbm(u * 5, v * 5, 5, 4, 51) * 1.1 + (h2(x, y, 71) - 0.5) * 0.3,
+  concrete: (u, v, x, y) => fbm(u * 6, v * 6, 6, 3, 81) * 0.6 + (h2(x, y, 91) - 0.5) * 0.15,
+  wood: (u, v) => {
+    const gap = (u * 4) % 1 < 0.03 ? 1 : 0;
+    const grain = Math.sin((v * 26 + fbm(u * 4, v * 3, 4, 2, 9) * 6) * Math.PI) * 0.5 + 0.5;
+    return gap ? -1.2 : grain * 0.35;
+  },
+  metal: (u, v, x, y) => (h2(0, y, 101) - 0.5) * 0.35 + (h2(x, y, 107) - 0.5) * 0.1,
+  default: (u, v, x, y) => fbm(u * 6, v * 6, 6, 3, 111) * 0.8 + (h2(x, y, 113) - 0.5) * 0.3,
+};
+const ALBEDO = {
+  sand: sandAlbedo, paving: pavingAlbedo, dirt_road: dirtAlbedo, mud_brick: brickAlbedo,
+  stone: stoneAlbedo, concrete: concreteAlbedo, wood: woodAlbedo, metal: metalAlbedo, default: stoneAlbedo,
+};
+// خشونة ومعدنية لكل نوع
+const SURF = {
+  sand: { r: 0.97, m: 0.0, ns: 0.5 }, paving: { r: 0.88, m: 0.0, ns: 1.0 },
+  dirt_road: { r: 0.95, m: 0.0, ns: 0.9 }, mud_brick: { r: 0.90, m: 0.0, ns: 1.2 },
+  stone: { r: 0.86, m: 0.0, ns: 1.0 }, concrete: { r: 0.90, m: 0.0, ns: 0.8 },
+  wood: { r: 0.82, m: 0.0, ns: 0.9 }, metal: { r: 0.42, m: 0.65, ns: 0.7 },
+  default: { r: 0.93, m: 0.0, ns: 0.9 },
+};
+
+// ---------- ٤. سماء بـshader: تدرّج + ضباب أفق + قرص شمس وهالة ----------
+const SKY_VERT = `
+varying vec3 vDir;
+void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }
+`;
+const SKY_FRAG = `
+uniform vec3 uTop, uHor, uGnd, uSunCol;
+uniform vec3 uSunDir;
+uniform float uHaze;
+varying vec3 vDir;
+void main(){
+  vec3 d = normalize(vDir);
+  float h = d.y;
+  float t = pow(clamp(h, 0.0, 1.0), 0.42);
+  vec3 col = mix(uHor, uTop, t);
+  vec3 below = mix(uHor, uGnd, clamp(-h * 2.5, 0.0, 1.0));
+  col = (h >= 0.0) ? col : below;
+  float sd = max(dot(d, uSunDir), 0.0);
+  float disc = smoothstep(0.99988, 0.99996, sd);
+  float glow = pow(sd, 420.0) * 0.40 + pow(sd, 32.0) * 0.10 + pow(sd, 6.0) * 0.03;
+  col += uSunCol * (disc * 2.4 + glow);
+  float band = pow(1.0 - clamp(abs(h), 0.0, 1.0), 8.0);
+  col += uSunCol * band * pow(sd, 2.0) * uHaze;
+  float dither = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+  col += (dither - 0.5) * 0.0025;
+  gl_FragColor = vec4(col, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}
+`;
+const skyUniforms = {
+  uTop: { value: new THREE.Color(0x4a80c0) },
+  uHor: { value: new THREE.Color(0xe4cda4) },
+  uGnd: { value: new THREE.Color(0x3a2c1e) },
+  uSunCol: { value: new THREE.Color(0xffcf8e) },
+  uSunDir: { value: new THREE.Vector3(0, 1, 0) },
+  uHaze: { value: 0.9 },
+};
+
+// ---------- ٥. حالة الوحدة ----------
+const S = {
+  ready: false, scene: null, renderer: null, cam: null, sun: null, sky: null, hemi: null, fill: null, P: null,
+  preset: PRESETS.mid, quality: 'mid',
+  hour: 16.6, cycleMin: 0, hour0: 16.6,
+  sunDir: new THREE.Vector3(0, 1, 0),
+  queue: [], processed: new WeakSet(),
+  meshes: 0, texCount: 0,
+  floor: null, dunes: null, dust: null, dustGeo: null,
+  fps: 0, frames: 0, acc: 0, lastSync: 0, frame: 0,
+  shadowExt: 72, canvThisFrame: 0, lastWorldLen: -1,
+};
+
+// كاش التكستشرات: canvas واحد لكل (نوع، مقاس) + texture لكل (نوع، مقاس، تكرار)
+const canvCache = new Map();
+const texCache = new Map();
+const BUCKETS = [1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256, 320];
+function bucketOf(rep) {
+  const r = Math.max(1, rep || 1);
+  let best = BUCKETS[0];
+  for (const b of BUCKETS) if (Math.abs(b - r) < Math.abs(best - r)) best = b;
+  return best;
+}
+function canvasFor(kind, size, which) {
+  const key = kind + '|' + size + '|' + which;
+  if (canvCache.has(key)) return canvCache.get(key);
+  let cv;
+  if (which === 'a') cv = (ALBEDO[kind] || ALBEDO.default)(size);
+  else cv = normalFromHeight(size, HEIGHT[kind] || HEIGHT.default, kind === 'sand' ? 2.2 : 2.6);
+  canvCache.set(key, cv);
+  return cv;
+}
+function texFor(kind, size, which, repeat, aniso) {
+  const key = kind + '|' + size + '|' + which + '|' + repeat;
+  if (texCache.has(key)) return texCache.get(key);
+  const t = new THREE.CanvasTexture(canvasFor(kind, size, which));
+  if (which === 'a') t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(repeat, repeat);
+  t.anisotropy = aniso;
+  t.needsUpdate = true;
+  texCache.set(key, t);
+  S.texCount++;
+  return t;
+}
+function normKind(k, mesh) {
+  let kind = (k && SURF[k]) ? k : 'default';
+  const old = mesh && mesh.material;
+  if (old && old.color && old.color.isColor && kind === 'wood') {
+    const r = old.color.r, g = old.color.g, b = old.color.b;
+    if (g > r * 1.08 && g > b * 1.15) kind = 'foliage';
+  }
+  return kind;
+}
+
+// ---------- ٦. ترقية مادة شبكة: تكستشر + normal + ظل ----------
+function isAssetMesh(m) {
+  const mat = m.material;
+  if (!mat || Array.isArray(mat)) return true;
+  if (mat.isMeshStandardMaterial && mat.map && !mat.map.isCanvasTexture) return true;   // GLB من assets-env
+  return false;
+}
+function upgradeMesh(m) {
+  if (!m || !m.isMesh || S.processed.has(m)) return;
+  S.processed.add(m);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  if (isAssetMesh(m)) return;                       // أصول GLB سايبينها زي ما هي
+  const kind = normKind(m.userData && m.userData.kind, m);
+  const old = m.material;
+  const rep0 = old && old.map && old.map.repeat ? old.map.repeat.x : 1;
+  const rep = bucketOf(rep0);
+  const size = S.preset.tex;
+  const aniso = S.preset.aniso;
+  const surf = SURF[kind] || SURF.default;
+  const map = texFor(kind, size, 'a', rep, aniso);
+  let mat;
+  if (S.preset.pbr) {                       // 'high': PBR كامل
+    mat = new THREE.MeshStandardMaterial({
+      color: 0xffffff, map, roughness: surf.r, metalness: surf.m,
+      normalMap: texFor(kind, size, 'n', rep, aniso),
+      normalScale: new THREE.Vector2(surf.ns * S.preset.nScale, surf.ns * S.preset.nScale),
+    });
+  } else if (S.preset.nScale > 0) {         // 'mid': Lambert + normal map — أخف على الموبايل
+    mat = new THREE.MeshLambertMaterial({
+      color: 0xffffff, map,
+      normalMap: texFor(kind, size, 'n', rep, aniso),
+      normalScale: new THREE.Vector2(surf.ns * S.preset.nScale, surf.ns * S.preset.nScale),
+    });
+  } else {                                   // 'low': Lambert بسيط
+    mat = new THREE.MeshLambertMaterial({ color: 0xffffff, map });
+  }
+  if (old && old.color && old.color.isColor && kind === 'foliage') mat.color = old.color.clone();
+  m.material = mat;
+  S.meshes++;
+}
+
+// ---------- ٧. أرض الصحرا الممتدة + حلقة الكثبان ----------
+function buildFloor() {
+  if (S.floor || !S.scene) return;
+  const size = S.preset.tex, aniso = S.preset.aniso;
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0xffffff, map: texFor('sand', size, 'a', 300, aniso), roughness: 0.97, metalness: 0,
+    normalMap: texFor('sand', size, 'n', 300, aniso), normalScale: new THREE.Vector2(0.5, 0.5),
+  });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400, 1, 1), mat);
+  m.rotation.x = -Math.PI / 2;
+  m.position.y = -0.45;
+  m.receiveShadow = false; m.castShadow = false;
+  m.name = 'lighting_desert_floor';
+  S.scene.add(m);
+  S.floor = m;
+}
+function buildDunes() {
+  if (S.dunes || !S.scene) return;
+  const AN = 96, rows = [230, 300, 390, 470];
+  const pos = [], idx = [];
+  const ridge = a => 0.5 + (Math.sin(a * 3.1) * 0.5 + Math.sin(a * 7.3 + 1.7) * 0.28 + Math.sin(a * 13.7 + 4.1) * 0.16) * 0.5;
+  for (let r = 0; r < rows.length; r++) {
+    for (let i = 0; i < AN; i++) {
+      const a = i / AN * Math.PI * 2;
+      const h = r === 0 ? 0 : (r === 1 ? 6 + ridge(a) * 10 : r === 2 ? 10 + ridge(a + 0.7) * 22 : 16 + ridge(a + 1.9) * 30);
+      pos.push(Math.sin(a) * rows[r], h, Math.cos(a) * rows[r]);
+    }
+  }
+  for (let r = 0; r < rows.length - 1; r++) {
+    for (let i = 0; i < AN; i++) {
+      const a = r * AN + i, b = r * AN + (i + 1) % AN, c = (r + 1) * AN + i, d = (r + 1) * AN + (i + 1) % AN;
+      idx.push(a, c, b, b, c, d);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0xd8bd90, roughness: 1.0, metalness: 0, map: texFor('sand', S.preset.tex, 'a', 64, S.preset.aniso),
+  });
+  const m = new THREE.Mesh(geo, mat);
+  m.name = 'lighting_dunes';
+  m.receiveShadow = false; m.castShadow = false;
+  S.scene.add(m);
+  S.dunes = m;
+}
+
+// ---------- ٨. غبار في الهوا ----------
+function buildDust() {
+  const n = S.preset.dust;
+  if (S.dust) { S.scene.remove(S.dust); S.dust.geometry.dispose(); S.dust.material.dispose(); S.dust = null; }
+  if (!n || !S.scene) return;
+  const pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    pos[i * 3] = (Math.random() - 0.5) * 70;
+    pos[i * 3 + 1] = Math.random() * 16;
+    pos[i * 3 + 2] = (Math.random() - 0.5) * 70;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const mat = new THREE.PointsMaterial({
+    color: 0xffe6c0, size: 0.10, sizeAttenuation: true,
+    transparent: true, opacity: 0.28, depthWrite: false, fog: true,
+  });
+  const pts = new THREE.Points(geo, mat);
+  pts.frustumCulled = false;
+  pts.name = 'lighting_dust';
+  S.scene.add(pts);
+  S.dust = pts;
+  S.dustGeo = geo;
+}
+
+// ---------- ٩. ورق النخل (foliage) — بدل الكورة الخضرا الناعمة ----------
+function foliageAlbedo(size) {
+  const c = canvasOf(size), g = c.getContext('2d'), img = g.createImageData(size, size), d = img.data;
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const u = x / size, v = y / size;
+    const leaf = fbm(u * 9, v * 9, 9, 3, 121);
+    const vein = Math.abs(Math.sin((u * 7 + v * 3 + leaf) * Math.PI * 3)) < 0.12 ? 1 : 0;
+    const shade = (h2(x, y, 123) - 0.5) * 16;
+    let r = 74 + leaf * 46 + shade, gg = 116 + leaf * 58 + shade, b = 52 + leaf * 30 + shade;
+    if (vein) { r *= 0.72; gg *= 0.8; b *= 0.7; }
+    const i = (y * size + x) * 4; d[i] = r; d[i + 1] = gg; d[i + 2] = b; d[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0); return c;
+}
+ALBEDO.foliage = foliageAlbedo;
+HEIGHT.foliage = (u, v, x, y) => fbm(u * 9, v * 9, 9, 3, 121) * 1.0 + (h2(x, y, 123) - 0.5) * 0.4;
+SURF.foliage = { r: 0.84, m: 0.0, ns: 0.85 };
+
+// ---------- ١٠. تطبيق الجودة ----------
+function disposeTexCache() {
+  for (const t of texCache.values()) t.dispose();
+  texCache.clear(); canvCache.clear();
+  S.texCount = 0;
+}
+function applyQuality(q) {
+  if (!PRESETS[q]) q = 'mid';
+  S.quality = q;
+  S.preset = PRESETS[q];
+  const R = S.renderer, sun = S.sun, scene = S.scene;
+  if (R) {
+    R.toneMapping = THREE.ACESFilmicToneMapping;
+    R.toneMappingExposure = S.preset.exposure * (S.tod ? S.tod.exp : 1);
+    R.shadowMap.enabled = !!S.preset.shadow;
+    R.shadowMap.type = THREE.PCFSoftShadowMap;
+  }
+  if (sun) {
+    sun.castShadow = !!S.preset.shadow;
+    if (sun.shadow.mapSize.x !== S.preset.shadowSize) {
+      sun.shadow.mapSize.set(S.preset.shadowSize, S.preset.shadowSize);
+      if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+    }
+    sun.shadow.camera.left = -S.shadowExt; sun.shadow.camera.right = S.shadowExt;
+    sun.shadow.camera.top = S.shadowExt; sun.shadow.camera.bottom = -S.shadowExt;
+    sun.shadow.camera.near = 1; sun.shadow.camera.far = 400;
+    sun.shadow.bias = -0.00035;
+    sun.shadow.normalBias = q === 'low' ? 0.02 : 0.035;
+    sun.shadow.camera.updateProjectionMatrix();
+    sun.shadow.needsUpdate = true;
+  }
+  if (scene && scene.fog) {
+    scene.fog = new THREE.FogExp2(scene.fog.color ? scene.fog.color.clone() : new THREE.Color(0xe4cda4), S.preset.fogD);
+  }
+  // إعادة بناء المواد بالمقاس الجديد
+  disposeTexCache();
+  S.processed = new WeakSet();
+  S.meshes = 0;
+  S.queue = [];
+  if (S.floor) { if (S.floor.material) S.floor.material.dispose(); S.scene.remove(S.floor); S.floor.geometry.dispose(); S.floor = null; }
+  if (S.dunes) { if (S.dunes.material) S.dunes.material.dispose(); S.scene.remove(S.dunes); S.dunes.geometry.dispose(); S.dunes = null; }
+  buildFloor();
+  buildDunes();
+  buildDust();
+  if (S.tod) applyTOD(S.hour);
+  rescan();
+}
+
+// ---------- ١١. وقت اليوم ----------
+function applyTOD(h) {
+  S.hour = h;
+  const p = todAt(h);
+  S.tod = p;
+  sunDir(h, S.sunDir);
+  skyUniforms.uTop.value.copy(p.zen);
+  skyUniforms.uHor.value.copy(p.hor);
+  skyUniforms.uGnd.value.copy(p.gnd);
+  skyUniforms.uSunCol.value.copy(p.sun);
+  skyUniforms.uSunDir.value.copy(S.sunDir);
+  if (S.sun) {
+    S.sun.color.copy(p.sun);
+    S.sun.intensity = p.sunI;
+    S.sun.castShadow = !!S.preset.shadow && p.sunI > 0.25;
+  }
+  if (S.hemi) { S.hemi.color.copy(p.hemiSky); S.hemi.groundColor.copy(p.hemiGnd); S.hemi.intensity = p.hemiI; }
+  if (S.fill) { S.fill.intensity = 0.20 + p.hemiI * 0.22; }
+  if (S.scene) {
+    if (!S.scene.fog || !S.scene.fog.isFogExp2) S.scene.fog = new THREE.FogExp2(p.hor.clone(), S.preset.fogD);
+    else S.scene.fog.color.copy(p.hor);
+    S.scene.fog.density = S.preset.fogD;
+    if (S.scene.background && S.scene.background.isColor) S.scene.background.copy(p.hor);
+    else S.scene.background = p.hor.clone();
+  }
+  if (S.renderer) S.renderer.toneMappingExposure = S.preset.exposure * p.exp;
+}
+
+// ---------- ١٢. مسح العالم ----------
+function rescan() {
+  if (!S.ctx) return;
+  const list = S.ctx.worldMeshes || [];
+  for (const m of list) if (m && !S.processed.has(m)) S.queue.push(m);
+  if (S.scene) {
+    for (const o of S.scene.children) {
+      if (o.isMesh && o.userData && o.userData.kind && o.name !== 'lighting_desert_floor' && !S.processed.has(o)) S.queue.push(o);
+    }
+  }
+}
+function pumpQueue(max) {
+  let n = 0;
+  while (S.queue.length && n < max) {
+    const m = S.queue[0];
+    // ميزانية: كانفس واحد جديد كل فريم كحد أقصى، عشان مفيش تقطيع
+    const kind = normKind(m && m.userData && m.userData.kind, m);
+    const needA = !canvCache.has(kind + '|' + S.preset.tex + '|a');
+    if (needA && S.canvThisFrame >= 1) break;
+    if (needA) S.canvThisFrame++;
+    S.queue.shift();
+    upgradeMesh(m);
+    n++;
+  }
+}
+
+// ---------- ١٣. init / update ----------
+function init(ctx) {
+  if (!ctx || !ctx.scene || !ctx.renderer) { console.warn('[lighting] ctx ناقص — الوحدة واقفة'); return; }
+  S.ctx = ctx; S.scene = ctx.scene; S.renderer = ctx.renderer; S.cam = ctx.camera || null;
+  S.sun = ctx.sun || null; S.sky = ctx.sky || null; S.P = ctx.P || null;
+  S.tod = todAt(S.hour);
+  // إضاءة محيطة: نلاقي الـhemisphere والـfill اللي main عملهم
+  S.scene.traverse(o => {
+    if (o.isHemisphereLight) S.hemi = o;
+    else if (o.isDirectionalLight && o !== S.sun) S.fill = o;
+  });
+  // سماء
+  if (S.sky) {
+    S.sky.material = new THREE.ShaderMaterial({
+      uniforms: skyUniforms, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG,
+      side: THREE.BackSide, depthWrite: false, fog: false,
+    });
+    S.sky.material.needsUpdate = true;
+  }
+  applyQuality(S.quality);
+  applyTOD(S.hour);
+  rescan();
+  S.ready = true;
+  if (typeof window !== 'undefined') {
+    window.__LIGHT = {
+      setTimeOfDay: (h) => { applyTOD(clamp(+h || 0, 0, 24)); return S.hour; },
+      setCycle: (m) => { S.cycleMin = Math.max(0, +m || 0); S.hour0 = S.hour; return S.cycleMin; },
+      setQuality: (q) => { applyQuality(q); return S.quality; },
+      stats: () => ({
+        ready: S.ready, quality: S.quality, hour: +S.hour.toFixed(2),
+        sunEl: +(Math.asin(clamp(S.sunDir.y, -1, 1)) * 180 / Math.PI).toFixed(1),
+        fps: +S.fps.toFixed(1), meshes: S.meshes, textures: S.texCount,
+        shadow: !!S.preset.shadow, shadowSize: S.preset.shadowSize, tex: S.preset.tex,
+        fog: +S.preset.fogD.toFixed(4), dust: S.preset.dust, queued: S.queue.length,
+      }),
+      get hour() { return S.hour; },
+      dbg: () => {
+        const R = S.renderer, sun = S.sun;
+        let cast = 0, recv = 0;
+        if (S.scene) S.scene.traverse(o => { if (o.isMesh) { if (o.castShadow) cast++; if (o.receiveShadow) recv++; } });
+        return {
+          shadowEnabled: R ? R.shadowMap.enabled : null, sunCast: sun ? sun.castShadow : null,
+          mapSize: sun && sun.shadow.map ? sun.shadow.map.width : null,
+          sunPos: sun ? sun.position.toArray().map(v => +v.toFixed(1)) : null,
+          target: sun && sun.target ? sun.target.position.toArray().map(v => +v.toFixed(1)) : null,
+          cast, recv, exposure: R ? +R.toneMappingExposure.toFixed(2) : null,
+          tone: R ? R.toneMapping : null, hemiI: S.hemi ? +S.hemi.intensity.toFixed(2) : null,
+        };
+      },
+    };
+  }
+}
+
+function update(dt, now) {
+  if (!S.ready) return;
+  S.frame++;
+  S.canvThisFrame = 0;
+  if (S.ctx && S.ctx.worldMeshes && S.ctx.worldMeshes.length !== S.lastWorldLen) {
+    S.lastWorldLen = S.ctx.worldMeshes.length;
+    rescan();
+  }
+  S.acc += dt; S.frames++;
+  if (S.acc >= 0.5) { S.fps = S.frames / S.acc; S.acc = 0; S.frames = 0; }
+  if (S.cycleMin > 0) {
+    S.hour = (S.hour + (dt / (S.cycleMin * 60)) * 24) % 24;
+    applyTOD(S.hour);
+  }
+  // الشمس بتتحرك مع اللاعب — main بيحطها في مكان ثابت كل فريم، إحنا بنصحح بعده
+  const P = S.P;
+  if (S.sun && P) {
+    const d = S.sunDir, R = 150;
+    // لو الشمس تحت الأفق، الضوء بيفضل بزاوية ٨ درجات عشان الظل يبقى معقول مش لا نهائي
+    const dy = Math.max(d.y, 0.14), horiz = Math.sqrt(Math.max(0, 1 - dy * dy));
+    const hx = Math.abs(d.x) + Math.abs(d.z) > 1e-4 ? d.x / Math.hypot(d.x, d.z) : 0;
+    const hz = Math.abs(d.x) + Math.abs(d.z) > 1e-4 ? d.z / Math.hypot(d.x, d.z) : -1;
+    S.sun.position.set(P.x + hx * horiz * R, dy * R, P.z + hz * horiz * R);
+    if (S.sun.target) S.sun.target.position.set(P.x, 0, P.z);
+  }
+  if (S.dust && S.dustGeo && P) {
+    S.dust.position.set(P.x, 0, P.z);
+    const a = S.dustGeo.attributes.position, arr = a.array;
+    for (let i = 0; i < arr.length; i += 3) {
+      arr[i] += dt * 0.35; arr[i + 2] += dt * 0.12;
+      arr[i + 1] += Math.sin(now * 0.0004 + i) * dt * 0.12;
+      if (arr[i] > 35) arr[i] -= 70;
+      if (arr[i + 2] > 35) arr[i + 2] -= 70;
+      if (arr[i + 1] > 16) arr[i + 1] = 0;
+    }
+    a.needsUpdate = true;
+  }
+  if (S.queue.length) pumpQueue(S.quality === 'high' ? 18 : 26);
+  if (S.frame % 45 === 0) rescan();
+  if (S.frame % 20 === 0 && typeof document !== 'undefined') {
+    const on = document.querySelector('#set .q.on');
+    const q = on && on.dataset ? on.dataset.q : null;
+    if (q && PRESETS[q] && q !== S.quality) applyQuality(q);
+  }
+}
+
+register('lighting', { init, update });
