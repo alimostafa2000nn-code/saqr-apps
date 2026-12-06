@@ -2,7 +2,16 @@
 // مش عارف حاجة عن المشهد أو الكاميرا: main.js بيبعت له المفاتيح والصناديق والحدود.
 import { register, EV, emit } from '../shared.js';
 
-export const P = { x: 0, z: 0, y: 1.7, yaw: 0, pitch: 0, ads: 0, fire: 0, firing: 0, hp: 100, dead: 0, respawnAt: 0 };
+export const P = { x: 0, z: 0, y: 1.7, yaw: 0, pitch: 0, ads: 0, fire: 0, firing: 0, hp: 100, dead: 0, respawnAt: 0,
+  crouch: 0, vy: 0, grounded: 1, jumpLock: 0 };
+const EYE_STAND = 1.7, EYE_CROUCH = 1.15, GRAV = 13.5;
+
+export function toggleCrouch() { P.crouch = P.crouch ? 0 : 1; return P.crouch; }
+export function jump() {
+  if (!P.grounded || P.dead) return false;
+  P.vy = 4.2; P.grounded = 0; P.jumpLock = performance.now() + 250;
+  return true;
+}
 
 let D = {};
 export function setup(deps) { D = deps || {}; }
@@ -25,7 +34,7 @@ export function move(dt, env) {
   const keys = env.keys || {}, boxes = env.boxes || [], BND = env.BND || 125;
   if (P.dead) return 0;
   const x0 = P.x, z0 = P.z;
-  const sp = 4.5 * (P.ads ? .6 : 1);
+  const sp = 4.5 * (P.ads ? .6 : 1) * (P.crouch ? .48 : 1);
   const f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0);
   const r = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
   if (f || r) {
@@ -33,6 +42,16 @@ export function move(dt, env) {
     const nz = P.z + (Math.cos(P.yaw) * -f - Math.sin(P.yaw) * r) * sp * dt;
     if (!blocked(boxes, BND, nx, P.z)) P.x = nx;
     if (!blocked(boxes, BND, P.x, nz)) P.z = nz;
+  }
+  // قفز وجاذبية: قفزة قصيرة، والطول بيتغيّر مع القعود
+  const eye = P.crouch ? EYE_CROUCH : EYE_STAND;
+  if (!P.grounded) {
+    P.vy -= GRAV * dt;
+    P.y += P.vy * dt;
+    if (P.y <= eye) { P.y = eye; P.vy = 0; P.grounded = 1; }
+  } else {
+    P.y += (eye - P.y) * Math.min(1, dt * 12);
+    if (Math.abs(P.y - eye) < .01) P.y = eye;
   }
   return Math.hypot(P.x - x0, P.z - z0);
 }

@@ -15,7 +15,7 @@ import * as botMod from './modules/bots.js';
 import {mapFor, MAT, mcol} from './modules/world.js';
 import './modules/props.js';
 import {initHud as initPhud, updateHud as updatePhud, pushKill} from './ui/hud.js';
-import {P, setup as setupPlayer, move as playerMove, tickRespawn, damage as damagePlayer} from './modules/player.js';
+import {P, setup as setupPlayer, move as playerMove, tickRespawn, damage as damagePlayer, toggleCrouch, jump} from './modules/player.js';
 import {W, setup as setupWeapons, equip, switchSlot, reload, giveAmmo, takeWeapon} from './modules/weapons.js';
 
 const AD=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
@@ -113,7 +113,7 @@ function updateHUD(){
   hudUpdate(P,W);
   try{
     const z=(modes.state()||{}).zone||null;
-    updatePhud({P,W,bots,boxes,bounds:BND,zone:z,crouchOk:false});
+    updatePhud({P,W,bots,boxes,bounds:BND,zone:z,crouchOk:true,grounded:!!P.grounded});
   }catch(e){}
 }
 ['hp','ammo','wname'].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display='none'});
@@ -162,7 +162,11 @@ async function _doLoad(id){
     m.position.set(g.position[0],g.position[1]-g.size[1]/2-(g.id==='ground_main'?.02:-.01),g.position[2]);scene.add(m)}
   for(const o of j.buildings)addBox(o,mcol(o.material),true,o.material||'default');
   for(const o of j.walls)addBox(o,mcol(o.material),true,o.material||'stone');
-  for(const o of j.cover)addBox(o,0x8a7a5a,true,'default');
+  for(const o of j.cover){
+    const dx=(o.position[0]-SPAWN[0]), dz=(o.position[2]-SPAWN[2]);
+    if(Math.hypot(dx,dz)<14) continue;          // مفيش غطا في وش اللاعب أول ما يبدأ
+    addBox(o,0x8a7a5a,true,'default');
+  }
   for(const t of j.trees)addPalm(t);
   const sp=j.spawns.team_a[0];
   SPAWN=[sp.position[0],sp.position[2]];
@@ -456,7 +460,7 @@ function shoot(){
   sfx.fire(W.id,false,W.def.soundFire);
   try{botMod.hearShot(P.x,P.z,1)}catch(e){}
   const pellets=d.pellets||1;
-  const spread=P.ads?.0035:.018;
+  const spread=(P.ads?.0035:.018)*(P.crouch?.7:1);
   const origin=cam.getWorldPosition(new THREE.Vector3());
   const base=cam.getWorldDirection(new THREE.Vector3());
   if(scopes.isOpen()){const zd=scopes.zeroing.dir({x:base.x,y:base.y,z:base.z});base.set(zd.x,zd.y,zd.z).normalize()}
@@ -556,7 +560,7 @@ function applyGfx(q){
   fit();
 }
 window.__DBG={scene,boxes,worldMeshes,loot};
-window.__GFX=()=>GFX;window.__SC=scopes;window.__DMG=damagePlayer;
+window.__GFX=()=>GFX;window.__SC=scopes;window.__DMG=damagePlayer;window.__PLAYER={P,toggleCrouch,jump};
 (function(){
   const setEl=document.getElementById('set'),btn=document.getElementById('setbtn'),cl=document.getElementById('setclose');
   if(!setEl||!btn)return;
@@ -580,7 +584,7 @@ modes.init({
   entities:()=>[{id:'player',team:0,x:P.x,z:P.z,alive:!P.dead}].concat(
     bots.map((b,i)=>({id:'bot'+i,team:b.team,x:b.m.position.x,z:b.m.position.z,alive:!!b.m.visible}))),
 });
-try{initPhud({onSlot:(i)=>switchSlot(i), onCrouch:()=>{}, onUse:()=>pickup(), onThrow:()=>{}})}catch(e){console.warn('hud',e)}
+try{initPhud({onSlot:(i)=>switchSlot(i), onCrouch:()=>toggleCrouch(), onJump:()=>jump(), onUse:()=>pickup(), onThrow:()=>{}})}catch(e){console.warn('hud',e)}
 /* ضوء محيط خفيف: يمنع الظل إنه يبقى أسود تقريباً (كان بيخلي أرضية الحوش تبان زيتي غامق) */
 const FILL_AMBIENT=new THREE.AmbientLight(0xd9c8b0,0.32);scene.add(FILL_AMBIENT);
 function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;step(dt);updateAll(dt,n);R.render(scene,cam);requestAnimationFrame(loop)}

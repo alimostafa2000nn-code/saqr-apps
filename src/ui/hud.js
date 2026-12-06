@@ -31,8 +31,8 @@ const CSS = `
 #ph-hp{left:50%;bottom:2.2vmin;transform:translateX(-50%);width:46vmin;height:2.6vmin;border-radius:6px;overflow:hidden;background:#00000077}
 #ph-hpfill{position:absolute;inset:0;width:100%;background:#f2f2f2cc;transition:width .12s linear}
 #ph-hptx{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 1.7vmin/1 system-ui;color:#111;text-shadow:0 1px 0 #fff8}
-#ph-ammo{right:2vmin;bottom:2.2vmin;min-width:16vmin;padding:1vmin 1.6vmin;text-align:center}
-#ph-mag{font:800 3.4vmin/1 system-ui;color:#fff;text-shadow:0 2px 4px #0009}
+#ph-ammo{right:3vmin;bottom:4vmin;min-width:15vmin;padding:.7vmin 1.2vmin;text-align:center}
+#ph-mag{font:800 2.8vmin/1 system-ui;color:#fff;text-shadow:0 2px 4px #0009}
 #ph-mag span{font-size:1.9vmin;color:#ffffffb0;font-weight:600}
 #ph-wn{font:600 1.6vmin/1 system-ui;color:#ffffffcc;margin-top:.5vmin}
 #ph-kf{position:absolute;left:2vmin;top:2vmin;display:flex;flex-direction:column;gap:.6vmin;max-width:40vmin}
@@ -119,6 +119,7 @@ export function initHud(opts) {
   const act = mk('div', 'ph-act');
   const acts = [
     { id: 'crouch', t: 'انخفاض', bottom: '0vmin', fn: 'onCrouch' },
+    { id: 'jump', t: 'قفز', bottom: '27vmin', fn: 'onJump' },
     { id: 'use', t: 'استخدم', bottom: '9vmin', fn: 'onUse' },
     { id: 'throw', t: 'ارمِ', bottom: '18vmin', fn: 'onThrow' },
   ];
@@ -247,7 +248,8 @@ export function updateHud(s) {
     b.style.opacity = has ? '1' : '.38';
     b.classList.toggle('on', !!(s.W && s.W.slot === i));
   }
-  if (el.acrouch) el.acrouch.style.opacity = s.crouchOk ? '1' : '.35';
+  if (el.acrouch) el.acrouch.style.opacity = '1';
+  if (el.ajump) el.ajump.style.opacity = (s.grounded === false) ? '.45' : '1';
 
   drawMap(s);
   drawCompass(s);
