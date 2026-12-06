@@ -560,6 +560,7 @@ function ensurePlayerModel() {
         const bb2 = new THREE.Box3().setFromObject(g);
         g.userData.baseY = bb2.min.y; // لو الأرجل مش على 0
       } catch (e) {}
+      try { chars.forget(g); } catch (e) {}   // إحنا اللي بنختار الكليب للاعب (وقوف/قرفصاء/تصويب)
       g.position.set(P.x, P.y - 1.7, P.z); scene.add(g); playerModel = g; playerModelIdx = idx;
     }
   } catch (e) { console.warn('[tps] model', e); }
@@ -601,7 +602,26 @@ function step(dt){
   // ---- كاميرا الشخص الثالث (زي ببجي): الكاميرا ورا اللاعب، والتصويب بيرجّعها أول شخص ----
   const tpsOn = VIEW === 'tps' && !P.ads && !(function(){try{return scopes.isOpen()}catch(e){return false}})() && !P.dead;
   const pm = tpsOn ? ensurePlayerModel() : playerModel;
-  if (pm) { pm.visible = !!tpsOn; if (tpsOn) { pm.position.set(P.x, P.y - 1.7 - (pm.userData.baseY || 0), P.z); pm.rotation.y = P.yaw + Math.PI; } }
+  if (pm) {
+    pm.visible = !!tpsOn;
+    if (tpsOn) {
+      pm.position.set(P.x, P.y - 1.7 - (pm.userData.baseY || 0), P.z);
+      pm.rotation.y = P.yaw + Math.PI;
+      // الكليب حسب الحالة: قرفصاء / تصويب / جري / مشي / وقوف
+      const rig = pm.userData && pm.userData.rig;
+      if (rig && rig.mixer) {
+        const spd = (pm.userData.spd = Math.hypot(P.x - _ox, P.z - _oz) / Math.max(dt, 1e-3));
+        let want = 'idle';
+        if (P.dead) want = 'death';
+        else if (P.crouch) want = spd > 0.5 ? 'crouch_walk' : 'crouch_idle';
+        else if (P.ads) want = 'aim';
+        else if (spd > 3.2) want = 'run';
+        else if (spd > 0.4) want = 'walk';
+        if (rig.actions[want] && rig.cur !== want) { try { pm.userData.play(want, 0.15); } catch (e) {} }
+        try { rig.mixer.update(dt); } catch (e) {}
+      }
+    }
+  }
   if (tpsOn) {
     const feet = P.y - 1.7;
     const dist = 3.4, headY = feet + 1.55;
