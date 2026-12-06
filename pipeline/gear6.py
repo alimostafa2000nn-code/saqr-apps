@@ -53,7 +53,7 @@ def shemagh2():
             phi = 2 * math.pi * i / NC
             d = abs(((math.degrees(phi) + 180) % 360) - 180) / 180.0
             t = k / float(NR - 1)
-            hem = 1.748 - 0.108 * (max(0.0, (d - 0.24)) / 0.76) ** 0.70
+            hem = 1.7530 - 0.113 * (max(0.0, (d - 0.24)) / 0.76) ** 0.70
             y = 1.8345 + (hem - 1.8345) * t
             rx, rz = skull_r(y)
             row.append(((rx + mg) * math.sin(phi), y, CZH + (rz + mg) * math.cos(phi)))
@@ -72,40 +72,41 @@ def shemagh2():
         for i in range(NCS):
             phi = P0 + (P1 - P0) * i / float(NCS - 1)
             d = abs(((math.degrees(phi) + 180) % 360) - 180) / 180.0
-            y0 = 1.748 - 0.108 * (max(0.0, (d - 0.24)) / 0.76) ** 0.70
+            y0 = 1.7530 - 0.113 * (max(0.0, (d - 0.24)) / 0.76) ** 0.70
             rx0, rz0 = skull_r(y0)
-            hem = 1.600 - 0.128 * np.clip((d - 0.45) / 0.55, 0, 1) ** 0.8
+            hem = 1.512 - 0.052 * np.clip((d - 0.45) / 0.55, 0, 1) ** 0.8
             y = y0 + (hem - y0) * u
             r0 = rz0 + mg
-            r1 = 0.258 - 0.020 * (d ** 2.0)
+            r1 = 0.222 - 0.026 * (d ** 2.0)
             fold = (0.009 * math.sin(phi * 6.0 + 0.5) + 0.005 * math.sin(phi * 2.5 + 1.3)) * u
-            r = r0 + (r1 - r0) * (u ** 0.72) + fold
+            r = r0 + (r1 - r0) * (u ** 1.55) + fold
             row.append((r * math.sin(phi), y, CZH * 0.4 + r * math.cos(phi)))
         sheet.append(row)
     Vs, Fs = loft(sheet, NCS, closed=False)
     V.append(Vs); F.append(Fs + n0); n0 += len(Vs)
-    NM, NRM = 24, 8
+    NM, NRM = 26, 9
     mask = []
     for k in range(NRM):
         u = k / float(NRM - 1)
-        y = 1.7135 + (1.545 - 1.7135) * u
+        y = 1.7085 + (1.542 - 1.7085) * u
+        hw = 0.72 + 0.62 * math.sin(math.pi * min(1.0, u * 1.05)) - 0.55 * max(0.0, u - 0.72) / 0.28
         row = []
         for i in range(NM):
-            phi = (-1.38 + 2.76 * i / float(NM - 1)) * (0.62 + 0.38 * u)
+            phi = (-hw + 2.0 * hw * i / float(NM - 1))
             rx, rz = skull_r(y)
             rz = max(rz, 0.094)
-            nose = 0.050 * math.exp(-((phi / 0.50) ** 2)) * math.exp(-(((y - 1.704) / 0.072) ** 2))
-            mouth = 0.034 * math.exp(-((phi / 0.44) ** 2)) * math.exp(-(((y - 1.678) / 0.034) ** 2))
+            nose = 0.018 * math.exp(-((phi / 0.50) ** 2)) * math.exp(-(((y - 1.700) / 0.070) ** 2))
+            mouth = 0.010 * math.exp(-((phi / 0.44) ** 2)) * math.exp(-(((y - 1.672) / 0.036) ** 2))
             nose = nose + mouth
-            fold = 0.005 * math.sin(phi * 4.5) + 0.004 * math.sin(u * 9.0)
+            fold = 0.006 * math.sin(phi * 3.2) * math.sin(math.pi * u) + 0.0035 * math.sin(u * 7.0)
             row.append(((rx + 0.013) * math.sin(phi) * 0.98, y,
-                        CZH * 0.35 + (rz + 0.030) * math.cos(phi) + nose + fold))
+                        CZH * 0.35 + (rz + 0.024) * math.cos(phi) + nose + fold))
         mask.append(row)
     Vm, Fm = loft(mask, NM, closed=False)
     cloth = (np.vstack(V), np.vstack(F))
     litham = (Vm, Fm)
     AV, AF, na = [], [], 0
-    for yc, rr in ((1.788, 0.0125), (1.806, 0.0115)):
+    for yc, rr in ((1.7965, 0.0072),):
         rings = []
         rx, rz = skull_r(yc)
         for k in range(8):
@@ -157,12 +158,15 @@ def build(V, F, lod=1.0):
         u = np.unique(Fj)
         rm = -np.ones(len(Vj), np.int64); rm[u] = np.arange(len(u))
         Vj = Vj[u]; Fj = rm[Fj]
+    if len(Vj):
+        sh_ = Vj[:, 1] > 1.40
+        Vj[sh_, 0] *= 1.045
     add('canvas', Vj, Fj, 1500)
     PV, PF = [], []
-    for c, s in (((0.094, 1.350, 0.138), (0.047, 0.038, 0.018)),
-                 ((-0.094, 1.350, 0.138), (0.047, 0.038, 0.018)),
-                 ((0.084, 1.115, 0.134), (0.043, 0.042, 0.017)),
-                 ((-0.084, 1.115, 0.134), (0.043, 0.042, 0.017))):
+    for c, s in (((0.100, 1.350, 0.134), (0.046, 0.036, 0.011)),
+                 ((-0.100, 1.350, 0.134), (0.046, 0.036, 0.011)),
+                 ((0.086, 1.115, 0.132), (0.042, 0.040, 0.011)),
+                 ((-0.086, 1.115, 0.132), (0.042, 0.040, 0.011))):
         bv, bf = box(c, s)
         PF.append(bf + len(PV) * 8); PV.append(bv)
     add('canvas', np.vstack(PV), np.vstack(PF), 400)
