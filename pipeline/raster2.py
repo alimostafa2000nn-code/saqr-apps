@@ -3,7 +3,7 @@ import numpy as np
 from PIL import Image
 
 def render(m, tex, yaw, pitch, W=340, H=560, center=(0, 0.9, 0), half=1.0, light=None,
-           bg=(0.81, 0.89, 0.96), alpha=False, amb=0.34, lights=None, rim=None, rim_col=(1.0, 0.94, 0.82)):
+           bg=(0.81, 0.89, 0.96), alpha=False, amb=0.34, lights=None, rim=None, rim_col=(1.0, 0.94, 0.82), vcol=None):
     cy, sy, cp, sp = math.cos(yaw), math.sin(yaw), math.cos(pitch), math.sin(pitch)
     Ry = np.array([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]]); Rx = np.array([[1, 0, 0], [0, cp, -sp], [0, sp, cp]])
     P = np.array(m.p, np.float64) - np.array(center)
@@ -50,7 +50,10 @@ def render(m, tex, yaw, pitch, W=340, H=560, center=(0, 0.9, 0), half=1.0, light
         vv = w0 * UV[a, 1] + w1 * UV[b, 1] + w2 * UV[c, 1]
         ti = np.clip((uu % 1.0) * (tw - 1), 0, tw - 1).astype(int)
         tj = np.clip((1.0 - (vv % 1.0)) * (th - 1), 0, th - 1).astype(int)
-        col = texf[tj, ti] * sh + RC * rimv
+        if vcol is not None:
+            col = (w0[..., None] * vcol[a] + w1[..., None] * vcol[b] + w2[..., None] * vcol[c]) * sh + RC * rimv
+        else:
+            col = texf[tj, ti] * sh + RC * rimv
         sub_z = zb[miny:maxy + 1, minx:maxx + 1]
         ok = msk & (zz > sub_z)
         sub_z[ok] = zz[ok]
