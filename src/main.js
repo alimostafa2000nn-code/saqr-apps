@@ -11,6 +11,7 @@ import * as modes from './modules/modes.js';
 import * as menu from './modules/menu.js';
 import * as settings from './modules/settings.js';
 import './modules/lighting.js';
+import * as botMod from './modules/bots.js';
 import {P, setup as setupPlayer, move as playerMove, tickRespawn, damage as damagePlayer} from './modules/player.js';
 import {W, setup as setupWeapons, equip, switchSlot, reload, giveAmmo, takeWeapon} from './modules/weapons.js';
 
@@ -211,7 +212,8 @@ on('menu_start', cfg => { (async () => {
     const j = await loadMap(id);
     const mid = MENU_MODE[(cfg && cfg.mode) || 'mode_classic'] || 'classic';
     if (j) { modes.setMap(j); modes.start({mode: mid, minutes: 15, teams: (cfg && cfg.team) ? 2 : 1});
-      classicEnded = 0; graceUntil = performance.now() + 3000; }
+      classicEnded = 0; graceUntil = performance.now() + 3000;
+      spawnBotsNow((cfg && cfg.bots) || 8, ((cfg && cfg.level) || 1) - 1); }
   } catch (e) { console.warn('menu_start', e); }
 })(); });
 
@@ -236,7 +238,7 @@ async function loadMap(id){
   const sp=j.spawns.team_a[0];
   SPAWN=[sp.position[0],sp.position[2]];
   P.x=SPAWN[0];P.z=SPAWN[1];P.yaw=(sp.rotation_y||0)*Math.PI/180-Math.PI/2;
-  placeBots();
+  initBots(j);
   spawnMapLoot(j);
   spawnEpic(id,j);
   const props=await spawnEnv(j);
@@ -292,7 +294,29 @@ const DIFF=[
   {ar:'أسطوري', react:190, err:.014, dmg:21, rpm:650, spd:4.0, hp:140, range:110,burst:8, rest:360, turn:5.4},
 ];
 const BOT_NAMES=['فهد','صقر','نمر','ذئب','أسد','سيف','خالد','عمر','رمزي','جبل','حر','شاهين','باز','ضرغام'];
-const bots=[];
+const bots=[];          // نسخة متزامنة من بوتات الوحدة (نفس الشكل القديم: m/team/hp)
+let botApi=null;
+
+/* ---- توصيل وحدة البوتات (mod-bots) ---- */
+function initBots(j){
+  try{
+    botApi = botMod.init({
+      scene, boxes, mapJson:j||null, spawns:(j&&j.spawns)||null, bounds:BND,
+      onPlayerHit:(dmg)=>hurt(dmg),
+      onKill:(killer,victim)=>{ try{ sfx.kill(); }catch(e){}
+        if(killer===P||(killer&&killer.isPlayer)) toast('قتلت '+((victim&&victim.name)||'بوت')); },
+      player:{x:P.x,z:P.z,y:P.y,hp:P.hp,dead:!!P.dead,team:0,isPlayer:true}
+    });
+    botApi.setConfig({spawnRing:[26,40], buddyRing:[26,36], nameTags:true, enemyShare:.7});
+  }catch(e){ console.warn('bots init',e); botApi=null; }
+  syncBots();
+}
+function syncBots(){ bots.length=0; if(botApi){ for(const b of botMod.list()) bots.push(b); } }
+function spawnBotsNow(n,level){
+  if(!botApi) return 0;
+  const k=botApi.spawn(n|0, Math.max(0,Math.min(4,(level|0))), {enemyShare:.7, nameTags:true});
+  syncBots(); return k;
+}
 let DIFF_LEVEL=1;
 function losClear(x0,z0,x1,z1){
   for(const b of boxes){
@@ -500,6 +524,7 @@ function shoot(){
   W.next=now+60000/d.rpm;
   W.mag--;
   sfx.fire(W.id,false,W.def.soundFire);
+  try{botMod.hearShot(P.x,P.z,1)}catch(e){}
   const pellets=d.pellets||1;
   const spread=P.ads?.0035:.018;
   const origin=cam.getWorldPosition(new THREE.Vector3());
@@ -542,7 +567,8 @@ function step(dt){
   const _md=(()=>{try{return modes.state()||{}}catch(e){return {}}})();
   if(!(P.dead&&_md.mode==='classic')){if(tickRespawn(now,SPAWN))graceUntil=now+3000}
   if(!P.dead){if(P.firing)shoot();updateLootPanel()}
-  updateBots(dt);
+  if(botApi){ try{ botApi.update(dt,{x:P.x,z:P.z,y:P.y,hp:P.hp,dead:!!P.dead,team:0,isPlayer:true}); }catch(e){}
+    syncBots(); }
   try{modes.update(dt,now)}catch(e){}
   const _ph=modePhase();
   if(_ph!==lastPhase){ if(_ph==='live'){graceUntil=now+3000} lastPhase=_ph; }
@@ -646,7 +672,7 @@ window.__T={loadMap,setWeapon,P,W,loot,
       stock:[0,0,md.bbox.max[2]]}},step:(n,dt)=>{for(let i=0;i<n;i++)step(dt);R.render(scene,cam)},
   proj:()=>{const v=a=>{const w=a.clone().applyMatrix4(gun.matrixWorld).project(cam);return [w.x,w.y]};
     gun.updateMatrixWorld(true);return {rear:v(REAR),front:v(FRONT)}},
-  shoot,reload,switchSlot,takeWeapon,giveAmmo,pickup,addLoot,bots,setBots:(n,l)=>spawnBots(n,l),
+  shoot,reload,switchSlot,takeWeapon,giveAmmo,pickup,addLoot,bots,setBots:(n,l)=>{const k=spawnBotsNow(n,l);return k},
   botsState:()=>bots.map(b=>({n:b.name,team:b.team,hp:b.hp,vis:b.m.visible,pos:[+b.m.position.x.toFixed(1),+b.m.position.z.toFixed(1)]})),
   state:()=>({id:W.id,mag:W.mag,mags:W.mags.slice(),reserve:W.reserve,slots:W.slots.slice(),slot:W.slot,loot:loot.length,
     pos:[+P.x.toFixed(2),+P.z.toFixed(2)],reloading:!!W.reloading})};
