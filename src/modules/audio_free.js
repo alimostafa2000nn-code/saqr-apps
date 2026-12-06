@@ -18,7 +18,7 @@ const WEAPON_SOUNDS = {
   ar: ['wpn_ar_shot_1.ogg', 'wpn_ar_shot_2.ogg'],
   sniper: ['wpn_sniper_shot_1.ogg', 'wpn_sniper_shot_2.ogg'],
   smg: ['wpn_smg_shot_1.ogg', 'wpn_smg_shot_2.ogg'],
-  shotgun: ['wpn_shotgun_shot_1.ogg', 'wpn_shotgun_shot_2.ogg'],
+  shotgun: ['wpn_shotgun_shot_1.ogg', 'wpn_shotgun_shot_1.ogg'],
   pistol: ['wpn_pistol_shot_1.ogg', 'wpn_pistol_shot_2.ogg', 'wpn_pistol_shot_3.ogg'],
   lmg: ['wpn_lmg_shot.ogg'],
 };
