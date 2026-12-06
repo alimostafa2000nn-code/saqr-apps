@@ -60,3 +60,23 @@ export const LOOT = {
   epic:   ['m249','awm','m24','mk14','groza','aug','m762','deagle'],
 };
 export const ammoFor = id => (WEAPONS[id] && WEAPONS[id].ammo) || null;
+
+// ---- wpn_specs.json (فرع mod-wpnspecs) — الأرقام الواقعية لكل سلاح ----
+import SPECS from '../www/assets/data/wpn_specs.json';
+const _S = {};
+for (const w of (SPECS && SPECS.weapons) || []) _S[w.id] = w;
+for (const id in WEAPONS) {
+  const s = _S[id]; if (!s) continue;
+  const d = WEAPONS[id];
+  if (s.damage != null) d.dmg = s.damage;
+  if (s.rpm != null) d.rpm = s.rpm;
+  if (s.mag_size != null) d.mag = s.mag_size;
+  if (s.reload_time != null) d.reload = s.reload_time;
+  if (s.auto != null) d.auto = !!s.auto;
+  d.hs = s.headshot_mult || 2;
+  d.spreadHip = s.spread_hip; d.spreadAds = s.spread_ads; d.adsTime = s.ads_time;
+  d.range = s.range_m; d.falloff = s.falloff;
+  d.soundFire = s.sound_fire; d.soundReload = s.sound_reload; d.soundReloadEmpty = s.sound_reload_empty;
+  d.nameEn = s.name_en;
+}
+export const SPEC = _S;

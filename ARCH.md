@@ -111,3 +111,10 @@ Step object: {sleep}, {eval}, {shot}. `window.__T` exposes loadMap/setWeapon/P/s
 - `src/modules/README.md`: the contract every module follows (one file, no touching other files,
   register with init/update, read `ctx`, never break when a piece is missing).
 - `main.js` fills `game` and calls `initAll(game)` once, `updateAll(dt, now)` every frame.
+
+## Stage 14 (2026-12-06): real weapon numbers
+- `www/assets/data/wpn_specs.json` merged from branch `mod-wpnspecs` (commit 810794f, 34 weapons).
+- `src/data.js` now overrides gameplay numbers from the specs (damage, rpm, mag, reload, auto,
+  headshot multiplier, spread, ads time, range, falloff) and keeps the ammo type. `SPEC` exported.
+- `main.js` uses the spec's `sound_fire` / `sound_reload` per weapon, and applies the headshot
+  multiplier when the hit point is above chest height.

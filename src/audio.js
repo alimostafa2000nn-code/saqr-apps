@@ -61,15 +61,15 @@ const CLASS = {
 export function weaponClass(id) { return CLASS[id] || 'rifle'; }
 
 export const sfx = {
-  fire(id, suppressed) {
+  fire(id, suppressed, file) {
     const n = WSFX[id] || id;
     const c = weaponClass(id);
     const pan = (Math.random() - .5) * .12;
     if (suppressed) { play('suppressed/suppressed_shot_1.ogg', { vol: .8, pan }); return; }
-    play('weapons/' + n + '.ogg', { vol: c === 'pistol' ? .75 : .95, rate: .97 + Math.random() * .06, pan });
+    play(file || ('weapons/' + n + '.ogg'), { vol: c === 'pistol' ? .75 : .95, rate: .97 + Math.random() * .06, pan });
   },
   dryFire() { play('handling/rifle_bolt_release.ogg', { vol: .5 }); },
-  reload(id, quick) { play('handling/' + weaponClass(id) + '_reload_' + (quick ? 'quick' : 'full') + '.ogg', { vol: .85 }); },
+  reload(id, quick, file) { play(file || ('handling/' + weaponClass(id) + '_reload_' + (quick ? 'quick' : 'full') + '.ogg'), { vol: .85 }); },
   swap(id) { play('handling/' + weaponClass(id) + '_swap.ogg', { vol: .7 }); },
   ads(id, on) { play('handling/' + weaponClass(id) + '_ads_' + (on ? 'in' : 'out') + '.ogg', { vol: .55 }); },
   step(surface, running) {

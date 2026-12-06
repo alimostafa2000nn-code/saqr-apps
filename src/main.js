@@ -5,6 +5,7 @@ import {initAudio, resumeAudio, preload, sfx, WARM} from './audio.js';
 import {WEAPONS, AMMO, LOOT, ammoFor} from './data.js';
 import {t} from './strings.js';
 import {game, register, initAll, updateAll, EV, emit, surfaceAt as sharedSurfaceAt, AD as AD2} from './shared.js';
+import {toast, updateHUD as hudUpdate} from './modules/hud.js';
 
 const AD=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const cv=document.getElementById('c');
@@ -140,10 +141,6 @@ const keys={};let mix=0;
 const W={id:null,def:null,mag:0,slots:[null,null],mags:[0,0],slot:0,reloading:0,reloadEnd:0,reloadDur:0,
          next:0,reserve:{},model:null,prim:null,token:0};
 const loadEl=document.getElementById('load');
-const hl=document.getElementById('hp'),am=document.getElementById('ammo'),
-      wn=document.getElementById('wname'),tipEl=document.getElementById('tip');
-let tipT=0;
-function toast(s,ms=1400){if(!tipEl)return;tipEl.textContent=s;tipEl.style.opacity=1;tipT=performance.now()+ms}
 function giveAmmo(t,n){if(!t)return;W.reserve[t]=(W.reserve[t]||0)+n}
 
 // ---------------- viewmodel ----------------
@@ -188,14 +185,7 @@ async function setWeapon(id){
 }
 
 // ---------------- hud ----------------
-function updateHUD(){
-  const d=W.def;
-  hl.textContent='\u202D'+AD(Math.max(0,Math.round(P.hp)))+'\u202C ❤';
-  if(!d){am.textContent='';if(wn)wn.textContent='';return}
-  const res=d.ammo?(W.reserve[d.ammo]||0):0;
-  am.textContent='\u202D'+AD(W.mag)+' / '+AD(res)+'\u202C';
-  if(wn)wn.textContent=d.ar+(d.ammo?(' · '+AMMO[d.ammo].ar):'');
-}
+function updateHUD(){hudUpdate(P,W)}
 
 // ---------------- map ----------------
 let SPAWN=[0,0];
@@ -377,7 +367,7 @@ function damagePlayer(n){
   if(P.dead)return;
   P.hp-=n;
   if(P.hp<=0){P.hp=0;P.dead=1;P.respawnAt=performance.now()+3000;
-    if(tipEl){tipEl.textContent='قتلت — إعادة بعد ٣ ثواني';tipEl.style.opacity=1;tipT=performance.now()+3000}}
+    toast('متّ — إعادة بعد ٣ ثواني',3000)}
   updateHUD();
 }
 const ray=new THREE.Raycaster();
@@ -473,7 +463,7 @@ function reload(){
   const a=W.def.ammo;if(!a)return;
   if(W.mag>=W.def.mag)return;
   if((W.reserve[a]||0)<=0){toast(t('hud_no_ammo'));return}
-  sfx.reload(W.id,false);
+  sfx.reload(W.id,false,W.def&&(W.def.soundReload||null));
   W.reloading=1;W.reloadDur=W.def.reload;W.reloadEnd=performance.now()+W.reloadDur*1000;
   toast(t('hud_reload'));
 }
@@ -490,7 +480,7 @@ function shoot(){
   const d=W.def;
   W.next=now+60000/d.rpm;
   W.mag--;
-  sfx.fire(W.id,false);
+  sfx.fire(W.id,false,W.def.soundFire);
   const pellets=d.pellets||1;
   const spread=P.ads?.0035:.018;
   const origin=cam.getWorldPosition(new THREE.Vector3());
@@ -507,7 +497,8 @@ function shoot(){
     if(best){const to=best.position.clone().sub(origin).normalize();v.lerp(to,.15).normalize()}
     ray.set(origin,v);
     const h=ray.intersectObjects(live)[0];
-    if(h){nearest=Math.min(nearest,h.distance);const b=bots.find(b=>b.m===h.object);b.hp-=d.dmg;sfx.hit(h.point.y>(b.m.position.y+1.3));
+    if(h){nearest=Math.min(nearest,h.distance);const b=bots.find(b=>b.m===h.object);
+      const head=h.point.y>(b.m.position.y+1.35);b.hp-=d.dmg*(head?(d.hs||2):1);sfx.hit(head);
       if(b.hp<=0){b.m.visible=false;sfx.kill();toast('إصابة قاتلة')}}
   }
   ray.set(origin,base);
@@ -553,7 +544,6 @@ function step(dt){
   if(_mv>0&&!P.dead){stepAcc+=_mv;const _run=!!(keys.ShiftLeft||keys.ShiftRight);
     if(stepAcc>(_run?2.1:1.7)){stepAcc=0;sfx.step(surfaceAt(P.x,P.z),_run)}}
   if((P.ads?1:0)!==prevAds){prevAds=P.ads?1:0;sfx.ads(W.id,!!P.ads)}
-  if(tipT&&now>tipT&&tipEl){tipEl.style.opacity=0;tipT=0}
 }
 
 // ---------------- input ----------------
