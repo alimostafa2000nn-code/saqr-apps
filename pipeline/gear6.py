@@ -36,7 +36,7 @@ def r_hands(C):
 
 def r_legs(C):
     x, y = np.abs(C[:, 0]), C[:, 1]
-    return (y > 0.155) & (y < 1.030) & (x < 0.31)
+    return (y > 0.155) & (y < 1.045) & (x < 0.31)
 
 
 def r_feet(C):
@@ -149,7 +149,7 @@ def build(V, F, lod=1.0):
 
     Vs, Fs = shell_region(V, F, lambda C: r_torso(C) | r_arms(C), 0.012)
     add('cotton', Vs, Fs, 1500)
-    Vj, Fj = shell_region(V, F, lambda C: (r_torso(C) & (C[:, 1] > 1.02)) | r_arms(C), 0.024)
+    Vj, Fj = shell_region(V, F, lambda C: (r_torso(C) & (C[:, 1] > 0.985)) | r_arms(C), 0.024)
     if len(Fj):
         C = Vj[Fj].mean(1)
         keep = ~((C[:, 2] > 0.03) & (np.abs(C[:, 0]) < 0.026) & (C[:, 1] < 1.50))
