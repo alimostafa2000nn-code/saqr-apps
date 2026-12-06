@@ -294,6 +294,11 @@ function build(ctx) {
   const floors = [];
   for (const p of all) if (p.walk) floors.push({ x: p.x, z: p.z, w: p.w, d: p.d, r: p.r || 0, y: p.walk });
   window.__FLOORS = floors;
+  // أبواب المجمعات — البوتات بتستخدمها كنقطة مرور قبل ما تدخل
+  window.__DOORS = placed.map(b => ({
+    x: b.x + (D / 2) * Math.sin(b.ry || 0), z: b.z + (D / 2) * Math.cos(b.ry || 0),
+    cx: b.x, cz: b.z, w: W + 1.0, d: D + 1.0, r: b.ry || 0
+  }));
 
   S.baseBoxes = ctx.boxes.length - boxes;
   S.spots = placed;
@@ -311,7 +316,7 @@ function ready(ctx) {
 function teardown() {
   if (S.root && S.root.parent) S.root.parent.remove(S.root);
   S.root = null; S.built = false; S.info = null; S.spots = [];
-  window.__FLOORS = [];
+  window.__FLOORS = []; window.__DOORS = [];
 }
 
 register('interiors', {
