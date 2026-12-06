@@ -17,6 +17,14 @@ SRC = '/downloads/rocketbox/rb_mesh.npz'
 TEXDIR = '/downloads/rocketbox/png'
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/downloads/rocketbox/char_rocketbox.glb'
 HEIGHT = float(sys.argv[2]) if len(sys.argv) > 2 else 1.80
+SPEC = json.loads(os.environ.get('SPEC', '{}'))
+TINT = SPEC.get('tint', {})
+TEAM = SPEC.get('team')
+TEAM_HEX = SPEC.get('team_color', '#1F6FE0' if TEAM == 'blue' else '#D03028') if TEAM else None
+
+
+def hex255(h):
+    return lin255(tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)))
 
 d = np.load(SRC, allow_pickle=True)
 V, F, UV, MAT = d['V'], d['F'], d['UV'], d['MAT']
@@ -183,6 +191,9 @@ for mi, mname in enumerate(MATS):
         mat['base'] = tex(md['base'])
         mat['normal'] = tex(md['nrm'])
         mat['texname'] = md['name']
+        t = TINT.get(md['name'])
+        if t:
+            mat['color'] = tuple(max(0, min(255, round(c * 255))) for c in t)
     else:
         mat['color'] = (23, 23, 26)
     parts.append(dict(mesh=sm, mat=mat))
@@ -193,9 +204,9 @@ for mi, mname in enumerate(MATS):
 hi = MATS.index('sm002_head')
 head_faces = np.where(MAT == hi)[0]
 C = V2[F2[head_faces]].mean(1)
-sel_mask = (C[:, 1] > 1.500) & (C[:, 1] < 1.805) & (C[:, 2] > -0.045)
+sel_mask = (C[:, 1] > 1.430) & (C[:, 1] < 1.805) & (C[:, 2] > -0.060)
 MV, MF, MU = shell(V2, F2[head_faces], sel_mask, 0.013)
-sel_gog = (C[:, 1] > 1.648) & (C[:, 1] < 1.700) & (C[:, 2] > 0.010)
+sel_gog = (C[:, 1] > 1.636) & (C[:, 1] < 1.752) & (C[:, 2] > 0.004)
 GV, GF, GU = shell(V2, F2[head_faces], sel_gog, 0.024)
 for nm, VV, FF, UU, c in (('mil_mask', MV, MF, MU, lin255((38, 42, 36))), ('mil_goggles', GV, GF, GU, lin255((14, 16, 18)))):
     sm = Mesh()
@@ -207,6 +218,21 @@ for nm, VV, FF, UU, c in (('mil_mask', MV, MF, MU, lin255((38, 42, 36))), ('mil_
                                     'tile': None, 'rough': COVER[nm]['rough'], 'metal': 0.0,
                                     'color': c}))
     print('  cover %-12s v %5d t %5d' % (nm, len(sm.p), len(sm.t)))
+
+if TEAM_HEX:
+    ei = MATS.index('sm002_equipment')
+    ef = np.where(MAT == ei)[0]
+    CE = V2[F2[ef]].mean(1)
+    sel_t = (CE[:, 1] > 1.195) & (CE[:, 1] < 1.265) & (CE[:, 2] > 0.02)
+    TV, TF, TU = shell(V2, F2[ef], sel_t, 0.016)
+    sm = Mesh()
+    sm.p = [tuple(map(float, q)) for q in TV]
+    sm.uv = [(0.5, 0.5)] * len(TV)
+    sm.t = [tuple(map(int, q)) for q in TF]
+    sm.w = [m.w[i] for i in TU]
+    parts.append(dict(mesh=sm, mat={'name': 'mil_team', 'base': None, 'normal': None, 'orm': None,
+                                    'tile': None, 'rough': 0.70, 'metal': 0.0, 'color': hex255(TEAM_HEX)}))
+    print('  team band v %5d t %5d' % (len(sm.p), len(sm.t)))
 
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 cglb2.EXTERNAL_DIR = os.path.join(os.path.dirname(OUT), 'tex')

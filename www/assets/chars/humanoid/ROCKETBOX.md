@@ -51,3 +51,22 @@ clips. Open issue: in the standing `aim` stance the arms come up too high and
 the hands sit at the face instead of at the shoulder — the clip was authored for
 the previous, shorter-armed mesh. Weighting on the arm chain is the first thing
 to check.
+
+## 20 variants on this body
+`variants/char_01.glb` … `variants/char_20.glb`, plus `variants/variants.json`.
+
+Each is the same body and rig with a per-material `baseColorFactor` tint over the
+shared textures, so they cost one texture set in total:
+
+| family | ids | uniform tint (linear multiplier on body / helmet / carrier) |
+| --- | --- | --- |
+| desert | 01-05 | warm sand |
+| olive | 06-10 | green |
+| urban | 11-15 | neutral grey |
+| black | 16-20 | dark |
+
+Team colour is baked per variant in the `mil_team` band across the carrier:
+01-10 blue `#1F6FE0`, 11-20 red `#D03028`.
+
+Drop-in: copy `variants/*.glb` into `www/assets/chars/` (they overwrite the old
+`char_01..20.glb`) and `variants/variants.json` over `www/assets/chars/variants.json`.
