@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 // ---- procedural textures (no image files, offline) ----
-function noiseCanvas(base,spots,alpha,size=128){
+function noiseCanvas(base,spots,alpha,size=256){   // ٢٥٦ بدل ١٢٨: التكستشر كان بيتبلط ٣٠٠ مرة على أرض ٩٠٠م وبيعمل حلقات في الرمل
   const c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d');
   x.fillStyle=base;x.fillRect(0,0,size,size);
   for(let i=0;i<size*size*0.35;i++){
@@ -90,7 +90,7 @@ export function mapFor(kind,rep){
   else cv=noiseCanvas('#b8a27a',60,.4);
   const t=new THREE.CanvasTexture(cv);
   t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep,rep);
-  t.anisotropy=2;
+  t.anisotropy=8;
   TEXCACHE[k]=t;return t;
 }
 export const MAT = {sand:0xd8bd86,paving:0xb9b0a0,stone:0xc9b48a,mud_brick:0xb5936a,concrete:0xbfbcb4,
