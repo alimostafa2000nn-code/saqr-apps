@@ -1,0 +1,173 @@
+{
+ "format": "saqr-landmarks/1",
+ "units": "metres",
+ "up": "+Y",
+ "forward": "-Z",
+ "origin": "base centre",
+ "texture_tile_m": 2.0,
+ "count": 6,
+ "items": [
+  {
+   "file": "lm_water_tower.glb",
+   "name_ar": "برج مياه",
+   "name_en": "water tower on legs",
+   "bytes": 116652,
+   "triangles": 1360,
+   "vertices": 2507,
+   "images": 3,
+   "height_m": 12.25,
+   "footprint_m": [
+    5.4,
+    5.4
+   ],
+   "bbox": [
+    [
+     -2.7,
+     0.0,
+     -2.7
+    ],
+    [
+     2.7,
+     12.25,
+     2.7
+    ]
+   ],
+   "origin": "base centre; +Y up; -Z forward; metres; scale in engine"
+  },
+  {
+   "file": "lm_minaret.glb",
+   "name_ar": "مأذنة",
+   "name_en": "slim minaret with balcony",
+   "bytes": 124916,
+   "triangles": 1438,
+   "vertices": 2788,
+   "images": 3,
+   "height_m": 20.5,
+   "footprint_m": [
+    3.5,
+    3.5
+   ],
+   "bbox": [
+    [
+     -1.75,
+     0.0,
+     -1.75
+    ],
+    [
+     1.75,
+     20.48,
+     1.75
+    ]
+   ],
+   "origin": "base centre; +Y up; -Z forward; metres; scale in engine"
+  },
+  {
+   "file": "lm_comm_mast.glb",
+   "name_ar": "برج اتصالات",
+   "name_en": "lattice comm mast",
+   "bytes": 151996,
+   "triangles": 1992,
+   "vertices": 3219,
+   "images": 4,
+   "height_m": 30.3,
+   "footprint_m": [
+    3.8,
+    3.8
+   ],
+   "bbox": [
+    [
+     -1.9,
+     0.0,
+     -1.9
+    ],
+    [
+     1.9,
+     30.32,
+     1.9
+    ]
+   ],
+   "origin": "base centre; +Y up; -Z forward; metres; scale in engine"
+  },
+  {
+   "file": "lm_ruin_house.glb",
+   "name_ar": "بيت مهدود",
+   "name_en": "ruined two-storey house",
+   "bytes": 145196,
+   "triangles": 1644,
+   "vertices": 3228,
+   "images": 3,
+   "height_m": 7.05,
+   "footprint_m": [
+    10.0,
+    8.0
+   ],
+   "bbox": [
+    [
+     -5.3,
+     0.0,
+     -4.467
+    ],
+    [
+     5.63,
+     6.93,
+     4.0
+    ]
+   ],
+   "origin": "base centre; +Y up; -Z forward; metres; scale in engine"
+  },
+  {
+   "file": "lm_fuel_station.glb",
+   "name_ar": "محطة بنزين",
+   "name_en": "fuel station canopy",
+   "bytes": 164332,
+   "triangles": 1512,
+   "vertices": 2938,
+   "images": 6,
+   "height_m": 5.97,
+   "footprint_m": [
+    15.0,
+    11.0
+   ],
+   "bbox": [
+    [
+     -8.62,
+     0.0,
+     -6.0
+    ],
+    [
+     8.0,
+     6.06,
+     6.0
+    ]
+   ],
+   "origin": "base centre; +Y up; -Z forward; metres; scale in engine"
+  },
+  {
+   "file": "lm_checkpoint.glb",
+   "name_ar": "نقطة تفتيش",
+   "name_en": "checkpoint gate",
+   "bytes": 162376,
+   "triangles": 1408,
+   "vertices": 2816,
+   "images": 6,
+   "height_m": 2.62,
+   "footprint_m": [
+    11.9,
+    5.4
+   ],
+   "bbox": [
+    [
+     -6.2,
+     0.0,
+     -2.7
+    ],
+    [
+     6.2,
+     2.61,
+     2.8
+    ]
+   ],
+   "origin": "base centre; +Y up; -Z forward; metres; scale in engine"
+  }
+ ]
+}
