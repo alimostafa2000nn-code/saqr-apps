@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Assemble the clothed base character: body + head + eyes + gear, skin it, export it."""
-import sys, math, os, io
+import sys, math, os, io, json
 sys.path.insert(0, '/downloads/chars')
 import numpy as np
 from PIL import Image
@@ -19,6 +19,12 @@ PAL = {'skin': (198, 166, 145), 'face': (198, 166, 145), 'cotton': (201, 184, 15
        'canvas': (94, 100, 74), 'denim': (112, 106, 88), 'leather': (58, 46, 38),
        'leather_black': (40, 41, 44), 'kevlar': (66, 68, 72), 'shemagh': (210, 200, 176), 'litham': (58, 54, 50), 'white': (222, 216, 208),
        'iris': (96, 64, 34), 'pupil': (16, 14, 12), 'brow': (48, 35, 26)}
+
+
+VAR = json.loads(os.environ.get('VAR') or '{}')
+if VAR.get('colors'):
+    matlib.set_override({k: tuple(v) for k, v in VAR['colors'].items()})
+    PAL.update({k: tuple(v) for k, v in VAR['colors'].items()})
 
 
 def main():
@@ -51,7 +57,7 @@ def main():
             parts.append(('face' if nm == 'skin' else nm, vv, ff))
     else:
         parts = [('skin', V, F)]
-    for name, pv, pf in gear5.build(V[:NBODY], Fb, LOD):
+    for name, pv, pf in gear5.build(V[:NBODY], Fb, LOD, int(VAR.get('litham', 0))):
         parts.append((name, pv, pf))
 
     # one array for the weights

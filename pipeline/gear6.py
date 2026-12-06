@@ -43,7 +43,7 @@ def r_feet(C):
     return (C[:, 1] < 0.29) & (C[:, 1] > -0.03)
 
 
-def shemagh2():
+def shemagh2(style=0):
     NC, NR = 30, 9
     mg = 0.013
     grid = []
@@ -88,8 +88,13 @@ def shemagh2():
     mask = []
     for k in range(NRM):
         u = k / float(NRM - 1)
-        y = 1.7085 + (1.542 - 1.7085) * u
+        YT, YB = ((1.7085, 1.542), (1.7085, 1.596), (1.6640, 1.548))[style % 3]
+        y = YT + (YB - YT) * u
         hw = 0.72 + 0.62 * math.sin(math.pi * min(1.0, u * 1.05)) - 0.55 * max(0.0, u - 0.72) / 0.28
+        if style % 3 == 1:
+            hw *= 0.94
+        elif style % 3 == 2:
+            hw *= 1.06
         row = []
         for i in range(NM):
             phi = (-hw + 2.0 * hw * i / float(NM - 1))
@@ -138,7 +143,7 @@ def goggles():
     return (np.vstack([Vb, Vl]), np.vstack([Fb, Fl + len(Vb)]))
 
 
-def build(V, F, lod=1.0):
+def build(V, F, lod=1.0, litham=0):
     parts = []
 
     def add(name, Vs, Fs, tgt):
@@ -182,7 +187,7 @@ def build(V, F, lod=1.0):
     add('leather_black', Vb, Fb, 800)
     Vg, Fg = shell_region(V, F, r_hands, 0.006)
     add('leather_black', Vg, Fg, 500)
-    (Vh, Fh), (Vl, Fl), (Va, Fa) = shemagh2()
+    (Vh, Fh), (Vl, Fl), (Va, Fa) = shemagh2(litham)
     add('shemagh', Vh, Fh, 1300)
     add('litham', Vl, Fl, 420)
     add('leather_black', Va, Fa, 260)

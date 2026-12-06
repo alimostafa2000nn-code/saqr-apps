@@ -9,7 +9,13 @@ ROUGH = {'skin': 0.52, 'cotton': 0.86, 'canvas': 0.88, 'denim': 0.84,
 EXTRA = {'eye_white': ((196, 190, 184), 0.28), 'iris': ((74, 50, 26), 0.30),
          'pupil': ((12, 10, 9), 0.25), 'litham': ((56, 52, 48), 0.94),
          'brow': ((48, 35, 26), 0.90)}
+OVER = {}
 _c = {}
+
+
+def set_override(d):
+    OVER.clear(); OVER.update(d or {})
+    _c.clear()
 
 
 def get(name):
@@ -24,5 +30,7 @@ def get(name):
     for key, fn in (('base', 'base.png'), ('normal', 'normal.png'), ('orm', 'orm.png')):
         p = os.path.join(d, fn)
         out[key] = open(p, 'rb').read() if os.path.exists(p) else None
+    if name in OVER:
+        out['color'] = OVER[name]
     _c[name] = out
     return out
