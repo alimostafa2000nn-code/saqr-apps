@@ -32,7 +32,7 @@ const TOD = [
   { h: 6.0,  sun: 0xffb070, sunI: 1.30, zen: 0x2a4877, hor: 0xe6a678, gnd: 0x2a2018, hemiSky: 0x6a86b0, hemiGnd: 0x4a3a2a, hemiI: 0.75, exp: 1.00 },
   { h: 8.0,  sun: 0xffe0b4, sunI: 2.25, zen: 0x3d6ea8, hor: 0xd6c9b0, gnd: 0x3a2e22, hemiSky: 0xa8c8ec, hemiGnd: 0x8a6a48, hemiI: 1.05, exp: 0.98 },
   { h: 12.0, sun: 0xfff4e2, sunI: 2.90, zen: 0x3a72b8, hor: 0xc8d4e0, gnd: 0x3a2e22, hemiSky: 0xb4d0f0, hemiGnd: 0x8a6a44, hemiI: 1.00, exp: 0.96 },
-  { h: 16.6, sun: 0xffc07a, sunI: 2.45, zen: 0x4a80c0, hor: 0xe8cfa0, gnd: 0x3a2c1e, hemiSky: 0xb2c6dc, hemiGnd: 0x9a7448, hemiI: 1.00, exp: 0.96 },
+  { h: 16.6, sun: 0xffc07a, sunI: 2.45, zen: 0x4a80c0, hor: 0xe8cfa0, gnd: 0x3a2c1e, hemiSky: 0xb2c6dc, hemiGnd: 0x9a7448, hemiI: 1.07, exp: 0.96 },
   { h: 18.3, sun: 0xff9c52, sunI: 1.85, zen: 0x2f5890, hor: 0xf0a862, gnd: 0x342418, hemiSky: 0x8aa4cc, hemiGnd: 0x8a5c34, hemiI: 0.92, exp: 0.98 },
   { h: 19.4, sun: 0xff6a3a, sunI: 0.55, zen: 0x1c2c4c, hor: 0x9a5c44, gnd: 0x1e1610, hemiSky: 0x44567a, hemiGnd: 0x34281e, hemiI: 0.55, exp: 1.00 },
   { h: 20.6, sun: 0x22304a, sunI: 0.05, zen: 0x080d16, hor: 0x141c2a, gnd: 0x0a0c10, hemiSky: 0x1c2842, hemiGnd: 0x0c0e14, hemiI: 0.35, exp: 0.90 },
