@@ -1,46 +1,122 @@
-// Touch controls: left stick = move, right half drag = look,
-// buttons: fire (hold) / ADS / reload / switch weapon.
+// Touch controls: left stick moves, right half drags to look, editable round buttons.
+// Button positions/sizes are per-device and saved in localStorage.
+const KEY='maydan_btns_v1';
+const DEF=[
+  {id:'fire',  t:'نار',   x:.88, y:.80, s:.21, act:'fire'},
+  {id:'fire2', t:'نار',   x:.34, y:.86, s:.15, act:'fire'},
+  {id:'ads',   t:'تصويب', x:.72, y:.90, s:.15, act:'ads'},
+  {id:'reload',t:'تعمير', x:.92, y:.60, s:.12, act:'reload'},
+  {id:'swap',  t:'تبديل', x:.78, y:.64, s:.12, act:'swap'},
+];
+function loadLayout(){
+  let saved={};
+  try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){saved={}}
+  return DEF.map(b=>Object.assign({},b,saved[b.id]||{}));
+}
+function saveLayout(list){
+  const o={};for(const b of list)o[b.id]={x:b.x,y:b.y,s:b.s};
+  try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}
+}
 export function initTouch(P,keys,shoot,reload,onSwitch){
- if(!('ontouchstart' in window)&&!/Android|iPhone/i.test(navigator.userAgent)&&!location.search.includes('touch'))return;
- const d=document.createElement('div');d.id='tc';
- d.style.cssText='position:fixed;inset:0;touch-action:none;z-index:5';
- document.body.appendChild(d);
- const mk=(t,css)=>{const b=document.createElement('div');b.textContent=t;
-  b.style.cssText='position:absolute;border-radius:50%;background:#fff3;border:2px solid #fff8;color:#fff;'+
-   'display:flex;align-items:center;justify-content:center;font:bold 18px sans-serif;user-select:none;'+css;
-  d.appendChild(b);return b};
- const base=mk('','left:4vmin;bottom:6vmin;width:26vmin;height:26vmin'),
-       knob=mk('','left:9vmin;bottom:11vmin;width:16vmin;height:16vmin;background:#fff5'),
-       fire=mk('نار','right:5vmin;bottom:10vmin;width:20vmin;height:20vmin;background:#f444'),
-       ads=mk('تصويب','right:27vmin;bottom:6vmin;width:15vmin;height:15vmin'),
-       rl=mk('تعمير','right:5vmin;bottom:33vmin;width:13vmin;height:13vmin'),
-       sw=mk('تبديل','right:20vmin;bottom:34vmin;width:13vmin;height:13vmin');
- let mid=null,lid=null,mo,lp,fid=null;
- const inb=(el,t)=>{const r=el.getBoundingClientRect();
-  return t.clientX>=r.left&&t.clientX<=r.right&&t.clientY>=r.top&&t.clientY<=r.bottom};
- d.addEventListener('touchstart',e=>{e.preventDefault();
-  for(const t of e.changedTouches){
-   if(inb(fire,t)){fid=t.identifier;P.firing=1;shoot();fire.style.background='#f22'}
-   else if(inb(ads,t)){P.ads=P.ads?0:1;ads.style.background=P.ads?'#08f8':'#fff3'}
-   else if(inb(rl,t)){reload()}
-   else if(inb(sw,t)){if(onSwitch)onSwitch()}
-   else if(t.clientX<innerWidth*.4&&mid===null){mid=t.identifier;mo={x:t.clientX,y:t.clientY}}
-   else if(lid===null){lid=t.identifier;lp={x:t.clientX,y:t.clientY}}
-  }},{passive:false});
- d.addEventListener('touchmove',e=>{e.preventDefault();
-  for(const t of e.changedTouches){
-   if(t.identifier===mid){const dx=(t.clientX-mo.x)/50,dy=(t.clientY-mo.y)/50;
-    keys.KeyD=dx>.3;keys.KeyA=dx<-.3;keys.KeyS=dy>.3;keys.KeyW=dy<-.3;
-    const l=Math.min(1,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);
-    knob.style.transform=`translate(${Math.cos(a)*l*30}px,${Math.sin(a)*l*30}px)`}
-   else if(t.identifier===lid){const k=P.ads?.0025:.005;
-    P.yaw-=(t.clientX-lp.x)*k;
-    P.pitch=Math.max(-1.4,Math.min(1.4,P.pitch-(t.clientY-lp.y)*k));
-    lp={x:t.clientX,y:t.clientY}}
-  }},{passive:false});
- const end=e=>{for(const t of e.changedTouches){
-  if(t.identifier===mid){mid=null;keys.KeyW=keys.KeyA=keys.KeyS=keys.KeyD=0;knob.style.transform=''}
-  if(t.identifier===lid)lid=null;
-  if(t.identifier===fid){fid=null;P.firing=0;fire.style.background='#f444'}}};
- d.addEventListener('touchend',end);d.addEventListener('touchcancel',end);
+  if(!('ontouchstart' in window)&&!/Android|iPhone/i.test(navigator.userAgent)&&!location.search.includes('touch'))return;
+  const root=document.createElement('div');root.id='tc';
+  root.style.cssText='position:fixed;inset:0;touch-action:none;z-index:5';
+  document.body.appendChild(root);
+  const layout=loadLayout();
+  let editing=false;
+
+  // movement stick (fixed)
+  const base=document.createElement('div'),knob=document.createElement('div');
+  base.style.cssText='position:absolute;left:4vmin;bottom:6vmin;width:26vmin;height:26vmin;border-radius:50%;'+
+    'background:#ffffff18;border:2px solid #ffffff40';
+  knob.style.cssText='position:absolute;left:9vmin;bottom:11vmin;width:16vmin;height:16vmin;border-radius:50%;'+
+    'background:#ffffff30;border:2px solid #ffffff55';
+  root.appendChild(base);root.appendChild(knob);
+
+  const els={};
+  const place=(b,el)=>{
+    const m=Math.min(innerWidth,innerHeight);
+    el.style.width=el.style.height=(b.s*m)+'px';
+    el.style.left=(b.x*innerWidth-b.s*m/2)+'px';
+    el.style.top=(b.y*innerHeight-b.s*m/2)+'px';
+  };
+  for(const b of layout){
+    const el=document.createElement('div');
+    el.textContent=b.t;
+    el.dataset.id=b.id;
+    el.style.cssText='position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;'+
+      'color:#fff;font:bold 4vmin sans-serif;user-select:none;text-shadow:0 1px 2px #0008;'+
+      'background:'+(b.act==='fire'?'#d9402088':'#ffffff20')+';border:2px solid '+(b.act==='fire'?'#ff6a4a99':'#ffffff55');
+    root.appendChild(el);els[b.id]=el;place(b,el);
+  }
+  const gear=document.createElement('div');
+  gear.textContent='⚙';
+  gear.style.cssText='position:absolute;right:2vmin;top:2vmin;width:9vmin;height:9vmin;border-radius:50%;'+
+    'display:flex;align-items:center;justify-content:center;background:#00000055;border:2px solid #ffffff44;'+
+    'color:#fff;font:bold 5vmin sans-serif';
+  root.appendChild(gear);
+
+  const byId=id=>layout.find(b=>b.id===id);
+  const hit=(t)=>{
+    for(const b of layout){
+      const el=els[b.id],r=el.getBoundingClientRect();
+      if(t.clientX>=r.left&&t.clientX<=r.right&&t.clientY>=r.top&&t.clientY<=r.bottom)return b;
+    }
+    return null;
+  };
+  const doAct=b=>{
+    if(b.act==='fire'){P.firing=1;shoot()}
+    else if(b.act==='ads'){P.ads=P.ads?0:1}
+    else if(b.act==='reload')reload();
+    else if(b.act==='swap'&&onSwitch)onSwitch();
+  };
+
+  let mid=null,lid=null,mo,lp,fid=null,drag=null;
+  root.addEventListener('touchstart',e=>{e.preventDefault();
+    for(const t of e.changedTouches){
+      if(editing){
+        const b=hit(t);
+        if(b){drag={b,t0:{x:t.clientX,y:t.clientY},orig:{x:b.x,y:b.y}};continue}
+      }
+      const b=hit(t);
+      if(b){if(b.act==='fire'){fid=t.identifier;P.firing=1;shoot();els[b.id].style.background='#ff4a2acc'}
+        else doAct(b);continue}
+      if(t.clientX<innerWidth*.42&&mid===null){mid=t.identifier;mo={x:t.clientX,y:t.clientY}}
+      else if(lid===null){lid=t.identifier;lp={x:t.clientX,y:t.clientY}}
+    }},{passive:false});
+  root.addEventListener('touchmove',e=>{e.preventDefault();
+    for(const t of e.changedTouches){
+      if(drag){
+        const b=drag.b;
+        b.x=drag.orig.x+(t.clientX-drag.t0.x)/innerWidth;
+        b.y=drag.orig.y+(t.clientY-drag.t0.y)/innerHeight;
+        b.x=Math.max(.05,Math.min(.95,b.x));b.y=Math.max(.05,Math.min(.95,b.y));
+        place(b,els[b.id]);continue;
+      }
+      if(t.identifier===mid){const dx=(t.clientX-mo.x)/50,dy=(t.clientY-mo.y)/50;
+        keys.KeyD=dx>.3;keys.KeyA=dx<-.3;keys.KeyS=dy>.3;keys.KeyW=dy<-.3;
+        const l=Math.min(1,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);
+        knob.style.transform=`translate(${Math.cos(a)*l*30}px,${Math.sin(a)*l*30}px)`}
+      else if(t.identifier===lid){const k=P.ads?.0025:.005;
+        P.yaw-=(t.clientX-lp.x)*k;
+        P.pitch=Math.max(-1.4,Math.min(1.4,P.pitch-(t.clientY-lp.y)*k));
+        lp={x:t.clientX,y:t.clientY}}
+    }},{passive:false});
+  const end=e=>{for(const t of e.changedTouches){
+    if(drag){saveLayout(layout);drag=null}
+    if(t.identifier===mid){mid=null;keys.KeyW=keys.KeyA=keys.KeyS=keys.KeyD=0;knob.style.transform=''}
+    if(t.identifier===lid)lid=null;
+    if(t.identifier===fid){fid=null;P.firing=0;for(const b of layout)if(b.act==='fire')
+      els[b.id].style.background='#d9402088'}}};
+  root.addEventListener('touchend',end);root.addEventListener('touchcancel',end);
+
+  gear.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();
+    editing=!editing;
+    root.style.background=editing?'#00000022':'';
+    gear.style.background=editing?'#0a84ffcc':'#00000055';
+    for(const b of layout)els[b.id].style.opacity=editing?'.85':'1';
+    if(!editing)saveLayout(layout);},{passive:false});
+
+  addEventListener('resize',()=>{for(const b of layout)place(b,els[b.id])});
+  window.__BTN=()=>({editing,layout:layout.map(b=>({id:b.id,x:+b.x.toFixed(3),y:+b.y.toFixed(3),s:b.s}))});
 }

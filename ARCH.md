@@ -46,3 +46,11 @@ Step object: {sleep}, {eval}, {shot}. `window.__T` exposes loadMap/setWeapon/P/s
 - Movement uses the same OBB collision as the player; they close to ~9 m then strafe.
 - Player now has HP: damage, death, 3 s respawn at spawn point, HP in the HUD.
 - Hooks: `__T.setBots(n, level)`, `__T.botsState()`.
+
+## Stage 4 (2026-12-06): editable touch buttons
+- `src/touch.js` rewritten: button table (fire right, fire left, ADS, reload, swap) positioned by
+  fractions of the viewport, sized by vmin. Positions/sizes saved per device in localStorage
+  (`maydan_btns_v1`), drag to move in editor mode (gear button top-right), saved on drag end.
+- Left stick + right-half look drag unchanged. Hold-to-fire on both fire buttons.
+- Verified under emulated touch: right fire 5 rounds in 400 ms, left fire 3 more, editor drag
+  persisted across a page reload.
