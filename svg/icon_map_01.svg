@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 128 128"><defs>
+<linearGradient id="steel" x1="0" y1="0" x2="0.06" y2="1">
+ <stop offset="0" stop-color="#DCE4E8"/><stop offset="0.5" stop-color="#BCC8CE"/>
+ <stop offset="1" stop-color="#8B989F"/></linearGradient>
+<linearGradient id="steelD" x1="0" y1="0" x2="0.06" y2="1">
+ <stop offset="0" stop-color="#A6B2B8"/><stop offset="1" stop-color="#66737A"/></linearGradient>
+<linearGradient id="brass" x1="0" y1="0" x2="0.2" y2="1">
+ <stop offset="0" stop-color="#EBD08C"/><stop offset="0.45" stop-color="#C6A257"/>
+ <stop offset="1" stop-color="#8A6A2A"/></linearGradient>
+<linearGradient id="brassD" x1="0" y1="0" x2="0.2" y2="1">
+ <stop offset="0" stop-color="#B4914F"/><stop offset="1" stop-color="#6E5624"/></linearGradient>
+<linearGradient id="bgV" x1="0" y1="0" x2="0" y2="1">
+ <stop offset="0" stop-color="#0B0E10"/><stop offset="0.55" stop-color="#141210"/>
+ <stop offset="1" stop-color="#0A0C0D"/></linearGradient>
+<linearGradient id="bgD" x1="0" y1="0" x2="0" y2="1">
+ <stop offset="0" stop-color="#090B0C"/><stop offset="0.6" stop-color="#0F0F10"/>
+ <stop offset="1" stop-color="#08090A"/></linearGradient>
+<radialGradient id="glowV" cx="0.5" cy="0.5" r="0.5">
+ <stop offset="0" stop-color="#C9A24B" stop-opacity="0.30"/>
+ <stop offset="0.45" stop-color="#B4914F" stop-opacity="0.10"/>
+ <stop offset="1" stop-color="#B4914F" stop-opacity="0"/></radialGradient>
+<radialGradient id="glowD" cx="0.5" cy="0.5" r="0.5">
+ <stop offset="0" stop-color="#8E7038" stop-opacity="0.16"/>
+ <stop offset="1" stop-color="#8E7038" stop-opacity="0"/></radialGradient>
+</defs><rect x="6" y="6" width="116" height="116" rx="12" fill="#171D21" stroke="#0B1013" stroke-width="4"/><rect x="10" y="10" width="108" height="108" rx="9" fill="none" stroke="url(#steel)" stroke-width="3"/><rect x="13" y="13" width="102" height="102" rx="7" fill="#2B2A22"/><path d="M34,96 Q26,74 40,62 Q58,50 74,60 Q88,70 82,88 Q76,104 54,102 Q38,101 34,96 Z" fill="#1F3A38" stroke="#0B1013" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M46.0,84.0 L45.0,68.0" fill="none" stroke="#3E2617" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M45.0,68.0 L34.0,62.2" fill="none" stroke="url(#brass)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M45.0,68.0 L38.5,58.5" fill="none" stroke="url(#brass)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M45.0,68.0 L45.0,57.0" fill="none" stroke="url(#brass)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M45.0,68.0 L51.5,58.5" fill="none" stroke="url(#brass)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M45.0,68.0 L56.0,62.2" fill="none" stroke="url(#brass)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M66.0,76.0 L65.0,63.2" fill="none" stroke="#3E2617" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M65.0,63.2 L56.2,58.5" fill="none" stroke="url(#brass)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M65.0,63.2 L59.8,55.6" fill="none" stroke="url(#brass)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M65.0,63.2 L65.0,54.4" fill="none" stroke="url(#brass)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M65.0,63.2 L70.2,55.6" fill="none" stroke="url(#brass)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M65.0,63.2 L73.8,58.5" fill="none" stroke="url(#brass)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M72.0,92.0 L71.0,80.8" fill="none" stroke="#3E2617" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M71.0,80.8 L63.3,76.7" fill="none" stroke="url(#brass)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M71.0,80.8 L66.5,74.1" fill="none" stroke="url(#brass)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M71.0,80.8 L71.0,73.1" fill="none" stroke="url(#brass)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M71.0,80.8 L75.5,74.1" fill="none" stroke="url(#brass)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M71.0,80.8 L78.7,76.7" fill="none" stroke="url(#brass)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M24.0,30.0 L44.0,24.0 L62.0,30.0" fill="none" stroke="#C9A24B" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>

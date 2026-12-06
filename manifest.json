@@ -1,0 +1,718 @@
+{
+  "pack": "ميدان صقر — أيقونات اللعبة النهائية",
+  "size_256": "256x256",
+  "size_64": "64x64",
+  "count": 77,
+  "counts": {
+    "weapons": 33,
+    "items": 2,
+    "modes": 5,
+    "maps": 6,
+    "ranks": 20,
+    "locked": 11
+  },
+  "notes": "weapon ids and names come from maydan-saqr-weapons-and-badges. map names (map_01..map_06) were approved by the owner on 6 Dec 2026; the data file still has no map list. knife, grenade and mode_* ids are proposed: the data file has no melee/grenade/mode keys. Every icon has a 64x64 copy in 64/. Locked variants are icon_<id>_locked.png for all 5 modes and 6 maps.",
+  "items": [
+    {
+      "id": "m416",
+      "group": "weapons",
+      "category_ar": "بندقية آلية",
+      "name_en": "M416",
+      "nickname_ar": "الموزون",
+      "file": "png/weapons/icon_m416.png",
+      "file_64": "64/weapons/icon_m416.png",
+      "proposed": false
+    },
+    {
+      "id": "akm",
+      "group": "weapons",
+      "category_ar": "بندقية آلية",
+      "name_en": "AKM",
+      "nickname_ar": "الشرِس",
+      "file": "png/weapons/icon_akm.png",
+      "file_64": "64/weapons/icon_akm.png",
+      "proposed": false
+    },
+    {
+      "id": "scar_l",
+      "group": "weapons",
+      "category_ar": "بندقية آلية",
+      "name_en": "SCAR-L",
+      "nickname_ar": "الخفيف",
+      "file": "png/weapons/icon_scar_l.png",
+      "file_64": "64/weapons/icon_scar_l.png",
+      "proposed": false
+    },
+    {
+      "id": "m16a4",
+      "group": "weapons",
+      "category_ar": "بندقية آلية",
+      "name_en": "M16A4",
+      "nickname_ar": "الثابت",
+      "file": "png/weapons/icon_m16a4.png",
+      "file_64": "64/weapons/icon_m16a4.png",
+      "proposed": false
+    },
+    {
+      "id": "g36c",
+      "group": "weapons",
+      "category_ar": "بندقية آلية",
+      "name_en": "G36C",
+      "nickname_ar": "المرن",
+      "file": "png/weapons/icon_g36c.png",
+      "file_64": "64/weapons/icon_g36c.png",
+      "proposed": false
+    },
+    {
+      "id": "beryl_m762",
+      "group": "weapons",
+      "category_ar": "بندقية آلية",
+      "name_en": "Beryl M762",
+      "nickname_ar": "الصلب",
+      "file": "png/weapons/icon_beryl_m762.png",
+      "file_64": "64/weapons/icon_beryl_m762.png",
+      "proposed": false
+    },
+    {
+      "id": "qbz95",
+      "group": "weapons",
+      "category_ar": "بندقية آلية",
+      "name_en": "QBZ95",
+      "nickname_ar": "الشرقي",
+      "file": "png/weapons/icon_qbz95.png",
+      "file_64": "64/weapons/icon_qbz95.png",
+      "proposed": false
+    },
+    {
+      "id": "groza",
+      "group": "weapons",
+      "category_ar": "بندقية آلية",
+      "name_en": "Groza",
+      "nickname_ar": "القريب",
+      "file": "png/weapons/icon_groza.png",
+      "file_64": "64/weapons/icon_groza.png",
+      "proposed": false
+    },
+    {
+      "id": "kar98k",
+      "group": "weapons",
+      "category_ar": "قناصة",
+      "name_en": "Kar98k",
+      "nickname_ar": "العتيق",
+      "file": "png/weapons/icon_kar98k.png",
+      "file_64": "64/weapons/icon_kar98k.png",
+      "proposed": false
+    },
+    {
+      "id": "m24",
+      "group": "weapons",
+      "category_ar": "قناصة",
+      "name_en": "M24",
+      "nickname_ar": "الهادي",
+      "file": "png/weapons/icon_m24.png",
+      "file_64": "64/weapons/icon_m24.png",
+      "proposed": false
+    },
+    {
+      "id": "awm",
+      "group": "weapons",
+      "category_ar": "قناصة",
+      "name_en": "AWM",
+      "nickname_ar": "الثقيل",
+      "file": "png/weapons/icon_awm.png",
+      "file_64": "64/weapons/icon_awm.png",
+      "proposed": false
+    },
+    {
+      "id": "mosin",
+      "group": "weapons",
+      "category_ar": "قناصة",
+      "name_en": "Mosin",
+      "nickname_ar": "الصياد",
+      "file": "png/weapons/icon_mosin.png",
+      "file_64": "64/weapons/icon_mosin.png",
+      "proposed": false
+    },
+    {
+      "id": "ump45",
+      "group": "weapons",
+      "category_ar": "رشاش صغير",
+      "name_en": "UMP45",
+      "nickname_ar": "المتين",
+      "file": "png/weapons/icon_ump45.png",
+      "file_64": "64/weapons/icon_ump45.png",
+      "proposed": false
+    },
+    {
+      "id": "vector",
+      "group": "weapons",
+      "category_ar": "رشاش صغير",
+      "name_en": "Vector",
+      "nickname_ar": "السريع",
+      "file": "png/weapons/icon_vector.png",
+      "file_64": "64/weapons/icon_vector.png",
+      "proposed": false
+    },
+    {
+      "id": "micro_uzi",
+      "group": "weapons",
+      "category_ar": "رشاش صغير",
+      "name_en": "Micro UZI",
+      "nickname_ar": "اللسعة",
+      "file": "png/weapons/icon_micro_uzi.png",
+      "file_64": "64/weapons/icon_micro_uzi.png",
+      "proposed": false
+    },
+    {
+      "id": "tommy_gun",
+      "group": "weapons",
+      "category_ar": "رشاش صغير",
+      "name_en": "Tommy Gun",
+      "nickname_ar": "الأثري",
+      "file": "png/weapons/icon_tommy_gun.png",
+      "file_64": "64/weapons/icon_tommy_gun.png",
+      "proposed": false
+    },
+    {
+      "id": "mp5k",
+      "group": "weapons",
+      "category_ar": "رشاش صغير",
+      "name_en": "MP5K",
+      "nickname_ar": "الدقيق",
+      "file": "png/weapons/icon_mp5k.png",
+      "file_64": "64/weapons/icon_mp5k.png",
+      "proposed": false
+    },
+    {
+      "id": "mini14",
+      "group": "weapons",
+      "category_ar": "بندقية قنص خفيفة",
+      "name_en": "Mini14",
+      "nickname_ar": "السلس",
+      "file": "png/weapons/icon_mini14.png",
+      "file_64": "64/weapons/icon_mini14.png",
+      "proposed": false
+    },
+    {
+      "id": "sks",
+      "group": "weapons",
+      "category_ar": "بندقية قنص خفيفة",
+      "name_en": "SKS",
+      "nickname_ar": "المتوسط",
+      "file": "png/weapons/icon_sks.png",
+      "file_64": "64/weapons/icon_sks.png",
+      "proposed": false
+    },
+    {
+      "id": "slr",
+      "group": "weapons",
+      "category_ar": "بندقية قنص خفيفة",
+      "name_en": "SLR",
+      "nickname_ar": "الضاغط",
+      "file": "png/weapons/icon_slr.png",
+      "file_64": "64/weapons/icon_slr.png",
+      "proposed": false
+    },
+    {
+      "id": "vss",
+      "group": "weapons",
+      "category_ar": "بندقية قنص خفيفة",
+      "name_en": "VSS",
+      "nickname_ar": "الهامس",
+      "file": "png/weapons/icon_vss.png",
+      "file_64": "64/weapons/icon_vss.png",
+      "proposed": false
+    },
+    {
+      "id": "mk14",
+      "group": "weapons",
+      "category_ar": "بندقية قنص خفيفة",
+      "name_en": "Mk14",
+      "nickname_ar": "الصارم",
+      "file": "png/weapons/icon_mk14.png",
+      "file_64": "64/weapons/icon_mk14.png",
+      "proposed": false
+    },
+    {
+      "id": "m249",
+      "group": "weapons",
+      "category_ar": "رشاش متوسط",
+      "name_en": "M249",
+      "nickname_ar": "السيل",
+      "file": "png/weapons/icon_m249.png",
+      "file_64": "64/weapons/icon_m249.png",
+      "proposed": false
+    },
+    {
+      "id": "dp28",
+      "group": "weapons",
+      "category_ar": "رشاش متوسط",
+      "name_en": "DP-28",
+      "nickname_ar": "الطبق",
+      "file": "png/weapons/icon_dp28.png",
+      "file_64": "64/weapons/icon_dp28.png",
+      "proposed": false
+    },
+    {
+      "id": "mg3",
+      "group": "weapons",
+      "category_ar": "رشاش متوسط",
+      "name_en": "MG3",
+      "nickname_ar": "المنجل",
+      "file": "png/weapons/icon_mg3.png",
+      "file_64": "64/weapons/icon_mg3.png",
+      "proposed": false
+    },
+    {
+      "id": "s12k",
+      "group": "weapons",
+      "category_ar": "شوزن",
+      "name_en": "S12K",
+      "nickname_ar": "المتتابع",
+      "file": "png/weapons/icon_s12k.png",
+      "file_64": "64/weapons/icon_s12k.png",
+      "proposed": false
+    },
+    {
+      "id": "s686",
+      "group": "weapons",
+      "category_ar": "شوزن",
+      "name_en": "S686",
+      "nickname_ar": "التوأم",
+      "file": "png/weapons/icon_s686.png",
+      "file_64": "64/weapons/icon_s686.png",
+      "proposed": false
+    },
+    {
+      "id": "s1897",
+      "group": "weapons",
+      "category_ar": "شوزن",
+      "name_en": "S1897",
+      "nickname_ar": "المضخة",
+      "file": "png/weapons/icon_s1897.png",
+      "file_64": "64/weapons/icon_s1897.png",
+      "proposed": false
+    },
+    {
+      "id": "dbs",
+      "group": "weapons",
+      "category_ar": "شوزن",
+      "name_en": "DBS",
+      "nickname_ar": "الدفعة",
+      "file": "png/weapons/icon_dbs.png",
+      "file_64": "64/weapons/icon_dbs.png",
+      "proposed": false
+    },
+    {
+      "id": "m1911",
+      "group": "weapons",
+      "category_ar": "مسدس",
+      "name_en": "M1911",
+      "nickname_ar": "الرصين",
+      "file": "png/weapons/icon_m1911.png",
+      "file_64": "64/weapons/icon_m1911.png",
+      "proposed": false
+    },
+    {
+      "id": "p92",
+      "group": "weapons",
+      "category_ar": "مسدس",
+      "name_en": "P92",
+      "nickname_ar": "السهل",
+      "file": "png/weapons/icon_p92.png",
+      "file_64": "64/weapons/icon_p92.png",
+      "proposed": false
+    },
+    {
+      "id": "p18c",
+      "group": "weapons",
+      "category_ar": "مسدس",
+      "name_en": "P18C",
+      "nickname_ar": "النبضة",
+      "file": "png/weapons/icon_p18c.png",
+      "file_64": "64/weapons/icon_p18c.png",
+      "proposed": false
+    },
+    {
+      "id": "r1895",
+      "group": "weapons",
+      "category_ar": "مسدس",
+      "name_en": "R1895",
+      "nickname_ar": "الدائري",
+      "file": "png/weapons/icon_r1895.png",
+      "file_64": "64/weapons/icon_r1895.png",
+      "proposed": false
+    },
+    {
+      "id": "knife",
+      "group": "items",
+      "name_ar": "سكين",
+      "name_en": "Knife",
+      "file": "png/items/icon_knife.png",
+      "file_64": "64/items/icon_knife.png",
+      "proposed": true
+    },
+    {
+      "id": "grenade",
+      "group": "items",
+      "name_ar": "قنبلة يدوية",
+      "name_en": "Frag grenade",
+      "file": "png/items/icon_grenade.png",
+      "file_64": "64/items/icon_grenade.png",
+      "proposed": true
+    },
+    {
+      "id": "mode_classic",
+      "group": "modes",
+      "name_ar": "كلاسيك",
+      "file": "png/modes/icon_mode_classic.png",
+      "file_64": "64/modes/icon_mode_classic.png",
+      "proposed": true
+    },
+    {
+      "id": "mode_arena",
+      "group": "modes",
+      "name_ar": "ساحة",
+      "file": "png/modes/icon_mode_arena.png",
+      "file_64": "64/modes/icon_mode_arena.png",
+      "proposed": true
+    },
+    {
+      "id": "mode_control",
+      "group": "modes",
+      "name_ar": "سيطرة",
+      "file": "png/modes/icon_mode_control.png",
+      "file_64": "64/modes/icon_mode_control.png",
+      "proposed": true
+    },
+    {
+      "id": "mode_tdm",
+      "group": "modes",
+      "name_ar": "تيم ديث ماتش",
+      "file": "png/modes/icon_mode_tdm.png",
+      "file_64": "64/modes/icon_mode_tdm.png",
+      "proposed": true
+    },
+    {
+      "id": "mode_training",
+      "group": "modes",
+      "name_ar": "تدريب",
+      "file": "png/modes/icon_mode_training.png",
+      "file_64": "64/modes/icon_mode_training.png",
+      "proposed": true
+    },
+    {
+      "id": "map_01",
+      "group": "maps",
+      "name_ar": "الواحة",
+      "name_en": "Oasis",
+      "file": "png/maps/icon_map_01.png",
+      "file_64": "64/maps/icon_map_01.png",
+      "proposed": false
+    },
+    {
+      "id": "map_02",
+      "group": "maps",
+      "name_ar": "الميناء",
+      "name_en": "The Port",
+      "file": "png/maps/icon_map_02.png",
+      "file_64": "64/maps/icon_map_02.png",
+      "proposed": false
+    },
+    {
+      "id": "map_03",
+      "group": "maps",
+      "name_ar": "السبخة الملحية",
+      "name_en": "Salt Flat",
+      "file": "png/maps/icon_map_03.png",
+      "file_64": "64/maps/icon_map_03.png",
+      "proposed": false
+    },
+    {
+      "id": "map_04",
+      "group": "maps",
+      "name_ar": "الحارة القديمة",
+      "name_en": "Old Quarter",
+      "file": "png/maps/icon_map_04.png",
+      "file_64": "64/maps/icon_map_04.png",
+      "proposed": false
+    },
+    {
+      "id": "map_05",
+      "group": "maps",
+      "name_ar": "الممر الجبلي",
+      "name_en": "Mountain Pass",
+      "file": "png/maps/icon_map_05.png",
+      "file_64": "64/maps/icon_map_05.png",
+      "proposed": false
+    },
+    {
+      "id": "map_06",
+      "group": "maps",
+      "name_ar": "المصفاة",
+      "name_en": "The Refinery",
+      "file": "png/maps/icon_map_06.png",
+      "file_64": "64/maps/icon_map_06.png",
+      "proposed": false
+    },
+    {
+      "id": "rank_01",
+      "group": "ranks",
+      "name_ar": "مجند",
+      "file": "png/ranks/rank_01.png",
+      "file_64": "64/ranks/rank_01.png",
+      "proposed": false
+    },
+    {
+      "id": "rank_02",
+      "group": "ranks",
+      "name_ar": "جندي",
+      "file": "png/ranks/rank_02.png",
+      "file_64": "64/ranks/rank_02.png",
+      "proposed": false
+    },
+    {
+      "id": "rank_03",
+      "group": "ranks",
+      "name_ar": "جندي أول",
+      "file": "png/ranks/rank_03.png",
+      "file_64": "64/ranks/rank_03.png",
+      "proposed": false
+    },
+    {
+      "id": "rank_04",
+      "group": "ranks",
+      "name_ar": "عريف",
+      "file": "png/ranks/rank_04.png",
+      "file_64": "64/ranks/rank_04.png",
+      "proposed": false
+    },
+    {
+      "id": "rank_05",
+      "group": "ranks",
+      "name_ar": "رقيب",
+      "file": "png/ranks/rank_05.png",
+      "file_64": "64/ranks/rank_05.png",
+      "proposed": false
+    },
+    {
+      "id": "rank_06",
+      "group": "ranks",
+      "name_ar": "رقيب أول",
+      "file": "png/ranks/rank_06.png",
+      "file_64": "64/ranks/rank_06.png",
+      "proposed": false
+    },
+    {
+      "id": "rank_07",
+      "group": "ranks",
+      "name_ar": "مساعد",
+      "file": "png/ranks/rank_07.png",
+      "file_64": "64/ranks/rank_07.png",
+      "proposed": false
+    },
+    {
+      "id": "rank_08",
+      "group": "ranks",
+      "name_ar": "ملازم",
+      "file": "png/ranks/rank_08.png",
+      "file_64": "64/ranks/rank_08.png",
+      "proposed": false
+    },
+    {
+      "id": "rank_09",
+      "group": "ranks",
+      "name_ar": "ملازم أول",
+      "file": "png/ranks/rank_09.png",
+      "file_64": "64/ranks/rank_09.png",
+      "proposed": false
+    },
+    {
+      "id": "rank_10",
+      "group": "ranks",
+      "name_ar": "نقيب",
+      "file": "png/ranks/rank_10.png",
+      "file_64": "64/ranks/rank_10.png",
+      "proposed": false
+    },
+    {
+      "id": "rank_11",
+      "group": "ranks",
+      "name_ar": "رائد",
+      "file": "png/ranks/rank_11.png",
+      "file_64": "64/ranks/rank_11.png",
+      "proposed": false
+    },
+    {
+      "id": "rank_12",
+      "group": "ranks",
+      "name_ar": "مقدم",
+      "file": "png/ranks/rank_12.png",
+      "file_64": "64/ranks/rank_12.png",
+      "proposed": false
+    },
+    {
+      "id": "rank_13",
+      "group": "ranks",
+      "name_ar": "عقيد",
+      "file": "png/ranks/rank_13.png",
+      "file_64": "64/ranks/rank_13.png",
+      "proposed": false
+    },
+    {
+      "id": "rank_14",
+      "group": "ranks",
+      "name_ar": "عميد",
+      "file": "png/ranks/rank_14.png",
+      "file_64": "64/ranks/rank_14.png",
+      "proposed": false
+    },
+    {
+      "id": "rank_15",
+      "group": "ranks",
+      "name_ar": "لواء",
+      "file": "png/ranks/rank_15.png",
+      "file_64": "64/ranks/rank_15.png",
+      "proposed": false
+    },
+    {
+      "id": "rank_16",
+      "group": "ranks",
+      "name_ar": "فريق",
+      "file": "png/ranks/rank_16.png",
+      "file_64": "64/ranks/rank_16.png",
+      "proposed": false
+    },
+    {
+      "id": "rank_17",
+      "group": "ranks",
+      "name_ar": "صقر برونزي",
+      "file": "png/ranks/rank_17.png",
+      "file_64": "64/ranks/rank_17.png",
+      "proposed": false
+    },
+    {
+      "id": "rank_18",
+      "group": "ranks",
+      "name_ar": "صقر فضي",
+      "file": "png/ranks/rank_18.png",
+      "file_64": "64/ranks/rank_18.png",
+      "proposed": false
+    },
+    {
+      "id": "rank_19",
+      "group": "ranks",
+      "name_ar": "صقر ذهبي",
+      "file": "png/ranks/rank_19.png",
+      "file_64": "64/ranks/rank_19.png",
+      "proposed": false
+    },
+    {
+      "id": "rank_20",
+      "group": "ranks",
+      "name_ar": "صقر الميدان",
+      "file": "png/ranks/rank_20.png",
+      "file_64": "64/ranks/rank_20.png",
+      "proposed": false
+    },
+    {
+      "id": "mode_arena_locked",
+      "group": "modes",
+      "locked": true,
+      "of": "mode_arena",
+      "file": "png/modes/icon_mode_arena_locked.png",
+      "file_64": "64/modes/icon_mode_arena_locked.png",
+      "proposed": true
+    },
+    {
+      "id": "mode_classic_locked",
+      "group": "modes",
+      "locked": true,
+      "of": "mode_classic",
+      "file": "png/modes/icon_mode_classic_locked.png",
+      "file_64": "64/modes/icon_mode_classic_locked.png",
+      "proposed": true
+    },
+    {
+      "id": "mode_control_locked",
+      "group": "modes",
+      "locked": true,
+      "of": "mode_control",
+      "file": "png/modes/icon_mode_control_locked.png",
+      "file_64": "64/modes/icon_mode_control_locked.png",
+      "proposed": true
+    },
+    {
+      "id": "mode_tdm_locked",
+      "group": "modes",
+      "locked": true,
+      "of": "mode_tdm",
+      "file": "png/modes/icon_mode_tdm_locked.png",
+      "file_64": "64/modes/icon_mode_tdm_locked.png",
+      "proposed": true
+    },
+    {
+      "id": "mode_training_locked",
+      "group": "modes",
+      "locked": true,
+      "of": "mode_training",
+      "file": "png/modes/icon_mode_training_locked.png",
+      "file_64": "64/modes/icon_mode_training_locked.png",
+      "proposed": true
+    },
+    {
+      "id": "map_01_locked",
+      "group": "maps",
+      "locked": true,
+      "of": "map_01",
+      "file": "png/maps/icon_map_01_locked.png",
+      "file_64": "64/maps/icon_map_01_locked.png",
+      "proposed": false
+    },
+    {
+      "id": "map_02_locked",
+      "group": "maps",
+      "locked": true,
+      "of": "map_02",
+      "file": "png/maps/icon_map_02_locked.png",
+      "file_64": "64/maps/icon_map_02_locked.png",
+      "proposed": false
+    },
+    {
+      "id": "map_03_locked",
+      "group": "maps",
+      "locked": true,
+      "of": "map_03",
+      "file": "png/maps/icon_map_03_locked.png",
+      "file_64": "64/maps/icon_map_03_locked.png",
+      "proposed": false
+    },
+    {
+      "id": "map_04_locked",
+      "group": "maps",
+      "locked": true,
+      "of": "map_04",
+      "file": "png/maps/icon_map_04_locked.png",
+      "file_64": "64/maps/icon_map_04_locked.png",
+      "proposed": false
+    },
+    {
+      "id": "map_05_locked",
+      "group": "maps",
+      "locked": true,
+      "of": "map_05",
+      "file": "png/maps/icon_map_05_locked.png",
+      "file_64": "64/maps/icon_map_05_locked.png",
+      "proposed": false
+    },
+    {
+      "id": "map_06_locked",
+      "group": "maps",
+      "locked": true,
+      "of": "map_06",
+      "file": "png/maps/icon_map_06_locked.png",
+      "file_64": "64/maps/icon_map_06_locked.png",
+      "proposed": false
+    }
+  ]
+}

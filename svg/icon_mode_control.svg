@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 128 128"><defs>
+<linearGradient id="steel" x1="0" y1="0" x2="0.06" y2="1">
+ <stop offset="0" stop-color="#DCE4E8"/><stop offset="0.5" stop-color="#BCC8CE"/>
+ <stop offset="1" stop-color="#8B989F"/></linearGradient>
+<linearGradient id="steelD" x1="0" y1="0" x2="0.06" y2="1">
+ <stop offset="0" stop-color="#A6B2B8"/><stop offset="1" stop-color="#66737A"/></linearGradient>
+<linearGradient id="brass" x1="0" y1="0" x2="0.2" y2="1">
+ <stop offset="0" stop-color="#EBD08C"/><stop offset="0.45" stop-color="#C6A257"/>
+ <stop offset="1" stop-color="#8A6A2A"/></linearGradient>
+<linearGradient id="brassD" x1="0" y1="0" x2="0.2" y2="1">
+ <stop offset="0" stop-color="#B4914F"/><stop offset="1" stop-color="#6E5624"/></linearGradient>
+<linearGradient id="bgV" x1="0" y1="0" x2="0" y2="1">
+ <stop offset="0" stop-color="#0B0E10"/><stop offset="0.55" stop-color="#141210"/>
+ <stop offset="1" stop-color="#0A0C0D"/></linearGradient>
+<linearGradient id="bgD" x1="0" y1="0" x2="0" y2="1">
+ <stop offset="0" stop-color="#090B0C"/><stop offset="0.6" stop-color="#0F0F10"/>
+ <stop offset="1" stop-color="#08090A"/></linearGradient>
+<radialGradient id="glowV" cx="0.5" cy="0.5" r="0.5">
+ <stop offset="0" stop-color="#C9A24B" stop-opacity="0.30"/>
+ <stop offset="0.45" stop-color="#B4914F" stop-opacity="0.10"/>
+ <stop offset="1" stop-color="#B4914F" stop-opacity="0"/></radialGradient>
+<radialGradient id="glowD" cx="0.5" cy="0.5" r="0.5">
+ <stop offset="0" stop-color="#8E7038" stop-opacity="0.16"/>
+ <stop offset="1" stop-color="#8E7038" stop-opacity="0"/></radialGradient>
+</defs><path d="M14,106 Q64,78 114,106 L114,114 L14,114 Z" fill="url(#steelD)" stroke="#0B1013" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="64" cy="104" rx="40" ry="9" fill="none" stroke="url(#brass)" stroke-width="3" stroke-dasharray="7 5"/><path d="M60.0,100.0 L60.0,18.0" fill="none" stroke="#0B1013" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M60.0,100.0 L60.0,18.0" fill="none" stroke="url(#steel)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M62.0,20.0 L106.0,32.0 L62.0,46.0 Z" fill="url(#brass)" stroke="#0B1013" stroke-width="3" stroke-linejoin="round"/><circle cx="60.0" cy="16.0" r="6.0" fill="url(#brass)" stroke="#0B1013" stroke-width="2.5"/></svg>

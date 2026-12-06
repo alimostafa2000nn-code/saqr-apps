@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="128" viewBox="0 0 256 128"><defs>
+<linearGradient id="b" x1="0" y1="0" x2="0.03" y2="1">
+ <stop offset="0" stop-color="#D6DEE2"/><stop offset="0.5" stop-color="#A6B3B9"/>
+ <stop offset="1" stop-color="#67737A"/></linearGradient>
+<linearGradient id="m" x1="0" y1="0" x2="0.03" y2="1">
+ <stop offset="0" stop-color="#98A5AC"/><stop offset="1" stop-color="#535E65"/></linearGradient>
+<linearGradient id="w" x1="0" y1="0" x2="0.03" y2="1">
+ <stop offset="0" stop-color="#7E5838"/><stop offset="1" stop-color="#3E2617"/></linearGradient>
+</defs><g transform="translate(90.0,18)"><rect x="0.0" y="44.0" width="44.0" height="12.0" rx="1.5" fill="url(#b)" stroke="#0B1013" stroke-width="1"/><circle cx="16.0" cy="58.0" r="12.0" fill="url(#m)" stroke="#0B1013" stroke-width="1"/><circle cx="16.0" cy="58.0" r="3.4" fill="#B4914F" stroke="#0B1013" stroke-width="1"/><rect x="14.0" y="46.0" width="4.6" height="21.0" rx="0.8" fill="#EDF2F4" stroke="#0B1013" stroke-width="1"/><path d="M3.0,56.0 L20.0,56.0 L17.0,86.0 L0.0,83.0 Z" fill="url(#w)" stroke="#0B1013" stroke-width="1" stroke-linejoin="round"/><rect x="40.0" y="48.0" width="36.0" height="5.0" rx="0" fill="url(#b)" stroke="#0B1013" stroke-width="0.8"/><path d="M32.0,61.0 L33.0,68.0 L41.0,68.0" fill="none" stroke="url(#m)" stroke-width="1.8" stroke-linecap="butt" stroke-linejoin="miter"/><rect x="40.0" y="45.0" width="3.4" height="3.6" rx="0" fill="#EDF2F4" stroke="#0B1013" stroke-width="1"/></g></svg>
