@@ -4,10 +4,12 @@ import {initTouch} from './touch.js';
 import {initAudio, resumeAudio, preload, sfx, WARM} from './audio.js';
 import {WEAPONS, AMMO, LOOT, LOOT_T, ammoFor, epicPointsFor} from './data.js';
 import {t} from './strings.js';
-import {game, register, initAll, updateAll, EV, emit, surfaceAt as sharedSurfaceAt, AD as AD2, rng, hash as shash} from './shared.js';
+import {game, register, initAll, updateAll, EV, emit, on, surfaceAt as sharedSurfaceAt, AD as AD2, rng, hash as shash} from './shared.js';
 import {toast, updateHUD as hudUpdate} from './modules/hud.js';
 import * as scopes from './modules/scopes.js';
 import * as modes from './modules/modes.js';
+import * as menu from './modules/menu.js';
+import * as settings from './modules/settings.js';
 import {P, setup as setupPlayer, move as playerMove, tickRespawn, damage as damagePlayer} from './modules/player.js';
 import {W, setup as setupWeapons, equip, switchSlot, reload, giveAmmo, takeWeapon} from './modules/weapons.js';
 
@@ -193,6 +195,19 @@ function updateHUD(){hudUpdate(P,W)}
 
 // ---------------- map ----------------
 let SPAWN=[0,0];
+
+/* ---- توصيل المنيو باللعبة: menu_start → تحميل الخريطة + بدء الوضع ---- */
+const MENU_MODE = {mode_classic:'classic', mode_arena:'arena', mode_control:'control',
+  mode_team_deathmatch:'tdm', mode_training:'training'};
+on('menu_start', cfg => { (async () => {
+  try {
+    const id = (cfg && cfg.map) || 'map_arena_yard';
+    const j = await loadMap(id);
+    const mid = MENU_MODE[(cfg && cfg.mode) || 'mode_classic'] || 'classic';
+    if (j) { modes.setMap(j); modes.start({mode: mid, minutes: 15, teams: (cfg && cfg.team) ? 2 : 1}); }
+  } catch (e) { console.warn('menu_start', e); }
+})(); });
+
 async function loadMap(id){
   const j=await (await fetch('assets/maps/'+id+'.json')).json();
   BND=j.bounds.max[0];
