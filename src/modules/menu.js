@@ -789,6 +789,12 @@ export function hideLoading() {
 }
 
 // ---------- بدء المباراة ----------
+const MODE_KEY_OF = { mode_classic: 'classic', mode_arena: 'arena', mode_control: 'control',
+  mode_team_deathmatch: 'tdm', mode_training: 'training' };
+function modeKeyFor(mapId) {
+  const m = MAPS.find(x => x.id === mapId);
+  return (m && MODE_KEY_OF[m.mode]) || 'classic';
+}
 export async function startMatch(cfgOverride) {
   if (cfgOverride) { S.cfg = Object.assign(S.cfg, cfgOverride); saveCfg(); }
   if (!S.player.name) { show('player'); open(); return false; }
@@ -816,7 +822,7 @@ export async function startMatch(cfgOverride) {
       T.setBots(cfg.bots, cfg.level);
     }
     const modes = get('modes');
-    if (modes && typeof modes.start === 'function') modes.start(clone(cfg));
+    if (modes && typeof modes.start === 'function') modes.start(Object.assign(clone(cfg), { mode: modeKeyFor(cfg.map) }));
     const P = (ctxRef && ctxRef.P) || (T && T.P);
     if (P) { P.hp = 100; P.dead = 0; P.firing = 0; }
     if (ctxRef && ctxRef.keys) for (const k in ctxRef.keys) ctxRef.keys[k] = 0;

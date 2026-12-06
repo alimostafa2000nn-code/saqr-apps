@@ -148,7 +148,10 @@ export function buildMapGeometry(ctx, j) {
     if (Math.hypot(o.position[0] - sx, o.position[2] - sz) < 14) continue;
     addBox(ctx, o, 0x8a7a5a, true, 'default');
   }
-  for (const t of j.trees) addPalm(ctx, t);
+  for (const t of j.trees) {
+    if (Math.hypot(t.position[0] - sx, t.position[2] - sz) < 12) continue;   // مفيش نخلة في وش اللاعب
+    addPalm(ctx, t);
+  }
   return { BND, groundMat };
 }
 

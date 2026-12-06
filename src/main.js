@@ -118,12 +118,19 @@ function hurt(n){if(performance.now()<graceUntil)return; if(!modeLive())return; 
 /* ---- توصيل المنيو باللعبة: menu_start → تحميل الخريطة + بدء الوضع ---- */
 const MENU_MODE = {mode_classic:'classic', mode_arena:'arena', mode_control:'control',
   mode_team_deathmatch:'tdm', mode_training:'training'};
+function mapMode(id){
+  if(/^map_arena/.test(id)) return 'arena';
+  if(/^map_control|^map_domination/.test(id)) return 'control';
+  if(/^map_tdm/.test(id)) return 'tdm';
+  if(/^map_training/.test(id)) return 'training';
+  return 'classic';
+}
 on('menu_start', cfg => { (async () => {
   try {
     const id = (cfg && cfg.map) || 'map_arena_yard';
     const j = await loadMap(id);
-    const mid = MENU_MODE[(cfg && cfg.mode) || 'mode_classic'] || 'classic';
-    if (j) { modes.setMap(j); modes.start({mode: mid, minutes: 15, teams: (cfg && cfg.team) ? 2 : 1});
+    const mid = MENU_MODE[(cfg && cfg.mode) || ''] || mapMode(id);
+    if (j) { modes.setMap(j);
       classicEnded = 0; graceUntil = performance.now() + 3000;
       spawnBotsNow((cfg && cfg.bots) || 8, ((cfg && cfg.level) || 1) - 1); }
   } catch (e) { console.warn('menu_start', e); }

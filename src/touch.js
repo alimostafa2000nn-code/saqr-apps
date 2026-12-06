@@ -2,11 +2,11 @@
 // Button positions/sizes are per-device and saved in localStorage.
 const KEY='maydan_btns_v1';
 const DEF=[
-  {id:'fire',  t:'نار',   x:.88, y:.80, s:.21, act:'fire'},
-  {id:'ads',   t:'تصويب', x:.72, y:.90, s:.15, act:'ads'},
-  {id:'reload',t:'تعمير', x:.94, y:.52, s:.12, act:'reload'},
-  {id:'swap',  t:'تبديل', x:.94, y:.40, s:.12, act:'swap'},
-  {id:'cam',   t:'نظر',  x:.955, y:.28, s:.12, act:'cam'},
+  {id:'fire',  t:'نار',   x:.709, y:.869, s:.30, act:'fire'},
+  {id:'ads',   t:'تصويب', x:.53,  y:.93,  s:.13, act:'ads'},
+  {id:'reload',t:'تعمير', x:.50,  y:.82,  s:.11, act:'reload'},
+  {id:'swap',  t:'تبديل', x:.58,  y:.72,  s:.11, act:'swap'},
+  {id:'cam',   t:'نظر',  x:.88,  y:.62,  s:.11, act:'cam'},
 ];
 function loadLayout(){
   let saved={};
