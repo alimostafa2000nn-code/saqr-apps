@@ -836,6 +836,7 @@ window.__AF=af;
 window.__GFX=()=>GFX;window.__SC=scopes;window.__DMG=damagePlayer;window.__PLAYER={P,toggleCrouch,jump};
 window.__HURT=(n)=>hurt(n);
 window.__KF=(a,b,h)=>pushKill(a,b,h);
+window.__END=()=>{try{emit('end')}catch(e){return String(e)};return 1};
 window.__FOV=()=>FOVBASE;
 window.__CAMFOV=()=>cam.fov;
 window.__VIB=VIB;
