@@ -104,3 +104,10 @@ Step object: {sleep}, {eval}, {shot}. `window.__T` exposes loadMap/setWeapon/P/s
   exporting `t(key, vars)` with `{n}`/`{name}` substitution and a missing-key list for review.
 - Wired so far: reload and out-of-ammo toasts. Every other hardcoded Arabic string moves to `t()` as
   the modules are refactored; the ui module must read from this same file, not inline strings.
+
+## Stage 13 (2026-12-06): module scaffolding
+- `src/shared.js`: `register/get/initAll/updateAll` registry, shared `game` object, `EV` event names,
+  tiny `on/emit` bus, math/`AD`/`rng`/`hash`/`surfaceAt` helpers. Edited by the lead engineer only.
+- `src/modules/README.md`: the contract every module follows (one file, no touching other files,
+  register with init/update, read `ctx`, never break when a piece is missing).
+- `main.js` fills `game` and calls `initAll(game)` once, `updateAll(dt, now)` every frame.

@@ -4,6 +4,7 @@ import {initTouch} from './touch.js';
 import {initAudio, resumeAudio, preload, sfx, WARM} from './audio.js';
 import {WEAPONS, AMMO, LOOT, ammoFor} from './data.js';
 import {t} from './strings.js';
+import {game, register, initAll, updateAll, EV, emit, surfaceAt as sharedSurfaceAt, AD as AD2} from './shared.js';
 
 const AD=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const cv=document.getElementById('c');
@@ -601,7 +602,9 @@ addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeo
 initTouch(P,keys,shoot,reload,switchSlot);
 
 let last=performance.now();
-function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;step(dt);R.render(scene,cam);requestAnimationFrame(loop)}
+Object.assign(game,{scene,camera:cam,renderer:R,sun,sky,P,W,keys,boxes,worldMeshes,bots,loot,ray,audio:null,strings:null});
+initAll(game);
+function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;step(dt);updateAll(dt,n);R.render(scene,cam);requestAnimationFrame(loop)}
 
 const BOOT={map:null,wpn:null,err:null};
 (async()=>{try{
