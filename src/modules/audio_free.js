@@ -45,6 +45,22 @@ const STEP_SOUNDS = ['step_sand_1.ogg', 'step_sand_2.ogg', 'step_sand_3.ogg',
 const HIT_SOUNDS = ['sfx_hit_1.ogg', 'sfx_hit_2.ogg', 'sfx_hit_3.ogg', 'sfx_hit_4.ogg'];
 const EXPLOSION_SOUNDS = ['sfx_explosion.mp3'];
 
+// أصوات الجو — بتتشغّل loop، مش جزء من الـpool.
+const AMBIENCE_SOUNDS = {
+  wind: 'amb_wind_desert.ogg',
+  night: 'amb_night_insects.ogg',
+  day: 'amb_nature_day.ogg',
+};
+
+// أصوات مفردة زيادة.
+const EXTRA_SOUNDS = {
+  death: 'sfx_death_1.ogg',
+  pain: 'sfx_pain_1.ogg',
+  roundstart: 'sfx_round_start.ogg',
+  dooropen: 'door_open.ogg',
+  doorclose: 'door_close.ogg',
+};
+
 // كل معرّفات الأسلحة اللي في www/assets/data/wpn_specs.json -> نوع الصوت.
 const WEAPON_CATEGORY = {
   rifle: 'ar', m416: 'ar', m762: 'ar', scar_l: 'ar', qbz: 'ar', m16a4: 'ar', groza: 'ar', aug: 'ar',
@@ -221,6 +237,80 @@ export function explosion(opts = {}) {
   return play(file, { vol: opts.volume != null ? opts.volume : 1, rate: opts.rate != null ? opts.rate : 1 });
 }
 
+/** صوت مفرد بالاسم: death | pain | roundStart | doorOpen | doorClose. */
+export function oneShot(name, opts = {}) {
+  const file = EXTRA_SOUNDS[String(name || '').toLowerCase().replace(/[_-]/g, '')];
+  if (!file) return false;
+  return play(file, { vol: opts.volume != null ? opts.volume : 0.9, rate: opts.rate != null ? opts.rate : 1 });
+}
+
+/** موت. */
+export function death(opts = {}) { return oneShot('death', opts); }
+
+/** إصابة/تألم. */
+export function pain(opts = {}) { return oneShot('pain', opts); }
+
+/** تحذير بداية الجولة. */
+export function roundStart(opts = {}) { return oneShot('roundStart', opts); }
+
+/** باب: 'open' أو 'close'. */
+export function door(kind = 'open', opts = {}) {
+  return oneShot(String(kind).toLowerCase() === 'close' ? 'doorClose' : 'doorOpen', opts);
+}
+
+// --- أصوات الجو (loop) ---
+let ambEl = null;
+let ambName = null;
+let ambTimer = null;
+
+/**
+ * يشغّل صوت جو looping: 'wind' (ريح صحرا) | 'night' (حشرات) | 'day' (طيور بعيدة).
+ * بينادي stopAmbience تلقائيًا لو فيه صوت شغّال.
+ */
+export function ambience(name, opts = {}) {
+  const key = String(name || 'wind').toLowerCase();
+  const file = AMBIENCE_SOUNDS[key];
+  if (!file || !isBrowser()) return false;
+  const target = Math.max(0, Math.min(1, (opts.volume != null ? opts.volume : 0.35) * volume));
+  if (ambName === key && ambEl && !ambEl.paused) { ambEl.volume = target; return true; }
+  stopAmbience(0);
+  let a;
+  try { a = new window.Audio(url(file)); } catch (e) { return false; }
+  a.loop = true;
+  a.preload = 'auto';
+  a.volume = 0;
+  ambEl = a;
+  ambName = key;
+  const p = a.play();
+  if (p && typeof p.catch === 'function') p.catch(() => {});
+  if (ambTimer) clearInterval(ambTimer);
+  ambTimer = setInterval(() => {
+    if (!ambEl) { clearInterval(ambTimer); ambTimer = null; return; }
+    ambEl.volume = Math.min(target, ambEl.volume + Math.max(0.01, target / 25));
+    if (ambEl.volume >= target) { clearInterval(ambTimer); ambTimer = null; }
+  }, 60);
+  return true;
+}
+
+/** يوقف صوت الجو بتلاشي (fadeMs = 0 يوقف فورًا). */
+export function stopAmbience(fadeMs = 600) {
+  if (!ambEl) return false;
+  const a = ambEl;
+  ambEl = null;
+  ambName = null;
+  if (ambTimer) { clearInterval(ambTimer); ambTimer = null; }
+  if (!fadeMs) { try { a.pause(); a.currentTime = 0; } catch (e) {} return true; }
+  const step = Math.max(0.01, a.volume / Math.max(1, fadeMs / 60));
+  const t = setInterval(() => {
+    a.volume = Math.max(0, a.volume - step);
+    if (a.volume <= 0) { clearInterval(t); try { a.pause(); a.currentTime = 0; } catch (e) {} }
+  }, 60);
+  return true;
+}
+
+/** اسم صوت الجو الشغّال حاليًا أو null. */
+export function currentAmbience() { return ambName; }
+
 /** يفتح الصوت بعد أول لمسة على الشاشة. بينشغّل لوحده من أول لمسة، بس ينفع تناديه يدوي. */
 export function unlockAudio() {
   if (!isBrowser()) return false;
@@ -271,6 +361,7 @@ export function preload() {
   STEP_SOUNDS.forEach(f => all.add(f));
   HIT_SOUNDS.forEach(f => all.add(f));
   EXPLOSION_SOUNDS.forEach(f => all.add(f));
+  Object.values(EXTRA_SOUNDS).forEach(f => all.add(f));
   for (const f of all) { getPool(f); n++; }
   return n;
 }
@@ -306,6 +397,7 @@ export function setBasePath(p) {
 /** نوع الصوت لسلاح معيّن، للتشخيص. */
 export function categoryFor(weaponId) { return categoryOf(weaponId); }
 
-export const files = { WEAPON_SOUNDS, UI_SOUNDS, RELOAD_SOUNDS, STEP_SOUNDS, HIT_SOUNDS, EXPLOSION_SOUNDS, WEAPON_CATEGORY };
+export const files = { WEAPON_SOUNDS, UI_SOUNDS, RELOAD_SOUNDS, STEP_SOUNDS, HIT_SOUNDS, EXPLOSION_SOUNDS, AMBIENCE_SOUNDS, EXTRA_SOUNDS, WEAPON_CATEGORY };
 
-export default { shot, ui, reload, footstep, hit, explosion, unlockAudio, preload, setVolume, setMuted, stopAll };
+export default { shot, ui, reload, footstep, hit, explosion, oneShot, death, pain, roundStart, door,
+  ambience, stopAmbience, currentAmbience, unlockAudio, preload, setVolume, setMuted, stopAll };

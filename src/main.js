@@ -163,6 +163,8 @@ async function _doLoad(id){
   spawnEpic(id,j);
   const props=await spawnEnv(j);
   applyGfx(GFX);
+  // جو الصوت حسب الخريطة: ليل لو الخريطة ليلية، وإلا ريح الصحرا نهار
+  try{const night=/night|ليل/i.test(id)||(j.meta&&String(j.meta.time||'').toLowerCase()==='night');af.ambience(night?'night':'wind');}catch(e){}
   return {b:j.buildings.length,w:j.walls.length,c:j.cover.length,t:j.trees.length,loot:loot.length,name:j.meta.name_ar,props};
 }
 
@@ -507,7 +509,7 @@ function step(dt){
   try{modes.update(dt,now)}catch(e){}
   try{chars.update(dt)}catch(e){}
   const _ph=modePhase();
-  if(_ph!==lastPhase){ if(_ph==='live'){graceUntil=now+3000} lastPhase=_ph; }
+  if(_ph!==lastPhase){ if(_ph==='live'){graceUntil=now+3000; try{af.roundStart()}catch(e){}} lastPhase=_ph; }
   modes.setEntities([{id:'player',team:0,x:P.x,z:P.z,alive:!P.dead}].concat(
     bots.map((b,i)=>({id:'bot'+i,team:b.team,x:b.m.position.x,z:b.m.position.z,alive:!!b.m.visible}))));
   for(const it of loot){it.spin+=dt*1.6;it.m.rotation.y=it.spin;it.m.position.y=.34+Math.sin(it.spin)*.06}
@@ -562,6 +564,7 @@ function applyGfx(q){
   fit();
 }
 window.__DBG={scene,boxes,worldMeshes,loot};
+window.__AF=af;
 window.__GFX=()=>GFX;window.__SC=scopes;window.__DMG=damagePlayer;window.__PLAYER={P,toggleCrouch,jump};
 (function(){
   const setEl=document.getElementById('set'),btn=document.getElementById('setbtn'),cl=document.getElementById('setclose');
