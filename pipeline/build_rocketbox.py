@@ -171,6 +171,18 @@ def shell(V, F, sel, off):
     return V[used] + N[used] * off, remap[faces], used
 
 
+# ---- drop the helmet's own NVG mount (a small forward cluster on the crown)
+heli = MATS.index('sm002_helmet')
+hsel = np.where(MAT == heli)[0]
+CH = V2[F2[hsel].reshape(-1)].reshape(-1, 3, 3).mean(1)
+drop_local = (CH[:, 1] > 1.720) & (CH[:, 2] > 0.060)
+drop = hsel[drop_local]
+if len(drop):
+    keep = np.ones(len(MAT), bool)
+    keep[drop] = False
+    MAT = MAT[keep]; F2 = F2[keep]; UV = UV[keep]
+print('  dropped NVG mount faces', len(drop))
+
 parts = []
 for mi, mname in enumerate(MATS):
     sel = np.where(MAT == mi)[0]
@@ -206,8 +218,8 @@ head_faces = np.where(MAT == hi)[0]
 C = V2[F2[head_faces]].mean(1)
 sel_mask = (C[:, 1] > 1.430) & (C[:, 1] < 1.805) & (C[:, 2] > -0.060)
 MV, MF, MU = shell(V2, F2[head_faces], sel_mask, 0.013)
-sel_gog = (C[:, 1] > 1.636) & (C[:, 1] < 1.752) & (C[:, 2] > 0.004)
-GV, GF, GU = shell(V2, F2[head_faces], sel_gog, 0.024)
+sel_gog = (C[:, 1] > 1.652) & (C[:, 1] < 1.702) & (C[:, 2] > 0.010) & (np.abs(C[:, 0]) < 0.082)
+GV, GF, GU = shell(V2, F2[head_faces], sel_gog, 0.018)
 for nm, VV, FF, UU, c in (('mil_mask', MV, MF, MU, lin255((38, 42, 36))), ('mil_goggles', GV, GF, GU, lin255((14, 16, 18)))):
     sm = Mesh()
     sm.p = [tuple(map(float, q)) for q in VV]
