@@ -418,9 +418,21 @@
       "ads": {
         "seconds": 0.3,
         "targets": [
-          "vm_root"
+          "weapon camera-local transform"
         ],
-        "note": "hip -> sight picture: 11.5 cm left, 10.0 cm up, 16.0 cm toward the eye, so the rear sight lands on the screen centre; clampWhenFinished, use it reversed to come out of ADS"
+        "end_pose_camera_space": {
+          "position": [
+            0.0,
+            -0.01,
+            -0.4
+          ],
+          "rotation_euler_xyz": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "note": "sight picture: rear aperture on the screen centre, front post inside it, receiver low and out of the way, 40 cm from the eye. Lerp the weapon's camera-local transform from the hip pose to end_pose_camera_space and back. The hip pose is whatever the game already uses, so this clip is stated in camera space rather than as an offset on vm_root: the hand-bone hip placement in the shipped build sits 0.78 m to the right of the eye in the rest pose, so an offset relative to it would inherit that error."
       },
       "reload": {
         "seconds": 2.1,
@@ -431,6 +443,6 @@
         "note": "dip and roll the weapon (5.5 cm left, 9.0 cm down, 12.5 deg roll), mag node drops 26 cm and comes back in at 0.95 s, weapon returns by 2.10 s; the mag clip assumes the mag starts seated"
       }
     },
-    "note": "Because vm_root rests at identity, every clip is a pure offset from whatever transform the engine already applies to the weapon. Play them on the weapon group, not on the socket."
+    "note": "recoil and reload are offsets on vm_root and rest at identity, so they compose with any hip transform. ads is stated as an absolute camera-space end pose for the reason in its note."
   }
 }
