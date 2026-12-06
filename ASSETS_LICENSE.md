@@ -51,7 +51,7 @@ Vorbis (q5), loudness-normalised to -16 LUFS. No pitch or content edits except w
 | `wpn_smg_shot_2.ogg` | PPSh · `P_22P.wav` | 1.2 s | single shot cut, fade, OGG |
 | `wpn_shotgun_shot_1.ogg` | Mossberg · `N_30P.wav` | 2.0 s | single shot cut, fade, OGG |
 | `wpn_pistol_shot_3.ogg` | 1911 · `A_34P.wav` | 1.4 s | single shot cut, fade, OGG |
-| `wpn_lmg_shot.ogg` | AK-47 · `C_34P.wav` | 2.4 s | cut, **pitch lowered 14%** (asetrate 0.86) and longer tail to read as a heavier weapon, fade, OGG |
+| `wpn_lmg_shot.ogg` | AK-47 · `C_34P.wav` | 2.9 s | cut, **pitch lowered 14%** (asetrate 0.86) and longer tail to read as a heavier weapon, fade, OGG |
 
 Older placeholder shots still in the folder, from a different CC0 pack:
 
