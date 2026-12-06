@@ -136,13 +136,39 @@ function addBox(ctx, batch, o, col, solid = true, kind = 'default') {
 }
 
 /* ---- النخل: InstancedMesh (جدع + سعف) بدل ميش لكل نخلة ---- */
+// تاج النخلة: سعف حقيقي (٩ سعفات مدببة مايلة لتحت) بدل الكورة المضغوطة
+function palmCrownGeo() {
+  const parts = [], N = 9, SEG = 4;
+  for (let i = 0; i < N; i++) {
+    const a = i / N * Math.PI * 2 + (i % 2 ? 0.21 : 0);
+    const pos = [], idx = [];
+    for (let k = 0; k <= SEG; k++) {
+      const u = k / SEG;
+      const w = 0.17 * (1 - u * 0.82);
+      const drop = -0.62 * u * u + 0.07;
+      const r = u;
+      const x = Math.cos(a) * r, z = Math.sin(a) * r;
+      const px = -Math.sin(a) * w, pz = Math.cos(a) * w;
+      pos.push(x - px, drop, z - pz, x + px, drop, z + pz);
+      if (k < SEG) { const b = k * 2; idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx); g.computeVertexNormals();
+    parts.push(g);
+  }
+  const merged = mergeGeometries(parts, false) || parts[0];
+  for (const g of parts) if (g !== merged) g.dispose();
+  return merged;
+}
+
 function palmInstances(ctx, trees) {
   if (!trees.length) return;
-  const trunkGeo = new THREE.CylinderGeometry(.2, .3, 1, 6);
+  const trunkGeo = new THREE.CylinderGeometry(.24, .34, 1, 8);
   trunkGeo.translate(0, .5, 0);
-  const canopyGeo = new THREE.SphereGeometry(1, 8, 6);
+  const canopyGeo = palmCrownGeo();
   const trunkMat = new THREE.MeshLambertMaterial({ color: 0x7a5a3a });
-  const canopyMat = new THREE.MeshLambertMaterial({ color: 0x4f7a3a });
+  const canopyMat = new THREE.MeshLambertMaterial({ color: 0x4f7a3a, side: THREE.DoubleSide });
   const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, trees.length);
   const canopies = new THREE.InstancedMesh(canopyGeo, canopyMat, trees.length);
   const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), scl = new THREE.Vector3();
@@ -150,7 +176,7 @@ function palmInstances(ctx, trees) {
     const t = trees[i], h = t.height_m || 6, r = (t.canopy_m || 2) * .6;
     pos.set(t.position[0], 0, t.position[2]); scl.set(1, h, 1);
     mtx.compose(pos, q, scl); trunks.setMatrixAt(i, mtx);
-    pos.set(t.position[0], h, t.position[2]); scl.set(r, r * .45, r);
+    pos.set(t.position[0], h, t.position[2]); scl.set(r, r * 1.15, r);
     mtx.compose(pos, q, scl); canopies.setMatrixAt(i, mtx);
   }
   trunks.instanceMatrix.needsUpdate = true; canopies.instanceMatrix.needsUpdate = true;
