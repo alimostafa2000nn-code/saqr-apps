@@ -948,7 +948,10 @@ try{localStorage.setItem('maydan_view',VIEW)}catch(e){}
 try{window.dispatchEvent(new CustomEvent('saqr:view',{detail:{mode:VIEW}}))}catch(e){}
 /* ضوء محيط خفيف: يمنع الظل إنه يبقى أسود تقريباً (كان بيخلي أرضية الحوش تبان زيتي غامق) */
 const FILL_AMBIENT=new THREE.AmbientLight(0xd9c8b0,0.32);scene.add(FILL_AMBIENT);
-function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;step(dt);updateAll(dt,n);sunFollow();renderFrame();perfTick();requestAnimationFrame(loop)}
+let HUD_T=0;
+function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;step(dt);updateAll(dt,n);
+  if(n-HUD_T>100){HUD_T=n;try{updateHUD()}catch(e){}}   // الميني ماب والـHUD بيترسموا كل 100ms مش على حدث بس
+  sunFollow();renderFrame();perfTick();requestAnimationFrame(loop)}
 
 const BOOT={map:null,wpn:null,err:null};
 (async()=>{try{

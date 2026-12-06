@@ -229,14 +229,16 @@ function drawLoot(g, loot, tx, tz) {
 function drawFriends(g, bots, tx, tz) {
   let n = 0;
   for (const b of bots) {
-    if (!b || (b.team | 0) !== 0) continue;
+    if (!b) continue;
+    const enemy = (b.team | 0) !== 0;      // الأعداء كمان بيبانوا: نقطة حمرا، والفريق أخضر
     const p = (b.m && b.m.position) || null;
     const x = (typeof b.x === 'number') ? b.x : (p ? p.x : NaN);
     const z = (typeof b.z === 'number') ? b.z : (p ? p.z : NaN);
     if (!Number.isFinite(x) || !Number.isFinite(z)) continue;
     if (b.alive === false || (b.m && b.m.visible === false)) continue;
-    g.fillStyle = C.friend;
-    g.beginPath(); g.arc(tx(x), tz(z), 2.7, 0, 6.2832); g.fill();
+    g.fillStyle = enemy ? C.enemy : C.friend;
+    g.beginPath(); g.arc(tx(x), tz(z), enemy ? 2.5 : 2.7, 0, 6.2832); g.fill();
+    if (enemy) { g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 1; g.stroke(); }
     n++;
   }
   return n;
