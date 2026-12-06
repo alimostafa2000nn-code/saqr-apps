@@ -7,10 +7,21 @@ const AD=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const cv=document.getElementById('c');
 const R=new THREE.WebGLRenderer({canvas:cv,antialias:false});
 R.setSize(innerWidth,innerHeight);R.shadowMap.enabled=false;
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ec8ee);scene.fog=new THREE.Fog(0x9ec8ee,90,360);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xbcd6ee);
+scene.fog=new THREE.Fog(0xd6e3ee,120,420);
+// gradient sky dome (no texture files)
+const skyGeo=new THREE.SphereGeometry(500,24,16);
+const skyMat=new THREE.ShaderMaterial({
+  side:THREE.BackSide,depthWrite:false,
+  uniforms:{top:{value:new THREE.Color(0x5f9ad6)},mid:{value:new THREE.Color(0xbcd6ee)},bot:{value:new THREE.Color(0xe8dcc0)}},
+  vertexShader:'varying float h;void main(){h=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+  fragmentShader:'uniform vec3 top;uniform vec3 mid;uniform vec3 bot;varying float h;void main(){float t=clamp(h,-1.0,1.0);vec3 c=t>0.0?mix(mid,top,pow(t,0.7)):mix(mid,bot,pow(-t,0.6));gl_FragColor=vec4(c,1.0);}'
+});
+const sky=new THREE.Mesh(skyGeo,skyMat);sky.frustumCulled=false;scene.add(sky);
 const cam=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.05,600);scene.add(cam);
-scene.add(new THREE.HemisphereLight(0xffffff,0xc2a878,1.1));
-const sun=new THREE.DirectionalLight(0xfff0d8,2);sun.position.set(40,80,30);scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xcfe3ff,0xb08a5a,1.05));
+const sun=new THREE.DirectionalLight(0xfff2d6,2.2);sun.position.set(38,70,26);scene.add(sun);
+const fill=new THREE.DirectionalLight(0x9db8d8,0.45);fill.position.set(-40,30,-30);scene.add(fill);
 // ---- procedural textures (no image files, offline) ----
 function noiseCanvas(base,spots,alpha,size=128){
   const c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d');
@@ -117,7 +128,7 @@ async function setWeapon(id){
   if(!g){W.id=id;W.def=def;updateHUD();return 'noglb'}
   while(gun.children.length)gun.remove(gun.children[0]);
   g.traverse(o=>{if(o.isMesh){const n=(o.material&&o.material.name)||'';
-    o.material=new THREE.MeshLambertMaterial({color:WC[n]||0x3a3d40});o.frustumCulled=false}});
+    o.material=new THREE.MeshPhongMaterial({color:WC[n]||0x3a3d40,specular:0x9aa3ab,shininess:38});o.frustumCulled=false}});
   gun.add(g);W.model=g;
   if(md.rear_sight_point)REAR=new THREE.Vector3().fromArray(md.rear_sight_point);
   if(md.front_sight_point)FRONT=new THREE.Vector3().fromArray(md.front_sight_point);
@@ -432,7 +443,7 @@ function step(dt){
   if(W.reloading){const k=1-Math.max(0,(W.reloadEnd-now)/(W.reloadDur*1000||1));
     gun.position.y-=.09*Math.sin(k*Math.PI);gun.rotation.z+=.35*Math.sin(k*Math.PI)}
   cam.fov=70-t*10;cam.updateProjectionMatrix();
-  cam.position.set(P.x,P.y,P.z);cam.rotation.set(P.pitch,P.yaw,0,'YXZ');
+  cam.position.set(P.x,P.y,P.z);cam.rotation.set(P.pitch,P.yaw,0,'YXZ');sky.position.set(P.x,0,P.z);
   if(tipT&&now>tipT&&tipEl){tipEl.style.opacity=0;tipT=0}
 }
 

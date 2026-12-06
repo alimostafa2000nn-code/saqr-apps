@@ -65,3 +65,8 @@ Step object: {sleep}, {eval}, {shot}. `window.__T` exposes loadMap/setWeapon/P/s
 - No image files: textures are drawn into canvases at load (sand noise, brick, paving tiles, stone).
   Cached by kind+repeat in TEXCACHE, applied to ground/buildings/walls/cover with world-scale repeats.
   Replaces the flat per-material colours that made the map look like a greybox.
+
+## Stage 7 (2026-12-06): lighting pass
+- Gradient sky dome (shader, no texture), follows the player; fog retuned to the horizon colour.
+- Sky/hemisphere + warm key sun + cool fill light.
+- Weapon viewmodel uses MeshPhongMaterial with specular so metal reads as metal instead of flat paint.
