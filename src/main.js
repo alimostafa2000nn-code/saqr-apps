@@ -6,6 +6,7 @@ import {WEAPONS, AMMO, LOOT, ammoFor} from './data.js';
 import {t} from './strings.js';
 import {game, register, initAll, updateAll, EV, emit, surfaceAt as sharedSurfaceAt, AD as AD2} from './shared.js';
 import {toast, updateHUD as hudUpdate} from './modules/hud.js';
+import * as scopes from './modules/scopes.js';
 
 const AD=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const cv=document.getElementById('c');
@@ -485,6 +486,7 @@ function shoot(){
   const spread=P.ads?.0035:.018;
   const origin=cam.getWorldPosition(new THREE.Vector3());
   const base=cam.getWorldDirection(new THREE.Vector3());
+  if(scopes.isOpen()){const zd=scopes.zeroing.dir({x:base.x,y:base.y,z:base.z});base.set(zd.x,zd.y,zd.z).normalize()}
   const live=bots.filter(b=>b.m.visible).map(b=>b.m);
   let nearest=1e9;
   for(let i=0;i<pellets;i++){
@@ -538,12 +540,15 @@ function step(dt){
   gun.scale.setScalar(sH+(sA-sH)*t);
   if(W.reloading){const k=1-Math.max(0,(W.reloadEnd-now)/(W.reloadDur*1000||1));
     gun.position.y-=.09*Math.sin(k*Math.PI);gun.rotation.z+=.35*Math.sin(k*Math.PI)}
-  cam.fov=70-t*10;cam.updateProjectionMatrix();
+  const _sc=scopes.isOpen();
+  if(gun)gun.visible=!_sc;
+  if(!_sc){cam.fov=70-t*10;cam.updateProjectionMatrix();}
   cam.position.set(P.x,P.y,P.z);cam.rotation.set(P.pitch,P.yaw,0,'YXZ');sky.position.set(P.x,0,P.z);sun.position.set(P.x+38,70,P.z+26);sun.target.position.set(P.x,0,P.z);
   const _mv=Math.hypot(P.x-_ox,P.z-_oz);
   if(_mv>0&&!P.dead){stepAcc+=_mv;const _run=!!(keys.ShiftLeft||keys.ShiftRight);
     if(stepAcc>(_run?2.1:1.7)){stepAcc=0;sfx.step(surfaceAt(P.x,P.z),_run)}}
-  if((P.ads?1:0)!==prevAds){prevAds=P.ads?1:0;sfx.ads(W.id,!!P.ads)}
+  if((P.ads?1:0)!==prevAds){prevAds=P.ads?1:0;sfx.ads(W.id,!!P.ads);
+    if(P.ads&&W.def&&(W.def.tier>=2||['sniper','kar98k','m24','awm','sks','mini14','mk14'].includes(W.id)))scopes.open('4x');else scopes.close()}
 }
 
 // ---------------- input ----------------
@@ -578,7 +583,7 @@ function applyGfx(q){
   for(const el of qs)el.classList.toggle('on',el.dataset.q===q);
   fit();
 }
-window.__GFX=()=>GFX;
+window.__GFX=()=>GFX;window.__SC=scopes;
 (function(){
   const setEl=document.getElementById('set'),btn=document.getElementById('setbtn'),cl=document.getElementById('setclose');
   if(!setEl||!btn)return;
@@ -592,6 +597,7 @@ addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeo
 initTouch(P,keys,shoot,reload,switchSlot);
 
 let last=performance.now();
+register('scopes',{init(ctx){scopes.init({camera:ctx.camera,weapon:ctx.W,opticBase:'assets/'})},update(dt){scopes.update(dt)}});
 Object.assign(game,{scene,camera:cam,renderer:R,sun,sky,P,W,keys,boxes,worldMeshes,bots,loot,ray,audio:null,strings:null});
 initAll(game);
 function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;step(dt);updateAll(dt,n);R.render(scene,cam);requestAnimationFrame(loop)}

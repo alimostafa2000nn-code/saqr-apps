@@ -118,3 +118,9 @@ Step object: {sleep}, {eval}, {shot}. `window.__T` exposes loadMap/setWeapon/P/s
   headshot multiplier, spread, ads time, range, falloff) and keeps the ammo type. `SPEC` exported.
 - `main.js` uses the spec's `sound_fire` / `sound_reload` per weapon, and applies the headshot
   multiplier when the hit point is above chest height.
+
+## Stage 15 (2026-12-06): scopes module (first team module merged)
+- `src/modules/scopes.js` from branch `mod-scopes` (commit b08d2f9) + 7 reticles in `www/assets/reticles/`.
+- Wired in main.js: registered as a module, `scopes.update(dt)` runs after the camera line, ADS on a
+  sniper/DMR opens the 4x scope and the viewmodel hides while scoped, the camera FOV line is skipped
+  while a scope is open (the module owns fov), and `shoot()` aims through `zeroing.dir()`.
