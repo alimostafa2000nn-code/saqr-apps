@@ -221,7 +221,9 @@ function normalize(cfg) {
 
   const presetId = PRESETS[cfg.preset] ? cfg.preset : presetFor(clamp(num(cfg.playerCount, PRESETS.medium.def), 2, 10));
   const preset = PRESETS[presetId];
-  const playerCount = clamp(Math.round(num(cfg.playerCount, preset.def)), preset.min, preset.max);
+  const pcRaw = cfg.playerCount !== undefined ? cfg.playerCount
+    : (cfg.players !== undefined ? cfg.players : cfg.bots);
+  const playerCount = clamp(Math.round(num(pcRaw, preset.def)), preset.min, preset.max);
 
   let teams = Math.round(num(cfg.teams, def.teams));
   if (def.coop) teams = 1;
@@ -229,9 +231,11 @@ function normalize(cfg) {
     teams = def.teamsAllowed.indexOf(def.teams) >= 0 ? def.teams : def.teamsAllowed[0];
   }
 
+  const timeRaw = cfg.timeMinutes !== undefined ? cfg.timeMinutes
+    : (cfg.minutes !== undefined ? cfg.minutes : cfg.time);
   let timeMinutes;
   if (def.times.length === 0) timeMinutes = 0;                        // تدريب: مفيش وقت
-  else if (def.times.indexOf(Math.round(num(cfg.timeMinutes, def.time))) >= 0) timeMinutes = Math.round(num(cfg.timeMinutes, def.time));
+  else if (def.times.indexOf(Math.round(num(timeRaw, def.time))) >= 0) timeMinutes = Math.round(num(timeRaw, def.time));
   else timeMinutes = def.time;
 
   const respawn = (cfg.respawn === 'none' || cfg.respawn === 'infinite' || cfg.respawn === 'tickets')
@@ -271,7 +275,7 @@ function create(ctx) {
     cfg: null, mode: null,
     map: readMap(ctx.mapJson || ctx.map || null),
     t: 0, elapsed: 0, timeLeft: 0, countdown: 0,
-    teams: [], players: [], order: [], humanId: 'P',
+    teams: [], players: [], order: [], humanId: 'player',
     points: [], zone: null, waves: null, defend: null,
     stats: { shots: 0, hits: 0 },
     result: null,
@@ -441,6 +445,15 @@ function create(ctx) {
 
   /* ---- اللاعبين والفرق ---- */
   function player(id) {
+    // أسماء بديلة: 'P' = اللاعب البشري، 'bot<n>' = البوت رقم n (زي ما main.js بيبعت)
+    if (id === 'P') id = S.humanId;
+    if (typeof id === 'string' && id.indexOf('bot') === 0) {
+      const i = parseInt(id.slice(3), 10);
+      if (Number.isFinite(i)) {
+        const bots = S.players.filter(p => !p.human && !p.wave);
+        if (bots[i]) return bots[i];
+      }
+    }
     for (let i = 0; i < S.players.length; i++) if (S.players[i].id === id) return S.players[i];
     return null;
   }
@@ -463,7 +476,7 @@ function create(ctx) {
     for (let i = 0; i < cfg.playerCount; i++) {
       const isHuman = i < cfg.humans;
       const teamId = nTeams === 1 ? 0 : (i % nTeams);
-      const id = isHuman ? (i === 0 ? S.humanId : 'P' + i) : 'b' + i;
+      const id = isHuman ? (i === 0 ? S.humanId : 'player' + i) : 'bot' + (i - cfg.humans);
       const p = {
         id, team: teamId,
         name: isHuman ? (i === 0 ? 'أنت' : 'لاعب ' + AD(i + 1)) : BOT_NAMES[Math.floor(r() * BOT_NAMES.length)] + ' ' + AD(i),
@@ -1033,7 +1046,11 @@ function create(ctx) {
       if (!p) continue;
       p.x = num(e.x, p.x); p.z = num(e.z, p.z);
       if (e.alive !== undefined) p.alive = !!e.alive;
-      if (e.team !== undefined) p.team = e.team;
+      if (e.team !== undefined && S.teams[e.team] && e.team !== p.team) {
+        const old = team(p.team); if (old) old.alive = Math.max(0, old.alive - 1);
+        p.team = e.team;
+        S.teams[e.team].alive++;
+      }
     }
   }
   function pullEntities() {

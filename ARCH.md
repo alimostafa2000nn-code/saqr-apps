@@ -156,3 +156,19 @@ Step object: {sleep}, {eval}, {shot}. `window.__T` exposes loadMap/setWeapon/P/s
   `start({mode:'classic',minutes:5,teams:2})` after a map loads; `setEntities` every frame; the
   counter renders into `#modehud` (title/main/sub) in Arabic-Indic digits.
 - i18n: 6 new mode keys (283 total).
+
+### modes.js — what the unit does (detail for the merge review)
+- One file, zero imports, no network, no new libraries; runs alone if every other unit is missing.
+- 8 modes: classic (5-stage shrinking zone, damage outside), control (3 flags from `control_flags`,
+  5 s capture, frozen while contested, score per owned flag), team deathmatch, arena (score target,
+  instant respawn), defend (waves on one point, point HP, waves grow in count and level), solo vs time
+  (5 min, most kills, device record), 3-minute challenge, training (no clock, no loss).
+- FFA up to 4 teams; player presets 2-4 / 5-7 / 8-10; host time 3/5/10/15 per mode; respawn tickets
+  up to 40 per team (a team at zero is out) or infinite respawn or none.
+- Win: elimination / score target / tickets out / all waves cleared / time up (score then kills); draws kept.
+- HUD counter: 3 rows top-centre, each segment its own span in an RTL flex row (exact Arabic order);
+  also pushed to `ctx.hud.setTimer/setScore`. Records in localStorage `maydan_modes_v1`.
+- Wiring: `modes.setMap(mapJson)` after loadMap; `modes.setEntities([{id,team,x,z,alive}])` each frame
+  (ids `player` / `bot<n>` map to the roster; `minutes`/`players` accepted as aliases). Events: kill,
+  end, respawn, zone_shrink, zone_damage, point_capture, wave_spawn, wave_cleared, record.
+
