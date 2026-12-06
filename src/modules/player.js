@@ -1,6 +1,7 @@
 // player.js — حالة اللاعب: الحركة والتلاصم مع المباني، الصحة، الموت والريسبون.
 // مش عارف حاجة عن المشهد أو الكاميرا: main.js بيبعت له المفاتيح والصناديق والحدود.
 import { register, EV, emit } from '../shared.js';
+import { pointBoxes } from '../spatial.js';
 
 export const P = { x: 0, z: 0, y: 1.7, yaw: 0, pitch: 0, ads: 0, fire: 0, firing: 0, hp: 100, dead: 0, respawnAt: 0,
   crouch: 0, vy: 0, grounded: 1, jumpLock: 0 };
@@ -20,7 +21,9 @@ const say = (m, ms) => D.toast && D.toast(m, ms);
 
 function blocked(boxes, BND, x, z) {
   if (Math.abs(x) > BND - 1 || Math.abs(z) > BND - 1) return true;
-  for (const b of boxes) {
+  const cand = pointBoxes(boxes, x, z);
+  for (let i = 0; i < cand.length; i++) {
+    const b = cand[i];
     const dx = x - b.x, dz = z - b.z, c = Math.cos(b.r), s = Math.sin(b.r);
     const lx = dx * c - dz * s, lz = dx * s + dz * c;
     if (Math.abs(lx) < b.w / 2 + .35 && Math.abs(lz) < b.d / 2 + .35) return true;

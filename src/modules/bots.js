@@ -22,6 +22,7 @@
 // صفر نت: مفيش أي fetch. مفيش مكتبات جديدة: three بس.
 // ============================================================================
 import * as THREE from 'three';
+import { pointBoxes, segmentBoxes } from '../spatial.js';
 
 // ---------------------------------------------------------------------------
 // ١) جدول الصعوبة — كل مستوى رقمه مختلف في كل خانة
@@ -181,7 +182,7 @@ function rebuildBoxSets(st) {
 // ---------------------------------------------------------------------------
 function blocked(x, z, pad) {
   if (Math.abs(x) > S.bounds - 1 || Math.abs(z) > S.bounds - 1) return true;
-  const bs = S.boxes, p = pad === undefined ? 0.42 : pad;
+  const bs = pointBoxes(S.boxes, x, z), p = pad === undefined ? 0.42 : pad;
   for (let i = 0; i < bs.length; i++) {
     const b = bs[i];
     const dx = x - b.x, dz = z - b.z;
@@ -196,7 +197,7 @@ function blocked(x, z, pad) {
 // hMin = أقل ارتفاع بيحجب (1.35 واقف، 0.8 واطي/ساتر).
 export function losClear(x0, z0, x1, z1, hMin) {
   if (!S) return true;
-  const set = (hMin === undefined || hMin >= 1.3) ? S.boxHi : S.boxLo;
+  const set = segmentBoxes((hMin === undefined || hMin >= 1.3) ? S.boxHi : S.boxLo, x0, z0, x1, z1);
   for (let i = 0; i < set.length; i++) {
     const b = set[i];
     const c = Math.cos(b.r), s = Math.sin(b.r);
