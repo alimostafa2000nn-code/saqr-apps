@@ -6,7 +6,7 @@ import {WEAPONS, AMMO, LOOT, ammoFor} from './data.js';
 const AD=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const cv=document.getElementById('c');
 const R=new THREE.WebGLRenderer({canvas:cv,antialias:false});
-R.setSize(innerWidth,innerHeight);R.shadowMap.enabled=false;
+R.setSize(innerWidth,innerHeight);R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xbcd6ee);
 scene.fog=new THREE.Fog(0xd6e3ee,120,420);
 // gradient sky dome (no texture files)
@@ -21,6 +21,11 @@ const sky=new THREE.Mesh(skyGeo,skyMat);sky.frustumCulled=false;scene.add(sky);
 const cam=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.05,600);scene.add(cam);
 scene.add(new THREE.HemisphereLight(0xcfe3ff,0xb08a5a,1.05));
 const sun=new THREE.DirectionalLight(0xfff2d6,2.2);sun.position.set(38,70,26);scene.add(sun);
+sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+sun.shadow.camera.left=-60;sun.shadow.camera.right=60;
+sun.shadow.camera.top=60;sun.shadow.camera.bottom=-60;
+sun.shadow.camera.near=1;sun.shadow.camera.far=260;sun.shadow.bias=-0.0009;
+scene.add(sun.target);
 const fill=new THREE.DirectionalLight(0x9db8d8,0.45);fill.position.set(-40,30,-30);scene.add(fill);
 // ---- procedural textures (no image files, offline) ----
 function noiseCanvas(base,spots,alpha,size=128){
@@ -45,6 +50,39 @@ function brickCanvas(){
   }
   return c;
 }
+function plankCanvas(){
+  const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
+  x.fillStyle='#7a5632';x.fillRect(0,0,128,128);
+  for(let i=0;i<4;i++){
+    const v=Math.random()*20-10;
+    x.fillStyle='rgb('+(154+v)+','+(111+v)+','+(67+v)+')';
+    x.fillRect(i*32+1,0,30,128);
+    x.strokeStyle='rgba(60,40,20,.5)';x.lineWidth=1;
+    for(let g=0;g<5;g++){x.beginPath();x.moveTo(i*32+4+Math.random()*24,0);
+      x.lineTo(i*32+4+Math.random()*24,128);x.stroke()}
+  }
+  return c;
+}
+function metalCanvas(){
+  const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
+  x.fillStyle='#8f9498';x.fillRect(0,0,128,128);
+  for(let i=0;i<220;i++){const y=Math.random()*128;
+    x.strokeStyle='rgba(255,255,255,'+(Math.random()*.12)+')';
+    x.beginPath();x.moveTo(0,y);x.lineTo(128,y);x.stroke();
+    x.strokeStyle='rgba(0,0,0,'+(Math.random()*.10)+')';
+    x.beginPath();x.moveTo(0,y+1);x.lineTo(128,y+1);x.stroke()}
+  return c;
+}
+function rockCanvas(){
+  const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
+  x.fillStyle='#a89a86';x.fillRect(0,0,128,128);
+  for(let i=0;i<90;i++){
+    const r=4+Math.random()*16,v=Math.random()*40-20;
+    x.fillStyle='rgba('+(168+v)+','+(154+v)+','+(134+v)+',.55)';
+    x.beginPath();x.arc(Math.random()*128,Math.random()*128,r,0,6.3);x.fill();
+  }
+  return c;
+}
 function tileCanvas(){
   const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
   x.fillStyle='#8f887c';x.fillRect(0,0,128,128);
@@ -64,20 +102,27 @@ function mapFor(kind,rep){
   else if(kind==='paving')cv=tileCanvas();
   else if(kind==='stone')cv=noiseCanvas('#c2ad86',70,.5);
   else if(kind==='sand')cv=noiseCanvas('#d8bd86',50,.35);
+  else if(kind==='concrete')cv=noiseCanvas('#c3c0b8',40,.3);
+  else if(kind==='dirt_road')cv=noiseCanvas('#bda072',60,.4);
+  else if(kind==='wood')cv=plankCanvas();
+  else if(kind==='metal')cv=metalCanvas();
+  else if(kind==='rock')cv=rockCanvas();
   else cv=noiseCanvas('#b8a27a',60,.4);
   const t=new THREE.CanvasTexture(cv);
   t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep,rep);
   t.anisotropy=2;
   TEXCACHE[k]=t;return t;
 }
-const MAT={sand:0xd8bd86,paving:0xb9b0a0,stone:0xc9b48a,mud_brick:0xb5936a,default:0xb8a27a};
+const MAT={sand:0xd8bd86,paving:0xb9b0a0,stone:0xc9b48a,mud_brick:0xb5936a,concrete:0xbfbcb4,
+ dirt_road:0xc0a878,metal:0x8f9498,wood:0x9a6f43,rock:0xa89a86,default:0xb8a27a};
 const mcol=m=>MAT[m]||MAT.default;let BND=125;
 const boxes=[];
 function addBox(o,col,solid=true,kind){const [w,h,d]=o.size;
  const k=kind||'default';
  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),
    new THREE.MeshLambertMaterial({color:col,map:mapFor(k,Math.max(2,Math.max(w,d)/1.4))}));
- m.position.set(o.position[0],o.position[1]+h/2,o.position[2]);m.rotation.y=(o.rotation_y||0)*Math.PI/180;scene.add(m);
+ m.position.set(o.position[0],o.position[1]+h/2,o.position[2]);m.rotation.y=(o.rotation_y||0)*Math.PI/180;
+ m.castShadow=true;m.receiveShadow=true;scene.add(m);
  if(solid)boxes.push({x:o.position[0],z:o.position[2],w,d,r:(o.rotation_y||0)*Math.PI/180,h})}
 function addPalm(t){const tr=new THREE.Mesh(new THREE.CylinderGeometry(.2,.3,t.height_m,6),new THREE.MeshLambertMaterial({color:0x7a5a3a}));
  tr.position.set(t.position[0],t.height_m/2,t.position[2]);scene.add(tr);
@@ -155,6 +200,7 @@ async function loadMap(id){
   for(const g of j.ground){const kind=MAT[g.material]?g.material:'default';
     const m=new THREE.Mesh(new THREE.BoxGeometry(g.size[0],g.size[1],g.size[2]),
     new THREE.MeshLambertMaterial({color:mcol(g.material),map:mapFor(kind,Math.max(3,g.size[0]/3))}));
+    m.receiveShadow=true;
     m.position.set(g.position[0],g.position[1]-g.size[1]/2-(g.id==='ground_main'?.02:-.01),g.position[2]);scene.add(m)}
   for(const o of j.buildings)addBox(o,mcol(o.material),true,o.material||'default');
   for(const o of j.walls)addBox(o,mcol(o.material),true,o.material||'stone');
@@ -198,7 +244,7 @@ function makeBot(i,team){
   const d=DIFF[DIFF_LEVEL];
   const col=team?0xa63a2a:0x2f6a3a;
   const m=new THREE.Mesh(new THREE.CapsuleGeometry(.3,1.1,4,8),new THREE.MeshLambertMaterial({color:col}));
-  scene.add(m);
+  m.castShadow=true;scene.add(m);
   return {m,team,hp:d.hp,max:d.hp,name:BOT_NAMES[(i+DIFF_LEVEL*3)%BOT_NAMES.length],d,
     nextThink:0,nextShot:0,burst:0,restUntil:0,lastSeen:0,seenX:0,seenZ:0,strafe:Math.random()<.5?1:-1,strafeUntil:0};
 }
@@ -443,7 +489,7 @@ function step(dt){
   if(W.reloading){const k=1-Math.max(0,(W.reloadEnd-now)/(W.reloadDur*1000||1));
     gun.position.y-=.09*Math.sin(k*Math.PI);gun.rotation.z+=.35*Math.sin(k*Math.PI)}
   cam.fov=70-t*10;cam.updateProjectionMatrix();
-  cam.position.set(P.x,P.y,P.z);cam.rotation.set(P.pitch,P.yaw,0,'YXZ');sky.position.set(P.x,0,P.z);
+  cam.position.set(P.x,P.y,P.z);cam.rotation.set(P.pitch,P.yaw,0,'YXZ');sky.position.set(P.x,0,P.z);sun.position.set(P.x+38,70,P.z+26);sun.target.position.set(P.x,0,P.z);
   if(tipT&&now>tipT&&tipEl){tipEl.style.opacity=0;tipT=0}
 }
 

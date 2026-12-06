@@ -70,3 +70,9 @@ Step object: {sleep}, {eval}, {shot}. `window.__T` exposes loadMap/setWeapon/P/s
 - Gradient sky dome (shader, no texture), follows the player; fog retuned to the horizon colour.
 - Sky/hemisphere + warm key sun + cool fill light.
 - Weapon viewmodel uses MeshPhongMaterial with specular so metal reads as metal instead of flat paint.
+
+## Stage 8 (2026-12-06): shadow maps + full material set
+- Sun casts PCF-soft shadows; the shadow camera and light follow the player. Buildings/walls/cover
+  cast+receive, ground receives, bots cast.
+- Textures added for concrete, dirt_road, wood (planks), metal (brushed), rock (blotches); every
+  material name used by the 12 map files now has a colour and a texture (no more `default` fallback).
