@@ -487,9 +487,24 @@ function buildFloor() {
   S.scene.add(m);
   S.floor = m;
 }
+// نصف قطر اللعب الفعلي: أبعد حرف في صناديق التصادم.
+// حلقة الكثبان كانت مثبّتة على ٢٣٠–٤٧٠م، ودي كانت بتدخل جوه خرايط ٩٠٠م وتطلع في السما
+// كشرايط رمل طويلة (الخريطة القديمة كانت ٢٥٠م فكانت بره اللعب). بقت بتتحرك مع حجم الخريطة.
+function duneRadius() {
+  const bx = S.ctx && S.ctx.boxes;
+  let m = 0;
+  if (bx) for (let i = 0; i < bx.length; i++) {
+    const b = bx[i]; if (!b) continue;
+    const e = Math.max(Math.abs(b.x) + (b.w || 0) / 2, Math.abs(b.z) + (b.d || 0) / 2);
+    if (e > m) m = e;
+  }
+  return m > 40 ? m : 230;
+}
+
 function buildDunes() {
   if (S.dunes || !S.scene) return;
-  const AN = 96, rows = [230, 300, 390, 470];
+  const AN = 96, R0 = duneRadius();
+  const rows = [R0 + 90, R0 + 170, R0 + 270, R0 + 380];
   const pos = [], idx = [];
   const ridge = a => 0.5 + (Math.sin(a * 3.1) * 0.5 + Math.sin(a * 7.3 + 1.7) * 0.28 + Math.sin(a * 13.7 + 4.1) * 0.16) * 0.5;
   for (let r = 0; r < rows.length; r++) {
@@ -736,6 +751,12 @@ function update(dt, now) {
   if (S.ctx && S.ctx.worldMeshes && S.ctx.worldMeshes.length !== S.lastWorldLen) {
     S.lastWorldLen = S.ctx.worldMeshes.length;
     rescan();
+    // خريطة جديدة = حلقة كثبان بمقاس جديد
+    if (S.dunes) {
+      try { S.dunes.material.dispose(); S.scene.remove(S.dunes); S.dunes.geometry.dispose(); } catch (e) {}
+      S.dunes = null;
+    }
+    buildDunes();
   }
   S.acc += dt; S.frames++;
   if (S.acc >= 0.5) { S.fps = S.frames / S.acc; S.acc = 0; S.frames = 0; }
