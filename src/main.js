@@ -46,6 +46,7 @@ sun.shadow.camera.near=1;sun.shadow.camera.far=260;sun.shadow.bias=-0.0009;
 scene.add(sun.target);
 const fill=new THREE.DirectionalLight(0x9db8d8,0.45);fill.position.set(-40,30,-30);scene.add(fill);
 let BND=125;
+let MAPJSON=null;            // ملف الخريطة الحالية (للميني ماب: أسماء الأماكن ونقاط السيطرة)
 const boxes=[];
 const worldMeshes=[];
 let GROUND_MAT='sand';
@@ -103,8 +104,9 @@ async function setWeapon(id){
 function updateHUD(){
   hudUpdate(P,W);
   try{
-    const z=(modes.state()||{}).zone||null;
-    updatePhud({P,W,bots,boxes,bounds:BND,zone:z,crouchOk:true,grounded:!!P.grounded});
+    const md=modes.state()||{};
+    updatePhud({P,W,bots,boxes,bounds:BND,zone:md.zone||null,points:md.points||[],mapJson:MAPJSON,loot,
+      crouchOk:true,grounded:!!P.grounded});
   }catch(e){}
 }
 ['hp','ammo','wname'].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display='none'});
@@ -150,6 +152,7 @@ async function _doLoad(id){
   for(const b of bots)scene.remove(b.m);bots.length=0;
   const _map=await loadMapInto({scene,worldMeshes,boxes},id);
   const j=_map.json;
+  MAPJSON=j;
   BND=_map.BND; GROUND_MAT=_map.groundMat;
   const sp=j.spawns.team_a[0];
   SPAWN=[sp.position[0],sp.position[2]];
@@ -495,11 +498,13 @@ function shoot(){
 
 function surfaceAt(x,z){return worldSurfaceAt(boxes,GROUND_MAT,x,z)}
 let stepAcc=0,prevAds=0;
+let hudNext=0;              // الميني ماب بيتحدث ~١٠ مرة في الثانية (كان بس مع الطلقات)
 
 // ---------------- movement ----------------
 function step(dt){
   const now=performance.now();
   const _ox=P.x,_oz=P.z;
+  if(now>hudNext){hudNext=now+95;updateHUD();}
   playerMove(dt,{keys,boxes,BND});
   const _md=(()=>{try{return modes.state()||{}}catch(e){return {}}})();
   if(!(P.dead&&_md.mode==='classic')){if(tickRespawn(now,SPAWN))graceUntil=now+3000}

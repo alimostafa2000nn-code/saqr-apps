@@ -54,6 +54,7 @@ function mk(tag, id, css) {
 }
 
 import * as af from '../modules/audio_free.js';
+import * as mm from '../modules/minimap.js';
 
 export function initHud(opts) {
   hooks = opts || {};
@@ -157,45 +158,8 @@ function sizeCanvas(c) {
 function drawMap(s) {
   if (!ctx2d) return;
   const { w, h } = sizeCanvas(mapCanvas);
-  const g = ctx2d;
-  g.clearRect(0, 0, w, h);
-  g.fillStyle = 'rgba(14,13,11,.86)';
-  g.fillRect(0, 0, w, h);
-  const B = s.bounds || 500;
-  const sc = Math.min(w, h) / (B * 2);            // عالم → بكسل
-  const cx = w / 2, cy = h / 2;
-  const tx = x => cx + x * sc, tz = z => cy + z * sc;
-
-  // مباني
-  g.fillStyle = 'rgba(244,236,214,.8)';
-  for (const b of (s.boxes || [])) {
-    const bw = Math.max(1, (b.w || 1) * sc), bd = Math.max(1, (b.d || 1) * sc);
-    g.fillRect(tx(b.x) - bw / 2, tz(b.z) - bd / 2, bw, bd);
-  }
-  // دايرة المنطقة
-  if (s.zone && s.zone.r) {
-    g.strokeStyle = 'rgba(216,180,90,.9)';
-    g.lineWidth = 2.2;
-    g.beginPath(); g.arc(tx(s.zone.cx), tz(s.zone.cz), s.zone.r * sc, 0, Math.PI * 2); g.stroke();
-  }
-  // بوتات
-  for (const b of (s.bots || [])) {
-    if (!b.m || !b.m.visible) continue;
-    g.fillStyle = b.team === 0 ? '#5fbf72' : '#d9583f';
-    g.beginPath(); g.arc(tx(b.m.position.x), tz(b.m.position.z), 3, 0, Math.PI * 2); g.fill();
-  }
-  // اللاعب
-  const px = tx(s.P.x), pz = tz(s.P.z);
-  g.save();
-  g.translate(px, pz);
-  g.rotate(-s.P.yaw);
-  g.fillStyle = '#ffffff';
-  g.beginPath(); g.moveTo(0, -7); g.lineTo(5, 5.5); g.lineTo(-5, 5.5); g.closePath(); g.fill();
-  g.restore();
-  // إطار
-  g.strokeStyle = 'rgba(255,255,255,.45)';
-  g.lineWidth = 2;
-  g.strokeRect(1, 1, w - 2, h - 2);
+  // الرسم كله في src/modules/minimap.js (pings + أسماء الأماكن + نقاط + لوت)
+  mm.draw(ctx2d, w, h, s);
 }
 
 function drawCompass(s) {
@@ -205,7 +169,8 @@ function drawCompass(s) {
   g.clearRect(0, 0, w, h);
   g.fillStyle = 'rgba(0,0,0,.35)';
   g.fillRect(0, 0, w, h);
-  const deg = ((-s.P.yaw * 180 / Math.PI) % 360 + 360) % 360;
+  // اتجاه اللاعب على شريط البوصلة: yaw=0 معناها واقف على -Z = جنوب (ملفات الخرايط: +Z = شمال)
+  const deg = ((s.P.yaw * 180 / Math.PI + 180) % 360 + 360) % 360;
   const span = 120;                         // ١٢٠ درجة على الشريط
   const pxPerDeg = w / span;
   g.textAlign = 'center'; g.textBaseline = 'middle';
