@@ -274,5 +274,6 @@
   "profile_name": "الاسم",
   "profile_name_hint": "اكتب اسمك",
   "profile_avatar": "الصورة",
-  "settings_master_volume": "الصوت العام"
+  "settings_master_volume": "الصوت العام",
+  "slot_empty": "مكان فاضي"
 }

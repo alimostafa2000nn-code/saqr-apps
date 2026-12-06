@@ -7,6 +7,7 @@ import {t} from './strings.js';
 import {game, register, initAll, updateAll, EV, emit, surfaceAt as sharedSurfaceAt, AD as AD2} from './shared.js';
 import {toast, updateHUD as hudUpdate} from './modules/hud.js';
 import * as scopes from './modules/scopes.js';
+import {P, setup as setupPlayer, move as playerMove, tickRespawn, damage as damagePlayer} from './modules/player.js';
 import {W, setup as setupWeapons, equip, switchSlot, reload, giveAmmo, takeWeapon} from './modules/weapons.js';
 
 const AD=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
@@ -138,7 +139,6 @@ function addPalm(t){const tr=new THREE.Mesh(new THREE.CylinderGeometry(.2,.3,t.h
  c.position.set(t.position[0],t.height_m,t.position[2]);c.scale.y=.45;c.userData.kind='wood';worldMeshes.push(c);scene.add(c)}
 
 // ---------------- player + weapon state ----------------
-const P={x:0,z:0,y:1.7,yaw:0,pitch:0,ads:0,fire:0,firing:0,hp:100,dead:0,respawnAt:0};
 const keys={};let mix=0;
 const loadEl=document.getElementById('load');
 
@@ -153,6 +153,7 @@ let dir=new THREE.Vector3(),q=new THREE.Quaternion(),eA=new THREE.Euler(),pA=new
 const sH=.32,sA=.46;                       // viewmodel scale: hip / ADS
 const pH=new THREE.Vector3(.23,-.185,-.40);
 let eH=new THREE.Euler(.45,.46,-.18);
+setupPlayer({hud:updateHUD,toast,deathMsg:'متّ — إعادة بعد ٣ ثواني'});
 setupWeapons({setModel:setWeapon,hud:updateHUD,toast,sfx,
   dropWeapon:(id)=>{try{addLoot('weapon',id,P.x,P.z,'common')}catch(e){}}});
 function aim(){                            // rear sight onto the crosshair axis
@@ -364,13 +365,6 @@ function updateBots(dt){
     }
   }
 }
-function damagePlayer(n){
-  if(P.dead)return;
-  P.hp-=n;
-  if(P.hp<=0){P.hp=0;P.dead=1;P.respawnAt=performance.now()+3000;
-    toast('متّ — إعادة بعد ٣ ثواني',3000)}
-  updateHUD();
-}
 const ray=new THREE.Raycaster();
 
 // ---------------- loot ----------------
@@ -487,16 +481,8 @@ let stepAcc=0,prevAds=0;
 function step(dt){
   const now=performance.now();
   const _ox=P.x,_oz=P.z;
-  const sp=4.5*(P.ads?.6:1);
-  const f=(keys.KeyW?1:0)-(keys.KeyS?1:0),r=(keys.KeyD?1:0)-(keys.KeyA?1:0);
-  const nx=P.x+(Math.sin(P.yaw)*-f+Math.cos(P.yaw)*r)*sp*dt,
-        nz=P.z+(Math.cos(P.yaw)*-f-Math.sin(P.yaw)*r)*sp*dt;
-  const hit=(x,z)=>Math.abs(x)>BND-1||Math.abs(z)>BND-1||boxes.some(b=>{
-    const dx=x-b.x,dz=z-b.z,c=Math.cos(b.r),s=Math.sin(b.r);
-    const lx=dx*c-dz*s,lz=dx*s+dz*c;return Math.abs(lx)<b.w/2+.35&&Math.abs(lz)<b.d/2+.35});
-  if(!hit(nx,P.z))P.x=nx;
-  if(!hit(P.x,nz))P.z=nz;
-  if(P.dead&&now>P.respawnAt){P.dead=0;P.hp=100;P.x=SPAWN[0];P.z=SPAWN[1];updateHUD()}
+  playerMove(dt,{keys,boxes,BND});
+  tickRespawn(now,SPAWN);
   if(!P.dead){if(P.firing)shoot();updateLootPanel()}
   updateBots(dt);
   for(const it of loot){it.spin+=dt*1.6;it.m.rotation.y=it.spin;it.m.position.y=.34+Math.sin(it.spin)*.06}
@@ -550,7 +536,7 @@ function applyGfx(q){
   for(const el of qs)el.classList.toggle('on',el.dataset.q===q);
   fit();
 }
-window.__GFX=()=>GFX;window.__SC=scopes;
+window.__GFX=()=>GFX;window.__SC=scopes;window.__DMG=damagePlayer;
 (function(){
   const setEl=document.getElementById('set'),btn=document.getElementById('setbtn'),cl=document.getElementById('setclose');
   if(!setEl||!btn)return;

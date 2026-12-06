@@ -42,7 +42,7 @@ export async function equip(i) {
 export function switchSlot() {
   const o = 1 - W.slot;
   if (W.slots[o]) return equip(o);
-  say(t('bag_empty'));
+  say(t('slot_empty'));
 }
 
 export function reload() {

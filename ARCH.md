@@ -132,3 +132,10 @@ Step object: {sleep}, {eval}, {shot}. `window.__T` exposes loadMap/setWeapon/P/s
   (GLB view model), `hud`, `toast`, `sfx`, `dropWeapon` through `setup()`.
 - main.js no longer defines the weapon functions; it imports them. Reload timing now ticks inside
   the module's `update`, not in the movement step.
+
+## Stage 17 (2026-12-06): player.js extracted
+- `src/modules/player.js` owns `P` (position, yaw/pitch, hp, dead, respawn), movement with the same
+  OBB collision, `tickRespawn`, and `damage()` which emits PLAYER_HIT / PLAYER_DEATH.
+- main.js injects `hud`, `toast` and the death message; the movement block in `step()` is one call.
+- Verified: damage 120 -> dead, respawn after 3 s at spawn with hp 100; other maps load by id.
+- i18n: `slot_empty` added (277 keys) and used by weapons.switchSlot.
