@@ -106,7 +106,7 @@ def main():
         sm.t = [tuple(map(int, remap[f])) for f in faces]
         sm.w = [m.w[i] for i in used]
         mat = dict(matlib.get('skin' if name in ('skin', 'face') else name))
-        mat['name'] = name
+        mat['name'] = {'canvas': 'jacket', 'denim': 'pants'}.get(name, name)
         if name == 'skin':
             mat['texname'] = 'textures/skin'
         if name == 'face':

@@ -1,0 +1,152 @@
+{
+ "base": "char_saqr_base.glb",
+ "note": "shemagh/jacket/pants/litham are baseColorFactor multipliers (hex, 0-255) applied over the GLB's own textures; set them on the named material at runtime.",
+ "materials": {
+  "shemagh": "cloth on the head",
+  "jacket": "jacket + pockets",
+  "pants": "trousers + thigh pockets",
+  "litham": "face veil"
+ },
+ "variants": [
+  {
+   "id": "char_01",
+   "shemagh": "#EBE8DE",
+   "jacket": "#5E644A",
+   "pants": "#80745C",
+   "litham": "#38342F"
+  },
+  {
+   "id": "char_02",
+   "shemagh": "#D6C49E",
+   "jacket": "#5E644A",
+   "pants": "#80745C",
+   "litham": "#38342F"
+  },
+  {
+   "id": "char_03",
+   "shemagh": "#6E7054",
+   "jacket": "#5E644A",
+   "pants": "#80745C",
+   "litham": "#38342F"
+  },
+  {
+   "id": "char_04",
+   "shemagh": "#343436",
+   "jacket": "#5E644A",
+   "pants": "#80745C",
+   "litham": "#38342F"
+  },
+  {
+   "id": "char_05",
+   "shemagh": "#34405C",
+   "jacket": "#5E644A",
+   "pants": "#80745C",
+   "litham": "#38342F"
+  },
+  {
+   "id": "char_06",
+   "shemagh": "#EBE8DE",
+   "jacket": "#968462",
+   "pants": "#80745C",
+   "litham": "#38342F"
+  },
+  {
+   "id": "char_07",
+   "shemagh": "#D6C49E",
+   "jacket": "#968462",
+   "pants": "#80745C",
+   "litham": "#38342F"
+  },
+  {
+   "id": "char_08",
+   "shemagh": "#6E7054",
+   "jacket": "#968462",
+   "pants": "#80745C",
+   "litham": "#38342F"
+  },
+  {
+   "id": "char_09",
+   "shemagh": "#343436",
+   "jacket": "#968462",
+   "pants": "#80745C",
+   "litham": "#38342F"
+  },
+  {
+   "id": "char_10",
+   "shemagh": "#34405C",
+   "jacket": "#968462",
+   "pants": "#80745C",
+   "litham": "#38342F"
+  },
+  {
+   "id": "char_11",
+   "shemagh": "#EBE8DE",
+   "jacket": "#6E7072",
+   "pants": "#686A6C",
+   "litham": "#38342F"
+  },
+  {
+   "id": "char_12",
+   "shemagh": "#D6C49E",
+   "jacket": "#6E7072",
+   "pants": "#686A6C",
+   "litham": "#38342F"
+  },
+  {
+   "id": "char_13",
+   "shemagh": "#6E7054",
+   "jacket": "#6E7072",
+   "pants": "#686A6C",
+   "litham": "#38342F"
+  },
+  {
+   "id": "char_14",
+   "shemagh": "#343436",
+   "jacket": "#6E7072",
+   "pants": "#686A6C",
+   "litham": "#38342F"
+  },
+  {
+   "id": "char_15",
+   "shemagh": "#34405C",
+   "jacket": "#6E7072",
+   "pants": "#686A6C",
+   "litham": "#38342F"
+  },
+  {
+   "id": "char_16",
+   "shemagh": "#EBE8DE",
+   "jacket": "#38383A",
+   "pants": "#605040",
+   "litham": "#38342F"
+  },
+  {
+   "id": "char_17",
+   "shemagh": "#D6C49E",
+   "jacket": "#38383A",
+   "pants": "#605040",
+   "litham": "#38342F"
+  },
+  {
+   "id": "char_18",
+   "shemagh": "#6E7054",
+   "jacket": "#38383A",
+   "pants": "#605040",
+   "litham": "#38342F"
+  },
+  {
+   "id": "char_19",
+   "shemagh": "#343436",
+   "jacket": "#38383A",
+   "pants": "#605040",
+   "litham": "#38342F"
+  },
+  {
+   "id": "char_20",
+   "shemagh": "#34405C",
+   "jacket": "#38383A",
+   "pants": "#605040",
+   "litham": "#38342F"
+  }
+ ]
+}
