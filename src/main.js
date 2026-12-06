@@ -28,6 +28,7 @@ const P={x:0,z:0,y:1.7,yaw:0,pitch:0,ads:0,fire:0,firing:0};
 const keys={};let mix=0;
 const W={id:null,def:null,mag:0,slots:[null,null],mags:[0,0],slot:0,reloading:0,reloadEnd:0,reloadDur:0,
          next:0,reserve:{},model:null,prim:null,token:0};
+const loadEl=document.getElementById('load');
 const hl=document.getElementById('hp'),am=document.getElementById('ammo'),
       wn=document.getElementById('wname'),tipEl=document.getElementById('tip');
 let tipT=0;
@@ -268,7 +269,10 @@ const BOOT={map:null,wpn:null,err:null};
   await equip(0,true);
   BOOT.wpn=W.id;
   document.title='ready';
-}catch(e){BOOT.err=String((e&&e.message)||e);document.title='err:'+BOOT.err}})();
+  if(loadEl)loadEl.style.display='none';
+}catch(e){BOOT.err=String((e&&e.message)||e);document.title='err:'+BOOT.err;
+  if(loadEl){loadEl.style.display='flex';loadEl.textContent='مشكلة في التحميل:\n'+BOOT.err}}})();
+window.onerror=(m)=>{if(loadEl&&loadEl.style.display!=='none'){loadEl.textContent='خطأ: '+m}};
 
 window.__T={loadMap,setWeapon,P,W,loot,
   dbg:()=>{gun.updateMatrixWorld(true);const p=v=>{const w=new THREE.Vector3().fromArray(v).applyMatrix4(gun.matrixWorld).project(cam);return [+w.x.toFixed(3),+w.y.toFixed(3)]};
