@@ -4339,6 +4339,7 @@ void main() {
 #mm .st b{font-size:19px;font-weight:800}
 #mm .st.best{background:#d8b45a1a;border-color:#d8b45a55}
 #mm .out{text-align:center;font-size:30px;font-weight:900;letter-spacing:.5px}
+@media (max-height:560px){#mm .mid{overflow-y:auto;max-height:calc(100vh - 58px);gap:4px;padding:2px 0;margin:0}#mm .grid2{grid-template-columns:repeat(4,1fr);gap:6px}#mm .st{padding:4px 6px}#mm .st b{font-size:14px}#mm .st span{font-size:11px}#mm .st.best{padding:4px 8px}#mm .sub{font-size:12px}#mm .out{font-size:20px}#mm .row{margin-top:4px;gap:6px}#mm .ttl{font-size:18px}}
 #mm .out.win{color:#5fd68d;text-shadow:0 0 26px #2f9d5f55}
 #mm .out.lose{color:#ff7b62;text-shadow:0 0 26px #b33a2255}
 #mm .namein{width:100%;box-sizing:border-box;padding:14px 16px;border-radius:14px;background:#ffffff10;
