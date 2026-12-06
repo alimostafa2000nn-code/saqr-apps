@@ -7,12 +7,11 @@
     "forward": "-Z (barrel/muzzle direction)"
   },
   "materials": [
-    "polymer_black",
-    "steel_blued",
-    "grip_rubber",
-    "steel_polished",
-    "wood_walnut_dark",
-    "polymer_tan"
+    "wpn_polymer_black",
+    "wpn_steel_blued",
+    "wpn_grip_rubber",
+    "wpn_steel_polished",
+    "wpn_wood_walnut_dark"
   ],
   "export": {
     "skinned": false,
@@ -24,7 +23,7 @@
       "TANGENT"
     ],
     "texture_tile_m": 0.15,
-    "notes": "One GLB may hold more than one node; attach the node named in each entry, not the scene root."
+    "notes": "One GLB may hold more than one node; attach the node named in each entry, not the scene root. Material names carry the 'wpn_' prefix because the game paints by name through its own colour table (z_ = {wpn_grip_rubber, wpn_gunmetal, wpn_polymer_black, wpn_steel_blued, wpn_steel_polished, wpn_wood_light_worn, wpn_wood_walnut_dark}); an unprefixed name falls back to one flat grey."
   },
   "socket_verified": {
     "parent": "hand_r",
@@ -399,6 +398,46 @@
     "Scopes and mags mount to the M416 node, not to hand_r: add them as children of wpn_m416_mesh and set the local transform given in mount.",
     "Both M416 mags share one pivot, so a single reload animation works for either; swap the mesh only.",
     "Pistol mag pivot is at the magazine mouth, so the drop is a straight -Y translation plus gravity.",
-    "Hide 'sheath' on wpn_knife_cbt while the knife is drawn."
-  ]
+    "Hide 'sheath' on wpn_knife_cbt while the knife is drawn.",
+    "Hands: add hands_<weapon>.glb as a child of the weapon node with an identity transform. They are modelled in the weapon's own frame, so they inherit the weapon's socket, scale and rotation and need no correction.",
+    "Size normalisation: the current loader scales every weapon so its longest dimension is 0.78 m. That is right for a rifle and wrong for the pistol (0.20 m long, so it becomes a 78 cm pistol) and wrong for the hands (they must stay life size). Skip the normalisation for anything flagged native, or scale hands and weapon by the same factor."
+  ],
+  "hands": {
+    "hands_m416": {
+      "file": "hands_m416.glb",
+      "tris": 2888,
+      "bytes": 143972,
+      "file_kb": 140.6,
+      "materials": [
+        "wpn_grip_rubber"
+      ],
+      "frame": "weapon frame: same origin and axes as the weapon GLB",
+      "attach": "add as a child of the weapon node with an identity local transform",
+      "note": "right hand on the grip, left hand on the handguard (pistol: support hand under the right), forearms and sleeve cuffs included; no skin, no textures"
+    },
+    "hands_pistol": {
+      "file": "hands_pistol.glb",
+      "tris": 2888,
+      "bytes": 143980,
+      "file_kb": 140.6,
+      "materials": [
+        "wpn_grip_rubber"
+      ],
+      "frame": "weapon frame: same origin and axes as the weapon GLB",
+      "attach": "add as a child of the weapon node with an identity local transform",
+      "note": "right hand on the grip, left hand on the handguard (pistol: support hand under the right), forearms and sleeve cuffs included; no skin, no textures"
+    },
+    "hands_knife": {
+      "file": "hands_knife.glb",
+      "tris": 1444,
+      "bytes": 73052,
+      "file_kb": 71.3,
+      "materials": [
+        "wpn_grip_rubber"
+      ],
+      "frame": "weapon frame: same origin and axes as the weapon GLB",
+      "attach": "add as a child of the weapon node with an identity local transform",
+      "note": "right hand on the grip, left hand on the handguard (pistol: support hand under the right), forearms and sleeve cuffs included; no skin, no textures"
+    }
+  }
 }
