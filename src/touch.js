@@ -49,12 +49,14 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
       'background:'+(b.act==='fire'?'#d9402088':'#ffffff20')+';border:2px solid '+(b.act==='fire'?'#ff6a4a99':'#ffffff55');
     root.appendChild(el);els[b.id]=el;place(b,el);
   }
-  const gear=document.createElement('div');
-  gear.textContent='⚙';
-  gear.style.cssText='position:absolute;'+(innerWidth<innerHeight?'right:2vmin;top:41vmin;':'right:40vmin;top:2vmin;')+'width:9vmin;height:9vmin;border-radius:50%;'+
-    'display:flex;align-items:center;justify-content:center;background:#00000055;border:2px solid #ffffff44;'+
-    'color:#fff;font:bold 5vmin sans-serif';
-  root.appendChild(gear);
+  // الزرار العايم ⚙ اتشال من فوق اللعب (كان بيزحم جنب الميني ماب) وبقى صف في الإعدادات.
+  // وقت التعديل بس بيظهر زر «خلصت» في نفس الركن، وبيشتغل باللمس والكليك الاتنين.
+  const done=document.createElement('div');
+  done.textContent='✓';
+  done.style.cssText='position:absolute;right:2vmin;top:2vmin;width:11vmin;height:11vmin;border-radius:50%;'+
+    'display:none;align-items:center;justify-content:center;background:#0a84ffcc;border:2px solid #ffffff88;'+
+    'color:#fff;font:bold 5vmin sans-serif;z-index:60';
+  root.appendChild(done);
 
   const byId=id=>layout.find(b=>b.id===id);
   const hit=(t)=>{
@@ -116,12 +118,17 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
       els[b.id].style.background='#d9402088'}}};
   root.addEventListener('touchend',end);root.addEventListener('touchcancel',end);
 
-  gear.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();
-    editing=!editing;
+  const setEdit=on=>{
+    editing=!!on;
     root.style.background=editing?'#00000022':'';
-    gear.style.background=editing?'#0a84ffcc':'#00000055';
+    done.style.display=editing?'flex':'none';
     for(const b of layout)els[b.id].style.opacity=editing?'.85':'1';
-    if(!editing)saveLayout(layout);},{passive:false});
+    if(!editing)saveLayout(layout);
+  };
+  const stopEdit=e=>{e.preventDefault();e.stopPropagation();setEdit(false)};
+  done.addEventListener('touchstart',stopEdit,{passive:false});
+  done.addEventListener('click',stopEdit);
+  window.__LAYOUT={toggle:()=>setEdit(!editing),set:setEdit,isEditing:()=>editing};
 
   addEventListener('resize',()=>{for(const b of layout)place(b,els[b.id])});
   window.__BTN=()=>({editing,layout:layout.map(b=>({id:b.id,x:+b.x.toFixed(3),y:+b.y.toFixed(3),s:b.s}))});

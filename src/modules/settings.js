@@ -32,6 +32,8 @@ const EN = {
   settings_sound_fx: 'Effects', settings_sound_footsteps: 'Footsteps',
   settings_sound_ambient: 'Ambience', settings_language: 'Language',
   lang_arabic: 'Arabic', lang_english: 'English', settings_reset: 'Reset settings',
+  settings_layout: 'Button layout', layout_edit: 'Move buttons',
+  layout_note: 'Drag any button to where you want it, then tap the tick.',
   reset_confirm: 'Tap again to confirm', button_close: 'Close', saved: 'Saved',
   reset_done: 'Settings reset', on: 'On', off: 'Off', gfx_note: 'Quality changes apply right away.',
   settings_vibration: 'Vibration', settings_vib_hit: 'Vibrate when hit', settings_vib_fire: 'Vibrate on firing',
@@ -46,6 +48,8 @@ const FB = {
   gfx_note: 'جودة الرسوم بتتغير على طول.',
   settings_vibration: 'الاهتزاز', settings_vib_hit: 'اهتزاز عند الإصابة', settings_vib_fire: 'اهتزاز عند الضرب',
   settings_fov: 'مجال الرؤية',
+  settings_layout: 'أماكن الأزرار', layout_edit: 'حرّك الأزرار',
+  layout_note: 'اسحب أي زر لمكانه اللي تحبه، وبعدين اضغط ✓.',
   vib_low: 'خفيف', vib_mid: 'متوسط', vib_high: 'قوي',
 };
 
@@ -270,6 +274,22 @@ function renderBody() {
     g.appendChild(fr);
   }
   b.appendChild(g);
+
+  // أماكن الأزرار: كان فيه ⚙ عايم فوق اللعب جنب الميني ماب — بقى صف هنا
+  const ly = h('div', 'sec');
+  {
+    const lr = h('div', 'row');
+    lr.appendChild(h('span', null, tr('settings_layout')));
+    const lb = h('button', 'chip', tr('layout_edit'));
+    lb.style.flex = 'none';
+    const go = e => { if (e) { e.preventDefault(); e.stopPropagation(); } closeSettings(); try { if (window.__LAYOUT) window.__LAYOUT.toggle(); } catch (er) {} };
+    lb.addEventListener('click', go);
+    lb.addEventListener('touchstart', go, { passive: false });
+    lr.appendChild(lb);
+    ly.appendChild(lr);
+  }
+  ly.appendChild(h('div', 'note', tr('layout_note')));
+  b.appendChild(ly);
 
   const s = h('div', 'sec');
   s.appendChild(h('div', 'lbl', tr('settings_sound')));
