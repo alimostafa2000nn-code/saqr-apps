@@ -95,3 +95,64 @@ export function mapFor(kind,rep){
 export const MAT = {sand:0xd8bd86,paving:0xb9b0a0,stone:0xc9b48a,mud_brick:0xb5936a,concrete:0xbfbcb4,
  dirt_road:0xc0a878,metal:0x8f9498,wood:0x9a6f43,rock:0xa89a86,default:0xb8a27a};
 export const mcol = m => MAT[m] || MAT.default;
+
+/* ===========================================================================
+   المرحلة ٢: بناء هندسة الخريطة
+   buildMapGeometry(ctx, j) -> {BND, groundMat}
+   ctx = {scene, worldMeshes, boxes}
+   =========================================================================== */
+function addBox(ctx, o, col, solid = true, kind = 'default') {
+  const [w, h, d] = o.size;
+  const k = kind || 'default';
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d),
+    new THREE.MeshLambertMaterial({ color: col, map: mapFor(k, Math.max(2, Math.max(w, d) / 1.4)) }));
+  m.position.set(o.position[0], o.position[1] + h / 2, o.position[2]);
+  m.rotation.y = (o.rotation_y || 0) * Math.PI / 180;
+  m.castShadow = true; m.receiveShadow = true; m.userData.kind = k;
+  ctx.worldMeshes.push(m); ctx.scene.add(m);
+  if (solid) ctx.boxes.push({ x: o.position[0], z: o.position[2], w, d, r: (o.rotation_y || 0) * Math.PI / 180, h, k });
+  return m;
+}
+
+function addPalm(ctx, t) {
+  const tr = new THREE.Mesh(new THREE.CylinderGeometry(.2, .3, t.height_m, 6),
+    new THREE.MeshLambertMaterial({ color: 0x7a5a3a }));
+  tr.position.set(t.position[0], t.height_m / 2, t.position[2]);
+  tr.userData.kind = 'wood'; ctx.worldMeshes.push(tr); ctx.scene.add(tr);
+  const c = new THREE.Mesh(new THREE.SphereGeometry(t.canopy_m * .6, 8, 6),
+    new THREE.MeshLambertMaterial({ color: 0x4f7a3a }));
+  c.position.set(t.position[0], t.height_m, t.position[2]);
+  c.scale.y = .45; c.userData.kind = 'wood'; ctx.worldMeshes.push(c); ctx.scene.add(c);
+}
+
+export function buildMapGeometry(ctx, j) {
+  let groundMat = 'sand';
+  const BND = j.bounds.max[0];
+  for (const g of j.ground) {
+    const kind = MAT[g.material] ? g.material : 'default';
+    if (g.id === 'ground_main') groundMat = g.material || 'sand';
+    const m = new THREE.Mesh(new THREE.BoxGeometry(g.size[0], g.size[1], g.size[2]),
+      new THREE.MeshLambertMaterial({ color: mcol(g.material), map: mapFor(kind, Math.max(3, g.size[0] / 3)) }));
+    m.receiveShadow = true; m.userData.kind = g.material || 'sand';
+    ctx.worldMeshes.push(m);
+    m.position.set(g.position[0], g.position[1] - g.size[1] / 2 - (g.id === 'ground_main' ? .02 : -.01), g.position[2]);
+    ctx.scene.add(m);
+  }
+  for (const o of j.buildings) addBox(ctx, o, mcol(o.material), true, o.material || 'default');
+  for (const o of j.walls) addBox(ctx, o, mcol(o.material), true, o.material || 'stone');
+
+  // مفيش غطا في وش اللاعب أول ما يبدأ
+  const sp0 = (j.spawns && j.spawns.team_a && j.spawns.team_a[0]) || null;
+  const sx = sp0 ? sp0.position[0] : 0, sz = sp0 ? sp0.position[2] : 0;
+  for (const o of j.cover) {
+    if (Math.hypot(o.position[0] - sx, o.position[2] - sz) < 14) continue;
+    addBox(ctx, o, 0x8a7a5a, true, 'default');
+  }
+  for (const t of j.trees) addPalm(ctx, t);
+  return { BND, groundMat };
+}
+
+export function clearMapGeometry(ctx) {
+  for (const m of ctx.worldMeshes) { ctx.scene.remove(m); if (m.geometry) m.geometry.dispose(); }
+  ctx.worldMeshes.length = 0; ctx.boxes.length = 0;
+}

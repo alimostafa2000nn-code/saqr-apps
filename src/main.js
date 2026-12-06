@@ -12,7 +12,7 @@ import * as menu from './modules/menu.js';
 import * as settings from './modules/settings.js';
 import './modules/lighting.js';
 import * as botMod from './modules/bots.js';
-import {mapFor, MAT, mcol} from './modules/world.js';
+import {mapFor, MAT, mcol, buildMapGeometry, clearMapGeometry} from './modules/world.js';
 import './modules/props.js';
 import {initHud as initPhud, updateHud as updatePhud, pushKill} from './ui/hud.js';
 import {P, setup as setupPlayer, move as playerMove, tickRespawn, damage as damagePlayer, toggleCrouch, jump} from './modules/player.js';
@@ -46,18 +46,6 @@ let BND=125;
 const boxes=[];
 const worldMeshes=[];
 let GROUND_MAT='sand';
-function addBox(o,col,solid=true,kind){const [w,h,d]=o.size;
- const k=kind||'default';
- const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),
-   new THREE.MeshLambertMaterial({color:col,map:mapFor(k,Math.max(2,Math.max(w,d)/1.4))}));
- m.position.set(o.position[0],o.position[1]+h/2,o.position[2]);m.rotation.y=(o.rotation_y||0)*Math.PI/180;
- m.castShadow=true;m.receiveShadow=true;m.userData.kind=k;worldMeshes.push(m);scene.add(m);
- if(solid)boxes.push({x:o.position[0],z:o.position[2],w,d,r:(o.rotation_y||0)*Math.PI/180,h,k})}
-function addPalm(t){const tr=new THREE.Mesh(new THREE.CylinderGeometry(.2,.3,t.height_m,6),new THREE.MeshLambertMaterial({color:0x7a5a3a}));
- tr.position.set(t.position[0],t.height_m/2,t.position[2]);tr.userData.kind='wood';worldMeshes.push(tr);scene.add(tr);
- const c=new THREE.Mesh(new THREE.SphereGeometry(t.canopy_m*.6,8,6),new THREE.MeshLambertMaterial({color:0x4f7a3a}));
- c.position.set(t.position[0],t.height_m,t.position[2]);c.scale.y=.45;c.userData.kind='wood';worldMeshes.push(c);scene.add(c)}
-
 // ---------------- player + weapon state ----------------
 const keys={};let mix=0;
 const loadEl=document.getElementById('load');
@@ -148,27 +136,12 @@ async function loadMap(id){
 }
 async function _doLoad(id){
   // تنضيف الخريطة القديمة قبل تحميل جديدة (كانت بتتراكم فوق بعضها)
-  for(const m of worldMeshes){scene.remove(m);if(m.geometry)m.geometry.dispose()}
-  worldMeshes.length=0;boxes.length=0;
+  clearMapGeometry({scene,worldMeshes,boxes});
   for(const it of loot)scene.remove(it.m);loot.length=0;
   for(const b of bots)scene.remove(b.m);bots.length=0;
   const j=await (await fetch('assets/maps/'+id+'.json')).json();
-  BND=j.bounds.max[0];
-  for(const g of j.ground){const kind=MAT[g.material]?g.material:'default';
-    if(g.id==='ground_main')GROUND_MAT=g.material||'sand';
-    const m=new THREE.Mesh(new THREE.BoxGeometry(g.size[0],g.size[1],g.size[2]),
-    new THREE.MeshLambertMaterial({color:mcol(g.material),map:mapFor(kind,Math.max(3,g.size[0]/3))}));
-    m.receiveShadow=true;m.userData.kind=g.material||'sand';worldMeshes.push(m);
-    m.position.set(g.position[0],g.position[1]-g.size[1]/2-(g.id==='ground_main'?.02:-.01),g.position[2]);scene.add(m)}
-  for(const o of j.buildings)addBox(o,mcol(o.material),true,o.material||'default');
-  for(const o of j.walls)addBox(o,mcol(o.material),true,o.material||'stone');
-  const _sp0=(j.spawns&&j.spawns.team_a&&j.spawns.team_a[0])||null;
-  const _sx=_sp0?_sp0.position[0]:SPAWN[0], _sz=_sp0?_sp0.position[2]:SPAWN[2];
-  for(const o of j.cover){
-    if(Math.hypot(o.position[0]-_sx, o.position[2]-_sz)<14) continue;   // مفيش غطا في وش اللاعب أول ما يبدأ
-    addBox(o,0x8a7a5a,true,'default');
-  }
-  for(const t of j.trees)addPalm(t);
+  const _geo=buildMapGeometry({scene,worldMeshes,boxes},j);
+  BND=_geo.BND; GROUND_MAT=_geo.groundMat;
   const sp=j.spawns.team_a[0];
   SPAWN=[sp.position[0],sp.position[2]];
   P.x=SPAWN[0];P.z=SPAWN[1];P.yaw=(sp.rotation_y||0)*Math.PI/180-Math.PI/2;
