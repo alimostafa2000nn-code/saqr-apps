@@ -285,6 +285,7 @@ function dressBots(){
     if(!g) continue;
     g.position.set(0,-1.0,0);
     b.m.add(g); b._ch=g;
+    try { putGunInHand(g); } catch (e) {}
     try{ const mt=b.m.material; if(mt){ mt.transparent=true; mt.opacity=0; mt.depthWrite=false; } }catch(e){}
     n++;
   }
@@ -572,10 +573,13 @@ try { window.addEventListener('charselect_change', () => { playerModelIdx = -1; 
 // ---- السلاح في إيد اللاعب في الشخص الثالث ----
 const GUN_TUNE = { s: 1, px: 0.02, py: -0.03, pz: 0.10, rx: -0.20, ry: 3.1416, rz: 0 };
 let heldSrc = null, heldLoading = false;
+const gunWait = [];
 try { const j = localStorage.getItem('maydan_gun_tune'); if (j) Object.assign(GUN_TUNE, JSON.parse(j)); } catch (e) {}
 window.__GUNSET = (o) => { Object.assign(GUN_TUNE, o || {}); try { localStorage.setItem('maydan_gun_tune', JSON.stringify(GUN_TUNE)); } catch (e) {} playerModelIdx = -1; return GUN_TUNE; };
+const heldModels = [];
 function putGunInHand(pm) {
   if (!pm) return;
+  if (pm.userData.heldGun) return;
   let hand = null;
   pm.traverse(o => { if (!hand && o.isBone && /hand_r|handR|hand_R/i.test(o.name)) hand = o; });
   if (!hand) return;
@@ -601,16 +605,65 @@ function putGunInHand(pm) {
       pm.add(g);
       pm.userData.heldGun = g; pm.userData.heldHand = hand;
       pm.userData.heldOff = new THREE.Vector3(GUN_TUNE.px, GUN_TUNE.py, GUN_TUNE.pz);
-      window.__GUN = g; window.__GUNHAND = hand;
-      window.__GUNINFO = { hand: hand.name, k: +k.toFixed(4), len: +L.toFixed(3), pAvg: +pAvg.toFixed(3), rot: [GUN_TUNE.rx, GUN_TUNE.ry, GUN_TUNE.rz] };
+      if (heldModels.indexOf(pm) < 0) heldModels.push(pm);
+      if (pm === playerModel) {
+        window.__GUN = g; window.__GUNHAND = hand;
+        window.__GUNINFO = { hand: hand.name, k: +k.toFixed(4), len: +L.toFixed(3), pAvg: +pAvg.toFixed(3), rot: [GUN_TUNE.rx, GUN_TUNE.ry, GUN_TUNE.rz] };
+      }
     } catch (e) { console.warn('[gun]', e); }
   };
   if (heldSrc) { place(heldSrc); return; }
+  gunWait.push(pm);
   if (heldLoading) return;
   heldLoading = true;
   new GLTFLoader().load('assets/wpn/weapons/wpn_m416.glb', gl => {
-    heldSrc = gl.scene; heldLoading = false; place(heldSrc);
+    heldSrc = gl.scene; heldLoading = false;
+    const q = gunWait.splice(0, gunWait.length);
+    for (const m of q) putGunInHandModel(m, heldSrc);
   }, undefined, e => { heldLoading = false; console.warn('[gun] load', e); });
+}
+function putGunInHandModel(pm, src) {
+  // نسخة من place لموديل مستني التحميل: نفس المعادلة بالظبط
+  try {
+    if (!pm || !pm.userData) return;
+    let hand = null;
+    pm.traverse(o => { if (!hand && o.isBone && /hand_r|handR|hand_R/i.test(o.name)) hand = o; });
+    if (!hand) return;
+    const g = src.clone(true);
+    g.traverse(o => { if (o.isMesh) {
+      o.castShadow = true; o.frustumCulled = false;
+      const n = (o.material && o.material.name) || '';
+      o.material = new THREE.MeshPhongMaterial({ color: WC[n] || 0x3a3d40, specular: 0x9aa3ab, shininess: 38 });
+    } });
+    const bb = new THREE.Box3().setFromObject(g);
+    const sz = new THREE.Vector3(); bb.getSize(sz);
+    const L = Math.max(sz.x, sz.y, sz.z) || 1;
+    const ps = new THREE.Vector3(); pm.getWorldScale(ps);
+    const pAvg = (Math.abs(ps.x) + Math.abs(ps.y) + Math.abs(ps.z)) / 3 || 1;
+    const k = (0.78 / L) * GUN_TUNE.s / pAvg;
+    g.scale.setScalar(k);
+    const c = new THREE.Vector3(); bb.getCenter(c);
+    g.rotation.set(GUN_TUNE.rx, GUN_TUNE.ry, GUN_TUNE.rz);
+    g.position.set(-c.x * k, -c.y * k, -c.z * k);
+    pm.add(g);
+    pm.userData.heldGun = g; pm.userData.heldHand = hand;
+    pm.userData.heldOff = new THREE.Vector3(GUN_TUNE.px, GUN_TUNE.py, GUN_TUNE.pz);
+    if (heldModels.indexOf(pm) < 0) heldModels.push(pm);
+  } catch (e) {}
+}
+// كل موديل شايل سلاح: السلاح يفضل في إيده كل فريم
+const _hgA = new THREE.Vector3();
+function followHeldGuns() {
+  for (let i = 0; i < heldModels.length; i++) {
+    const m = heldModels[i];
+    if (!m || !m.parent || !m.userData || !m.userData.heldGun || !m.visible) continue;
+    try {
+      m.updateMatrixWorld(true);
+      m.userData.heldHand.getWorldPosition(_hgA);
+      m.worldToLocal(_hgA);
+      m.userData.heldGun.position.copy(_hgA).add(m.userData.heldOff);
+    } catch (e) {}
+  }
 }
 
 window.__VIEW = { get: () => VIEW, set: m => { VIEW = m; try { localStorage.setItem('maydan_view', m); } catch (e) {} } };
@@ -668,18 +721,13 @@ function step(dt){
         if (rig.actions[want] && rig.cur !== want) { try { pm.userData.play(want, 0.15); } catch (e) {} }
         try { rig.mixer.update(dt); } catch (e) {}
       }
-      // السلاح يتبع إيد اللاعب، واتجاهه ثابت مع الجسم
-      const hg = pm.userData.heldGun;
-      if (hg && pm.userData.heldHand) {
-        try {
-          pm.updateMatrixWorld(true);
-          const hp = new THREE.Vector3();
-          pm.userData.heldHand.getWorldPosition(hp);
-          pm.worldToLocal(hp);
-          hg.position.copy(hp).add(pm.userData.heldOff);
-        } catch (e) {}
-      }
     }
+    // البوتات: وقفة حمل السلاح لما يقفوا، ومشي/جري عادي لما يتحركوا
+    for (let i = 0; i < bots.length; i++) {
+      const g = bots[i]._ch, rig = g && g.userData && g.userData.rig;
+      if (rig && rig.actions && rig.actions.aim && rig.cur === 'idle') { try { g.userData.play('aim', 0.2); } catch (e) {} }
+    }
+    followHeldGuns();
   }
   if (tpsOn) {
     const feet = P.y - 1.7;
@@ -742,6 +790,17 @@ function applyGfx(q){
   fit();
 }
 window.__DBG={scene,boxes,worldMeshes,loot,keys};
+window.__BOTS=()=>bots.map(b=>({x:+b.x.toFixed(1),z:+b.z.toFixed(1),yaw:(b.m?+b.m.rotation.y.toFixed(2):0),gun:!!(b._ch&&b._ch.userData&&b._ch.userData.heldGun),vis:!!(b._ch&&b._ch.visible)}));
+window.__GUNDIR=(i)=>{
+  const b=bots[i|0]; if(!b||!b._ch) return null;
+  const g=b._ch.userData&&b._ch.userData.heldGun; if(!g) return null;
+  const f=new THREE.Vector3(0,0,1).applyQuaternion(b._ch.getWorldQuaternion(new THREE.Quaternion()));
+  const gf=new THREE.Vector3(0,0,1).applyQuaternion(g.getWorldQuaternion(new THREE.Quaternion()));
+  const bw=new THREE.Vector3(); b._ch.getWorldPosition(bw);
+  const gw=new THREE.Vector3(); g.getWorldPosition(gw);
+  return { botF:[+f.x.toFixed(2),+f.z.toFixed(2)], gunF:[+gf.x.toFixed(2),+gf.z.toFixed(2)],
+           d:[+(gw.x-bw.x).toFixed(2),+(gw.y-bw.y).toFixed(2),+(gw.z-bw.z).toFixed(2)], cur:b._ch.userData.rig?b._ch.userData.rig.cur:null };
+};
 window.__CALLS=()=>({calls:R.info.render.calls,tris:R.info.render.triangles,meshes:scene.children.length});
 window.__AF=af;
 window.__GFX=()=>GFX;window.__SC=scopes;window.__DMG=damagePlayer;window.__PLAYER={P,toggleCrouch,jump};
