@@ -94,6 +94,56 @@ function decalCanvas(kind) {
   }
   return c;
 }
+/* ---------- برميل معدن: أضلاع وصدأ ---------- */
+function barrelCanvas() {
+  const c = cv(128, 128), x = c.getContext('2d');
+  x.fillStyle = '#9aa0a4'; x.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 16; i++) {
+    x.fillStyle = i % 2 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.10)';
+    x.fillRect(i * 8, 0, 4, 128);
+  }
+  x.fillStyle = 'rgba(0,0,0,.30)'; x.fillRect(0, 18, 128, 7); x.fillRect(0, 103, 128, 7);
+  x.fillStyle = 'rgba(255,255,255,.16)'; x.fillRect(0, 16, 128, 2); x.fillRect(0, 101, 128, 2);
+  for (let i = 0; i < 26; i++) {
+    const w = 3 + Math.random() * 9, h = 8 + Math.random() * 46;
+    x.fillStyle = 'rgba(' + (110 + Math.random() * 40) + ',' + (58 + Math.random() * 30) + ',30,' + (.18 + Math.random() * .3) + ')';
+    x.fillRect(Math.random() * 128, Math.random() * 80, w, h);
+  }
+  noise(x, 300, .12, 40);
+  return c;
+}
+/* ---------- تكستشر الغطا اللي جاي من الخريطة ---------- */
+function coverCanvas() {
+  const c = cv(128, 128), x = c.getContext('2d');
+  x.fillStyle = '#b3a58c'; x.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 7; i++) {
+    x.fillStyle = 'rgba(120,105,84,' + (.10 + Math.random() * .18) + ')';
+    x.beginPath(); x.ellipse(Math.random() * 128, Math.random() * 128, 10 + Math.random() * 26, 8 + Math.random() * 18, Math.random() * 3, 0, 6.3); x.fill();
+  }
+  x.strokeStyle = 'rgba(78,66,50,.45)'; x.lineWidth = 1.4;
+  for (let i = 0; i < 6; i++) {
+    x.beginPath(); let px = Math.random() * 128, py = 0;
+    x.moveTo(px, py);
+    while (py < 128) { px += Math.random() * 16 - 8; py += 10 + Math.random() * 14; x.lineTo(px, py); }
+    x.stroke();
+  }
+  x.strokeStyle = 'rgba(70,58,44,.5)'; x.lineWidth = 3; x.strokeRect(1.5, 1.5, 125, 125);
+  noise(x, 420, .16, 44);
+  return c;
+}
+/* ---------- صندوق الغنيمة: صندوق إمداد ---------- */
+function lootCanvas() {
+  const c = cv(96, 96), x = c.getContext('2d');
+  x.fillStyle = '#8f8f8f'; x.fillRect(0, 0, 96, 96);
+  x.fillStyle = 'rgba(255,255,255,.13)'; x.fillRect(4, 4, 88, 40);
+  x.fillStyle = 'rgba(0,0,0,.22)'; x.fillRect(4, 52, 88, 40);
+  x.strokeStyle = 'rgba(0,0,0,.42)'; x.lineWidth = 4; x.strokeRect(3, 3, 90, 90);
+  x.strokeStyle = 'rgba(255,255,255,.30)'; x.lineWidth = 2;
+  x.beginPath(); x.moveTo(48, 6); x.lineTo(48, 90); x.moveTo(6, 48); x.lineTo(90, 48); x.stroke();
+  x.fillStyle = 'rgba(0,0,0,.35)';
+  for (const pt of [[12, 12], [84, 12], [12, 84], [84, 84]]) { x.beginPath(); x.arc(pt[0], pt[1], 4, 0, 6.3); x.fill(); }
+  return c;
+}
 /* ---------- خشب / كيس رمل ---------- */
 function woodCanvas() {
   const c = cv(128, 128), x = c.getContext('2d');
@@ -148,25 +198,47 @@ function local(parent, lx, ly, lz, ry, sx, sy, sz) {
     new THREE.Vector3(sx === undefined ? 1 : sx, sy === undefined ? 1 : sy, sz === undefined ? 1 : sz));
   return parent ? new THREE.Matrix4().multiplyMatrices(parent, m) : m;
 }
-function bake(parent) {
+const CH = 4;                       // تقسيم مكاني ٤×٤ للـculling
+function bake(parent, half) {
   let tris = 0, calls = 0; const parts = {};
+  const span = (2 * (half || 125)) / CH;
   for (const k in BATCH) {
     const b = BATCH[k];
     if (!b.m.length) continue;
-    const im = new THREE.InstancedMesh(b.geo, b.mat, b.m.length);
-    im.castShadow = b.cast; im.receiveShadow = true; im.frustumCulled = false;
-    let tinted = false;
+    // عدد الخلايا على حسب حجم الدفعة: الكبيرة ٤×٤، المتوسطة ٢×٢، الصغيرة من غير تقسيم
+    const n0 = b.m.length;
+    const ch = n0 >= 260 ? CH : n0 >= 90 ? 2 : 1;
+    const sp = span * (CH / ch);
+    const cells = new Map();
     for (let i = 0; i < b.m.length; i++) {
-      im.setMatrixAt(i, b.m[i]);
-      if (b.c[i]) { im.setColorAt(i, b.c[i]); tinted = true; }
+      const e = b.m[i].elements;
+      const cx = Math.max(0, Math.min(ch - 1, Math.floor((e[12] + half) / sp)));
+      const cz = Math.max(0, Math.min(ch - 1, Math.floor((e[14] + half) / sp)));
+      const key = cx * ch + cz;
+      let arr = cells.get(key);
+      if (!arr) { arr = []; cells.set(key, arr); }
+      arr.push(i);
     }
-    im.instanceMatrix.needsUpdate = true;
-    if (tinted && im.instanceColor) im.instanceColor.needsUpdate = true;
-    im.name = 'props_' + k;
-    parent.add(im);
-    const g = b.geo, n = g.index ? g.index.count / 3 : (g.attributes.position ? g.attributes.position.count / 3 : 0);
-    tris += n * b.m.length; calls++;
-    parts[k] = { n: b.m.length, tris: Math.round(n * b.m.length) };
+    let t = 0;
+    for (const arr of cells.values()) {
+      const im = new THREE.InstancedMesh(b.geo, b.mat, arr.length);
+      im.castShadow = b.cast; im.receiveShadow = true;
+      let tinted = false;
+      for (let j = 0; j < arr.length; j++) {
+        im.setMatrixAt(j, b.m[arr[j]]);
+        if (b.c[arr[j]]) { im.setColorAt(j, b.c[arr[j]]); tinted = true; }
+      }
+      im.instanceMatrix.needsUpdate = true;
+      if (tinted && im.instanceColor) im.instanceColor.needsUpdate = true;
+      im.computeBoundingSphere();
+      im.frustumCulled = true;
+      im.name = 'props_' + k;
+      parent.add(im);
+      const g = b.geo, n = g.index ? g.index.count / 3 : (g.attributes.position ? g.attributes.position.count / 3 : 0);
+      t += n * arr.length; calls++;
+    }
+    tris += t;
+    parts[k] = { n: b.m.length, tris: Math.round(t) };
   }
   return { tris: Math.round(tris), calls, parts };
 }
@@ -327,7 +399,7 @@ function buildDecor(cfg) {
 
   // --- مواد ---
   const M = {
-    barrel: new THREE.MeshLambertMaterial({ color: 0xffffff }),
+    barrel: new THREE.MeshLambertMaterial({ color: 0xffffff, map: tex(barrelCanvas()) }),
     crate: new THREE.MeshLambertMaterial({ color: 0xffffff, map: tex(woodCanvas()) }),
     bag: new THREE.MeshLambertMaterial({ color: 0xffffff, map: tex(bagCanvas()) }),
     tire: new THREE.MeshLambertMaterial({ color: 0x1d1f22 }),
@@ -495,16 +567,16 @@ function buildDecor(cfg) {
       const a = i / n * Math.PI * 2 + sc(-.05, .05);
       const r = half * sc(2.0, 3.1);
       const h = sc(16, 44) * (0.8 + half / 700);
-      const rad = sc(70, 165);
+      const rad = Math.min(sc(70, 165), r - half * 1.18);
       put('mtn', local(null, Math.cos(a) * r, h / 2 - 4, Math.sin(a) * r, yaw(), rad, h, rad * sc(.55, 1.25)),
         [rock1, rock2, rock3][i % 3]);
       mountains++;
     }
     for (let i = 0; i < 22; i++) {
       const a = i / 22 * Math.PI * 2 + sc(-.1, .1);
-      const r = half * sc(1.16, 1.45);
+      const r = half * sc(1.22, 1.5);
       const h = sc(7, 17);
-      const rad = sc(30, 72);
+      const rad = Math.min(sc(30, 72), r - half * 1.1);
       put('mtn', local(null, Math.cos(a) * r, h / 2 - 2, Math.sin(a) * r, yaw(), rad, h, rad * sc(.7, 1.3)), hills);
       mountains++;
     }
@@ -669,6 +741,34 @@ function buildPalms(ctx, root) {
   return cyl.length;
 }
 
+/* ---------- تحسين خامات اللي جاي من main.js (الغطا والغنيمة) ---------- */
+function polish(ctx, covers) {
+  const cTex = tex(coverCanvas());
+  let n = 0;
+  for (const c of covers) {
+    const mm = c.m.material;
+    if (!mm) continue;
+    const t = cTex.clone();
+    t.needsUpdate = true;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(Math.max(1, c.w / 2.2), Math.max(1, c.h / 2.2));
+    mm.map = t;
+    const v = 0.86 + ((Math.abs(c.x * 7 + c.z * 13)) % 7) * 0.035;
+    mm.color.setRGB(v, v * 0.98, v * 0.92);
+    mm.needsUpdate = true;
+    n++;
+  }
+  const lTex = tex(lootCanvas());
+  for (const it of ctx.loot || []) {
+    const mm = it && it.m && it.m.material;
+    if (!mm) continue;
+    mm.map = lTex;
+    mm.needsUpdate = true;
+    n++;
+  }
+  return n;
+}
+
 /* ---------- التجميع ---------- */
 function mainGround(ctx) {
   let best = null, bestA = 0;
@@ -701,14 +801,15 @@ function build(ctx, groundMesh) {
   clear();
   const g0 = boxOf(groundMesh);
   if (!g0) return;
-  const grounds = [], blds = [], walls = [];
+  const grounds = [], blds = [], walls = [], covers = [];
   for (const m of ctx.worldMeshes) {
     if (!m.isMesh) continue;
     const b = boxOf(m);
     if (!b) continue;
     if (b.h <= 0.7) { grounds.push(b); continue; }
     if (b.h >= 3.2 && Math.min(b.w, b.d) >= 4.5) { blds.push(b); continue; }
-    if (b.h >= 1.3 && Math.min(b.w, b.d) <= 1.3) walls.push(b);
+    if (b.h >= 1.3 && Math.min(b.w, b.d) <= 1.3) { walls.push(b); continue; }
+    if (b.h > 0.3) covers.push(b);
   }
   const half = Math.max(g0.w, g0.d) / 2;
   const groundY = g0.y + g0.h / 2;
@@ -722,6 +823,7 @@ function build(ctx, groundMesh) {
   const doors = [];
   const t0 = performance.now();
   const palms = buildPalms(ctx, root);
+  const coverFix = polish(ctx, covers);
   S.palmTris = root.children.filter(o => o.isInstancedMesh && /palm/.test(o.name))
     .reduce((a, o) => a + (o.geometry.index ? o.geometry.index.count / 3 : 0) * o.count, 0);
   const windows = buildFacades(blds, ctx.boxes, doors);
@@ -732,10 +834,10 @@ function build(ctx, groundMesh) {
     seed: (Math.round(half) * 7919 + blds.length * 131 + walls.length * 17) >>> 0,
     area: half * half * 4,
   });
-  const stats = bake(root);
+  const stats = bake(root, half);
   const ms = Math.round(performance.now() - t0);
   S.info = {
-    map: half * 2, buildings: blds.length, walls: walls.length, windows, doors: doors.length, palms,
+    map: half * 2, buildings: blds.length, walls: walls.length, covers: coverFix, windows, doors: doors.length, palms,
     decor, tris: stats.tris, calls: stats.calls, parts: stats.parts, palmTris: S.palmTris || 0, ms, base,
   };
   S.groundUuid = groundMesh.uuid;
