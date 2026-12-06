@@ -1,0 +1,109 @@
+// surfacesfx.js — أصوات الخطوات حسب السطح (رمل / حجر / خرسانة / خشب / معدن).
+// الصوت متولّد بـWebAudio جوه الوحدة، فمفيش اعتماد على ملفات خطوات ناقصة.
+import { register, game, clamp } from '../shared.js';
+import { surfaceAt } from './world.js';
+
+// بصمة كل سطح: نوع الفلتر، التردد، Q، مدة الضربة، نغمة جسم اختيارية.
+// كل سطح له 3 تنويعات، والتنويع ما بيتكررش ورا بعضه.
+const PROFILES = {
+  sand:     { type: 'lowpass',  f: [700, 820, 940],     q: 0.7, dur: 0.16, tone: null,           gain: 0.55 },
+  stone:    { type: 'bandpass', f: [1500, 1750, 2000],  q: 1.6, dur: 0.07, tone: [180, 0.05],    gain: 0.5 },
+  concrete: { type: 'bandpass', f: [2300, 2600, 2900],  q: 1.1, dur: 0.05, tone: [140, 0.04],    gain: 0.5 },
+  wood:     { type: 'bandpass', f: [420, 520, 620],     q: 3.0, dur: 0.09, tone: [95, 0.12],     gain: 0.6 },
+  metal:    { type: 'highpass', f: [3200, 3700, 4200],  q: 5.0, dur: 0.12, tone: [1250, 0.10],   gain: 0.4 },
+};
+const ALIAS = { paving: 'stone', rock: 'stone', mud_brick: 'stone', dirt_road: 'sand', default: 'sand' };
+
+let ac = null, noiseBuf = null;
+let lastX = null, lastZ = null, acc = 0;
+let lastVariant = {};
+let enabled = true;
+const log = [];            // آخر الأصوات (للاختبار)
+const LOG_MAX = 64;
+
+export function normalize(surface) {
+  const s = String(surface || 'sand').toLowerCase();
+  if (PROFILES[s]) return s;
+  return ALIAS[s] || 'sand';
+}
+
+function ctxAudio() {
+  if (ac) return ac;
+  try {
+    const AC = (typeof window !== 'undefined') && (window.AudioContext || window.webkitAudioContext);
+    if (!AC) return null;
+    ac = new AC();
+    const n = Math.floor(ac.sampleRate * 0.3);
+    noiseBuf = ac.createBuffer(1, n, ac.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  } catch (e) { ac = null; }
+  return ac;
+}
+
+function pickVariant(surface) {
+  const prev = lastVariant[surface];
+  let v = Math.floor(Math.random() * 3);
+  if (v === prev) v = (v + 1 + Math.floor(Math.random() * 2)) % 3;
+  lastVariant[surface] = v;
+  return v;
+}
+
+// يشغّل خطوة على السطح. بيرجع وصف الصوت (surface, variant) أو false لو ما اتشغلش.
+export function step(surface, running = false, vol = 1) {
+  if (!enabled) return false;
+  const s = normalize(surface);
+  const p = PROFILES[s];
+  const variant = pickVariant(s);
+  const rate = 1 + (Math.random() - 0.5) * 0.12 + (running ? 0.05 : 0);
+  const desc = { surface: s, variant, freq: Math.round(p.f[variant] * rate), run: !!running };
+  log.push(desc); if (log.length > LOG_MAX) log.shift();
+  const a = ctxAudio();
+  if (!a) return desc;
+  try {
+    if (a.state === 'suspended') a.resume().catch(() => {});
+    const t = a.currentTime, g = a.createGain(), f = a.createBiquadFilter(), src = a.createBufferSource();
+    const peak = clamp(p.gain * vol * (running ? 1.2 : 1), 0, 1);
+    src.buffer = noiseBuf; f.type = p.type; f.frequency.value = p.f[variant] * rate; f.Q.value = p.q;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + p.dur * (running ? 0.85 : 1));
+    src.connect(f); f.connect(g); g.connect(a.destination);
+    src.start(t); src.stop(t + p.dur + 0.05);
+    if (p.tone) {
+      const o = a.createOscillator(), og = a.createGain();
+      o.frequency.value = p.tone[0] * rate; o.type = s === 'metal' ? 'triangle' : 'sine';
+      og.gain.setValueAtTime(peak * 0.6, t); og.gain.exponentialRampToValueAtTime(0.0001, t + p.tone[1] + 0.03);
+      o.connect(og); og.connect(a.destination); o.start(t); o.stop(t + p.tone[1] + 0.05);
+    }
+  } catch (e) { /* الصوت ما يكسرش اللعبة */ }
+  return desc;
+}
+
+function groundMat() { return (game && (game.groundMat || (game.W && game.W.groundMat))) || 'sand'; }
+
+function currentSurface(x, z) {
+  try {
+    const boxes = (game && game.boxes) || [];
+    return surfaceAt(boxes, groundMat(), x, z);
+  } catch (e) { return 'sand'; }
+}
+
+register('surfacesfx', {
+  init() { lastX = lastZ = null; acc = 0; lastVariant = {}; },
+  update(dt) {
+    const P = game && game.P;
+    if (!P || P.dead || !isFinite(P.x) || !isFinite(P.z)) { lastX = lastZ = null; return; }
+    if (lastX === null) { lastX = P.x; lastZ = P.z; return; }
+    const d = Math.hypot(P.x - lastX, P.z - lastZ);
+    lastX = P.x; lastZ = P.z;
+    if (d <= 0 || d > 5) return;                  // وقف أو انتقال مفاجئ (تيليبورت): ما نعدّش خطوات
+    acc += d;
+    const run = !!(game.keys && (game.keys.ShiftLeft || game.keys.ShiftRight));
+    const stride = run ? 2.1 : 1.7;               // نفس طول الخطوة اللي في main.js
+    if (acc >= stride) { acc = 0; step(currentSurface(P.x, P.z), run); }
+  },
+});
+
+export const surfacesfx = { step, normalize, setEnabled: v => { enabled = !!v; }, log, PROFILES };
+export default surfacesfx;

@@ -4,7 +4,7 @@ import {initTouch} from './touch.js';
 import {initAudio, resumeAudio, preload, sfx, WARM} from './audio.js';
 import {WEAPONS, AMMO, LOOT, LOOT_T, ammoFor, epicPointsFor} from './data.js';
 import {t} from './strings.js';
-import {game, register, initAll, updateAll, EV, emit, on, surfaceAt as sharedSurfaceAt, AD as AD2, rng, hash as shash} from './shared.js';
+import {game, register, initAll, updateAll, get, EV, emit, on, surfaceAt as sharedSurfaceAt, AD as AD2, rng, hash as shash} from './shared.js';
 import {toast, updateHUD as hudUpdate} from './modules/hud.js';
 import * as scopes from './modules/scopes.js';
 import * as modes from './modules/modes.js';
@@ -20,6 +20,9 @@ import './modules/perf.js';
 import './modules/tutorial.js';
 import './modules/scopemap.js';
 import * as sm from './modules/scopemap.js';
+import './modules/surfacesfx.js';
+import './modules/loadout.js';
+import './modules/grenades.js';
 import {initHud as initPhud, updateHud as updatePhud, pushKill} from './ui/hud.js';
 import {P, setup as setupPlayer, move as playerMove, tickRespawn, damage as damagePlayer, toggleCrouch, jump} from './modules/player.js';
 import {W, setup as setupWeapons, equip, switchSlot, reload as wReload, giveAmmo, takeWeapon} from './modules/weapons.js';
@@ -553,7 +556,7 @@ function step(dt){
   cam.position.set(P.x,P.y,P.z);cam.rotation.set(P.pitch,P.yaw,0,'YXZ');sky.position.set(P.x,0,P.z);sun.position.set(P.x+38,70,P.z+26);sun.target.position.set(P.x,0,P.z);
   const _mv=Math.hypot(P.x-_ox,P.z-_oz);
   if(_mv>0&&!P.dead){stepAcc+=_mv;const _run=!!(keys.ShiftLeft||keys.ShiftRight);
-    if(stepAcc>(_run?2.1:1.7)){stepAcc=0;sfx.step(surfaceAt(P.x,P.z),_run);try{af.footstep()}catch(e){}}}
+    if(stepAcc>(_run?2.1:1.7)){stepAcc=0;try{const _ss=(typeof get==='function')?get('surfacesfx'):null;if(_ss&&_ss.step)_ss.step();else{sfx.step(surfaceAt(P.x,P.z),_run);af.footstep()}}catch(e){}}}
   if((P.ads?1:0)!==prevAds){prevAds=P.ads?1:0;sfx.ads(W.id,!!P.ads);
     if(P.ads){const _sc2=sm.adsScope(W.id);if(_sc2)scopes.open(_sc2);else scopes.close()}else scopes.close()}
 }
@@ -628,7 +631,8 @@ const BOOT={map:null,wpn:null,err:null};
   BOOT.map=await loadMap('map_arena_yard');
   try{af.setBasePath('assets/free/audio/');af.preload()}catch(e){}
   try{chars.preload().then(r=>{window.__CHARS=r;dressBots()})}catch(e){}
-  W.slots[0]='m416';W.mags[0]=WEAPONS.m416.mag;
+  {const _lo=(typeof get==='function')?get('loadout'):null;const _lw=(_lo&&_lo.weapon)?_lo.weapon():'m416';
+   W.slots[0]=_lw;W.mags[0]=(WEAPONS[_lw]||WEAPONS.m416).mag;}
   await equip(0,true);
   BOOT.wpn=W.id;
   document.title='ready';
