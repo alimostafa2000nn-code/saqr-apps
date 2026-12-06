@@ -96,6 +96,37 @@ The pack's own license file ships next to these files as
 
 ---
 
+## 5. Ambience, concrete steps, doors, death, round start — `www/assets/free/audio/`
+
+All CC0 1.0 from OpenGameArt. Loops were built by crossfading the tail of a window back into
+the audio just before the window start, so the loop point matches in level and has no click
+(measured head/tail level difference: wind 1.2 dB, insects 0.1 dB, nature 2.2 dB).
+
+| File | Original asset name | Author | Source (URL) | License | Length | Modifications |
+|---|---|---|---|---|---|---|
+| `amb_wind_desert.ogg` | wind background noise 2.wav | Bashar3A | https://opengameart.org/content/mild-wind-background-noise | CC0 1.0 | 20.0 s loop | window from 2.69 s, 2 s crossfade loop seam, high-pass 60 Hz + compressor to even out gusts, mono, OGG q3 |
+| `amb_night_insects.ogg` | crickets_1.mp3 | Wolfgang_ | https://opengameart.org/content/crickets-ambient-noise-loopable | CC0 1.0 | 10.5 s loop | window from 1.0 s, 1.5 s crossfade, mono, OGG q3 |
+| `amb_nature_day.ogg` | amb_morning.ogg | Kresiek The Furry | https://opengameart.org/content/amb-morning-sounds-perfect-loop | CC0 1.0 | 24.0 s loop | window from 8.0 s, 2 s crossfade, mono, OGG q3 |
+| `sfx_round_start.ogg` | alarm.ogg (Short alarm) | yd | https://opengameart.org/content/short-alarm | CC0 1.0 | 1.7 s | mono, loudness-normalised |
+| `sfx_death_1.ogg` | 6_1.mp3 (Hurt / Death sound effect for character) | Badre-Eddine | https://opengameart.org/content/hurt-death-sound-effect-for-character | CC0 1.0 | 4.1 s | the pack's longest file, mono, loudness-normalised |
+| `sfx_pain_1.ogg` | 4_1.mp3 (same pack) | Badre-Eddine | https://opengameart.org/content/hurt-death-sound-effect-for-character | CC0 1.0 | 1.4 s | the pack's shortest file, mono, loudness-normalised |
+| `step_concrete_1.ogg` | Fantozzi-StoneL1.ogg | Fantozzi (submitted by qubodup) | https://opengameart.org/content/fantozzis-footsteps-grasssand-stone | CC0 1.0 | 0.37 s | trimmed, fade-out, mono |
+| `step_concrete_2.ogg` | Fantozzi-StoneR1.ogg | Fantozzi (submitted by qubodup) | same | CC0 1.0 | 0.36 s | trimmed, fade-out, mono |
+| `step_concrete_3.ogg` | Fantozzi-StoneL2.ogg | Fantozzi (submitted by qubodup) | same | CC0 1.0 | 0.33 s | trimmed, fade-out, mono |
+| `door_open.ogg` | door_open.ogg (100 CC0 SFX) | rubberduck | https://opengameart.org/content/100-cc0-sfx | CC0 1.0 | 0.45 s | renamed, mono |
+| `door_close.ogg` | door_close_01.ogg (100 CC0 SFX) | rubberduck | https://opengameart.org/content/100-cc0-sfx | CC0 1.0 | 0.50 s | renamed, mono |
+
+Note on the two character sounds: the source pack ships 11 files with no labels, so the longest
+was mapped to death and the shortest to pain by length. If either sounds wrong in game, swap the
+file names — the license rows stay the same.
+
+Reload sounds were already covered by three files (`wpn_reload_rifle`, `wpn_reload_generic`,
+`wpn_shotgun_cock`), so nothing was added there.
+
+Added size: **0.55 MB** for the eleven files above (target was under 3 MB).
+
+---
+
 ## Not included / open items
 
 - **No modern CC0 LMG under 5,000 tris exists in the approved sources.** The Harrison1 model used
