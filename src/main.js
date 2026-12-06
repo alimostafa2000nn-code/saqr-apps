@@ -12,6 +12,8 @@ import * as menu from './modules/menu.js';
 import * as settings from './modules/settings.js';
 import './modules/lighting.js';
 import * as botMod from './modules/bots.js';
+import './modules/props.js';
+import {initHud as initPhud, updateHud as updatePhud, pushKill} from './ui/hud.js';
 import {P, setup as setupPlayer, move as playerMove, tickRespawn, damage as damagePlayer} from './modules/player.js';
 import {W, setup as setupWeapons, equip, switchSlot, reload, giveAmmo, takeWeapon} from './modules/weapons.js';
 
@@ -194,7 +196,14 @@ async function setWeapon(id){
 }
 
 // ---------------- hud ----------------
-function updateHUD(){hudUpdate(P,W)}
+function updateHUD(){
+  hudUpdate(P,W);
+  try{
+    const z=(modes.state()||{}).zone||null;
+    updatePhud({P,W,bots,boxes,bounds:BND,zone:z,crouchOk:false});
+  }catch(e){}
+}
+['hp','ammo','wname'].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display='none'});
 
 // ---------------- map ----------------
 let SPAWN=[0,0];
@@ -303,6 +312,7 @@ function initBots(j){
     botApi = botMod.init({
       scene, boxes, mapJson:j||null, spawns:(j&&j.spawns)||null, bounds:BND,
       onPlayerHit:(dmg)=>hurt(dmg),
+      onKill:(killer,victim)=>{try{pushKill((killer&&killer.name)||'بوت','أنت')}catch(e){}},
       onKill:(killer,victim)=>{ try{ sfx.kill(); }catch(e){}
         if(killer===P||(killer&&killer.isPlayer)) toast('قتلت '+((victim&&victim.name)||'بوت')); },
       player:{x:P.x,z:P.z,y:P.y,hp:P.hp,dead:!!P.dead,team:0,isPlayer:true}
@@ -545,7 +555,7 @@ function shoot(){
     if(h){nearest=Math.min(nearest,h.distance);const b=bots.find(b=>b.m===h.object);
       if(performance.now()<(b.grace||0))continue;
       const head=h.point.y>(b.m.position.y+1.35);b.hp-=d.dmg*(head?(d.hs||2):1);sfx.hit(head);
-      if(b.hp<=0){b.m.visible=false;sfx.kill();toast('إصابة قاتلة')}}
+      if(b.hp<=0){b.m.visible=false;sfx.kill();toast('إصابة قاتلة');try{pushKill('أنت',b.name||'بوت')}catch(e){}}}
   }
   ray.set(origin,base);
   const wh=ray.intersectObjects(worldMeshes,false)[0];
@@ -649,6 +659,7 @@ modes.init({
   entities:()=>[{id:'player',team:0,x:P.x,z:P.z,alive:!P.dead}].concat(
     bots.map((b,i)=>({id:'bot'+i,team:b.team,x:b.m.position.x,z:b.m.position.z,alive:!!b.m.visible}))),
 });
+try{initPhud({onSlot:(i)=>switchSlot(i), onCrouch:()=>{}, onUse:()=>pickup(), onThrow:()=>{}})}catch(e){console.warn('hud',e)}
 function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;step(dt);updateAll(dt,n);R.render(scene,cam);requestAnimationFrame(loop)}
 
 const BOOT={map:null,wpn:null,err:null};
