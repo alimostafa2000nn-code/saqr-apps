@@ -2,7 +2,7 @@
 // Button positions/sizes are per-device and saved in localStorage.
 const KEY='maydan_btns_v2';
 const DEF=[
-  {id:'fire',  t:'نار',   x:.690, y:.85,  s:.27, act:'fire'},
+  {id:'fire',  t:'نار',   x:.690, y:.85,  s:.245, act:'fire'},
   {id:'ads',   t:'تصويب', x:.53,  y:.91,  s:.13, act:'ads'},
   // ١+٢: «نظر» اتشال (كان تكرار لزرار الكاميرا #ph-eye)، و«بدّل»/«تعمير» بقوا مثبتين
   // بإزاحة vmin ثابتة من الركن اليمين-تحت — مش نِسَب من الارتفاع (كانوا بيقعوا جوّه پانل الفريق).
@@ -35,9 +35,9 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
 
   // movement stick (fixed)
   const base=document.createElement('div'),knob=document.createElement('div');
-  base.style.cssText='position:absolute;left:4vmin;bottom:6vmin;width:26vmin;height:26vmin;border-radius:50%;'+
+  base.style.cssText='position:absolute;left:4vmin;bottom:6vmin;width:24vmin;height:24vmin;border-radius:50%;'+
     'background:#ffffff18;border:2px solid #ffffff40';
-  knob.style.cssText='position:absolute;left:9vmin;bottom:11vmin;width:16vmin;height:16vmin;border-radius:50%;'+
+  knob.style.cssText='position:absolute;left:8.5vmin;bottom:10.5vmin;width:15vmin;height:15vmin;border-radius:50%;'+
     'background:#ffffff30;border:2px solid #ffffff55';
   root.appendChild(base);root.appendChild(knob);
 
@@ -61,7 +61,7 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
   const placeStick=()=>{
     const l=isLefty();
     base.style.left=l?'':'4vmin';base.style.right=l?'4vmin':'';
-    knob.style.left=l?'':'9vmin';knob.style.right=l?'9vmin':'';
+    knob.style.left=l?'':'8.5vmin';knob.style.right=l?'8.5vmin':'';
   };
   placeStick();
   for(const b of layout){

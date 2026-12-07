@@ -34,10 +34,10 @@ const CSS = `
 #ph-hp{left:3vmin;bottom:34vmin;width:28vmin;height:3.2vmin;border-radius:6px;overflow:hidden;background:#00000077}
 #ph-hpfill{position:absolute;inset:0;width:100%;background:#f2f2f2cc;transition:width .12s linear}
 #ph-hptx{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 2vmin/1 'Cairo',system-ui;color:#111;text-shadow:0 1px 0 #fff8}
-#ph-ammo{right:3vmin;bottom:4vmin;min-width:22vmin;padding:1.1vmin 1.6vmin 3.6vmin;text-align:center}
-#ph-mag{font:800 5vmin/1 'Cairo',system-ui;color:#fff;text-shadow:0 2px 4px #0009;direction:ltr;unicode-bidi:isolate}
+#ph-ammo{right:3vmin;bottom:4vmin;min-width:19vmin;padding:.7vmin 1.1vmin 3vmin;text-align:center}
+#ph-mag{font:800 4.2vmin/1 'Cairo',system-ui;color:#fff;text-shadow:0 2px 4px #0009;direction:ltr;unicode-bidi:isolate;white-space:nowrap}
 #ph-mag span{font-size:1.9vmin;color:#ffffffb0;font-weight:600}
-#ph-wn{font:600 2.6vmin/1 'Cairo',system-ui;color:#ffffffcc;margin-top:.6vmin;display:flex;align-items:center;gap:.6vmin;justify-content:center}
+#ph-wn{font:600 2.2vmin/1 'Cairo',system-ui;color:#ffffffcc;margin-top:.6vmin;display:flex;align-items:center;gap:.6vmin;justify-content:center}
 #ph .hud-icon{width:3.2vmin;height:3.2vmin;stroke:currentColor;fill:none;flex:none;opacity:.92;vertical-align:-.4vmin}
 #ph-ammo{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5vmin}
 #ph-hpicon{position:absolute;left:.8vmin;top:50%;transform:translateY(-50%);width:2.2vmin;height:2.2vmin;stroke:#111;fill:none;opacity:.9}
@@ -53,7 +53,7 @@ const CSS = `
 #ph-move{right:1.7vmin;top:36.4vmin;bottom:auto;position:absolute;pointer-events:auto}
 #ph-aux{position:absolute;right:37.1vmin;top:61.2vmin;display:flex;flex-direction:column;gap:2.4vmin;align-items:flex-end;pointer-events:auto}
 #ph-aux .ab.ab-reg{position:relative;right:auto;top:auto;width:11.6vmin;height:11.6vmin;font-size:0}
-#ph .ab{position:absolute;right:0;width:9.7vmin;height:9.7vmin;border-radius:50%;background:#00000066;border:1px solid #ffffff3a;display:flex;align-items:center;justify-content:center;font:600 1.7vmin/1 'Cairo',system-ui;color:#fff;text-align:center;text-shadow:0 1px 2px #0008}
+#ph .ab{position:absolute;right:0;width:9.7vmin;height:9.7vmin;border-radius:50%;background:#00000045;border:1px solid #ffffff3a;display:flex;align-items:center;justify-content:center;font:600 1.7vmin/1 'Cairo',system-ui;color:#fff;text-align:center;text-shadow:0 1px 2px #0008}
 #ph .ab:active{background:#ffffff33}
 #ph .ab .hud-icon{width:5vmin;height:5vmin}
 #ph .ab .cap2{position:absolute;bottom:-.6vmin;left:-.6vmin;font:700 1.5vmin/1 'Cairo',system-ui;color:#fff;background:#000000b0;border-radius:6px;padding:.1vmin .6vmin}

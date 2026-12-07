@@ -1131,11 +1131,11 @@ function injectCss() {
   cssDone = true;
   const st = document.createElement('style');
   st.textContent = `
-#eco-chip{position:fixed;left:10px;top:54px;z-index:8;display:flex;align-items:center;gap:6px;
- background:#0009;border:1px solid #fff5;border-radius:18px;color:#fff;font:600 13px 'Cairo',sans-serif;
- padding:5px 10px;direction:rtl;cursor:pointer;user-select:none}
+#eco-chip{position:fixed;left:8px;top:2px;z-index:8;display:flex;align-items:center;gap:5px;
+ background:#0009;border:1px solid #fff5;border-radius:16px;color:#fff;font:600 12px 'Cairo',sans-serif;
+ padding:3px 9px;direction:rtl;cursor:pointer;user-select:none}
 #eco-chip .lv{color:#d8b45a}
-#eco-emote{position:fixed;left:10px;top:96px;z-index:8;width:34px;height:34px;border-radius:50%;
+#eco-emote{position:fixed;left:132px;top:92px;z-index:8;width:34px;height:34px;border-radius:50%;
  background:#0009;border:1px solid #fff5;display:none;align-items:center;justify-content:center;cursor:pointer}
 #eco-emote.on{display:flex}
 #eco-emote .ico{width:20px;height:20px}
