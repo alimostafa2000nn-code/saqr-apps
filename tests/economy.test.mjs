@@ -618,5 +618,33 @@ ok4(E.playEmoteOn(new THREE.Group()).why === 'no-bones', 'playEmoteOn on a model
 ok4(E.stopEmote() === true, 'stopEmote is safe to call when nothing is dancing');
 ok4(E.setLobbyModel(null) === false, 'setLobbyModel with nothing clears it instead of lying');
 ok4(E.lobbyReady({ count: 4 }).ok === false, 'lobby_ready with no model yet is a quiet no-op');
+/* ---------- ٦٢٦: تصنيع C4 ---------- */
+// عناصر battery/gunpowder لسه مش في الأساس اللي عندي — لو موجودة بنختبر الوصفة كاملة،
+// ولو لأ بنتأكد إن التصنيع بيرفض بهدوء ومش بياخد فلوس.
+const LI = await import('../src/modules/lootinv.js');
+E.startMatchEconomy();
+const MC = E.__test.M;
+MC.money = 1000; MC.c4 = 0;
+const haveMats = !!(LI.ITEMS.battery && LI.ITEMS.gunpowder);
+if (haveMats) {
+  ok4(E.craftC4().why === 'materials', 'crafting C4 with no components says materials, it does not take the money');
+  LI.addItem('battery', 2, { silent: true }); LI.addItem('gunpowder', 1, { silent: true });
+  ok4(E.craftC4().ok === true, 'crafting C4 works when 2 batteries + 1 gunpowder are in the bag');
+  ok4(MC.c4 === 1, 'one charge lands in the match');
+  ok4(MC.money === 750, 'the 250 comes off the match money');
+  ok4(LI.count('battery') === 0 && LI.count('gunpowder') === 0, 'the components are consumed');
+  ok4(E.craftC4().why === 'materials', 'a second craft fails once the components are gone');
+  MC.money = 100;
+  LI.addItem('battery', 2, { silent: true }); LI.addItem('gunpowder', 1, { silent: true });
+  ok4(E.craftC4().why === 'money', 'with components but under 250 the craft is refused, not half-done');
+  ok4(LI.count('battery') === 2 && LI.count('gunpowder') === 1, 'a refused craft leaves the components in the bag');
+} else {
+  const r = E.craftC4();
+  ok4(r.ok === false && r.why === 'materials', 'C4 crafting refuses cleanly while battery/gunpowder are not loot items yet');
+  ok4(MC.money === 1000 && MC.c4 === 0, 'a refused C4 craft takes no money and adds no charge');
+}
+ok4(E.C4RECIPE.battery === 2 && E.C4RECIPE.gunpowder === 1 && E.C4RECIPE.money === 250, 'the approved C4 recipe is 2 battery + 1 gunpowder + 250');
+E.endMatchEconomy(false);
+
 console.log(fail ? '\n' + fail + ' FAILED, ' + pass + ' passed' : '\nALL ECONOMY TESTS PASSED (' + pass + ' passed)');
 process.exit(fail ? 1 : 0);

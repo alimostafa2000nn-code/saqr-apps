@@ -12,6 +12,7 @@ import CAT from '../../www/assets/economy/catalog.json';
 import CHARS from '../../www/assets/chars/variants.json';
 import { paintVariant, make as makeChar, forget as forgetChar } from './character.js';   // نفس مسار اللعبة: تلوين + تكستشرات العائلة + وش نضيف
 import { build as buildWpnMesh, glbKeyFor } from './wpnmesh.js';   // ميشات الأسلحة الحقيقية (assets/wpn)
+import { count as invCount, removeItem as invRemove } from './lootinv.js';   // مكونات C4 من شنطة الماتش
 
 /* ============================== ثوابت ============================== */
 export const CFG = {
@@ -570,6 +571,11 @@ export const MATCH = {
   buyList: ['m416', 'ump45', 'm24', 'm249', 's686', 'p92'],
 };
 
+// ٦٢٦: تصنيع C4 — شحنة واحدة = ٢ بطارية + ١ بارود + ٢٥٠ فلوس.
+// الشحنة بتعمل ٤٢٠ ضرر في ١٥م (grenades.js) = قتلة مؤكدة؛ قتلة واحدة بتدفع ٣٠٠،
+// فأي سعر فوق ٦٠٠ كان هيخلي مفيش حد يشتريها.
+export const C4RECIPE = { battery: 2, gunpowder: 1, money: 250 };
+
 export const CONTRACTS = [
   { id: 'c_kill3', m: 'kills', goal: 3, money: 400, name: 'اقتل ٣ في الجولة' },
   { id: 'c_dmg300', m: 'damage', goal: 300, money: 300, name: 'اعمل ٣٠٠ ضرر' },
@@ -577,7 +583,7 @@ export const CONTRACTS = [
 ];
 
 const M = {
-  on: false, money: 0, armor: 0, buyUntil: 0, buyPending: 0, spent: 0, earned: 0,
+  on: false, money: 0, armor: 0, c4: 0, buyUntil: 0, buyPending: 0, spent: 0, earned: 0,
   lastBuy: [], contract: null, contractProg: 0, survAcc: 0, lootSeen: new Map(), lootLen: -1, lootAt: 0,
 };
 
@@ -596,7 +602,7 @@ function matchAdd(n0) {
 }
 
 export function startMatchEconomy() {
-  M.on = true; M.money = MATCH.start; M.armor = 0; M.spent = 0; M.earned = 0;
+  M.on = true; M.money = MATCH.start; M.armor = 0; M.c4 = 0; M.spent = 0; M.earned = 0;
   M.lastBuy = []; M.contractProg = 0; M.survAcc = 0; M.lootSeen.clear();
   M.contract = CONTRACTS[Math.floor(Math.random() * CONTRACTS.length)];
   const st = modesState();
@@ -993,6 +999,29 @@ function teamPlanHtml(team) {
     '</div>';
 }
 
+function c4Stock() {
+  let b = 0, g = 0;
+  try { b = invCount('battery'); g = invCount('gunpowder'); } catch (e) {}
+  return { b, g };
+}
+function c4Ready() {
+  const st = c4Stock();
+  return st.b >= C4RECIPE.battery && st.g >= C4RECIPE.gunpowder && M.money >= C4RECIPE.money;
+}
+// ٦٢٦: التصنيع نفسه — بياخد المكونات من شنطة الماتش والفلوس من فلوس الماتش
+export function craftC4() {
+  if (!M.on) return { ok: false, why: 'no_match' };
+  const st = c4Stock();
+  if (st.b < C4RECIPE.battery || st.g < C4RECIPE.gunpowder) return { ok: false, why: 'materials', have: st };
+  if (M.money < C4RECIPE.money) return { ok: false, why: 'money' };
+  try { invRemove('battery', C4RECIPE.battery); invRemove('gunpowder', C4RECIPE.gunpowder); } catch (e) { return { ok: false, why: 'inventory' }; }
+  M.money -= C4RECIPE.money; M.spent += C4RECIPE.money;
+  M.c4 = (M.c4 || 0) + 1;
+  toastMsg(tr('c4_crafted', 'شحنة C4 جاهزة') + ' · ' + n(M.c4));
+  renderBuy(); refreshChip();
+  return { ok: true, charges: M.c4 };
+}
+
 function buyBody() {
   const st = modesState();
   const team = M.money + 800 * ((st && st.players ? Math.max(0, st.players - 1) : 0) > 0 ? 1 : 0);
@@ -1017,6 +1046,12 @@ function buyBody() {
   html += buyRow('med', tr('i_med', 'إسعاف'), MATCH.prices.medkit, '+' + n(MATCH.heal) + ' صحة');
   html += buyRow('ammo', tr('i_ammo', 'ذخيرة'), MATCH.prices.ammo, '+' + n(MATCH.ammoBox) + ' طلقة');
   html += buyRow('cover', tr('i_cover', 'حاجز'), MATCH.prices.cover, tr('i_cover_sub', 'بيتحط قدامك'));
+  const st4 = c4Stock();
+  const ok4 = c4Ready();
+  html += '<div class="brow"><div class="bl"><div>' + tr('i_c4', 'C4 (تصنيع)') + '</div>' +
+    '<div class="k">' + tr('c4_mats', '٢ بطارية + ١ بارود') + ' · ' + tr('c4_have', 'عندك') + ' ' + n(st4.b) + '/' + n(C4RECIPE.battery) +
+    ' + ' + n(st4.g) + '/' + n(C4RECIPE.gunpowder) + (M.c4 ? ' · ' + tr('c4_charges', 'شحنات') + ' ' + n(M.c4) : '') + '</div></div>' +
+    '<button class="bbtn' + (ok4 ? '' : ' off') + '" data-craft="c4">' + moneyTxt(C4RECIPE.money) + '</button></div>';
   html += '</div>';
   html += '</div>';
   html += '<div class="bsticky"><div class="bfoot"><button class="bbtn" data-buy="sell">' + tr('sell', 'بيع اللي في إيدك') + '</button>' +
@@ -1035,7 +1070,7 @@ function ensureBuy() {
   d.id = 'eco-buy';
   d.addEventListener('click', e => {
     const raw = e.target; if (!raw) return;
-    const t = (raw.closest && raw.closest('[data-buy],[data-last],[data-closebuy],[data-autobuy]')) || raw;
+    const t = (raw.closest && raw.closest('[data-buy],[data-last],[data-closebuy],[data-autobuy],[data-craft]')) || raw;
     if (!t || !t.dataset) return;
     if (t.dataset.autobuy) {
       P.prefs = P.prefs || {};
@@ -1045,7 +1080,8 @@ function ensureBuy() {
       renderBuy();
       return;
     }
-    if (t.dataset.buy) { buy(t.dataset.buy); }
+    if (t.dataset.craft) { craftC4(); }
+    else if (t.dataset.buy) { buy(t.dataset.buy); }
     else if (t.dataset.last) { repeatLoadout(); }
     else if (t.dataset.closebuy) { M.buyUntil = 0; hideBuy(); }
   });
@@ -2302,6 +2338,7 @@ register('economy', {
         weaponClass,
         look: applyLook, lookSkin, emote: playEmote, emoteItem, setLook, pickVariantId,
         weaponLevel, vehiclePaint, chutePaint, applyBadge, ensureBadge, playEmoteOn, stopEmote, setLobbyModel, lobbyReady, openModelPreview, closeModelPreview,
+        craftC4, C4RECIPE, c4: () => M.c4,
         test: __test,
       };
     } catch (e) {}
