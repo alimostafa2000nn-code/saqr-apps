@@ -273,7 +273,9 @@ function familyOf(v) {
 function familyTexture(dir, file) {
   const key = dir + file;
   if (famTex.has(key)) return famTex.get(key);
-  const t = texLoader.load(TEX_DIR + key);
+  // لو التكستشر مش موجود على القرص لازم نعرف — كان الفشل بيتبلع والجسم بيطلع أبيض
+  const t = texLoader.load(TEX_DIR + key, undefined, undefined,
+    () => console.warn('[character] تكستشر مش موجود:', TEX_DIR + key));
   t.colorSpace = THREE.SRGBColorSpace;
   t.flipY = false;                       // glTF UVs
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -305,13 +307,14 @@ function applyCleanHead(sc) {
 function swapFamilyTextures(sc, v, skinId) {
   const dir = FAM_DIR[skinOf(v, skinId).family];
   if (dir === undefined) return sc;
-  if (!dir) return sc;                   // desert = تكستشرات الميش نفسه
+  // desert كانت بترجع بدري وبتعتمد على تكستشر الـGLB — لو الـGLB من غير تكستشرات
+  // الجسم بيطلع أبيض. بقت بتحمّل من TEX_DIR زي باقي العائلات.
   sc.traverse(o => {
     if (!o.isMesh || !o.material) return;
     const mats = Array.isArray(o.material) ? o.material : [o.material];
     const out = mats.map(m => {
       const file = m && FAM_SLOT[(m.name || '').toLowerCase()];
-      if (!file || !m.map) return m;
+      if (!file) return m;                 // مفيش تكستشر للعائلة دي (knife/mask/goggles/team)
       const c = m.clone();
       c.map = familyTexture(dir, file);
       c.needsUpdate = true;
