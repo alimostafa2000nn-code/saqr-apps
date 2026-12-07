@@ -193,7 +193,8 @@ function drawMapLayers(g, mm, tx, tz, sc) {
   /* السور: خطوط رفيعة غامقة — بتبيّن الحدود */
   g.fillStyle = 'rgba(30,24,16,.72)';
   for (const o of (mm.walls || [])) { block(g, o, tx, tz, sc, 1); n++; }
-  /* المباني: كتل فاتحة بإطار */
+  /* المباني: كتل فاتحة */
+  g.fillStyle = C.build;
   for (const o of (mm.buildings || [])) {
     block(g, o, tx, tz, sc, 1.6);
     n++;
