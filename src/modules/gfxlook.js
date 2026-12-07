@@ -23,7 +23,7 @@ const S = {
   ctx: null, ready: false, t: 0,
   vig: null, vigA: 0, vigTarget: 0,
   grade: null, canvas: null,
-  mountains: null, mtnFollow: true,
+  mountains: null, mtnFollow: false,
   shadows: [], shadowPool: 8,
   prints: [], printPool: 48, printIdx: 0, lastPrint: { x: null, z: null }, printAcc: 0,
   gradeCss: 'saturate(1.07) contrast(1.045) brightness(1.01)',
@@ -96,6 +96,9 @@ function buildMountains(scene) {
   const m = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(g, m);
   mesh.name = 'gfx_mountains';
+  // مقفول افتراضيًا لحد ما يتأكد بصريًا: أول ما الموديول اتستورد ظهرت طبقة رمادية-خضرا
+  // على الشاشة، والجبال هي أكتر حاجة جديدة في الكادر. __LOOK.mountains(true) بيشغّلها.
+  mesh.visible = false;
   mesh.frustumCulled = false;
   mesh.renderOrder = -1;
   scene.add(mesh);
