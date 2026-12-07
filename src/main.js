@@ -325,7 +325,8 @@ async function startMatch(cfg){
     const _v=(cfg.variant|0);
     /* الافتراضي بقى الوادي ٢٠٠×٢٠٠ (٣). الساحة/التدريب بس هي اللي بترجع للمقاس الصغير. */
     const _isSmall = /arena|training|warehouse|yard/.test(String(cfg.map||''));
-    NEXT_VARIANT = _v>0 ? _v : (_isSmall ? 0 : 3);
+    /* ٧٩٢: الافتراضي بقى الساحة (١) — الوادي مستخبي من شاشة الاختيار، ومفيش مسار بيبعت ٣. */
+    NEXT_VARIANT = _v>0 ? _v : 1;
     try{ if(NEXT_VARIANT) window.__MAP_VARIANT=NEXT_VARIANT; else delete window.__MAP_VARIANT; }catch(e){} }
   /* تغيير الجودة بيتطبق هنا — أول الماتش. مفيش تبديل باسات وسط اللعب. */
   if (GFX_NEXT) { const q = GFX_NEXT; GFX_NEXT = null; try { applyGfx(q); } catch (e) {} }
@@ -1722,7 +1723,7 @@ function loop(n){
 const BOOT={map:null,wpn:null,err:null};
 (async()=>{try{
   giveAmmo('5.56',90);giveAmmo('7.62',60);giveAmmo('9mm',60);giveAmmo('45',30);giveAmmo('12g',12);
-  try{ NEXT_VARIANT=NEXT_VARIANT||3; }catch(e){}
+  try{ NEXT_VARIANT=NEXT_VARIANT||1; }catch(e){}   // ٧٩٢: كان ٣ (وادي) — بقى ١ (الساحة/المستودع)
   BOOT.map=await loadMap('map_classic_falcon');
   try{af.setBasePath('assets/free/audio/');af.preload()}catch(e){}
   /* موديلات الشخصيات لازم تكون جاهزة قبل ما اللعبة تقول ready —
