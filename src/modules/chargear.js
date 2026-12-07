@@ -426,8 +426,8 @@ const LIMB_PAIRS = [
   // [عظمة, عظمة الابنة, نصف القطر]
   // نصف القطر أصغر من الكم، فالكبسولة بتفضل جواه. لونها غامق بنفس درجة الكم
   // عشان متبانش كسجق فاتح في وضع التصويب.
-  ['upperarm_l', 'forearm_l', 0.048], ['upperarm_r', 'forearm_r', 0.048],
-  ['forearm_l', 'hand_l', 0.036], ['forearm_r', 'hand_r', 0.036],
+  ['upperarm_l', 'forearm_l', 0.042], ['upperarm_r', 'forearm_r', 0.042],
+  ['forearm_l', 'hand_l', 0.030], ['forearm_r', 'hand_r', 0.030],
   ['thigh_l', 'shin_l', 0.055], ['thigh_r', 'shin_r', 0.055],
   ['shin_l', 'foot_l', 0.044], ['shin_r', 'foot_r', 0.044],
 ];
@@ -440,13 +440,20 @@ function limbs(p, out) {
   // لون الكم كما بيظهر في الرندر فعلاً. قراءة اللون من التكستشر بالـUV طلعت
   // بيج (منطقة الكامو الفاتح)، واللون الغامق جاي من مادة الجسم نفسها، فبناخد
   // اللون النهائي المقاس من اللوح الغامق مباشرة.
-  const cloth = '#0a0e15';   // لون الكم الغامق كما بيظهر في الرندر (غامق شوية عن الكم عشان يندمج)
+  const cloth = SLEEVE_COLOR || '#232830';   // لون الكم المقاس من مادته وتكستشره
   for (const [a, b, r] of LIMB_PAIRS) {
     const pa = BONE_POS[a], pb = BONE_POS[b];
     if (!pa || !pb) continue;
+    // الكبسولة بتتقصّر جوه القطعة (٧٨٪ من طولها) عشان متطلعش من الكم عند المفصل:
+    // الكم بيترندر من عظمتين والكبسولة من عظمة واحدة، فأي كبسولة بتوصل لآخر
+    // العظمة بتخرق الكم في وضعية التصويب.
+    const mid = [(pa[0] + pb[0]) / 2, (pa[1] + pb[1]) / 2, (pa[2] + pb[2]) / 2];
+    const SH = 0.78;
+    const qa = [mid[0] + (pa[0] - mid[0]) * SH, mid[1] + (pa[1] - mid[1]) * SH, mid[2] + (pa[2] - mid[2]) * SH];
+    const qb = [mid[0] + (pb[0] - mid[0]) * SH, mid[1] + (pb[1] - mid[1]) * SH, mid[2] + (pb[2] - mid[2]) * SH];
     const leg = /^(thigh|shin)/.test(a);
-    const hex = leg ? shadeHex(cloth, 1.10) : cloth;
-    const g = capsuleBetween(pa, pb, r, hex);
+    const hex = leg ? (LEG_COLOR || shadeHex(cloth, 1.10)) : cloth;
+    const g = capsuleBetween(qa, qb, r, hex);
     if (!g) continue;
     g.userData.__bone = a;          // ربط صريح بالعظمة، مش أقرب عظمة
     out.rest.push(g);
@@ -604,6 +611,10 @@ const SKIN_GEAR_MAT = new THREE.MeshLambertMaterial({ vertexColors: true, color:
 // بأقرب عظمة ليها فعلاً بدل تخمين بالارتفاع — التخمين كان بيربط قطع ببعيد عنها
 // (باتش الكتف على عظمة اليد مثلًا) فبتطير أول ما العظمة تتحرك.
 let BONE_POS = null;
+// لون الكم اللي الكبسولة بتاخده — بيتحدد لكل موديل من character.js (لون المادة × التكستشر)
+let SLEEVE_COLOR = null;
+let LEG_COLOR = null;
+export function setSleeveColor(hex, legHex) { SLEEVE_COLOR = hex || null; LEG_COLOR = legHex || hex || null; }
 export function setBonePos(map) { BONE_POS = map || null; }
 
 const BUCKET_OF = {

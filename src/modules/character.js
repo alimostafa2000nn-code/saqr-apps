@@ -96,6 +96,37 @@ function measure(obj) {
   return h > 0.1 ? h : 1.75;
 }
 
+// متوسط لون تكستشر الجسم على منطقة الدراع (0..1) — بيتقاس مرة واحدة في preload
+let SLEEVE_TEX = null;
+
+// لون الكبسولة = لون مادة الجسم × متوسط تكستشرها، من غير أي معامل إضافي:
+// قِسنا في الرندر إن الكبسولة بتطلع أغمق من الكم بحوالي (٥٣،٤٤،٥٨) — الفرق ده
+// مقبول، لأنه بيقرا كطي قماش مش كماسورة. أي معامل تكبير جربناه بيطلع صح على
+// تنويعة وبيغلط على التانية (الدراعات بتبان سلمون في الصحراوي)، فسيبناها على
+// القيمة المقاسة من المادة نفسها. الحل الكامل إن الكبسولة تاخد التكستشر نفسها،
+// وده شغل الخامات الجاي.
+const SLEEVE_GAIN = [1, 1, 1];
+const LEG_GAIN = [1, 1, 1];
+
+// لون الكم النهائي لموديل معيّن = لون مادته × متوسط التكستشر
+function sleeveColorOf(root, gain) {
+  if (!SLEEVE_TEX || !root) return null;
+  const G = gain || SLEEVE_GAIN;
+  let hex = null;
+  root.traverse(o => {
+    if (hex || !o.isMesh || !o.material) return;
+    const ms = Array.isArray(o.material) ? o.material : [o.material];
+    for (const m of ms) {
+      if (!m || !/mil_body/i.test(m.name || '') || !m.color) continue;
+      const c = m.color;
+      hex = '#' + [c.r * SLEEVE_TEX[0] * G[0], c.g * SLEEVE_TEX[1] * G[1], c.b * SLEEVE_TEX[2] * G[2]]
+        .map(q => Math.round(Math.min(Math.max(q, 0), 1) * 255).toString(16).padStart(2, '0')).join('');
+      return;
+    }
+  });
+  return hex;
+}
+
 export function preload() {
   if (loading) return loading;
   const gl = new GLTFLoader();
@@ -131,6 +162,36 @@ export function preload() {
     let sk0 = null;
     base.traverse(o => { if (!sk0 && o.isSkinnedMesh && o.skeleton) sk0 = o.skeleton; });
     if (sk0) sk0.bones.forEach((b, i) => { if (b && b.name) BONE_INDEX[b.name] = i; });
+    // لون الكم الحقيقي = لون مادة الجسم × متوسط التكستشر على منطقة الدراع.
+    // لون المادة لوحده (mil_body) فاتح، والتكستشر لوحده بيج؛ الرندر بيضرب
+    // الاتنين في بعض، فالكبسولة لازم تاخد نفس الحاصل مش واحد منهم.
+    try {
+      let bm = null, bmat = null;
+      base.traverse(o => {
+        if (bm || !o.isMesh || !o.material || !o.geometry) return;
+        const ms = Array.isArray(o.material) ? o.material : [o.material];
+        for (const m of ms) {
+          if (m && /mil_body/i.test(m.name || '') && m.map && m.map.image) { bm = o; bmat = m; break; }
+        }
+      });
+      if (bm && bm.geometry && bm.geometry.attributes.uv && bm.geometry.attributes.position) {
+        const img = bmat.map.image;
+        const W = 128, H = 128;
+        const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+        const ctx2 = cv.getContext('2d'); ctx2.drawImage(img, 0, 0, W, H);
+        const px = ctx2.getImageData(0, 0, W, H).data;
+        const pos = bm.geometry.attributes.position, uv = bm.geometry.attributes.uv;
+        let r = 0, g = 0, b = 0, n = 0;
+        for (let i = 0; i < pos.count; i++) {
+          if (Math.abs(pos.getX(i)) < 0.25 || pos.getY(i) < 1.15) continue;   // الدراعات بس
+          const u = Math.min(Math.max(uv.getX(i), 0), 0.999);
+          const v = Math.min(Math.max(uv.getY(i), 0), 0.999);
+          const k = ((Math.floor((1 - v) * H) * W) + Math.floor(u * W)) * 4;
+          r += px[k]; g += px[k + 1]; b += px[k + 2]; n++;
+        }
+        if (n > 30) SLEEVE_TEX = [r / n / 255, g / n / 255, b / n / 255];
+      }
+    } catch (e) { console.warn('[character] sleeve tex', e); }
     // مواضع العظام في الرست (مساحة الموديل) — العتاد بيربط كل قطعة بأقرب عظمة
     try {
       const bpos = {}; const wv = new THREE.Vector3();
@@ -224,7 +285,6 @@ function buildVariants() {
     sc.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
     paintVariant(sc, v);
     swapFamilyTextures(sc, v);
-    healMaplessParts(sc);
     applyHeadFlags(sc, v);
     fixNormals(sc);
     sc.userData.bodyH = baseHeight;   // طول الجسم لوحده (من غير العتاد اللي بيتعلق بعدين)
@@ -232,40 +292,6 @@ function buildVariants() {
     n++;
   }
   try { window.__CHARVARS = { total: variantsList.length, loaded: varScenes.size, builtMs: Math.round(nowMs() - t0) }; } catch (e) {}
-  return n;
-}
-
-/* ٧٦٠: char_rocketbox_7 جاي من الـGLB بمادة لون صريح #b03426 ومن غير map،
-   فبيبان أحمر/وردي على ضهر اللاعب تحت شمس الصحرا. بناخد مادة جزء rocketbox تاني
-   عنده تكستشر عشان يلبس نفس شكل باقي الأجزاء. مفيش جزء تاني بيتمس. */
-const BROKEN_HEX = 0xb03426;
-function healMaplessParts(sc) {
-  if (!sc || !sc.traverse) return 0;
-  let donor = null;
-  sc.traverse(o => {
-    if (donor || !o.isMesh || !o.material) return;
-    const m = Array.isArray(o.material) ? o.material[0] : o.material;
-    if (m && m.map && /rocketbox/i.test(o.name || '')) donor = m;
-  });
-  if (!donor) return 0;
-  let n = 0;
-  sc.traverse(o => {
-    if (!o.isMesh || !o.material) return;
-    const mats = Array.isArray(o.material) ? o.material : [o.material];
-    let hit = false;
-    const out = mats.map(m => {
-      if (!m) return m;
-      const hex = (m.color && typeof m.color.getHex === 'function') ? m.color.getHex() : null;
-      const broken = /rocketbox_?7/i.test(o.name || '') || hex === BROKEN_HEX;
-      if (!broken || m.map) return m;
-      const c = donor.clone();
-      c.name = m.name || c.name;
-      c.needsUpdate = true;
-      hit = true; n++;
-      return c;
-    });
-    if (hit) o.material = Array.isArray(o.material) ? out : out[0];
-  });
   return n;
 }
 
@@ -847,7 +873,7 @@ function toneBody(root, v, skinId) {
 
 export function setEnemy(root, on, strength) {
   if (!root) return false;
-  const k = strength === undefined ? 0.24 : strength;
+  const k = strength === undefined ? 0.14 : strength;
   root.traverse(o => {
     if (!o.isMesh || !o.material) return;
     const mats = Array.isArray(o.material) ? o.material : [o.material];
@@ -857,7 +883,7 @@ export function setEnemy(root, on, strength) {
       if (on ? m.userData.__enemy === k : !m.userData.__enemy) return m;
       const c = m.clone();
       c.userData.__enemy = on ? k : 0;
-      if (on) { c.emissive = new THREE.Color(0x8a1a12); c.emissiveIntensity = k; }
+      if (on) { c.emissive = new THREE.Color(0x9a2a22); c.emissiveIntensity = k; }
       else { c.emissive = new THREE.Color(0x000000); c.emissiveIntensity = 1; }
       if (c.userData) c.userData.__rim = false;
       try { addRim(c); } catch (e) {}
@@ -951,7 +977,6 @@ function paintedScene(v, skinId) {
     try {
       sc = skeletonClone(vScene);
       paintVariant(sc, v, skinId);
-      healMaplessParts(sc);
       swapFamilyTextures(sc, v, skinId);
       applyCleanHead(sc);
       addFaceShell(sc, v);
@@ -1021,6 +1046,7 @@ export function make(index, opts) {
   root.userData.variant = v ? v.id : null;
   root.userData.skin = skinId;
   root.userData.bodyH = +(h0 * s).toFixed(3);
+  try { chargear.setSleeveColor(sleeveColorOf(root), sleeveColorOf(root, LEG_GAIN)); } catch (e) {}
   try { attachGear(root, v, skinId); } catch (e) { console.warn('[character] gear', e); }
   if (o.enemy) { try { setEnemy(root, true, o.enemyStrength); } catch (e) {} }
   // دمج الـ11 مادة اتجرب وطلع بيكسر الـskinning (البوت بيظهر كابسولة) — مرجوع لحد ما نلاقي طريقة آمنة
@@ -1071,40 +1097,7 @@ function ensureDriven(rig) {
   try { a.reset(); a.setEffectiveWeight(1); a.play(); if (!rig.cur) rig.cur = a === rig.actions.idle ? 'idle' : (a === rig.actions.aim ? 'aim' : rig.cur); } catch (e) {}
 }
 
-/* ٧٦٠ (طلب علي ٣:٣١): الانبطاح والتزحلق — الموديل كان بياخد وضع القعدة بس.
-   بنلف جذر الموديل حوالين محور x: ‎-١.٤٥ راديان = الجسم على بطنه (الرأس لقدام،
-   مش قعدة مقلوبة)، والتزحلق ميل خفيف لورا مع نزول. الدوران حوالين نقطة القدمين
-   فالارتفاع مش محتاج تعديل. */
-const POSE = { prone: -1.45, slide: 0.34, slideDrop: 0.12 };
-/* الكليب بيتحرّك على جذر الموديل، فلو كتبنا rotation.x في update() الميكسر بيمسحه
-   في نفس الفريم (اتقاس: rotX رجع ٠ واللاعب واقف). بنكتب الوضع في onBeforeRender
-   — بيتنادى بعد تحديث الميكسر وقبل الرسم بالظبط. */
-function poseApply(pm) {
-  const w = pm.userData.poseWant || 0;
-  const node = pm.userData.poseNode || (pm.children && pm.children[0]);
-  if (!node) return;
-  const base = pm.userData.poseX || 0;
-  node.rotation.x = base + w;
-}
-function posePlayer() {
-  const pm = (typeof window !== 'undefined' && window.__PMODEL) ? window.__PMODEL() : null;
-  const P = (typeof window !== 'undefined' && window.__PLAYER && window.__PLAYER.P) || null;
-  if (!pm || !P) return;
-  if (!pm.userData.poseSet) {
-    pm.userData.poseSet = 1;
-    // عقدة الـarmature (أول ولد) هي اللي بتتحرك عليها الكليبات — الجروب نفسه مش
-    // بيتأثر بالانيميشن، فالدوران عليها بيثبت (اتقاس: rotX فضل ‎-١.٤٥ والطول ٠.٦٦م)
-    const node = pm.children && pm.children[0];
-    pm.userData.poseNode = node || null;
-    pm.userData.poseX = (node && node.rotation.x) || 0;
-    pm.userData.poseWant = 0;
-  }
-  poseApply(pm);
-  pm.userData.poseWant = P.prone ? POSE.prone : (P.slideT > 0 ? POSE.slide : 0);
-}
-
 export function update(dt) {
-  try { posePlayer(); } catch (e) {}
   if (!rigs.length) return;
   const step = safeStep(dt);
   for (let i = 0; i < rigs.length; i++) {
