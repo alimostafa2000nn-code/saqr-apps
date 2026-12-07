@@ -43,7 +43,7 @@ ATT.init(ctx);
 
 /* ---------- ١) الأسلحة الجديدة اتسجلت ---------- */
 const NEW = Object.keys(Wm.EXTRA);
-ok(NEW.length === 18, '١٨ سلاح جديد: ' + NEW.length);
+ok(NEW.length === 21, '٢١ سلاح جديد: ' + NEW.length);
 ok(NEW.every(id => WEAPONS[id] && WEAPONS[id].dmg > 0 && WEAPONS[id].rpm > 0), 'كل سلاح جديد ليه ضرر ومعدل نار');
 ok(NEW.every(id => Wm.MANIFEST_ALIAS[id] && WEAPONS[id].weight >= 0), 'كل سلاح جديد ليه موديل مانح ووزن');
 
@@ -237,6 +237,20 @@ ok(ATTmod.isLocked('m416', 'laser') === false, 'بعد شيل الاقتصاد: 
   ok(drawTime('m416') > drawTime('p18c'), 'البندقية بتطلع أبطأ من المسدس');
   ok(drawTime('awm') > drawTime('m416'), 'القناصة أبطأ من البندقية');
   ok(drawTime('nope') > 0, 'سلاح مش معروف ليه وقت افتراضي');
+}
+
+/* ---------- بنادق ببجي الناقصة: AKM / ACE32 / QBU ---------- */
+{
+  const {WEAPONS} = await import('../src/data.js');
+  const {registerWeapons, drawTime} = await import('../src/modules/weapons.js');
+  try { registerWeapons(); } catch (e) {}
+  ok(!!WEAPONS.akm && WEAPONS.akm.dmg === 47 && WEAPONS.akm.ammo === '7.62', 'AKM اتضاف بأرقامه');
+  ok(!!WEAPONS.ace32 && WEAPONS.ace32.cat === 'ar' && WEAPONS.ace32.draw === 0.52, 'ACE32 بندقية بطلوع أسرع (0.52)');
+  ok(drawTime('ace32') < drawTime('m416'), 'ACE32 بيطلع أسرع من البندقية العادية');
+  ok(!!WEAPONS.qbu && WEAPONS.qbu.placeholderMesh === true, 'QBU معلّم placeholderMesh');
+  ok(WEAPONS.qbu.rpm > WEAPONS.sks.rpm, 'QBU أسرع من SKS: ' + WEAPONS.qbu.rpm + ' > ' + WEAPONS.sks.rpm);
+  ok(WEAPONS.qbu.dmg < WEAPONS.sks.dmg, 'QBU أقل ضرر من SKS: ' + WEAPONS.qbu.dmg + ' < ' + WEAPONS.sks.dmg);
+  ok(WEAPONS.qbu.ammo === '5.56' && WEAPONS.sks.ammo === '7.62', 'QBU ذخيرة 5.56 وSKS 7.62 (مش نسخة)');
 }
 
 console.log(fail ? '\n' + fail + ' FAILED' : '\nALL WEAPON TESTS PASSED', '(' + pass + ' passed)');

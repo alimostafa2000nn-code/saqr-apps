@@ -120,6 +120,13 @@ export const EXTRA = {
   p18c:     { ar:'P18C',    ammo:'9mm',  dmg:24, rpm:1000,mag:17, reload:1.6, auto:true,  tier:1, weight:0.01, cat:'pistol', rail:'none' },
   skorpion: { ar:'Skorpion',ammo:'9mm',  dmg:22, rpm:900, mag:20, reload:1.7, auto:true,  tier:1, weight:0.02, cat:'pistol', rail:'none' },
   r45:      { ar:'R45',     ammo:'45',   dmg:48, rpm:320, mag:6,  reload:2.0, auto:false, tier:0, weight:0.01, cat:'pistol', rail:'none' },
+  // طلب علي: «كل بنادق ببجي». AKM كان موجود في الكود (ميش + صوت + بوتات) ومش في الجدول.
+  akm:      { ar:'AKM',     ammo:'7.62', dmg:47, rpm:600, mag:30, reload:2.4, auto:true,  tier:3, weight:0.10, cat:'ar',     rail:'ak_side',   modes:['auto','single'] },
+  // ACE32: الـ7.62 اللي ترشّ بيها — أقل ضرر من M762 بس أسرع طلوع (0.52) وارتداد أقل
+  ace32:    { ar:'ACE32',   ammo:'7.62', dmg:43, rpm:680, mag:30, reload:2.3, auto:true,  tier:3, weight:0.10, cat:'ar',     rail:'picatinny', draw:0.52, modes:['auto','single'] },
+  // QBU: DMR 5.56 — أسرع من SKS (600 rpm) وأقل ضرر (55) وأخف ارتداد.
+  // placeholderMesh: مفيش wpn_qbu.glb، فبيستلف شكل wpn_qbz.glb مؤقتاً.
+  qbu:      { ar:'QBU',     ammo:'5.56', dmg:49, rpm:490, mag:10, reload:2.2, auto:false, tier:2, weight:0.13, cat:'sniper', rail:'picatinny', placeholderMesh:true },
 };
 
 // موديل السلاح الجديد = ميش سلاح موجود في المانيفست (مفيش أصول 3D جديدة)
@@ -127,6 +134,7 @@ export const MANIFEST_ALIAS = {
   famas:'aug', g36c:'qbz', p90:'groza', mp5k:'smg', s12k:'shotgun', s1897:'shotgun',
   o12:'sawed_off', dbs:'s686', mosin:'kar98k', win94:'m24', vss:'mk14', slr:'sks',
   mk47:'akm', mg3:'m249', lynx:'awm', p18c:'p92', skorpion:'pistol', r45:'r1895',
+  akm:'akm', ace32:'m762', qbu:'qbz',
 };
 
 // فئة كل سلاح موجود (بتتحسب من الاسبيك) — بتحكم وزن السلاح وتوافق الملحقات
