@@ -334,5 +334,27 @@ ok(LI.AUTO_USED_AMMO_ONLY.on === !owned0, 'الحالة اتغيّرت');
 LI.toggleAuto('ammoOwned');
 ok(LI.AUTO_USED_AMMO_ONLY.on === owned0, 'ورجع زي ما كان');
 
+
+/* ---- كل سطر بيقول حالته وليه ---- */
+LI.resetMatch();
+const stNormal = LI.bagRowState({ kind:'med', id:'bandage', n:2 });
+ok(stNormal.disabled === false && stNormal.label === 'خد', 'عنصر عادي: زرار شغال');
+const stWeapon = LI.bagRowState({ kind:'weapon', id:'m416', n:1 });
+ok(stWeapon.disabled === true && stWeapon.label === 'مفيش سلاح' && stWeapon.reason.length > 0, 'سلاح من غير وحدة: معطّل وسببه مكتوب');
+LI.INV.equipTask = { kind:'vest', id:'vest2', t:0, dur:1.2 };
+const stBusy = LI.bagRowState({ kind:'vest', id:'vest3', n:1 });
+ok(stBusy.disabled === true && stBusy.label === 'مشغول' && stBusy.reason.indexOf('بتلبس') >= 0, 'درع واللبس شغال: «مشغول» وسببه');
+LI.INV.equipTask = null;
+const saveP = LI.CFG.packWeight[0]; LI.CFG.packWeight[0] = 1; addItem('medkit', 1, { force: true });
+const stHeavy = LI.bagRowState({ kind:'med', id:'medkit', n:1 });
+ok(stHeavy.disabled === true && stHeavy.label === 'تقيل' && stHeavy.reason.indexOf('السقف') >= 0, 'تقيل: معطّل وسببه');
+LI.CFG.packWeight[0] = saveP;
+
+
+const stNull = LI.bagRowState(null);
+ok(stNull.disabled === false && stNull.label === 'خد', 'سطر فاضي: مفيش تعطيل');
+const stVest2 = LI.bagRowState({ kind:'vest', id:'vest2', n:1 });
+ok(stVest2.disabled === false, 'درع من غير لبس شغال: الزرار شغال');
+
 console.log('\n' + (fail ? 'FAILED ' + fail + ' / ' : 'ALL LOOTINV TESTS PASSED (') + (pass + fail) + (fail ? '' : ' passed)'));
 process.exit(fail ? 1 : 0);
