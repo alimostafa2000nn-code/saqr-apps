@@ -61,5 +61,13 @@ ok(!!api && typeof api.laserOn === 'function' && typeof api.setLaserOn === 'func
 // ٧) مرفق الليزر نفسه لسه في خانته (الشعاع بيظهر بس لما يكون متركب)
 ok(api && typeof api.get === 'function', 'attach API still exposes get(id) for the fitted check');
 
+
+// ٨) صفر أقفال: مفيش أي مرفق مقفول بأي مستوى ولا أي قتلات مطلوبة
+const slots = ['optic', 'muzzle', 'mag', 'grip', 'stock', 'laser', 'light'];
+ok(slots.every(sl => A.isLocked('m416', sl) === false), 'no slot is locked on a fresh weapon (zero locks)');
+ok(slots.every(sl => A.slotReq(sl) === 1), 'every slot requires level 1 (nothing gated)');
+ok(slots.every(sl => A.killsLeft('m416', sl) === 0), 'no kills are required for any slot');
+ok(A.setLaserOn('m416', true) && A.isLocked('m416', 'laser') === false, 'laser stays unlocked with the switch on');
+
 console.log('\n' + pass + ' pass, ' + fail + ' fail');
 process.exit(fail ? 1 : 0);   // attach.js بيسيب مؤقتات شغالة، فبنقفل العملية صريح

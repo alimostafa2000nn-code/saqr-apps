@@ -1621,7 +1621,7 @@ let _ltick=0,_lhitDist=LASER_MAX;
 function laserFitted(){try{const a=get('attach');const g=a&&a.get?a.get(W.id):null;return !!(g&&g.laser)}catch(e){return false}}
 function updateLaser(force){
   const md=MAN&&MAN[W.id];
-  const show=!!(laserOnFor(W.id)&&md&&W.id&&gun.visible&&!W.reloading&&laserFitted());
+  const show=!!(laserOnFor(W.id)&&md&&W.id&&gun.visible&&!W.reloading);
   if(!show){laserLine.visible=false;laserDot.visible=false;return}
   gun.updateMatrixWorld(true);
   _lmz.fromArray(md.muzzle_point||[0,0,-0.6]).applyMatrix4(gun.matrixWorld);
@@ -1639,8 +1639,11 @@ function updateLaser(force){
   pos.needsUpdate=true;laserGeo.computeBoundingSphere();
   laserLine.visible=true;laserDot.position.copy(_lhit);laserDot.visible=_lhitDist<LASER_MAX-0.05;
 }
-function setLaser(v){const r=setLaserOn(W.id,(v===undefined)?!laserOnFor(W.id):!!v);updateLaser(true);return r}
-window.__LASER=(v)=>{if(v===undefined)return{on:laserOnFor(W.id),fitted:laserFitted(),hit:+_lhitDist.toFixed(2)};setLaser(v);return laserOnFor(W.id)};
+function laserState(){return{on:laserOnFor(W.id),fitted:laserFitted(),hit:+_lhitDist.toFixed(2),max:LASER_MAX}}
+function setLaser(v){const r=setLaserOn(W.id,(v===undefined)?!laserOnFor(W.id):!!v);updateLaser(true);try{dispatchEvent(new CustomEvent('saqr:laser',{detail:laserState()}))}catch(e){}return r}
+window.__LASER=laserState;   // زرار الواجهة بيقرا منه الحالة
+window.__LASER_SET=setLaser;  // ويقلب منه
+window.__LASER_STATE=laserState;
 try{addEventListener('keydown',e=>{if(e.code==='KeyL'&&!e.repeat&&!uiPaused())setLaser()})}catch(e){}
 
 function loop(n){

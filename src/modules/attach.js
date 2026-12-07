@@ -456,25 +456,13 @@ function fits(id, slot) {
   return list.filter(a => SLOT_OF[a] === slot);
 }
 
-/* ٢٨٦: المرفقات بتتفتح بمستوى السلاح (المستوى = ١ + قتلات/١٠ من وحدة الاقتصاد).
-   العدسة من الأول، وبعدها فوهة ٢، مخزن ٣، مقبض ٤، أخمص ٥، ليزر ٦.
-   لو الاقتصاد مش محمّل (مفيش window.__ECO) كل حاجة مفتوحة زي الأول — fallback مقصود. */
-const ECO_LEVEL = { optic: 1, muzzle: 2, mag: 3, grip: 4, stock: 5, laser: 6 };
-const KILLS_PER_LEVEL = 10;
-export function ecoLevel(id) {
-  try {
-    const e = (typeof window !== 'undefined') ? window.__ECO : null;
-    const lv = (e && typeof e.weaponLevel === 'function') ? (e.weaponLevel(id) | 0) : 99;
-    return lv > 0 ? lv : 1;
-  } catch (_) { return 99; }
-}
-export function slotReq(slot) { return ECO_LEVEL[slot] || 1; }
-export function isLocked(id, slot) { return ecoLevel(id) < slotReq(slot); }
-export function killsLeft(id, slot) {
-  const need = (slotReq(slot) - 1) * KILLS_PER_LEVEL;
-  const have = (ecoLevel(id) - 1) * KILLS_PER_LEVEL;
-  return Math.max(0, need - have);
-}
+/* ٢٠:٠٢: كل الأسلحة والمرفقات مفتوحة من الأول — صفر أقفال (تعليمات علي).
+   الدوال دي باقية بنفس التوقيع عشان شاشة المرفقات والوحدات التانية تفضل شغالة،
+   بس مفيش أي شرط مستوى أو قتلات خلاص. */
+export function ecoLevel(id) { return 99; }
+export function slotReq(slot) { return 1; }
+export function isLocked(id, slot) { return false; }
+export function killsLeft(id, slot) { return 0; }
 
 const label = attachLabel;
 
