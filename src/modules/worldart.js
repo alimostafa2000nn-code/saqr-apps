@@ -662,7 +662,7 @@ function build() {
   // ===== ٦) الأرض: تكستشرات حقيقية + طبقة تدرّج + ديكالز =====
   try { applyGroundTextures(j); } catch (e) {}
   try { buildGroundOverlay(j, B); draws++; } catch (e) {}
-  buildDecals(j, B).then(n => { if (n) { S.draws++; S.counts.decals = n; } }).catch(e => { try { console.warn('worldart decals failed:', e && e.message || e); } catch (x) {} });
+  if (DECALS_ON) buildDecals(j, B).then(n => { if (n) { S.draws++; S.counts.decals = n; } }).catch(e => { try { console.warn('worldart decals failed:', e && e.message || e); } catch (x) {} });
   S.draws = draws;
   S.counts = counts;
   S.built = true;
@@ -890,6 +890,9 @@ function buildGroundOverlay(j, B) {
   return ov;
 }
 
+// ٧٩٩: أطلس الديكالز (كاوتش/زيت/شقوق/ثقوب رصاص) كان بيتحط كله على الأرض المستوية
+// (كل الـquads على y=0.045) — على الرمل بيبان كشبكة سودا مش ببجي. اتقفل.
+const DECALS_ON = false;
 // أطلس ديكالز واحد (tyre / oil / crack / bullet / gravel) = draw call واحد
 function loadImg(url) {
   return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = url; });

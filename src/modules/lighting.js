@@ -816,8 +816,8 @@ function applyTOD(h) {
   }
   // ٧٤٢: نص الـambient — ده كان سبب «الإضاءة المسطحة»
   if (!S.amb && S.scene) { S.amb = new THREE.AmbientLight(0x9fb2c6, 0.0); S.scene.add(S.amb); }
-  if (S.amb) { S.amb.color.setHex(0x9fb2c6); S.amb.intensity = 0.42 * (p.hemiI || 1); }  // ٧٩٦: الظل يبقى رمادي مزرق مش أسود
-  if (S.hemi) { S.hemi.color.copy(p.hemiSky); S.hemi.groundColor.copy(p.hemiGnd); S.hemi.intensity = p.hemiI * 0.34; }   // ٧٦٠: ظل أغمق = كونتراست
+  if (S.amb) { S.amb.color.setHex(0x9fb2c6); S.amb.intensity = 0.59 * (p.hemiI || 1); }  // ٧٩٦: الظل يبقى رمادي مزرق مش أسود
+  if (S.hemi) { S.hemi.color.copy(p.hemiSky); S.hemi.groundColor.copy(p.hemiGnd); S.hemi.intensity = p.hemiI * 0.48; }   // ٧٦٠: ظل أغمق = كونتراست
   // أرضية للوش المظلوم: ضوء مالئ بارد من ناحية عكس الشمس، عشان الحيطة اللي في الضل تفضل حيطة مش فاضي
   if (S.fill) { S.fill.intensity = 0.18 + p.hemiI * 0.12; try { S.fill.color.setHex(0x8fb0d8); } catch (e) {} }
   if (S.scene) {
@@ -985,7 +985,7 @@ function applyAtmos(p) {
   if (dayK > 0.001) {
     // نهار: أفق شبه أبيض دافي ← أزرق مفكوك في الزنيت، وضباب عريض من غير حرف ظاهر
     atmU.uBase.value.copy(_cA.setHex(0xa39a99));   // ٧٩٦: أفق رمادي-وردي باهت (ببجي) مش أبيض دافي
-    atmU.uBaseZen.value.copy(_cB.setHex(0x6d6a70)); // وفوقه أغمق شوية — مش أزرق فاقع
+    atmU.uBaseZen.value.copy(_cB.setHex(0x9a9496)); // وفوقه أغمق شوية — مش أزرق فاقع
     atmU.uHazeK.value = 24 - 17.5 * dayK;
     atmU.uHazeA.value = 0.88 - 0.18 * dayK;
     atmU.uWarm.value.copy(p.hor).lerp(_cWh.setHex(0xfff2e0), 0.6);
