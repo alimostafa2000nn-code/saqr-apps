@@ -175,7 +175,7 @@ gun.add(prim);W.prim=prim;
 let REAR=new THREE.Vector3(0,.075,.1),FRONT=new THREE.Vector3(0,.075,-.7);
 let dir=new THREE.Vector3(),q=new THREE.Quaternion(),eA=new THREE.Euler(),pA=new THREE.Vector3();
 const sH=1,sA=1;                           // ٨٩٩: الـviewmodel سكيل ١.٠ — الميش متطبَّع بالمتر، فالحجم على الشاشة من المسافة والـFOV مش من السكيل (كان ٠.٣٦/٠.٤٦ = ضرب مزدوج)
-const pH=new THREE.Vector3(.18,-.20,-.85);
+const pH=new THREE.Vector3(.22,-.17,-.80);
 let eH=new THREE.Euler(.45,.46,-.18);
 setupPlayer({hud:updateHUD,toast,deathMsg:'متّ'});
 setupWeapons({setModel:setWeapon,hud:updateHUD,toast,sfx,
@@ -185,7 +185,7 @@ function aim(){                            // rear sight onto the crosshair axis
   q.setFromUnitVectors(dir,new THREE.Vector3(0,0,-1));
   eA.setFromQuaternion(q);
   pA.set(0,0,-.20).sub(REAR.clone().multiplyScalar(sA).applyQuaternion(q));
-  eH=new THREE.Euler(eA.x,eA.y+.06,eA.z-.04);
+  eH=new THREE.Euler(eA.x,eA.y-.02,eA.z-.04);
 }
 
 
@@ -229,6 +229,16 @@ async function setWeapon(id){
     }
   }catch(e){}
   gun.add(g);W.model=g;
+  try{
+    g.updateMatrixWorld(true);
+    const inv=gun.matrixWorld.clone().invert();
+    const b=new THREE.Box3(),tmp=new THREE.Box3(),mm=new THREE.Matrix4();
+    g.traverse(o=>{ if(!(o.isMesh||o.isSkinnedMesh)||!o.geometry)return;
+      if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();
+      const gb=o.geometry.boundingBox; if(!gb)return;
+      tmp.copy(gb); mm.multiplyMatrices(inv,o.matrixWorld); tmp.applyMatrix4(mm); b.union(tmp); });
+    gun.userData.bbLocal=b;
+  }catch(e){}
   if(md.rear_sight_point)REAR=new THREE.Vector3().fromArray(md.rear_sight_point);
   if(md.front_sight_point)FRONT=new THREE.Vector3().fromArray(md.front_sight_point);
   aim();
@@ -1160,9 +1170,38 @@ function step(dt){
   for(const it of loot){it.spin+=dt*1.6;it.m.rotation.y=it.spin;it.m.position.y=.34+Math.sin(it.spin)*.06}
   mix+=((P.ads?1:0)-mix)*Math.min(1,dt*11);
   const t=mix;
+  // ٩٠٤: الـviewmodel بيتظبط على نسبة الشاشة — البورتريه (٠.٤٥) الـFOV الأفقي فيه ضيق
+  // جدًا فالسلاح كان بياخد نص الشاشة. k بيصغّر السكيل والانزياح مع العرض.
+  const _asp=cam.aspect||1.78;
+  const kA=0.56;   // قياس: fracH بيتناسب مع السكيل ومستقل عن الـaspect — 0.56 = ~26% ارتفاع
   gun.position.lerpVectors(pH,pA,t);
+  gun.position.x*=kA; gun.position.y*=kA;
   gun.rotation.set(eH.x+(eA.x-eH.x)*t,eH.y+(eA.y-eH.y)*t,eH.z+(eA.z-eH.z)*t);
-  gun.scale.setScalar(sH+(sA-sH)*t);
+  gun.scale.setScalar((sH+(sA-sH)*t)*kA);
+  try{
+    const bb=gun.userData&&gun.userData.bbLocal;
+    if(bb){
+      gun.updateMatrixWorld(true); cam.updateMatrixWorld(true);
+      const V=cam.matrixWorldInverse.elements, Pm=cam.projectionMatrix.elements;
+      const hw=cv.width||1, hh=cv.height||1;
+      let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,behind=0;
+      for(const cx of [bb.min.x,bb.max.x]) for(const cy of [bb.min.y,bb.max.y]) for(const cz of [bb.min.z,bb.max.z]){
+        const e=gun.matrixWorld.elements;
+        const wx=e[0]*cx+e[4]*cy+e[8]*cz+e[12], wy=e[1]*cx+e[5]*cy+e[9]*cz+e[13], wz=e[2]*cx+e[6]*cy+e[10]*cz+e[14];
+        const vx=V[0]*wx+V[4]*wy+V[8]*wz+V[12], vy=V[1]*wx+V[5]*wy+V[9]*wz+V[13], vz=V[2]*wx+V[6]*wy+V[10]*wz+V[14];
+        if(vz>=-cam.near){ behind++; continue; }
+        const px=(Pm[0]*vx+Pm[8]*vz+Pm[12])/(-vz), py=(Pm[5]*vy+Pm[9]*vz+Pm[13])/(-vz);
+        const sx=(px*0.5+0.5)*hw, sy=(1-(py*0.5+0.5))*hh;
+        x0=Math.min(x0,sx); x1=Math.max(x1,sx); y0=Math.min(y0,sy); y1=Math.max(y1,sy);
+      }
+      window.__GUNINFO={id:W.id, scale:+gun.scale.x.toFixed(3),
+        pos:[+gun.position.x.toFixed(3),+gun.position.y.toFixed(3),+gun.position.z.toFixed(3)],
+        dist:+(-gun.position.z).toFixed(3), fov:+cam.fov.toFixed(1), aspect:+cam.aspect.toFixed(2),
+        rot:[+gun.rotation.x.toFixed(3),+gun.rotation.y.toFixed(3),+gun.rotation.z.toFixed(3)],
+        px:[Math.round(x1-x0),Math.round(y1-y0)],
+        fracH:+((y1-y0)/hh).toFixed(3), fracW:+((x1-x0)/hw).toFixed(3), behind};
+    }
+  }catch(e){}
   if(W.reloading){const k=1-Math.max(0,(W.reloadEnd-now)/(W.reloadDur*1000||1));
     gun.position.y-=.09*Math.sin(k*Math.PI);gun.rotation.z+=.35*Math.sin(k*Math.PI)}
   const _sc=scopes.isOpen();
