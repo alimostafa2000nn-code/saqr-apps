@@ -601,6 +601,8 @@ const PLAYER_SHOT = { from: 'player' };
 function shoot(){
   const now=performance.now();
   if(!W.def)return;
+  // ٥٥٤: قاعدة السلاح جوّه العربية — السواق بمسدس بس، الراكب بأي سلاح. بدون السطرين ده القاعدة موجودة ومحدش بيسألها.
+  try{const fr=window.__VEH&&window.__VEH.fireRule&&window.__VEH.fireRule(W.id);if(fr&&!fr.ok)return}catch(e){}
   if(W.reloading)return;
   if(W.mag<=0){sfx.dryFire();reload();return}
   if(now<W.next)return;
@@ -620,7 +622,8 @@ function shoot(){
   const live=bots.filter(b=>b.m.visible).map(b=>b.m);
   ray.set(origin,base);
   const wh=ray.intersectObjects(worldMeshes,false)[0];
-  if(wh)try{emit(EV.SHOT,{origin:origin.clone(),dir:base.clone(),weapon:W.id,hit:wh})}catch(e){}
+  // الطلقة اللي بتخبط في بوت أو في الهوا لازم تطلق الحدث كمان — من غيره الصوت المتوهج والاهتزاز بيظهروا على الحيطة بس
+  try{emit(EV.SHOT,{origin:origin.clone(),dir:base.clone(),weapon:W.id,hit:wh||null})}catch(e){}
   let nearest=1e9;
   for(let i=0;i<pellets;i++){
     const v=base.clone();
