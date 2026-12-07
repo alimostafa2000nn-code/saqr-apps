@@ -14,6 +14,20 @@ const PROFILES = {
 };
 const ALIAS = { paving: 'stone', rock: 'stone', mud_brick: 'stone', dirt_road: 'sand', default: 'sand' };
 
+// ٨٠٧ — صوت الخطوة جوه البيت بيفرق بين الدور الأرضي والدور اللي فوق والسطح.
+// الأرضية بتاعة الدور الأرضي = بروفايل السطح الأصلي، والدور العلوي خشب/جص أجوف،
+// والسطح حجر جاف. اللي بيسمع بيعرف يستنى فين.
+const FLOOR_PROFILES = {
+  upper: { type: 'bandpass', f: [360, 430, 500], q: 2.8, dur: 0.11, tone: [76, 0.17], gain: 0.52 },
+  roof:  { type: 'bandpass', f: [1500, 1720, 1950], q: 1.4, dur: 0.06, tone: [150, 0.05], gain: 0.46 },
+};
+
+// الدور من ارتفاع اللاعب: ٠-١.٥ أرضي، ١.٥-٥ دور علوي/سلم، فوق ٥ سطح.
+export function floorAt(P) {
+  const y = (P && isFinite(P.y)) ? P.y : 0;
+  return y > 5 ? 'roof' : (y > 1.5 ? 'upper' : 'ground');
+}
+
 let ac = null, noiseBuf = null;
 let lastX = null, lastZ = null, acc = 0;
 let lastVariant = {};
@@ -50,13 +64,14 @@ function pickVariant(surface) {
 }
 
 // يشغّل خطوة على السطح. بيرجع وصف الصوت (surface, variant) أو false لو ما اتشغلش.
-export function step(surface, running = false, vol = 1) {
+export function step(surface, running = false, vol = 1, floor = 'ground') {
   if (!enabled) return false;
   const s = normalize(surface);
-  const p = PROFILES[s];
-  const variant = pickVariant(s);
-  const rate = 1 + (Math.random() - 0.5) * 0.12 + (running ? 0.05 : 0);
-  const desc = { surface: s, variant, freq: Math.round(p.f[variant] * rate), run: !!running };
+  const fl = FLOOR_PROFILES[floor] ? floor : 'ground';
+  const p = fl === 'ground' ? PROFILES[s] : FLOOR_PROFILES[fl];
+  const variant = pickVariant(s + '|' + fl);
+  const rate = 1 + (Math.random() - 0.5) * 0.12 + (running ? 0.05 : 0) + (fl === 'upper' ? 0.04 : fl === 'roof' ? 0.08 : 0);
+  const desc = { surface: s, floor: fl, variant, freq: Math.round(p.f[variant] * rate), run: !!running };
   log.push(desc); if (log.length > LOG_MAX) log.shift();
   const a = ctxAudio();
   if (!a) return desc;
@@ -101,9 +116,9 @@ register('surfacesfx', {
     acc += d;
     const run = !!(game.keys && (game.keys.ShiftLeft || game.keys.ShiftRight));
     const stride = run ? 2.1 : 1.7;               // نفس طول الخطوة اللي في main.js
-    if (acc >= stride) { acc = 0; step(currentSurface(P.x, P.z), run); }
+    if (acc >= stride) { acc = 0; step(currentSurface(P.x, P.z), run, 1, floorAt(P)); }
   },
 });
 
-export const surfacesfx = { step, normalize, setEnabled: v => { enabled = !!v; }, log, PROFILES };
+export const surfacesfx = { step, normalize, floorAt, setEnabled: v => { enabled = !!v; }, log, PROFILES, FLOOR_PROFILES };
 export default surfacesfx;

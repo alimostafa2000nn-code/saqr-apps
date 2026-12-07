@@ -1,0 +1,12 @@
+diff --git a/src/main.js b/src/main.js
+index 48f8660..9c03596 100644
+--- a/src/main.js
++++ b/src/main.js
+@@ -37,6 +37,7 @@ import './modules/interiors.js';
+ import './modules/scopemap.js';
+ import * as sm from './modules/scopemap.js';
+ import './modules/surfacesfx.js';
++import './modules/audiofx.js';
+ import './modules/decals.js';
+ import './modules/loadout.js';
+ import './modules/grenades.js';
