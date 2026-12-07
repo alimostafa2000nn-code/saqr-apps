@@ -1987,9 +1987,6 @@ function create(ctx) {
     lobbyClose();
     /* consumed by: economy (__ECO.playEmoteOn) + main.js */
     try { emit('modes_lobby_ready', { count: lobbyNames().length }); } catch (e) {}
-    /* اللوبي خلص → الطيارة. قبل كده مكنش فيه أي كود بيرجّع من اللوبي للطيارة،
-       فالماتش كان بيفضل phase='lobby' للأبد والباراشوت مبيبدأش في المسار الطبيعي. */
-    try { flowPlane(); } catch (e) {}
     /* رقصة اللوبي: دالة فريق الاقتصاد لو موجودة */
     try {
       const E = (typeof window !== 'undefined') ? window.__ECO : null;
