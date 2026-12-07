@@ -388,6 +388,38 @@ function drawMap(s) {
     } catch (e) {}
   }
   try { window.__MMDBG = mm.draw(ctx2d, w, h, st); window.__MMDBG.botsIn = (st.bots || []).length; } catch (e) { mm.draw(ctx2d, w, h, st); }
+  drawMapMarks(ctx2d, w, h, st);
+}
+
+
+// علامات فوق رسم minimap.js: نقط الفريق والأعداء كانت بتترسم قبله فبتغطيها
+// صناديق أسماء المناطق. بنرسمها هنا فوق كل حاجة. الحدود من __T.mapScale().bnd.
+function drawMapMarks(g, w, h, st) {
+  try {
+    if (!g || !st || !st.bots || !st.bots.length) return;
+    const ms = (typeof window !== 'undefined' && window.__T && window.__T.mapScale) ? window.__T.mapScale() : null;
+    const bnd = (ms && typeof ms.bnd === 'number' && ms.bnd > 0) ? ms.bnd : 125;
+    const tx = x => w / 2 + (x / bnd) * (w / 2);
+    const tz = z => h / 2 - (z / bnd) * (h / 2);
+    const pTeam = (st.P && typeof st.P.team === 'number') ? st.P.team : 0;
+    for (const b of st.bots) {
+      const p = b && b.m && b.m.position;
+      const x = (b && typeof b.x === 'number') ? b.x : (p ? p.x : null);
+      const z = (b && typeof b.z === 'number') ? b.z : (p ? p.z : null);
+      if (x === null || z === null || !isFinite(x) || !isFinite(z)) continue;
+      const team = (b && (b.team | 0)) || 0;
+      const mate = team === pTeam;
+      const vis = !(b && b.m && b.m.visible === false);
+      if (!mate && !vis) continue;   // الأعداء: بس اللي متشافين (زي ببجي) لحد قرار «دايمًا»
+      g.beginPath();
+      g.arc(tx(x), tz(z), mate ? 3 : 2.6, 0, 6.2832);
+      g.fillStyle = mate ? '#5ee08a' : '#ff5a4a';
+      g.fill();
+      g.lineWidth = 1;
+      g.strokeStyle = 'rgba(0,0,0,.75)';
+      g.stroke();
+    }
+  } catch (e) {}
 }
 
 function drawCompass(s) {
