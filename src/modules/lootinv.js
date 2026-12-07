@@ -1030,10 +1030,21 @@ export function pickupNearby() {
   return n;
 }
 
+/* محتوى أي حاوية: صندوق الخريطة بيحط عناصره في items، والشنطة والإنزال في bagItems/bag.
+   كنا بنقرا التانيين بس، فصندوق الخريطة كان بيفتح فاضي ومفيش حاجة بتتسحب منه
+   (اتقاس في تشغيل حقيقي: الصندوق فيه ٣ عناصر، takeBagItem رجّع ٠ والعدد ما نقصش). */
+function bagList(it) {
+  if (!it) return [];
+  if (Array.isArray(it.items) && it.items.length) return it.items;
+  if (Array.isArray(it.bagItems)) return it.bagItems;
+  if (Array.isArray(it.bag)) return it.bag;
+  return [];
+}
+
 /* ---- فتح الصندوق/الشنطة: قايمة بالاسم، وتاخد اللي محتاجه (138، 766) ---- */
 export function openBag(it) {
   if (!it) return '';
-  const list = it.bagItems || it.bag || [];
+  const list = bagList(it);
   if (!list.length) return '';
   it.open = true;
   UI.bag = it;
@@ -1052,7 +1063,7 @@ export function openDrop(it) {
 }
 export function takeAllBag() {
   const it = UI.bag; if (!it) return 0;
-  const list = it.bagItems || it.bag || [];
+  const list = bagList(it);
   let n = 0;
   // «خد الكل» مابيمسحش حاجة ما دخلتش: السعة/الوزن بيمنعوا، والباقي يفضل في الشنطة
   for (const r of list.slice()) {
@@ -1078,7 +1089,7 @@ export function takeAllBag() {
 }
 export function takeBagItem(idx) {
   const it = UI.bag; if (!it) return 0;
-  const list = it.bagItems || it.bag || [];
+  const list = bagList(it);
   const r = list[idx]; if (!r) return 0;
   const want = r.n || 1;
   if (r.kind === 'weapon') {
@@ -1749,6 +1760,12 @@ export function openBox(it) {
   it.open = true;
   INV.stats.boxes++;
   for (const sub of it.items) { if (!sub.taken) sub.highlight = true; }
+  /* اللوحة لازم تتعلّق بالصندوق نفسه: كان بيفتح برسالة «الصندوق اتفتح» بس
+     والـUI.bag فاضل، فمفيش قايمة تظهر ومفيش حاجة تتسحب
+     (اتقاس في تشغيل حقيقي: الصندوق فيه ٣ عناصر، السحب رجّع ٠). */
+  UI.bag = it;
+  try { hideWorldLabel(it); } catch (e) {}
+  try { renderBag(); } catch (e) {}
   toast('الصندوق اتفتح');
   return it.items.length;
 }
@@ -1786,11 +1803,11 @@ export function renderBag() {
   if (!UI.bagEl) return;
   const it = UI.bag;
   if (!it) { UI.bagEl.style.display = 'none'; UI.bagEl.innerHTML = ''; restoreWorldLabels(); return; }
-  const list = it.bagItems || it.bag || [];
+  const list = bagList(it);
   UI.bagEl.style.display = 'block';
   UI.bagEl.innerHTML = '';
   const h = el('h5', '', UI.bagEl);
-  h.textContent = it.kind === 'drop' ? 'صندوق الرعاية' : 'شنطة';
+  h.textContent = it.kind === 'drop' ? 'صندوق الرعاية' : (it.kind === 'box' ? 'الصندوق' : 'شنطة');
   // 425: سطر بيقولك فريقك محتاج إيه قبل ما تاخد لنفسك
   const needs = teamNeeds();
   if (needs.hurt > 0) {
