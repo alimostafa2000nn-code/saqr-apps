@@ -52,5 +52,27 @@ ok('مفيش زون من غير modes', bots.__test.zoneInfo() === null);
 const cov = bots.__test.chooseCover(bots.list()[0], 20, 20);
 ok('chooseCover آمن', cov === null || (typeof cov.x === 'number' && typeof cov.z === 'number'), cov);
 
+
+/* ٩) بدلة التمويه (415): مسافة الكشف بتقصر */
+ok('بدون بدلة: مسافة كاملة', bots.concealMul({ crouch: 0, prone: 0, speed: 0 }, false) === 1);
+const cmStill = bots.concealMul({ crouch: 0, prone: 0, speed: 0 }, true);
+const cmCrouch = bots.concealMul({ crouch: 1, prone: 0, speed: 0 }, true);
+const cmProne = bots.concealMul({ crouch: 1, prone: 1, speed: 0 }, true);
+const cmRun = bots.concealMul({ crouch: 0, prone: 0, speed: 7 }, true);
+ok('واقف ساكن بالبدلة', Math.abs(cmStill - bots.GHILLIE.still) < 1e-9, cmStill);
+ok('قاعد أقصر من واقف', cmCrouch < cmStill, { cmCrouch, cmStill });
+ok('منبطح أقصرهم', cmProne < cmCrouch, { cmProne, cmCrouch });
+ok('الجري بيلغي معظم التمويه', cmRun > cmStill, { cmRun, cmStill });
+
+// التكامل: بوت مداه ٦٠م، اللاعب على ٣٥م منبطح بالبدلة → مش شايفه؛ من غير البدلة → شايفه
+const probe = bots.list()[3];
+probe.x = 300; probe.z = 300; probe.yaw = 0; probe.alive = true; probe.team = 1; probe.target = null;
+const far = { x: 300, z: 335, y: 1.7, hp: 100, dead: 0, team: 0, isPlayer: true, crouch: 1, prone: 1, speed: 0 };
+bots.setPlayer(far);
+const seenPlain = bots.__test.perceive(probe, performance.now(), { ghillie: false });
+const seenGhillie = bots.__test.perceive(probe, performance.now(), { ghillie: true });
+ok('من غير بدلة البوت شايفه على ٣٥م', !!seenPlain && seenPlain.kind === 'player', seenPlain && seenPlain.dist);
+ok('بالبدلة منبطح البوت مش شايفه على ٣٥م', !seenGhillie || seenGhillie.kind !== 'player', seenGhillie && seenGhillie.kind + '@' + seenGhillie.dist);
+
 console.log('bots: ' + pass + ' pass, ' + fail + ' fail');
 if (fail) process.exit(1);

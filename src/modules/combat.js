@@ -16,6 +16,7 @@
 //   62 سقوط الرصاص للسنايبر بس
 //   69 اهتزاز شاشة خفيف
 //   631 الضرب بالإيد لو إيدك فاضية
+//   54 رصاص متوهج كل تالت طلقة (خط ضوء، مش كل الرصاص)
 //   885 الطلقة بتعدي الباب الخشب الرقيق
 import * as THREE from 'three';
 import { register, get, on, EV, clamp, hash } from '../shared.js';
@@ -73,6 +74,9 @@ export function resetCombat() {
   R.heat = 0; R.idx = 0; R.camY = 0; R.camX = 0; R.shake = 0;
   for (const g of R.glints) if (g.parent) g.parent.remove(g);
   R.glints.length = 0;
+  TRACER.n = 0;
+  for (const m of TRACER.live) m.visible = false;
+  TRACER.live.length = 0;
 }
 
 /* ---------- الانتشار ---------- */
@@ -300,10 +304,77 @@ function updateGlints(ctx) {
   }
 }
 
+/* ---------- رصاص متوهج كل تالت طلقة (54) ---------- */
+// خط ضوء رفيع بيمشي من الفوهة لنقطة الإصابة، بيظهر كل تالت طلقة وبيقعد ~٥٥ مللي.
+// التكلفة ثابتة: مجموعة صغيرة بتتعاد (pool) ومفيش إنشاء جيومتري وقت اللعب.
+export const TRACER = { every: 3, n: 0, live: [], pool: [], life: 0.055, width: 0.011 };
+const TR_DIR = { x: 0, y: 0, z: 0 };
+const UP = new THREE.Vector3(0, 1, 0);
+
+function tracerMesh(ctx) {
+  const free = TRACER.pool.find(m => !m.visible);
+  if (free) return free;
+  if (TRACER.pool.length >= 24) return null;
+  const geo = new THREE.CylinderGeometry(TRACER.width, TRACER.width, 1, 4, 1, true);
+  const mat = new THREE.MeshBasicMaterial({ color: 0xffe9a8, transparent: true, opacity: 0.85,
+    depthWrite: false, blending: THREE.AdditiveBlending });
+  const m = new THREE.Mesh(geo, mat);
+  m.frustumCulled = false;
+  m.visible = false;
+  try { ctx.scene.add(m); } catch (e) { return null; }
+  TRACER.pool.push(m);
+  return m;
+}
+
+// من نقطة لنقطة. بترجع الميش اللي اتعرض (أو null لو الرصاصة دي مش متوهجة)
+export function tracer(from, to, opts) {
+  opts = opts || {};
+  const ctx = opts.ctx || S_CTX;
+  if (!ctx || !ctx.scene || !from || !to) return null;
+  const m = tracerMesh(ctx);
+  if (!m) return null;
+  const dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z;
+  const len = Math.hypot(dx, dy, dz);
+  if (!(len > 0.1)) return null;
+  m.position.set(from.x + dx * 0.5, from.y + dy * 0.5, from.z + dz * 0.5);
+  TR_DIR.x = dx / len; TR_DIR.y = dy / len; TR_DIR.z = dz / len;
+  const q = new THREE.Quaternion().setFromUnitVectors(UP, TR_DIR);
+  m.quaternion.copy(q);
+  m.scale.set(1, len, 1);
+  m.visible = true;
+  m.material.opacity = opts.opacity != null ? opts.opacity : 0.85;
+  m.userData.life = TRACER.life;
+  m.userData.maxLife = TRACER.life;
+  if (TRACER.live.indexOf(m) < 0) TRACER.live.push(m);
+  return m;
+}
+
+// كل تالت طلقة بس (54)
+export function shotTracer(d, ctx) {
+  if (!d || !d.origin || !d.dir) return null;
+  TRACER.n++;
+  if (TRACER.n % TRACER.every) return null;
+  const dist = (d.hit && d.hit.distance) || 140;
+  const o = d.origin;
+  const from = { x: o.x + d.dir.x * 0.55, y: o.y + d.dir.y * 0.55, z: o.z + d.dir.z * 0.55 };
+  const to = { x: o.x + d.dir.x * dist, y: o.y + d.dir.y * dist, z: o.z + d.dir.z * dist };
+  return tracer(from, to, ctx ? { ctx } : null);
+}
+
+function tickTracers(dt) {
+  for (let i = TRACER.live.length - 1; i >= 0; i--) {
+    const m = TRACER.live[i];
+    m.userData.life -= dt;
+    if (m.userData.life <= 0) { m.visible = false; TRACER.live.splice(i, 1); continue; }
+    m.material.opacity = 0.85 * (m.userData.life / (m.userData.maxLife || TRACER.life));
+  }
+}
+
 /* ---------- تحديث ---------- */
 export function tick(dt, ctx, now) {
   const P = ctx && ctx.P;
   tickRecoil(dt, P);
+  tickTracers(dt);
   updateGlints(ctx);
   // اهتزاز الشاشة: بنشيل الاهتزاز القديم الأول وبعدها بنحط الجديد
   const cam = ctx && ctx.camera;
@@ -329,6 +400,7 @@ export function adsFov(base, adsMix) {
 export const api = {
   CFG, R, pattern, spreadFor, recoilFor, applyRecoil, tickRecoil, dropDir, zoneOf, botArmor,
   hitDamage, flinch, shake, melee, hitMarker, pierceWood, adsFov, resetCombat, tick,
+  tracer, shotTracer, TRACER,
 };
 
 register('combat', {
@@ -336,7 +408,7 @@ register('combat', {
   init(ctx) {
     S_CTX = ctx;
     if (typeof window !== 'undefined') window.__CB = api;
-    try { on(EV.SHOT, () => shake('fire')); } catch (e) {}
+    try { on(EV.SHOT, d => { shake('fire'); try { shotTracer(d); } catch (e) {} }); } catch (e) {}
     try { on(EV.PLAYER_HIT, d => { if (d && d.damage >= 25) shake('boom'); }); } catch (e) {}
     try { on(EV.MAP_LOADED, () => resetCombat()); } catch (e) {}
   },

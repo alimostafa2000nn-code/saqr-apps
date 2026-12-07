@@ -463,6 +463,108 @@ function attachGear(root, v, skinId) {
 
 // لون الفريق وقت اللعب (البوتات بتتبدّل فرقها) — بيغطي شريط الجسم وقطع العتاد
 // كان بيغطي شريط الجسم بس، فكان شريط الدراع في العتاد بيفضل بلون التنويعة.
+/* ---------- 414: العتاد اللي بيتلبس بيبان على الموديل ---------- */
+// الخوذة والسترة والشنطة والطاسة والتمويه اللي اللاعب لابسهم فعلاً (من lootinv)
+// بيترسموا على الموديل: لون المستوى ١ رمادي / ٢ بنفسجي / ٣ دهبي.
+// بيتعلّقوا على العظام (head / chest) عشان يتحركوا مع الأنيميشن، ولو العظام مش موجودة
+// بيرجعوا على جذر الموديل بارتفاع محسوب من طول الجسم.
+export const GAME_GEAR_COLORS = { 1: 0x8d8d8d, 2: 0x9b6bff, 3: 0xe8c060 };
+
+function gearBones(root) {
+  let sk = null;
+  root.traverse(o => { if (!sk && o.isSkinnedMesh && o.skeleton) sk = o.skeleton; });
+  const by = {};
+  if (sk && sk.bones) {
+    for (const b of sk.bones) {
+      const n = String(b.name || '').toLowerCase();
+      if (!by.head && /head/.test(n) && !/end|top|jaw|eye|neck/.test(n)) by.head = b;
+      if (!by.chest && /(spine.?0?[2-3]|upperchest|chest|torso|ribcage)/.test(n)) by.chest = b;
+      if (!by.hips && /(pelvis|hips|root|spine.?0?1)/.test(n)) by.hips = b;
+    }
+  }
+  return by;
+}
+
+// بترجع عدد القطع اللي اتحطت. آمنة: لو حصل أي خطأ بترجع ٠ ومابتكسرش اللعبة.
+// القطع بتتحسب بمتر في فضاء العالم وبعدين بتتعلّق بالعظمة بـattach (بتحوّل الإحداثيات
+// لوحدها)، فبتفضل في مكانها الصح على الجسم وبتتحرك مع الأنيميشن.
+export function attachGearVisual(root, gear) {
+  if (!root) return 0;
+  const old = root.userData && root.userData.gameGear;
+  if (old && old.parent) old.parent.remove(old);
+  if (root.userData) root.userData.gameGear = null;
+  const g = gear || {};
+  const hl = (g.helmet && g.helmet.lvl) | 0;
+  const vl = (g.vest && g.vest.lvl) | 0;
+  const pack = g.backpack | 0;
+  if (!hl && !vl && !pack && !g.ghillie && !g.pan) return 0;
+  let n = 0;
+  try {
+    const bones = gearBones(root);
+    const H = root.userData.bodyH || 1.75;          // طول الجسم بالمتر
+    const s = (root.scale && root.scale.y) || 1;   // تكبير الموديل
+    root.updateMatrixWorld(true);
+    const grp = new THREE.Group();
+    grp.name = 'game-gear';
+    const lam = c => new THREE.MeshLambertMaterial({ color: c });
+    const at = (my, mz) => root.localToWorld(new THREE.Vector3(0, my / s, (mz || 0) / s));
+    // mesh جاهز بمقاسه بالمتر → بيتحط في العالم عند النقطة → بيتعلّق بالعظمة
+    const put = (bone, mesh, my, mz) => {
+      mesh.position.copy(at(my, mz));
+      mesh.rotation.copy(root.rotation);
+      mesh.updateMatrixWorld(true);        // attach بيقرا matrixWorld — لازم تكون محدّثة
+      (bone || root).attach(mesh);
+      mesh.castShadow = false; mesh.receiveShadow = false;
+      n++;
+      return mesh;
+    };
+    const headP = bones.head || null, chestP = bones.chest || bones.hips || null;
+
+    if (hl) {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(0.135, 16, 12), lam(GAME_GEAR_COLORS[hl] || 0x8d8d8d));
+      m.scale.set(1, 0.80, 1.08);
+      put(headP, m, H * 0.912, 0.005);
+    }
+    if (vl) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.375, 0.40, 0.24), lam(GAME_GEAR_COLORS[vl] || 0x8d8d8d));
+      put(chestP, m, H * 0.665, 0);
+    }
+    if (pack) {
+      const w = [0.32, 0.36, 0.40][pack - 1] || 0.34;
+      const h = [0.34, 0.40, 0.46][pack - 1] || 0.36;
+      const d = [0.16, 0.19, 0.22][pack - 1] || 0.16;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), lam(0x6b4f2a));
+      put(chestP, m, H * 0.66, -0.17);
+    }
+    if (g.pan) {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.03, 16), lam(0x9e9e9e));
+      m.rotation.x = Math.PI / 2;
+      put(chestP, m, H * 0.56, -0.20);
+    }
+    if (g.ghillie) {
+      // خيوط تمويه على الكتفين والظهر — بتتقري من بعيد كإن اللاعب شجرة صغيرة
+      const gm = new THREE.MeshLambertMaterial({ color: 0x3f5a2f });
+      // [إزاحة جانبية بالمتر، ارتفاع كنسبة من طول الجسم، إزاحة خلفية، ميل]
+      const seeds = [[-0.15, 0.80, 0.02, -0.3], [0.15, 0.80, 0.02, 0.3], [-0.13, 0.74, -0.10, -0.25],
+                     [0.13, 0.74, -0.10, 0.25], [0, 0.90, -0.06, 0], [0, 0.64, -0.14, 0.15]];
+      for (const [x, fy, mz, rot] of seeds) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.07, 0.22), gm);
+        m.rotation.z = rot;
+        m.position.copy(at(H * fy, mz)).add(new THREE.Vector3(x, 0, 0));
+        m.updateMatrixWorld(true);
+        (chestP || root).attach(m);
+        m.castShadow = false; m.receiveShadow = false;
+        n++;
+      }
+    }
+    if (root.userData) root.userData.gameGear = grp;
+    if (grp.children.length) root.add(grp);
+  } catch (e) { console.warn('[character] attachGearVisual', e); }
+  return n;
+}
+
+// لون الفريق وقت اللعب (البوتات بتتبدّل فرقها) — بيغطي شريط الجسم وقطع العتاد
+// كان بيغطي شريط الجسم بس، فكان شريط الدراع في العتاد بيفضل بلون التنويعة.
 export function setTeam(root, hex) {
   if (!root) return;
   const col = new THREE.Color(hex);
