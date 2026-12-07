@@ -306,7 +306,7 @@ ok(armorPct() === 0 && armorText() === 'مفيش درع', 'درع مكسور: ا
 
 /* ---- 494/495: فلتر اللقط ---- */
 LI.resetMatch();
-ok(autoList().length === 5, 'خمسة أنواع في الفلتر');
+ok(autoList().length === 6, 'ستة أزرار في الفلتر (خمسة أنواع + ذخيرتي بس)');
 const before495 = LI.AUTO.med;
 ok(toggleAuto('med') === !before495, 'الزر بيقلب النوع');
 ok(LI.AUTO.med === !before495, 'الحالة اتغيّرت فعلاً');
@@ -326,6 +326,13 @@ ok(LI.teamDownedEvents(team2, { 'خالد':'downed', 'سيف':'up' }).length ===
 const team3 = [{ name:'أنا', me:true }, { name:'خالد', hp:0, dead:true }];
 ok(LI.teamDownedEvents(team3, { 'خالد':'downed' })[0].kind === 'dead', 'من سقوط لموت: تنبيه موت');
 ok(LI.teamDownedEvents([{ name:'أنا', me:true }], {}).length === 0, 'مفيش تنبيه على نفسك');
+
+
+const owned0 = LI.AUTO_USED_AMMO_ONLY.on;
+ok(LI.toggleAuto('ammoOwned') === !owned0, '«ذخيرتي بس» بيقلب');
+ok(LI.AUTO_USED_AMMO_ONLY.on === !owned0, 'الحالة اتغيّرت');
+LI.toggleAuto('ammoOwned');
+ok(LI.AUTO_USED_AMMO_ONLY.on === owned0, 'ورجع زي ما كان');
 
 console.log('\n' + (fail ? 'FAILED ' + fail + ' / ' : 'ALL LOOTINV TESTS PASSED (') + (pass + fail) + (fail ? '' : ' passed)'));
 process.exit(fail ? 1 : 0);

@@ -385,6 +385,12 @@ export function armorText() {
 }
 // 495: فلتر اللقط بالنوع — بيوقف الالتقاط التلقائي لنوع معيّن
 export function toggleAuto(kind) {
+  // 494: «ذخيرتي بس» — إعداد كان شغال ومخفي في الكود، بقى في الفلتر
+  if (kind === 'ammoOwned') {
+    AUTO_USED_AMMO_ONLY.on = !AUTO_USED_AMMO_ONLY.on;
+    saveLocal(); renderInv();
+    return AUTO_USED_AMMO_ONLY.on;
+  }
   if (!(kind in AUTO)) return false;
   AUTO[kind] = !AUTO[kind];
   saveLocal();
@@ -392,8 +398,9 @@ export function toggleAuto(kind) {
   return AUTO[kind];
 }
 export function autoList() {
-  return [['ammo', 'ذخيرة'], ['med', 'علاج'], ['boost', 'طاقة'], ['gear', 'عتاد'], ['armor', 'درع']]
-    .map(([k, ar]) => ({ kind: k, ar, on: !!AUTO[k] }));
+  return [['ammo', 'ذخيرة'], ['med', 'علاج'], ['boost', 'طاقة'], ['gear', 'عتاد'], ['armor', 'درع'],
+    ['ammoOwned', 'ذخيرتي بس']]
+    .map(([k, ar]) => ({ kind: k, ar, on: k === 'ammoOwned' ? !!AUTO_USED_AMMO_ONLY.on : !!AUTO[k] }));
 }
 
 export function isHighLight(hitY, botY) { return hitY > botY + 1.45; }
