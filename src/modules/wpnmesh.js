@@ -148,6 +148,25 @@ export async function preload(o = {}) {
 
 const CACHE = new Map();
 
+// ٨٩٨: تطبيع مقياس الـGLB — كل ملف GLB متصدّر بوحدات مختلفة (AKM ٠.٥٩م · M416 ٠.١٢م محليًا)،
+// فميش واحد بيطلع عملاق والتاني قزم على نفس الكاميرا. بنسجّل معامل لكل (ملف + هدف) أول استخدام،
+// والهدف = طول السلاح الإجرائي نفسه من SPEC.L — نفس الميش اللي كان بيترسم قبل الـGLB.
+const NORM = new Map();
+export function normFactor(gk, obj, target) {
+  const key = String(gk || '') + '|' + target;
+  if (NORM.has(key)) return NORM.get(key);
+  let f = 1;
+  try {
+    const b = new THREE.Box3().setFromObject(obj);
+    const sz = b.getSize(new THREE.Vector3());
+    const len = Math.max(sz.x, sz.y, sz.z);
+    if (len > 1e-4 && isFinite(len) && target > 0) f = target / len;
+  } catch (e) { f = 1; }
+  if (!isFinite(f) || f <= 0) f = 1;
+  NORM.set(key, f);
+  return f;
+}
+
 function box(w, h, d, mat, x, y, z) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
   m.position.set(x, y, z);
@@ -172,7 +191,11 @@ export function build(id, o = {}) {
     const proto = gk && GLB.get(gk);
     if (proto) {                                 // ميش حقيقي: geometry/material مشتركة
       const g = proto.clone(true);
-      g.userData.wpnmesh = { id: key, glb: gk, parts: g.children.length };
+      const sp = SPEC[key] || SPEC[BY_CAT[(o && o.cat) || 'ar']];
+      const target = (sp && sp.L) || 0.9;
+      const f = normFactor(gk, g, target);
+      if (Math.abs(f - 1) > 1e-3) g.scale.multiplyScalar(f);
+      g.userData.wpnmesh = { id: key, glb: gk, parts: g.children.length, norm: +f.toFixed(3), target };
       return g;
     }
     let base = CACHE.get(key);

@@ -43,3 +43,13 @@ ok(typeof _reg2.get('wpnmesh').build === 'function', 'build على الـMOD (bo
 
 console.log(fail ? '\n' + fail + ' FAILED' : '\nALL WPNMESH TESTS PASSED', '(' + pass + ' passed)');
 process.exit(fail ? 1 : 0);
+
+// ٨٩٨: تطبيع مقياس الـGLB — الطول النهائي يتبع SPEC.L مش وحدات الملف
+const mkFake = (x, y, z) => { const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.BoxGeometry(x, y, z))); return g; };
+const fSmall = M.normFactor('k_small', mkFake(0.02, 0.03, 0.12), 0.9);
+ok(fSmall > 6 && fSmall < 9, 'ميش ٠.١٢م بيتكبّر لـ٠.٩م: ' + fSmall.toFixed(2));
+const fBig = M.normFactor('k_big', mkFake(0.05, 0.10, 0.60), 0.9);
+ok(fBig > 1.2 && fBig < 1.8, 'ميش ٠.٦٠م بيتظبط لـ٠.٩م: ' + fBig.toFixed(2));
+const fPistol = M.normFactor('k_pistol', mkFake(0.02, 0.12, 0.20), 0.22);
+ok(fPistol > 0.9 && fPistol < 1.3, 'المسدس هدفه ٠.٢٢م: ' + fPistol.toFixed(2));
+ok(M.normFactor('k_small', mkFake(0.02, 0.03, 0.12), 0.9) === fSmall, 'المعامل متخزّن ومش بيتحسب كل مرة');
