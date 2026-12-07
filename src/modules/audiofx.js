@@ -259,11 +259,26 @@ register('audiofx', {
     readSettings();
     // ٥٦٩ (تسخين الشيدر — للصوت): كل الأصوات بتتفك في init قبل أول ماتش، على دفعات.
     // بعد كده play() مش بتعمل fetch خالص؛ الناقص بيتسجل في __MISSING_AUDIO ويسكت.
+    // (المدير، ١١:١١): أصوات الماتش بس في التسخين — ٢٤٣ ملف. الواجهة (١٠ ملفات) بتتسخّن
+    // بعد بداية الماتش في وقت فراغ، عشان أول ثانية لعب تبقى أخف على جهاز ضعيف.
     try {
-      if (A.warmAll) A.warmAll(A.WARM_ALL || [], { concurrency: 4 });
+      if (A.warmAll) {
+        const pr = A.warmAll(A.WARM_MATCH || A.WARM_ALL || [], { concurrency: 4 });
+        S.warmPromise = pr;
+      }
     } catch (e) { /* ignore */ }
+    // تسخين الواجهة في وقت فراغ بعد ما الماتش يبدأ (أو بعد ٢٠ ثانية لو مفيش ماتش)
+    const warmUiLater = () => {
+      if (S.uiWarmed) return;
+      S.uiWarmed = true;
+      const go = () => { try { if (A.warmAll) A.warmAll(A.WARM_UI || [], { concurrency: 1 }); } catch (e) {} };
+      if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: 4000 });
+      else setTimeout(go, 1200);
+    };
+    S.uiTimer = setTimeout(warmUiLater, 20000);
     // ٢٤٠: طيارة عند بداية الماتش
     on(EV.MATCH_START, () => {
+      setTimeout(warmUiLater, 3000);
       if (S.t - S.planeAt < 5) return;
       S.planeAt = S.t;
       A.synth('plane');

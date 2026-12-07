@@ -2,6 +2,7 @@
 // الصوت متولّد بـWebAudio جوه الوحدة، فمفيش اعتماد على ملفات خطوات ناقصة.
 import { register, game, clamp } from '../shared.js';
 import { surfaceAt } from './world.js';
+import { getCtx } from '../audio.js';
 
 // بصمة كل سطح: نوع الفلتر، التردد، Q، مدة الضربة، نغمة جسم اختيارية.
 // كل سطح له 3 تنويعات، والتنويع ما بيتكررش ورا بعضه.
@@ -28,7 +29,7 @@ export function floorAt(P) {
   return y > 5 ? 'roof' : (y > 1.5 ? 'upper' : 'ground');
 }
 
-let ac = null, noiseBuf = null;
+let ac = null, noiseBuf = null, noiseCtx = null;
 let lastX = null, lastZ = null, acc = 0;
 let lastVariant = {};
 let enabled = true;
@@ -42,17 +43,20 @@ export function normalize(surface) {
 }
 
 function ctxAudio() {
-  if (ac) return ac;
+  // مشترك واحد بس (المدير، ١١:١١): مفيش AudioContext تاني — بنستخدم اللي audio.js فتحه،
+  // فمافيش مشغل صوت تاني ولا noise buffer متكرر ولا تأخير بين الإقلاع وأول خطوة.
+  const c = getCtx();
+  if (!c) { ac = null; return null; }
+  ac = c;
+  if (noiseBuf && noiseCtx === c) return c;
   try {
-    const AC = (typeof window !== 'undefined') && (window.AudioContext || window.webkitAudioContext);
-    if (!AC) return null;
-    ac = new AC();
-    const n = Math.floor(ac.sampleRate * 0.3);
-    noiseBuf = ac.createBuffer(1, n, ac.sampleRate);
+    const n = Math.floor(c.sampleRate * 0.3);
+    noiseBuf = c.createBuffer(1, n, c.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-  } catch (e) { ac = null; }
-  return ac;
+    noiseCtx = c;
+  } catch (e) { noiseBuf = null; noiseCtx = null; }
+  return c;
 }
 
 function pickVariant(surface) {

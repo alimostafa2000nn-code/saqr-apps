@@ -14,7 +14,7 @@
 //   window.__LIGHT.stats()                {quality, hour, sunEl, fps, meshes, textures}
 
 import * as THREE from 'three';
-import { register, clamp, lerp } from '../shared.js';
+import { register, clamp, lerp, on, EV } from '../shared.js';
 import { sandGround } from './grounddetail.js';
 
 // معامل التعريض: main.js بيحطه لما سماء HDRI تشتغل (بيئة HDRI بتحسب إضاءة زيادة)
@@ -380,11 +380,15 @@ const S = {
   floor: null, dunes: null, dust: null, dustGeo: null, stars: null, starsGeo: null, rim: null, rimI: 1.2,
   fps: 0, frames: 0, acc: 0, lastSync: 0, frame: 0,
   shadowExt: 64, canvThisFrame: 0, lastWorldLen: -1,
+  // عدّادات الأداء: كل ماتيريال/تكستشر جديد بيتولد وقت اللعب = خطر تجميد، فبنعدّهم
+  live: false, frameMs: 0, deferred: [], idlePending: false,
+  newMats: 0, matReuse: 0, upgradesLive: 0, prewarmMs: 0, prewarmMeshes: 0,
 };
 
 // كاش التكستشرات: canvas واحد لكل (نوع، مقاس) + texture لكل (نوع، مقاس، تكرار)
 const canvCache = new Map();
 const texCache = new Map();
+const matCache = new Map();   // ماتيريال مشتركة لكل (جودة|نوع|تكرار|صبغة)
 const BUCKETS = [1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256, 320];
 function bucketOf(rep) {
   const r = Math.max(1, rep || 1);
@@ -414,6 +418,53 @@ function texFor(kind, size, which, repeat, aniso) {
   S.texCount++;
   return t;
 }
+function matKeyOf(kind, rep, tint) { return S.quality + '|' + kind + '|' + rep + '|' + tint; }
+
+// مادة واحدة بتتشارك بين كل الميشات اللي ليها نفس (النوع، التكرار، الصبغة).
+// قبل كده كل ميش كان بياخد مادة خاصة بيه = مئات المواد = تبديل حالة في كل draw call.
+function buildMat(kind, rep, surf, tint) {
+  const size = S.preset.tex, aniso = S.preset.aniso;
+  const map = texFor(kind, size, 'a', rep, aniso);
+  let mat;
+  if (S.preset.pbr) {                       // 'high': PBR كامل
+    mat = new THREE.MeshStandardMaterial({
+      color: 0xffffff, map, roughness: surf.r, metalness: surf.m,
+      normalMap: texFor(kind, size, 'n', rep, aniso),
+      normalScale: new THREE.Vector2(surf.ns * S.preset.nScale, surf.ns * S.preset.nScale),
+    });
+  } else if (S.preset.nScale > 0) {         // 'mid': Lambert + normal map — أخف على الموبايل
+    mat = new THREE.MeshLambertMaterial({
+      color: 0xffffff, map,
+      normalMap: texFor(kind, size, 'n', rep, aniso),
+      normalScale: new THREE.Vector2(surf.ns * S.preset.nScale, surf.ns * S.preset.nScale),
+    });
+  } else {                                   // 'low': Lambert بسيط
+    mat = new THREE.MeshLambertMaterial({ color: 0xffffff, map });
+  }
+  if (tint) mat.color = new THREE.Color(tint);
+  return mat;
+}
+function matFor(kind, rep, surf, tint) {
+  const key = matKeyOf(kind, rep, tint);
+  const hit = matCache.get(key);
+  if (hit) { S.matReuse++; return hit; }
+  const m = buildMat(kind, rep, surf, tint);
+  matCache.set(key, m);
+  S.newMats++;
+  return m;
+}
+function clearMats() {
+  for (const m of matCache.values()) { try { m.dispose(); } catch (e) {} }
+  matCache.clear();
+}
+// البديل الجاهز دايماً: مادة 'default' — بتتسخّن في init وبتستعمل وقت الماتش بدل ما نولّد في الفريم
+function fallbackMat() { return matFor('default', 1, SURF.default, null); }
+function nowMs() { return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(); }
+function scheduleIdle(fn) {
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(() => { try { fn(); } catch (e) {} }, { timeout: 900 });
+  else setTimeout(() => { try { fn(); } catch (e) {} }, 60);
+}
+
 function normKind(k, mesh) {
   let kind = (k && SURF[k]) ? k : 'default';
   const old = mesh && mesh.material;
@@ -445,29 +496,23 @@ function upgradeMesh(m) {
   const size = S.preset.tex;
   const aniso = S.preset.aniso;
   const surf = SURF[kind] || SURF.default;
-  const map = texFor(kind, size, 'a', rep, aniso);
-  let mat;
-  if (S.preset.pbr) {                       // 'high': PBR كامل
-    mat = new THREE.MeshStandardMaterial({
-      color: 0xffffff, map, roughness: surf.r, metalness: surf.m,
-      normalMap: texFor(kind, size, 'n', rep, aniso),
-      normalScale: new THREE.Vector2(surf.ns * S.preset.nScale, surf.ns * S.preset.nScale),
-    });
-  } else if (S.preset.nScale > 0) {         // 'mid': Lambert + normal map — أخف على الموبايل
-    mat = new THREE.MeshLambertMaterial({
-      color: 0xffffff, map,
-      normalMap: texFor(kind, size, 'n', rep, aniso),
-      normalScale: new THREE.Vector2(surf.ns * S.preset.nScale, surf.ns * S.preset.nScale),
-    });
-  } else {                                   // 'low': Lambert بسيط
-    mat = new THREE.MeshLambertMaterial({ color: 0xffffff, map });
+  let tint = null;
+  // الخشب: نحافظ على درجة اللون الأصلية بس مخفّفة (زي الأول، بس بقت جزء من مفتاح الكاش)
+  if (kind === 'wood' && old && old.color && old.color.isColor) {
+    tint = '#' + old.color.clone().lerp(new THREE.Color(0xffffff), 0.55).getHexString();
   }
-  // ورق النخل: اللون من التكستشر بس — من غير tint غامق (كان بيسوّد السعف)
-  if (kind === 'foliage') mat.color = new THREE.Color(0xffffff);
-  else if (old && old.color && old.color.isColor && kind === 'wood') {
-    // الخشب: نحافظ على درجة اللون الأصلية بس مخفّفة
-    mat.color = old.color.clone().lerp(new THREE.Color(0xffffff), 0.55);
+  // وقت الماتش ممنوع كانفس جديد ولا مادة جديدة على الفريم: بنحط البديل المسخّن
+  // وبنأجل الترقية لوقت فراغ. ده كان سبب تجميد لحظة القتل (ميش جديد بيظهر فجأة).
+  const hasCanvas = canvCache.has(kind + '|' + S.preset.tex + '|a') &&
+    (S.preset.nScale <= 0 || canvCache.has(kind + '|' + S.preset.tex + '|n'));
+  if (S.live && (!hasCanvas || !matCache.has(matKeyOf(kind, rep, tint)))) {
+    m.material = fallbackMat();
+    S.deferred.push(m);
+    S.upgradesLive++;
+    S.meshes++;
+    return;
   }
+  const mat = matFor(kind, rep, surf, tint);
   m.material = mat;
   S.meshes++;
 }
@@ -692,6 +737,8 @@ function applyQuality(q) {
   if (S.sky && S.sky.material) S.sky.material.needsUpdate = true;
   // إعادة بناء المواد بالمقاس الجديد
   disposeTexCache();
+  clearMats();
+  S.deferred.length = 0;
   S.processed = new WeakSet();
   S.meshes = 0;
   S.queue = [];
@@ -954,11 +1001,16 @@ function rescan() {
     }
   }
 }
+// ميزانية زمنية مش عدد: كان ٢٦ ميش في الفريم، وده لوحده كان بياكل الفريم لو كل واحد
+// محتاج تكستشر. دلوقتي: ٢ مللي كحد أقصى، وكانفس واحد جديد في الفريم، وبطلنا خالص
+// لو الفريم أصلاً بطيء.
 function pumpQueue(max) {
+  const t0 = nowMs();
   let n = 0;
   while (S.queue.length && n < max) {
+    if (nowMs() - t0 > 2) break;
+    if (S.frameMs > 20 && n >= 1) break;
     const m = S.queue[0];
-    // ميزانية: كانفس واحد جديد كل فريم كحد أقصى، عشان مفيش تقطيع
     const kind = normKind(m && m.userData && m.userData.kind, m);
     const needA = !canvCache.has(kind + '|' + S.preset.tex + '|a');
     if (needA && S.canvThisFrame >= 1) break;
@@ -967,6 +1019,40 @@ function pumpQueue(max) {
     upgradeMesh(m);
     n++;
   }
+}
+
+// الترقيات المؤجلة: ميش واحد كل وقت فراغ — بره فريم الريندر
+function flushDeferred() {
+  if (!S.deferred.length || S.idlePending) return;
+  S.idlePending = true;
+  scheduleIdle(() => {
+    S.idlePending = false;
+    if (!S.deferred.length) return;
+    const m = S.deferred.shift();
+    S.processed.delete(m);
+    const live = S.live; S.live = false;
+    try { upgradeMesh(m); } catch (e) {} finally { S.live = live; }
+  });
+}
+
+// تسخين في init (تحت شاشة التحميل): كل الميشات الموجودة بتترقى دلوقتي، وكل الكانفسات
+// والماتيريالات بتتولد هنا. بعد كده مفيش توليد في اللعب إلا لميش جديد فعلاً.
+function prewarm() {
+  const t0 = nowMs();
+  rescan();
+  let n = 0;
+  const live = S.live; S.live = false;
+  try {
+    while (S.queue.length) {
+      const m = S.queue.shift();
+      try { upgradeMesh(m); } catch (e) {}
+      n++;
+      if (n > 8000) break;
+    }
+  } finally { S.live = live; }
+  S.prewarmedOnce = true;
+  S.prewarmMeshes = n;
+  S.prewarmMs = Math.round(nowMs() - t0);
 }
 
 // ---------- ١٣. init / update ----------
@@ -993,6 +1079,7 @@ function init(ctx) {
   applyQuality(S.quality);
   applyTOD(S.hour);
   rescan();
+  prewarm();          // التسخين تحت شاشة التحميل: مفيش كانفس ولا مادة جديدة بعد كده
   S.ready = true;
   if (typeof window !== 'undefined') {
     window.__LIGHT = {
@@ -1008,6 +1095,9 @@ function init(ctx) {
         fps: +S.fps.toFixed(1), meshes: S.meshes, textures: S.texCount,
         shadow: !!S.preset.shadow, shadowSize: S.preset.shadowSize, tex: S.preset.tex,
         fog: S.scene && S.scene.fog ? +S.scene.fog.density.toFixed(4) : null, dust: S.preset.dust, queued: S.queue.length,
+        live: S.live, frameMs: +S.frameMs.toFixed(1), newMats: S.newMats, matReuse: S.matReuse,
+        upgradesLive: S.upgradesLive, deferred: S.deferred.length,
+        prewarmMeshes: S.prewarmMeshes, prewarmMs: S.prewarmMs, upd: S.upd || 0, pumpCalls: S.pumpCalls || 0, lastErr: S.lastErr || null,
       }),
       get hour() { return S.hour; },
       dbg: () => {
@@ -1030,6 +1120,8 @@ function init(ctx) {
 function update(dt, now) {
   if (!S.ready) return;
   S.frame++;
+  const ms = (dt || 0) * 1000;
+  S.frameMs = S.frameMs ? S.frameMs * 0.9 + ms * 0.1 : ms;
   S.canvThisFrame = 0;
   if (S.ctx && S.ctx.worldMeshes && S.ctx.worldMeshes.length !== S.lastWorldLen) {
     S.lastWorldLen = S.ctx.worldMeshes.length;
@@ -1091,7 +1183,10 @@ function update(dt, now) {
     skyUniforms.uCloudOff.value.x += dt * 0.0016;
     skyUniforms.uCloudOff.value.y += dt * 0.0004;
   }
-  if (S.queue.length) pumpQueue(S.quality === 'high' ? 18 : 26);
+  if (!S.prewarmedOnce && S.queue.length > 40) { S.prewarmedOnce = true; prewarm(); }
+  S.upd = (S.upd || 0) + 1;
+  if (S.queue.length) { S.pumpCalls = (S.pumpCalls || 0) + 1; try { pumpQueue(S.quality === 'high' ? 12 : 16); } catch (e) { S.lastErr = String(e && e.message || e); } }
+  if (S.deferred.length) flushDeferred();
   if (S.frame % 45 === 0) rescan();
   if (S.frame % 30 === 0 && S.tod) { try { applyAtmos(S.tod); } catch (e) {} }
   if (S.frame % 20 === 0 && typeof document !== 'undefined') {
@@ -1100,5 +1195,16 @@ function update(dt, now) {
     if (q && PRESETS[q] && q !== S.quality) applyQuality(q);
   }
 }
+
+// التسخين لازم يحصل بعد تحميل الخريطة (init بيسبق العالم). أول خريطة = prewarm مرة واحدة.
+try {
+  if (EV && EV.MAP_LOADED) on(EV.MAP_LOADED, () => { setTimeout(() => { try { prewarm(); } catch (e) {} }, 0); });
+} catch (e) { /* ignore */ }
+
+// علامة «الماتش شغال»: وقتها ممنوع أي توليد في الفريم
+try {
+  if (EV && EV.MATCH_START) on(EV.MATCH_START, () => { S.live = true; });
+  if (EV && EV.MATCH_END) on(EV.MATCH_END, () => { S.live = false; });
+} catch (e) { /* ignore */ }
 
 register('lighting', { init, update });

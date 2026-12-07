@@ -59,13 +59,29 @@ export function missing() { return MISSING.slice(); }
 export function isReady(p) { return READY.has(p); }
 export function readyCount() { return READY.size; }
 
+// كل الأصوات أحادية (mono) بعد الفك: أصوات المؤثرات مالهاش داعي ستيريو، والستيريو بياخد
+// ضعف الرام. البانينج في المشغل بيشتغل على المونو زي ما هو (أحسن كمان).
+function toMono(buf) {
+  if (!buf || buf.numberOfChannels < 2) return buf;
+  try {
+    const n = buf.numberOfChannels, len = buf.length;
+    const out = ctx.createBuffer(1, len, buf.sampleRate);
+    const o = out.getChannelData(0);
+    for (let c = 0; c < n; c++) {
+      const d = buf.getChannelData(c);
+      for (let i = 0; i < len; i++) o[i] += d[i] / n;
+    }
+    return out;
+  } catch (e) { return buf; }
+}
+
 function load(p) {
   if (!ctx) return Promise.resolve(null);
   if (cache.has(p)) return cache.get(p);
   const pr = fetch(BASE + p)
     .then(r => (r.ok ? r.arrayBuffer() : Promise.reject(0)))
     .then(b => new Promise((res, rej) => ctx.decodeAudioData(b, res, rej)))
-    .then(buf => { if (buf) READY.set(p, buf); return buf; })
+    .then(buf => { buf = toMono(buf); if (buf) READY.set(p, buf); return buf; })
     .catch(() => null);
   cache.set(p, pr);
   return pr;
@@ -661,6 +677,11 @@ export const WARM_ALL = [
   'weapons/vector.ogg',
   'weapons/vector_supp.ogg'
 ];
+// تقسيم (المدير، ١١:١١): أصوات الماتش بس بتتسخّن قبل اللعب. الواجهة مش مستعجلة
+// (مفيش قتال في القوائم)، فبتتسخّن بعد ما الماتش يبدأ في وقت فراغ — توفير رام على جهاز ضعيف.
+export const WARM_MATCH = WARM_ALL.filter(p => p.indexOf('ui/') !== 0);
+export const WARM_UI = WARM_ALL.filter(p => p.indexOf('ui/') === 0);
+
 
 const WARMED = new Set(WARM_ALL);
 
