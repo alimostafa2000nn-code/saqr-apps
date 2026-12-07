@@ -157,8 +157,8 @@ const prim=new THREE.Group();while(gun.children.length)prim.add(gun.children[0])
 gun.add(prim);W.prim=prim;
 let REAR=new THREE.Vector3(0,.075,.1),FRONT=new THREE.Vector3(0,.075,-.7);
 let dir=new THREE.Vector3(),q=new THREE.Quaternion(),eA=new THREE.Euler(),pA=new THREE.Vector3();
-const sH=.32,sA=.46;                       // viewmodel scale: hip / ADS
-const pH=new THREE.Vector3(.23,-.185,-.40);
+const sH=.33,sA=.46;                       // viewmodel scale: hip / ADS
+const pH=new THREE.Vector3(.190,-.165,-.45);
 let eH=new THREE.Euler(.45,.46,-.18);
 setupPlayer({hud:updateHUD,toast,deathMsg:'متّ'});
 setupWeapons({setModel:setWeapon,hud:updateHUD,toast,sfx,
