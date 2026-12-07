@@ -127,13 +127,27 @@ function spawnFire(p) {
 }
 
 /* ---------- الفلاش (٦٣٥ / ٨٠٩ / ٨٩٣) ---------- */
-function flashAt(p) {
+/* مفيش إصابة زميل (قرار علي ٤:٤٢): أي ضرر غير مباشر بيتحسب على فريق الرامي.
+   rawTeam: رقم فريق البوت، أو 'player' للاعب نفسه. */
+function teamFilter(rawTeam) {
+  const self = rawTeam === 'player';
+  const t = (rawTeam === null || rawTeam === undefined) ? null : (self ? 0 : (rawTeam | 0));
+  return {
+    self,
+    sameTeam: (tm) => t !== null && ((tm | 0) === t),
+    hitsPlayer: () => !(t === 0 && !self)   /* قنبلة الزميل مش بتأذي اللاعب، وقنبلة إيدك بتأذيك */
+  };
+}
+
+function flashAt(p, team) {
   const t = TYPES.flash, now = performance.now();
+  const TF = teamFilter(team === undefined ? null : team);
   fxSprite(p, { s0: 1.0, s1: 7.0, color: 0xffffff, life: 260, opacity: 1, additive: true, rise: 0 });
   fxSprite(p, { s0: 0.8, s1: 4.0, color: 0xfff2c0, life: 420, opacity: 0.85, additive: true, rise: 0 });
   const bots = (S.ctx && S.ctx.bots) || [];
   for (const b of bots) {
     if (!b || !b.m || !b.m.visible) continue;
+    if (TF.sameTeam(b.team)) continue;                 // زميل الرامي: مش بيتعمّى
     const d = b.m.position.distanceTo(p);
     if (d > t.r) continue;
     // البوتات بتقرأ nextShot/restUntil قبل ما تضرب → تعمية حقيقية من غير لمس bots.js
@@ -170,6 +184,7 @@ function explodeAt(p, spec) {
   if (!ctx) return;
   S.info.boom++;
   const t = spec || TYPES.frag;
+  const TF = teamFilter((spec && spec.team !== undefined) ? spec.team : null);
   try { play('explosions/explosion_1.ogg', { vol: 1, rate: 0.94 + Math.random() * 0.12 }); } catch (e) {}
   fxSprite(p, { s0: 1.2, s1: 6.0, color: 0xffe08a, life: 240, opacity: 1.0, additive: true, rise: 0 });
   fxSprite(p, { s0: 0.9, s1: 5.0, color: 0xff7a1f, life: 480, opacity: 0.9, additive: true, rise: 0.5 });
@@ -180,6 +195,7 @@ function explodeAt(p, spec) {
   const bots = ctx.bots || [];
   for (const b of bots) {
     if (!b || !b.m || !b.m.visible) continue;
+    if (TF.sameTeam(b.team)) continue;                 // زميل الرامي: مفيش ضرر
     const d = b.m.position.distanceTo(p);
     if (d > t.r) continue;
     const k = 1 - d / t.r;
@@ -191,7 +207,7 @@ function explodeAt(p, spec) {
   }
   // اللاعب كمان بياخد ضرر لو واقف في الانفجار
   const P = ctx.P;
-  if (P && !P.dead && (ctx.hurt || window.__HURT)) {
+  if (P && !P.dead && (ctx.hurt || window.__HURT) && TF.hitsPlayer()) {
     const d = Math.hypot(P.x - p.x, P.z - p.z);
     if (d < t.r) hurtP(Math.round((t.dmg[1] + (t.dmg[0] - t.dmg[1]) * (1 - d / t.r) ** 2) * 0.6));
   }
@@ -269,7 +285,7 @@ export function detonateC4(id) {
   const c = C4.list[i];
   C4.list.splice(i, 1);
   try { if (S.ctx && S.ctx.scene) S.ctx.scene.remove(c.m); } catch (e) {}
-  explodeAt(new THREE.Vector3(c.x, c.y + 0.2, c.z), { ar: 'C4', r: C4.r, dmg: C4.dmg });
+  explodeAt(new THREE.Vector3(c.x, c.y + 0.2, c.z), { ar: 'C4', r: C4.r, dmg: C4.dmg, team: c.team });
   try { emit('c4_boom', { id: c.id, x: c.x, z: c.z, team: c.team }); } catch (e) {}
   return true;
 }
@@ -308,7 +324,7 @@ function throwNow(type) {
   ctx.scene.add(m);
   const fuse = (S.cooking > 0) ? Math.max(60, ty.fuse - S.cooking) : ty.fuse;
   S.list.push({
-    m, type, fuse,
+    m, type, fuse, team: 'player',
     v: new THREE.Vector3(dir.x * SPEED, dir.y * SPEED + UP, dir.z * SPEED),
     born: now,
   });
@@ -346,7 +362,7 @@ function releaseCook() {
     S.count[S.type] = Math.max(0, (S.count[S.type] || 0) - 1);
     const P = S.ctx && S.ctx.P;
     const p = new THREE.Vector3(P ? P.x : 0, 0.9, P ? P.z : 0);
-    explodeAt(p);
+    explodeAt(p, Object.assign({}, TYPES.frag, { team: 'player' }));
     S.cooking = 0;
     paintChip();
     return true;
@@ -421,7 +437,7 @@ function campTick(dt, now) {
 /* ---------- رمي البوت: من نقطة لنقطة ---------- */
 // نفس مسار المقذوف اللي throwNow بتستخدمه (نفس S.list ونفس الفيزيا والانفجار)،
 // بس البداية مكان الرامي والنهاية إحداثيات، مش اتجاه كاميرا.
-function spawnBotThrow(from, to, type, now) {
+function spawnBotThrow(from, to, type, now, team) {
   const ctx = S.ctx;
   if (!ctx || !ctx.scene) return false;
   const m = new THREE.Mesh(geoBall, matBall[type] || matBall.frag);
@@ -433,7 +449,7 @@ function spawnBotThrow(from, to, type, now) {
   S.list.push({
     m, type: type || 'frag', fuse: 1400 + tf * 1000,
     v: new THREE.Vector3((to.x - from.x) / tf, (to.y - from.y) / tf + 4.8, (to.z - from.z) / tf),
-    born: now, fromBot: true,
+    born: now, fromBot: true, team: (team === undefined ? null : team),
   });
   S.info.thrown++;
   return true;
@@ -465,7 +481,7 @@ export function throwAt(x, z, team) {
   S.nextBot = now + 1200;
   return spawnBotThrow(
     new THREE.Vector3(best.m.position.x, 1.4, best.m.position.z),
-    new THREE.Vector3(x, 0.9, z), 'frag', now);
+    new THREE.Vector3(x, 0.9, z), 'frag', now, best.team);
 }
 
 /* ---------- الزرار ---------- */
@@ -592,9 +608,9 @@ register('grenades', {
       if (t - g.born >= g.fuse) {
         const p = g.m.position.clone();
         if (g.type === 'smoke') spawnSmoke(p);
-        else if (g.type === 'flash') flashAt(p);
+        else if (g.type === 'flash') flashAt(p, g.team);
         else if (g.type === 'molotov') spawnFire(p);
-        else explodeAt(p);
+        else explodeAt(p, Object.assign({}, TYPES[g.type] || TYPES.frag, { team: g.team }));
         ctx.scene.remove(g.m);
         S.list.splice(i, 1);
       }

@@ -85,6 +85,11 @@ function normFromMapJson(j) {
   if (isFinite(e1.x0) && (e1.x1 - e1.x0) > 40 && (e1.z1 - e1.z0) > 40) {
     const pad = 4;
     play = { min: [e1.x0 - pad, e1.z0 - pad], max: [e1.x1 + pad, e1.z1 + pad] };
+    /* مساحة اللعب مش بتعدّي حدود الخريطة: في خرائط فيها سور بره الحدود
+       (ساحة صقر فيها ١٩ سور لحد z=74) كانت بتكبّر الميني ماب لـ١٧٧م بدل ١٠٤. */
+    play.min[0] = Math.max(play.min[0], min[0]); play.min[1] = Math.max(play.min[1], min[1]);
+    play.max[0] = Math.min(play.max[0], max[0]); play.max[1] = Math.min(play.max[1], max[1]);
+    if (!((play.max[0] - play.min[0]) > 40 && (play.max[1] - play.min[1]) > 40)) play = null;
   }
   return {
     map_id: (j && j.meta && j.meta.map_id) || '',

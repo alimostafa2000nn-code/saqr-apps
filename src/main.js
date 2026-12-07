@@ -479,9 +479,33 @@ function syncBots(){ bots.length=0; if(botApi){ for(const b of botMod.list()) bo
 // سقف البوتات: كان مربوط بحجم الخريطة (max 8 على falcon) فكان بيقص طلب الأوضاع ٠-٢٠ لـ٨
 // من غير ما حد ياخد باله. القرار بقى من الأوضاع (botCount) والسقف هنا ٢٠ زي modes.botPlan.
 function botCap(){ return 20; }
+function botTeamPlan(){
+  /* الفرق من الأوضاع: teams>2 = فرق حقيقية بألوانها (قرار علي ٤:٤٠). default ٢ = القديم. */
+  let teams=2, teamColors=null;
+  try{
+    const st=(modes.settings&&modes.settings())||{};
+    const tc=(st.teamCount|0)||0;
+    if(tc>2) teams=Math.min(4,tc);
+    if(teams>2){
+      const order=(modes.TEAM_ORDER&&modes.TEAM_ORDER.length)?modes.TEAM_ORDER:['red','green','blue','yellow'];
+      const pick=(modes.teamPick&&modes.teamPick())||'green';
+      const i0=Math.max(0, order.indexOf(pick));
+      const cols=[];
+      for(let k=0;k<teams;k++){
+        const id=order[(i0+k)%order.length];
+        const h=String((modes.teamColorOf&&modes.teamColorOf(id))||'#35d05a').replace('#','');
+        cols.push(parseInt(h,16));
+      }
+      teamColors=cols;
+    }
+  }catch(e){}
+  let look=null; try{ if(modes.botCustomAt) look=modes.botCustomAt; }catch(e){}
+  return {teams, teamColors, look};
+}
 function spawnBotsNow(n,level,enemyShare){
   if(!botApi){ try{logErr('bots failed to init (botApi=null)','bots')}catch(e){} return 0; }
-  const k=botApi.spawn(Math.min(n|0, botCap()), Math.max(0,Math.min(4,(level|0))), {enemyShare:(enemyShare==null?.7:enemyShare), nameTags:true});
+  const plan=botTeamPlan();
+  const k=botApi.spawn(Math.min(n|0, botCap()), Math.max(0,Math.min(4,(level|0))), {enemyShare:(enemyShare==null?.7:enemyShare), nameTags:true, teams:plan.teams, teamColors:plan.teamColors, look:plan.look});
   syncBots(); dressBots();
   if(!k){ try{logErr('spawnBotsNow returned 0 (cap='+botCap()+', asked='+(n|0)+')','bots')}catch(e){} }
   return k;

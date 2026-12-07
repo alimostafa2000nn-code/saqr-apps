@@ -1930,8 +1930,9 @@ function create(ctx) {
     rules_hardcore: 'هاردكور', rules_respawn: 'الرجوع', rules_score: 'حد النقاط', rules_bots: 'البوتات',
     rules_class: 'الفئة', rules_ff: 'إصابة الزميل', rules_rounds_time: 'وقت الجولة'
   };
-  /* كل لون فريق (طلب علي ٤:٤٠) — الفصيل مش لونين خلاص */
-  const FACTIONS = TEAM_ORDER.map(id => ({ id, name: TEAM_LABELS[id] }));
+  /* اللوبي بيعرض لونين بس (علي ٤:٤٣). الكود قادر على ٤ — الزيادة مخفية ورا عدد الفرق. */
+  const SHOW_TEAM_COUNT = false;
+  const FACTIONS = TEAM_VISIBLE.map(id => ({ id, name: TEAM_LABELS[id] }));
 
   function flowState() {
     let roster = [];
@@ -3279,6 +3280,7 @@ function create(ctx) {
         d.addEventListener('pointerdown', () => lobbyPickTeams(n));
         teamN.appendChild(d);
       });
+      teamN.style.display = SHOW_TEAM_COUNT ? 'flex' : 'none';   /* مخفي: الافتراضي فريقين */
       box.appendChild(teamN);
       const go = document.createElement('div');
       go.textContent = 'اختيار الوضع';

@@ -146,6 +146,7 @@ let S = null;   // الحالة النشطة (نسخة واحدة)
 const DEF_CFG = {
   enemyShare: 0.5,      // نسبة الأعداء من عدد البوتات
   teams: 2,             // عدد الفرق (٢ = السلوك القديم بالحرف، ٣/٤ = فرق حقيقية)
+  look: null,           // دالة (key) → {name, variant} — أسماء وأشكال البوتات من اللوبي
   teamColors: null,     // باليت ألوان الفرق (أرقام hex) — بييجي من modes عن طريق main
   respawnSec: 0,        // ٠ = البوت الميت بيفضل ميت (المود بيقرر)
   friendlyFire: false,
@@ -378,6 +379,8 @@ function botFamily(b) {
 }
 
 function botVariantIndex(b) {
+  /* لو اللوبي اختار شكل للبوت ده، هو اللي يمشي */
+  if (b && b.variant !== null && b.variant !== undefined && b.variant >= 0) return b.variant | 0;
   // توزيع ثابت (نفس البوت = نفس الشكل) ومخلوط: السكواد مش ٨ نسخ متطابقة،
   // ومفيش حد بياخد الطقم الأسود عشان الخريطة ما تمتليش أشكال سودة.
   const fam = BOT_FAMILIES[(b.id * 7 + b.team * 2) % BOT_FAMILIES.length];
@@ -553,7 +556,12 @@ function drawTag(tag, pct) {
   tag.tex.needsUpdate = true;
 }
 
-function makeBot(team, level, style, name) {
+function makeBot(team, level, style, name, key) {
+  /* الاسم والشكل المختارين في اللوبي (طلب علي ٤:٤٠) — قبل أي حاجة */
+  let vIdx = null;
+  if (S.cfg.look && key) {
+    try { const l = S.cfg.look(key); if (l) { if (l.name) name = l.name; if (l.variant !== null && l.variant !== undefined) vIdx = l.variant | 0; } } catch (e) {}
+  }
   const lvl = clamp(level === undefined ? S.level : level, 0, DIFF.length - 1);
   const d = DIFF[lvl];
   const bid = S.uid + 1;   // نفس الرقم اللي b.id هياخده تحت
@@ -579,7 +587,7 @@ function makeBot(team, level, style, name) {
   flash.visible = false;
   m.add(flash);
   const b = {
-    id: ++S.uid, name: name || 'بوت', team, level: lvl, d, style,
+    id: ++S.uid, name: name || 'بوت', team, level: lvl, d, style, variant: vIdx, lookKey: key || null,
     m, head, gun, flash, tag: S.cfg.nameTags ? makeTag(name, team) : null,
     hp: d.hp, max: d.hp, alive: true,
     x: 0, z: 0, yaw: 0, r: 0.42,
@@ -764,6 +772,7 @@ function spawnBots(n, level, opts) {
   if (o.respawnSec !== undefined) S.cfg.respawnSec = +o.respawnSec || 0;
   if (o.enemyShare !== undefined) S.cfg.enemyShare = clamp(+o.enemyShare, 0, 1);
   if (o.teams !== undefined) S.cfg.teams = clamp(o.teams | 0, 1, 4);
+  if (o.look !== undefined) S.cfg.look = (typeof o.look === 'function') ? o.look : null;
   if (o.teamColors !== undefined) S.cfg.teamColors = (Array.isArray(o.teamColors) && o.teamColors.length > 2) ? o.teamColors.slice(0, 4) : null;
   if (o.useMapSpawns !== undefined) S.cfg.useMapSpawns = !!o.useMapSpawns;
   clearAll();
@@ -783,9 +792,11 @@ function spawnBots(n, level, opts) {
      teams=2 بيمشي على المسار القديم بالحرف — السلوك القديم مش بيتغير. */
   const nTeams = clamp(S.cfg.teams | 0, 1, 4);
   if (nTeams > 2) {
+    const seen = [0, 0, 0, 0];
     for (let i = 0; i < total; i++) {
       const team = i % nTeams;
-      const b = makeBot(team, S.level, STYLE_KEYS[Math.floor(rnd() * STYLE_KEYS.length)], pick());
+      const key = (team === 0 ? 'mate' : 'foe') + seen[team]++;
+      const b = makeBot(team, S.level, STYLE_KEYS[Math.floor(rnd() * STYLE_KEYS.length)], pick(), key);
       const sp = S.cfg.useMapSpawns ? teamSpawn(team, i) : null;
       if (sp) { b.x = b.lastX = sp.x; b.z = b.lastZ = sp.z; syncMesh(b); placeBot(b, sp.x, sp.z, 0, 6); }
       else if (S.cfg.spawnRing) placeBot(b, pp.x, pp.z, ring[0], ring[1]);
@@ -801,7 +812,7 @@ function spawnBots(n, level, opts) {
   if (S.cfg.enemyShare > 0 && ne === 0 && total > 0) ne = 1;   // نسبة أعداء > ٠ يبقى فيه عدو واحد على الأقل
   const nf = Math.max(0, total - ne);
   for (let i = 0; i < ne; i++) {
-    const b = makeBot(1, S.level, STYLE_KEYS[Math.floor(rnd() * STYLE_KEYS.length)], pick());
+    const b = makeBot(1, S.level, STYLE_KEYS[Math.floor(rnd() * STYLE_KEYS.length)], pick(), 'foe' + i);
     const sp = S.cfg.useMapSpawns ? teamSpawn(1, i) : null;
     if (sp) { b.x = b.lastX = sp.x; b.z = b.lastZ = sp.z; syncMesh(b); placeBot(b, sp.x, sp.z, 0, 6); }
     else if (S.cfg.spawnRing) placeBot(b, pp.x, pp.z, ring[0], ring[1]);
@@ -812,7 +823,7 @@ function spawnBots(n, level, opts) {
   }
   for (let i = 0; i < nf; i++) {
     const team = S.cfg.ffa ? 10 + i : 0;
-    const b = makeBot(team, S.level, STYLE_KEYS[Math.floor(rnd() * STYLE_KEYS.length)], pick());
+    const b = makeBot(team, S.level, STYLE_KEYS[Math.floor(rnd() * STYLE_KEYS.length)], pick(), 'mate' + i);
     const sp = S.cfg.useMapSpawns ? teamSpawn(0, i) : null;
     if (sp) { b.x = b.lastX = sp.x; b.z = b.lastZ = sp.z; syncMesh(b); placeBot(b, sp.x, sp.z, 0, 6); }
     else placeBot(b, pp.x, pp.z, buddy[0], buddy[1]);
