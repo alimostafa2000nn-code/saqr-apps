@@ -40,7 +40,8 @@
    الأوضاع: classic / arena / control / tdm / training / defend / solo / challenge
    ========================================================================== */
 
-import { game as SQ_GAME } from '../shared.js';
+import * as THREE from 'three';
+import { game as SQ_GAME, on as busOn, EV as BUS_EV } from '../shared.js';
 import * as squad from './squad.js';
 
 /* ------------------------------ أدوات صغيرة ------------------------------ */
@@ -354,7 +355,9 @@ function create(ctx) {
     stats: { shots: 0, hits: 0 },
     result: null,
     records: loadStore(),
-    seed: 1
+    seed: 1,
+    fx: { weather: null, prev: null, red: null, redNext: 0, drop: null, dropNext: 0, meshes: [] },
+    rounds: null
   };
   let hudEl = null, hudSig = '', hudNext = 0, zoneAcc = 0, captureAcc = 0;
 
@@ -1044,6 +1047,10 @@ function create(ctx) {
     if (c.mode === 'control') buildPoints(c);
     if (c.zone) buildZone(c);
     if (c.mode === 'defend') buildDefend(c);
+    clearFx();
+    applyWeather(c.weather);
+    armHardcore();
+    startRounds(c);
     S.phase = S.countdown > 0 ? 'countdown' : 'live';
     emit('start', { mode: c.mode, cfg: c });
     if (S.phase === 'live') emit('live', { mode: c.mode });
@@ -1055,6 +1062,7 @@ function create(ctx) {
     if (S.phase === 'idle') return state();
     const was = S.phase;
     S.phase = 'idle';
+    clearFx();
     emit('stop', { reason: reason || 'manual', was });
     destroyHud();
     return state();
@@ -1170,7 +1178,15 @@ function create(ctx) {
       defend: S.defend ? { hp: S.defend.hp, max: S.defend.max, x: S.defend.x, z: S.defend.z, r: S.defend.r } : null,
       players: S.players.filter(p => !p.wave).length,
       alive: S.players.filter(p => p.alive && !p.wave).length,
-      result: S.result
+      result: S.result,
+      rules: {
+        weather: S.fx.weather || null,
+        redZone: S.fx.red ? { x: S.fx.red.x, z: S.fx.red.z, r: S.fx.red.r, warn: S.t < S.fx.red.warnUntil } : null,
+        airdrop: S.fx.drop ? { x: S.fx.drop.x, z: S.fx.drop.z, taken: S.fx.drop.taken } : null,
+        rounds: S.rounds ? { cur: S.rounds.cur, total: S.rounds.total, wins: Object.assign({}, S.rounds.wins) } : null,
+        hardcore: !!(S.cfg && S.cfg.hardcore),
+        weaponClass: (S.cfg && S.cfg.weaponClass) || null
+      }
     };
   }
 
@@ -1180,6 +1196,255 @@ function create(ctx) {
       id: p.id, name: p.name, team: p.team, human: !!p.human,
       x: p.x, z: p.z, alive: p.alive
     }));
+  }
+
+  /* ======================= تنفيذ قواعد الأوضاع (2026) =======================
+     كل حاجة هنا بتتنفّذ جوه modes.js نفسه، من غير أي تعديل في main.js.
+     لو المشهد مش موجود (اختبار headless) كل دالة بترجع من غير ما تعمل حاجة. */
+  function sceneOf() { return (SQ_GAME && SQ_GAME.scene) || null; }
+  function camOf() { return (SQ_GAME && SQ_GAME.camera) || null; }
+  function playerObj() { return (SQ_GAME && SQ_GAME.P) || null; }
+  function botList() { return (SQ_GAME && Array.isArray(SQ_GAME.bots)) ? SQ_GAME.bots : []; }
+
+  function addMesh(mesh) {
+    const sc = sceneOf();
+    if (!sc || !mesh) return null;
+    try { sc.add(mesh); S.fx.meshes.push(mesh); } catch (e) { return null; }
+    return mesh;
+  }
+  function clearFx() {
+    for (const m of S.fx.meshes) {
+      try { if (m.parent) m.parent.remove(m); } catch (e) {}
+      try { if (m.geometry) m.geometry.dispose(); } catch (e) {}
+      try { if (m.material) { if (m.material.map) m.material.map.dispose(); m.material.dispose(); } } catch (e) {}
+    }
+    S.fx.meshes.length = 0;
+    S.fx.red = null; S.fx.drop = null; S.fx.redNext = 0; S.fx.dropNext = 0;
+    restoreWeather();
+  }
+
+  /* ---- 167/168: ليل وعاصفة رملية ---- */
+  function fxOverlay() {
+    if (typeof document === 'undefined') return null;
+    let o = document.getElementById('modes-fx');
+    if (!o) {
+      o = document.createElement('div');
+      o.id = 'modes-fx';
+      o.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:5;transition:background .5s linear';
+      try { (document.body || document.documentElement).appendChild(o); } catch (e) { return null; }
+    }
+    return o;
+  }
+  function applyWeather(kind) {
+    const sc = sceneOf();
+    S.fx.weather = kind || null;
+    if (!sc) return;
+    if (!S.fx.prev) {
+      S.fx.prev = {
+        fog: sc.fog || null,
+        fogDensity: sc.fog && sc.fog.density,
+        bgInt: sc.backgroundIntensity,
+        sun: SQ_GAME.sun ? SQ_GAME.sun.intensity : null
+      };
+    }
+    try {
+      if (!sc.fog && THREE.FogExp2) sc.fog = new THREE.FogExp2(0xbcd6ee, 0.004);
+      if (kind === 'night') {
+        if (sc.fog) { sc.fog.color.setHex(0x0b1220); sc.fog.density = Math.max(0.008, (S.fx.prev.fogDensity || 0.004) * 1.6); }
+        sc.backgroundIntensity = 0.06;
+        if (SQ_GAME.sun) SQ_GAME.sun.intensity = 0.18;
+      } else if (kind === 'sandstorm') {
+        if (sc.fog) { sc.fog.color.setHex(0xc9a06a); sc.fog.density = Math.max(0.02, (S.fx.prev.fogDensity || 0.004) * 5); }
+        sc.backgroundIntensity = 0.35;
+        if (SQ_GAME.sun) SQ_GAME.sun.intensity = 0.85;
+      } else restoreWeather();
+      const o = fxOverlay();
+      if (o) o.style.background = kind === 'night'
+        ? 'radial-gradient(circle at 50% 38%, rgba(10,16,34,.42), rgba(3,6,14,.78))'
+        : kind === 'sandstorm' ? 'linear-gradient(180deg, rgba(196,152,96,.55), rgba(168,128,80,.42))'
+        : 'transparent';
+    } catch (e) {}
+  }
+  function restoreWeather() {
+    const o = (typeof document !== 'undefined') ? document.getElementById('modes-fx') : null;
+    if (o) o.style.background = 'transparent';
+    const sc = sceneOf(), pv = S.fx.prev;
+    if (!sc || !pv) return;
+    try {
+      if (sc.fog && pv.fogDensity !== undefined && pv.fogDensity !== null) sc.fog.density = pv.fogDensity;
+      if (sc.fog && pv.fog && pv.fog.color) sc.fog.color.copy(pv.fog.color);
+      if (pv.bgInt !== undefined) sc.backgroundIntensity = pv.bgInt;
+      if (SQ_GAME.sun && pv.sun !== null) SQ_GAME.sun.intensity = pv.sun;
+    } catch (e) {}
+  }
+
+  /* ---- 154: ريد زون ---- */
+  function startRedZone() {
+    if (!S.cfg || !S.cfg.redZone) return null;
+    const half = Math.max(60, S.map.half * 0.6);
+    const ang = Math.random() * Math.PI * 2, rad = Math.random() * half;
+    const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
+    const r = 26;
+    const mesh = (typeof THREE !== 'undefined')
+      ? new THREE.Mesh(new THREE.CylinderGeometry(r, r, 60, 24, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0xff2d2d, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false }))
+      : null;
+    if (mesh) { mesh.position.set(x, 30, z); addMesh(mesh); }
+    S.fx.red = { x, z, r, until: S.t + 8000, warnUntil: S.t + 5000, mesh, hitAt: 0 };
+    emit('red_zone', { x, z, r, warn: 5 });
+    return S.fx.red;
+  }
+  function tickRedZone(ms) {
+    if (!S.cfg || !S.cfg.redZone) return;
+    if (!S.fx.red) {
+      if (!S.fx.redNext) S.fx.redNext = S.t + 22000;
+      if (S.t >= S.fx.redNext) { S.fx.redNext = 0; startRedZone(); }
+      return;
+    }
+    const rz = S.fx.red;
+    if (rz.mesh) { try { rz.mesh.rotation.y += ms * 0.0004; } catch (e) {} }
+    if (S.t >= rz.until) {
+      if (rz.mesh) { try { if (rz.mesh.parent) rz.mesh.parent.remove(rz.mesh); } catch (e) {} }
+      const i = S.fx.meshes.indexOf(rz.mesh); if (i >= 0) S.fx.meshes.splice(i, 1);
+      S.fx.red = null; S.fx.redNext = S.t + 22000;
+      emit('red_zone_end', {});
+      return;
+    }
+    if (S.t < rz.warnUntil) return;                 // تحذير قبل الضرب
+    if (S.t - rz.hitAt < 1000) return;
+    rz.hitAt = S.t;
+    const P = playerObj();
+    if (P && !P.dead && Math.hypot(P.x - rz.x, P.z - rz.z) < rz.r) {
+      try { if (typeof ctx.player === 'object' && ctx.player && typeof ctx.player.damage === 'function') ctx.player.damage(35); } catch (e) {}
+    }
+    for (const b of botList()) {
+      if (!b || !b.m || b.m.visible === false) continue;
+      if (Math.hypot(b.m.position.x - rz.x, b.m.position.z - rz.z) < rz.r) { try { b.hp -= 35; } catch (e) {} }
+    }
+    emit('red_zone_hit', { x: rz.x, z: rz.z });
+  }
+
+  /* ---- 155/156: أردروب وفلير ---- */
+  function dropAirdrop() {
+    if (!S.cfg || !S.cfg.airdrop) return null;
+    if (S.fx.drop) return S.fx.drop;
+    const half = Math.max(40, S.map.half * 0.4);
+    const ang = Math.random() * Math.PI * 2, rad = Math.random() * half;
+    const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
+    let mesh = null;
+    if (typeof THREE !== 'undefined') {
+      mesh = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.1, 1.4),
+        new THREE.MeshLambertMaterial({ color: 0xc0392b }));
+      mesh.position.set(x, 1.1, z);
+      addMesh(mesh);
+      const smoke = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.6, 9, 12, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0xff5b4a, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false }));
+      smoke.position.set(x, 5, z);
+      addMesh(smoke);
+      S.fx.dropSmoke = smoke;
+    }
+    S.fx.drop = { x, z, mesh, taken: false };
+    emit('airdrop', { x, z });
+    return S.fx.drop;
+  }
+  function tickAirdrop(ms) {
+    if (!S.cfg || !S.cfg.airdrop) return;
+    if (!S.fx.drop) {
+      if (!S.fx.dropNext) S.fx.dropNext = S.t + 45000;
+      if (S.t >= S.fx.dropNext) { S.fx.dropNext = 0; dropAirdrop(); }
+      return;
+    }
+    const d = S.fx.drop;
+    if (S.fx.dropSmoke) { try { S.fx.dropSmoke.rotation.y += ms * 0.0006; } catch (e) {} }
+    if (d.taken) return;
+    const P = playerObj();
+    if (P && !P.dead && Math.hypot(P.x - d.x, P.z - d.z) < 2.6) {
+      d.taken = true;
+      try {
+        const T = (typeof window !== 'undefined') ? window.__T : null;
+        if (T && T.giveAmmo) { T.giveAmmo('5.56', 60); T.giveAmmo('7.62', 60); }
+        if (P) P.hp = Math.min(100, Math.max(P.hp, 100));
+      } catch (e) {}
+      emit('airdrop_taken', { x: d.x, z: d.z });
+    }
+  }
+
+  /* ---- 170: الهاردكور (ضرر مضاعف) — بيتحسب على الإصابة اللي جاية من اللعبة ---- */
+  let hardcoreArmed = false;
+  function armHardcore() {
+    if (hardcoreArmed) return;
+    hardcoreArmed = true;
+    try {
+      busOn(BUS_EV.PLAYER_HIT, (d) => {
+        if (!S.cfg || !S.cfg.hardcore || S.phase !== 'live') return;
+        const P = playerObj();
+        if (!P || P.dead || P.hp <= 0) return;
+        try { P.hp = Math.max(0, P.hp - num(d && d.damage, 0)); } catch (e) {}
+      });
+    } catch (e) {}
+  }
+
+  /* ---- 531/532/339: الجولات ---- */
+  function startRounds(cfg) {
+    if (!cfg.rounds) { S.rounds = null; return null; }
+    S.rounds = { total: cfg.rounds, cur: 1, wins: {}, need: Math.floor(cfg.rounds / 2) + 1,
+      minutes: cfg.roundMinutes || cfg.timeMinutes || 3 };
+    S.timeLeft = S.rounds.minutes * 60000;
+    return S.rounds;
+  }
+  function roundWinner() {
+    let best = null;
+    for (const tm of S.teams) {
+      if (!best || tm.score > best.score) best = tm;
+    }
+    return best ? best.id : null;
+  }
+  function endRound() {
+    const R = S.rounds;
+    if (!R || S.phase !== 'live') return;
+    const w = roundWinner();
+    if (w !== null && w !== undefined) R.wins[w] = (R.wins[w] || 0) + 1;
+    emit('round_end', { round: R.cur, winner: w, wins: Object.assign({}, R.wins) });
+    const champ = Object.keys(R.wins).find(k => R.wins[k] >= R.need);
+    if (champ !== undefined) { endMatch(parseInt(champ, 10), 'rounds'); return; }
+    R.cur++;
+    // جولة جديدة: كل اللاعبين بيرجعوا لمكان البداية
+    for (const p of S.players) {
+      if (p.wave) continue;
+      const sp = spawnPoint(p.team, S.players.indexOf(p));
+      p.alive = true; p.x = sp.x; p.z = sp.z; p.respawnAt = 0;
+    }
+    for (const tm of S.teams) { tm.score = 0; }
+    S.timeLeft = R.minutes * 60000;
+    const P = playerObj();
+    if (P) { try { P.dead = 0; P.hp = 100; P.x = spawnPoint(0, 0).x; P.z = spawnPoint(0, 0).z; } catch (e) {} }
+    emit('round_start', { round: R.cur, total: R.total });
+  }
+  function tickRounds(ms) {
+    if (!S.rounds || S.phase !== 'live') return;
+    const alive = S.players.filter(p => p.alive && !p.wave);
+    const teamsAlive = new Set(alive.map(p => p.team));
+    if (teamsAlive.size <= 1 && S.players.filter(p => !p.wave).length > 1) { endRound(); return; }
+    if (S.timeLeft <= 0) endRound();
+  }
+
+  /* ---- 300: وضع المشاهدة (بنجهّز القايمة؛ الكاميرا محتاجة سطر في main) ---- */
+  function spectateTargets() {
+    const P = playerObj();
+    if (!P || !P.dead) return [];
+    const out = [];
+    for (const b of botList()) {
+      if (!b || !b.m || b.m.visible === false) continue;
+      out.push({ name: b.name || 'بوت', team: b.team, x: b.m.position.x, z: b.m.position.z });
+    }
+    return out;
+  }
+
+  function tickRules(ms) {
+    if (S.fx.weather) applyWeather(S.fx.weather);   // lighting.js بيعيد تطبيق جوّه كل فريم، فبنعيد فرض الجو
+    tickRedZone(ms);
+    tickAirdrop(ms);
+    tickRounds(ms);
   }
 
   /* ---- شاشة القوانين قبل الماتش (546) ---- */
@@ -1243,6 +1508,7 @@ function create(ctx) {
     if (S.zone) tickZone(ms);
     if (S.mode === 'control') tickControl(ms);
     if (S.mode === 'defend') tickDefend(ms);
+    tickRules(ms);
     tickRespawns();
     checkEnd();
     renderHud(now);
@@ -1261,6 +1527,8 @@ function create(ctx) {
     reportKill, reportDeath, reportRespawn, reportShot,
     setEntities: applyEntities, setMap, setConfig, setTime, setPlayerCount, setTeams,
     spawnPoint, canRespawn, outside, zone: () => S.zone, rulesLines,
+    applyWeather, dropAirdrop, startRedZone, spectateTargets, endRound,
+    flare: () => dropAirdrop(),
     points: () => S.points, waves: () => S.waves,
     on, off, destroy,
     config: () => (S.cfg ? Object.assign({}, S.cfg) : null),

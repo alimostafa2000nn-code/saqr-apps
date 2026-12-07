@@ -249,7 +249,7 @@ function buildHud() {
     const wrap = el('div', 'position:fixed;inset:0;pointer-events:none;z-index:7;direction:rtl;font-family:Cairo,sans-serif;color:#fff');
     wrap.id = 'sq-root';
     // شريط الفريق (175/185)
-    const squad = el('div', 'position:absolute;right:8px;top:64px;display:flex;flex-direction:column;gap:4px;font-size:12px;text-shadow:0 1px 3px #000');
+    const squad = el('div', 'position:absolute;left:8px;top:104px;display:flex;flex-direction:column;gap:4px;font-size:12px;text-shadow:0 1px 3px #000');
     squad.id = 'sq-squad';
     // الإنعاش / النزيف (176/177/178)
     const bleed = el('div', 'position:absolute;left:50%;bottom:132px;transform:translateX(-50%);width:min(64vw,300px);display:none;text-align:center');

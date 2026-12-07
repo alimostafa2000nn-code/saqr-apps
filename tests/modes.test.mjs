@@ -73,5 +73,29 @@ M.start({ mode: 'classic', playerCount: 8, countdown: 0 });
 ok(api.state().phase === 'live' && api.state().players === 8, 'classic still starts with 8 players');
 ok(M.menu().length === 14, 'menu lists 14 modes');
 
+/* ---- الدفعة 3: تنفيذ القواعد ---- */
+M.start({ mode: 'classic', playerCount: 6, countdown: 0, weather: 'night', redZone: true, airdrop: true });
+api.update(0.05, performance.now());
+ok(api.state().rules.weather === 'night', '167: night weather is applied to the live match');
+const rz = api.startRedZone();
+ok(!!rz && typeof rz.x === 'number' && rz.r > 0, '154: red zone spawns with a centre and radius');
+ok(api.state().rules.redZone && api.state().rules.redZone.r > 0, '154: red zone shows in match state');
+const dr = api.dropAirdrop();
+ok(!!dr && typeof dr.x === 'number', '155: airdrop crate spawns');
+ok(api.state().rules.airdrop && api.state().rules.airdrop.taken === false, '155: airdrop shows in match state');
+
+/* 531/532/339: الجولات */
+M.start({ mode: 'tdm', playerCount: 6, countdown: 0, rounds: 3, roundMinutes: 2 });
+ok(api.state().rules.rounds && api.state().rules.rounds.cur === 1, '531: rounds start at 1');
+api.endRound();
+ok(api.state().rules.rounds.cur === 2, '339: next round starts after a round ends');
+api.endRound();
+ok(api.state().phase === 'over', '339: match ends when a team takes the majority');
+ok(api.state().result && api.state().result.reason === 'rounds', '339: end reason is rounds');
+
+/* 300: المشاهدة */
+M.start({ mode: 'classic', playerCount: 6, countdown: 0 });
+ok(Array.isArray(api.spectateTargets()) && api.spectateTargets().length === 0, '300: no spectate targets while alive');
+
 console.log((fail === 0 ? 'ALL MODES TESTS PASSED' : 'MODES TESTS FAILED') + ' (' + pass + ' passed, ' + fail + ' failed)');
 if (fail) process.exit(1);
