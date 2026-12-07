@@ -431,8 +431,8 @@ function onCharacterBuilt(p) {
   const o = playerObj();
   if (o && p.obj === o) MODEL.playerId = p.id;      // ده موديل اللاعب، مش بوت
   // الشارة: بنحاول على طول وبعد لحظة وبعد نص ثانية (الموديل بيتسجّل في main.js بعد الحدث)
-  try { ensureBadge(); } catch (e) {}
-  try { setTimeout(() => { try { ensureBadge(); } catch (e) {} }, 400); } catch (e) {}
+  // موديل اللاعب بيتسجّل في main.js بعد الحدث (وبعد تحميل الجلب)، فبنحاول كذا مرة
+  [0, 250, 700, 1500].forEach(ms => { try { setTimeout(() => { try { ensureBadge(); } catch (e) {} }, ms); } catch (e) {} });
   if (p.skin && p.skin === lookSkin()) { MODEL.pending = false; return; }   // لابس الصح، مفيش لوب
   if (MODEL.playerId && p.id === MODEL.playerId) applyLook();
 }
