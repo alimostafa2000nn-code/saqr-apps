@@ -349,7 +349,18 @@ export function arenaRing(j, halfOverride) {
     j.ground = (j.ground || []).filter(g => g.id === 'ground_main');
     j.ground.push({ id: 'arena_floor', position: [0, 0.05, 0], size: [+(R * 2 - 0.8).toFixed(2), 0.1, +(R * 2 - 0.8).toFixed(2)], rotation_y: 0, type: 'ground', material: 'concrete' });
     // اللي شكله وحش بره الساحة يتشال
-    j.cover = (j.cover || []).filter(o => { const q = o.position || [0, 0, 0]; return Math.hypot(q[0], q[2]) < R - 3.5; });
+    // البروبس/الحيطان القديمة اللي جوه الساحة (قطع كبيرة) تتشال
+    j.props = (j.props || []).filter(o => {
+      const q = o.position || [0, 0, 0], sz = o.size || [0, 0, 0];
+      if (Math.max(sz[0], sz[2]) > 8) return false;
+      return Math.hypot(q[0], q[2]) < R - 2.5;
+    });
+    // الغطا: نشيل حيطان الخريطة القديمة (قطع كبيرة) واللي بره الساحة
+    j.cover = (j.cover || []).filter(o => {
+      const q = o.position || [0, 0, 0], sz = o.size || [0, 0, 0];
+      if (Math.max(sz[0], sz[2]) > 8) return false;
+      return Math.hypot(q[0], q[2]) < R - 3.5;
+    });
     j.trees = (j.trees || []).filter(t => { const q = t.position || [0, 0, 0]; return Math.hypot(q[0], q[2]) < R - 3.0; });
   }
   return j;
@@ -811,8 +822,8 @@ export function buildCoastMap(j, s) {
     const HH = [3.4, 6.8, 3.8, 10.2, 3.4, 6.8];      // ارتفاعات مختلفة: دور / دورين / تلاتة
     let hi = 0;
     const cluster = (cx, cz, n, seed) => {
-      const HW0 = 6.2 + (seed % 2) * 1.0;             // عرض البيت ٦.٢–٧.٢م
-      const HD = 6.0 + (seed % 2) * 0.8;              // عمق البيت ٦–٦.٨م
+      const HW0 = 8.4 + (seed % 2) * 1.2;             // عرض البيت ٨.٤–٩.٦م (مرجع Miramar ٨–١٢)
+      const HD = 8.0 + (seed % 2) * 1.0;              // عمق البيت ٨–٩م (مرجع ٨–١٠)
       const gap = 2.2 + (seed % 3) * 0.9;             // فراغ بين البيوت ٢.٢–٤م
       const nN = Math.ceil(n / 2), nS = n - nN;
       const CW = Math.max(nN, nS) * HW0 + (Math.max(nN, nS) - 1) * gap;   // عرض الفناء
@@ -838,12 +849,12 @@ export function buildCoastMap(j, s) {
       // حبل غسيل بين بيتين
       wall(cx, cz - CD / 2 - HD * 0.5, CW - 3, 0.06, 0.06, 'cloth', 0, false);
     };
-    cluster(-54, 8, 5, 1);
-    cluster(-18, 8, 6, 2);
-    cluster(18, 8, 6, 3);
-    cluster(54, 8, 5, 4);
-    cluster(-40, -34, 4, 5);
-    cluster(40, -34, 4, 6);
+    cluster(-60, 6, 5, 1);
+    cluster(-20, 6, 6, 2);
+    cluster(20, 6, 6, 3);
+    cluster(60, 6, 5, 4);
+    cluster(-46, -32, 4, 5);
+    cluster(46, -32, 4, 6);
   }
 
   // ---------- تل المنارة شمال ----------
@@ -1379,7 +1390,8 @@ export function buildMapGeometry(ctx, j) {
     addBox(ctx, batch, o, mcol(o.material), true, o.material || 'default');
   }
   if (typeof window !== 'undefined') window.__BOXES = ctx.boxes;
-  for (const o of j.walls) addBox(ctx, batch, o, mcol(o.material), true, o.material || 'stone');
+  // الحيطان: الصلب بس اللي بيتحسب كوليجن — الحلق/البروزات/الأسطح (solid:false) ما تعملش حيطة غير مرئية
+  for (const o of j.walls) addBox(ctx, batch, o, mcol(o.material), o.solid !== false, o.material || 'stone');
   for (const o of (j.catwalk || [])) addBox(ctx, batch, o, mcol(o.material), o.solid !== false, o.material || 'wood');
 
   // مفيش غطا في وش اللاعب أول ما يبدأ
