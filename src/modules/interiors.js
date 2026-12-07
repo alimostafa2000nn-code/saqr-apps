@@ -1059,7 +1059,9 @@ function build(ctx) {
   // أسطح المشي (window.__FLOORS) — الأرضية + درجات السلم + السطح + سلم الحريق + الصناديق
   const floors = [];
   for (const p of all) if (p.walk) floors.push({ x: p.x, z: p.z, w: p.w, d: p.d, r: p.r || 0, y: p.walk });
-  window.__FLOORS = floors;
+  // سقالة المستودع بتيجي من world.js قبلنا — بنضمها مش بنمسحها
+  const extra = (typeof window !== 'undefined' && window.__CATWALK && window.__CATWALK.floors) || [];
+  window.__FLOORS = floors.concat(extra);
 
   // الأبواب
   buildDoors(ctx, placed, doorMat);

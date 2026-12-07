@@ -392,6 +392,29 @@ export function scaleTiny(j, s) {
     b.__cluster = 0;
   });
   j.buildings = four;
+  // ===== سقالة (catwalk) جوّه المستودع: سطح مشي ٣٫٢م + درج ٨ درجات + درابزين =====
+  {
+    const CY = 3.2, W = 20, D = 14;
+    j.catwalk = [];
+    const deckZ0 = -D / 2 + 0.6, deckZ1 = deckZ0 + 3.0;      // شريط ٣م على الحيطة الشمالية
+    const cz = (deckZ0 + deckZ1) / 2;
+    j.catwalk.push({ position: [0, CY, cz], size: [W - 1.4, 0.22, 3.0], material: 'wood', solid: false });
+    // الدرج: ٨ درجات صاعدة على الحيطة الغربية
+    for (let i = 0; i < 8; i++) {
+      const y = (i + 1) * 0.4, z = 2.2 - i * 0.92;
+      j.catwalk.push({ position: [-W / 2 + 1.2, y, z], size: [1.4, 0.16, 0.92], material: 'wood', solid: false, floor: true });
+    }
+    // درابزين (بصري بس — مش صلب عشان مايبقاش حيطة غير مرئية على الأرض)
+    j.catwalk.push({ position: [0, CY + 1.05, deckZ1 - 0.06], size: [W - 1.4, 0.1, 0.12], material: 'wood', solid: false });
+    for (let i = 0; i <= 8; i++) {
+      const x = -(W - 1.4) / 2 + i * (W - 1.4) / 8;
+      j.catwalk.push({ position: [x, CY + 0.55, deckZ1 - 0.06], size: [0.1, 1.0, 0.1], material: 'wood', solid: false });
+    }
+    // أرضيات المشي: السطح + الدرجات
+    const floors = [{ x: 0, z: cz, w: W - 1.4, d: 3.0, r: 0, y: CY }];
+    for (let i = 0; i < 8; i++) floors.push({ x: -W / 2 + 1.2, z: 2.2 - i * 0.92, w: 1.4, d: 0.92, r: 0, y: (i + 1) * 0.4 });
+    if (typeof window !== 'undefined') window.__CATWALK = { floors };
+  }
   // كل حاجة تانية: شوية حوالين البيوت بس
   j.trees = (j.trees || []).slice(0, 18).map((t, i) => {
     const a = (i / 18) * Math.PI * 2 + (i * 0.77) % 0.9;
@@ -755,6 +778,7 @@ export function buildMapGeometry(ctx, j) {
   }
   if (typeof window !== 'undefined') window.__BOXES = ctx.boxes;
   for (const o of j.walls) addBox(ctx, batch, o, mcol(o.material), true, o.material || 'stone');
+  for (const o of (j.catwalk || [])) addBox(ctx, batch, o, mcol(o.material), o.solid !== false, o.material || 'wood');
 
   // مفيش غطا في وش اللاعب أول ما يبدأ
   const sp0 = (j.spawns && j.spawns.team_a && j.spawns.team_a[0]) || null;
