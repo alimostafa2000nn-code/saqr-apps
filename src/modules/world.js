@@ -433,7 +433,7 @@ export function buildArena55(j, s) {
   // مهم: position[1] في ملف الخريطة = قاع الصندوق (addBox بيضيف h/2)، مش المركز
   const W = (x, z, w, h, d, mat, solid, r, y0) => j.walls.push({ id: 'ar_w' + j.walls.length, position: [+x.toFixed(2), +(y0 || 0).toFixed(2), +z.toFixed(2)], size: [w, h, d], rotation_y: r || 0, material: mat, solid: solid !== false });
   const SLAB = (x, y, z, w, t, d, mat, solid) => j.walls.push({ id: 'ar_s' + j.walls.length, position: [+x.toFixed(2), +y.toFixed(2), +z.toFixed(2)], size: [w, t, d], rotation_y: 0, material: mat, solid: solid === true });
-  const C = (x, z, w, h, d, type, r) => j.cover.push({ id: 'ar_c' + j.cover.length, position: [+x.toFixed(2), 0, +z.toFixed(2)], size: [w, h, d], rotation_y: r || 0, type: type || 'crate' });
+  const C = (x, z, w, h, d, type, r, y0) => j.cover.push({ id: 'ar_c' + j.cover.length, position: [+x.toFixed(2), +(y0 || 0).toFixed(2), +z.toFixed(2)], size: [w, h, d], rotation_y: r || 0, type: type || 'crate' });
   const B = (id, x, z, w, h, d, mat, r, fl) => j.buildings.push({ id, position: [x, 0, z], size: [w, h, d], rotation_y: r || 0, floors: fl || 1, material: mat, roof: true, __cluster: 0 });
 
   // ---------- الأرض: تراب فاتح + بقع عشب (مفيش خرسانة) ----------
@@ -471,8 +471,17 @@ export function buildArena55(j, s) {
     W(cx + w / 2, cz, 0.35, h, d, 'metal');                       // شرق
     W(cx - (w / 2 - 1.6), cz + d / 2, w - 6.8, h, 0.35, 'metal'); // وش شمال الفتحة
     W(cx + (w / 2 - 1.6), cz + d / 2, w - 6.8, h, 0.35, 'metal'); // وش جنوب الفتحة
-    SLAB(cx, h, cz, w + 0.6, 0.3, d + 0.6, 'metal');              // سقف
-    SLAB(cx, h + 0.55, cz, w * 0.7, 1.0, d * 0.7, 'metal');       // جمالون مبسّط
+    // أرضية الهنجر: بلاط رمادي فاتح بدل التراب
+    j.ground.push({ id: 'ar_hangar_floor', position: [cx, 0.03, cz], size: [w - 0.5, 0.06, d - 0.5], rotation_y: 0, type: 'ground', material: 'paving' });
+    // سقف: تروس حديد بإطار أزرق (مادة metal لحد ما مفتاح الأزرق يوصل) + شرائط إضاءة
+    SLAB(cx, h, cz, w + 0.6, 0.18, d + 0.6, 'metal');             // غطا السقف
+    for (let i = 0; i < 5; i++) {
+      const tz = cz - d / 2 + 1.0 + i * (d - 2.0) / 4;
+      SLAB(cx, h - 0.55, tz, w - 0.3, 0.16, 0.16, 'metal');       // كمرة الترّس
+      SLAB(cx - w / 2 + 0.35, h - 0.55, tz, 0.16, 0.55, 0.16, 'metal');
+      SLAB(cx + w / 2 - 0.35, h - 0.55, tz, 0.16, 0.55, 0.16, 'metal');
+    }
+    for (let i = 0; i < 3; i++) SLAB(cx, h - 0.18, cz - 2.4 + i * 2.4, w - 2.0, 0.1, 0.45, 'white');  // شرائط إضاءة
     j.catwalk.push({ position: [cx, 3.1, cz - d / 2 + 1.6], size: [w - 1.2, 0.2, 3.0], material: 'metal', solid: false, floor: true });
     for (let i = 0; i < 7; i++) j.catwalk.push({ position: [cx + w / 2 - 1.4, (i + 1) * 0.42, cz - d / 2 + 1.6 + i * 0.5], size: [1.2, 0.14, 0.5], material: 'metal', solid: false, floor: true });
   }
@@ -496,12 +505,12 @@ export function buildArena55(j, s) {
   };
   // مجموعة L على الجنب الغربي: ٣ كونتينرات متلاصقة + واحد عمودي عليهم
   CONT('ar_cont_g1', -13.0, -13.0, 'metal', 0);
-  CONT('ar_cont_g2', -13.0, -6.5, 'metal', 0);
-  CONT('ar_cont_y1', -13.0, 0.0, 'sand', 0);
-  CONT('ar_cont_r1', -8.2, 3.6, 'brick', 90);       // عمودي عليهم — شكل L
+  CONT('ar_cont_g2', -13.0, -6.5, 'rock', 0);
+  CONT('ar_cont_y1', -13.0, 0.0, 'metal', 0);
+  CONT('ar_cont_r1', -8.2, 3.6, 'rock', 90);       // عمودي عليهم — شكل L
   // زوج في الركن الشمالي الشرقي
-  CONT('ar_cont_d1', 21.0, 11.0, 'stone', 90);
-  CONT('ar_cont_d2', 21.0, 4.0, 'stone', 90);
+  CONT('ar_cont_d1', 21.0, 11.0, 'metal', 90);
+  CONT('ar_cont_d2', 21.0, 4.0, 'rock', 90);
   // سلالم على جنب كونتينرين
   for (let i = 0; i < 6; i++) j.catwalk.push({ position: [-15.9, (i + 1) * 0.44, -16.1 + i * 0.34], size: [0.9, 0.12, 0.34], material: 'metal', solid: false, floor: true });
 
@@ -509,20 +518,27 @@ export function buildArena55(j, s) {
   // ٤ مجموعات غطا في النص — كل مجموعة ٢–٣ قطع بينها ٣–٦م (المرجع: ممرات ضيقة، مش أرض فاضية)
   // مجموعة A: بلوك خرسانة + بالة + صندوق
   C(-2.0, -2.0, 2.0, 1.2, 1.2, 'concrete');
-  C(-2.4, 0.2, 1.2, 1.0, 1.2, 'crate');
-  C(0.4, -1.6, 1.2, 1.0, 1.2, 'crate');
+  C(-2.4, 0.2, 1.2, 1.0, 1.2, 'crate', 0, 0); j.cover[j.cover.length - 1].material = 'wood';
+  C(0.4, -1.6, 1.2, 1.0, 1.2, 'crate'); j.cover[j.cover.length - 1].material = 'sand';
   // مجموعة B: ٢ بلوك + برميل
   C(9.0, -4.0, 2.0, 1.2, 1.2, 'concrete');
   C(11.4, -4.6, 2.0, 1.2, 1.2, 'concrete');
   C(10.2, -6.6, 0.9, 1.0, 0.9, 'barrel');
   // مجموعة C: بالات + صندوق + برميل
-  C(3.0, 9.0, 1.2, 1.0, 1.2, 'crate');
-  C(4.4, 9.4, 1.2, 1.0, 1.2, 'crate');
+  C(3.0, 9.0, 1.2, 1.0, 1.2, 'crate'); j.cover[j.cover.length - 1].material = 'wood';
+  C(4.4, 9.4, 1.2, 1.0, 1.2, 'crate'); j.cover[j.cover.length - 1].material = 'mud_brick';
   C(6.0, 8.2, 0.9, 1.0, 0.9, 'barrel');
+  // حواجز خشب (٢×١م) — اللون الأزرق المتقشّر محتاج مفتاح MAT، دلوقتي metal
+  for (const [bx, bz, br] of [[-6.5, 5.0, 0], [6.0, -9.0, 30], [15.0, 3.0, 90], [-14.0, -11.0, 0], [1.0, 13.0, 20]]) {
+    W(bx, bz, 2.0, 1.0, 0.14, 'metal', true, br);
+  }
+  // بلوكات أسمنت بيچ مرصوصة (٠٫٤×٠٫٢×٠٫٢م) — كڤر منخفض
+  const stack = (sx, sz) => { for (let i = 0; i < 4; i++) C(sx + i * 0.42, sz, 0.4, 0.2, 0.2, 'concrete', 0, 0); for (let i = 0; i < 3; i++) C(sx + 0.21 + i * 0.42, sz, 0.4, 0.2, 0.2, 'concrete', 0, 0.2); };
+  stack(-11.5, 8.0); stack(12.0, 9.5); stack(-1.0, -6.0);
   // مجموعة D: بلوك + عربية خشب + حاجز معدني
   C(-8.0, -8.5, 2.0, 1.2, 1.2, 'concrete');
-  C(-6.2, -10.0, 2.5, 1.1, 1.5, 'crate', 25);
-  C(-4.6, -8.2, 3.0, 1.1, 0.5, 'crate');
+  C(-6.2, -10.0, 2.5, 1.1, 1.5, 'crate', 25); j.cover[j.cover.length - 1].material = 'wood';
+  C(-4.6, -8.2, 3.0, 1.1, 0.5, 'crate'); j.cover[j.cover.length - 1].material = 'metal';
 
   // ---------- بره السور: تلال + شجر (مش فراغ) ----------
   j.trees = [];
@@ -583,6 +599,8 @@ export function buildArena55(j, s) {
   return j;
 }
 
+// مرجع مؤكد (فيديو G_hJHmpIh9k): عمارة دورين طوب أحمر/برتقالي بشبابيك عليها قضبان حديد،
+// دمى تدريب واقفة على مربعات صفراء، وسلّم حديد أزرق.
 // ملاحظات مؤجلة (اتقاست ٢١:٢١ — لسه متصلحتش، والساحة الافتراضية مش دي):
 // 1) الأرض بتطلع رمل مش خرسانة — إما buildMapGeometry بيستخدم طبقة تانية أو طبقة الرمل الخلفية بتبطن فوقها.
 // 2) الكونتينر (٢٫٥٥م) بياخد shell بيت من interiors رغم إنه تحت حد ٢٫٦م.
@@ -612,7 +630,7 @@ export function buildTrainingYard(j, s) {
   }
   for (const sx of [-1, 1]) side(sx * HW, 0, FT, HD * 2);       // الجانبان الطويلان
   for (let x = -HW; x <= HW; x += 5) {                          // أعمدة الشبك (بصرية)
-    for (const sz of [-1, 1]) j.walls.push({ id: 'ty_post' + j.walls.length, position: [x, FH / 2, sz * HD], size: [0.18, FH, 0.18], rotation_y: 0, material: 'metal', solid: false });
+    for (const sz of [-1, 1]) j.walls.push({ id: 'ty_post' + j.walls.length, position: [x, 0, sz * HD], size: [0.18, FH, 0.18], rotation_y: 0, material: 'metal', solid: false });
   }
 
   // ---------- مبنى برتقالي دورين ١٢×٩ على الجنب الشرقي ----------
@@ -1763,7 +1781,8 @@ export function buildMapGeometry(ctx, j) {
   const sx = sp0 ? sp0.position[0] : 0, sz = sp0 ? sp0.position[2] : 0;
   for (const o of j.cover) {
     if (Math.hypot(o.position[0] - sx, o.position[2] - sz) < 14) continue;
-    addBox(ctx, batch, o, 0x8a7a5a, true, 'default');
+    // لون الغطا: لو العنصر له مادة بنستخدمها، وإلا اللون القديم — عشان الصندوق يبان مختلف عن البرميل
+    addBox(ctx, batch, o, o.material ? mcol(o.material) : 0x8a7a5a, true, 'default');
   }
   // دمج كل صناديق النوع الواحد في ميش واحد
   for (const [kind, geos] of batch.map) {
