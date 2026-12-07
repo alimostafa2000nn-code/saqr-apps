@@ -6,6 +6,7 @@ import { WEAPONS } from '../data.js';
 import * as modesMod from './modes.js';
 import { W as WEAP, takeWeapon, giveAmmo } from './weapons.js';
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import STR from '../../www/assets/i18n/strings_economy.json';
 import CAT from '../../www/assets/economy/catalog.json';
 import CHARS from '../../www/assets/chars/variants.json';   // تنويعات الشخصيات — بنقراها وقت البناء، مش fetch
@@ -1529,6 +1530,88 @@ export function lobbyReady(d) {
   try { return playEmoteOn(m); } catch (e) { return { ok: false, why: 'error' }; }
 }
 
+
+/* ============================== معاينة ٣د للقطعة (شاشة اللبس) ==============================
+   موديل صغير جوّه الشاشة بلبس القطعة، بدل أيقونة. نفس موديل اللعبة (variants/char_01.glb)
+   ونفس لون اللبس من الكتالوج. بيتقفل بالضغط على أي حتة برّه. */
+const PREV = { root: null, renderer: null, scene: null, cam: null, obj: null, raf: 0, spin: 0 };
+
+export function closeModelPreview() {
+  if (PREV.raf) { try { cancelAnimationFrame(PREV.raf); } catch (e) {} PREV.raf = 0; }
+  try { if (PREV.renderer) PREV.renderer.dispose(); } catch (e) {}
+  try { if (PREV.root && PREV.root.parent) PREV.root.parent.removeChild(PREV.root); } catch (e) {}
+  PREV.root = null; PREV.renderer = null; PREV.scene = null; PREV.cam = null; PREV.obj = null;
+  return true;
+}
+
+export function openModelPreview(itemId) {
+  if (typeof document === 'undefined' || typeof THREE === 'undefined') return false;
+  const it = itemId ? itemById(itemId) : null;
+  if (!it) return false;
+  closeModelPreview();
+  const wrap = document.createElement('div');
+  wrap.id = 'eco-mprev';
+  wrap.style.cssText = 'position:fixed;inset:0;z-index:60;background:#000000b8;display:flex;align-items:center;justify-content:center;direction:rtl';
+  const box = document.createElement('div');
+  box.style.cssText = 'position:relative;width:min(86vw,340px);background:#141821;border:1px solid #ffffff2a;border-radius:18px;padding:10px 10px 12px';
+  const ttl = document.createElement('div');
+  ttl.style.cssText = 'font:700 15px Cairo,sans-serif;color:#fff;text-align:center;margin-bottom:6px';
+  ttl.textContent = it.name || '';
+  const holder = document.createElement('div');
+  holder.style.cssText = 'width:100%;height:300px;border-radius:12px;overflow:hidden;background:#0f131b';
+  const note = document.createElement('div');
+  note.style.cssText = 'font:600 12px Cairo,sans-serif;color:#cfc7b4;text-align:center;margin-top:8px';
+  note.textContent = tr('shape_only', 'شكل بس');
+  const x = document.createElement('div');
+  x.textContent = '✕';
+  x.style.cssText = 'position:absolute;left:10px;top:8px;width:30px;height:30px;border-radius:50%;background:#ffffff1a;color:#fff;display:flex;align-items:center;justify-content:center;font:700 15px Cairo,sans-serif';
+  box.appendChild(ttl); box.appendChild(holder); box.appendChild(note); box.appendChild(x);
+  wrap.appendChild(box);
+  document.body.appendChild(wrap);
+  PREV.root = wrap;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.setSize(300, 300, false);
+  renderer.domElement.style.cssText = 'width:100%;height:100%;display:block';
+  holder.appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x33405a, 2.4));
+  const dl = new THREE.DirectionalLight(0xffffff, 2.2); dl.position.set(1.4, 2.6, 2.2); scene.add(dl);
+  const dl2 = new THREE.DirectionalLight(0xffffff, 0.9); dl2.position.set(-2, 1.2, -1.6); scene.add(dl2);
+  const cam = new THREE.PerspectiveCamera(30, 1, 0.01, 50);
+  PREV.renderer = renderer; PREV.scene = scene; PREV.cam = cam;
+  const col = /^#[0-9a-fA-F]{6}$/.test(String(it.color)) ? new THREE.Color(it.color) : null;
+  const url = 'assets/chars/humanoid/variants/char_01.glb';
+  new GLTFLoader().load(url, g => {
+    const root = g.scene;
+    scene.add(root);
+    root.traverse(o => {
+      if (o.isMesh && o.material) {
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        for (const m of mats) { if (m && m.color && col && /body/i.test(m.name || '')) m.color.lerp(col, 0.22); }
+      }
+    });
+    root.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(root);
+    const size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+    cam.position.set(c.x + size.y * 0.10, c.y + size.y * 0.16, c.z + size.y * 1.85);
+    cam.lookAt(c.x, c.y + size.y * 0.05, c.z);
+    PREV.obj = root;
+    const tick = () => {
+      if (!PREV.obj) return;
+      PREV.spin += 0.012;
+      PREV.obj.rotation.y = Math.sin(PREV.spin) * 0.55;
+      renderer.render(scene, cam);
+      PREV.raf = requestAnimationFrame(tick);
+    };
+    tick();
+  }, undefined, () => {});
+  wrap.addEventListener('click', e => {
+    if (e.target === wrap || e.target === x) closeModelPreview();
+  });
+  return true;
+}
+
 function refreshEmote() {
   const it = emoteItem();
   const m = mkEmote();
@@ -2018,6 +2101,7 @@ function onPanelClick(e) {
   }
   if (t.dataset.openchar) { try { emit('charselect_open', {}); } catch (e) {} closePanel(); return; }
   if (t.dataset.tab) { el.tab = t.dataset.tab; renderPanel(); return; }
+  if (t.dataset.prev) { openModelPreview(t.dataset.prev); return; }   // معاينة ٣د للقطعة
   if (t.dataset.claim) {
     const r = claimMission(t.dataset.claim);
     if (r && r.ok) toastMsg(tr('claimed_toast', 'استلمت') + ' ' + n(r.coins));
@@ -2141,7 +2225,7 @@ register('economy', {
         }),
         weaponClass,
         look: applyLook, lookSkin, emote: playEmote, emoteItem, setLook, pickVariantId,
-        weaponLevel, vehiclePaint, chutePaint, applyBadge, ensureBadge, playEmoteOn, stopEmote, setLobbyModel, lobbyReady,
+        weaponLevel, vehiclePaint, chutePaint, applyBadge, ensureBadge, playEmoteOn, stopEmote, setLobbyModel, lobbyReady, openModelPreview, closeModelPreview,
         test: __test,
       };
     } catch (e) {}
