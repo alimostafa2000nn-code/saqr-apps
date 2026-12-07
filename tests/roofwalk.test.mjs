@@ -85,7 +85,16 @@ if (house) {
       if (Math.abs(dx * cc - dz * ss) <= (f.w || 1) / 2 + 0.25 && Math.abs(dx * ss + dz * cc) <= (f.d || 1) / 2 + 0.25 && f.y > under) under = f.y;
     }
     log.push({ label, reached, y: +P.y.toFixed(2), under: +under.toFixed(2), dist: +Math.hypot(tx - P.x, tz - P.z).toFixed(2) });
-    if (!reached && !stuckAt) stuckAt = log[log.length - 1];
+    if (!reached && !stuckAt) {
+      stuckAt = log[log.length - 1];
+      // إيه اللي واقف قصاده؟ الصناديق الصلبة جوه 2.5م
+      const near = [];
+      for (const b of boxes) {
+        const dd = Math.hypot(b.x - P.x, b.z - P.z);
+        if (dd < 2.5) near.push({ dx: +(b.x - P.x).toFixed(2), dz: +(b.z - P.z).toFixed(2), w: b.w, d: b.d, h: b.h, k: b.k });
+      }
+      console.log('   محبوس قصاد', near.length, 'صندوق:', JSON.stringify(near.slice(0, 5)));
+    }
   }
   for (const l of log) console.log('   ', l.reached ? 'وصل' : 'وقف', '·', l.label, '· y =', l.y, '· سطح تحته =', l.under, l.reached ? '' : '· بعيد ' + l.dist + 'م');
   console.log('   --- أول 8 لحظات نزول (محلي: lx,lz نسبة لمركز البيت) ---');
