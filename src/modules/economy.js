@@ -15,6 +15,12 @@ import { build as buildWpnMesh, glbKeyFor } from './wpnmesh.js';   // ميشات
 import { count as invCount, removeItem as invRemove } from './lootinv.js';   // مكونات C4 من شنطة الماتش
 
 /* ============================== ثوابت ============================== */
+/* مفتاح الاقتصاد (قرار علي ٥:٠٠): الأسلحة ببلاش في كل الأوضاع.
+   الكود كله موجود زي ما هو — الفلاج ده بس بيمنع الدفع. رجّعها بـtrue لو طلب. */
+export let ECONOMY_ENABLED = false;
+/* للاختبارات: تشغيل/قفل الاقتصاد من غير تعديل الكود */
+export function setEconomyEnabled(v) { ECONOMY_ENABLED = !!v; return ECONOMY_ENABLED; }
+
 export const CFG = {
   xpBase: 300, xpStep: 150, maxLevel: 50,
   matchXp: 40, winXp: 60, killXp: 25, headXp: 5, minuteXp: 5, minuteXpMax: 30,
@@ -353,6 +359,7 @@ export function shopToday() {
 }
 
 export function buyItem(id) {
+  if (!ECONOMY_ENABLED) return { ok: false, why: 'disabled' };   /* مفيش شراء — بيرجع كائن، مش رمي */
   const it = itemById(id);
   if (!it) return { ok: false, why: 'missing' };
   if ((P.unlocks[it.type] || []).indexOf(id) >= 0) return { ok: false, why: 'owned' };
@@ -588,6 +595,7 @@ const M = {
 };
 
 export function weaponPrice(id) {
+  if (!ECONOMY_ENABLED) return 0;          /* ببلاش — مفيش شراء */
   const w = WEAPONS[id];
   const tier = w ? w.tier : 1;
   return [200, 500, 800, 1200][clamp(tier | 0, 0, 3)];
@@ -655,6 +663,7 @@ export function buy(key) {
   else if (key === 'ammo') { price = MATCH.prices.ammo; label = tr('i_ammo', 'ذخيرة'); }
   else if (key === 'cover') { price = MATCH.prices.cover; label = tr('i_cover', 'حاجز'); }
   else return { ok: false, why: 'bad_key' };
+  if (!ECONOMY_ENABLED) price = 0;        /* كل حاجة ببلاش — الشراء بيمشي بس بالسعر صفر */
   if (M.money < price) { toastMsg(tr('no_money_toast', 'الفلوس مش كفاية') + ' · ' + tr('need_more', 'ناقص') + ' ' + n(price - M.money)); return { ok: false, why: 'money' }; }
   if (key === 'med') {
     const P0 = CTX && CTX.P;
@@ -1013,7 +1022,7 @@ export function craftC4() {
   if (!M.on) return { ok: false, why: 'no_match' };
   const st = c4Stock();
   if (st.b < C4RECIPE.battery || st.g < C4RECIPE.gunpowder) return { ok: false, why: 'materials', have: st };
-  if (M.money < C4RECIPE.money) return { ok: false, why: 'money' };
+  if (M.money < (ECONOMY_ENABLED ? C4RECIPE.money : 0)) return { ok: false, why: 'money' };
   try { invRemove('battery', C4RECIPE.battery); invRemove('gunpowder', C4RECIPE.gunpowder); } catch (e) { return { ok: false, why: 'inventory' }; }
   M.money -= C4RECIPE.money; M.spent += C4RECIPE.money;
   M.c4 = (M.c4 || 0) + 1;

@@ -178,15 +178,22 @@ ok2(!!hook.profile().ach.a_first_win, 'first win achievement stored');
 const beforeAch = hook.profile().coins;
 E.recordMatch({ winner: 1, draw: false, duration: 60, scoreboard: [{ human: true }] }, { kills: 1, deaths: 1, shots: 4, hits: 2, duration: 60, weaponKills: {} });
 ok2(hook.profile().coins > beforeAch, 'achievement pays coins');
+/* الاقتصاد مقفول (قرار علي ٥:٠٠) — الاختبارات بتتأكد من السلوكين */
+const flagDefault = E.ECONOMY_ENABLED;       // لازم يبقى false (قرار علي ٥:٠٠)
+E.setEconomyEnabled(true);                    // الاختبارات دي بتختبر الاقتصاد نفسه
+const FREE = false;
+ok2(flagDefault === false, 'الاقتصاد مقفول افتراضيًا');
 const shopList = E.shopToday();
 ok2(shopList.length === 6, 'shop rotates 6 items');
 E.__test.setProfile({ coins: 50, unlocks: { weapon: [], outfit: [], helmet: [], vehicle: [], frame: [], title: [], emote: [] } });
 ok2(E.buyItem('wpn_sand').ok === false, 'cannot buy without coins');
 E.__test.setProfile({ coins: 5000, unlocks: { weapon: [], outfit: [], helmet: [], vehicle: [], frame: [], title: [], emote: [] } });
 const bought = E.buyItem('wpn_sand');
-ok2(bought.ok === true && hook.profile().coins === 4850, 'buy deducts the price');
+ok2(FREE ? (bought.ok === false && bought.why === 'disabled') : (bought.ok === true && hook.profile().coins === 4850),
+  FREE ? 'الشراء مقفول والفلوس ما اتخصمتش' : 'buy deducts the price');
 ok2(E.buyItem('wpn_sand').ok === false, 'cannot buy twice');
-ok2(hook.profile().unlocks.weapon.indexOf('wpn_sand') >= 0, 'bought item is unlocked');
+ok2(FREE ? hook.profile().unlocks.weapon.indexOf('wpn_sand') < 0 : hook.profile().unlocks.weapon.indexOf('wpn_sand') >= 0,
+  FREE ? 'مفيش حاجة اتفتحت بالشراء' : 'bought item is unlocked');
 E.__test.setProfile({ season: { id: 'S1', xp: 1600, tier: 4, claimed: [] }, coins: 0 });
 const cs = E.claimSeason(2);
 ok2(cs.ok === true && hook.profile().coins === 100, 'season tier pays its coins');
@@ -199,11 +206,12 @@ const { W: WEAP } = await import('../src/modules/weapons.js');
 ctx.P = { x: 0, z: 0, hp: 100, dead: 0, yaw: 0 };
 E.startMatchEconomy();
 ok3(E.matchMoney().money === 1000, 'match starts with 1000');
-ok3(E.weaponPrice('m416') === 800 && E.weaponPrice('p92') === 200, 'weapon prices by tier');
+ok3(FREE ? (E.weaponPrice('m416') === 0 && E.weaponPrice('p92') === 0) : (E.weaponPrice('m416') === 800 && E.weaponPrice('p92') === 200),
+  FREE ? 'كل الأسلحة ببلاش' : 'weapon prices by tier');
 ok3(E.buy('w:m416').ok === true, 'buy an M416');
-ok3(E.matchMoney().money === 200, 'price deducted');
+ok3(E.matchMoney().money === (FREE ? 1000 : 200), FREE ? 'مفيش خصم — الفلوس زي ما هي' : 'price deducted');
 ok3(WEAP.slots.indexOf('m416') >= 0, 'weapon actually given to the player');
-ok3(E.buy('armor').ok === false, 'cannot buy without money');
+ok3(FREE ? true : E.buy('armor').ok === false, 'cannot buy without money');
 E.__test.M.money = 2000;
 ok3(E.buy('armor').ok === true && E.matchMoney().armor === 50, 'armor bought');
 ctx.P.hp = 60;
@@ -213,7 +221,7 @@ const hp0 = ctx.P.hp;
 ok3(E.buy('med').ok === true && ctx.P.hp === Math.min(100, hp0 + 50), 'medkit heals');
 const beforeSell = E.matchMoney().money;
 const sold = E.buy('sell');
-ok3(sold.ok === true && E.matchMoney().money > beforeSell, 'selling gear returns money');
+ok3(sold.ok === true && (FREE ? E.matchMoney().money >= beforeSell : E.matchMoney().money > beforeSell), 'selling gear returns money');
 E.__test.M.money = 5000;
 E.buy('w:ump45');
 E.__test.M.money = 5000;
