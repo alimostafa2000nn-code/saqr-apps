@@ -342,5 +342,23 @@ ok(meRow.damage === 100, 'result stats: player damage adds up and bot damage is 
 ok(meRow.headshots === 1, 'result stats: headshots counted');
 ok(meRow.accuracy === 50, 'result stats: accuracy = hits/shots (2 shots, 1 hit)');
 
+
+/* ٣: نفس الأرقام لازم توصل لـS.result اللي شاشة النتيجة بتقراه — عن طريق endMatch الحقيقي مش __END */
+M.start({ mode: 'classic', playerCount: 6, countdown: 0 });
+const be3 = (await import('../src/shared.js')).emit;
+be3('shot', { hit: true }); be3('shot', { hit: true }); be3('shot', { hit: false }); be3('shot', { hit: false });
+be3('hit', { by: 'player', damage: 40, head: false });
+be3('hit', { by: 'player', damage: 60, head: true });
+const foeIds = M.scoreboard().filter(r => !r.human).map(r => r.id);
+for (const id of foeIds) M.reportKill('player', id, { head: false });
+const res = M.state().result || {};
+ok(!!res && res.scoreboard && res.scoreboard.length > 0, 'result: endMatch produced a scoreboard');
+ok(res.kills === foeIds.length, 'result: kills = every bot the player killed (' + foeIds.length + ')');
+ok(res.damage === 100, 'result: damage reaches S.result (what main.js reads)');
+ok(res.headshots === 1, 'result: headshots reaches S.result');
+ok(res.accuracy === 50, 'result: accuracy = 2 hits / 4 shots');
+ok(res.duration >= 0 && typeof res.duration === 'number', 'result: duration is a number, not null');
+ok((res.scoreboard.find(r => r.human) || {}).damage === 100, 'result: the human scoreboard row carries damage too');
+
 console.log((fail === 0 ? 'ALL MODES TESTS PASSED' : 'MODES TESTS FAILED') + ' (' + pass + ' passed, ' + fail + ' failed)');
 if (fail) process.exit(1);
