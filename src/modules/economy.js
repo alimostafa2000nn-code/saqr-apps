@@ -444,7 +444,6 @@ export function recordMatch(res, live) {
   const doneWeekly = bump(P.missions.weekly, metrics);
 
   // صندوق مكافأة آخر المباراة (حاجة شكلية) بيتفتح على طول
-  P.boxes = (P.boxes || 0) + 1;
   const drop = openBox(hash(String(Date.now()) + ':' + kills + ':' + dur) >>> 0);
 
   const levels = addXp(xp);
@@ -569,14 +568,24 @@ export function buy(key) {
 }
 
 function sellGear() {
-  const id = WEAP.slots ? WEAP.slots[WEAP.slot] : null;
+  if (!WEAP.slots) return { ok: false, why: 'empty' };
+  const slot = WEAP.slot, id = WEAP.slots[slot];
   if (!id) return { ok: false, why: 'empty' };
   const back = Math.floor(weaponPrice(id) * MATCH.sellRate);
+  const otherSlot = 1 - slot, other = WEAP.slots[otherSlot];
+  WEAP.slots[slot] = null;
+  WEAP.mags[slot] = 0;
   matchAdd(back);
-  const other = WEAP.slots[1 - WEAP.slot];
-  WEAP.slots[WEAP.slot] = null;
-  if (other) { try { return { ok: true, price: back }; } catch (e) {} }
-  try { takeWeapon('p92'); } catch (e) {}
+  // لازم السلاح يتشال من الإيد فعلاً، وإلا اللاعب يفضل يضرب سلاح اتباع
+  try {
+    if (other) {
+      WEAP.slot = otherSlot;
+      WEAP.slots[otherSlot] = null;
+      takeWeapon(other);
+    } else {
+      takeWeapon('p92');
+    }
+  } catch (e) {}
   renderBuy(); refreshChip();
   toastMsg(tr('sold', 'اتبيع') + ': +' + n(back));
   return { ok: true, price: back };
@@ -697,14 +706,14 @@ function tick(dt, now) {
       }
     }
     M.lootSeen = seen;
-    if (M.buyUntil && now > M.buyUntil) { M.buyUntil = 0; hideBuy(); }
+    if (M.buyUntil && Date.now() > M.buyUntil) { M.buyUntil = 0; hideBuy(); }
     if (M.buyUntil) renderBuyTimer();
   }
 
   const st = modesState();
   if (st) {
     if (st.phase === 'live' && !live.on) startLive(live.map, st.mode);
-    if (st.phase === 'idle' && live.on) resetLiveImpl();
+    if (st.phase === 'idle' && live.on) { resetLiveImpl(); endMatchEconomy(false); }
     if (st.phase === 'over' && st.result && st.result !== live.lastResult) {
       live.lastResult = st.result;
       const L = {
@@ -899,7 +908,7 @@ const ICON = {
   outfit: '<path d="M9 3h6l4 3-2 3.5-2-1V21H9V8.5L7 9.5 5 6z"/>',
   helmet: '<path d="M12 3.5c4.4 0 8 3.6 8 8V15h-3.2v-3.5a4.8 4.8 0 0 0-9.6 0V15H4v-3.5c0-4.4 3.6-8 8-8z"/><path d="M4.5 16.5h15V19h-15z"/>',
   vehicle: '<path d="M2.5 12.5 5 7h14l2.5 5.5v4.5h-2.4a2.4 2.4 0 0 0-4.8 0H9.7a2.4 2.4 0 0 0-4.8 0H2.5z"/>',
-  frame: '<path d="M3 3h18v18H3zm2.5 2.5v13h13v-13z"/>',
+  frame: '<path fill-rule="evenodd" d="M3 3h18v18H3zm2.5 2.5v13h13v-13z"/>',
   title: '<path d="M4 3h16v7l-4.5 3.5L20 17v4H4v-4l4.5-3.5L4 10z"/>',
   emote: '<path d="M7.5 13.5V5.2a1.7 1.7 0 0 1 3.4 0v6.3h.9V4a1.7 1.7 0 0 1 3.4 0v7.5h.9V6a1.7 1.7 0 0 1 3.4 0v9.2A6.3 6.3 0 0 1 13.2 21h-1A6.3 6.3 0 0 1 6 14.7v-1.2z"/>',
 };
@@ -1267,11 +1276,12 @@ on(EV.HIT, d => {
 });
 on(EV.PLAYER_HIT, d => {
   if (!M.on || M.armor <= 0) return;
+  const P0 = CTX && CTX.P;
+  if (P0 && P0.dead) return;            // الضربة القاتلة بتوصل بعد الموت، فالدرع مبيحييش حد
   const dmg = Number(d && d.damage) || 0;
   const absorb = Math.min(M.armor, Math.ceil(dmg * 0.5));
   if (absorb <= 0) return;
   M.armor -= absorb;
-  const P0 = CTX && CTX.P;
   if (P0) P0.hp = Math.min(100, (P0.hp || 0) + absorb);
   refreshChip();
 });

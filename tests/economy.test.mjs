@@ -248,5 +248,23 @@ ok(hook.profile().ach.a_first_blood === 111, 'achievements survive the profile m
 ok(hook.profile().weapons.m416.kills === 12, 'weapon counters survive the profile merge');
 ok(hook.profile().unlocks.weapon.indexOf('wpn_sand') >= 0, 'unlocks survive the profile merge');
 
+/* ---------- ريجريشن: باجات لقيتها في مراجعة كودي ---------- */
+const ok4 = (c, m) => { c ? (pass++, console.log('PASS', m)) : (fail++, console.log('FAIL', m)); };
+E.startMatchEconomy();
+E.openBuy('start');
+const buyDom = document.getElementById('eco-buy');
+ok4(!!buyDom && buyDom.classList.contains('on'), 'buy sheet opens');
+E.__test.M.buyUntil = Date.now() - 10;
+E.tickLive(0.016, performance.now());
+ok4(!!buyDom && !buyDom.classList.contains('on'), 'buy sheet closes when its 15s run out');
+// البيع لازم يشيل السلاح من الإيد
+const Wm = (await import('../src/modules/weapons.js')).W;
+Wm.slots = ['m416', 'ump45']; Wm.mags = [30, 25]; Wm.slot = 0; Wm.id = 'm416';
+E.__test.M.money = 100;
+const sld = E.buy('sell');
+ok4(sld.ok === true && Wm.slots.indexOf('m416') < 0, 'selling removes the sold weapon from the slots');
+ok4(Wm.slots.indexOf('ump45') >= 0, 'the other slot weapon stays in hand');
+ok4(E.matchMoney().money === 100 + 400, 'selling an M416 returns half its price (400)');
+
 console.log(fail ? '\n' + fail + ' FAILED, ' + pass + ' passed' : '\nALL ECONOMY TESTS PASSED (' + pass + ' passed)');
 process.exit(fail ? 1 : 0);
