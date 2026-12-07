@@ -366,6 +366,14 @@ function drawMap(s) {
   // __BOTS() هي المصدر الحيّ. البوتات البعيدة بتبقى m.visible=false (فلاج رندر)
   // فـminimap.js كان بيرميها وميعرضهاش على الخريطة. الزميل بيتعرض دايمًا، والعدو
   // بيفضل على فلاج الرؤية لحد ما قرار «الأعداء دايمًا» يتأكد.
+  // s.mapJson مش دايماً بيوصل → minimap.js كان بيقع على حدود افتراضية ±125
+  // والبوتات بره الحدود دي فبتتقص. بنمرّر معرّف الخريطة عشان يجيب حدودها الحقيقية.
+  if (!st.mapJson && typeof mm.meta === 'function' && st.map) {
+    try {
+      const M = mm.meta();
+      if (M && M.maps && M.maps[st.map]) st.mapJson = { meta: { map_id: st.map } };
+    } catch (e) {}
+  }
   if (typeof window !== 'undefined' && typeof window.__BOTS === 'function') {
     try {
       const raw = window.__BOTS() || [];
