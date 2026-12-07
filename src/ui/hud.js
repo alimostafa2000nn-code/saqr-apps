@@ -64,6 +64,31 @@ const CSS = `
 #ph-fl{left:33vmin}
 #ph-hp{width:36vmin}
 }
+/* بند ٢١٩: وقت التصويب اللوحات والأزرار بتخف شوية عشان الهدف يبان. */
+#ph .pn,#ph-slots,#ph-act .ab,#ph-fl,#ph-eye,#ph-kf{transition:opacity .12s linear}
+#ph.ads .pn:not(#ph-comp){opacity:.32}
+#ph.ads #ph-slots,#ph.ads #ph-act .ab,#ph.ads #ph-fl,#ph.ads #ph-eye{opacity:.35}
+#ph.ads #ph-kf{opacity:.25}
+/* بند ٢٣٢: رد فعل بصري على ضغطة زراير اللعب. */
+#ph-slots .sl,#ph-act .ab{transition:opacity .12s linear,transform .07s ease}
+#ph-slots .sl:active,#ph-act .ab:active,#ph-eye:active{transform:scale(.9)}
+/* بند ٥٣٦: وضع بلا واجهة — يخفي الـHUD والكروس هير بس. */
+body.nohud #ph,body.nohud #xh,body.nohud #hud{display:none}
+/* بند ٢٢٥: اليد الشمال — لوحات اللعب بتتعكس على المحور الأفقي. */
+html.lefty #ph-map{right:auto;left:2vmin}
+html.lefty #ph-kf{left:auto;right:2vmin}
+html.lefty #ph-hp{left:auto;right:3vmin}
+html.lefty #ph-ammo{right:auto;left:3vmin}
+html.lefty #ph-slots{left:auto;right:54vmin}
+html.lefty #ph-act{right:auto;left:3vmin}
+html.lefty #ph-act .ab{right:auto;left:0}
+html.lefty #ph-fl{left:auto;right:33vmin}
+html.lefty #ph-eye{right:auto;left:31vmin}
+@media (orientation:portrait){
+html.lefty #ph-slots{right:4vmin;left:auto;bottom:34vmin}
+html.lefty #ph-eye{left:2vmin;right:auto;top:31vmin}
+html.lefty #ph-fl{right:33vmin;left:auto}
+}
 `;
 
 function mk(tag, id, css) {
@@ -85,6 +110,7 @@ export function initHud(opts) {
 
   const root = mk('div', 'ph');
   document.body.appendChild(root);
+  el.root = root;
 
   // خريطة صغيرة
   const mapBox = mk('div', 'ph-map', 'position:absolute');
@@ -277,6 +303,7 @@ function drawCompass(s) {
 export function updateHud(s) {
   if (!s || !el.hpFill) return;
   if (s.P) lastP = s.P;
+  if (el.root && s.P) el.root.classList.toggle('ads', !!s.P.ads);
   const hp = Math.max(0, Math.round(s.P.hp));
   el.hpFill.style.width = Math.min(100, hp) + '%';
   el.hpTx.textContent = ad(hp);
