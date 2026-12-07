@@ -1918,6 +1918,9 @@ function playerModel() {
 
 /* ---------- الوحدة ---------- */
 const MOD = {
+  /* عقود فريق الخرايط: لازم يكونوا على الكائن المسجّل (registry.get('vehicles')), مش ESM export بس */
+  parkedCarMesh: (x, z, ry) => parkedCarMesh(x, z, ry),
+  parkedCarsMesh: (list) => parkedCarsMesh(list),
   init(ctx) {
     V.ctx = ctx || {};
     readPrefs();

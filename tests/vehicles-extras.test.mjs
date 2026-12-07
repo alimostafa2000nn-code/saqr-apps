@@ -298,6 +298,15 @@ for (const [type, want] of [['uaz_open', [2.0, 4.1]], ['uaz_closed', [2.0, 4.1]]
   ok(minZ2 > -60, 'معدّتش الحيطة على 4 فريم/ث (أقرب z=' + minZ2.toFixed(1) + ')');
 }
 
+/* ---------- الوصول من الـregistry زي ما فريق الخرايط بينادي ---------- */
+{
+  const reg = registry.get('vehicles');
+  ok(reg && typeof reg.parkedCarsMesh === 'function', 'registry.get("vehicles").parkedCarsMesh موجودة');
+  ok(reg && typeof reg.parkedCarMesh === 'function', 'registry.get("vehicles").parkedCarMesh موجودة');
+  const im = reg && reg.parkedCarsMesh([{ x: 1, z: 2, ry: 0 }, { x: 3, z: 4, ry: 1 }]);
+  ok(!!im && im.isInstancedMesh && im.count === 2, 'النداء من الـregistry بيرجّع InstancedMesh بعدد صح');
+}
+
 /* ---------- العقد الجماعي: parkedCarsMesh(list) ---------- */
 {
   const im = T.parkedCarsMesh([{ x: 10, z: 20, ry: 0.5 }, { x: -5, z: 8, ry: 0 }]);
