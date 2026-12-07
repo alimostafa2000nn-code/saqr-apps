@@ -1,0 +1,25 @@
+import puppeteer from 'puppeteer-core';
+import http from 'http'; import fs from 'fs'; import path from 'path';
+const srv = http.createServer((q, r) => { let u = q.url.split('?')[0]; let p = path.join('www', u === '/' ? 'index.html' : u); fs.readFile(p, (e, d) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200); r.end(d); } }); }).listen(8802);
+const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader','--disable-dev-shm-usage'] });
+const pg = await b.newPage(); pg.on('error', e => console.error('PAGE CRASH', e && e.message));
+await pg.setViewport({ width: 915, height: 412, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+await pg.evaluateOnNewDocument(() => { try { localStorage.setItem('maydan_firstrun_v1', JSON.stringify({ step: 0, done: true })); localStorage.setItem('maydan_tutorial_v1', JSON.stringify({ done: true })); } catch (e) {} });
+await pg.goto('http://localhost:8802/?touch', { waitUntil: 'domcontentloaded', timeout: 90000 });
+await pg.waitForFunction("document.title==='ready'", { timeout: 90000 });
+await pg.evaluate(() => { __MENU.setPlayer({ name: 'علي' }); __MENU.setCfg({ map: 'map_classic_falcon', bots: 4 }); __MENU.startMatch(); });
+await new Promise(r => setTimeout(r, 12000));
+const has = await pg.evaluate(() => typeof window.__NOTE);
+console.log('NOTE_FN', has);
+await pg.evaluate(() => window.__NOTE('الدايرة بتصغّر · مرحلة ١/٥', 2));
+await new Promise(r => setTimeout(r, 700));
+const shown = await pg.evaluate(() => { const n = document.getElementById('ph-note'); return n ? { n: n.children.length, txt: n.textContent.trim(), op: n.firstChild ? getComputedStyle(n.firstChild).opacity : null } : null; });
+console.log('SHOWN', JSON.stringify(shown));
+await pg.screenshot({ path: '/downloads/note-zone.png' });
+// حدث حقيقي: قتل عبر __KF
+const kf = await pg.evaluate(() => { try { window.__KF('علي', 'بوت', 1); return 'ok'; } catch (e) { return 'err ' + e.message; } });
+await new Promise(r => setTimeout(r, 1500));
+const after = await pg.evaluate(() => { const n = document.getElementById('ph-note'); return { kf: 1, txt: n ? n.textContent.trim() : null }; });
+console.log('AFTER_KILL', kf, JSON.stringify(after));
+await pg.screenshot({ path: '/downloads/note-kill.png' });
+await b.close(); srv.close();

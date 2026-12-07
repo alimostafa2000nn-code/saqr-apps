@@ -1,0 +1,34 @@
+import puppeteer from 'puppeteer-core';
+import http from 'http'; import fs from 'fs'; import path from 'path';
+const srv = http.createServer((q,r)=>{let u=q.url.split('?')[0];let p=path.join('www',u==='/'?'index.html':u);fs.readFile(p,(e,d)=>{if(e){r.writeHead(404);r.end();}else{r.writeHead(200);r.end(d);}});}).listen(8812);
+const b = await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
+const pg = await b.newPage(); pg.on('error', e => console.error('PAGE CRASH', e && e.message));
+await pg.setViewport({width:915,height:412,hasTouch:true,isMobile:true,deviceScaleFactor:2});
+await pg.evaluateOnNewDocument(()=>{try{localStorage.setItem('maydan_firstrun_v1',JSON.stringify({step:0,done:true}));localStorage.setItem('maydan_tutorial_v1',JSON.stringify({done:true}));}catch(e){}});
+await pg.goto('http://localhost:8812/?touch',{waitUntil:'domcontentloaded',timeout:90000});
+await pg.waitForFunction("document.title==='ready'",{timeout:90000});
+await pg.evaluate(()=>{__MENU.setPlayer({name:'علي'});__MENU.setCfg({map:'map_classic_falcon',bots:4});__MENU.startMatch();});
+await new Promise(r=>setTimeout(r,12000));
+const out = await pg.evaluate(()=>{
+  const rows=[];
+  const seen=new Set();
+  document.querySelectorAll('body *').forEach(el=>{
+    const cs=getComputedStyle(el);
+    if(cs.display==='none'||cs.visibility==='hidden'||parseFloat(cs.opacity)===0) return;
+    if(cs.position!=='fixed'&&cs.position!=='absolute') return;
+    const r=el.getBoundingClientRect();
+    if(r.width<8||r.height<8) return;
+    if(r.bottom<0||r.right<0||r.top>innerHeight||r.left>innerWidth) return;
+    const id=el.id?'#'+el.id:'';
+    const cl=el.className&&typeof el.className==='string'?'.'+el.className.trim().split(/\s+/).slice(0,2).join('.'):'';
+    const key=(id||cl)+'|'+Math.round(r.left)+','+Math.round(r.top)+','+Math.round(r.width)+','+Math.round(r.height);
+    if(seen.has(key)) return; seen.add(key);
+    const txt=(el.children.length===0?el.textContent:'').trim().slice(0,40);
+    rows.push({sel:id+cl, x:Math.round(r.left), y:Math.round(r.top), w:Math.round(r.width), h:Math.round(r.height), z:cs.zIndex, txt});
+  });
+  return {vw:innerWidth, vh:innerHeight, rows};
+});
+console.log('VIEWPORT', out.vw+'x'+out.vh);
+for (const r of out.rows) console.log(JSON.stringify(r));
+await pg.screenshot({path:'/downloads/act-915.png'});
+await b.close(); srv.close();

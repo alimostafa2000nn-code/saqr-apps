@@ -1,0 +1,41 @@
+import puppeteer from 'puppeteer-core';
+import http from 'http'; import fs from 'fs'; import path from 'path';
+const W = +(process.argv[2]||915), H = +(process.argv[3]||412), PORT = +(process.argv[4]||8820), TAG = process.argv[5]||'inv';
+const srv = http.createServer((q,r)=>{let u=q.url.split('?')[0];let p=path.join('www',u==='/'?'index.html':u);fs.readFile(p,(e,d)=>{if(e){r.writeHead(404);r.end();}else{r.writeHead(200);r.end(d);}});}).listen(PORT);
+const b = await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
+const pg = await b.newPage();
+pg.on('error', e => console.error('PAGE CRASH', e && e.message));
+await pg.setViewport({width:W,height:H,hasTouch:true,isMobile:true,deviceScaleFactor:2});
+await pg.evaluateOnNewDocument(()=>{try{localStorage.setItem('maydan_firstrun_v1',JSON.stringify({step:0,done:true}));localStorage.setItem('maydan_tutorial_v1',JSON.stringify({done:true}));localStorage.setItem('maydan_settings_v1',JSON.stringify({prone:true}));}catch(e){}});
+await pg.goto(`http://localhost:${PORT}/?touch`,{waitUntil:'domcontentloaded',timeout:90000});
+await pg.waitForFunction("document.title==='ready'",{timeout:90000});
+await pg.waitForFunction("window.__START_MATCH",{timeout:90000});
+await pg.evaluate(()=>{__MENU.setPlayer({name:'علي'});__MENU.setCfg({map:'map_classic_falcon',bots:4});__MENU.startMatch();});
+await new Promise(r=>setTimeout(r,14000));
+const out = await pg.evaluate(()=>{
+  const rows=[]; const seen=new Set();
+  const vis = el => { const cs=getComputedStyle(el); return cs.display!=='none'&&cs.visibility!=='hidden'&&parseFloat(cs.opacity)>0.05; };
+  document.querySelectorAll('body *').forEach(el=>{
+    if(!vis(el)) return;
+    const r=el.getBoundingClientRect();
+    if(r.width<14||r.height<14) return;
+    if(r.width>=innerWidth-2&&r.height>=innerHeight-2) return; // container full-screen
+    const cs=getComputedStyle(el);
+    const bg=cs.backgroundColor, bd=cs.borderTopWidth;
+    const hasBg = bg && bg!=='rgba(0, 0, 0, 0)' && bg!=='transparent';
+    const hasBorder = parseFloat(bd)>0;
+    const txt=(el.textContent||'').trim();
+    if(!hasBg && !hasBorder && !(el.children.length===0 && txt)) return;
+    const id=el.id?'#'+el.id:'';
+    const cl=(typeof el.className==='string'&&el.className)?'.'+el.className.trim().split(/\s+/).slice(0,2).join('.'):'';
+    const sel=id+cl||el.tagName.toLowerCase();
+    const key=sel+'|'+Math.round(r.left)+','+Math.round(r.top)+','+Math.round(r.width)+','+Math.round(r.height);
+    if(seen.has(key)) return; seen.add(key);
+    rows.push({sel, x:+r.left.toFixed(1), y:+r.top.toFixed(1), w:+r.width.toFixed(1), h:+r.height.toFixed(1), z:cs.zIndex, bg, fs:cs.fontSize, txt:(el.children.length===0?txt:'').slice(0,30)});
+  });
+  return {vw:innerWidth, vh:innerHeight, rows};
+});
+fs.writeFileSync(`/tmp/${TAG}.json`, JSON.stringify(out));
+console.log('ROWS', out.rows.length, 'VIEWPORT', out.vw+'x'+out.vh);
+await pg.screenshot({path:`/downloads/${TAG}.png`});
+await b.close(); srv.close();

@@ -1,0 +1,27 @@
+import puppeteer from 'puppeteer-core';
+import http from 'http'; import fs from 'fs'; import path from 'path';
+const srv = http.createServer((q, r) => { let u = q.url.split('?')[0]; let p = path.join('www', u === '/' ? 'index.html' : u); fs.readFile(p, (e, d) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200); r.end(d); } }); }).listen(8806);
+const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader','--disable-dev-shm-usage'] });
+const pg = await b.newPage(); pg.on('error', e => console.error('PAGE CRASH', e && e.message));
+await pg.setViewport({ width: 915, height: 412, hasTouch: true, isMobile: true, deviceScaleFactor: 3 });
+await pg.evaluateOnNewDocument(() => { try { localStorage.setItem('maydan_firstrun_v1', JSON.stringify({ step: 0, done: true })); localStorage.setItem('maydan_tutorial_v1', JSON.stringify({ done: true })); } catch (e) {} });
+await pg.goto('http://localhost:8806/?touch', { waitUntil: 'domcontentloaded', timeout: 90000 });
+await pg.waitForFunction("document.title==='ready'", { timeout: 90000 });
+await pg.evaluate(() => { __MENU.setPlayer({ name: 'علي' }); __MENU.setCfg({ map: 'map_classic_falcon', bots: 4 }); __MENU.startMatch(); });
+await new Promise(r => setTimeout(r, 8000));
+const info = await pg.evaluate(() => {
+  const g = sel => { const e = document.querySelector(sel); return e ? getComputedStyle(e).fontFamily : 'none'; };
+  const out = { slots: g('#ph-slots .sl'), act: g('#ph-act .ab'), mag: g('#ph-mag'), hp: g('#ph-hptx'), ph: g('#ph') };
+  const d = document.createElement('div');
+  d.id = 'ftest';
+  d.style.cssText = 'position:fixed;left:12px;top:150px;z-index:99999;background:#111;color:#ffd24a;padding:8px 12px;font:700 3vmin/1.4 \'Cairo\',system-ui';
+  d.textContent = 'اقفز · زخرفة · بخنق';
+  document.body.appendChild(d);
+  out.test = getComputedStyle(d).fontFamily;
+  return out;
+});
+console.log('FONTS', JSON.stringify(info));
+await new Promise(r => setTimeout(r, 400));
+await pg.screenshot({ path: '/downloads/font-hud.png', clip: { x: 0, y: 130, width: 300, height: 90 } });
+await pg.screenshot({ path: '/downloads/match-hud2.png' });
+await b.close(); srv.close();
