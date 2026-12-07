@@ -219,7 +219,7 @@ const CSS = `
  background:linear-gradient(180deg,#ffe9a8,#c08f2c);-webkit-background-clip:text;background-clip:text;color:transparent}
 #mm .ttl{font-size:22px;font-weight:800;text-align:center;letter-spacing:.2px}
 #mm .sub{font-size:13px;text-align:center;opacity:.62;margin-top:-4px}
-#mm .b .bic{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-inline-end:7px;flex:0 0 auto}
+#mm .b .bic{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;margin-inline-end:7px;flex:0 0 auto}
 #mm .b{display:flex;align-items:center;justify-content:center;gap:2px}
 #mm .b{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:12px 16px;
  border-radius:16px;font-size:18px;font-weight:700;background:#ffffff12;border:1px solid #ffffff26;
@@ -364,8 +364,8 @@ function header(withAvatar) {
 
 function btn(label, cls, fn, icon) {
   const b = h('div', 'b ' + (cls || ''));
-  if (icon) { const sp = h('span', 'bic'); sp.innerHTML = icon; b.appendChild(sp); }
-  b.appendChild(document.createTextNode(label));
+  if (icon) { const sp = h('span', 'bic'); sp.innerHTML = icon; sp.title = label; b.appendChild(sp); b.setAttribute('aria-label', label); }
+  else b.appendChild(document.createTextNode(label));
   b.addEventListener('click', e => { e.stopPropagation(); try { sfxClick(); } catch (er) {} fn(); });
   return b;
 }
