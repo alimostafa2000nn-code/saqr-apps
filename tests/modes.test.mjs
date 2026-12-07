@@ -294,5 +294,12 @@ ok(z3.r < zr0, 'zone: the circle keeps shrinking as the match runs');
 ok(z3.stage >= 1 && shrinks >= 1, 'zone: each shrink advances the stage and fires zone_shrink on the shared bus');
 ok(!!lastShrink && lastShrink.to < lastShrink.from, 'zone: the shrink event carries the radius before and after');
 
+/* ---- شاشة التحميل: قايمة الفريق والنصيحة من الأوضاع ---- */
+const LS = await import('../src/modules/loadingscreen.js');
+api.flowStart();
+const lss = LS.state();
+ok(Array.isArray(lss.squad) && lss.squad.length >= 1, 'loading: the squad list reaches the loading screen when the match starts');
+ok(lss.squad[0] === 'أنت' || typeof lss.squad[0] === 'string', 'loading: the squad list carries the player names');
+
 console.log((fail === 0 ? 'ALL MODES TESTS PASSED' : 'MODES TESTS FAILED') + ' (' + pass + ' passed, ' + fail + ' failed)');
 if (fail) process.exit(1);

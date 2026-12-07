@@ -43,7 +43,8 @@
 import * as THREE from 'three';
 import { game as SQ_GAME, on as busOn, emit as busEmit, EV as BUS_EV } from '../shared.js';
 import * as squad from './squad.js';
-import * as descent from './descent.js';   // الطيارة والنزول (وحدة الخرايط)
+import * as descent from './descent.js';
+import * as loadingscreen from './loadingscreen.js';   // قايمة الفريق والنصيحة في شاشة التحميل   // الطيارة والنزول (وحدة الخرايط)
 
 let SQUAD_API = null;              // api فريق (لشاشة اللوبي)
 import { WEAPONS as WPN_TABLE } from '../data.js';
@@ -1921,6 +1922,13 @@ function create(ctx) {
     let st = null;
     try { st = start(cfg); } catch (e) { st = null; }
     FLOW.started = true;
+    /* شاشة التحميل: قايمة السكواد + نصيحة الوضع */
+    try {
+      const rs = (flowState().roster || []).map((p, i) => ({ name: p.name || ('لاعب ' + AD(i + 1)), color: i === 0 ? '#d8b45a' : '#6ea8fe', char: p.char || '', you: i === 0 }));
+      if (rs.length) loadingscreen.setSquad(rs);
+      const def = MODES[FLOW.mode];
+      if (def && def.desc) loadingscreen.setTip(def.desc);
+    } catch (e) {}
     try { emit('bots_config', botPlan(S.cfg || cfg)); } catch (e) {}   // consumed by: main.js (لسه مش موصول — مفيش مستمع)
     const lobbySecs = num(S.cfg && S.cfg.lobbySeconds, 15);
     if (lobbyStart(lobbySecs)) {
