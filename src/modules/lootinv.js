@@ -1180,6 +1180,7 @@ function buildUI() {
   const btn = el('button', '', root); btn.id = 'li-btn'; btn.type = 'button';
   btn.innerHTML = '🎒<span class="cap"></span>';
   btn.addEventListener('click', e => { e.preventDefault(); toggleInv(); });
+  UI.btn = btn;          // ٧٦٠: محتاجينه عشان نقلبه على عمود hud.js ونخفيه
 
   const inv = el('div', '', root); inv.id = 'li-inv';
   const h = el('h4', '', inv);
@@ -1844,6 +1845,12 @@ export function tick(dt, now) {
       if (!UI.auxPlaced) {
         placeAux(UI.hudBag); placeAux(UI.hudMed);
         UI.auxPlaced = !!(UI.hudMed.parentElement && UI.hudMed.parentElement.id === 'ph-aux');
+      }
+      // ٧٦٠: لو زرار العمود موجود، الأصلي لازم يختفي — مفيش زرارين للشنطة
+      if (UI.hudBag && UI.btn && !UI.btnHidden) {
+        UI.btn.style.visibility = 'hidden';
+        UI.btn.style.pointerEvents = 'none';
+        UI.btnHidden = 1;
       }
     }
   }
