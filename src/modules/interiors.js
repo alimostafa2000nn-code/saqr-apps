@@ -148,7 +148,9 @@ function parts(b, out) {
   const push = (lx, ly, lz, w, h, d, col, solid, mat, walk, noVisual) => {
     out.push({ x: cx + lx * c + lz * s, y: ly, z: cz - lx * s + lz * c, w, h, d, r: ry || 0, c: col, solid: !!solid, mat: mat || 'wall', walk: walk, noVisual: !!noVisual });
   };
-  const wc = shade(color, C.wall), fc = shade(color, C.floor), cc = shade(color, C.ceil);
+  const wc = shade(color, C.wall), fc = shade(color, C.floor);
+  // السقف: المباني العالية (المستودع) سقفها فاتح — كان بني غامق فلات وبياكل النور
+  const cc = H >= 5 ? 0xcfc7b6 : shade(color, C.ceil);
   const fc2 = shade(color, 0.5), bc = shade(color, 0.62);
 
   // الأرضية — سطح مشي على 0.16
@@ -169,6 +171,16 @@ function parts(b, out) {
     push(0, H + 0.1, 0, W - 2 * T, 0.2, D, cc, false, 'slab', ROOF_Y2);
   }
 
+  // عوارض خشب تحت السقف في المباني العالية — بتقرا كسقف مستودع مش صندوق
+  if (H >= 5) {
+    const nb = Math.max(3, Math.round(W / 3.4));
+    for (let i = 0; i < nb; i++) {
+      const bx = -W / 2 + T + (i + 0.5) * (W - 2 * T) / nb;
+      push(bx, H - 0.2, 0, 0.24, 0.34, D - 2 * T, 0x7a5a3a, false, 'wood');
+    }
+    // كمرة طولية
+    push(0, H - 0.2, 0, W - 2 * T, 0.3, 0.26, 0x7a5a3a, false, 'wood');
+  }
   // سور السطح (شكل — مش تصادم) — فيه فتحة عند نهاية سلم الحريق (x ناحية الشمال)
   push(0, H + 0.45, D / 2 - 0.15, W, 0.5, 0.3, shade(color, C.wallTop), false, 'slab');
   push(0, H + 0.45, -D / 2 + 0.15, W, 0.5, 0.3, shade(color, C.wallTop), false, 'slab');
