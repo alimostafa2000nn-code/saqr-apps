@@ -1539,7 +1539,7 @@ function refreshEmote() {
 }
 
 const ICON = {
-  weapon: '<path d="M2 10.5h14l2-2h4v3h-4l-2 2H2z"/><path d="M7 13h3v4.5H7z"/>',
+  weapon: '<path d="M1.4 9.6h3.9l1.6-1.6h9.1l1.5 1.6h6.1v2.7h-6.6l-1 1.7H12v3.6H9.3v-3.6H5.9l-1.6 2.2H1.4z"/>',
   outfit: '<path d="M9 3h6l4 3-2 3.5-2-1V21H9V8.5L7 9.5 5 6z"/>',
   helmet: '<path d="M12 3.5c4.4 0 8 3.6 8 8V15h-3.2v-3.5a4.8 4.8 0 0 0-9.6 0V15H4v-3.5c0-4.4 3.6-8 8-8z"/><path d="M4.5 16.5h15V19h-15z"/>',
   vehicle: '<path d="M2.5 12.5 5 7h14l2.5 5.5v4.5h-2.4a2.4 2.4 0 0 0-4.8 0H9.7a2.4 2.4 0 0 0-4.8 0H2.5z"/>',
@@ -2055,7 +2055,7 @@ function toastMsg(msg) {
   if (!t) {
     t = document.createElement('div');
     t.id = 'eco-toast';
-    t.style.cssText = 'position:fixed;left:50%;top:118px;transform:translateX(-50%);z-index:47;background:#0b0b0beb;' +
+    t.style.cssText = 'position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#0b0b0beb;' +
       'border:1px solid #ffffff40;border-radius:14px;padding:8px 16px;color:#fff;font:600 14px Cairo,sans-serif;direction:rtl;display:none;z-index:48';
     document.body.appendChild(t);
   }
