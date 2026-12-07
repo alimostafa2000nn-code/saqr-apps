@@ -1225,6 +1225,8 @@ function create(ctx) {
       draw, reason: reason || 'manual',
       reasonText: (textMap[reason] || '') + (draw ? '' : ''),
       duration: Math.round(S.t / 1000),
+      /* الترتيب من مكان واحد: نفس الـscoreboard المرتّب — main.js بيقرا r.rank */
+      rank: Math.max(0, board.findIndex(x => x.human) + 1),
       scoreboard: board,
       kills: me ? me.kills : 0,
       deaths: me ? me.deaths : 0,

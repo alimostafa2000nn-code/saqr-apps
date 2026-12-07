@@ -358,6 +358,7 @@ ok(res.damage === 100 + foeIds.length * 100, 'result: damage = hits + a credited
 ok(res.headshots === 1, 'result: headshots reaches S.result');
 ok(res.accuracy === 50, 'result: accuracy = 2 hits / 4 shots');
 ok(res.duration >= 0 && typeof res.duration === 'number', 'result: duration is a number, not null');
+ok(res.rank === 1, 'result: rank comes from the same sorted scoreboard (player with the most kills is 1)');
 ok((res.scoreboard.find(r => r.human) || {}).damage === 100 + foeIds.length * 100, 'result: the human scoreboard row carries damage too');
 
 
