@@ -1,0 +1,477 @@
+{
+  "set": "ميدان صقر weapon add-on set",
+  "version": "1.0",
+  "units": "metres, 1:1 real size, engine scales",
+  "axes": {
+    "up": "+Y",
+    "forward": "-Z (barrel/muzzle direction)"
+  },
+  "materials": [
+    "wpn_polymer_black",
+    "wpn_steel_blued",
+    "wpn_grip_rubber",
+    "wpn_steel_polished",
+    "wpn_wood_walnut_dark"
+  ],
+  "export": {
+    "skinned": false,
+    "textures": "none (game materials only)",
+    "attributes": [
+      "POSITION",
+      "NORMAL",
+      "TEXCOORD_0",
+      "TANGENT"
+    ],
+    "texture_tile_m": 0.15,
+    "notes": "One GLB may hold more than one node; attach the node named in each entry, not the scene root. Material names carry the 'wpn_' prefix because the game paints by name through its own colour table (z_ = {wpn_grip_rubber, wpn_gunmetal, wpn_polymer_black, wpn_steel_blued, wpn_steel_polished, wpn_wood_light_worn, wpn_wood_walnut_dark}); an unprefixed name falls back to one flat grey."
+  },
+  "socket_verified": {
+    "parent": "hand_r",
+    "local_position": [
+      -0.06,
+      0.0,
+      0.0
+    ],
+    "local_rotation_euler_xyz": [
+      0.0,
+      3.14159,
+      0.0
+    ],
+    "local_scale": 1.0,
+    "notes": "Group parented to the hand_r bone (not to the character root). Same values worked unchanged for pistol, knife and rifle+mounts; verified by render in poses idle t=0.5, melee_knife t=0.30 and aim t=0.55."
+  },
+  "total_tris": 8224,
+  "total_kb": 492.3,
+  "files": {
+    "wpn_pistol_std": {
+      "file": "wpn_pistol_std.glb",
+      "kind": "service_pistol",
+      "socket": {
+        "parent": "hand_r",
+        "local_position": [
+          -0.06,
+          0.0,
+          0.0
+        ],
+        "local_rotation_euler_xyz": [
+          0.0,
+          3.14159,
+          0.0
+        ],
+        "local_scale": 1.0,
+        "notes": "Group parented to the hand_r bone (not to the character root). Same values worked unchanged for pistol, knife and rifle+mounts; verified by render in poses idle t=0.5, melee_knife t=0.30 and aim t=0.55."
+      },
+      "node": "wpn_pistol_std",
+      "origin": "grip / receiver junction: bore line sits above origin, grip below, muzzle at -Z",
+      "magazine": {
+        "file": "wpn_pistol_std_mag.glb",
+        "node": "mag",
+        "local_position": [
+          0.0,
+          -0.039,
+          0.03
+        ],
+        "local_rotation_euler_xyz": [
+          0,
+          0,
+          0
+        ],
+        "local_scale": 1.0,
+        "origin": "magazine mouth: origin sits at the top of the mag body so the drop animation just translates it out of the magwell",
+        "tris": 484,
+        "bytes": 25772,
+        "file_kb": 25.2
+      },
+      "poses_tested": [
+        "idle t=0.5"
+      ],
+      "tris": 2464,
+      "bytes": 175332,
+      "materials": [
+        "grip_rubber",
+        "polymer_black",
+        "steel_blued"
+      ],
+      "bbox": {
+        "min": [
+          -0.0146,
+          -0.1103,
+          -0.13
+        ],
+        "max": [
+          0.0146,
+          0.0346,
+          0.07
+        ]
+      },
+      "meshes": [
+        "wpn_pistol_std"
+      ],
+      "skinned": false,
+      "attributes": [
+        "NORMAL",
+        "POSITION",
+        "TANGENT",
+        "TEXCOORD_0"
+      ],
+      "file_kb": 171.2
+    },
+    "wpn_knife_cbt": {
+      "file": "wpn_knife_cbt.glb",
+      "kind": "combat_knife",
+      "socket": {
+        "parent": "hand_r",
+        "local_position": [
+          -0.06,
+          0.0,
+          0.0
+        ],
+        "local_rotation_euler_xyz": [
+          0.0,
+          3.14159,
+          0.0
+        ],
+        "local_scale": 1.0,
+        "notes": "Group parented to the hand_r bone (not to the character root). Same values worked unchanged for pistol, knife and rifle+mounts; verified by render in poses idle t=0.5, melee_knife t=0.30 and aim t=0.55."
+      },
+      "node": "wpn_knife_cbt",
+      "origin": "grip centre; blade runs -Z (tip at -0.206 m), pommel at +0.124 m",
+      "sheath": {
+        "node": "sheath",
+        "local_position": [
+          0.0,
+          0.0,
+          -0.012
+        ],
+        "usage": "second mesh in the same GLB, modelled around the blade. Hide 'sheath' while the knife is drawn; show it alone (knife hidden) as the belt prop."
+      },
+      "poses_tested": [
+        "melee_knife t=0.30"
+      ],
+      "tris": 1436,
+      "bytes": 106188,
+      "materials": [
+        "grip_rubber",
+        "polymer_black",
+        "steel_blued"
+      ],
+      "bbox": {
+        "min": [
+          -0.0205,
+          -0.021,
+          -0.206
+        ],
+        "max": [
+          0.0205,
+          0.0234,
+          0.124
+        ]
+      },
+      "meshes": [
+        "wpn_knife_cbt",
+        "sheath"
+      ],
+      "skinned": false,
+      "attributes": [
+        "NORMAL",
+        "POSITION",
+        "TANGENT",
+        "TEXCOORD_0"
+      ],
+      "file_kb": 103.7
+    },
+    "wpn_scope_reddot": {
+      "file": "wpn_scope_reddot.glb",
+      "kind": "optic_red_dot",
+      "parent_weapon": "m416",
+      "node": "wpn_scope_reddot",
+      "origin": "rail contact face: origin y=0 is the underside of the mount foot, so mounting is position only, no correction offset",
+      "mount": {
+        "parent_node": "wpn_m416_mesh",
+        "local_position": [
+          0.0,
+          0.041,
+          -0.05
+        ],
+        "local_rotation_euler_xyz": [
+          0,
+          0,
+          0
+        ],
+        "local_scale": 1.0
+      },
+      "poses_tested": [
+        "aim t=0.55"
+      ],
+      "tris": 688,
+      "bytes": 50684,
+      "materials": [
+        "grip_rubber",
+        "polymer_black",
+        "steel_blued"
+      ],
+      "bbox": {
+        "min": [
+          -0.0192,
+          0.0,
+          -0.03
+        ],
+        "max": [
+          0.0235,
+          0.0535,
+          0.033
+        ]
+      },
+      "meshes": [
+        "wpn_scope_reddot"
+      ],
+      "skinned": false,
+      "attributes": [
+        "NORMAL",
+        "POSITION",
+        "TANGENT",
+        "TEXCOORD_0"
+      ],
+      "file_kb": 49.5
+    },
+    "wpn_scope_4x": {
+      "file": "wpn_scope_4x.glb",
+      "kind": "optic_4x",
+      "parent_weapon": "m416",
+      "node": "wpn_scope_4x",
+      "origin": "rail contact face, same convention as the red dot",
+      "mount": {
+        "parent_node": "wpn_m416_mesh",
+        "local_position": [
+          0.0,
+          0.041,
+          -0.075
+        ],
+        "local_rotation_euler_xyz": [
+          0,
+          0,
+          0
+        ],
+        "local_scale": 1.0
+      },
+      "poses_tested": [
+        "aim t=0.55"
+      ],
+      "tris": 1304,
+      "bytes": 65012,
+      "materials": [
+        "polymer_black",
+        "steel_blued"
+      ],
+      "bbox": {
+        "min": [
+          -0.026,
+          0.0,
+          -0.132
+        ],
+        "max": [
+          0.026,
+          0.0636,
+          0.0745
+        ]
+      },
+      "meshes": [
+        "wpn_scope_4x"
+      ],
+      "skinned": false,
+      "attributes": [
+        "NORMAL",
+        "POSITION",
+        "TANGENT",
+        "TEXCOORD_0"
+      ],
+      "file_kb": 63.5
+    },
+    "wpn_mag_m416_std": {
+      "file": "wpn_mag_m416_std.glb",
+      "kind": "magazine_standard_30rd",
+      "parent_weapon": "m416",
+      "node": "mag",
+      "origin": "magwell mouth (origin at the top of the mag body, 0.6 mm proud so it interpenetrates the receiver floor)",
+      "mount": {
+        "parent_node": "wpn_m416_mesh",
+        "local_position": [
+          0.0,
+          -0.039,
+          -0.03
+        ],
+        "local_rotation_euler_xyz": [
+          0,
+          0,
+          0
+        ],
+        "local_scale": 1.0
+      },
+      "poses_tested": [
+        "aim t=0.55"
+      ],
+      "tris": 572,
+      "bytes": 16892,
+      "materials": [
+        "polymer_black"
+      ],
+      "bbox": {
+        "min": [
+          -0.0128,
+          -0.1776,
+          -0.0691
+        ],
+        "max": [
+          0.0128,
+          0.0006,
+          0.026
+        ]
+      },
+      "meshes": [
+        "mag"
+      ],
+      "skinned": false,
+      "attributes": [
+        "NORMAL",
+        "POSITION",
+        "TANGENT",
+        "TEXCOORD_0"
+      ],
+      "file_kb": 16.5
+    },
+    "wpn_mag_m416_ext": {
+      "file": "wpn_mag_m416_ext.glb",
+      "kind": "magazine_extended_40rd",
+      "parent_weapon": "m416",
+      "node": "mag",
+      "origin": "same magwell mouth convention as the standard mag, so both share one pivot and one reload animation",
+      "mount": {
+        "parent_node": "wpn_m416_mesh",
+        "local_position": [
+          0.0,
+          -0.039,
+          -0.03
+        ],
+        "local_rotation_euler_xyz": [
+          0,
+          0,
+          0
+        ],
+        "local_scale": 1.0
+      },
+      "poses_tested": [
+        "aim t=0.55"
+      ],
+      "tris": 1276,
+      "bytes": 64220,
+      "materials": [
+        "grip_rubber",
+        "polymer_black"
+      ],
+      "bbox": {
+        "min": [
+          -0.0128,
+          -0.2568,
+          -0.0871
+        ],
+        "max": [
+          0.0128,
+          0.0006,
+          0.026
+        ]
+      },
+      "meshes": [
+        "mag"
+      ],
+      "skinned": false,
+      "attributes": [
+        "NORMAL",
+        "POSITION",
+        "TANGENT",
+        "TEXCOORD_0"
+      ],
+      "file_kb": 62.7
+    }
+  },
+  "integration_notes": [
+    "Everything here attaches to hand_r. Do not add a second correction offset; the socket above already accounts for hand bone orientation.",
+    "Scopes and mags mount to the M416 node, not to hand_r: add them as children of wpn_m416_mesh and set the local transform given in mount.",
+    "Both M416 mags share one pivot, so a single reload animation works for either; swap the mesh only.",
+    "Pistol mag pivot is at the magazine mouth, so the drop is a straight -Y translation plus gravity.",
+    "Hide 'sheath' on wpn_knife_cbt while the knife is drawn.",
+    "Size normalisation: the current loader scales every weapon so its longest dimension is 0.78 m. Right for a rifle, wrong for the pistol (0.20 m long, so it becomes a 78 cm pistol). Skip the normalisation for the pistol, or scale by a per-weapon factor.",
+    "Animations live in www/assets/vm/wpn_m416_anim.glb: three clips named recoil, ads, reload. Load with any glTF loader and play by clip name."
+  ],
+  "animations": {
+    "file": "../vm/wpn_m416_anim.glb",
+    "tris": 2724,
+    "bytes": 140476,
+    "structure": "vm_root (identity, animated) > wpn_m416 (rifle with a red dot mounted on the rail, no magazine) + mag (pivot at the magwell mouth)",
+    "clips": {
+      "recoil": {
+        "seconds": 0.16,
+        "targets": [
+          "vm_root"
+        ],
+        "note": "kick: 3.0 cm back, 3.5 mm up, 3.5 deg muzzle rise, sharp attack then settle; play once per shot, do not loop"
+      },
+      "ads": {
+        "seconds": 0.3,
+        "targets": [
+          "weapon camera-local transform"
+        ],
+        "end_pose_camera_space": {
+          "position": [
+            -0.081,
+            0.0884,
+            0.0062
+          ],
+          "rotation_quaternion_xyzw": [
+            0.0,
+            -0.995,
+            0.09983,
+            0.0
+          ],
+          "note": "this is the vm_root node's own transform, the same values the baked `ads` clip ends on"
+        },
+        "note": "Sight picture through the red dot: the window sits on the view axis 17.6 cm from the eye with the world visible through it, and the receiver and rail fill the lower third. The GLB's bore runs along -Z while the game's hip delta already applies ry = PI, so the end pose carries a 180 deg yaw about Y; without it the muzzle points back at the camera and the player sees the back of the receiver with the barrel up. The baked `ads` clip ends on exactly this transform, so playing the clip alone reaches the correct pose from the game's own hip. All rotation channels in this file are VEC4 quaternions (they were VEC3 before this commit, which glTF does not allow).",
+        "sight_reference": {
+          "model_space_point": [
+            0.0,
+            0.046,
+            0.1
+          ],
+          "lands_at_camera_space": [
+            0.001,
+            0.003,
+            -0.3
+          ],
+          "what_it_is": "top rear edge of the upper receiver rail: the point the eye lines up on when the weapon is shouldered"
+        },
+        "eye_box": {
+          "model_space_point": [
+            0.0,
+            0.0643,
+            -0.045
+          ],
+          "what_it_is": "centre of the red dot's window",
+          "lands_at_camera_space": [
+            0.001,
+            -0.001,
+            -0.176
+          ],
+          "dot_sprite_hint": "the window is open geometry with no lens; drop a 2-3 px emissive sprite at this point in the weapon's local space for the dot itself"
+        }
+      },
+      "reload": {
+        "seconds": 2.1,
+        "targets": [
+          "vm_root",
+          "mag"
+        ],
+        "note": "dip and roll the weapon (5.5 cm left, 9.0 cm down, 12.5 deg roll), mag node drops 26 cm and comes back in at 0.95 s, weapon returns by 2.10 s; the mag clip assumes the mag starts seated"
+      }
+    },
+    "note": "recoil and reload are offsets on vm_root and rest at identity, so they compose with any hip transform. ads is stated as an absolute camera-space end pose for the reason in its note."
+  }
+}
