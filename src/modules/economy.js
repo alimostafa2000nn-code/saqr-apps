@@ -418,7 +418,10 @@ export function applyLook() {
 function onCharacterBuilt(p) {
   if (!p || !p.id) return;
   const o = playerObj();
-  if (o && p.obj === o) MODEL.playerId = p.id;      // ده موديل اللاعب، مش بوت
+  if (o && p.obj === o) {
+    MODEL.playerId = p.id;                          // ده موديل اللاعب، مش بوت
+    if (!p.reskin) { try { applyBadge(o); } catch (e) {} }   // ٥٦١: الشارة على الكتف
+  }
   if (p.skin && p.skin === lookSkin()) { MODEL.pending = false; return; }   // لابس الصح، مفيش لوب
   if (MODEL.playerId && p.id === MODEL.playerId) applyLook();
 }
@@ -1234,6 +1237,67 @@ export function vehiclePaint() {
   return parseInt(c.slice(1), 16);
 }
 
+/* ============================== شارة الكتف (٥٦١) ==============================
+   شارة صغيرة على عظمة shoulder_r — ميش واحد متربط بالعظمة، وزن ١، في مساحة الموديل
+   زي ما فريق الشخصيات بيعمل عتاده. مبنلمسش character.js ولا chargear.js: بنضيف
+   الميش كابن للعظمة على موديل اللاعب من هنا، وبنشيله قبل أي إضافة جديدة.
+   المكان بيتحسب في مساحة الموديل (مش مساحة العظمة) عشان يبان على الكتف مهما كانت
+   العظمة ملفوفة إزاي. */
+const BADGE = { mesh: null, owner: null, bone: null };
+const BADGE_SIZE = [0.014, 0.060, 0.090];   // متر: ٦ × ٩ سم، سُمك ١.٤ — الوش لبره (+X/−X)
+const BADGE_OFF = [-0.203, 0.004, 0];       // من أصل عظمة shoulder_r لكاب الكتف الظاهر
+const BADGE_TILT = -0.35;                   // ميل ٢٠° عشان اللوحة تتبع تقويس الكتف
+
+function badgeBone(obj) {
+  let b = null;
+  try { b = obj.getObjectByName ? obj.getObjectByName('shoulder_r') : null; } catch (e) { b = null; }
+  if (!b) {
+    try {
+      obj.traverse(o => { if (!b && o.isBone && o.name === 'shoulder_r') b = o; });
+    } catch (e) {}
+  }
+  return b;
+}
+
+function badgeColor(obj) {
+  const it = P && P.equip ? itemById(P.equip.frame) : null;
+  const hex = it && /^#[0-9a-fA-F]{6}$/.test(String(it.color)) ? it.color : null;
+  if (hex) return parseInt(hex.slice(1), 16);
+  const team = obj && obj.userData ? obj.userData.teamColor : null;
+  return (typeof team === 'number' && isFinite(team)) ? team : 0xd8b45a;
+}
+
+export function applyBadge(obj) {
+  if (!obj || typeof THREE === 'undefined') return { ok: false, why: 'no-obj' };
+  const bone = badgeBone(obj);
+  if (!bone) return { ok: false, why: 'no-bone' };
+  try {
+    if (BADGE.mesh && BADGE.mesh.parent) BADGE.mesh.parent.remove(BADGE.mesh);
+    if (BADGE.mesh && BADGE.mesh.geometry) BADGE.mesh.geometry.dispose();
+    if (BADGE.mesh && BADGE.mesh.material) BADGE.mesh.material.dispose();
+  } catch (e) {}
+  const geo = new THREE.BoxGeometry(BADGE_SIZE[0], BADGE_SIZE[1], BADGE_SIZE[2]);
+  const mat = new THREE.MeshBasicMaterial({ color: badgeColor(obj) });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.name = 'eco_shoulder_badge';
+  try { obj.updateMatrixWorld(true); } catch (e) {}
+  // أصل shoulder_r جوّه الصدر (على ٥ سم من العمود الفقري)، فبنتحرك منه لكاب الكتف
+  // في مساحة الموديل، وبعدها نحوّل النقطة لمساحة العظمة عشان الشارة تفضل مربوطة بيها.
+  const bWorld = new THREE.Vector3();
+  bone.getWorldPosition(bWorld);
+  const inModel = obj.worldToLocal(bWorld.clone());
+  inModel.x += BADGE_OFF[0];
+  inModel.y += BADGE_OFF[1];
+  inModel.z += BADGE_OFF[2];
+  const target = obj.localToWorld(inModel.clone());
+  bone.worldToLocal(target);
+  mesh.position.copy(target);
+  mesh.rotation.z = BADGE_TILT;
+  bone.add(mesh);
+  BADGE.mesh = mesh; BADGE.owner = obj; BADGE.bone = bone;
+  return { ok: true, bone: bone.name, color: badgeColor(obj) };
+}
+
 /* ============================== إيموت بلا كلام (٥٥٤) ==============================
    اللعبة مفيهاش كليب إيموت ولا حدث بيشغّل أنيميشن على موديل معيّن، فالإيموت هنا
    أيقونة مرسومة تطلع جنب شريط اللاعب ثانيتين — من غير كلام ومن غير ما نلمس
@@ -1886,7 +1950,7 @@ register('economy', {
         }),
         weaponClass,
         look: applyLook, lookSkin, emote: playEmote, emoteItem, setLook, pickVariantId,
-        weaponLevel, vehiclePaint, chutePaint,
+        weaponLevel, vehiclePaint, chutePaint, applyBadge,
         test: __test,
       };
     } catch (e) {}
