@@ -266,7 +266,7 @@ function buildSets() {
   newSet('rock', new THREE.IcosahedronGeometry(1, 0), 0x9c9184, { kind: 'stone' });
   newSet('bush', bushGeo(), 0x6d7f42, { kind: 'foliage' });
   // ٨١٩: جذع نخلة حقيقي ٣٠–٤٠سم (كان ٣٤–٥٢سم وشكله ٢م في الكادر)
-  newSet('palmTrunk', new THREE.CylinderGeometry(0.13, 0.17, 1, 6), 0x8a6844, { kind: 'wood' });
+  newSet('palmTrunk', new THREE.CylinderGeometry(0.07, 0.11, 1, 12), 0x8a6844, { kind: 'wood' });
   newSet('palmFrond', palmFrondGeo(), 0x5d7f3c, { kind: 'foliage' });
   newSet('pole', new THREE.CylinderGeometry(0.11, 0.16, 1, 6), 0x7d6a52, { kind: 'wood' });
     newSet('carBody', new THREE.BoxGeometry(1.95, 0.8, 4.3), 0x6d5a4a, { kind: 'metal' });
@@ -277,7 +277,7 @@ function buildSets() {
   newSet('fence', new THREE.BoxGeometry(2.2, 0.95, 0.09), 0xa98457, { kind: 'wood', cast: false, tex: 'wood' });
   newSet('silo', new THREE.CylinderGeometry(2.1, 2.1, 1, 10), 0x9aa0a4, { kind: 'metal' });
   // كثافة بصرية: سنط (شجر صحراوي)، حشيش ناشف، شجيرة صغيرة، شجرة ميتة
-  newSet('acaciaTrunk', new THREE.CylinderGeometry(0.11, 0.19, 1, 5), 0x6b4f33, { kind: 'wood' });
+  newSet('acaciaTrunk', new THREE.CylinderGeometry(0.07, 0.11, 1, 12), 0x6b4f33, { kind: 'wood' });
   newSet('acaciaCrown', acaciaCrownGeo(), 0xffffff, { kind: 'foliage', leaf: true });
   newSet('roofGable', gableGeo(), 0xa98457, { kind: 'wood', tex: 'wood' });
   newSet('post', new THREE.BoxGeometry(1, 1, 1), 0x8b6b4a, { kind: 'wood', tex: 'wood' });
@@ -432,6 +432,19 @@ function build() {
   buildPoiWell(B);
   const sp = (j.spawns && j.spawns.team_a && j.spawns.team_a[0]) ? j.spawns.team_a[0].position : [0, 0];
   const spawn = [sp[0] || 0, sp[2] || 0];
+  // ٨٢١: منطقة الميلاد فاضية ١٤م من كل نقاط الميلاد (ببجي بتنزّلك في فضاء مفتوح)
+  const SPAWN_CLEAR = 16;
+  const spawnPts = [];
+  for (const team of Object.values(j.spawns || {})) {
+    for (const s2 of (team || [])) {
+      const pp = s2 && (s2.position || s2);
+      if (pp && pp.length >= 2) spawnPts.push([pp[0] || 0, pp[2] || 0]);
+    }
+  }
+  if (!spawnPts.length) spawnPts.push(spawn);
+  const inSpawnClear = (x, zz) => { for (const s3 of spawnPts) if (Math.hypot(x - s3[0], zz - s3[1]) < SPAWN_CLEAR) return true; return false; };
+  const treePts = [];   // تباعد ٥م بين الجذوع
+  const treeFar = (x, zz) => { for (const t of treePts) if (Math.hypot(x - t[0], zz - t[1]) < 5) return false; treePts.push([x, zz]); return true; };
 
   // ===== ١) أبواب وشبابيك وسلالم على المباني الموجودة =====
   const dSet = S.sets.door, wSet = S.sets.window, stSet = S.sets.stairs;
@@ -495,17 +508,19 @@ function build() {
       const x = z.x + Math.cos(a) * rad, zz = z.z + Math.sin(a) * rad;
       if (Math.abs(x) > B * 0.94 || Math.abs(zz) > B * 0.94) continue;
       if (blocked(x, zz, 1.2)) continue;
-      if (Math.hypot(x - spawn[0], zz - spawn[1]) < 6) continue;
+      if (inSpawnClear(x, zz)) continue;
       const roll = R.r();
       if (z.id === 'town') {
         // البلدة: نخل وشجيرات وحشيش أكتر بكتير + بروبس — دي اللي بتعمل منظر ببجي
         if (roll < 0.16) {
+          if (!treeFar(x, zz)) continue;
           const hgt = rr(4.0, 6.8), ry3 = rr(0, 6.28);
           put(S.sets.acaciaTrunk, x, hgt / 2, zz, ry3, .95, hgt, .95);
           put(S.sets.acaciaCrown, x, hgt * 0.92, zz, ry3, rr(2.2, 3.2), rr(.8, 1.15), rr(2.2, 3.2));
         } else if (roll < 0.30) put(S.sets.bush, x, 0.34, zz, rr(0, 6.28), rr(.7, 1.2), rr(.5, .9), rr(.7, 1.2));
         else if (roll < 0.40) put(S.sets.grassTuft, x, 0.3, zz, rr(0, 6.28), rr(.9, 1.6), rr(.8, 1.4), rr(.9, 1.6));
         else if (roll < 0.48) {
+          if (!treeFar(x, zz)) continue;
           const hgt = rr(3.2, 4.8), ry2 = rr(0, 6.28);
           put(S.sets.acaciaTrunk, x, hgt / 2, zz, ry2, .9, hgt, .9);
           put(S.sets.acaciaCrown, x, hgt * 0.92, zz, ry2, rr(1.8, 2.6), rr(.7, 1.0), rr(1.8, 2.6));
@@ -691,7 +706,7 @@ function build() {
     for (let i = 0; i < nD; i++) {
       const x = rr(-B * 0.97, B * 0.97), zz = rr(-B * 0.97, B * 0.97);
       if (blocked(x, zz, 1.6)) continue;
-      if (Math.hypot(x - spawn[0], zz - spawn[1]) < 9) continue;
+      if (inSpawnClear(x, zz)) continue;
       let inZone = false;
       for (const z of S.zones) if (Math.hypot(x - z.x, zz - z.z) < z.r * 0.92) { inZone = true; break; }
       if (smallMap && !inZone && segDist(x, zz) > 14) continue;

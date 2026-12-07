@@ -108,6 +108,8 @@ export const MAT = {
 // ٨١٣: خامات PBR مصوّرة (ambientCG, CC0) — www/textures/pbr/<set>_<slot>.jpg
 // tile = حجم البلاطة بالمتر (من إرشاد علي): grass 8 · concrete 4 · wood 2 · metal 2 · ground 6 · rock 3
 export const PBR_FOR = {
+  // ٨٢٣: المباني كانت بترجع لخامة كانفس فاتحة → أبيض كرتون. دلوقتي خرسانة حقيقية
+  default:        { file: 'concrete', tile: 4, tint: 0xd8d4c8, rough: 1.0, metal: 0.00 },
   sand:           { file: 'ground',   tile: 6, tint: 0xffffff, rough: 1.0, metal: 0.00 },
   concrete:       { file: 'concrete', tile: 4, tint: 0xffffff, rough: 1.0, metal: 0.00 },
   metal:          { file: 'metal',    tile: 2, tint: 0xffffff, rough: 1.0, metal: 1.00, metalMap: true },
@@ -336,10 +338,33 @@ function palmFromGltf(ctx, trees, gltf) {
 
 function palmInstances(ctx, trees) {
   if (!trees.length) return;
-  const trunkGeo = new THREE.CylinderGeometry(.24, .34, 1, 8);
+  // ٨٢١: مفيش نخل على ١٤م من أي نقطة ميلاد
+  try {
+    const sps = [];
+    const mj = ctx.mapJsonRaw || {};
+    for (const team of Object.values(mj.spawns || {})) for (const s2 of (team || [])) {
+      const pp = s2 && (s2.position || s2);
+      if (pp && pp.length >= 2) sps.push([pp[0] || 0, pp[2] || 0]);
+    }
+    if (sps.length) {
+      const before = trees.length;
+      trees = trees.filter(t => !sps.some(s3 => Math.hypot(t.position[0] - s3[0], t.position[2] - s3[1]) < 16));
+      if (before !== trees.length) console.log('[world] palms cleared from spawn:', before - trees.length);
+    }
+  } catch (e) {}
+  if (!trees.length) return;
+  // ٨٢١: جذع نخلة رفيع ١٤–٢٢سم قطر (كان ٤٨–٦٨سم)
+  const trunkGeo = new THREE.CylinderGeometry(.07, .11, 1, 12);
   trunkGeo.translate(0, .5, 0);
   const canopyGeo = palmCrownGeo();
-  const trunkMat = new THREE.MeshLambertMaterial({ color: 0x7a5a3a });
+  // ٨٢١: لحاء حقيقي (wood PBR) بدل بني سادة
+  const trunkMat = new THREE.MeshLambertMaterial({ color: 0xa08466 });
+  try {
+    const _bt = new THREE.TextureLoader().load('textures/pbr/wood_color.jpg');
+    _bt.wrapS = _bt.wrapT = THREE.RepeatWrapping; _bt.repeat.set(3, 7);
+    if (THREE.SRGBColorSpace) _bt.colorSpace = THREE.SRGBColorSpace;
+    trunkMat.map = _bt; trunkMat.needsUpdate = true;
+  } catch (e) {}
   const canopyMat = new THREE.MeshLambertMaterial({ color: 0x4f7a3a, side: THREE.DoubleSide });
   const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), scl = new THREE.Vector3();
   // مجموعتين بالتناوب: واحدة هتاخد tree_palm وواحدة tree_palmTall (شكل متنوّع)
@@ -2166,6 +2191,27 @@ export function buildMapGeometry(ctx, j) {
 }
 
 // تحميل ملف الخريطة + بناء هندستها في المشهد (المرحلة ٣: التحميل جوه الموديول)
+// ٨٢٥: تنظيف شجر الخريطة وقت التحميل — الداتا فيها نخل متكدّس (٤ نخل في ٨م)
+// وtrunk_m ٠٫٦–٠٫٧ (جذع ٦٠–٧٠سم). بنشيل أي شجرة أقرب من ٦م من شجرة محفوظة، وبنرفّع الجذع لـ٠٫٢٢–٠٫٣٠
+export function normalizeTrees(j) {
+  const t = (j && j.trees) || [];
+  if (!t.length) return { before: 0, after: 0 };
+  const kept = [];
+  for (const tr of t) {
+    const p = tr.position || [0, 0, 0];
+    let clash = false;
+    for (const k of kept) { const q = k.position || [0, 0, 0]; if (Math.hypot(p[0] - q[0], p[2] - q[2]) < 6.0) { clash = true; break; } }
+    if (clash) continue;
+    let h = 0; const id2 = String(tr.id || 'x');
+    for (let i = 0; i < id2.length; i++) h = (h * 31 + id2.charCodeAt(i)) & 1023;
+    tr.trunk_m = +(0.22 + (h % 9) * 0.01).toFixed(2);
+    kept.push(tr);
+  }
+  j.trees = kept;
+  try { console.log('[world] trees normalized:', t.length, '->', kept.length); } catch (e) {}
+  return { before: t.length, after: kept.length };
+}
+
 export async function loadMapInto(ctx, id) {
   clearMapGeometry(ctx);
   const url = 'assets/maps/' + id + '.json';
@@ -2174,6 +2220,7 @@ export async function loadMapInto(ctx, id) {
   const j = await res.json();
   // نحتفظ بالأصل عشان نقدر نصغّر/نكبّر الخريطة بعد كده من غير ما نعيد التحميل
   ctx.mapJsonRaw = JSON.parse(JSON.stringify(j));
+  try { normalizeTrees(ctx.mapJsonRaw); } catch (e) {}
   applyMapScale(ctx);
   scaleMapJson(j, ctx.mapScale);
   const g = buildMapGeometry(ctx, j);

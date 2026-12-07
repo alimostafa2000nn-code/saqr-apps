@@ -793,13 +793,28 @@ const PALMS_PROCGEN = false;
 function buildPalms(ctx, root) {
   if (!PALMS_PROCGEN) {
     // ٨٠١: مفيش نخل إجرائي، بس مينفعش نسيب عمود بني واقف من غير تاج.
+    // ٨٢٤: بنمشي على المشهد كله (مش worldMeshes بس) — شجر worldart اتعمل InstancedMesh برّاه
     let hidden = 0;
-    for (const m of (ctx.worldMeshes || [])) {
-      if (!m || !m.isMesh || !m.userData || m.userData.kind !== 'wood') continue;
-      const g = m.geometry;
-      if (!g || g.type !== 'CylinderGeometry') continue;
-      m.visible = false; hidden++;
-    }
+    const sps = [];
+    try {
+      const mj = ctx.mapJsonRaw || ctx.mapJson || {};
+      for (const team of Object.values(mj.spawns || {})) for (const s2 of (team || [])) {
+        const pp = s2 && (s2.position || s2);
+        if (pp && pp.length >= 2) sps.push([pp[0] || 0, pp[2] || 0]);
+      }
+    } catch (e) {}
+    const nearSpawn = (x, z) => sps.some(s3 => Math.hypot(x - s3[0], z - s3[1]) < 16);
+    const visit = (o) => {
+      if (!o || !o.isMesh || !o.userData || o.userData.kind !== 'wood') return;
+      const g = o.geometry;
+      const isCyl = g && /Cylinder/.test(g.type || '');
+      let x = o.position.x, z = o.position.z;
+      try { if (o.parent) { const e = o.matrixWorld.elements; x = e[12]; z = e[14]; } } catch (err) {}
+      if (isCyl && (!o.userData.hasCrown || (o.isInstancedMesh && nearSpawn(x, z)))) { o.visible = false; hidden++; }
+    };
+    for (const m of (ctx.worldMeshes || [])) visit(m);
+    try { if (ctx.scene) ctx.scene.traverse(visit); } catch (e) {}
+    console.log('[props] palms hidden:', hidden, 'spawnPts:', sps.length);
     return 0;
   }
   if (!PALMS_PROCGEN) return 0;
