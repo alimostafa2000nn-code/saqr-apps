@@ -1,0 +1,32 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#111}canvas{display:block}</style></head>
+<body><canvas id="c" width="1200" height="1200"></canvas>
+<script>
+const id = new URLSearchParams(location.search).get('map') || 'map_classic_falcon';
+fetch('assets/maps/' + id + '.json').then(r => r.json()).then(j => {
+  const cv = document.getElementById('c'), x = cv.getContext('2d');
+  const half = j.bounds.max[0];
+  const S = 1180 / (2 * half);
+  const X = v => 600 + v * S, Z = v => 600 - v * S;
+  x.fillStyle = '#2a2418'; x.fillRect(0, 0, 1200, 1200);
+  const rect = (o, col, stroke) => {
+    x.save(); x.translate(X(o.position[0]), Z(o.position[2]));
+    x.rotate(-(o.rotation_y || 0) * Math.PI / 180);
+    x.fillStyle = col; x.fillRect(-o.size[0] * S / 2, -o.size[2] * S / 2, o.size[0] * S, o.size[2] * S);
+    if (stroke) { x.strokeStyle = stroke; x.lineWidth = 1; x.strokeRect(-o.size[0] * S / 2, -o.size[2] * S / 2, o.size[0] * S, o.size[2] * S); }
+    x.restore();
+  };
+  for (const g of j.ground) if (g.id !== 'ground_main') { x.save(); x.translate(X(g.position[0]), Z(g.position[2])); x.rotate(-(g.rotation_y||0)*Math.PI/180); const GC = { paving: '#4a4736', concrete: '#5c5a52', dirt_road: '#6b5533', rock: '#57503f', sand: '#7a6a3f', stone: '#635a45', mud_brick: '#6d4b34', metal: '#4e545a', wood: '#6b4a2c' };
+    x.fillStyle = GC[g.material] || '#332e22'; x.fillRect(-g.size[0]*S/2, -g.size[2]*S/2, g.size[0]*S, g.size[2]*S); x.restore(); }
+  for (const t of j.trees) { x.fillStyle = '#3f6b34'; x.beginPath(); x.arc(X(t.position[0]), Z(t.position[2]), Math.max(1.5, (t.canopy_m||4) * S * 0.45), 0, 6.3); x.fill(); }
+  for (const c of j.cover) rect(c, '#5a5240');
+  for (const b of j.buildings) rect(b, b.enterable ? '#c8a24a' : '#7d7a70', b.enterable ? '#ffe9a0' : null);
+  for (const w of j.walls) rect(w, w.material === 'rock' ? '#4a3f36' : '#8a5f45');
+  for (const l of j.loot_points) { x.fillStyle = '#59d1ff'; x.fillRect(X(l.position[0]) - 1.5, Z(l.position[2]) - 1.5, 3, 3); }
+  const sp = (arr, col) => { x.fillStyle = col; for (const s of arr || []) { x.beginPath(); x.arc(X(s.position[0]), Z(s.position[2]), 5, 0, 6.3); x.fill(); } };
+  sp(j.spawns.team_a, '#4aa3ff'); sp(j.spawns.team_b, '#ff5a4a');
+  x.strokeStyle = '#ffd21e'; x.lineWidth = 2; x.strokeRect(X(-half), Z(half), 2 * half * S, 2 * half * S);
+  x.fillStyle = '#fff'; x.font = '20px sans-serif';
+  x.fillText(id + '  ' + (2 * half) + 'm  buildings ' + j.buildings.length + ' (enterable ' + j.buildings.filter(b => b.enterable).length + ')', 14, 26);
+  document.title = 'ready';
+});
+</script></body></html>

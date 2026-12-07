@@ -24,13 +24,15 @@ const LS_CFG = 'maydan_match_cfg_v1';
 const LS_LAST = 'maydan_lastmatch_v1';
 const LS_BEST = 'maydan_best_v1';
 const LS_LANG = 'maydan_lang';
-const BOOT_MAP = 'map_classic_falcon';   // الخريطة اللي main.js بيفتحها عند الإقلاع (كبرناها 900×900)
+const BOOT_MAP = 'map_arena_saqr';   // الساحة هي الخريطة الرئيسية دلوقتي (١٠٤×١٠٤م مكثفة)
 
 const MAPS = [
   { id: 'map_arena_yard', mode: 'mode_arena' },
   { id: 'map_arena_yard_b', mode: 'mode_arena' },
   { id: 'map_classic_falcon', mode: 'mode_classic' },
   { id: 'map_classic_falcon_b', mode: 'mode_classic' },
+  { id: 'map_mini_yard', mode: 'mode_mini' },
+  { id: 'map_arena_saqr', mode: 'mode_arena' },
   { id: 'map_control_fort', mode: 'mode_control' },
   { id: 'map_control_fort_b', mode: 'mode_control' },
   { id: 'map_domination_oasis', mode: 'mode_control' },
@@ -57,7 +59,7 @@ const COLORS = ['#d8b45a', '#3fae6b', '#3d8ee0', '#d94040', '#9b59d0', '#e08b2c'
 const NAMES = ['فهد', 'صقر', 'نمر', 'ذئب', 'أسد', 'سيف', 'خالد', 'عمر', 'رمزي', 'جبل',
   'حر', 'شاهين', 'باز', 'ضرغام', 'طارق', 'زياد', 'منصور', 'يوسف', 'أنس', 'رفعت'];
 
-const DEF_CFG = { map: 'map_classic_falcon', bots: 8, level: 2, relation: 'against', team: 'green', weapon: 'm416' };
+const DEF_CFG = { map: 'map_arena_saqr', bots: 8, level: 2, relation: 'against', team: 'green', weapon: 'm416' };
 const DEF_PLAYER = { name: '', glyph: 'emblem', color: '#d8b45a' };
 
 // ---------- نصوص ----------

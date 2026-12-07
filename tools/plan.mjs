@@ -1,0 +1,12 @@
+import http from 'http'; import fs from 'fs'; import path from 'path'; import puppeteer from 'puppeteer-core';
+const root = path.resolve('www');
+const srv = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u === '/') u = '/index.html'; fs.readFile(path.join(root, u), (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': u.endsWith('.json') ? 'application/json' : u.endsWith('.html') ? 'text/html' : 'application/octet-stream' }); r.end(d); }); });
+await new Promise(r => srv.listen(8899, r));
+const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox'] });
+const p = await b.newPage(); await p.setViewport({ width: 1200, height: 1200 });
+const map = process.argv[2] || 'map_classic_falcon';
+await p.goto('http://127.0.0.1:8899/plan.html?map=' + map, { waitUntil: 'load' });
+await p.waitForFunction('document.title==="ready"', { timeout: 20000 });
+await p.screenshot({ path: '/downloads/plan-' + map + '.png' });
+console.log('ok', map);
+await b.close(); srv.close();

@@ -272,6 +272,8 @@ export function mapScaleFor(n) {
 
 // نصف قطر البلدة اللي بيفضل ثابت: أبعد ٢١ مبنى عن المركز + هامش
 export function townRadius(j) {
+  // خريطة بتقول نص قطر بلدتها بنفسها (الخرايط المتجمّعة) — ناخدها بالحرف
+  if (j && j.meta && typeof j.meta.town_radius_m === 'number' && j.meta.town_radius_m > 0) return j.meta.town_radius_m;
   const bs = (j && j.buildings) || [];
   if (!bs.length) return 120;
   const d = b => Math.hypot(b.position[0], b.position[2]) + Math.max(b.size[0], b.size[2]) / 2;
@@ -414,9 +416,13 @@ export function scaleMapJson(j, s) {
 export function applyMapScale(ctx) {
   const n = Number(ctx.maxPlayers);
   ctx.maxPlayers = isFinite(n) && n > 0 ? n : 20;
+  ctx.mapScaleFor = mapScaleFor;
+  // خريطة مقاسها ثابت (meta.fixed_size): بتفضل بمقاسها اللي اتعملت بيه مهما كان عدد اللاعبين.
+  // الخرايط المتجمّعة (كلاسيك/ميني) بتستعمل ده عشان البلدة ما تتقصّش والبيوت ما تقعش بره الحدود.
+  const meta = (ctx.mapJsonRaw && ctx.mapJsonRaw.meta) || {};
+  if (meta.fixed_size) { ctx.mapScale = 1; return 1; }
   const named = mapSizeScale(ctx.mapSize);
   ctx.mapScale = named != null ? named : mapScaleFor(ctx.maxPlayers);
-  ctx.mapScaleFor = mapScaleFor;
   return ctx.mapScale;
 }
 
@@ -468,9 +474,15 @@ export function buildMapGeometry(ctx, j) {
   // مباني البلدة اللي اللاعب هيدخلها: interiors.js بتبنيها كهيكل كامل (حوائط بباب + سقف + أرضية)
   // بنفس البصمة بالحرف. الباقي بيفضل صندوق زي ما هو.
   {
-    const cand = (j.buildings || []).filter(o => o.size[1] >= 2.6 && o.size[0] >= 6 && o.size[2] >= 6);
-    cand.sort((a, b) => Math.hypot(a.position[0], a.position[2]) - Math.hypot(b.position[0], b.position[2]));
-    const TOWN_HOUSES_N = 21;   // عدد مباني البلدة اللي اللاعب يدخلها
+    const flagged = (j.buildings || []).filter(o => o.enterable);
+    let cand;
+    if (flagged.length) {
+      cand = flagged.slice();      // الخريطة بتقول أنهي بيوت اللاعب يدخلها (الخرايط المتجمّعة)
+    } else {
+      cand = (j.buildings || []).filter(o => o.size[1] >= 2.6 && o.size[0] >= 6 && o.size[2] >= 6);
+      cand.sort((a, b) => Math.hypot(a.position[0], a.position[2]) - Math.hypot(b.position[0], b.position[2]));
+    }
+    const TOWN_HOUSES_N = cand.length;   // كل البيوت المعلّمة (٢١ في الخرايط القديمة)
     ctx.townHouses = cand.slice(0, TOWN_HOUSES_N).map(o => ({
       id: o.id, x: o.position[0], z: o.position[2], w: o.size[0], d: o.size[2], h: o.size[1],
       r: (o.rotation_y || 0) * Math.PI / 180, mat: o.material

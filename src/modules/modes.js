@@ -119,6 +119,15 @@ const MODES = {
     zone: true, zoneDps: 1, scoreLimit: 0, win: 'survive', record: false,
     squad: 4, bots: 15,                       // افتراضي: ١٦ لاعب (قرار ٣:٣٦)                                   // زي ببجي: ٤ في الفريق
   },
+  /* ميني: خريطة صغيرة كثيفة + قتال سريع + ماتش قصير (عكس الكلاسيك) */
+  mini: {
+    id: 'mini', key: 'mode_mini', name: 'ميني', short: 'سريع',
+    desc: 'خريطة صغيرة كثيفة، رجوع فوري، وماتش قصير ٥ دقايق. قتال من أول ثانية.',
+    descKey: 'mode_mini_desc',
+    teamBased: true, teams: 2, teamsAllowed: [1, 2],
+    times: [3, 5, 8], time: 5, respawn: 'infinite', tickets: 0,
+    zone: true, zoneDps: 2, scoreLimit: 30, win: 'score', record: true
+  },
   /* 162: كلاسيك بلا زون — نفس قواعد البقاء من غير دايرة ولا ضرر برّة */
   nozone: {
     id: 'nozone', key: 'mode_nozone', name: 'كلاسيك بلا زون', short: 'بلا زون',

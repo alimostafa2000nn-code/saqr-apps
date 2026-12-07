@@ -104,9 +104,8 @@ if (house) {
   // الجاذبية). لما الإصلاح يوصل: شيل skip() وخلي ok() — التست لازم يعدّي وقتها.
   // اتشال الـskip بعد إصلاح player.js (0d5316e): الصعود بقى فوري بدل ١٩٪ كل فريم
   ok(maxFeet >= midY - 0.05, 'roofwalk: الطالب يوصل وسط الدور التاني (' + maxFeet.toFixed(2) + ' من ' + midY + ')');
-  // السطح لسه مش بيتوصل: اللاعب بيوصل الدور التاني (3.60 من 3.6) وبيقف عند وسطه.
-  // فيه ساد تاني في الطريق — مش الفيزيكس (اتصلحت في 0d5316e).
-  skip('roofwalk: السطح لسه — أقصى منسق ' + (P.y - 1.7).toFixed(2) + ' من ' + h + (stuckAt ? ' · وقف عند ' + stuckAt.label : ''));
+  // اتصلح سلم السطح (أول درجة على منسوب الدور، فرق 0.41م < 0.45): اللاعب بيطلع السطح فعلًا
+  ok(maxFeet >= h - 0.5, 'roofwalk: اللاعب بيطلع السطح (' + maxFeet.toFixed(2) + ' من ' + h + ')');
 }
 console.log(fail ? `ROOFWALK TESTS FAILED (${pass} passed, ${fail} failed, ${skipped} skipped)` : `ALL ROOFWALK TESTS PASSED (${pass} passed, ${skipped} skipped)`);
 if (fail) process.exitCode = 1;

@@ -90,7 +90,10 @@ ok(fe.some(y => y > 3.2), 'سلم الحريق بيوصل للسطح');
   const heights = [...new Set(floors.map(f => +f.y.toFixed(2)))].sort((a, b) => a - b);
   const roofYs = heights.filter(y => y > 5);
   ok(roofYs.length > 0, 'السطح سطح مشي على ' + roofYs.join(',') + 'م');
-  ok(rs.every(t => roofYs.some(y => Math.abs(y - t) < 0.6) || t > 5), 'أعلى درجة سلم السطح قريبة من منسوب السطح: ' + rs.slice(0, 3).join(','));
+  // بقى كل بيت فيه سلم للسطح (مش البيوت العالية بس) — فالمقارنة بقت لكل بيت مع سطحه هو
+  const rsd = I.roofStairsInfo ? I.roofStairsInfo() : [];
+  ok(rsd.length > 0 && rsd.every(t => Math.abs(t.roof - t.top) < 0.6), 'أعلى درجة سلم السطح قريبة من منسوب سطح بيتها: ' + rsd.slice(0, 3).map(t => t.top + '/' + t.roof).join(','));
+  ok(rsd.filter(t => t.roof >= 5.2).every(t => roofYs.some(y => Math.abs(y - t.top) < 0.6)), 'سلم سطح البيوت العالية (5.2+) على منسوب السطح: ' + rsd.filter(t => t.roof >= 5.2).length);
   const rises = I.stairRises ? I.stairRises() : [];
   ok(rises.length > 0 && rises.every(r => r <= 0.42), 'كل درجة سلم ≤ 0.42م (سقف خطوة اللاعب 0.45): ' + [...new Set(rises)].join(','));
   const roofFloors = floors.filter(f => f.y > 5);
