@@ -1971,6 +1971,8 @@ const MOD = {
       ready: () => V.ready,
       /* 99: موديول الأسلحة يسأل قبل ما يضرب — راجع fireRule */
       fireRule: (weaponId) => fireRule(weaponId),
+      /* تشخيص: ضبط البنزين مباشرة عشان نفصل الفيزيكس عن توصيل الإدخال */
+      gas: (on) => { V.in.gas = on ? 1 : 0; return V.in.gas; },
       state: () => ({
         ready: V.ready, err: V.err, placed: V.placed, src: V.src, off: V.off,
         driving: V.driving ? V.driving.spec.ar : null,
