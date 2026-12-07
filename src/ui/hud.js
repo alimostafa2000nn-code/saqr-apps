@@ -50,9 +50,13 @@ const CSS = `
 #ph-slots{position:absolute;left:54vmin;bottom:1.6vmin;display:flex;flex-direction:row;gap:1.2vmin;pointer-events:auto}
 #ph-slots .sl{width:8vmin;height:8vmin;border-radius:12px;background:#00000066;border:1px solid #ffffff3a;display:flex;align-items:center;justify-content:center;font:700 2.6vmin/1 'Cairo',system-ui;color:#fff;text-shadow:0 1px 2px #0008}
 #ph-slots .sl.on{border-color:${COPPER};box-shadow:0 0 0 1px ${COPPER}55 inset;color:${COPPER}}
-#ph-act{right:3vmin;bottom:34vmin;position:absolute;pointer-events:auto}
-#ph-act .ab{position:absolute;right:0;width:8vmin;height:8vmin;border-radius:50%;background:#00000066;border:1px solid #ffffff3a;display:flex;align-items:center;justify-content:center;font:600 1.7vmin/1 'Cairo',system-ui;color:#fff;text-align:center;text-shadow:0 1px 2px #0008}
-#ph-act .ab:active{background:#ffffff33}
+#ph-act{right:1.7vmin;top:36.4vmin;bottom:auto;position:absolute;pointer-events:auto}
+#ph-aux{position:absolute;right:37.1vmin;top:61.2vmin;display:flex;flex-direction:column;gap:2.4vmin;align-items:flex-end;pointer-events:auto}
+#ph-aux .ab.ab-reg{position:relative;right:auto;top:auto;width:11.6vmin;height:11.6vmin;font-size:0}
+#ph .ab{position:absolute;right:0;width:9.7vmin;height:9.7vmin;border-radius:50%;background:#00000066;border:1px solid #ffffff3a;display:flex;align-items:center;justify-content:center;font:600 1.7vmin/1 'Cairo',system-ui;color:#fff;text-align:center;text-shadow:0 1px 2px #0008}
+#ph .ab:active{background:#ffffff33}
+#ph .ab .hud-icon{width:5vmin;height:5vmin}
+#ph .ab .cap2{position:absolute;bottom:-.6vmin;left:-.6vmin;font:700 1.5vmin/1 'Cairo',system-ui;color:#fff;background:#000000b0;border-radius:6px;padding:.1vmin .6vmin}
 #ph-fl{position:absolute;left:33vmin;bottom:8vmin;width:12vmin;height:12vmin;border-radius:50%;background:#d9402088;border:2px solid #ff6a4a99;display:flex;align-items:center;justify-content:center;font:700 2.6vmin/1 'Cairo',system-ui;color:#fff;text-shadow:0 1px 2px #0008;pointer-events:auto;touch-action:none;user-select:none}
 #ph-fl.on{background:#ff4a2acc}
 #ph-eye{position:absolute;right:31vmin;top:2vmin;width:8vmin;height:8vmin;border-radius:50%;background:#00000066;border:1px solid #ffffff3a;display:flex;align-items:center;justify-content:center;color:#fff;pointer-events:auto;touch-action:none}
@@ -108,6 +112,10 @@ function mk(tag, id, css) {
 import * as af from '../modules/audio_free.js';
 import { on, get } from '../shared.js';
 import * as mm from '../modules/minimap.js';
+
+let _el = null;
+export function registerAction(id, icon, cb) { return _el && _el.registerAction ? _el.registerAction(id, icon, cb) : null; }
+export function removeAction(id) { if (_el && _el.removeAction) _el.removeAction(id); }
 
 export function initHud(opts) {
   hooks = opts || {};
@@ -186,24 +194,87 @@ export function initHud(opts) {
   root.appendChild(slots);
 
   const act = mk('div', 'ph-act');
+  // ترتيب العمود اليمين (مقيس على 915x412): y = 150 / 190 / 230 / 270، x = 868
   const acts = [
-    { id: 'crouch', t: 'انحناء', bottom: '0vmin', fn: 'onCrouch' },
-    { id: 'prone', t: 'انبطاح', bottom: '36vmin', fn: 'onProne' },
-    { id: 'jump', t: 'قفز', bottom: '27vmin', fn: 'onJump' },
-    { id: 'use', t: 'التقط', bottom: '9vmin', fn: 'onUse' },
-    { id: 'throw', t: 'ارمِ', bottom: '18vmin', fn: 'onThrow' },
+    { id: 'jump', t: 'قفز', top: '0vmin', fn: 'onJump' },
+    { id: 'throw', t: 'ارمِ', top: '9.7vmin', fn: 'onThrow' },
+    { id: 'use', t: 'التقط', top: '19.4vmin', fn: 'onUse' },
+    { id: 'crouch', t: 'انحناء', top: '29.1vmin', fn: 'onCrouch' },
   ];
   for (const a of acts) {
     const b = mk('div', 'ph-a-' + a.id);
     b.className = 'ab';
     b.textContent = a.t;
-    b.style.bottom = a.bottom;
+    b.style.top = a.top;
     b.addEventListener('touchstart', e => { e.preventDefault(); try{af.ui('click')}catch(_){} if (hooks[a.fn]) hooks[a.fn](); }, { passive: false });
     b.addEventListener('click', () => { if (hooks[a.fn]) hooks[a.fn](); });
     act.appendChild(b);
     el['a' + a.id] = b;
   }
   root.appendChild(act);
+  // ===== عمود الأزرار اليمين: مالكه hud.js. أي موديول بيضيف زر عبر registerAction =====
+  const _regActs = new Map();
+  el.registerAction = function (id, icon, cb, where) {
+    try { if (_regActs.has(id)) el.removeAction(id); } catch (e) {}
+    const b = mk('div', 'ph-a-' + id);
+    b.className = 'ab ab-reg';
+    b.setAttribute('data-act', String(id));
+    if (typeof icon === 'string' && icon.indexOf('<') === 0) b.innerHTML = icon;
+    else if (icon) b.textContent = String(icon);
+    const fire = e => { if (e && e.preventDefault) e.preventDefault(); try { af.ui('click'); } catch (_) {} try { if (cb) cb(); } catch (err) {} };
+    b.addEventListener('touchstart', fire, { passive: false });
+    b.addEventListener('click', fire);
+    (where === 'aux' ? _auxBox() : act).appendChild(b);
+    _regActs.set(id, b);
+    return b;
+  };
+  el.removeAction = function (id) {
+    const b = _regActs.get(id);
+    if (b && b.parentNode) b.parentNode.removeChild(b);
+    _regActs.delete(id);
+  };
+  el.listActions = function () { return [..._regActs.keys()]; };
+  _el = el;
+
+  let _aux = null;
+  function _auxBox() {
+    if (!_aux || !_aux.parentNode) { _aux = mk('div', 'ph-aux'); root.appendChild(_aux); }
+    return _aux;
+  }
+  // TODO: remove when combat.js and lootinv.js migrate to registerAction()
+  // شيم مؤقت: بينقل أزرار القنبلة والجرد لعمودي ويخفي الأصل (مش بلمس كودهم).
+  const SHIM_SVG = {
+    grenade: '<svg class="hud-icon" viewBox="0 0 24 24"><path d="M9 6h6v2a6 6 0 1 1-6 0z"/><path d="M12 6V3"/><path d="M10 3h4"/></svg>',
+    inventory: '<svg class="hud-icon" viewBox="0 0 24 24"><path d="M5 9h14v11H5z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg>'
+  };
+  const _shimmed = [];
+  function _shimActions() {
+    const map = [
+      { sel: '#li-btn', id: 'inventory', icon: SHIM_SVG.inventory, chip: null },
+      { sel: '#gren_btn', id: 'grenade', icon: SHIM_SVG.grenade, chip: '#gren_chip' }
+    ];
+    for (const m of map) {
+      const t = document.querySelector(m.sel);
+      if (!t || t.dataset.saqrShim === '1') continue;
+      t.dataset.saqrShim = '1';
+      t.style.visibility = 'hidden';
+      t.style.pointerEvents = 'none';
+      const btn = el.registerAction(m.id, m.icon, () => { try { t.click(); } catch (e) {} }, 'aux');
+      _shimmed.push({ src: t, btn: btn, chip: m.chip ? document.querySelector(m.chip) : null });
+    }
+    for (const sh of _shimmed) {
+      if (sh.chip && sh.btn) {
+        const tx = (sh.chip.textContent || '').trim();
+        const num = (tx.match(/[\u0660-\u0669\u06f0-\u06f9]+/) || [''])[0];
+        let cap = sh.btn.querySelector('.cap2');
+        if (num) {
+          if (!cap) { cap = document.createElement('span'); cap.className = 'cap2'; sh.btn.appendChild(cap); }
+          cap.textContent = num;
+        } else if (cap) cap.remove();
+      }
+    }
+  }
+  try { setTimeout(_shimActions, 1500); setInterval(_shimActions, 2500); } catch (e) {}
 
   // زر إطلاق تاني على الشمال (زي ببجي): نفس P.firing بتاع زر اليمين
   const fl = mk('div', 'ph-fl');
