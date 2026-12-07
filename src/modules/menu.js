@@ -897,18 +897,9 @@ function render() {
   el.top.innerHTML = '';
   const fn = SCREENS[S.screen] || SCREENS.main;
   const host = fn() || el.body;
-  skin(S.screen, host);
 }
 
-function skin(name, host) {
-  try {
-    // مفيش 'ui' ولا 'ui_menu' مسجّلين في src/ — الاستدعاء كان بيرجع undefined دايمًا.
-    const ui = get('ui_skin');
-    if (!ui) return;
-    if (typeof ui.decorate === 'function') ui.decorate(host, { screen: name, lang: lang, t: tr, menu: API });
-    else if (typeof ui[name] === 'function') ui[name](host, { lang: lang, t: tr, menu: API });
-  } catch (e) { console.warn('[menu] ui skin', e); }
-}
+// skin() اتشالت: مفيش موديول في src/ بيصدّر decorate() — كانت كود ميت بيرجع فورًا.
 
 export function show(name) {
   if (!SCREENS[name]) return false;
@@ -958,6 +949,9 @@ function modeKeyFor(mapId) {
   return (m && MODE_KEY_OF[m.mode]) || 'classic';
 }
 export async function startMatch(cfgOverride) {
+  // الماتش أفقي بس: نقفل الاتجاه ونعلّم الـbody إننا في ماتش (شاشة «لف الموبايل» بتقراها)
+  try { if (typeof document !== 'undefined') document.body.classList.add('inmatch'); } catch (e) {}
+  try { if (typeof screen !== 'undefined' && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); } catch (e) {}
   if (cfgOverride) { S.cfg = Object.assign(S.cfg, cfgOverride); saveCfg(); }
   if (!S.player.name) { show('player'); open(); return false; }
   const cfg = clone(S.cfg);
@@ -1005,6 +999,9 @@ export async function startMatch(cfgOverride) {
 function num(v) { return typeof v === 'number' && isFinite(v) ? v : 0; }
 
 export function showResults(stats) {
+  // خلص الماتش: نرجّع الاتجاه حر (القوايم والمتجر بيشتغلوا في الوضعين)
+  try { if (typeof document !== 'undefined') document.body.classList.remove('inmatch'); } catch (e) {}
+  try { if (typeof screen !== 'undefined' && screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
   const st = stats || {};
   const win = st.win != null ? !!st.win : (st.victory != null ? !!st.victory : null);
   const m = {

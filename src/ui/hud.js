@@ -77,6 +77,9 @@ const CSS = `
 #ph-slots .sl,#ph-move .ab{transition:opacity .12s linear,transform .07s ease}
 #ph-slots .sl:active,#ph-move .ab:active,#ph-eye:active{transform:scale(.9)}
 /* بند ٥٣٦: وضع بلا واجهة — يخفي الـHUD والكروس هير بس. */
+#rot-lock{position:fixed;inset:0;z-index:99;background:#07080bfa;display:none;flex-direction:column;align-items:center;justify-content:center;gap:2.2vmin;color:#e8e2d2;font:600 4.4vmin/1.4 'Cairo',sans-serif;text-align:center;direction:rtl}
+#rot-lock svg{width:16vmin;height:16vmin;stroke:#d8b45a;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;animation:rotw 1.8s ease-in-out infinite}
+@keyframes rotw{0%,40%{transform:rotate(0)}70%,100%{transform:rotate(90deg)}}
 body.nohud #ph,body.nohud #xh,body.nohud #hud{display:none}
 /* وقت السكوب: كل الـHUD يختفي ما عدا الصحة والذخيرة، والعدسة تاخد 88% من أقصر بعد */
 body.scoped #hud>*{opacity:0!important;pointer-events:none!important;transition:opacity .12s}
@@ -302,6 +305,7 @@ export function initHud(opts) {
     }
   }
   try { setTimeout(_shimActions, 1500); setInterval(_shimActions, 2500); } catch (e) {}
+  ensureRotate();
 
   // زر إطلاق تاني على الشمال (زي ببجي): نفس P.firing بتاع زر اليمين
   const fl = mk('div', 'ph-fl');
@@ -434,6 +438,27 @@ function drawMapMarks(g, w, h, st) {
       g.strokeStyle = 'rgba(0,0,0,.75)';
       g.stroke();
     }
+  } catch (e) {}
+}
+
+
+// شاشة «لف الموبايل» — جوه الماتش بس، لو الجهاز طولي
+function ensureRotate() {
+  try {
+    if (!document.body || document.getElementById('rot-lock')) return;
+    const d = document.createElement('div');
+    d.id = 'rot-lock';
+    d.innerHTML = '<svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 19h2"/></svg><div>لف الموبايل</div>';
+    document.body.appendChild(d);
+  } catch (e) {}
+}
+function tickRotate() {
+  try {
+    const d = document.getElementById('rot-lock');
+    if (!d) return;
+    const portrait = window.innerHeight > window.innerWidth;
+    const inMatch = document.body.classList.contains('inmatch');
+    d.style.display = (portrait && inMatch) ? 'flex' : 'none';
   } catch (e) {}
 }
 
@@ -655,6 +680,7 @@ export function updateHud(s) {
 
   drawMap(s);
   drawCompass(s);
+  tickRotate();
 }
 
 // الاشتراك في أحداث اللعبة بيبدأ مع تحميل الموديول (مش محتاج تعديل في main.js)

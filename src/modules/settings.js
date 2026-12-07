@@ -511,7 +511,7 @@ export function closeSettings() {
 
 export function isSettingsOpen() { return el.open; }
 
-register('settings', {
+const MOD = {
   init(ctx) {
     // شاشة main.js القديمة (#set) بتتشال، عشان تفضل شاشة إعدادات واحدة (بند ١٠٣)
     try {
@@ -538,4 +538,8 @@ register('settings', {
       fpsAcc = 0; fpsN = 0;
     }
   },
-});
+};
+// الإعدادات على الكائن المسجّل نفسه (get('settings').getSettings) — كان ناقص
+Object.assign(MOD, { getSettings, setSetting, resetSettings, openSettings, closeSettings, isSettingsOpen });
+register('settings', MOD);
+if (typeof window !== 'undefined') window.__SETTINGS = MOD;
