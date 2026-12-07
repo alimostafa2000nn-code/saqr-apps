@@ -503,7 +503,7 @@ function renderBody() {
       b.dataset.slot = sl.key;
       b.dataset.att = att;
       if (lk) b.dataset.locked = '1';
-      const t1 = document.createElement('b'); t1.textContent = (lk ? '🔒 ' : '') + label(att);
+      const t1 = document.createElement('b'); t1.textContent = (lk ? '' : '') + label(att);
       const t2 = document.createElement('span');
       t2.textContent = lk ? ('محتاج ' + AR(killsLeft(id, sl.key)) + ' قتلة') : chipNote(id, sl.key, att);
       b.appendChild(t1); b.appendChild(t2);

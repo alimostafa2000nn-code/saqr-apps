@@ -9,7 +9,6 @@ const DEF=[
   {id:'reload',t:'تعمير', x:.57, y:.92, s:.10, act:'reload'},
   {id:'swap',  t:'بدّل',  x:.56, y:.72, s:.15, act:'swap'},
 ];
-const MIN_PX=40;   // أصغر حجم مسموح للزر (علي ٩:٣٠)
 const ICON = {
   fire: '<svg viewBox="0 0 24 24" width="62%" height="62%"><path d="M3 10.2h10.4l5.6 1.8-5.6 1.8H3z" fill="#fff" transform="rotate(-38 12 12)"/></svg>',
   ads: '<svg viewBox="0 0 24 24" width="70%" height="70%"><circle cx="12" cy="12" r="6.4" stroke="#fff" stroke-width="2.2" fill="none"/><path d="M12 2.4v4M12 17.6v4M2.4 12h4M17.6 12h4" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="12" r="1.5" fill="#fff"/></svg>',
@@ -19,10 +18,15 @@ const ICON = {
 function loadLayout(){
   let saved={};
   try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){saved={}}
-  return DEF.map(b=>Object.assign({},b,saved[b.id]||{}));
+  return DEF.map(b=>{
+    const o=Object.assign({},b,saved[b.id]||{});
+    // لو اللاعب سحب الزرار قبل كده، إحداثياته المحفوظة هي الحكم — مش تثبيت الركن (br/lt)
+    if(saved[b.id]&&saved[b.id].x!=null&&saved[b.id].y!=null){delete o.br;delete o.lt}
+    return o;
+  });
 }
 function saveLayout(list){
-  const o={};for(const b of list)o[b.id]={x:b.x,y:b.y,s:b.s,op:b.op};
+  const o={};for(const b of list)o[b.id]={x:b.x,y:b.y,s:b.s,o:(b.o==null?1:b.o)};
   try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}
 }
 // الحساسية (بند ٢٢١) واليد الشمال (بند ٢٢٥) جايين من settings.js عن طريق window.__SENS وكلاس lefty
@@ -43,17 +47,20 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
   // movement stick (fixed)
   const base=document.createElement('div'),knob=document.createElement('div');
   // قرار ٨:١٠: العصا دايرة ١٣٠px مركزها (٩٠،٧٧٠) على ٤١٢x٩١٥
-  base.style.cssText='position:absolute;border-radius:50%;background:#ffffff12;border:2px solid #ffffff33';
-  knob.style.cssText='position:absolute;border-radius:50%;background:#ffffff2e;border:2px solid #ffffff55';
+  base.style.cssText='position:absolute;left:4.9vw;bottom:5.3vh;width:19.7vw;height:19.7vw;border-radius:50%;'+
+    'background:#ffffff12;border:2px solid #ffffff33';
+  knob.style.cssText='position:absolute;left:8.7vw;bottom:9.4vh;width:13.5vw;height:13.5vw;border-radius:50%;'+
+    'background:#ffffff2e;border:2px solid #ffffff55';
   root.appendChild(base);root.appendChild(knob);
 
   const els={};
   // بند ٢٢٥: اليد الشمال بتعكس مكان كل زر (والعصا) على المحور الأفقي، والنص بيفضل مقروء.
   const place=(b,el)=>{
     const m=Math.min(innerWidth,innerHeight);
-    const sz=Math.max(MIN_PX, b.s*m);
-    if(b.op!=null) el.style.opacity=String(b.op);
+    const sz=Math.max(40,Math.round(b.s*m));   // قرار: ممنوع زر يبقى أصغر من ٤٠px (مش قابل للمس)
+    b.s=sz/m;
     el.style.width=el.style.height=sz+'px';
+    el.style.opacity=String(b.o==null?1:b.o);
     if(b.lt){
       el.style.left=(b.lt[0]*innerWidth-sz/2)+'px'; el.style.top=(b.lt[1]*innerHeight-sz/2)+'px';
       el.style.right=''; el.style.bottom='';
@@ -68,19 +75,10 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
     el.style.top=(b.y*innerHeight-sz/2)+'px';
     el.style.right=''; el.style.bottom='';
   };
-  /* العصا: مركزها ١٨٪ أفقي و٧٨٪ رأسي، قطرها ٢٢٪ من أصغر ضلع (ببجي) */
-  const STICK={x:.18,y:.78,d:.22};
   const placeStick=()=>{
-    const m=Math.min(innerWidth,innerHeight);
-    const d=Math.max(MIN_PX, STICK.d*m), k=d*0.68;
     const l=isLefty();
-    const cx=(l?1-STICK.x:STICK.x)*innerWidth, cy=STICK.y*innerHeight;
-    base.style.width=base.style.height=d+'px';
-    base.style.left=(cx-d/2)+'px'; base.style.top=(cy-d/2)+'px';
-    base.style.right=''; base.style.bottom='';
-    knob.style.width=knob.style.height=k+'px';
-    knob.style.left=(cx-k/2)+'px'; knob.style.top=(cy-k/2)+'px';
-    knob.style.right=''; knob.style.bottom='';
+    base.style.left=l?'':'4vmin';base.style.right=l?'4vmin':'';
+    knob.style.left=l?'':'8.5vmin';knob.style.right=l?'8.5vmin':'';
   };
   placeStick();
   for(const b of layout){
@@ -101,6 +99,45 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
     'color:#fff;font:bold 5vmin sans-serif;z-index:60';
   root.appendChild(done);
 
+  // ===== شريط تعديل الأزرار: حجم + شفافية + إعادة ضبط =====
+  let sel=null;
+  const bar=document.createElement('div');
+  bar.style.cssText='position:absolute;left:50%;transform:translateX(-50%);bottom:1.6vmin;display:none;'+
+    'align-items:center;gap:1.6vmin;padding:1.4vmin 2vmin;border-radius:3vmin;background:#0b1220e6;'+
+    'border:1px solid #ffffff3a;z-index:62;direction:rtl;font:bold 3.2vmin Cairo,system-ui,sans-serif;color:#fff';
+  const nm=document.createElement('span'); nm.textContent='اختار زر'; nm.style.minWidth='14vmin';
+  const mkBtn=(txt,fn)=>{const b=document.createElement('div');b.textContent=txt;
+    b.style.cssText='padding:1vmin 2vmin;border-radius:2vmin;background:#ffffff1f;border:1px solid #ffffff44';
+    const go=e=>{if(e){e.preventDefault();e.stopPropagation()}fn()};
+    b.addEventListener('touchstart',go,{passive:false}); b.addEventListener('click',go); return b;};
+  const sDown=mkBtn('أصغر',()=>{if(!sel)return;sel.s=Math.max(40/minSize(),sel.s*.9);place(sel,els[sel.id]);saveLayout(layout)});
+  const sUp=mkBtn('أكبر',()=>{if(!sel)return;sel.s=Math.min(400/minSize(),sel.s*1.1);place(sel,els[sel.id]);saveLayout(layout)});
+  const op=document.createElement('input'); op.type='range'; op.min='30'; op.max='100'; op.step='5'; op.value='100';
+  op.style.cssText='width:26vmin;accent-color:#d8b45a';
+  const onOp=e=>{if(!sel)return;sel.o=(+op.value)/100;els[sel.id].style.opacity=String(sel.o);saveLayout(layout)};
+  op.addEventListener('input',onOp); op.addEventListener('change',onOp);
+  const rst=mkBtn('إعادة ضبط',()=>{
+    try{localStorage.removeItem(KEY)}catch(e){}
+    DEF.forEach((d,i)=>{const b=layout[i];for(const k of ['x','y','s','lt','br','o']){if(k in d)b[k]=d[k];else delete b[k]}});
+    for(const b of layout)place(b,els[b.id]);
+    saveLayout(layout); if(sel){nm.textContent=sel.t||sel.id;op.value=String(Math.round((sel.o==null?1:sel.o)*100))}
+  });
+  bar.appendChild(nm); bar.appendChild(sDown); bar.appendChild(sUp); bar.appendChild(op); bar.appendChild(rst);
+  root.appendChild(bar);
+  const minSize=()=>Math.min(innerWidth,innerHeight);
+  const select=b=>{
+    if(!b)return; sel=b;
+    for(const x of layout){els[x.id].style.boxShadow=(x===b)?'0 0 0 3px #d8b45a, 0 0 12px #d8b45a88':'';}
+    nm.textContent=b.t||b.id;
+    op.value=String(Math.round((b.o==null?1:b.o)*100));
+  };
+
+  const seedXY=b=>{
+    if(b.x!=null&&b.y!=null)return;
+    const r=els[b.id].getBoundingClientRect();
+    b.x=(r.x+r.width/2)/innerWidth;
+    b.y=(r.y+r.height/2)/innerHeight;
+  };
   const byId=id=>layout.find(b=>b.id===id);
   const hit=(t)=>{
     for(const b of layout){
@@ -128,7 +165,7 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
     for(const t of e.changedTouches){
       if(editing){
         const b=hit(t);
-        if(b){sel=b.id;syncBar();drag={b,t0:{x:t.clientX,y:t.clientY},orig:{x:b.x,y:b.y}};continue}
+        if(b){select(b);seedXY(b);drag={b,t0:{x:t.clientX,y:t.clientY},orig:{x:b.x,y:b.y}};continue}
       }
       const b=hit(t);
       if(b&&b.act==='cam'){press(b);cid=t.identifier;cp={x:t.clientX,y:t.clientY};continue}
@@ -142,7 +179,7 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
     for(const t of e.changedTouches){
       if(drag){
         const b=drag.b;
-        if(b.br)delete b.br; // لما اللاعب يسحب الزرار، يتحول لإحداثيات حرّة
+        if(b.br)delete b.br; if(b.lt)delete b.lt; // لما اللاعب يسحب الزرار، يتحول لإحداثيات حرّة
         b.x=drag.orig.x+(t.clientX-drag.t0.x)/innerWidth;
         b.y=drag.orig.y+(t.clientY-drag.t0.y)/innerHeight;
         b.x=Math.max(.05,Math.min(.95,b.x));b.y=Math.max(.05,Math.min(.95,b.y));
@@ -197,43 +234,34 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
   document.addEventListener('visibilitychange',()=>{if(document.hidden)clearAll()});
   root.addEventListener('touchend',endSafe);root.addEventListener('touchcancel',endSafe);
 
-  /* ---- لوحة محرّر الأزرار: حجم + شفافية + إعادة ضبط (علي ٩:٣٠) ---- */
-  let sel = layout[0] ? layout[0].id : null;
-  const bar = document.createElement('div');
-  bar.id = 'tc-edit';
-  bar.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);bottom:1.5vmin;display:none;align-items:center;gap:8px;' +
-    'padding:6px 10px;border-radius:12px;background:#0b0e14ee;border:1px solid #ffffff33;z-index:70;font:700 12px Cairo,sans-serif;color:#fff';
-  const mkLbl = t => { const d = document.createElement('div'); d.textContent = t; d.style.cssText = 'opacity:.85'; return d; };
-  const mkRange = (min, max, fn) => { const i = document.createElement('input'); i.type = 'range'; i.min = min; i.max = max;
-    i.style.cssText = 'width:110px'; i.addEventListener('input', () => fn(+i.value)); return i; };
-  const sizeR = mkRange(10, 40, v => { const b = byId(sel); if (!b) return; b.s = v / 100; place(b, els[b.id]); });
-  const opR = mkRange(30, 100, v => { const b = byId(sel); if (!b) return; b.op = v / 100; els[b.id].style.opacity = String(b.op); });
-  const resetB = document.createElement('div');
-  resetB.textContent = 'إعادة ضبط';
-  resetB.style.cssText = 'padding:5px 10px;border-radius:9px;background:#d8b45a;color:#111;font:800 12px Cairo,sans-serif';
-  resetB.addEventListener('pointerdown', () => {
-    for (const d of DEF) { const b = byId(d.id); if (!b) continue; b.x = d.x; b.y = d.y; b.s = d.s; b.op = 1; place(b, els[b.id]); }
-    saveLayout(layout); syncBar();
-  });
-  bar.appendChild(mkLbl('الحجم')); bar.appendChild(sizeR);
-  bar.appendChild(mkLbl('شفافية')); bar.appendChild(opR);
-  bar.appendChild(resetB);
-  root.appendChild(bar);
-  const syncBar = () => {
-    const b = byId(sel);
-    if (b) { sizeR.value = String(Math.round((b.s || .15) * 100)); opR.value = String(Math.round((b.op == null ? 1 : b.op) * 100)); }
-    for (const x of layout) { const e = els[x.id]; if (e) e.style.outline = (editing && x.id === sel) ? '2px solid #ffd93d' : 'none'; }
-  };
-
   const setEdit=on=>{
     editing=!!on;
     root.style.background=editing?'#00000022':'';
     done.style.display=editing?'flex':'none';
     bar.style.display=editing?'flex':'none';
-    for(const b of layout)els[b.id].style.opacity=editing?String(b.op==null?.85:b.op):String(b.op==null?1:b.op);
-    syncBar();
+    for(const b of layout){
+      els[b.id].style.opacity=editing?String(Math.max(.35,b.o==null?1:b.o)):String(b.o==null?1:b.o);
+      if(!editing)els[b.id].style.boxShadow='';
+    }
+    if(editing)select(layout[0]);
     if(!editing)saveLayout(layout);
   };
+  // سحب بالماوس (للتجربة على الديسكتوب) — اللمس شغال من الـtouchstart فوق
+  let mdrag=null;
+  root.addEventListener('pointerdown',e=>{
+    if(!editing||e.pointerType==='touch')return;
+    const b=hit({clientX:e.clientX,clientY:e.clientY});
+    if(!b)return; select(b); seedXY(b); mdrag={b,x0:e.clientX,y0:e.clientY,ox:b.x,oy:b.y}; e.preventDefault();
+  });
+  addEventListener('pointermove',e=>{
+    if(!mdrag)return;
+    const b=mdrag.b;
+    if(b.br)delete b.br; if(b.lt)delete b.lt;
+    b.x=Math.max(.05,Math.min(.95,mdrag.ox+(e.clientX-mdrag.x0)/innerWidth));
+    b.y=Math.max(.05,Math.min(.95,mdrag.oy+(e.clientY-mdrag.y0)/innerHeight));
+    place(b,els[b.id]);
+  });
+  addEventListener('pointerup',()=>{if(mdrag){mdrag=null;saveLayout(layout)}});
   const stopEdit=e=>{e.preventDefault();e.stopPropagation();setEdit(false)};
   done.addEventListener('touchstart',stopEdit,{passive:false});
   done.addEventListener('click',stopEdit);
@@ -241,5 +269,5 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
 
   addEventListener('resize',()=>{for(const b of layout)place(b,els[b.id])});
   addEventListener('saqr:layout',()=>{placeStick();for(const b of layout)place(b,els[b.id])});
-  window.__BTN=()=>({editing,sel,layout:layout.map(b=>({id:b.id,x:+b.x.toFixed(3),y:+b.y.toFixed(3),s:b.s,op:b.op==null?1:b.op}))});
+  window.__BTN=()=>({editing,layout:layout.map(b=>({id:b.id,x:+b.x.toFixed(3),y:+b.y.toFixed(3),s:b.s}))});
 }

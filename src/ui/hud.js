@@ -149,7 +149,7 @@ html.lefty #ph-fl{right:33vmin;left:auto}
 /* ===== تخطيط HUD ببجي v2 — قرار ٨:٢٦ (أفقي، نسب من الشاشة) ===== */
 #modehud,#eco-chip,#sb-btn,#xh,#tip,#gren_chip,#ph-eye{display:none!important}
 /* ميني-ماب فوق شمال */
-#ph #ph-map{left:0.6vw!important;right:auto!important;top:0.6vw!important;width:14.2vw!important;height:14.2vw!important;border-radius:50%!important;border:1px solid #ffffff2e!important;box-shadow:0 0 0 1px #00000055!important;overflow:hidden!important}
+#ph #ph-map{left:auto!important;right:0.6vw!important;top:0.6vw!important;width:14.2vw!important;height:14.2vw!important;border-radius:6px!important;border:1px solid #ffffff2e!important;box-shadow:0 0 0 1px #00000055!important;overflow:hidden!important}
 /* بوصلة ووقت فوق نص */
 #ph #ph-comp{top:.6vh!important;left:50%!important;width:34vw!important;height:4.4vh!important}
 #ph #ph-time{right:auto!important;left:50%!important;transform:translateX(-50%)!important;top:5.6vh!important;font-size:2.4vh!important}
@@ -173,10 +173,10 @@ html.lefty #ph-fl{right:33vmin;left:auto}
 /* شنطة/دوا/قنبلة: عمود على الحرف اليمين بعيد عن النص */
 /* قرار ٨:٣١: الشنطة تحت شمال جنب العصا، والدوا/القنبلة شمال النار جنب الأكشن */
 #ph #ph-aux{position:fixed!important;left:0!important;top:0!important;width:0!important;height:0!important;display:block!important;gap:0!important}
-#ph #ph-a-inventory{position:fixed!important;left:7.5vw!important;bottom:5vh!important;width:6vw!important;height:6vw!important}
-#ph #ph-a-med{position:fixed!important;right:18.5vw!important;top:26vh!important;width:5vw!important;height:5vw!important}
-#ph #ph-a-grenade{position:fixed!important;right:15.5vw!important;top:37vh!important;width:5vw!important;height:5vw!important}
-#sq-root #sq-squad{left:auto!important;right:0.8vw!important;top:0.4vh!important;bottom:auto!important;width:auto!important;max-height:none!important;overflow:visible!important;background:none!important;display:flex!important;flex-direction:row!important;gap:0!important}
+#ph #ph-a-inventory{position:fixed!important;left:38vw!important;right:auto!important;bottom:14vh!important;width:6vw!important;height:6vw!important}
+#ph #ph-a-med{position:fixed!important;right:26vw!important;top:22vh!important;width:5vw!important;height:5vw!important}
+#ph #ph-a-grenade{position:fixed!important;right:26vw!important;top:34vh!important;width:5vw!important;height:5vw!important}
+#sq-root #sq-squad{left:auto!important;right:0.8vw!important;top:15.6vw!important;bottom:auto!important;width:auto!important;max-height:none!important;overflow:visible!important;background:none!important;display:flex!important;flex-direction:row!important;gap:0!important}
 #sq-root #sq-rows{flex-direction:row!important;gap:0.5vw!important;align-items:center!important;max-height:none!important;overflow:visible!important}
 #sq-root #sq-rows>div{font-size:1.6vh!important;line-height:1.6vh!important;height:2.4vh!important;min-width:4.6vw!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:0.3vw!important;padding:0 0.4vw!important;border-radius:4px!important;white-space:nowrap!important;overflow:hidden!important}
 #sq-root #sq-hp{position:fixed!important;transform:none!important;left:32.8vw!important;bottom:3.6vh!important;top:auto!important;width:35vw!important;height:1.6vh!important;border-radius:3px!important;background:#00000077!important;border:1px solid #00000099!important;margin:0!important;padding:0!important}
