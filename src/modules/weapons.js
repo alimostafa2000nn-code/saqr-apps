@@ -339,6 +339,9 @@ export function initModes(ctx) {
       state: () => ({ id: W.id, mode: FM.mode, shots: FM.shots, block: FM.block, next: W.next,
         speedMul: FM.ctx && FM.ctx.P ? FM.ctx.P.speedMul : null, mag: W.mag }),
       tick: (dt, now) => fmTick(dt || 1 / 60, now || 0),
+      // للبوابة/الهارنيس: حط سلاح معيّن في إيد اللاعب بعد بدء الماتش
+      takeWeapon: id => takeWeapon(id),
+      equip: i => equip(i),
     };
   }
 }
@@ -347,7 +350,9 @@ register('weapons', {
   init(ctx) { initModes(ctx); },
   // lootinv.js بينادي get('weapons').takeWeapon — كانت مش على الـMOD فالتقاط السلاح من اللوت كان بيعدي بصمت
   takeWeapon: id => takeWeapon(id),
-  setWeapon: id => setWeapon(id),
+  // setWeapon مش موجودة في الملف — takeWeapon(id) هي اللي بتحط سلاح في السلوت وتعمله equip
+  setWeapon: id => takeWeapon(id),
+  equip: i => equip(i),
   update(dt, now) {
     tick(typeof now === 'number' ? now : performance.now());
     fmTick(dt, typeof now === 'number' ? now : performance.now());
