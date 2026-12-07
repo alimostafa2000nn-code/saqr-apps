@@ -9,11 +9,15 @@
 //   - P.x/P.z/P.yaw متزامنين مع العربية وإنت سايق، فالخريطة المصغرة والـHUD والرمي شغالين.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { register, clamp, AD, emit } from '../shared.js';
+import { register, clamp, AD, emit, on } from '../shared.js';
 import { t } from '../strings.js';
+import { damage as hurtPlayer } from './player.js';
+import VSTR from '../../www/assets/i18n/strings_vehicles.json';
 
 const ASSET = 'assets/veh/';
 const RAD = Math.PI / 180;
+/* نصوص الوحدة في ملفها (www/assets/i18n/strings_vehicles.json) — من غير ما نلمس strings_ar.json */
+const tv = (k, d) => (VSTR && VSTR[k]) || (d || k);
 
 /* ---------- مواصفات كل عربية (من manifests: العجلات، عين السواق، الصندوق) ---------- */
 const SPEC = {
@@ -21,26 +25,31 @@ const SPEC = {
     file: 'pickup.glb', ar: 'بيك أب', paint: 0x6d7a49,
     max: 16, acc: 9.0, brake: 18, turn: 1.55, r: 1.15,
     eye: [-0.38, 1.45, -0.16], camD: 7.0, camH: 2.9, box: [2.25, 5.35], h: 1.82, wr: 0.385,
+    hp: 1820, cls: 'light', climb: 0.45, seats: 5,
   },
   buggy: {
     file: 'buggy.glb', ar: 'باجي', paint: 0xb4622a,
     max: 18, acc: 10.5, brake: 18, turn: 2.00, r: 1.00,
     eye: [-0.36, 1.10, -0.10], camD: 6.2, camH: 2.5, box: [1.98, 3.37], h: 1.45, wr: 0.42,
+    hp: 1540, cls: 'light', climb: 0.55, seats: 2,
   },
   lighttruck: {
     file: 'lighttruck.glb', ar: 'نقل', paint: 0x9fa4a6,
     max: 12, acc: 6.5, brake: 15, turn: 1.35, r: 1.25,
     eye: [-0.40, 1.75, -1.95], camD: 7.6, camH: 3.2, box: [2.40, 5.73], h: 2.53, wr: 0.42,
+    hp: 2200, cls: 'heavy', climb: 0.35, seats: 2,
   },
   armored: {
     file: 'armored.glb', ar: 'مصفحة', paint: 0x3f4a3a,
     max: 13, acc: 7.0, brake: 16, turn: 1.45, r: 1.20,
     eye: [-0.38, 1.55, -0.60], camD: 7.2, camH: 3.0, box: [2.29, 5.19], h: 2.06, wr: 0.40,
+    hp: 2600, cls: 'armored', climb: 0.40, seats: 4, swim: true,
   },
   motorcycle: {
     file: 'motorcycle.glb', ar: 'موتوسيكل', paint: 0x2b2f33,
     max: 20, acc: 12.0, brake: 20, turn: 2.60, r: 0.62,
     eye: [0.0, 1.28, 0.05], camD: 5.4, camH: 2.3, box: [0.71, 2.35], h: 1.17, wr: 0.34,
+    hp: 1025, cls: 'light', climb: 0.80, seats: 2,
   },
 };
 
@@ -60,6 +69,15 @@ const V = {
   ui: null, look: 0, placed: false, enabled: true, err: null, src: '', uiT: 0, hid: false,
   autoBots: 2,        // عدد العربيات اللي البوتات بتسوقها لوحدها (0 = مفيش)
   onCrash: null,      // fn(vehicle, speed, damage) — لو عايز ضرر على اللاعب
+  off: false,         // 538: الماتش مقفول فيه العربيات
+  in: {},             // 96: أزرار السواقة اللي على الشاشة {gas,brake,left,right}
+  cam: { x: 0, y: 0, z: 0, ok: false },   // 97: كاميرا بتلحق العربية بتأخير
+  seat: 0,            // 449: كرسي اللاعب جوّه العربية
+  smoke: null,        // بخار/دخان العربية
+  track: null,        // 104: آثار الكفرات
+  cans: [],           // 102: جرادل بنزين
+  gkind: '',          // نوع الأرض (رمل/أسفلت) من ميش الأرض
+  boomT: 0,
 };
 
 /* ---------- أدوات ---------- */
@@ -149,7 +167,9 @@ function buildModel(src, spec) {
     for (const k of kids) { if (k.parent) k.parent.remove(k); try { k.geometry.dispose(); } catch (e) {} }
     if (g) {
       const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
-      m.castShadow = false; m.receiveShadow = false; w.add(m);
+      m.castShadow = false; m.receiveShadow = false;
+      m.name = 'wheel_' + w.name;          /* 677: عشان نعرف الكاوتش اللي اتضرب */
+      w.add(m);
     }
     w.userData.spin = 0;
   }
@@ -169,6 +189,24 @@ function buildModel(src, spec) {
 }
 
 /* ---------- واجهة الشاشة ---------- */
+function mkBtn(root, id, text, css) {
+  const b = document.createElement('div');
+  b.id = id;
+  b.style.cssText = 'position:absolute;display:none;border-radius:2.6vmin;text-align:center;color:#fff;' +
+    'font:700 3.6vmin Cairo,sans-serif;background:#00000070;border:2px solid #ffffff66;text-shadow:0 1px 3px #0008;' +
+    'pointer-events:auto;user-select:none;-webkit-user-select:none;' + (css || '');
+  b.textContent = text;
+  root.appendChild(b);
+  return b;
+}
+function hold(el, onDown, onUp) {
+  const d = (e) => { e.preventDefault(); e.stopPropagation(); onDown(); };
+  const u = (e) => { try { e.preventDefault(); e.stopPropagation(); } catch (x) {} onUp(); };
+  el.addEventListener('touchstart', d, { passive: false });
+  el.addEventListener('touchend', u); el.addEventListener('touchcancel', u);
+  el.addEventListener('mousedown', d); el.addEventListener('mouseup', u); el.addEventListener('mouseleave', u);
+}
+
 function buildUI() {
   const root = document.createElement('div');
   root.id = 'vehud';
@@ -184,30 +222,61 @@ function buildUI() {
   spd.style.cssText = 'position:absolute;left:14px;top:46px;display:none;color:#fff;font:700 20px Cairo,sans-serif;' +
     'text-shadow:0 1px 3px #000;direction:rtl';
   root.appendChild(btn); root.appendChild(spd);
+  /* 96: أربع أزرار — شمال/يمين في النص تحت، بنزين/فرامل على اليمين */
+  const gas = mkBtn(root, 'vehgas', '▲', 'right:6vmin;bottom:31vmin;width:15vmin;height:15vmin;line-height:15vmin;background:#3f8f4a90;font-size:5vmin');
+  const brk = mkBtn(root, 'vehbrk', '▼', 'right:6vmin;bottom:14vmin;width:15vmin;height:15vmin;line-height:15vmin;background:#a33b3b90;font-size:5vmin');
+  const lft = mkBtn(root, 'vehlft', '◀', 'left:36vmin;bottom:6vmin;width:13vmin;height:13vmin;line-height:13vmin;font-size:5vmin');
+  const rgt = mkBtn(root, 'vehrgt', '▶', 'left:21vmin;bottom:6vmin;width:13vmin;height:13vmin;line-height:13vmin;font-size:5vmin');
+  /* 449: تبديل الكرسي — 110: قلب العربية — يظهروا وقت الحاجة بس */
+  const seatB = mkBtn(root, 'vehseat', tv('veh_seat', 'كرسي'), 'left:50%;bottom:3vmin;transform:translateX(-50%);padding:1.6vmin 3vmin;font-size:3.4vmin');
+  const flipB = mkBtn(root, 'vehflip', tv('veh_flip', 'اقلب'), 'left:50%;top:48%;transform:translate(-50%,-50%);padding:2vmin 4vmin;background:#c9a227e0;font-size:4.2vmin');
   document.body.appendChild(root);
-  V.ui = { root, btn, spd };
+  V.ui = { root, btn, spd, gas, brk, lft, rgt, seatB, flipB };
   const tap = (e) => { e.preventDefault(); e.stopPropagation(); toggle(); };
   btn.addEventListener('touchstart', tap, { passive: false });
   btn.addEventListener('mousedown', tap);
+  hold(gas, () => { V.in.gas = 1; }, () => { V.in.gas = 0; });
+  hold(brk, () => { V.in.brake = 1; }, () => { V.in.brake = 0; });
+  hold(lft, () => { V.in.left = 1; }, () => { V.in.left = 0; });
+  hold(rgt, () => { V.in.right = 1; }, () => { V.in.right = 0; });
+  const tapSeat = (e) => { e.preventDefault(); e.stopPropagation(); switchSeat(); };
+  seatB.addEventListener('touchstart', tapSeat, { passive: false });
+  seatB.addEventListener('mousedown', tapSeat);
+  const tapFlip = (e) => { e.preventDefault(); e.stopPropagation(); rightSelf(); };
+  flipB.addEventListener('touchstart', tapFlip, { passive: false });
+  flipB.addEventListener('mousedown', tapFlip);
 }
 
 function uiText() {
   if (!V.ui) return;
-  const b = V.ui.btn, s = V.ui.spd;
-  if (V.driving) {
+  const b = V.ui.btn, s = V.ui.spd, u = V.ui;
+  const show = (el, on) => { el.style.display = on ? 'block' : 'none'; };
+  const v = V.driving;
+  if (v && !v.dead) {
     b.style.display = 'block';
-    b.textContent = t('hud_vehicle_exit');
+    b.textContent = tv('veh_exit', t('hud_vehicle_exit'));
     b.style.background = '#000000a8'; b.style.borderColor = '#ffffff77';
     s.style.display = 'block';
-    s.textContent = AD(Math.round(Math.abs(V.driving.speed) * 3.6)) + ' كم/س';
+    const pct = Math.round(100 * clamp(v.fuel / (v.spec.fuelMax || 100), 0, 1));
+    const hpPct = Math.round(100 * clamp(v.hp / v.hpMax, 0, 1));
+    s.textContent = AD(Math.round(Math.abs(v.speed) * 3.6)) + ' كم/س' +
+      '\n' + tv('veh_fuel', 'وقود') + ' ' + AD(pct) + '%' +
+      '\n' + tv('veh_hp', 'هيكل') + ' ' + AD(hpPct) + '%' +
+      (v.tyres && v.tyres.some((t2) => t2) ? '\n' + tv('veh_tyre', 'كاوتش ضرب') : '');
+    s.style.whiteSpace = 'pre-line';
+    show(u.gas, true); show(u.brk, true); show(u.lft, true); show(u.rgt, true);
+    show(u.seatB, seats(v).length > 1);
+    show(u.flipB, !!v.flipped);
   } else {
-    const near = nearest();
+    const near = V.off ? null : nearest();
     if (near) {
       b.style.display = 'block';
-      b.textContent = t('hud_vehicle_enter');
+      b.textContent = tv('veh_enter', t('hud_vehicle_enter'));
       b.style.background = '#d8b45ae0'; b.style.borderColor = '#ffffff88';
     } else b.style.display = 'none';
     s.style.display = 'none';
+    show(u.gas, false); show(u.brk, false); show(u.lft, false); show(u.rgt, false);
+    show(u.seatB, false); show(u.flipB, false);
   }
 }
 
@@ -282,6 +351,8 @@ function applyManifest(spec, man) {
     if (man.seats && man.seats.length) {
       const st = man.seats[0].position;
       spec.seat = [st[0], st[1], st[2]];
+      /* 98: كل الكراسي من المانيفست، مش كرسي السواق بس */
+      spec.seatsList = man.seats.map((s2) => ({ name: s2.name || 'seat', pos: (s2.position || [0, 1, 0]).slice() }));
     }
     if (man.bounding_box && man.bounding_box.size) {
       spec.box = [man.bounding_box.size[0], man.bounding_box.size[2]];
@@ -293,6 +364,21 @@ function applyManifest(spec, man) {
   } catch (e) { }
 }
 
+/* كراسي العربية: من المانيفست لو موجود، وإلا كرسي السواق + الباقي صف ورا */
+function seats(v) {
+  const sp = v.spec;
+  if (sp._seats) return sp._seats;
+  let out = (sp.seatsList && sp.seatsList.length) ? sp.seatsList.slice() : [];
+  if (!out.length) {
+    const e = sp.seat || [0, 1.05, 0];
+    out = [{ name: 'seat_driver', pos: e.slice() }];
+    const n = Math.max(0, (sp.seats || 1) - 1);
+    for (let i = 0; i < n; i++) out.push({ name: 'seat_p' + (i + 1), pos: [e[0] + (i % 2 ? 0.55 : -0.55), e[1], e[2] + 0.7 + Math.floor(i / 2) * 0.7] });
+  }
+  sp._seats = out;
+  return out;
+}
+
 /* عربية واحدة في اللستة + صندوق تصادم بتاعها في ctx.boxes */
 function addVehicle(spec, s, root, built) {
   const v = {
@@ -302,7 +388,14 @@ function addVehicle(spec, s, root, built) {
     box: { x: s.x, z: s.z, w: spec.box[0] + 0.25, d: spec.box[1] + 0.25, r: s.yaw, h: spec.h, k: 'metal' },
     driver: null, bot: null, wp: null, stuck: 0, revUntil: 0, rideT: 0,
     halfLen: (spec.box[1] || 4) / 2, halfWid: (spec.box[0] || 2) / 2,
+    /* جديدة */
+    occ: [], y: 0, vy: 0, air: 0, roll: 0, flipped: false, dead: false,
+    hp: spec.hp || 1500, hpMax: spec.hp || 1500,
+    fuelMax: spec.fuelMax || 100, fuel: spec.fuelMax || 100,
+    tyres: [false, false, false, false], bump: 0, surf: 1, surfT: 0,
+    smokeT: 0, floor: null, trk: null, top: (spec.h || 1.6),
   };
+  v.occ = seats(v).map(() => null);
   V.list.push(v);
   return v;
 }
@@ -330,8 +423,10 @@ function loadAll() {
       if (!built) src.traverse((o) => { if (o.isMesh) o.castShadow = true; });
       root.name = 'veh_' + s.type;
       V.ctx.scene.add(root);
-      addVehicle(spec, s, root, built);
+      const vv = addVehicle(spec, s, root, built);
+      registerHitMeshes(vv);
     }
+    placeCans();
     V.ready = V.list.length > 0;
     return V.list.length;
   })();
@@ -339,12 +434,14 @@ function loadAll() {
 }
 
 /* ---------- الركوب والنزول ---------- */
+/* 884: العربية مش ملكك — لو فيها كرسي فاضي تقدر تركبه، ولو سايقها بوت تقدر تتنقل له كراكب. */
 function nearest() {
   const P = V.ctx && V.ctx.P;
   if (!P || !V.list.length) return null;
   let best = null, bd = 1e9;
   for (const v of V.list) {
-    if (v.driver) continue;
+    if (v.dead) continue;
+    if (freeSeat(v) < 0) continue;
     const d = Math.hypot(v.x - P.x, v.z - P.z);
     const reach = 2.6 + v.spec.r;
     if (d < reach && d < bd) { bd = d; best = v; }
@@ -352,24 +449,42 @@ function nearest() {
   return best;
 }
 
-function enter(v) {
-  if (!v || V.driving) return false;
-  V.driving = v;
-  v.driver = 'player';
-  V.look = 0;
-  v.speed = 0; v.steer = 0; v.lastYaw = v.yaw;
+function freeSeat(v, from) {
+  const n = v.occ ? v.occ.length : 1;
+  for (let i = (from || 0); i < n; i++) if (!v.occ[i]) return i;
+  return -1;
+}
+
+function seatWorld(v, i) {
+  const st = seats(v)[i] || seats(v)[0];
+  const [wx, wz] = l2w(v.yaw, st.pos[0], st.pos[2]);
+  return [v.x + wx, v.y + st.pos[1], v.z + wz];
+}
+
+function enter(v, seatIdx) {
+  if (!v || v.dead) return false;
+  const i = (seatIdx == null) ? freeSeat(v) : (v.occ[seatIdx] ? -1 : seatIdx);
+  if (i < 0) return false;
   const P = V.ctx.P;
+  v.occ[i] = 'player';
+  V.driving = v;
+  V.seat = i;
+  if (i === 0) v.driver = 'player';
+  V.look = 0;
+  v.steer = 0; v.lastYaw = v.yaw;
   P.ads = 0; P.crouch = 0;
   P.yaw = v.yaw;
   try { const k = V.ctx.keys; k.KeyW = k.KeyA = k.KeyS = k.KeyD = 0; } catch (e) {}
+  V.in = {};
   uiText();
   return true;
 }
 
-function exitVehicle() {
+function exitVehicle(force) {
   const v = V.driving;
   if (!v) return false;
   const P = V.ctx.P;
+  const sp = Math.abs(v.speed);
   const tries = [[v.spec.r + 1.4, 0], [-(v.spec.r + 1.4), 0], [0, v.spec.r + 1.8], [0, -(v.spec.r + 1.8)]];
   let spot = null;
   for (const [lx, lz] of tries) {
@@ -381,21 +496,75 @@ function exitVehicle() {
   }
   if (!spot) { const [wx, wz] = l2w(v.yaw, v.spec.r + 1.8, 0); spot = [v.x + wx, v.z + wz]; }
   P.x = spot[0]; P.z = spot[1]; P.y = 1.7; P.grounded = 1; P.vy = 0; P.yaw = v.yaw;
-  v.speed = 0; v.steer = 0;
-  v.driver = null;
+  /* 453/680: النزول من عربية ماشية بيوجع — وبيزيد مع السرعة */
+  if (!force && sp > 3.2 && !P.dead) {
+    const dmg = clamp((sp - 3.2) * 2.6, 0, 42);
+    if (dmg > 0.5) { try { hurtPlayer(Math.round(dmg)); } catch (e) {} }
+    P.vy = 1.6; P.grounded = 0;
+    emit('vehicle_bail', { vehicle: v, speed: sp, damage: Math.round(dmg) });
+  }
+  if (v.occ) for (let i = 0; i < v.occ.length; i++) if (v.occ[i] === 'player') v.occ[i] = null;
+  if (v.driver === 'player') v.driver = null;
+  v.steer = 0;
+  v.speed = 0;
   V.driving = null;
+  V.seat = 0;
+  V.in = {};
   uiText();
   return true;
 }
 
+/* 449: تنقل بين الكراسي وانت جوّه العربية (السواقة في الكرسي الأول بس) */
+function switchSeat() {
+  const v = V.driving;
+  if (!v) return -1;
+  const n = v.occ.length;
+  if (n < 2) return V.seat;
+  for (let k = 1; k <= n; k++) {
+    const i = (V.seat + k) % n;
+    if (!v.occ[i]) {
+      v.occ[V.seat] = null;
+      v.occ[i] = 'player';
+      if (V.seat === 0) v.driver = null;
+      if (i === 0) v.driver = 'player';
+      V.seat = i;
+      V.look = 0;
+      uiText();
+      emit('vehicle_seat', { vehicle: v, seat: i });
+      return i;
+    }
+  }
+  return V.seat;
+}
+
 function toggle() {
   if (V.driving) return exitVehicle();
+  if (V.off) return false;
   const v = nearest();
   if (v) return enter(v);
   return false;
 }
 
 /* ---------- السواقة ---------- */
+/* 112: نوع الأرض تحت العربية — رمل/صخر بتبطّأ، أسفلت/خرسانة كاملة السرعة. */
+const SURF = { sand: 0.84, rock: 0.72, stone: 0.92, dirt_road: 1.0, asphalt: 1.0, metal: 1.0, wood: 0.95, concrete: 1.0 };
+function groundKind() {
+  if (V.gkind) return V.gkind;
+  let k = 'sand';
+  try {
+    V.ctx.scene.traverse((o) => { if (!V.gkind && o.isMesh && o.userData && o.userData.ground) V.gkind = o.userData.kind || 'sand'; });
+  } catch (e) { }
+  return V.gkind || (V.gkind = 'sand');
+}
+function surfAt(x, z) {
+  for (const b of V.ctx.boxes) {
+    if (b.h !== undefined && b.h < 0.3) continue;
+    const dx = x - b.x, dz = z - b.z, c = Math.cos(b.r || 0), s = Math.sin(b.r || 0);
+    if (Math.abs(dx * c - dz * s) < (b.w || 1) / 2 && Math.abs(dx * s + dz * c) < (b.d || 1) / 2) return b.k || 'stone';
+  }
+  return groundKind();
+}
+
 /* تصادم: كبسولة من ٣ دواير على طول العربية بدل دايرة واحدة.
    دايرة واحدة على عربية طولها ٥.٣ متر كانت بتخلي المقدمة والمؤخرة يدخلوا في الحيطة. */
 function collide(v) {
@@ -405,16 +574,18 @@ function collide(v) {
   const rad = Math.max(0.45, (v.halfWid || 1) * 0.92);
   const offs = [-halfLen * 0.62, 0, halfLen * 0.62];
   const fx = -Math.sin(v.yaw), fz = -Math.cos(v.yaw);
-  let pushX = 0, pushZ = 0, hit = false;
+  let pushX = 0, pushZ = 0, hit = false, lowHit = 0;
 
   if (Math.abs(v.x) > LIM) { v.x = clamp(v.x, -LIM, LIM); hit = true; }
   if (Math.abs(v.z) > LIM) { v.z = clamp(v.z, -LIM, LIM); hit = true; }
 
+  /* 452: الموتوسيكل بيطلع مطبات وحواف أعلى من أي عربية */
+  const climb = v.spec.climb || 0.45;
   for (const off of offs) {
     const px = v.x + fx * off, pz = v.z + fz * off;
     for (const b of ctx.boxes) {
       if (b === v.box) continue;
-      if (b.h !== undefined && b.h < 0.45) continue;   // حواجز قصيرة: العربية بتعديها
+      if (b.h !== undefined && b.h < climb) { lowHit = Math.max(lowHit, b.h); continue; }
       const c = Math.cos(b.r || 0), sn = Math.sin(b.r || 0);
       const dx = px - b.x, dz = pz - b.z;
       const lx = dx * c - dz * sn, lz = dx * sn + dz * c;
@@ -431,7 +602,7 @@ function collide(v) {
   if (hit) { v.x += pushX; v.z += pushZ; }
 
   for (const o of V.list) {
-    if (o === v) continue;
+    if (o === v || o.dead) continue;
     const d = Math.hypot(o.x - v.x, o.z - v.z), min = (o.spec.r || 1) + (v.spec.r || 1) + 0.3;
     if (d > 0.001 && d < min) {
       v.x = o.x + (v.x - o.x) / d * min;
@@ -440,12 +611,21 @@ function collide(v) {
     }
   }
 
+  /* 109: المطب بيطيّر العربية — حافة واطية بسرعة بتعمل قفزة صغيرة */
+  if (lowHit && Math.abs(v.speed) > 5 && !v.air) {
+    v.vy = Math.max(v.vy, Math.abs(v.speed) * 0.10 * (0.4 + lowHit));
+    v.air = 1;
+    v.roll += (Math.random() - 0.5) * 0.18;
+  }
+
   if (hit) {
     const sp = Math.abs(v.speed);
     if (sp > 1.2) {
       v.speed = -Math.sign(v.speed) * Math.min(2.2, sp * 0.2);
       const dmg = clamp(sp * 1.6, 0, 45);
+      v.roll += clamp(sp * 0.035, 0, 0.5) * (Math.random() < 0.5 ? -1 : 1);
       emit('vehicle_crash', { vehicle: v, speed: sp, damage: dmg, x: v.x, z: v.z });
+      hurtVehicle(v, dmg, 'crash');
       if (V.onCrash) { try { V.onCrash(v, sp, dmg); } catch (e) { } }
     } else v.speed = 0;
   }
@@ -455,30 +635,69 @@ function collide(v) {
 /* فيزيكس العربية الواحدة — بيستخدمها اللاعب والبوت */
 function driveVehicle(v, dt, th, st) {
   const spec = v.spec;
-  if (th > 0) v.speed += spec.acc * dt;
-  else if (th < 0) v.speed -= (v.speed > 0.4 ? spec.brake : spec.acc * 0.55) * dt;
+  if (v.dead || v.flipped) { th = 0; st = 0; }
+  /* 102: البنزين — لو خلص، مفيش بنزين تفتح */
+  const hasFuel = v.fuel > 0.01;
+  const thr = hasFuel ? th : Math.min(0, th);
+  if (th > 0 && hasFuel) v.fuel = Math.max(0, v.fuel - (0.16 + 0.30 * Math.abs(v.speed) / Math.max(1, spec.max)) * dt);
+  else v.fuel = Math.max(0, v.fuel - 0.01 * dt);
+  if (!hasFuel && v.speed > 0) { /* العربية بتفصل: بتبطّأ لحد ما تقف */ }
+
+  /* 677: كاوتش ضارب — العربية بتسحب ناحية واحدة وبتفقد سرعة */
+  const punct = v.tyres ? v.tyres.reduce((n, x) => n + (x ? 1 : 0), 0) : 0;
+  const pull = v.tyres ? ((v.tyres[0] || v.tyres[2]) ? -1 : 0) + ((v.tyres[1] || v.tyres[3]) ? 1 : 0) : 0;
+
+  /* 112: الأرض */
+  if (!v.surfT || performance.now() > v.surfT) {
+    v.surfT = performance.now() + 250;
+    const k = surfAt(v.x, v.z);
+    v.surf = SURF[k] != null ? SURF[k] : 0.9;
+  }
+
+  if (thr > 0) v.speed += spec.acc * v.surf * (punct ? 0.62 : 1) * dt;
+  else if (thr < 0) v.speed -= (v.speed > 0.4 ? spec.brake : spec.acc * 0.55) * dt;
   else {
     const drag = 3.2 * dt + Math.abs(v.speed) * 0.35 * dt;
     v.speed -= Math.sign(v.speed) * Math.min(Math.abs(v.speed), drag);
   }
-  v.speed = clamp(v.speed, -6, spec.max);
+  const vmax = spec.max * v.surf * (punct ? 0.6 : 1);
+  v.speed = clamp(v.speed, -6, vmax);
 
   // دريكسيون + دوران بموديل العجلة (bicycle) مع حد تسارع جانبي
   const smax = spec.smax || 0.55;
   v.steer += (clamp(st, -1, 1) * smax - v.steer) * Math.min(1, dt * (spec.srate || 3));
-  const raw = (v.speed / Math.max(0.8, spec.wb || 2.4)) * Math.tan(v.steer);
+  const grip = v.air ? 0.25 : 1;
+  const raw = (v.speed / Math.max(0.8, spec.wb || 2.4)) * Math.tan(v.steer) * grip;
   const cap = Math.abs(v.speed) > 0.5 ? (spec.glat || 8) / Math.abs(v.speed) : 2.6;
   const yawRate = clamp(raw, -Math.min(2.6, cap), Math.min(2.6, cap));
   v.yaw += yawRate * dt;
+  if (pull) v.yaw += pull * 0.30 * dt * clamp(Math.abs(v.speed) / 8, 0, 1);
 
   v.x += -Math.sin(v.yaw) * v.speed * dt;
   v.z += -Math.cos(v.yaw) * v.speed * dt;
   collide(v);
 
+  /* 109: طيران بسيط — جاذبية وقفزة، وبتبطّأ شوية وانت في الهوا */
+  if (v.air || v.y > 0.001) {
+    v.vy -= 17 * dt;
+    v.y += v.vy * dt;
+    if (v.y <= 0) {
+      const imp = Math.abs(v.vy);
+      v.y = 0; v.vy = 0; v.air = 0;
+      if (imp > 3.5) { hurtVehicle(v, clamp(imp * 1.4, 0, 30), 'land'); v.roll += (Math.random() - 0.5) * 0.2; }
+    }
+  }
+
+  /* 110: ميل الجسم + القلبة */
+  const latA = yawRate * v.speed;
+  const rollTarget = clamp(-latA * 0.022, -0.30, 0.30);
+  v.roll += (rollTarget - v.roll) * Math.min(1, dt * 2.2);
+  if (Math.abs(v.roll) > 1.05 && !v.flipped) { v.flipped = true; v.speed *= 0.35; emit('vehicle_flipped', { vehicle: v }); }
+
   const spdK = clamp(Math.abs(v.speed) / 3.0, 0, 1);
   const dir = Math.sign(v.speed) || 1;
-  v.mesh.position.set(v.x, 0, v.z);
-  v.mesh.rotation.set(0, v.yaw, -v.steer * 0.06 * spdK * dir);
+  v.mesh.position.set(v.x, v.y, v.z);
+  v.mesh.rotation.set(0, v.yaw, v.flipped ? Math.sign(v.roll) * 1.45 : -v.steer * 0.06 * spdK * dir + v.roll);
 
   for (const w of v.wheels) {
     const front = /fl|fr|front/.test(w.name || '');
@@ -494,28 +713,33 @@ function driveVehicle(v, dt, th, st) {
 function drive(dt) {
   const v = V.driving, P = V.ctx.P, keys = V.ctx.keys || {};
   if (!v) return;
-  if (P.dead) { exitVehicle(); return; }
+  if (P.dead) { exitVehicle(true); return; }
   P.ads = 0;
-  const fwd = keys.KeyW || keys.ArrowUp ? 1 : 0;
-  const back = keys.KeyS || keys.ArrowDown ? 1 : 0;
-  const left = keys.KeyA || keys.ArrowLeft ? 1 : 0;
-  const right = keys.KeyD || keys.ArrowRight ? 1 : 0;
+  /* 449: السواقة في الكرسي الأول بس — في أي كرسي تاني بتضرب عادي */
+  const isDriver = V.seat === 0 && !v.flipped;
+  const inB = V.in || {};
+  const fwd = isDriver ? ((keys.KeyW || keys.ArrowUp || inB.gas) ? 1 : 0) : 0;
+  const back = isDriver ? ((keys.KeyS || keys.ArrowDown || inB.brake) ? 1 : 0) : 0;
+  const left = isDriver ? ((keys.KeyA || keys.ArrowLeft || inB.left) ? 1 : 0) : 0;
+  const right = isDriver ? ((keys.KeyD || keys.ArrowRight || inB.right) ? 1 : 0) : 0;
 
   driveVehicle(v, dt, fwd - back, left - right);
 
-  // اللاعب جوّه العربية
-  P.x = v.x; P.z = v.z; P.y = 1.7; P.grounded = 1; P.vy = 0;
+  /* 98/449: اللاعب قاعد على الكرسي — مكانه بيتبع الكرسي مش مركز العربية */
+  const [sx, sy, sz] = seatWorld(v, V.seat);
+  P.x = sx; P.z = sz; P.y = sy + 0.62; P.grounded = 1; P.vy = 0;
   const dYaw = P.yaw - v.lastYaw;
   V.look = clamp(V.look + dYaw, -1.1, 1.1);
   V.look *= Math.max(0, 1 - dt * 1.6);
   P.yaw = v.yaw + V.look;
   v.lastYaw = P.yaw;
 
-  // نزق البوتات اللي العربية داخلة فيهم (من غير ضرر)
+  /* 105: العربية بتموّت اللي في طريقها — بسرعة كافية وبضلفة محسوبة */
   const bots = V.ctx.bots || [];
+  const sp = Math.abs(v.speed);
   for (let i = 0; i < bots.length; i++) {
     const b = bots[i];
-    if (!b.m || !b.m.visible || b.veh) continue;
+    if (!b || !b.m || !b.m.visible || b.alive === false) continue;
     const bx = b.m.position.x, bz = b.m.position.z;
     const d = Math.hypot(bx - v.x, bz - v.z), min = v.spec.r + 0.55;
     if (d < min && d > 0.01) {
@@ -523,8 +747,332 @@ function drive(dt) {
       let ok = Math.abs(nx) < 118 && Math.abs(nz) < 118;
       if (ok) for (const bb of V.ctx.boxes) { if (bb === v.box) continue; if (boxPad(bb, nx, nz, 0.4)) { ok = false; break; } }
       if (ok) { b.m.position.x = nx; b.m.position.z = nz; }
+      if (sp > 4.5 && !b.veh) {
+        const dmg = clamp(sp * 9, 0, 120);
+        b.hp -= dmg;
+        emit('vehicle_hit_bot', { bot: b, damage: dmg, speed: sp });
+        try { emit('hit', { target: b, damage: dmg, point: b.m.position.clone(), head: false }); } catch (e) {}
+        if (b.hp <= 0) { b.hp = 0; b.alive = false; b.m.visible = false; emit('vehicle_kill', { bot: b, vehicle: v }); }
+        v.speed *= 0.72;
+      }
     }
   }
+}
+
+/* ================= الضرر والانفجار (100 · 101 · 679 · 826) ================= */
+const SHOT_DMG = { awm: 60, kar98: 45, m24: 40, sks: 22, mini14: 20, m416: 14, akm: 16, beryl: 16, scar: 13, ump: 12, vector: 9, tommy: 10, dp28: 15, m249: 15, s12k: 8, s686: 8 };
+
+function hurtVehicle(v, dmg, why) {
+  if (!v || v.dead || dmg <= 0) return;
+  v.hp = Math.max(0, v.hp - dmg);
+  if (v.hp <= 0) explodeVehicle(v);
+  else emit('vehicle_damage', { vehicle: v, damage: dmg, hp: v.hp, why: why || '' });
+}
+
+function explodeVehicle(v) {
+  if (v.dead) return;
+  v.dead = true;
+  v.speed = 0; v.flipped = false; v.roll = 0; v.y = 0;
+  if (v.occ) for (let i = 0; i < v.occ.length; i++) {
+    const o = v.occ[i];
+    if (o && o !== 'player' && o.m) { o.hp = 0; o.alive = false; o.m.visible = false; }
+  }
+  if (V.driving === v) { try { hurtPlayer(55); } catch (e) { } exitVehicle(true); }
+  if (v.bot) { v.bot.veh = null; v.bot = null; }
+  v.driver = null; v.bot = null;
+  /* 826: بعد الانفجار مفيش ساتر — الصندوق بيتشال من ctx.boxes */
+  const bi = V.ctx.boxes.indexOf(v.box);
+  if (bi >= 0) V.ctx.boxes.splice(bi, 1);
+  /* العربية بتبقى حطام محروق */
+  try {
+    v.mesh.traverse((o) => { if (o.isMesh && o.material && o.material.color) { o.material = o.material.clone(); o.material.color.multiplyScalar(0.25); } });
+  } catch (e) { }
+  for (let i = 0; i < 14; i++) puff(v.x + (Math.random() - .5) * 2.6, 0.6 + Math.random() * 1.4, v.z + (Math.random() - .5) * 2.6, i < 4 ? 'fire' : 'smoke');
+  emit('vehicle_explode', { vehicle: v, x: v.x, z: v.z, r: 6.5, damage: 80 });
+  boomAt(v.x, v.z, 6.5, 80);
+  uiText();
+}
+
+/* انفجار عند نقطة — بيأذي اللاعب والبوتات (678 كمان: بيرجّع العربية المقلوبة) */
+function boomAt(x, z, r, dmg) {
+  const P = V.ctx && V.ctx.P;
+  const R = r || 5, D = dmg || 70;
+  if (P && !P.dead) {
+    const d = Math.hypot(P.x - x, P.z - z);
+    if (d < R) { const k = 1 - d / R; try { hurtPlayer(Math.round(D * 0.35 + D * 0.65 * k * k)); } catch (e) { } }
+  }
+  const bots = (V.ctx && V.ctx.bots) || [];
+  for (const b of bots) {
+    if (!b || !b.m || !b.m.visible || b.alive === false) continue;
+    const d = Math.hypot(b.m.position.x - x, b.m.position.z - z);
+    if (d > R) continue;
+    const k = 1 - d / R;
+    b.hp -= D * k * k;
+    if (b.hp <= 0) { b.hp = 0; b.alive = false; b.m.visible = false; }
+  }
+  for (const v of V.list) {
+    if (v.dead) continue;
+    const d = Math.hypot(v.x - x, v.z - z);
+    if (d > R + 2) continue;
+    /* 678: قنبلة تحت العربية المقلوبة بترجعها على عجلها */
+    if (v.flipped) { v.flipped = false; v.roll = 0; v.y = 0.2; emit('vehicle_righted', { vehicle: v, by: 'boom' }); }
+    if (d < R) hurtVehicle(v, D * (1 - d / R) * 0.8, 'boom');
+  }
+}
+
+/* 110: زرار قلب العربية */
+function rightSelf() {
+  const v = V.driving;
+  if (!v || !v.flipped) return false;
+  v.flipped = false; v.roll = 0; v.y = 0.2; v.speed = 0;
+  emit('vehicle_righted', { vehicle: v, by: 'button' });
+  uiText();
+  return true;
+}
+
+/* ---------- دخان وأسود ونار (100) ---------- */
+let SMOKE_TEX = null;
+function smokeTex() {
+  if (SMOKE_TEX) return SMOKE_TEX;
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext && c.getContext('2d');
+  if (g) {
+    const gr = g.createRadialGradient(32, 32, 2, 32, 32, 31);
+    gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  }
+  SMOKE_TEX = new THREE.CanvasTexture(c);
+  return SMOKE_TEX;
+}
+
+function puff(x, y, z, kind) {
+  const ctx = V.ctx;
+  if (!ctx || !ctx.scene) return null;
+  if (!V.smoke) V.smoke = [];
+  if (V.smoke.length > 70) return null;
+  const fire = kind === 'fire';
+  const m = new THREE.SpriteMaterial({ map: smokeTex(), color: fire ? 0xff7a2a : 0x2a2a2a, transparent: true, opacity: fire ? 0.85 : 0.5, depthWrite: false });
+  const sp = new THREE.Sprite(m);
+  sp.position.set(x, y, z);
+  const s0 = fire ? 0.5 : 0.7;
+  sp.scale.set(s0, s0, s0);
+  ctx.scene.add(sp);
+  V.smoke.push({ sp, t: 0, life: fire ? 0.7 : 2.2 + Math.random() * 1.2, s0, fire });
+  return sp;
+}
+
+function stepSmoke(dt) {
+  const arr = V.smoke;
+  if (!arr || !arr.length) return;
+  for (let i = arr.length - 1; i >= 0; i--) {
+    const p = arr[i];
+    p.t += dt;
+    const k = p.t / p.life;
+    if (k >= 1) { try { V.ctx.scene.remove(p.sp); p.sp.material.dispose(); } catch (e) { } arr.splice(i, 1); continue; }
+    p.sp.position.y += dt * (p.fire ? 1.6 : 1.1);
+    const s = p.s0 * (1 + k * (p.fire ? 1.4 : 2.6));
+    p.sp.scale.set(s, s, s);
+    p.sp.material.opacity = (p.fire ? 0.85 : 0.5) * (1 - k);
+  }
+}
+
+function vehicleFx(v, dt) {
+  if (v.dead) return;
+  const k = v.hp / v.hpMax;
+  if (k > 0.42) return;
+  v.smokeT -= dt;
+  if (v.smokeT > 0) return;
+  v.smokeT = k < 0.2 ? 0.10 : 0.22;
+  const ox = (Math.random() - .5) * 1.2, oz = (Math.random() - .5) * 1.2;
+  const [wx, wz] = l2w(v.yaw, ox, oz);
+  puff(v.x + wx, v.y + v.top * 0.55, v.z + wz, k < 0.2 ? 'fire' : 'smoke');
+  if (k < 0.2) puff(v.x + wx, v.y + v.top * 0.8, v.z + wz, 'smoke');
+}
+
+/* ================= 104: آثار الكفرات ================= */
+const TRK_SEG = 64;
+function tracks(v) {
+  if (v.trk) return v.trk;
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(TRK_SEG * 6 * 3);
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setDrawRange(0, 0);
+  const mat = new THREE.MeshBasicMaterial({ color: 0x4a3b26, transparent: true, opacity: 0.34, depthWrite: false, side: THREE.DoubleSide });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 1;
+  mesh.visible = false;
+  V.ctx.scene.add(mesh);
+  v.trk = { geo, mesh, pos, head: 0, n: 0, last: null };
+  return v.trk;
+}
+
+function stepTracks(v) {
+  const sp = Math.abs(v.speed);
+  const tr = v.trk || (sp > 0.8 ? tracks(v) : null);
+  if (!tr) return;
+  if (sp < 0.4 || v.air || v.y > 0.15) return;
+  const rear = -(v.halfLen * 0.55);
+  const halfW = (v.halfWid || 1) * 0.78;
+  const pts = [l2w(v.yaw, -halfW, rear), l2w(v.yaw, halfW, rear)].map((p) => [v.x + p[0], v.z + p[1]]);
+  const last = tr.last;
+  if (!last) { tr.last = pts; return; }
+  const d = Math.hypot(pts[0][0] - last[0][0], pts[0][1] - last[0][1]);
+  if (d < 0.35) return;
+  const i = tr.head;
+  const P0 = tr.pos;
+  for (let s2 = 0; s2 < 2; s2++) {
+    const ax = last[s2][0], az = last[s2][1], bx = pts[s2][0], bz = pts[s2][1];
+    const dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz) || 1;
+    const nx = -dz / l * 0.14, nz = dx / l * 0.14;
+    const o = (i * 2 + s2) * 18;
+    P0[o] = ax + nx; P0[o + 1] = 0.03; P0[o + 2] = az + nz;
+    P0[o + 3] = ax - nx; P0[o + 4] = 0.03; P0[o + 5] = az - nz;
+    P0[o + 6] = bx + nx; P0[o + 7] = 0.03; P0[o + 8] = bz + nz;
+    P0[o + 9] = ax - nx; P0[o + 10] = 0.03; P0[o + 11] = az - nz;
+    P0[o + 12] = bx + nx; P0[o + 13] = 0.03; P0[o + 14] = bz + nz;
+    P0[o + 15] = bx - nx; P0[o + 16] = 0.03; P0[o + 17] = bz - nz;
+  }
+  tr.head = (i + 1) % (TRK_SEG / 2);
+  tr.n = Math.min(TRK_SEG / 2, tr.n + 1);
+  tr.last = pts;
+  tr.geo.attributes.position.needsUpdate = true;
+  tr.geo.setDrawRange(0, tr.n * 12);
+  tr.mesh.visible = true;
+}
+
+/* ================= 102: بنزين وجرادل ================= */
+function placeCans() {
+  const ctx = V.ctx;
+  if (!ctx || !ctx.scene || V.cans.length) return;
+  const geo = new THREE.BoxGeometry(0.34, 0.46, 0.22);
+  const mat = new THREE.MeshLambertMaterial({ color: 0xc9a227 });
+  for (const v of V.list) {
+    for (let k = 0; k < 2; k++) {
+      const [wx, wz] = l2w(v.yaw, 1.6 + k * 0.6, -1.4);
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(v.x + wx, 0.24, v.z + wz);
+      m.castShadow = true;
+      ctx.scene.add(m);
+      V.cans.push({ m, x: m.position.x, z: m.position.z, used: false });
+    }
+  }
+}
+
+function stepCans() {
+  const P = V.ctx && V.ctx.P;
+  if (!P || P.dead || V.driving) return;
+  for (const c of V.cans) {
+    if (c.used) continue;
+    if (Math.hypot(P.x - c.x, P.z - c.z) > 1.9) continue;
+    let best = null, bd = 1e9;
+    for (const v of V.list) { if (v.dead) continue; const d = Math.hypot(v.x - c.x, v.z - c.z); if (d < 18 && d < bd) { bd = d; best = v; } }
+    if (!best || best.fuel >= best.fuelMax - 0.5) continue;
+    best.fuel = best.fuelMax;
+    c.used = true;
+    try { V.ctx.scene.remove(c.m); } catch (e) { }
+    emit('vehicle_refuel', { vehicle: best });
+    toast(tv('veh_refuel', 'تموين كامل'));
+  }
+}
+
+function toast(msg) {
+  try { const h = V.ctx && V.ctx.toast; if (h) h(msg); } catch (e) { }
+}
+
+/* ================= 455 · 794 · 795: تنط على العربية وتقف على سطحها ================= */
+function publishFloors() {
+  const F = window.__FLOORS || (window.__FLOORS = []);
+  for (const v of V.list) {
+    if (!v.floor) v.floor = { x: v.x, z: v.z, w: v.box.w * 0.9, d: v.box.d * 0.9, r: v.yaw, y: v.top, veh: true };
+    const f = v.floor;
+    f.x = v.x; f.z = v.z; f.r = v.yaw; f.y = v.y + v.top;
+    f.w = v.box.w * 0.9; f.d = v.box.d * 0.9;
+    if (v.dead) { f.w = 0; f.d = 0; }
+    if (F.indexOf(f) < 0) F.push(f);
+  }
+}
+
+function playerOn(v, P) {
+  if (!P || P.dead) return false;
+  const feet = P.y - (P.crouch ? 1.15 : 1.7);
+  return feet >= v.y + v.top - 0.35 && boxPad(v.box, P.x, P.z, 0.35);
+}
+
+/* الصندوق بيتشال وانت واقف على السطح، وإلا اللاعب بيتحبس جوّه العربية */
+function stepBoxes() {
+  const P = V.ctx && V.ctx.P;
+  const boxes = V.ctx.boxes || [];
+  for (const v of V.list) {
+    if (v.dead) continue;
+    const on = playerOn(v, P);
+    const i = boxes.indexOf(v.box);
+    if (on && i >= 0) boxes.splice(i, 1);
+    else if (!on && i < 0 && !v.dead) boxes.push(v.box);
+  }
+}
+
+function mantle(P) {
+  if (!P || P.dead || P.grounded) return;
+  for (const v of V.list) {
+    if (v.dead) continue;
+    const top = v.y + v.top;
+    const feet = P.y - (P.crouch ? 1.15 : 1.7);
+    if (feet < top - 1.25 || feet > top + 0.5) continue;
+    if (!boxPad(v.box, P.x, P.z, 0.9)) continue;
+    const dx = P.x - v.x, dz = P.z - v.z, c = Math.cos(v.yaw), s = Math.sin(v.yaw);
+    const lx = dx * c - dz * s, lz = dx * s + dz * c;
+    const nx = clamp(lx, -v.halfWid * 0.7, v.halfWid * 0.7), nz = clamp(lz, -v.halfLen * 0.7, v.halfLen * 0.7);
+    P.x = v.x + nx * c + nz * s;
+    P.z = v.z + (-nx * s + nz * c);
+    P.y = top + 1.7; P.vy = 0; P.grounded = 1;
+    emit('vehicle_mantle', { vehicle: v });
+    return;
+  }
+}
+
+/* ================= 677: الكاوتش بيتضرب بالرصاص ================= */
+function puncture(v, name) {
+  const i = /fl/.test(name) ? 0 : /fr/.test(name) ? 1 : /rl/.test(name) ? 2 : /rr/.test(name) ? 3 : -1;
+  if (i < 0 || v.tyres[i]) return;
+  v.tyres[i] = true;
+  emit('vehicle_tyre', { vehicle: v, tyre: i });
+  toast(tv('veh_tyre', 'كاوتش ضرب'));
+}
+
+function registerHitMeshes(v) {
+  const arr = V.ctx && V.ctx.worldMeshes;
+  if (!arr) return;
+  v.hitMeshes = [];
+  try {
+    v.mesh.traverse((o) => {
+      if (!o.isMesh) return;
+      o.userData.veh = v;
+      v.hitMeshes.push(o);
+      arr.push(o);
+    });
+  } catch (e) { }
+}
+
+/* ================= مفاتيح الماتش (538) ================= */
+function readPrefs() {
+  try {
+    const raw = localStorage.getItem('maydan_vehicles_v1');
+    const o = raw ? JSON.parse(raw) : {};
+    if (o && o.noVehicles) V.off = true;
+    if (o && o.autoBots != null) V.autoBots = clamp(o.autoBots | 0, 0, 5);
+  } catch (e) { }
+  try { if (window.__VEH_OFF) V.off = true; } catch (e) { }
+}
+
+function applyOff() {
+  for (const v of V.list) {
+    v.mesh.visible = !V.off && V.enabled;
+    const i = V.ctx.boxes.indexOf(v.box);
+    if (V.off && i >= 0) V.ctx.boxes.splice(i, 1);
+    if (!V.off && i < 0 && !v.dead) V.ctx.boxes.push(v.box);
+  }
+  if (V.off && V.driving) exitVehicle(true);
 }
 
 /* ---------- البوتات بتسوق ----------
@@ -605,36 +1153,82 @@ function botStep(dt) {
     b.x = v.x; b.z = v.z;
     if (now - (v.rideT || 0) > 14000) { b.veh = null; v.bot = null; v.driver = null; v.wp = null; }
   }
+
+  /* 98: راكبين — الباقي بيتقعد في الكراسي الفاضية (حتى لو اللاعب هو السواق) */
+  for (const v of V.list) {
+    if (v.dead) continue;
+    if (!v.occ) v.occ = seats(v).map(() => null);
+    /* كرسي السواق بيتزامن مع اللي بيسوق فعلاً (بوت أو اللاعب) */
+    if (v.bot) v.occ[0] = v.bot;
+    else if (v.occ[0] && v.occ[0] !== 'player') v.occ[0] = null;
+    for (let i = 0; i < v.occ.length; i++) {
+      const o = v.occ[i];
+      if (o && o !== 'player' && (!o.alive || !o.m || !o.m.visible)) { v.occ[i] = null; if (o) o.veh = null; }
+    }
+    const want = Math.min(v.occ.length - 1, v.paxMax != null ? v.paxMax : 3);
+    for (let i = 1; i <= want; i++) {
+      if (v.occ[i]) continue;
+      if (Math.random() > 0.02) continue;
+      const b2 = bots.find((o) => o && o.alive && o.m && o.m.visible && !o.veh &&
+        Math.hypot(o.m.position.x - v.x, o.m.position.z - v.z) < 9);
+      if (!b2) continue;
+      v.occ[i] = b2; b2.veh = v; b2.vehSeat = i;
+      emit('vehicle_board', { vehicle: v, bot: b2, seat: i });
+    }
+    for (let i = 1; i < v.occ.length; i++) {
+      const b3 = v.occ[i];
+      if (!b3 || b3 === 'player' || !b3.m) continue;
+      const [px, py, pz] = seatWorld(v, i);
+      b3.m.position.set(px, py - 0.42, pz);
+      b3.m.rotation.y = v.yaw + Math.PI;
+      b3.x = px; b3.z = pz;
+    }
+  }
 }
 
 /* ---------- الكاميرا ---------- */
 const _ray = new THREE.Raycaster();
 const _a = new THREE.Vector3(), _b = new THREE.Vector3();
-function driveCam() {
+function driveCam(dt) {
   const v = V.driving, cam = V.ctx.camera;
   if (!v || !cam) return;
   const P = V.ctx.P;
   const yaw = v.yaw + V.look;
+  const sd = seats(v)[V.seat] || null;
   if (VIEW() === 'fps') {
-    const [ex, ez] = l2w(v.yaw, v.spec.eye[0], v.spec.eye[2]);
-    cam.position.set(v.x + ex, v.spec.eye[1] - 0.05, v.z + ez);
+    /* الكاميرا من عين الكرسي اللي إنت قاعد عليه */
+    const eye = (V.seat === 0 && v.spec.eye) ? v.spec.eye : [sd ? sd.pos[0] : 0, (sd ? sd.pos[1] : 1.1) + 0.72, sd ? sd.pos[2] : 0];
+    const [ex, ez] = l2w(v.yaw, eye[0], eye[2]);
+    cam.position.set(v.x + ex, v.y + eye[1] - 0.05, v.z + ez);
     cam.rotation.set(clamp(P.pitch, -1.2, 1.2), yaw, 0, 'YXZ');
+    V.cam.ok = false;
   } else {
     const dist = v.spec.camD;
     const cy0 = v.spec.camH + clamp(P.pitch, -1, 1) * 2.2;
     let cx = v.x + Math.sin(yaw) * dist;
     let cz = v.z + Math.cos(yaw) * dist;
-    let cy = cy0;
+    let cy = v.y + cy0;
     try {
-      _ray.set(_a.set(v.x, 1.35, v.z), _b.set(cx - v.x, cy - 1.35, cz - v.z).normalize());
-      const hit = _ray.intersectObjects(V.ctx.worldMeshes || [], false)[0];
+      /* عربيتنا نفسها مش ساتر للكاميرا — ميشاتها بقت في worldMeshes عشان الرصاص */
+      const wm = V.ctx.worldMeshes || [];
+      const list = wm.filter((m) => !(m.userData && m.userData.veh === v));
+      _ray.set(_a.set(v.x, v.y + 1.35, v.z), _b.set(cx - v.x, cy - (v.y + 1.35), cz - v.z).normalize());
+      const hit = _ray.intersectObjects(list, false)[0];
       if (hit && hit.distance < dist + 0.5) {
         const k = Math.max(0.28, (hit.distance - 0.35) / (dist + 0.5));
-        cx = v.x + (cx - v.x) * k; cy = 1.35 + (cy - 1.35) * k; cz = v.z + (cz - v.z) * k;
+        cx = v.x + (cx - v.x) * k; cy = (v.y + 1.35) + (cy - (v.y + 1.35)) * k; cz = v.z + (cz - v.z) * k;
       }
     } catch (e) {}
-    cam.position.set(cx, cy, cz);
-    cam.lookAt(v.x, 1.25, v.z);
+    /* 97: الكاميرا بتلحق بتأخير — إحساس بالوزن والتسارع مش كاميرا ملزوقة */
+    const lag = Math.min(1, (dt || 0.016) * 6.5);
+    if (!V.cam.ok) { V.cam.x = cx; V.cam.y = cy; V.cam.z = cz; V.cam.ok = true; }
+    else {
+      V.cam.x += (cx - V.cam.x) * lag;
+      V.cam.y += (cy - V.cam.y) * lag;
+      V.cam.z += (cz - V.cam.z) * lag;
+    }
+    cam.position.set(V.cam.x, V.cam.y, V.cam.z);
+    cam.lookAt(v.x, v.y + 1.25, v.z);
   }
 }
 
@@ -651,28 +1245,58 @@ function playerModel() {
 const MOD = {
   init(ctx) {
     V.ctx = ctx || {};
+    readPrefs();
     buildUI();
     loadAll().catch((e) => { V.err = String((e && e.message) || e); });
     try {
       window.addEventListener('keydown', (e) => {
         if ((e.code === 'KeyF' || e.code === 'KeyE') && toggle()) e.preventDefault();
+        if (e.code === 'KeyC' && V.driving) { switchSeat(); e.preventDefault(); }
+        if (e.code === 'KeyG' && V.driving && V.driving.flipped) { rightSelf(); e.preventDefault(); }
       });
     } catch (e) {}
+    /* 677/826: الرصاص بيوقف على العربية وبيأذيها، والكاوتش بيتضرب */
+    on('shot', (d) => {
+      try {
+        const o = d && d.hit && d.hit.object;
+        const v = o && o.userData && o.userData.veh;
+        if (!v) return;
+        const dmg = SHOT_DMG[d.weapon] || 10;
+        hurtVehicle(v, dmg * 0.55, 'bullet');
+        if (/^wheel_/.test(o.name || '')) puncture(v, o.name);
+      } catch (e) {}
+    });
+    /* 678: انفجار قريب بيرجّع العربية المقلوبة (من أي وحدة بتضرب EV.HIT بضرر كبير) */
+    on('hit', (d) => {
+      try {
+        if (!d || !d.point || d.damage < 28) return;
+        boomAt(d.point.x, d.point.z, 5.5, 0);
+      } catch (e) {}
+    });
     window.__VEH = {
       ready: () => V.ready,
       state: () => ({
-        ready: V.ready, err: V.err, placed: V.placed, src: V.src,
+        ready: V.ready, err: V.err, placed: V.placed, src: V.src, off: V.off,
         driving: V.driving ? V.driving.spec.ar : null,
+        seat: V.seat, seats: V.driving ? seats(V.driving).length : 0,
+        cam: { x: +V.cam.x.toFixed(2), y: +V.cam.y.toFixed(2), z: +V.cam.z.toFixed(2) },
         list: V.list.map((v) => ({
           ar: v.spec.ar, x: +v.x.toFixed(1), z: +v.z.toFixed(1), yaw: +v.yaw.toFixed(2),
           speed: +v.speed.toFixed(2), moved: v.moved,
           inBox: V.ctx.boxes.some((b) => b !== v.box && boxPad(b, v.x, v.z, 0.4)),
+          hp: Math.round(v.hp), hpMax: v.hpMax, fuel: +v.fuel.toFixed(1),
+          dead: !!v.dead, flipped: !!v.flipped, y: +v.y.toFixed(2), roll: +v.roll.toFixed(2),
+          tyres: (v.tyres || []).map((x) => !!x), occ: (v.occ || []).map((o) => (o === 'player' ? 'player' : o ? (o.name || 'bot') : null)),
+          surf: +v.surf.toFixed(2), boxIn: V.ctx.boxes.indexOf(v.box) >= 0,
         })),
-        P: { x: +V.ctx.P.x.toFixed(2), z: +V.ctx.P.z.toFixed(2), yaw: +V.ctx.P.yaw.toFixed(2) },
+        P: { x: +V.ctx.P.x.toFixed(2), z: +V.ctx.P.z.toFixed(2), y: +V.ctx.P.y.toFixed(2), yaw: +V.ctx.P.yaw.toFixed(2) },
         btn: V.ui && V.ui.btn ? V.ui.btn.style.display + ':' + V.ui.btn.textContent : null,
         view: VIEW(),
         bots: V.list.filter((v) => v.bot).map((v) => ({ ar: v.spec.ar, bot: (v.bot && v.bot.name) || 'بوت' })),
         autoBots: V.autoBots,
+        cans: V.cans.filter((c) => !c.used).length,
+        tracks: V.list.filter((v) => v.trk && v.trk.mesh.visible).length,
+        smoke: (V.smoke || []).length,
       }),
       setAutoBots: (n) => { V.autoBots = n | 0; return V.autoBots; },
       crashHook: (fn) => { V.onCrash = fn || null; },
@@ -680,6 +1304,13 @@ const MOD = {
       exit: () => exitVehicle(),
       toggle: () => toggle(),
       near: () => { const n = nearest(); return n ? n.spec.ar : null; },
+      seat: (i) => (V.driving ? enter(V.driving, i | 0) : false),
+      switchSeat: () => switchSeat(),
+      right: () => rightSelf(),
+      hurt: (i, d) => { const v = V.list[i | 0]; if (!v) return false; hurtVehicle(v, d || 200, 'test'); return !!v.dead; },
+      fuel: (i, f) => { const v = V.list[i | 0]; if (!v) return -1; v.fuel = f == null ? v.fuelMax : f; return v.fuel; },
+      boom: (x, z, r, d) => { boomAt(x, z, r || 5, d == null ? 0 : d); return true; },
+      setOff: (b) => { V.off = !!b; applyOff(); uiText(); return V.off; },
       teleport: (i, x, z, yaw) => {
         const v = V.list[i | 0]; if (!v) return false;
         v.x = x; v.z = z; if (yaw != null) v.yaw = yaw;
@@ -706,14 +1337,20 @@ const MOD = {
     if (!V.placed) {
       if ((ctx.boxes && ctx.boxes.length) || now > 4000) placeAll(); else return;
     }
-    if (V.list.length && ctx.boxes.indexOf(V.list[0].box) < 0) {
-      if (V.driving) exitVehicle();
+    if (!V.enabled || V.off) { if (V.driving) exitVehicle(true); return; }
+    if (V.list.length && ctx.boxes.indexOf(V.list[0].box) < 0 && !playerOn(V.list[0], ctx.P)) {
+      if (V.driving) exitVehicle(true);
       placeAll();
     }
-    if (!V.enabled) return;
     if (V.driving) drive(dt);
     botStep(dt);
-    driveCam();
+    driveCam(dt);
+    for (const v of V.list) { stepTracks(v); vehicleFx(v, dt); }
+    stepSmoke(dt);
+    publishFloors();
+    stepBoxes();
+    stepCans();
+    if (ctx.P) mantle(ctx.P);
     if (V.driving) {
       const pm = playerModel();
       if (pm) pm.visible = false;
@@ -733,7 +1370,9 @@ const MOD = {
 register('vehicles', MOD);
 
 /* هوك اختبار (مش بيتنادى في اللعب): يخلي الفيزيكس والتصادم قابلين للاختبار من غير متصفح */
-export const __test = { V, SPEC, addVehicle, buildModel, driveVehicle, collide, botStep, placeAll, applyManifest };
+export const __test = { V, SPEC, addVehicle, buildModel, driveVehicle, collide, botStep, placeAll, applyManifest,
+  seats, freeSeat, enter, exitVehicle, switchSeat, hurtVehicle, explodeVehicle, boomAt, rightSelf,
+  puncture, stepTracks, publishFloors, playerOn, stepBoxes, mantle, placeCans, stepCans, surfAt, seatWorld, nearest };
 
 /* واجهة عربيات للوحدات التانية (bots.js بيدوّر على ctx.vehicles.nearest/exit) */
 export const vehicleApi = {
