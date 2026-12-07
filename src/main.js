@@ -174,8 +174,8 @@ const prim=new THREE.Group();while(gun.children.length)prim.add(gun.children[0])
 gun.add(prim);W.prim=prim;
 let REAR=new THREE.Vector3(0,.075,.1),FRONT=new THREE.Vector3(0,.075,-.7);
 let dir=new THREE.Vector3(),q=new THREE.Quaternion(),eA=new THREE.Euler(),pA=new THREE.Vector3();
-const sH=.36,sA=.46;                       // ٨٩٨: مقياس الـviewmodel (hip/ADS) — كان ٠.٣/٠.٤٦ والسلاح كان ٢١٪ من ارتفاع الشاشة، المطلوب ~٢٥٪ وقوف و~٥٠٪ تصويب
-const pH=new THREE.Vector3(.30,-.255,-.62);
+const sH=1,sA=1;                           // ٨٩٩: الـviewmodel سكيل ١.٠ — الميش متطبَّع بالمتر، فالحجم على الشاشة من المسافة والـFOV مش من السكيل (كان ٠.٣٦/٠.٤٦ = ضرب مزدوج)
+const pH=new THREE.Vector3(.18,-.20,-.85);
 let eH=new THREE.Euler(.45,.46,-.18);
 setupPlayer({hud:updateHUD,toast,deathMsg:'متّ'});
 setupWeapons({setModel:setWeapon,hud:updateHUD,toast,sfx,
@@ -184,9 +184,11 @@ function aim(){                            // rear sight onto the crosshair axis
   dir.copy(FRONT).sub(REAR).normalize();
   q.setFromUnitVectors(dir,new THREE.Vector3(0,0,-1));
   eA.setFromQuaternion(q);
-  pA.set(0,0,-.28).sub(REAR.clone().multiplyScalar(sA).applyQuaternion(q));
-  eH=new THREE.Euler(eA.x+.03,eA.y+.16,eA.z-.04);
+  pA.set(0,0,-.20).sub(REAR.clone().multiplyScalar(sA).applyQuaternion(q));
+  eH=new THREE.Euler(eA.x,eA.y+.06,eA.z-.04);
 }
+
+
 aim();cam.add(gun);
 const WC={wpn_grip_rubber:0x2e2e2e,wpn_gunmetal:0x6b6f73,wpn_polymer_black:0x3d4045,
  wpn_steel_blued:0x4a5a6e,wpn_steel_polished:0x9aa0a6,wpn_wood_light_worn:0xa9824f,wpn_wood_walnut_dark:0x5a3a22};
@@ -209,11 +211,22 @@ async function setWeapon(id){
   // (AKM ٠.٥٩م · M416 ٠.١٢م محليًا)، فكانت الأسلحة بتطلع بأحجام مختلفة على نفس الكاميرا.
   // الطول المرجعي = اللي في المانيفست (بندقية ٠.٩٧م · مسدس ٠.٢٦م).
   try{
-    const bb=new THREE.Box3().setFromObject(g), sz=bb.getSize(new THREE.Vector3());
-    const have=Math.max(sz.x,sz.y,sz.z);
+    // ٨٩٩: القياس في إطار الميش نفسه (مش world) — دوران الـviewmodel كان بيكبّر الـAABB
+    // فالتطبيع بيوقف قبل الطول المطلوب (AKM ٠.٨٢٣ بدل ٠.٩٧١). هنا بنقيس نسبة لإطار g
+    // وبعدين نصّح على طول المانيفست بالظبط.
     const bx=md.bbox;
     const want=bx&&bx.min&&bx.max?Math.max(bx.max[0]-bx.min[0],bx.max[1]-bx.min[1],bx.max[2]-bx.min[2]):0;
-    if(want>0.05&&have>1e-4){const f=want/have;if(Math.abs(f-1)>0.02)g.scale.multiplyScalar(f);}
+    if(want>0.05){
+      g.updateMatrixWorld(true);
+      const inv=new THREE.Matrix4().copy(g.matrixWorld).invert();
+      const b=new THREE.Box3(),tmp=new THREE.Box3(),mm=new THREE.Matrix4();
+      g.traverse(o=>{ if(!(o.isMesh||o.isSkinnedMesh)||!o.geometry)return;
+        if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();
+        const gb=o.geometry.boundingBox; if(!gb)return;
+        tmp.copy(gb); mm.multiplyMatrices(inv,o.matrixWorld); tmp.applyMatrix4(mm); b.union(tmp); });
+      const sz=b.getSize(new THREE.Vector3()), have=Math.max(sz.x,sz.y,sz.z);
+      if(have>1e-4&&isFinite(have)){const f=want/have;if(Math.abs(f-1)>0.02)g.scale.multiplyScalar(f);}
+    }
   }catch(e){}
   gun.add(g);W.model=g;
   if(md.rear_sight_point)REAR=new THREE.Vector3().fromArray(md.rear_sight_point);
