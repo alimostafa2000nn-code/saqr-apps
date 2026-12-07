@@ -43,6 +43,7 @@
 import * as THREE from 'three';
 import { game as SQ_GAME, on as busOn, EV as BUS_EV } from '../shared.js';
 import * as squad from './squad.js';
+import { WEAPONS as WPN_TABLE } from '../data.js';
 
 /* ------------------------------ أدوات صغيرة ------------------------------ */
 const AR = '٠١٢٣٤٥٦٧٨٩';
@@ -101,6 +102,22 @@ const MODES = {
     teamBased: true, teams: 1, teamsAllowed: [1, 2, 3, 4],
     times: [10, 15], time: 15, respawn: 'none', tickets: 0,
     zone: true, zoneDps: 1, scoreLimit: 0, win: 'survive', record: false
+  },
+  /* 162: كلاسيك بلا زون — نفس قواعد البقاء من غير دايرة ولا ضرر برّة */
+  nozone: {
+    id: 'nozone', key: 'mode_nozone', name: 'كلاسيك بلا زون', short: 'بلا زون',
+    desc: 'آخر واحد أو فريق حي يكسب، من غير دايرة بتضيق ومن غير ضرر برّة.',
+    teamBased: true, teams: 1, teamsAllowed: [1, 2, 3, 4],
+    times: [10, 15, 20], time: 15, respawn: 'none', tickets: 0,
+    zone: false, zoneDps: 0, scoreLimit: 0, win: 'survive', record: false
+  },
+  /* 329: ديث ماتش فردي — كل واحد فريقه لوحده، رجوع فوري، أول واحد يوصل حد القتل */
+  ffa: {
+    id: 'ffa', key: 'mode_ffa', name: 'ديث ماتش فردي', short: 'فردي',
+    desc: 'كل واحد لوحده. اللي يوصل لحد القتل الأول يكسب.',
+    teamBased: false, teams: 1, teamsAllowed: [1],
+    times: [5, 10, 15], time: 10, respawn: 'infinite', tickets: 0,
+    zone: false, zoneDps: 0, scoreLimit: 20, win: 'score', record: false
   },
   /* ساحة: خريطة صغيرة ومباراة سريعة، رجوع فوري */
   arena: {
@@ -236,6 +253,23 @@ const MODES = {
     zone: false, zoneDps: 0, scoreLimit: 0, win: 'waves', record: false,
     waves: 8, waveDps: 5, pointRadius: 16, pointHp: 120
   },
+  /* 165: جمع الفلوس */
+  cash: {
+    id: 'cash', key: 'mode_cash', name: 'جمع الفلوس', short: 'فلوس',
+    desc: 'فلوس مبعترة على الأرض. أول واحد يوصل المبلغ بيكسب — الحركة أهم من القتل.',
+    teamBased: false, teams: 1, teamsAllowed: [1],
+    times: [5, 10], time: 10, respawn: 'infinite', tickets: 0,
+    zone: false, zoneDps: 0, scoreLimit: 0, win: 'cash', record: false, cashTarget: 500
+  },
+  /* 310/320/321: جمع واخروج */
+  extract: {
+    id: 'extract', key: 'mode_extract', name: 'جمع والخروج', short: 'خروج',
+    desc: 'تجمع لوت وتخرج من نقطة خروج قبل ما الوقت يخلص. اللي خرجت بيه هو اللي بيكسب.',
+    teamBased: false, teams: 1, teamsAllowed: [1],
+    times: [10], time: 10, respawn: 'none', tickets: 0,
+    zone: false, zoneDps: 0, scoreLimit: 0, win: 'extract', record: false,
+    cashTarget: 0, exits: 2, extractSec: 5
+  },
   /* 325: وضع القنبلة */
   bomb: {
     id: 'bomb', key: 'mode_bomb', name: 'وضع القنبلة', short: 'قنبلة',
@@ -272,12 +306,13 @@ const MODES = {
     zone: false, zoneDps: 0, scoreLimit: 0, win: 'score', record: true
   }
 };
-const MODE_ORDER = ['classic', 'miniZone', 'control', 'tdm', 'tdm40', 'tdm50', 'arena', 'sniper', 'shotgun',
-  'pistol', 'knife', 'hardcore', 'gunGame', 'bomb', 'ctf', 'zombies', 'defend', 'solo', 'challenge', 'training'];
+const MODE_ORDER = ['classic', 'nozone', 'ffa', 'miniZone', 'control', 'tdm', 'tdm40', 'tdm50', 'arena', 'sniper', 'shotgun',
+  'pistol', 'knife', 'hardcore', 'gunGame', 'bomb', 'ctf', 'cash', 'extract', 'zombies', 'defend', 'solo',
+  'challenge', 'training'];
 
 /* نصوص احتياطية (لو مفيش ctx.t) — نفس مفاتيح strings_ar.json */
 const FALLBACK = {
-  mode_classic: 'كلاسيك', mode_arena: 'ساحة', mode_control: 'سيطرة',
+  mode_classic: 'كلاسيك', mode_nozone: 'كلاسيك بلا زون', mode_ffa: 'ديث ماتش فردي', mode_arena: 'ساحة', mode_control: 'سيطرة',
   mode_team_deathmatch: 'تيم ديث ماتش', mode_training: 'تدريب',
   mode_defend: 'دفاع عن النقطة', mode_solo_time: 'سولو ضد الزمن',
   mode_challenge_3: 'تحدي ٣ دقايق',
@@ -508,6 +543,13 @@ function create(ctx) {
       else if (S.bomb.plant > 0) subParts.push('بيزرع ' + pct(S.bomb.plant / 4000));
       else subParts.push('ازرع القنبلة في الموقع');
     }
+    if (S.cash) subParts.push('فلوس ' + AD(S.cash.got) + (S.cash.target > 0 ? '/' + AD(S.cash.target) : ''));
+    if (S.extract && !S.extract.done) {
+      let h = 0;
+      for (const ex of S.extract.exits) h = Math.max(h, ex.hold);
+      subParts.push(h > 0 ? 'بتخرج ' + pct(h / Math.max(1, S.extract.need)) : 'روح لنقطة الخروج');
+    }
+    if (S.ladder) { const L = ladderState(); if (L) subParts.push('سلاح ' + AD(L.step + 1) + '/' + AD(L.total)); }
     if (S.ctf) {
       subParts.push('العلم ' + AD(S.ctf.scores[0]) + '/' + AD(S.cfg.scoreLimit || 3));
       if (S.ctf.carried) subParts.push('ماسك العلم');
@@ -917,6 +959,7 @@ function create(ctx) {
         }
       }
     }
+    if (k && !teamkill && S.ladder) ladderAdvance();
     if (teamkill) emit('teamkill', { killer: k.id, victim: v.id });
     emit('kill', { killer: k ? k.id : null, victim: v.id, team: v.team, wave: !!v.wave, head: !!info.head });
 
@@ -1109,6 +1152,9 @@ function create(ctx) {
     S.t = 0; S.elapsed = 0; S.timeLeft = 0; S.countdown = 0;
     S.players.length = 0; S.teams.length = 0; S.points.length = 0;
     S.zone = null; S.waves = null; S.defend = null;
+    /* تنظيف حالة الأوضاع القديمة: من غير كده سطر HUD بتاع الوضع اللي فات بيفضل ظاهر */
+    S.cash = null; S.extract = null; S.ladder = null; S.bomb = null; S.ctf = null;
+    S.rounds = null; S.air = null; S.spectate = null; S.zoneT = 0; S.airdropT = 0;
     S.stats.shots = 0; S.stats.hits = 0;
     S.result = null;
     zoneAcc = 0; captureAcc = 0;
@@ -1128,6 +1174,9 @@ function create(ctx) {
     if (c.mode === 'control') buildPoints(c);
     if (c.zone) buildZone(c);
     if (c.mode === 'defend' || c.mode === 'zombies') buildDefend(c);
+    if (c.mode === 'cash') buildCash(c);
+    if (c.mode === 'extract') { buildCash(c); buildExtract(c); }
+    if (c.mode === 'gunGame') { S.ladder = { step: 0, list: ladderList(c.ladder || 8) }; applyLadderWeapon(); }
     if (c.mode === 'bomb') buildBomb();
     if (c.mode === 'ctf') buildCtf();
     clearFx();
@@ -1272,7 +1321,10 @@ function create(ctx) {
         bomb: S.bomb ? { site: S.bomb.site, planted: S.bomb.planted, plant: Math.round(S.bomb.plant),
           fuse: Math.max(0, Math.round(S.bomb.fuse)), defuse: Math.round(S.bomb.defuse),
           sites: S.bomb.sites.map(s => ({ x: s.x, z: s.z, r: s.r })) } : null,
-        ctf: S.ctf ? { a: S.ctf.a, b: S.ctf.b, carried: S.ctf.carried, scores: S.ctf.scores.slice() } : null
+        ctf: S.ctf ? { a: S.ctf.a, b: S.ctf.b, carried: S.ctf.carried, scores: S.ctf.scores.slice() } : null,
+        cash: S.cash ? { got: S.cash.got, target: S.cash.target, left: S.cash.items.filter(i => !i.taken).length } : null,
+        extract: S.extract ? { exits: S.extract.exits.map(e => ({ x: e.x, z: e.z, r: e.r, hold: Math.round(e.hold) })), done: S.extract.done } : null,
+        ladder: ladderState()
       }
     };
   }
@@ -1622,6 +1674,127 @@ function create(ctx) {
     try { (document.body || document.documentElement).appendChild(b); } catch (e) {}
   }
 
+  /* ---- 165/310-321: فلوس ونقاط خروج ---- */
+  function buildCash(cfg) {
+    const half = Math.max(40, S.map.half * 0.62);
+    S.cash = { items: [], got: 0, target: Math.max(0, Math.round(num(cfg.cashTarget, 500))) };
+    for (let i = 0; i < 14; i++) {
+      const a = Math.random() * Math.PI * 2, r = Math.random() * half;
+      S.cash.items.push({ x: Math.cos(a) * r, z: Math.sin(a) * r, v: 25 + Math.round(Math.random() * 50), taken: false, mesh: null });
+    }
+    return S.cash;
+  }
+  function buildExtract(cfg) {
+    const half = Math.max(40, S.map.half * 0.7);
+    const exits = [];
+    for (let i = 0; i < Math.max(1, Math.round(num(cfg.exits, 2))); i++) {
+      const a = Math.random() * Math.PI * 2, r = half * (0.6 + Math.random() * 0.4);
+      exits.push({ x: Math.cos(a) * r, z: Math.sin(a) * r, r: 6, hold: 0 });
+    }
+    S.extract = { exits, value: 0, done: false, need: Math.max(1, num(cfg.extractSec, 5)) * 1000 };
+    return S.extract;
+  }
+  function tickCash(ms) {
+    const C = S.cash, P = playerObj();
+    if (!C || !P || P.dead) return;
+    for (const it of C.items) {
+      if (it.taken) continue;
+      if (Math.hypot(P.x - it.x, P.z - it.z) < 2.2) {
+        it.taken = true; C.got += it.v;
+        const tm = team(0); if (tm) tm.score = C.got;
+        emit('cash_pickup', { value: it.v, total: C.got });
+        if (S.cfg && C.target > 0 && C.got >= C.target) endMatch(0, 'score');
+      }
+    }
+  }
+  function tickExtract(ms) {
+    const E = S.extract, P = playerObj();
+    if (!E || !P || P.dead || E.done) return;
+    for (const ex of E.exits) {
+      if (Math.hypot(P.x - ex.x, P.z - ex.z) < ex.r) {
+        ex.hold += ms;
+        if (ex.hold >= E.need) { E.done = true; E.value = S.cash ? S.cash.got : 0; endMatch(0, 'extract'); }
+      } else ex.hold = 0;
+    }
+  }
+
+  /* ---- 306: ضربة جوية على بقعة ---- */
+  function airstrike(x, z, opts) {
+    opts = opts || {};
+    const st = { x, z, r: num(opts.radius, 15), at: S.t + num(opts.delay, 4000), done: false };
+    S.air = S.air || [];
+    S.air.push(st);
+    emit('airstrike_incoming', { x, z, r: st.r, seconds: Math.round(num(opts.delay, 4000) / 1000) });
+    return st;
+  }
+  function tickAirstrike() {
+    if (!S.air || !S.air.length) return;
+    for (const st of S.air) {
+      if (st.done || S.t < st.at) continue;
+      st.done = true;
+      const P = playerObj();
+      if (P && !P.dead && Math.hypot(P.x - st.x, P.z - st.z) < st.r) {
+        try { if (ctx.player && typeof ctx.player.damage === 'function') ctx.player.damage(70); } catch (e) {}
+      }
+      for (const b of botList()) {
+        if (!b || !b.m || b.m.visible === false) continue;
+        if (Math.hypot(b.m.position.x - st.x, b.m.position.z - st.z) < st.r) { try { b.hp -= 90; } catch (e) {} }
+      }
+      emit('airstrike_hit', { x: st.x, z: st.z, r: st.r });
+    }
+    S.air = S.air.filter(s => !s.done);
+  }
+
+  /* ---- 327: سباق الأسلحة ---- */
+  function ladderList(n) {
+    const prim = ['rifle', 'smg', 'shotgun', 'sniper', 'pistol', 'lmg', 'knife', 'grenade'];
+    const ids = [];
+    try {
+      for (const id in WPN_TABLE) {
+        const w = WPN_TABLE[id];
+        if (!w || typeof w !== 'object') continue;
+        if (prim.indexOf(id) >= 0) continue;
+        if (!w.ammo) continue;
+        ids.push(id);
+      }
+      ids.sort((a, b) => ((WPN_TABLE[a].tier || 0) - (WPN_TABLE[b].tier || 0)) || a.localeCompare(b));
+    } catch (e) {}
+    const steps = Math.max(3, Math.min(20, n || 8));
+    const mid = ids.slice(0, Math.max(1, steps - 2));
+    const list = ['pistol'].concat(mid, ['knife']);
+    return list;
+  }
+  function ladderState() {
+    if (!S.ladder) return null;
+    const l = S.ladder;
+    return { step: l.step, total: l.list.length, weapon: l.list[Math.min(l.step, l.list.length - 1)] };
+  }
+  /* 327: سلاح الدرجة الحالية يتسلّم للاعب من غير ما نلمس main.js */
+  function applyLadderWeapon() {
+    const st = ladderState();
+    if (!st) return null;
+    try {
+      const c = S.ctx || {};
+      if (c.player && typeof c.player.setWeapon === 'function') c.player.setWeapon(st.weapon);
+    } catch (e) {}
+    try {
+      const T = (typeof window !== 'undefined') ? window.__T : null;
+      if (T && typeof T.setWeapon === 'function') T.setWeapon(st.weapon);
+    } catch (e) {}
+    return st;
+  }
+
+  function ladderAdvance() {
+    const l = S.ladder;
+    if (!l) return null;
+    if (l.step < l.list.length - 1) l.step++;
+    const st = applyLadderWeapon();
+    emit('ladder_step', st || {});
+    if (st && st.step >= l.list.length - 1) endMatch(0, 'score');
+    return st;
+  }
+
+
   /* ---- 300: وضع المشاهدة (بنجهّز القايمة؛ الكاميرا محتاجة سطر في main) ---- */
   function spectateTargets() {
     const P = playerObj();
@@ -1680,6 +1853,11 @@ function create(ctx) {
 
   /* ---- اللوب ---- */
   function update(dt, now) {
+    /* 327: لو الماتش لسه بادي، نسلّم سلاح الدرجة الأولى بعد ما اللعبة تدخل live */
+    if (S.mode === 'gunGame' && S.ladder && S.phase === 'live' && !S.ladderApplied) {
+      S.ladderApplied = true; applyLadderWeapon();
+    }
+
     dt = num(dt, 0);
     if (dt < 0) dt = 0;
     if (dt > 0.5) dt = 0.5;
@@ -1702,7 +1880,10 @@ function create(ctx) {
     if (S.zone) tickZone(ms);
     if (S.mode === 'control') tickControl(ms);
     if (S.mode === 'defend' || S.mode === 'zombies') tickDefend(ms);
+    if (S.mode === 'cash') tickCash(ms);
+    if (S.mode === 'extract') { tickCash(ms); tickExtract(ms); }
     if (S.mode === 'bomb') tickBomb(ms);
+    tickAirstrike();
     if (S.mode === 'ctf') tickCtf(ms);
     tickRules(ms);
     tickRespawns();
@@ -1724,6 +1905,7 @@ function create(ctx) {
     setEntities: applyEntities, setMap, setConfig, setTime, setPlayerCount, setTeams,
     spawnPoint, canRespawn, outside, zone: () => S.zone, rulesLines,
     applyWeather, dropAirdrop, startRedZone, spectateTargets, endRound, picker,
+    airstrike, ladderState, ladderAdvance,
     MODE_ORDER,
     flare: () => dropAirdrop(),
     points: () => S.points, waves: () => S.waves,

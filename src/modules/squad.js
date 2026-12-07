@@ -779,29 +779,76 @@ function renderHud() {
 }
 
 /* ------------------------------ كود الإعداد (207/599) ------------------------------ */
-function encodeCode(cfg) {
+function encodeCode(cfg) {                 // 207/599: كود قصير يتشارك (٦ حروف)
   const c = Object.assign({}, DEFAULTS, cfg || S.cfg);
-  const raw = ['SQ1', c.squadSize, Math.round(c.bleedSec), c.revive ? 1 : 0, c.cls, c.ff ? 1 : 0, c.chip ? 1 : 0, c.tower ? 1 : 0].join('-');
-  return raw;
+  const ids = ['assault', 'medic', 'scout'];
+  const ci = Math.max(0, ids.indexOf(c.cls));
+  let flags = 0;
+  if (c.revive) flags |= 1;
+  if (c.ff) flags |= 2;
+  if (c.chip) flags |= 4;
+  if (c.tower) flags |= 8;
+  if (c.balloon) flags |= 16;
+  if (c.comeback) flags |= 32;
+  const size = clamp(Math.round(num(c.squadSize, 4)), 1, 4);
+  const bleed = clamp(Math.round(num(c.bleedSec, 45)), 10, 120);
+  const n = size * 10000000 + bleed * 10000 + ci * 100 + flags;
+  return 'S' + n.toString(36).toUpperCase();
 }
-function applyCode(str) {
+function applyCode(str) {                  // بيقبل الكود القصير الجديد والشكل القديم SQ1-…
   if (typeof str !== 'string') return null;
-  const p = str.trim().split('-');
-  if (p.length < 8 || p[0] !== 'SQ1') { say(T('sq_code_bad')); return null; }
-  S.cfg.squadSize = clamp(Math.round(num(p[1], 4)), 1, 4);
-  S.cfg.bleedSec = clamp(Math.round(num(p[2], 45)), 10, 120);
-  S.cfg.revive = p[3] === '1';
-  S.cfg.cls = CLASSES[p[4]] ? p[4] : 'assault';
-  S.cfg.ff = p[5] === '1';
-  S.cfg.chip = p[6] === '1';
-  S.cfg.tower = p[7] === '1';
+  const raw = str.trim().toUpperCase();
+  if (raw.indexOf('SQ1-') === 0) {
+    const p = raw.split('-');
+    if (p.length < 8) { say(T('sq_code_bad')); return null; }
+    S.cfg.squadSize = clamp(Math.round(num(p[1], 4)), 1, 4);
+    S.cfg.bleedSec = clamp(Math.round(num(p[2], 45)), 10, 120);
+    S.cfg.revive = p[3] === '1';
+    S.cfg.cls = CLASSES[p[4]] ? p[4] : 'assault';
+    S.cfg.ff = p[5] === '1';
+    S.cfg.chip = p[6] === '1';
+    S.cfg.tower = p[7] === '1';
+    saveCfg(S.cfg);
+    say(T('sq_code_applied'), 1600);
+    return S.cfg;
+  }
+  if (!/^S[0-9A-Z]{3,9}$/.test(raw)) { say(T('sq_code_bad')); return null; }
+  const n = parseInt(raw.slice(1), 36);
+  if (!isFinite(n) || n <= 0) { say(T('sq_code_bad')); return null; }
+  const size = Math.floor(n / 10000000);
+  const bleed = Math.floor(n / 10000) % 1000;
+  const ci = Math.floor(n / 100) % 100;
+  const flags = n % 100;
+  S.cfg.squadSize = clamp(size, 1, 4);
+  S.cfg.bleedSec = clamp(bleed, 10, 120);
+  S.cfg.cls = ['assault', 'medic', 'scout'][clamp(ci, 0, 2)];
+  S.cfg.revive = !!(flags & 1);
+  S.cfg.ff = !!(flags & 2);
+  S.cfg.chip = !!(flags & 4);
+  S.cfg.tower = !!(flags & 8);
+  S.cfg.balloon = !!(flags & 16);
+  S.cfg.comeback = !!(flags & 32);
   saveCfg(S.cfg);
   say(T('sq_code_applied'), 1600);
   return S.cfg;
 }
 
 /* ------------------------------ init / destroy ------------------------------ */
+/* 530: كل ماتش بيبدأ بحالة نضيفة (البرج والشريحة والإنعاش الذاتي بيرجعوا) */
+function resetMatch() {
+  S.downed = false; S.dead = false; S.bleed = 0; S.reviveT = 0; S.medicT = 0; S.medicWho = null;
+  S.selfUsed = false; S.selfT = 0;
+  S.chip = null; S.chipTaken = null; S.chipRespawn = 0; S.chipWho = null; S.chipTarget = null;
+  S.towerUsed = false;
+  S.balloonReady = true; S.balloonT = 0;
+  S.comebackT = 0; S.comebackBot = null;
+  S.abilityCd = 0; S.abilityOn = 0;
+  S.pings.length = 0; S.chat.length = 0;
+  S.hudSig = '';
+}
+
 export function init(ctx) {
+  resetMatch();
   G = (ctx && (ctx.game || ctx)) || null;
   API = (ctx && ctx.api) || (ctx && ctx.modes) || null;
   S.cfg = loadCfg();
