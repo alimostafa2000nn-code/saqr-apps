@@ -370,9 +370,9 @@ function create(ctx) {
     if (S.mode === 'classic') {
       subParts.push('أحياء ' + AD(S.players.filter(p => p.alive).length));
       if (S.zone) {
-        if (S.zone.shrinking) subParts.push('الدايرة بتضيق');
-        else if (S.zone.nextAt > S.t) subParts.push('بتضيق بعد ' + clockAr(S.zone.nextAt - S.t));
-        else subParts.push('الدايرة ' + AD(Math.round(S.zone.r)) + ' م');
+        if (S.zone.shrinking) subParts.push('\nالدايرة بتضيق');
+        else if (S.zone.nextAt > S.t) subParts.push('\nالدايرة بتضيق بعد ' + clockAr(S.zone.nextAt - S.t));
+        else subParts.push('\nالدايرة ' + AD(Math.round(S.zone.r)) + ' م');
       }
     } else if (S.mode === 'control') {
       const owned = [];
@@ -421,9 +421,14 @@ function create(ctx) {
     if (!el) return;
     el.textContent = '';
     el.style.display = parts.length ? 'flex' : 'none';
+    const stack = parts.some(x => x.charAt(0) === '\n');
+    el.style.flexWrap = 'wrap';
+    el.style.justifyContent = 'center';
+    el.style.flexDirection = stack ? 'column' : 'row';
+    el.style.alignItems = 'center';
     for (let i = 0; i < parts.length; i++) {
       const sp = document.createElement('span');
-      sp.textContent = parts[i];
+      sp.textContent = parts[i].charAt(0) === '\n' ? parts[i].slice(1) : parts[i];
       sp.style.cssText = 'display:inline-block;white-space:nowrap';
       el.appendChild(sp);
     }

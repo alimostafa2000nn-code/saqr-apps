@@ -315,6 +315,39 @@ function fixNormals(root) {
   return root;
 }
 
+// ظل تلامس: بلوب ناعم تحت القدمين، مش معتمد على زاوية الشمس.
+let _blobTex = null;
+function blobTex() {
+  if (_blobTex) return _blobTex;
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d');
+  const rg = g.createRadialGradient(64, 64, 6, 64, 64, 62);
+  rg.addColorStop(0, 'rgba(28,22,14,0.55)');
+  rg.addColorStop(0.55, 'rgba(28,22,14,0.26)');
+  rg.addColorStop(1, 'rgba(28,22,14,0)');
+  g.fillStyle = rg; g.beginPath(); g.arc(64, 64, 62, 0, Math.PI * 2); g.fill();
+  _blobTex = new THREE.CanvasTexture(c);
+  return _blobTex;
+}
+function addBlob(root, s) {
+  if (!root || root.userData.blob) return;
+  const k = 1 / (s || 1);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1),
+    new THREE.MeshBasicMaterial({ map: blobTex(), transparent: true, depthWrite: false, opacity: 0.9 }));
+  m.rotation.x = -Math.PI / 2;
+  m.position.y = 0.02 * k;
+  m.scale.setScalar(k);
+  m.renderOrder = 3;
+  m.frustumCulled = false;
+  const _wv = new THREE.Vector3();
+  m.onBeforeRender = () => {
+    root.getWorldPosition(_wv);
+    m.material.opacity = _wv.y > 0.35 ? 0 : 0.9;
+  };
+  root.add(m);
+  root.userData.blob = m;
+}
+
 export function make(index, opts) {
   const o = opts || {};
   if (!base) return null;
@@ -346,6 +379,7 @@ export function make(index, opts) {
   }
   root.userData.rig = rig;
   root.userData.play = (name, fade) => playRig(rig, name, fade);
+  addBlob(root, s);
   return root;
 }
 
