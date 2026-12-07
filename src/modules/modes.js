@@ -1845,7 +1845,7 @@ function create(ctx) {
     if (!panel) {
       panel = document.createElement('div');
       panel.id = 'modes-flow';
-      panel.style.cssText = 'position:fixed;inset:0;z-index:11;background:#05070cf7;display:none;' +
+      panel.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#0d0f14;backdrop-filter:blur(6px);display:none;' +
         'flex-direction:column;gap:10px;padding:16px;overflow:auto;direction:rtl;font-family:Cairo,sans-serif;color:#fff';
       (document.body || document.documentElement).appendChild(panel);
     }
@@ -1955,9 +1955,9 @@ function create(ctx) {
             rbox.style.cssText = 'display:flex;flex-direction:column;gap:4px;padding:8px 10px;border-radius:10px;background:#ffffff10;margin-bottom:6px';
             for (const l of rl) {
               const row = document.createElement('div');
-              row.style.cssText = 'display:flex;justify-content:space-between;font-size:12px';
+              row.style.cssText = 'display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12px;line-height:1.5';
               const k = document.createElement('div'); k.textContent = RULE_LABELS[l.k] || l.k;
-              const v = document.createElement('div'); v.textContent = l.v; v.style.opacity = '.85';
+              const v = document.createElement('div'); v.textContent = l.v; v.style.cssText = 'opacity:.85;text-align:left;margin-inline-start:auto';
               row.appendChild(k); row.appendChild(v);
               rbox.appendChild(row);
             }
@@ -2010,7 +2010,7 @@ function create(ctx) {
     if (!panel) {
       panel = document.createElement('div');
       panel.id = 'modes-pick';
-      panel.style.cssText = 'position:fixed;inset:0;z-index:9;background:#05070cf5;display:none;' +
+      panel.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#0d0f14;backdrop-filter:blur(6px);display:none;' +
         'flex-direction:column;gap:8px;padding:14px;overflow:auto;direction:rtl;font-family:Cairo,sans-serif;color:#fff';
       const head = document.createElement('div');
       head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;font-size:16px;font-weight:700';
