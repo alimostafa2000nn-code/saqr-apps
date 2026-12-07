@@ -43,7 +43,8 @@ import * as ICO from '../ui/icons.js';
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import * as character from './character.js';   // الجندي الحقيقي للوبي (char_01.glb + idle)
+import * as character from './character.js';
+import * as charselect from './charselect.js';   // شاشة الشخصية الموجودة (١٢ شخصية)   // الجندي الحقيقي للوبي (char_01.glb + idle)
 import { game as SQ_GAME, on as busOn, emit as busEmit, EV as BUS_EV } from '../shared.js';
 import * as squad from './squad.js';
 import * as descent from './descent.js';
@@ -2001,7 +2002,7 @@ function create(ctx) {
     } catch (e) {}
     return 0;
   }
-  const FLOW = { open: false, step: 1, mode: 'classic', faction: 'green', mapId: 'map_valley', count: 2, time: 30, mic: true, started: false, last: null, bots: botsFromSettings(), botsSide: 'both' };
+  const FLOW = { open: false, step: 1, mode: 'classic', faction: 'green', mapId: 'map_arena_yard', count: 2, time: 30, mic: true, character: 0, started: false, last: null, bots: botsFromSettings(), botsSide: 'both' };
   /* ترجمة مفاتيح القوانين — الشاشة كانت بتعرض rules_mode بالحرف */
   const RULE_LABELS = {
     rules_mode: 'الوضع', rules_time: 'الوقت', rules_rounds: 'الجولات', rules_revive: 'الإحياء',
@@ -2014,9 +2015,14 @@ function create(ctx) {
   /* طلب علي ٨:٠٢: ٣ خرايط تختار منها قبل الماتش — الكارت بيرسم نفسه من ملف الخريطة نفسه
      (مباني + نخل + نقاط فريق أ/ب)، مش صورة ثابتة. الأساسية روم المستودع. */
   /* علي ٨:٣٨: خريطتين — وادي وساحل — بمصغرة حقيقية ٢٩٢×٢٩٢ مقصوصة (من وكيل الخرايط). */
+  /* علي ٨:٥٣: خريطتين بس في الشاشة — «الساحة» (٦٥×٦٥ مسوّرة) و«واو» (٢٠٠×٢٠٠، كانت اسمها ساحل). */
   const MAP_CHOICES = [
-    { id: 'map_valley', name: 'وادي',  img: 'assets/maps/minimap-valley.png' },
-    { id: 'map_coast',  name: 'ساحل',  img: 'assets/maps/minimap-coast.png' },
+    { id: 'map_arena_yard', name: 'الساحة', img: 'assets/maps/minimap-arena.png', variant: 1 },
+    { id: 'map_classic_falcon', name: 'واو', img: 'assets/maps/minimap-coast.png', variant: 4 },
+  ];
+  /* الخريطة التالتة (وادي) — الكود موجود ومستخبي، مش بيتعرض في الشاشة */
+  const MAP_HIDDEN = [
+    { id: 'map_valley', name: 'وادي', img: 'assets/maps/minimap-valley.png', variant: 3 },
   ];
   /* حجم الفريق (١ / ٢ / ٤ لكل ناحية) — أيقونات نقط */
   const TEAM_SIZES = [
@@ -2206,7 +2212,13 @@ function create(ctx) {
   }
 
   function flowStart() {
-    const mapId = FLOW.mapId || MAP_CHOICES[0].id;
+    /* «تدريب» = الساحة بوضع حر (علي ٨:٥٣) — الخريطة بتتفرض، الاختيار بيتحفظ لغيره */
+    const trainMode = FLOW.mode === 'training';
+    const mapId = trainMode ? MAP_CHOICES[0].id : (FLOW.mapId || MAP_CHOICES[0].id);
+    const mcSel = MAP_CHOICES.concat(MAP_HIDDEN).filter(m => m.id === mapId)[0] || MAP_CHOICES[0];
+    const variantN = mcSel.variant || 1;
+    let charN = 0;
+    try { charN = charselect.selectedIndex() | 0; } catch (e) { charN = 0; }
     /* عدد اللاعبين ١–١٠ (٨:٤٨) + الوقت ١٥/٣٠/٤٥ */
     const total = clamp(num(FLOW.count, 2), 1, 10);
     const counts = total <= 1 ? [1] : [Math.ceil(total / 2), Math.floor(total / 2)];
@@ -2216,13 +2228,17 @@ function create(ctx) {
     /* البوتات اتلغت (علي ٨:٣٨): الماتش بيبدأ من غير ولا بوت */
     const cfg = { mode: FLOW.mode, playerCount: total, teamCounts: counts, scoreLimit: limit, timeMinutes: mins,
       countdown: 3, faction: FLOW.faction, spawnSwap: false,
-      botCount: 0, botSide: 'vs', mapSize: FLOW.mapSize || 'auto', map: mapId };
+      botCount: 0, botSide: 'vs', mapSize: trainMode ? 'small' : (FLOW.mapSize || 'auto'), map: mapId,
+      variant: variantN, character: charN };
     let st = null;
     try { st = start(cfg); } catch (e) { st = null; }
     /* الخريطة المختارة لازم تتحمّل في العالم فعلاً — main.js بيسمع menu_start وبيعمل loadMap(id).
        // consumed by: src/main.js on('menu_start') → startMatch → loadMap + modes.setMap */
     const MENU_MODE_ID = { classic: 'mode_classic', arena: 'mode_arena', training: 'mode_training' };
-    try { emit('menu_start', { map: mapId, mode: MENU_MODE_ID[FLOW.mode] || 'mode_classic', bots: 0, botSide: 'vs', relation: 'vs', players: total }); } catch (e) {}
+    /* variant: رقم نسخة الخريطة عند وكيل الخرايط (١ = الساحة · ٣ = وادي · ٤ = واو/ساحل)
+       // consumed by: src/main.js startMatch → NEXT_VARIANT → window.__MAP_VARIANT → applyMapScale
+       character: رقم الشخصية من charselect — // consumed by: src/main.js selectedIndex() */
+    try { emit('menu_start', { map: mapId, mode: MENU_MODE_ID[FLOW.mode] || 'mode_classic', bots: 0, botSide: 'vs', relation: 'vs', players: total, variant: variantN, character: charN }); } catch (e) {}
     /* main.js بعد ما يحمّل الخريطة بيندا modes.start بإعداداته هو (بلا teamCounts/scoreLimit)،
        فبنرجّع إعدادات الفريق بعد التحميل — بس لو إعداداتنا اتلغت فعلاً ولسه في اللوبي. */
     try {
@@ -2554,6 +2570,12 @@ function create(ctx) {
           const im = document.createElement('img');
           im.src = mc.img; im.alt = ''; im.draggable = false;
           im.style.cssText = 'width:118px;height:118px;object-fit:cover;display:block';
+          /* مصغرة الساحة لسه عند وكيل الخرايط: بنشيل الصورة المكسورة ونسيب الاسم واضح */
+          im.addEventListener('error', () => {
+            im.style.display = 'none';
+            card.style.height = '118px';
+            card.style.background = '#12161d';
+          });
           card.appendChild(im);
           const nl = document.createElement('div');
           nl.textContent = mc.name;
@@ -2577,7 +2599,7 @@ function create(ctx) {
           const chip = document.createElement('div');
           chip.setAttribute('data-count', String(n));
           chip.textContent = AD(n);
-          chip.style.cssText = 'flex:1;text-align:center;min-height:40px;line-height:40px;border-radius:9px;box-sizing:border-box;font:800 14px Cairo,sans-serif;border:1px solid ' +
+          chip.style.cssText = 'flex:1 1 0;min-width:0;text-align:center;min-height:36px;line-height:36px;border-radius:8px;box-sizing:border-box;font:800 13px Cairo,sans-serif;border:1px solid ' +
             (on ? '#ffd93d' : '#ffffff26') + ';background:' + (on ? '#ffd93d' : '#ffffff0d') + ';color:' + (on ? '#111' : '#e6e6e6');
           chip.addEventListener('pointerdown', () => { FLOW.count = n; paint(); });
           cntRow.appendChild(chip);
@@ -2645,6 +2667,27 @@ function create(ctx) {
           paint();
         });
         mids.appendChild(mic);
+
+        /* الشخصية: شاشة charselect الموجودة — الاختيار محفوظ ومستهلك في main.js */
+        const charRow = document.createElement('div');
+        charRow.style.cssText = 'display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;min-height:44px;box-sizing:border-box;border:1px solid #ffffff26;background:#ffffff0d';
+        const charLbl = document.createElement('div');
+        charLbl.textContent = 'الشخصية';
+        charLbl.style.cssText = 'font:800 12px Cairo,sans-serif;color:#ffd93d';
+        const charName = document.createElement('div');
+        let cnm = 'الجندي';
+        try { const cs = charselect.selected(); if (cs && cs.name) cnm = cs.name; } catch (e) {}
+        charName.textContent = cnm;
+        charName.setAttribute('data-char-name', '1');
+        charName.style.cssText = 'font:700 12px Cairo,sans-serif;margin-inline-end:auto;color:#e6e6e6';
+        const charBtn = document.createElement('div');
+        charBtn.setAttribute('data-char-open', '1');
+        charBtn.textContent = 'تغيير';
+        charBtn.style.cssText = 'padding:5px 14px;border-radius:9px;background:#d8b45a;color:#111;font:800 12px Cairo,sans-serif';
+        /* consumed by: charselect.openCharSelect() → main.js selectedIndex() + 'charselect_change' */
+        charBtn.addEventListener('pointerdown', () => { try { charselect.openCharSelect(); } catch (e) {} });
+        charRow.appendChild(charLbl); charRow.appendChild(charName); charRow.appendChild(charBtn);
+        mids.appendChild(charRow);
 
         /* إعدادات متقدمة — مقفولة افتراضي زي ما الشاشة تفضل بسيطة */
         const advBtn = document.createElement('div');
