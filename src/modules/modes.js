@@ -2358,12 +2358,12 @@ function create(ctx) {
     const c = cfgIn || S.cfg || {};
     const humans = Math.max(1, num(c.playerCount, 1));
     const want = Math.max(0, Math.min(20, num(c.botCount, 0)));
-    const n = Math.max(0, Math.min(want, 20 - humans));
+    const n = Math.min(want, 20);   // ٢٠ بوت كاملين — اللاعب مش بيقص من العدد المطلوب
     const side = (c.botSide === 'me' || c.botSide === 'vs' || c.botSide === 'both') ? c.botSide : 'vs';
     let me = 0, vs = 0;
     if (side === 'me') me = n;
     else if (side === 'vs') vs = n;
-    else { me = Math.floor(n / 2); vs = n - me; }
+    else { me = Math.ceil(n / 2); vs = n - me; }   // الفردي يروح لفريقي مش يتقص
     return { count: n, side, me, vs, humans, total: humans + n };
   }
 

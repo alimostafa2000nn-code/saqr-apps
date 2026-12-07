@@ -1060,6 +1060,18 @@ window.__GUNDIR=(i)=>{
            d:[+(gw.x-bw.x).toFixed(2),+(gw.y-bw.y).toFixed(2),+(gw.z-bw.z).toFixed(2)], cur:b._ch.userData.rig?b._ch.userData.rig.cur:null };
 };
 window.__CALLS=()=>({calls:R.info.render.calls,tris:R.info.render.triangles,meshes:scene.children.length});
+// ١٠٦٣: تقسيم المشهد ثابت/متحرك — عشان نعرف الـInstancedMesh هيفرق كام
+window.__CALLSPLIT=()=>{try{
+  const botRoots=new Set(bots.map(b=>b.m));
+  const isDyn=o=>{let p=o;while(p){if(botRoots.has(p))return true;p=p.parent;}return false;};
+  let stat=0,dyn=0,inst=0,statTris=0;
+  scene.traverse(o=>{ if(!o.isMesh||!o.visible) return;
+    if(o.isInstancedMesh) inst++;
+    else if(isDyn(o)) dyn++;
+    else { stat++; const g=o.geometry; if(g&&g.index) statTris+=g.index.count/3; else if(g&&g.attributes&&g.attributes.position) statTris+=g.attributes.position.count/3; }
+  });
+  return {staticMeshes:stat,dynamicMeshes:dyn,instanced:inst,staticTris:Math.round(statTris),calls:R.info.render.calls,tris:R.info.render.triangles};
+}catch(e){return 'E '+e}};
 window.__AF=af;
 window.__GFX=()=>GFX;window.__SC=scopes;window.__DMG=damagePlayer;window.__HURT=hurt;window.__PLAYER={P,toggleCrouch,toggleProne,jump};
 window.__HURT=(n)=>hurt(n);
