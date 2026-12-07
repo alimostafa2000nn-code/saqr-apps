@@ -444,10 +444,94 @@ ok(avgBat > 0 && avgBat <= 8, 'مواد: بطارية ' + avgBat.toFixed(2) + ' 
 ok(avgGun > 0 && avgGun <= 4, 'مواد: بارود ' + avgGun.toFixed(2) + ' في الماتش');
 ok(avgBat > avgGun, 'مواد: البطارية أسهل من البارود (' + avgBat.toFixed(2) + ' ضد ' + avgGun.toFixed(2) + ')');
 
+/* ---- ٧٦٠: البيوت مش فاضية — ٢-٤ عناصر جوّه كل بيت (طلب علي ١٥:٢٨) ---- */
+lootArr.length = 0;
+const bmap = { loot_points: [], buildings: [
+  { id: 'h1', position: [10, 0, 10], size: [10, 3, 8], rotation_y: 0, material: 'mud_brick', floors: 1 },
+  { id: 'h2', position: [-30, 0, 12], size: [12, 3, 9], rotation_y: 90, material: 'mud_brick', floors: 1 },
+  { id: 'h3', position: [50, 0, -20], size: [8, 3, 8], rotation_y: 37, material: 'stone', floors: 1 },
+  { id: 'bunker_1', position: [0, 0, 60], size: [20, 4, 14], rotation_y: 0, material: 'concrete', floors: 2 },
+  { id: 'tiny', position: [70, 0, 70], size: [1.2, 2, 1.2], rotation_y: 0, material: 'mud_brick', floors: 1 },
+] };
+const made = LI.spawnMapLoot(bmap, mul(9));
+const insideOf = (bd) => lootArr.filter((it) => {
+  const dx = it.m.position.x - bd.position[0], dz = it.m.position.z - bd.position[2];
+  const rot = (bd.rotation_y || 0) * Math.PI / 180, c = Math.cos(rot), sn = Math.sin(rot);
+  const lx = dx * c + dz * sn, lz = -dx * sn + dz * c;   // عكس دوران البيت
+  return Math.abs(lx) <= bd.size[0] / 2 && Math.abs(lz) <= bd.size[2] / 2;
+});
+const realB = bmap.buildings.filter((b) => b.id !== 'tiny');
+const counts = realB.map((b) => insideOf(b).length);
+ok(counts.every((c) => c >= 2 && c <= 4), '٧٦٠: كل بيت فيه ٢-٤ عناصر (' + counts.join(',') + ')');
+ok(insideOf(bmap.buildings[4]).length === 0, '٧٦٠: البيت الصغير أوي (١.٢م) بيتخطى');
+ok(made === lootArr.length && made === counts.reduce((a, b) => a + b, 0),
+  '٧٦٠: العدد اللي رجع = العناصر اللي في المشهد (' + made + ')');
+ok(lootArr.every((it) => it.indoor === true), '٧٦٠: عناصر البيوت متعلّمة indoor');
+ok(lootArr.every((it) => it.m.position.y >= 0 && it.m.children[0].position.y > 0.1),
+  '٧٦٠: العنصر مش مدفون في الأرضية (الميش على ' + lootArr[0].m.children[0].position.y.toFixed(2) + 'م)');
+// خريطة حقيقية: كل بيت في falcon لازم ياخد لوت
+lootArr.length = 0;
+const falconInside = LI.spawnMapLoot(mapJson, mul(77));
+const bigB = mapJson.buildings.filter((b) => (b.size[0] / 2 - 0.9) > 0.8 && (b.size[2] / 2 - 0.9) > 0.8);
+const emptyB = bigB.filter((bd) => !lootArr.some((it) => {
+  const dx = it.m.position.x - bd.position[0], dz = it.m.position.z - bd.position[2];
+  const rot = (bd.rotation_y || 0) * Math.PI / 180, c = Math.cos(rot), sn = Math.sin(rot);
+  const lx = dx * c + dz * sn, lz = -dx * sn + dz * c;
+  return Math.abs(lx) <= bd.size[0] / 2 && Math.abs(lz) <= bd.size[2] / 2;
+}));
+ok(emptyB.length === 0, '٧٦٠ falcon: ' + bigB.length + ' بيت كلهم فيهم لوت (فاضي: ' + emptyB.length + ')');
+// إعادة التوليد على نفس الخريطة بعد التصفير = نفس العدد (مش ضعف، ومش صفر)
+const n1 = lootArr.length;
+LI.spawnMapLoot(mapJson, mul(77));
+ok(lootArr.length === n1, '٧٦٠: إعادة spawnMapLoot على نفس الخريطة مش بتضاعف اللوت (' + lootArr.length + ' = ' + n1 + ')');
+ok(lootArr.filter((it) => it.indoor).length > 0, '٧٦٠: وبعد الإعادة لسه فيه لوت في البيوت');
+const falconIndoor = lootArr.filter((it) => it.indoor).length;
+ok(falconIndoor <= CFG.interiorMax, '٧٦٠: عناصر البيوت في السقف (' + falconIndoor + ' ≤ ' + CFG.interiorMax + ')');
+ok(falconInside === lootArr.length, '٧٦٠: إجمالي لوت falcon ' + falconInside + ' (بيوت ' + falconIndoor + ' + برة ' + (falconInside - falconIndoor) + ')');
+
 LI.resetMatch(); setBackpack(3);
 ok(addItem('battery', 2) > 0 && count('battery') >= 2, 'مواد: البطارية بتتاخد في الشنطة زي أي عنصر');
 ok(addItem('gunpowder', 1) > 0 && count('gunpowder') >= 1, 'مواد: البارود كمان');
 ok(String(itemLabel({ kind: 'gear', id: 'battery', n: 1 })).indexOf('بطارية') >= 0, 'مواد: اللافتة بتطلع اسمها العربي');
+
+/* ---- ٧٦٠: اللوت لازم يمشي مع تصغير الخريطة (main بيعمل applyMapScale بعد التوليد) ---- */
+const wfake = (typeof globalThis.window === 'object' && globalThis.window) ? globalThis.window : (globalThis.window = {});
+wfake.__BOTSOBJ = () => new Array(8).fill({});
+ok(Math.abs(LI.mapScaleNow() - 0.6219) < 1e-4, '٧٦٠: حجم الخريطة مع ٩ لاعبين = ' + LI.mapScaleNow());
+lootArr.length = 0;
+LI.spawnMapLoot(mapJson, mul(31));
+const rmsOf = (arr) => Math.sqrt(arr.reduce((a, it) => a + it.m.position.x ** 2 + it.m.position.z ** 2, 0) / Math.max(1, arr.length));
+const big = rmsOf(lootArr);
+LI.respawnMapLoot();
+const small = rmsOf(lootArr);
+ok(small < big * 0.75, '٧٦٠: بعد التصغير اللوت اتقرّب ناحية البلدة (RMS ' + big.toFixed(0) + ' → ' + small.toFixed(0) + ')');
+const scaled = JSON.parse(JSON.stringify(mapJson));
+const { scaleMapJson: smj } = await import('../src/modules/world.js');
+smj(scaled, 0.621875);
+const inScaled = lootArr.filter((it) => scaled.buildings.some((bd) => {
+  const dx = it.m.position.x - bd.position[0], dz = it.m.position.z - bd.position[2];
+  const rot = (bd.rotation_y || 0) * Math.PI / 180, c = Math.cos(rot), sn = Math.sin(rot);
+  const lx = dx * c + dz * sn, lz = -dx * sn + dz * c;
+  return Math.abs(lx) <= bd.size[0] / 2 && Math.abs(lz) <= bd.size[2] / 2;
+})).length;
+ok(inScaled >= scaled.buildings.length * 2, '٧٦٠: على الخريطة المصغّرة ' + inScaled + ' عنصر جوه ' + scaled.buildings.length + ' بيت (٢ لكل بيت على الأقل)');
+delete wfake.__BOTSOBJ;
+
+/* ٧٦٠: resetMatch لازم يشيل لوت الماتش القديم — كان بيسيبه في المشهد
+   فالماتش الجديد بيضيف نسخة تانية فوقه (بوكسين في نفس النقطة، اتقاس حي). */
+const scene = { kids: [], add(o) { this.kids.push(o); o.parent = this; }, remove(o) { const i = this.kids.indexOf(o); if (i >= 0) this.kids.splice(i, 1); o.parent = null; } };
+LI.__test.setCtx({ scene, loot: [], boxes: [], P: { x: 0, z: 0 }, map: {} });
+LI.resetMatch();
+ok(LI.worldLoot().length === 0, 'لوت: البداية فاضية');
+const w1 = addWorld('ammo', 'ammo_762', 5, 5, { n: 30 });
+const w2 = addWorld('med', 'bandage', 5, 5, { n: 1 });
+ok(LI.worldLoot().length === 2 && scene.kids.length === 2, 'لوت: عنصرين اتضافوا (' + LI.worldLoot().length + ')');
+LI.resetMatch();
+ok(LI.worldLoot().length === 0, 'لوت: resetMatch شال لوت الماتش القديم (' + LI.worldLoot().length + ')');
+ok(scene.kids.length === 0, 'لوت: ميشات اللوت اتشالت من المشهد (' + scene.kids.length + ')');
+addWorld('ammo', 'ammo_762', 5, 5, { n: 30 });
+ok(LI.worldLoot().length === 1 && scene.kids.length === 1, 'لوت: بعد التصفير عنصر واحد بس (' + LI.worldLoot().length + ')');
+LI.resetMatch();
 
 console.log('\n' + (fail ? 'FAILED ' + fail + ' / ' : 'ALL LOOTINV TESTS PASSED (') + (pass + fail) + (fail ? '' : ' passed)'));
 process.exit(fail ? 1 : 0);

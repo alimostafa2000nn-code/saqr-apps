@@ -60,6 +60,17 @@ export function toggleProne() {
   if (P.prone) P.crouch = 1;      // الموديل بيستخدم وضع القعدة (مفيش كليب انبطاح)
   return P.prone;
 }
+// ٧٦٠ (طلب علي ٣:٣١): التزحلق — نزلة على الركبة ومسافة قصيرة، مش قعود
+export function slide() {
+  const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  if (P.dead || !P.grounded) return 0;
+  if (P.slideT > 0 || (P.slideCd || 0) > now) return 0;
+  P.prone = 0; P.crouch = 1;
+  P.slideT = SLIDE.ms; P.slideCd = now + SLIDE.cd;
+  return 1;
+}
+export function slideState() { return { t: P.slideT || 0, cd: Math.max(0, (P.slideCd || 0) - (typeof performance !== 'undefined' ? performance.now() : Date.now())) }; }
+
 export function jump() {
   if (!P.grounded || P.dead) return false;
   P.vy = 4.2; P.grounded = 0; P.jumpLock = performance.now() + 250;
@@ -102,6 +113,7 @@ function floorAt(x, z, feet) {
 
 // بترجّع المسافة اللي اتحركت فعلاً (عشان الخطوات)
 const DT_MIN = 0.001, DT_MAX = 0.05;
+const SLIDE = { ms: 600, cd: 900, mul: 2.4, min: 0.3 };
 export function move(dt, env) {
   env = env || {};
   const keys = env.keys || {}, boxes = env.boxes || [], BND = env.BND || 125;
@@ -117,6 +129,18 @@ export function move(dt, env) {
   if (P.prone) P.crouch = 1;
   const sp = MOVE.base * (P.ads ? MOVE.ads : 1) * (P.crouch ? .48 : 1) * (P.prone ? .32 : 1)
     * (P.speedMul || 1) * (P.downSpeed || 1) * (reloading() ? MOVE.reload : 1);
+  // التزحلق: بيتحرك في اتجاه النظر بسرعة أعلى، والزخم بيقلّ لحد ما يخلص
+  if (P.slideT > 0) {
+    P.slideT = Math.max(0, P.slideT - dt * 1000);
+    P.crouch = 1;
+    const k = Math.max(SLIDE.min, P.slideT / SLIDE.ms);
+    const sv = MOVE.base * SLIDE.mul * k * (P.speedMul || 1) * (P.downSpeed || 1);
+    const sx = P.x - Math.sin(P.yaw) * sv * dt;
+    const sz = P.z - Math.cos(P.yaw) * sv * dt;
+    if (isFinite(sx) && !blocked(boxes, BND, sx, P.z)) P.x = sx;
+    if (isFinite(sz) && !blocked(boxes, BND, P.x, sz)) P.z = sz;
+    return Math.hypot(P.x - x0, P.z - z0);
+  }
   const f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0);
   const r = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
   if (f || r) {
@@ -220,10 +244,52 @@ export function damage(n) {
   hud();
 }
 
+/* ٧٦٠ (طلب علي ٣:٣١): زرار التزحلق في صندوق aux بتاع hud.js
+   (registerAction المصدَّر بيضيّع where، فبنستخدم نسخة الـDOM اللي فيها الوسيط الرابع) */
+const ICON_SLIDE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4.5a1.6 1.6 0 1 0 0-.001"/><path d="M11 9l3.5 1.6 2.5 3.4"/><path d="M11 9 8 12l3 1.6 1.5 3"/><path d="M3 20h12"/><path d="M15 20h6"/></svg>';
+// ٧٦٠: hud.js بيعمل #ph-aux عند الطلب بس، وregisterAction المصدَّر بيرمي where —
+// فبنعمل الصندوق بنفسنا (نفس مقاسات hud.js:55) وننقل الزرار جواه، زي lootinv.placeAux
+function auxBox() {
+  if (typeof document === 'undefined') return null;
+  let box = document.querySelector('#ph-aux');
+  if (box) return box;
+  const ph = document.querySelector('#ph');
+  if (!ph) return null;
+  box = document.querySelector('#pl-aux');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'pl-aux';
+    box.style.cssText = 'position:absolute;right:37.1vmin;top:61.2vmin;display:flex;flex-direction:column;gap:2.4vmin;align-items:flex-end;pointer-events:auto';
+    if (!document.getElementById('pl-aux-css')) {
+      const st = document.createElement('style');
+      st.id = 'pl-aux-css';
+      st.textContent = '#pl-aux .ab.ab-reg{position:relative;right:auto;top:auto;width:11.6vmin;height:11.6vmin;font-size:0}';
+      document.head.appendChild(st);
+    }
+    ph.appendChild(box);
+  }
+  return box;
+}
+export function placeSlideButton(btn) {
+  const b = btn || slideBtn;
+  if (!b) return false;
+  try { const box = auxBox(); if (!box) return false; if (b.parentElement !== box) box.appendChild(b); return true; } catch (e) { return false; }
+}
+export function hookSlideButton(hud) {
+  if (!hud || typeof hud.registerAction !== 'function') return false;
+  if (slideBtn && slideBtn.parentNode) { placeSlideButton(slideBtn); return true; }
+  try { slideBtn = hud.registerAction('slide', ICON_SLIDE, () => { slide(); }, 'aux'); } catch (e) { slideBtn = null; }
+  placeSlideButton(slideBtn);
+  return !!slideBtn;
+}
+let slideBtn = null;
+
 register('player', {
-  init() {},
+  init() {
+    try { import('../ui/hud.js').then((m) => hookSlideButton(m)).catch(() => {}); } catch (e) {}
+  },
   update() { guardDead(performance.now()); },
-  heal, isDead, toggleProne,
+  heal, isDead, toggleProne, slide,
 });
 
 // للاختبارات من غير متصفح (tests/player.test.mjs)

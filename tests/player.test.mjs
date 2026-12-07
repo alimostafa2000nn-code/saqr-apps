@@ -4,7 +4,7 @@
 // القاتلة)، وساعتها move() بترفض الحركة للأبد وزر النار بس هو اللي بيشتغل.
 globalThis.window = globalThis;
 
-const { P, move, damage, heal, tickRespawn, toggleProne, holdAction, isHolding, reloading, MOVE, __test } = await import('../src/modules/player.js');
+const { P, move, damage, heal, tickRespawn, toggleProne, slide, holdAction, isHolding, reloading, MOVE, __test } = await import('../src/modules/player.js');
 const shared = await import('../src/shared.js');
 
 let pass = 0, fail = 0;
@@ -125,6 +125,26 @@ ok('وانت بتحيي: الحركة مقفولة', move(0.05, env({ KeyW: 1 })
 shared.register('squad', { state: () => ({ revivingWho: null }) });
 ok('خلص الإنعاش ومفيش cancel: القفل اتفك لوحده', isHolding() === false);
 ok('وبتتحرك تاني بعد الإنعاش', move(0.05, env({ KeyW: 1 })) > 0.1);
+
+
+/* ٧٦٠: التزحلق (طلب علي ٣:٣١) — نزلة على الركبة ومسافة قصيرة */
+P.dead = 0; P.grounded = 1; P.prone = 0; P.crouch = 0; P.slideT = 0; P.slideCd = 0;
+P.x = 0; P.z = 0; P.yaw = 0;
+ok('٧٦٠: الزرار بيبدأ التزحلق', slide() === 1);
+ok('٧٦٠: التزحلق في وضع القعود مش الانبطاح', P.crouch === 1 && P.prone === 0);
+const d0 = { x: P.x, z: P.z };
+let moved = 0;
+for (let i = 0; i < 40; i++) moved += move(0.016, env({}));
+const dist = Math.hypot(P.x - d0.x, P.z - d0.z);
+ok('٧٦٠: الزحلقة بتتحرك من غير أي زرار (' + dist.toFixed(2) + ' م)', dist > 3);
+ok('٧٦٠: move بترجّع المسافة', moved > 3);
+ok('٧٦٠: الزحلقة بتخلص لوحدها', P.slideT === 0);
+ok('٧٦٠: مفيش زحلقة تانية قبل التهدئة', slide() === 0);
+P.slideCd = 0; P.grounded = 0;
+ok('٧٦٠: مش بتتزحلق في الهوا', slide() === 0);
+P.grounded = 1; P.dead = 1;
+ok('٧٦٠: مش بتتزحلق وانت ميت', slide() === 0);
+P.dead = 0; P.slideCd = 0;
 
 console.log('player: ' + pass + ' pass, ' + fail + ' fail');
 if (fail) process.exit(1);

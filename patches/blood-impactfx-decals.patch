@@ -1,0 +1,79 @@
+diff --git a/src/modules/decals.js b/src/modules/decals.js
+index db4880d..bf634b9 100644
+--- a/src/modules/decals.js
++++ b/src/modules/decals.js
+@@ -189,7 +189,7 @@ export function shouldPlace(point, cam) {
+   return _v.copy(point).distanceTo(cam.position) <= MAX_DIST;
+ }
+ 
+-export function impact(point, normal, kind) {
++export function impact(point, normal, kind, opt) {
+   if (!point || !normal) return null;
+   if (!ensure()) return null;
+   // المسافة بتتقاس من الكاميرا اللي بترسم فعلاً. قبل كده كانت بتتقاس من game.camera،
+@@ -198,6 +198,8 @@ export function impact(point, normal, kind) {
+   if (!shouldPlace(point, _origin || camRef)) { stats.skipped++; return null; }
+   const cls = surfaceClass(kind);
+   const L = layers[cls];
++  // ٧٦٠: حجم ولون الأثر قابلين للتخصيص (الدم بيختلف حسب السلاح)
++  const sizeMul = (opt && opt.size) ? Math.max(0.3, Math.min(3, opt.size / 0.2)) : 1;
+   const k = String(kind || '').toLowerCase();
+ 
+   // الاتجاه: مستوى الأثر بيتحط على السطح، والـPlane بيواجه +Z
+@@ -210,7 +212,7 @@ export function impact(point, normal, kind) {
+   _q.premultiply(_roll);
+ 
+   const cfg = SIZE[cls];
+-  const s = cfg.min + Math.random() * (cfg.max - cfg.min);
++  const s = (cfg.min + Math.random() * (cfg.max - cfg.min)) * sizeMul;
+   _scl.set(s, s * (0.86 + Math.random() * 0.28), s);      // استطالة خفيفة
+   _pos.copy(point).addScaledVector(_n, NEAR);
+ 
+@@ -225,7 +227,8 @@ export function impact(point, normal, kind) {
+     else if (k === 'dirt_road') { r *= 0.96; g *= 0.90; b *= 0.78; }
+     else { r *= 1.0; g *= 0.95; b *= 0.82; }
+   }
+-  _col.setRGB(r, g, b);
++  if (opt && opt.color) { const c = opt.color; _col.setRGB(((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255); }
++  else _col.setRGB(r, g, b);
+   L.mesh.setColorAt(i, _col);
+ 
+   L.mesh.instanceMatrix.needsUpdate = true;
+diff --git a/src/modules/impactfx.js b/src/modules/impactfx.js
+index 8df73bd..30db8e9 100644
+--- a/src/modules/impactfx.js
++++ b/src/modules/impactfx.js
+@@ -101,21 +101,29 @@ function emitOne(p, x, y, z, color, spark) {
+ }
+ 
+ // نقطة اصطدام + اتجاه السطح (مش لازم متطبع) + نوع السطح
+-export function burst(point, normal, kind) {
++export function burst(point, normal, kind, opt) {
+   if (!point) return 0;
+   if (!ensure()) return 0;
+   stats.hits++;
+   const n = normal && (normal.x || normal.y || normal.z) ? normal : { x: 0, y: 1, z: 0 };
+   const L = Math.hypot(n.x, n.y, n.z) || 1;
+   const nx = n.x / L, ny = n.y / L, nz = n.z / L;
+-  const col = surfaceColor(kind);
++  const col = (opt && opt.color) || surfaceColor(kind);
++  // ٧٦٠: حجم وعدد الجزيئات بقوا قابلين للتخصيص (الدم بيختلف حسب السلاح)
++  // ٧٦٠: عدد وحجم الجزيئات قابلين للتخصيص. لو opt.count موجود بنستخدمه حرفيًا
++  // (من غير أي سقف بيلجمه) وبنلغي الشرر — الدم مالوش شرر.
++  const sizeMul = (opt && opt.size) ? Math.max(0.25, Math.min(4, opt.size / 0.12)) : 1;
++  const custom = !!(opt && opt.count);
++  const dN = custom ? Math.max(1, Math.min(MAX, Math.round(opt.count))) : DUST;
++  const sN = custom ? 0 : SPARK;
+   let made = 0;
+-  for (let i = 0; i < DUST; i++) {
++  for (let i = 0; i < dN; i++) {
+     const p = take();
+     emitOne(p, point.x + nx * 0.04, point.y + ny * 0.04, point.z + nz * 0.04, col, false);
++    if (sizeMul !== 1) { p.s0 *= sizeMul; p.s1 *= sizeMul; p.sp.scale.setScalar(p.s0); }
+     made++;
+   }
+-  for (let i = 0; i < SPARK; i++) {
++  for (let i = 0; i < sN; i++) {
+     const p = take();
+     emitOne(p, point.x + nx * 0.03, point.y + ny * 0.03, point.z + nz * 0.03, 0xffd07a, true);
+     made++;

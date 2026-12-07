@@ -16,6 +16,10 @@
 import * as THREE from 'three';
 import { register, get, on, EV, AD, clamp } from '../shared.js';
 import { WEAPONS, AMMO } from '../data.js';
+// ٧٦٠: الخريطة بتتصغّر بعد توليد اللوت (main: applyMapScale(1+bots)) — من غير نفس
+// التحويل اللوت بيفضل على إحداثيات JSON والبيوت بتتقرب ناحية المركز، فكل اللوت
+// يطلع في الصحرا والبيوت تبقى فاضية (اتقاس حي: لوت RMS ٢٩٦ مقابل بيوت ١٥١).
+import { scaleMapJson, mapScaleFor, mapSizeScale } from './world.js';
 
 const LS = 'maydan_combat_v1';
 
@@ -68,6 +72,7 @@ export const ARMOR_RED = { helmet: [0, 0.30, 0.40, 0.55], vest: [0, 0.30, 0.40, 
 export const ZONE_MULT = { head: 2.0, chest: 1.0, belly: 0.95, arm: 0.62, leg: 0.72 };
 
 export const CFG = {
+  interiorMax: 420,           // ٧٦٠: سقف عناصر اللوت جوه البيوت (كل عنصر = ميش + لافتة)
   baseSlots: 8,               // من غير شنطة
   packSlots: [0, 4, 8, 12],   // شنطة مستوى ١/٢/٣
   pickupRadius: 2.2,          // مسافة الالتقاط التلقائي
@@ -700,8 +705,52 @@ function rollWithCap(kind, tier, rnd, used) {
   return { kind: 'med', id: 'bandage', n: 1, tier };
 }
 
-export function spawnMapLoot(j, rnd) {
+/* ٧٦٠: نفس التصغير اللي world.js بيعمله للخريطة، بس على نسخة من الـJSON —
+   عشان اللوت (نقاط + بيوت) يقع على الأرض الحقيقية اللي اللاعب شايفها. */
+function worldPlayers() {
+  try {
+    const bs = (typeof window !== 'undefined' && window.__BOTSOBJ) ? window.__BOTSOBJ() : null;
+    if (bs && bs.length) return 1 + bs.length;
+  } catch (e) {}
+  return null;
+}
+export function mapScaleNow() {
+  const n = worldPlayers();
+  const named = mapSizeScale((S.ctx && S.ctx.mapSize) || 'auto');
+  if (named != null) return named;
+  return n ? mapScaleFor(n) : 1;
+}
+function scaledMapJson() {
+  const j = S.lastMap;
+  if (!j) return null;
+  const s = mapScaleNow();
+  S.spawnScale = s;
+  if (!(s > 0) || s === 1) return j;
+  try {
+    const c = JSON.parse(JSON.stringify(j));
+    scaleMapJson(c, s);
+    return c;
+  } catch (e) { return j; }
+}
+// بيمسح لوت العالم بس (من غير ما يلمس الشنطة) — بنستخدمه لما حجم الخريطة يتغير
+export function clearWorldLoot() {
+  const loot = S.loot || (S.ctx && S.ctx.loot);
+  if (!loot) return 0;
+  let n = 0;
+  for (const it of loot.slice()) { try { removeWorld(it); n++; } catch (e) {} }
+  loot.length = 0;
+  return n;
+}
+// إعادة توليد اللوت على نفس الخريطة بالحجم الحالي (مسح + توليد، مفيش تكرار)
+export function respawnMapLoot() {
+  clearWorldLoot();
+  const j2 = scaledMapJson();
+  return j2 ? spawnMapLoot(j2, null, { derived: true }) : 0;
+}
+
+export function spawnMapLoot(j, rnd, opt) {
   rnd = rnd || Math.random;
+  if (j && !(opt && opt.derived)) S.lastMap = j;   // بنحفظ الأصل مش النسخة المصغّرة
   const loot = S.loot || (S.ctx && S.ctx.loot);
   if (!loot) return 0;
   const used = {};
@@ -731,8 +780,72 @@ export function spawnMapLoot(j, rnd) {
       made++;
     }
   }
+  /* ٧٦٠ (طلب علي): البيوت كانت فاضية — ٩١ من ٩٨ نقطة لوت في falcon برة المباني.
+     بنحط ٢-٤ عناصر جوّه كل بيت، جوه مساحة البيت مع هامش من الحيطة. */
+  /* ٧٦٠: الأوض الحقيقية اللي اللاعب بيدخلها بتيجي من interiors.js (window.__FLOORS)
+     مش من JSON — بعض المباني في الـJSON بتفضل صندوق مقفول، واللوت جواها يبقى مدفون.
+     الأرضيات دي إحداثيات عالم بعد التصغير، فمفيش أي تحويل مطلوب. */
+  let inside = 0;
+  const walkFloors = [];
+  try {
+    const F = (typeof window !== 'undefined' && window.__FLOORS) || [];
+    for (const f of F) {
+      if (!f || !(f.w > 3) || !(f.d > 3)) continue;
+      if ((f.y || 0) > 0.6) continue;                    // الأرضي بس — مش سلالم ولا سطح
+      walkFloors.push(f);
+    }
+  } catch (e) {}
+  S.dbg = { floors: walkFloors.length, buildings: (j.buildings || []).length, at: (typeof performance !== 'undefined' ? Math.round(performance.now()) : 0) };
+  if (walkFloors.length) {
+    const budget = Math.min(CFG.interiorMax, walkFloors.length * 4);
+    const base = Math.floor(budget / walkFloors.length);
+    const kx = walkFloors.length ? (budget - base * walkFloors.length) / walkFloors.length : 0;
+    for (let fi = 0; fi < walkFloors.length; fi++) {
+      const f = walkFloors[fi];
+      const bonus = (Math.floor((fi + 1) * kx) > Math.floor(fi * kx)) ? 1 : 0;
+      const n = Math.max(2, Math.min(4, base + bonus));
+      const hw = f.w / 2 - 0.7, hd = f.d / 2 - 0.7;
+      const rot = f.r || 0, cr = Math.cos(rot), sr = Math.sin(rot);
+      for (let i = 0; i < n; i++) {
+        const lx = (rnd() * 2 - 1) * hw, lz = (rnd() * 2 - 1) * hd;
+        const x2 = f.x + lx * cr - lz * sr;
+        const z2 = f.z + lx * sr + lz * cr;
+        const r2 = rollWithCap('house', 'common', rnd, used);
+        const it2 = addWorld(r2.kind, r2.id, x2, z2, { tier: 'common', n: r2.n, y: (f.y || 0) + 0.02 });
+        if (it2) it2.indoor = true;
+        made++; inside++;
+      }
+    }
+  }
+  const blds = walkFloors.length ? [] : (Array.isArray(j.buildings) ? j.buildings : []).filter((bd) =>
+    bd && bd.position && bd.size && (bd.size[0] / 2 - 0.9) > 0.8 && (bd.size[2] / 2 - 0.9) > 0.8);
+  /* الميزانية بتتوزّع على كل البيوت — مش أول ٤٢٠ بيت والبواقي فاضية (٧٦٠) */
+  const budget = Math.min(CFG.interiorMax, blds.length * 4);
+  const base = blds.length ? Math.floor(budget / blds.length) : 0;
+  const extra = blds.length ? budget - base * blds.length : 0;
+  const kx = blds.length ? extra / blds.length : 0;
+  for (let bi = 0; bi < blds.length; bi++) {
+    const bd = blds[bi];
+    const w = bd.size[0] / 2 - 0.9, d = bd.size[2] / 2 - 0.9;
+    const bonus = (Math.floor((bi + 1) * kx) > Math.floor(bi * kx)) ? 1 : 0;
+    const n = Math.max(2, Math.min(4, base + bonus));   // ٢-٤ في كل بيت
+    const bk2 = buildingKind(bd);
+    const rot = (bd.rotation_y || 0) * Math.PI / 180;
+    const cr = Math.cos(rot), sr = Math.sin(rot);
+    for (let i = 0; i < n; i++) {
+      const lx = (rnd() * 2 - 1) * w, lz = (rnd() * 2 - 1) * d;
+      const x2 = bd.position[0] + lx * cr - lz * sr;
+      const z2 = bd.position[2] + lx * sr + lz * cr;
+      const r2 = rollWithCap(bk2, 'common', rnd, used);
+      const it2 = addWorld(r2.kind, r2.id, x2, z2, { tier: 'common', n: r2.n, y: (bd.position[1] || 0) + 0.02 });
+      if (it2) it2.indoor = true;
+      made++; inside++;
+    }
+  }
   return made;
 }
+
+export function worldLoot() { return S.loot || (S.ctx && S.ctx.loot) || []; }
 
 export function removeWorld(it) {
   const loot = S.loot || (S.ctx && S.ctx.loot);
@@ -1751,6 +1864,16 @@ export function resetMatch() {
   defaultInv();
   dropSpawned = false; dropClock = 0; medDropDone = false;
   if (S.drop) { removeWorld(S.drop); S.drop = null; }
+  /* ٧٦٠: كان بيصفّر الجرد بس. عناصر اللوت بتاعة الماتش اللي فات كانت بتفضل
+     في المشهد، فالماتش الجديد بيضيف نسخة تانية فوقها — بوكسين في نفس النقطة
+     بنفس المقاس (اتقاس حي: أزواج ٨٨/٨٩ · ٩٠/٩١ · ٩٢/٩٣ ...). */
+  try {
+    const loot = S.loot || (S.ctx && S.ctx.loot);
+    if (loot && loot.length) {
+      for (const it of loot.slice()) { try { removeWorld(it); } catch (e) {} }
+      if (loot.length) loot.length = 0;
+    }
+  } catch (e) {}
   UI.bag = null; renderBag();
 }
 
@@ -1821,6 +1944,12 @@ function watchBotDeaths() {
 }
 
 export function tick(dt, now) {
+  // ٧٦٠: لو حجم الخريطة اتغير بعد التوليد (عدد البوتات) — اللوت بيتولّد من جديد على الحجم الجديد
+  if (S.lastMap && now - (S.scaleCheckAt || 0) > 1000) {
+    S.scaleCheckAt = now;
+    const sc = mapScaleNow();
+    if (Math.abs(sc - (S.spawnScale == null ? 1 : S.spawnScale)) > 1e-6) { try { respawnMapLoot(); } catch (e) {} }
+  }
   const ctx = S.ctx; if (!ctx) return;
   const P = ctx.P;
   if (!P) return;
@@ -1930,7 +2059,7 @@ export const api = {
   useItem, tickHeal, boostSpeed, canUse, itemLabel, buildingKind, rollItem,
   spawnMapLoot, addWorld, removeWorld, deathBag, airdropAt, dropSpot, makeDropContents,
   takeWorld, pickupNearby, autoPickup, openBag, openDrop, takeAllBag, takeBagItem,
-  damageNumber, hitMarker, toggleInv, renderInv, resetMatch, tick,
+  damageNumber, hitMarker, toggleInv, renderInv, resetMatch, tick, worldLoot, dbg: () => S.dbg, mapScaleNow,
   startUse, renderNear, openBox, repairBoth, saveLocal, loadLocal,
   wheelSlots, wheelPick, wheelOpen, wheelClose, wheelDrag, wheelUse, wheelState, wheelWhyNot, renderWheel, WHEEL_MAX,
 };
@@ -1942,8 +2071,17 @@ register('lootinv', {
     loadLocal();
     buildUI();
     if (typeof window !== 'undefined') window.__LI = api;
-    try { on(EV.MAP_LOADED, () => { resetMatch(); }); } catch (e) {}
-    try { on(EV.MATCH_START, () => { resetMatch(); }); } catch (e) {}
+    /* ٧٦٠: الترتيب في main.js: spawnMapLoot(j) وبعده emit(MAP_LOADED) — فالتصفير
+       لوحده كان بيمسح اللوت اللي اتولد قبل الحدث بكام ميلي (اتقاس حي: ٠ عنصر).
+       بنصفّر وبعدين نعيد نفس الخريطة. */
+    /* main بيرمي MAP_LOADED قبل applyMapScale(1+bots) بكام سطر متزامن — فبنعيد
+       التوليد بعد ما المهمة المتزامنة تخلص (timeout ٠) وكمان بعد ٣٠٠ مللي احتياطي. */
+    const redo = () => {
+      const go = () => { try { respawnMapLoot(); } catch (e) { console.warn('[loot] respawn', e && e.message); } };
+      go(); try { for (const t of [0, 300, 1200, 2500]) setTimeout(go, t); } catch (e) {}
+    };
+    try { on(EV.MAP_LOADED, redo); } catch (e) {}
+    try { on(EV.MATCH_START, redo); } catch (e) {}
     // 732/733: سلاح الفلير (فريق الأسلحة) بيبعت الحدث ده بدل ما يعمل import
     try {
       if (typeof window !== 'undefined') window.addEventListener('saqr:flare', e => {
@@ -1958,3 +2096,9 @@ register('lootinv', {
   },
   update(dt, now) { try { tick(dt, now || performance.now()); } catch (e) { console.warn('[lootinv]', e); } },
 });
+
+/* ٧٦٠: هوك تست — يوصّل سياق وهمي (مشهد + لوت) من غير init الكامل */
+export const __test = {
+  setCtx(ctx) { S.ctx = ctx; S.scene = ctx.scene; S.loot = ctx.loot; return true; },
+  state() { return S; }
+};

@@ -257,6 +257,45 @@ export function melee(ctx) {
   return hitAny;
 }
 
+/* ---------- ٧٦٠: الدم بيتغيّر حسب السلاح (طلب علي ٣:٣١) ---------- */
+// مسدس ≠ AKM ≠ قناصة: قطر الرشّة، عدد القطرات، ولون الدم.
+// القناصة لازم تبان أعنف بوضوح: ٣٠ قطرة بقطر الضعف، مش ١٢ زي الـAR
+const BLOOD = {
+  pistol:  { n: 6,  size: 0.085, color: 0x9c1a12, decal: 0.13 },
+  smg:     { n: 8,  size: 0.095, color: 0x931710, decal: 0.15 },
+  ar:      { n: 14, size: 0.135, color: 0xa3140d, decal: 0.20 },
+  dmr:     { n: 20, size: 0.18,  color: 0x8c110b, decal: 0.28 },
+  sniper:  { n: 30, size: 0.26,  color: 0x6d0a06, decal: 0.44 },
+  shotgun: { n: 26, size: 0.22,  color: 0x841009, decal: 0.38 },
+};
+export function bloodClass(wid) {
+  const id = String(wid || '').toLowerCase();
+  if (/awm|kar98|mosin|m24|svd|dragunov|sniper|win94/.test(id)) return 'sniper';
+  const w = WEAPONS[id] || {};
+  const d = +w.dmg || 0;
+  if (d >= 80) return 'sniper';
+  if (d >= 52) return 'dmr';
+  if (d >= 38) return 'ar';
+  if (d >= 30) return 'smg';
+  return 'pistol';
+}
+export function bloodProfile(wid) { return BLOOD[bloodClass(wid)] || BLOOD.ar; }
+
+// نقطة الإصابة + اتجاه الطلقة. بيرجع اللي اتعمل فعلًا (للقياس)
+export function bloodBurst(pos, wid, normal) {
+  if (!pos) return null;
+  const p = bloodProfile(wid);
+  const n = normal || { x: 0, y: 0.35, z: 0 };
+  let parts = 0, decal = null;
+  // impactfx/decals مش مسجّلين في الـregistry (main.js بيستوردهم للـside effects بس)
+  // فبناخدهم من الـwindow اللي بيحطوه بنفسهم، وبعدين الـregistry كاحتياطي
+  const fx = (function () { try { const m = get('impactfx'); if (m && m.burst) return m; } catch (e) {} return (typeof window !== 'undefined' && window.__IMPACTFX) || null; })();
+  const dc = (function () { try { const m = get('decals'); if (m && m.impact) return m; } catch (e) {} return (typeof window !== 'undefined' && (window.__DECALS || window.__DECAL)) || null; })();
+  try { if (fx && fx.burst) parts = fx.burst(pos, n, 'blood', { count: p.n, size: p.size, color: p.color }); } catch (e) {}
+  try { if (dc && dc.impact) decal = dc.impact(pos, n, 'blood', { size: p.decal, color: p.color }); } catch (e) {}
+  return { cls: bloodClass(wid), n: p.n, size: p.size, color: p.color, parts, decal: decal && decal.size };
+}
+
 /* ---------- علامة الإصابة وأرقام الضرر (58) ---------- */
 // بتقرا حمولة EV.HIT اللي main.js بيطلقها: {target, damage, by, head}
 // (وgrenades.js بيبعت point كمان، فلو موجود بنستخدمه)
@@ -273,7 +312,14 @@ export function hitFeedback(d) {
   if (d.by && d.by !== 'player') return null;
   const dmg = Math.round(d.damage || 0);
   if (!(dmg > 0)) return null;
-  return { kill: !!d.kill, dmg, pos: d.point || d.pos || null };
+  const pos = d.point || d.pos || null;
+  try { if (pos) bloodBurst(pos, currentWeaponId(), d.dir || null); } catch (e) {}
+  return { kill: !!d.kill, dmg, pos };
+}
+function currentWeaponId() {
+  try { if (typeof window !== 'undefined' && window.__WPN && window.__WPN.state) return (window.__WPN.state() || {}).id; } catch (e) {}
+  try { const w = get('weapons'); if (w && w.state) return (w.state() || {}).id; } catch (e) {}
+  return '';
 }
 
 let _markSeen = { k: '', t: 0 };
@@ -464,7 +510,7 @@ export function adsFov(base, adsMix) {
 
 export const api = {
   CFG, R, pattern, spreadFor, recoilFor, applyRecoil, tickRecoil, dropDir, zoneOf, botArmor,
-  hitDamage, flinch, shake, melee, hitMarker, hitFeedback, botForTarget, pierceWood, adsFov, resetCombat, tick,
+  hitDamage, flinch, shake, melee, hitMarker, hitFeedback, bloodBurst, bloodClass, bloodProfile, botForTarget, pierceWood, adsFov, resetCombat, tick,
   tracer, shotTracer, normalizeShot, TRACER, canThrowFromCover,
 };
 
