@@ -301,5 +301,32 @@ const lss = LS.state();
 ok(Array.isArray(lss.squad) && lss.squad.length >= 1, 'loading: the squad list reaches the loading screen when the match starts');
 ok(lss.squad[0] === 'أنت' || typeof lss.squad[0] === 'string', 'loading: the squad list carries the player names');
 
+/* ---- 537: كود القوانين · 544: قيد السرعة ---- */
+const rcode = api.encodeRules({ mode: 'tdm', timeMinutes: 10, playerCount: 8, mapSize: 'small', botCount: 4, botSide: 'me' });
+ok(/^MQR-/.test(rcode) && rcode.length > 10, '537: custom rules encode into a shareable code');
+const rback = api.decodeRules(rcode);
+ok(!!rback && rback.mode === 'tdm' && rback.timeMinutes === 10, '537: the code decodes back to the same mode and time');
+ok(api.decodeRules('hello') === null && api.decodeRules('') === null && api.decodeRules('MQR-@@@') === null, '537: a bad code is rejected, never guessed');
+ok(api.clampSpeed(9, { speedLimit: 6 }) === 6, '544: the speed limit caps a fast player');
+ok(api.clampSpeed(4, { speedLimit: 6 }) === 4, '544: a player under the limit keeps their speed');
+ok(api.clampSpeed(9, {}) === 9, '544: no limit means no change');
+
+/* ---- bots_config لازم يطلع من start() مش من اللوبي بس ---- */
+let bc = null;
+busOn('bots_config', (d) => { bc = d; });
+api.start({ mode: 'classic', playerCount: 4, botCount: 6, botSide: 'both' });
+ok(!!bc && bc.count === 6 && bc.me === 3 && bc.vs === 3, 'bots: starting a match directly also fires bots_config with the split');
+
+/* ---- الأصدقاء: آخر لعيبة لعبت معاهم (محلي) ---- */
+const store = {};
+globalThis.localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
+api.friendsRemember(['ياسر', 'ذئب', 'أنت'], 1000);
+api.friendsRemember(['ياسر'], 2000);
+const flist = api.friendsList();
+ok(flist.length === 2, 'friends: the list keeps the players I played with, and skips me');
+ok(flist[0].name === 'ياسر' && flist[0].matches === 2, 'friends: a repeat player moves to the top with a higher match count');
+api.friendsForget('ذئب');
+ok(api.friendsList().length === 1 && api.friendsList()[0].name === 'ياسر', 'friends: removing a name drops it from the list');
+
 console.log((fail === 0 ? 'ALL MODES TESTS PASSED' : 'MODES TESTS FAILED') + ' (' + pass + ' passed, ' + fail + ' failed)');
 if (fail) process.exit(1);

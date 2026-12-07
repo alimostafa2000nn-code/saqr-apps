@@ -642,7 +642,7 @@ function tick(dt) {
       const who1 = S.nearBot ? (S.nearBot.id || S.nearBot.name || 'mate') : null;
       if (who1 && !S.revivingWho) { try { emit('squad_revive_start', { who: who1, name: S.nearBot.name || '' }); } catch (e) {} }
       S.revivingWho = who1;
-      if (S.reviveT >= reviveTimeFor(S.cfg.cls) * 1000) { S.reviveT = 0; S.revivingWho = null; reviveBot(S.nearBot, 50); S.nearBot = null; }
+      if (S.reviveT >= reviveTimeFor(S.cfg.cls) * 1000) { S.reviveT = 0; if (S.revivingWho) { try { emit('squad_revive_cancel', { who: S.revivingWho, done: true }); } catch (e) {} } S.revivingWho = null; reviveBot(S.nearBot, 50); S.nearBot = null; }
     } else { if (S.revivingWho) { try { emit('squad_revive_cancel', { who: S.revivingWho }); } catch (e) {} } S.reviveT = 0; S.revivingWho = null; }
   } else {
     // 178: هل فيه زميل مصاب جنبك؟
@@ -657,7 +657,7 @@ function tick(dt) {
         const who2 = S.nearBot.id || S.nearBot.name || 'mate';
         if (!S.revivingWho) { try { emit('squad_revive_start', { who: who2, name: S.nearBot.name || '' }); } catch (e) {} }
         S.revivingWho = who2;
-        if (S.reviveT >= reviveTimeFor(S.cfg.cls) * 1000) { S.reviveT = 0; S.revivingWho = null; reviveBot(S.nearBot, 50); }
+        if (S.reviveT >= reviveTimeFor(S.cfg.cls) * 1000) { S.reviveT = 0; if (S.revivingWho) { try { emit('squad_revive_cancel', { who: S.revivingWho, done: true }); } catch (e) {} } S.revivingWho = null; reviveBot(S.nearBot, 50); }
       } else { if (S.revivingWho) { try { emit('squad_revive_cancel', { who: S.revivingWho }); } catch (e) {} } S.reviveT = 0; S.revivingWho = null; }
     } else { show('revive', false); }
   }
