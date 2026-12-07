@@ -30,7 +30,7 @@ import { W } from './weapons.js';
 import { WEAPONS, SPEC } from '../data.js';
 import * as sm from './scopemap.js';
 import { weaponClass } from '../audio.js';
-import { fitsFor, SLOT_OF } from './weaponsscreen.js';
+import { fitsFor, SLOT_OF, attachLabel } from './weaponsscreen.js';
 import { t, has } from '../strings.js';
 
 const LS = 'maydan_attach_v1';
@@ -39,29 +39,49 @@ const S_ = (key, fb) => (has(key) ? t(key) : (fb || key));
 
 // ---------- معرّفات العدسات بين الشاشة ومحرك السكوب ----------
 // الشاشة بتستخدم مفاتيح strings (attach_scope_4x)، والمحرك بيستخدم مفاتيح scopes.js
-const OPTIC_ENGINE = { red_dot: 'red_dot', scope_2x: '2x', scope_4x: '4x', scope_8x: '8x' };
-const OPTIC_ZOOM = { red_dot: 'زوم ١', scope_2x: 'زوم ٢', scope_4x: 'زوم ٤', scope_8x: 'زوم ٨' };
-const OPTIC_ORDER = ['red_dot', 'scope_2x', 'scope_4x', 'scope_8x'];
+const OPTIC_ENGINE = { red_dot: 'red_dot', holo: 'holo', scope_2x: '2x', scope_3x: '3x', scope_4x: '4x', scope_6x: '6x', scope_8x: '8x', scope_15x: '15x', scope_4x_thermal: '4x_thermal' };
+const OPTIC_ZOOM = { red_dot: 'زوم ١', scope_2x: 'زوم ٢', scope_3x: 'زوم ٣', scope_4x: 'زوم ٤', scope_6x: 'زوم ٦', scope_8x: 'زوم ٨', scope_15x: 'زوم ١٥', scope_4x_thermal: 'زوم ٤ حراري' };
+const OPTIC_ORDER = ['red_dot', 'scope_2x', 'scope_3x', 'scope_4x', 'scope_6x', 'scope_8x', 'scope_15x', 'scope_4x_thermal'];
 
-// ---------- تأثير المخزن (المكان الوحيد للأرقام) ----------
-const MAG_EFFECT = {
-  ext_mag: { magMul: 1.4, reloadMul: 1.12, note: 'سعة أكبر، تلقيم أبطأ' },
-  quick_mag: { magMul: 1, reloadMul: 0.72, note: 'تلقيم أسرع ٢٨٪' },
-};
-
-// ---------- تأثير الفوهة ----------
-// flash = مضاعف حجم الوميض، sound = ملف الصوت المكتوم (الموجود فعلاً في الأصول)
-const MUZZLE_EFFECT = {
-  suppressor: { flash: 0.45, opacity: 0.55, sound: 'suppressed/shot_suppressed_rifle.ogg',
-    soundPistol: 'suppressed/shot_suppressed_pistol.ogg', note: 'صوت مكتوم ووميض أقل' },
-  compensator: { flash: 1.3, opacity: 1, sound: null, note: 'وميض أكبر' },
-  flash_hider: { flash: 0.14, opacity: 0.7, sound: null, note: 'وميض شبه معدوم' },
+// ---------- جدول الملحقات: كل رقم هنا بيغيّر حاجة فعلية في الرمي ----------
+// recoil = مضاعف رجّة الكاميرا لفوق، recoilH = مضاعف التمايل يمين/شمال،
+// spreadH/V = انتشار الطلقة أفقي/رأسي، recover = سرعة رجوع السلاح،
+// magMul/reloadMul = سعة وتلقيم، flash = حجم الوميض.
+// الملحقات اللي فيها مقابل: كل واحد بياخد حاجة ويدي حاجة (٤٠٦).
+const ATT = {
+  // فوهات
+  suppressor: { slot: 'muzzle', flash: 0.45, opacity: 0.55, recoil: 0.97,
+    sound: 'suppressed/shot_suppressed_rifle.ogg', soundPistol: 'suppressed/shot_suppressed_pistol.ogg',
+    note: 'صوت مكتوم ووميض أقل' },
+  compensator: { slot: 'muzzle', flash: 1.3, recoil: 0.85, recoilH: 0.9, note: 'ارتداد أقل، وميض أكبر' },
+  flash_hider: { slot: 'muzzle', flash: 0.14, opacity: 0.7, recoil: 0.97, note: 'وميض شبه معدوم' },
+  choke: { slot: 'muzzle', spreadH: 0.62, spreadV: 0.62, range: 1.2, shotOnly: true, note: 'حبيبات أضيق ومدى أطول' },
+  duckbill: { slot: 'muzzle', spreadH: 1.7, spreadV: 0.55, shotOnly: true, note: 'انتشار أعرض في القريب' },
+  // مخازن
+  ext_mag: { slot: 'mag', magMul: 1.4, reloadMul: 1.12, note: 'سعة أكبر، تلقيم أبطأ' },
+  quick_mag: { slot: 'mag', magMul: 1, reloadMul: 0.72, note: 'تلقيم أسرع ٢٨٪' },
+  quick_ext_mag: { slot: 'mag', magMul: 1.4, reloadMul: 0.85, note: 'سعة أكبر وتلقيم أسرع' },
+  // مقابض
+  grip_vertical: { slot: 'grip', recoil: 0.82, recoilH: 1.12, note: 'ارتداد رأسي أقل، أفقي أكتر' },
+  grip_angled: { slot: 'grip', recoilH: 0.82, recoil: 1.05, note: 'ارتداد أفقي أقل، رأسي أكتر' },
+  grip_thumb: { slot: 'grip', recoil: 0.9, recoilH: 1.15, note: 'السلاح يطلع لفوق أقل، يتلخبط أكتر' },
+  grip_half: { slot: 'grip', recoil: 0.93, recoilH: 0.93, recover: 1.35, note: 'رجوع أسرع للسلاح' },
+  grip_light: { slot: 'grip', spreadH: 0.88, spreadV: 0.88, recoil: 1.12, recoilH: 1.12, note: 'انتشار أقل، ارتداد أكتر' },
+  // أخمص
+  stock_tactical: { slot: 'stock', recoil: 0.9, recoilH: 0.9, spreadH: 0.95, spreadV: 0.95, note: 'ارتداد وتمايل أقل' },
+  cheek_pad: { slot: 'stock', recover: 1.7, boltOnly: true, note: 'رجوع أسرع بعد الطلقة' },
+  bullet_loops: { slot: 'stock', reloadMul: 0.78, tubeOnly: true, note: 'تلقيم أسرع' },
+  // ليزر
+  laser: { slot: 'laser', spreadH: 0.72, spreadV: 0.72, note: 'ضرب أدق من الوسط' },
 };
 
 const SLOTS = [
   { key: 'optic', label: 'العدسة' },
   { key: 'muzzle', label: 'الفوهة' },
   { key: 'mag', label: 'المخزن' },
+  { key: 'grip', label: 'المقبض' },
+  { key: 'stock', label: 'الأخمص' },
+  { key: 'laser', label: 'الليزر' },
 ];
 
 // ---------- الحالة ----------
@@ -71,7 +91,7 @@ const S = {
   man: null,        // مانيفست الأسلحة (نقطة الفوهة)
   flash: null, flashUntil: 0, tex: null, flashId: null,
   lastId: null, lastMag: -1,
-  el: null, css: false, open: false, wid: null, mo: null, tick: 0,
+  el: null, css: false, open: false, wid: null, mo: null, tick: 0, ctx: null,
 };
 
 function nameOf(id) {
@@ -91,27 +111,65 @@ function persist() {
 }
 function getAtt(id) {
   const a = S.saved[id] || {};
-  return { optic: a.optic || null, muzzle: a.muzzle || null, mag: a.mag || null };
+  return { optic: a.optic || null, muzzle: a.muzzle || null, mag: a.mag || null,
+    grip: a.grip || null, stock: a.stock || null, laser: a.laser || null };
 }
 
 // ---------- الحساب ----------
+// الكاش: نفس الاختيار بيرجّع نفس الكائن من غير ما نلف على الجدول كل فريم
+const _EC = { key: '', val: null };
 function effects(id) {
   const base = WEAPONS[id] || {};
   const a = getAtt(id);
-  const me = MAG_EFFECT[a.mag] || null;
-  const mz = MUZZLE_EFFECT[a.muzzle] || null;
-  const mag = (me && base.mag) ? Math.round(base.mag * me.magMul) : (base.mag || 0);
-  const reload = (me && base.reload) ? Math.round(base.reload * me.reloadMul * 100) / 100 : (base.reload || 0);
-  let soundFire = base.soundFire || null;
-  if (mz && mz.sound) soundFire = (weaponClass(id) === 'pistol' && mz.soundPistol) ? mz.soundPistol : mz.sound;
-  return {
-    id, optic: a.optic, muzzle: a.muzzle, mag: a.mag,
+  const key = id + '|' + [a.optic, a.muzzle, a.mag, a.grip, a.stock, a.laser].join(',');
+  if (_EC.key === key && _EC.val) return _EC.val;
+  const sp = SPEC[id] || {};
+  const cat = sp.category_en || '';
+  const bolt = sp.mount_rail === 'bolt_scope' || cat === 'sniper';
+  const tube = cat === 'shotgun' || bolt;
+  const m = { spreadH: 1, spreadV: 1, recoil: 1, recoilH: 1, recover: 1, range: 1, magMul: 1, reloadMul: 1 };
+  let flash = 1, flashOpacity = 1;
+  let soundFire = base.soundFire || null, suppressed = !!base.suppressed;
+  for (const sl of SLOTS) {
+    const att = a[sl.key], e = att && ATT[att];
+    if (!e) continue;
+    if (e.shotOnly && cat !== 'shotgun') continue;
+    if (e.boltOnly && !bolt) continue;
+    if (e.tubeOnly && !tube) continue;
+    if (e.spreadH) m.spreadH *= e.spreadH;
+    if (e.spreadV) m.spreadV *= e.spreadV;
+    if (e.recoil) m.recoil *= e.recoil;
+    if (e.recoilH) m.recoilH *= e.recoilH;
+    if (e.recover) m.recover *= e.recover;
+    if (e.range) m.range *= e.range;
+    if (e.magMul) m.magMul *= e.magMul;
+    if (e.reloadMul) m.reloadMul *= e.reloadMul;
+    if (e.flash) flash *= e.flash;
+    if (e.opacity) flashOpacity *= e.opacity;
+    if (e.sound) {
+      suppressed = true;
+      soundFire = (weaponClass(id) === 'pistol' && e.soundPistol) ? e.soundPistol : e.sound;
+    }
+  }
+  const mag = base.mag ? Math.round(base.mag * m.magMul) : 0;
+  const reload = base.reload ? Math.round(base.reload * m.reloadMul * 100) / 100 : 0;
+  const val = {
+    id, optic: a.optic, muzzle: a.muzzle, mag: a.mag, grip: a.grip, stock: a.stock, laser: a.laser,
     baseMag: base.mag || 0, baseReload: base.reload || 0,
     magNow: mag, reloadNow: reload, soundFire,
-    flashScale: mz ? mz.flash : 1, flashOpacity: mz ? mz.opacity : 1,
-    suppressed: !!(mz && mz.sound),
+    flashScale: flash, flashOpacity,
+    suppressed,
     engineOptic: a.optic ? (OPTIC_ENGINE[a.optic] || null) : null,
+    mods: { spreadH: m.spreadH, spreadV: m.spreadV, recoil: m.recoil, recoilH: m.recoilH, recover: m.recover, range: m.range, suppressed },
   };
+  _EC.key = key; _EC.val = val;
+  return val;
+}
+
+// مضاعفات الرمي اللي main.js بيسألها وقت الطلقة (انتشار، ارتداد، مدى)
+const NEUTRAL = { spreadH: 1, spreadV: 1, recoil: 1, recoilH: 1, recover: 1, range: 1, suppressed: false };
+function mods(id) {
+  try { return effects(id || (W && W.id)).mods || NEUTRAL; } catch (e) { return NEUTRAL; }
 }
 
 // ---------- تركيب العدسة في جدول scopemap ----------
@@ -212,6 +270,36 @@ function fireFlash() {
 }
 
 // ---------- المزامنة ----------
+// ---------- تعديل الارتداد بعد الطلقة ----------
+// main.js بيحط رجّة ثابتة (P.pitch += 0.006 مصوّب / 0.012 من الحوض) وتمايل عشوائي.
+// المرفقات بتقلل/تزود الرجّة، فبنطرح الفرق بعد ما الطلقة تتحسب — من غير أي تعديل في main.js.
+function kickFix(n) {
+  const P = S.ctx && S.ctx.P;
+  if (!P) return;
+  const m = mods(W.id);
+  const kick = (P.ads ? 0.006 : 0.012) * (n || 1);
+  if (m.recoil !== 1) P.pitch = Math.max(-1.4, Math.min(1.4, P.pitch - kick * (1 - m.recoil)));
+  if (m.recoilH !== 1) P.yaw += (Math.random() - .5) * 0.003 * (m.recoilH - 1);
+}
+
+// ---------- هوكس للأسطر اللي في main.js ----------
+// الانتشار والمدى جوه shoot() في main.js، والوحدة دي بتسلّم المضاعفات بس:
+//   const _sm = window.__SPREADMUL && window.__SPREADMUL(W.id);
+//   const spreadH = spread * (_sm ? _sm.h : 1), spreadV = spread * (_sm ? _sm.v : 1);
+//   const _dm = d.dmg * (head ? (d.hs || 2) : 1) * (window.__FALLOFF ? window.__FALLOFF(W.id, h.distance) : 1);
+function publishHooks() {
+  if (typeof window === 'undefined') return;
+  window.__SPREADMUL = (id) => { const m = mods(id); return { h: m.spreadH, v: m.spreadV }; };
+  // تناقص الضرر بالمسافة: مدى السلاح من الاسبيك (٦٠م لو مش موجود) × مدة المرفق
+  window.__FALLOFF = (id, dist) => {
+    const d = WEAPONS[id] || {};
+    const m = mods(id);
+    const R = (d.range || 60) * (m.range || 1);
+    if (!(dist > R)) return 1;
+    return Math.max(0.35, 1 - (dist - R) / R);
+  };
+}
+
 function sync(now) {
   const id = W && W.id;
   if (!id) return;
@@ -227,7 +315,7 @@ function sync(now) {
   }
   // وميض: بنلاحظ نقص الطلقة في المخزن (main.js مش بيبعت حدث لكل طلقة)
   if (typeof W.mag === 'number') {
-    if (S.lastMag >= 0 && W.mag < S.lastMag) fireFlash();
+    if (S.lastMag >= 0 && W.mag < S.lastMag) { fireFlash(); kickFix(W.mag < S.lastMag ? S.lastMag - W.mag : 1); }
     S.lastMag = W.mag;
   }
   if (S.flash && S.flash.visible && now > S.flashUntil) S.flash.visible = false;
@@ -293,28 +381,24 @@ function build() {
 }
 
 function fits(id, slot) {
-  const list = fitsFor(SPEC[id] || {});
+  const list = fitsFor(SPEC[id] || {}, WEAPONS[id] || {});
   if (slot === 'optic') return OPTIC_ORDER.filter(o => list.indexOf(o) >= 0);
   return list.filter(a => SLOT_OF[a] === slot);
 }
 
-function label(att) { return S_('attach_' + att, att); }
+const label = attachLabel;
 
 function chipNote(id, slot, att) {
   if (slot === 'optic') return OPTIC_ZOOM[att] || '';
-  const base = WEAPONS[id] || {};
+  const e = ATT[att];
+  if (!e) return '';
   if (slot === 'mag') {
-    const e = MAG_EFFECT[att];
-    if (!e) return '';
-    const m = base.mag ? Math.round(base.mag * e.magMul) : 0;
-    if (e.magMul !== 1) return AR(m) + ' طلقة بدل ' + AR(base.mag || 0);
-    return e.note;
+    const base = WEAPONS[id] || {};
+    const m = base.mag ? Math.round(base.mag * (e.magMul || 1)) : 0;
+    if (e.magMul && e.magMul !== 1) return AR(m) + ' طلقة بدل ' + AR(base.mag || 0);
+    return e.note || '';
   }
-  if (slot === 'muzzle') {
-    const e = MUZZLE_EFFECT[att];
-    return e ? e.note : '';
-  }
-  return '';
+  return e.note || '';
 }
 
 function renderBody() {
@@ -369,6 +453,15 @@ function paintFooter() {
   if (e.mag && e.reloadNow !== e.baseReload) parts.push('التلقيم من <b>' + AR(e.baseReload) + '</b> لـ <b>' + AR(e.reloadNow) + ' ث</b>');
   if (e.optic) parts.push('العدسة <b>' + label(e.optic) + '</b>');
   if (e.muzzle) parts.push('الفوهة <b>' + label(e.muzzle) + '</b>' + (e.suppressed ? ' — صوت مكتوم' : ''));
+  if (e.grip) parts.push('المقبض <b>' + label(e.grip) + '</b>');
+  if (e.stock) parts.push('الأخمص <b>' + label(e.stock) + '</b>');
+  if (e.laser) parts.push('<b>' + label(e.laser) + '</b>');
+  const mo = e.mods;
+  const pct = (v) => AR(Math.round(Math.abs(1 - v) * 100));
+  if (mo.recoil < 1) parts.push('الارتداد أقل <b>' + pct(mo.recoil) + '٪</b>');
+  if (mo.recoil > 1) parts.push('الارتداد أكتر <b>' + pct(mo.recoil) + '٪</b>');
+  if (mo.spreadH < 1 || mo.spreadV < 1) parts.push('الانتشار أقل <b>' + pct(Math.min(mo.spreadH, mo.spreadV)) + '٪</b>');
+  if (mo.recover > 1) parts.push('رجوع السلاح أسرع <b>' + pct(mo.recover) + '٪</b>');
   if (!parts.length) parts.push('مفيش ملحقات مركّبة — السلاح على حالته الأصلية');
   root.querySelector('.ft').innerHTML = parts.map(x => '<div>' + x + '</div>').join('');
 }
@@ -450,7 +543,9 @@ function watchLoadout() {
 
 // ---------- الوحدة ----------
 const api = {
-  init() {
+  init(ctx) {
+    S.ctx = ctx || null;
+    publishHooks();
     loadSaved();
     loadManifest();
     if (document.body) { build(); watchLoadout(); }
@@ -459,6 +554,7 @@ const api = {
       window.__ATTACH = {
         open, close, isOpen, set, get: getAtt, effects, isSuppressed: (id) => effects(id || (W && W.id)).suppressed,
         flash: () => (S.flash ? { visible: S.flash.visible, scale: S.flash.scale.x, childOfModel: S.flash.parent === (W && W.model) } : null),
+        mods: (id) => mods(id),
         state: () => ({ open: S.open, wid: S.wid, saved: S.saved, defMag: W && W.def ? W.def.mag : null }),
       };
     }
@@ -466,7 +562,7 @@ const api = {
   update(dt, now) { sync(typeof now === 'number' ? now : performance.now()); },
   open, close, isOpen, set,
   get: getAtt,
-  effects,
+  effects, mods,
   isSuppressed: (id) => effects(id || (W && W.id)).suppressed,
 };
 register('attach', api);
