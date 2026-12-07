@@ -353,12 +353,25 @@ window.__PERF = {
   // قفل الفريم على ٣٠/٦٠ (اختياري — بيقلل الحرارة والبطارية)
   cap: (fps) => { S.capMs = fps ? 1000 / fps : 0; return S.capMs; },
   scale: (v) => { S.scale = Math.max(0.5, Math.min(1, +v || 1)); if (S.ctx && S.ctx.renderer) applyScale(S.ctx.renderer, S.scale); return S.scale; },
-  // تقرير قصير قابل للنسخ — رسالة واحدة تتبعت لما اللعبة تتجمّد
+  // ٧٦٤: تقرير سطر واحد يتقري على شاشة موبايل — وكمان console.log عشان يتبعت من المتصفح
   report: () => {
+    const st = infoState();
+    const lk = (typeof window.__LIGHT === 'object' && window.__LIGHT.stats) ? window.__LIGHT.stats() : null;
+    const k = (n) => n == null ? '؟' : n >= 1000 ? Math.round(n / 1000) + 'k' : String(n);
+    const gpu = (st.device && st.device.gpu ? String(st.device.gpu).slice(0, 22) : '؟');
+    const w = (typeof innerWidth !== 'undefined' ? innerWidth : 0), h = (typeof innerHeight !== 'undefined' ? innerHeight : 0);
+    const line = 'fps ' + st.fps + ' · p50 ' + st.p50 + ' · p95 ' + st.p95 +
+      ' · calls ' + k(st.calls) + ' · tris ' + k(st.tris) +
+      ' · q ' + (lk ? lk.quality : '؟') + ' · st ' + st.stage + ' · ' + w + 'x' + h + ' · ' + gpu;
+    try { console.log('[perf] ' + line); } catch (e) { /* ignore */ }
+    return line;
+  },
+  // التفصيل الكامل لما نحتاج نشخّص
+  reportFull: () => {
     const st = infoState();
     const worst = st.worst.slice(-3).map(x => Math.round(x.ms) + 'ms' + (x.why ? '(' + x.why + ')' : '')).join(' ') || '—';
     let lk = null;
-    try { lk = (typeof window.__LIGHT === 'object' && window.__LIGHT.stats) ? window.__LIGHT.stats() : null; } catch (e) {}
+    try { lk = (typeof window.__LIGHT === 'object' && window.__LIGHT.stats) ? window.__LIGHT.stats() : null; } catch (e) { }
     return 'fps ' + st.fps + ' · p50 ' + st.p50 + 'ms · p95 ' + st.p95 + 'ms · أسوأ ' + worst +
       ' · calls ' + st.calls + ' · tris ' + st.tris +
       ' · مواد ' + (lk ? lk.newMats : '؟') + ' · تكستشرات ' + st.textures +

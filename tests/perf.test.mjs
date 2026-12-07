@@ -72,6 +72,18 @@ qcalls.length = 0;
 P.stepUp();
 ok(qcalls.indexOf('mid') >= 0, 'لما الـfps يتحسن الجودة بترجع mid (مش بتفضل low للأبد)');
 
+// ٧٦٤: تقرير سطر واحد قصير + console.log
+let logged = 0;
+const origLog = console.log;
+console.log = (m) => { if (String(m).indexOf('[perf]') === 0) logged++; origLog(m); };
+const line = P.report();
+console.log = origLog;
+ok(typeof line === 'string' && line.indexOf('fps') === 0, 'report بتبدأ بـfps');
+ok(line.length <= 110, 'report سطر قصير يتقري على موبايل (' + line.length + ' حرف)');
+ok(line.indexOf('calls') >= 0 && line.indexOf('tris') >= 0, 'report فيها calls وtris');
+ok(logged >= 1, 'report بتطبع السطر في console');
+ok(typeof P.reportFull === 'function' && P.reportFull().length > line.length, 'reportFull فيها التفصيل');
+
 console.log('');
 if (fail) { console.log('FAILED ' + fail + ' of ' + (pass + fail)); process.exit(1); }
 console.log('ALL PERF TESTS PASSED (' + pass + ' passed)');
