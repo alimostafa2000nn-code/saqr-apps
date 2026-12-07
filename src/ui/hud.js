@@ -31,10 +31,10 @@ const CSS = `
 #ph-map canvas{display:block;width:100%;height:100%}
 #ph-comp{left:50%;top:1.6vmin;transform:translateX(-50%);width:42vmin;height:5vmin;overflow:hidden}
 #ph-comp canvas{display:block;width:100%;height:100%}
-#ph-hp{left:3vmin;bottom:1.4vmin;width:28vmin;height:3.2vmin;border-radius:6px;overflow:hidden;background:#00000077}
+#ph-hp{left:3vmin;bottom:34vmin;width:28vmin;height:3.2vmin;border-radius:6px;overflow:hidden;background:#00000077}
 #ph-hpfill{position:absolute;inset:0;width:100%;background:#f2f2f2cc;transition:width .12s linear}
 #ph-hptx{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 2vmin/1 'Cairo',system-ui;color:#111;text-shadow:0 1px 0 #fff8}
-#ph-ammo{right:3vmin;bottom:4vmin;min-width:22vmin;padding:1.1vmin 1.6vmin;text-align:center}
+#ph-ammo{right:3vmin;bottom:4vmin;min-width:22vmin;padding:1.1vmin 1.6vmin 3.6vmin;text-align:center}
 #ph-mag{font:800 5vmin/1 'Cairo',system-ui;color:#fff;text-shadow:0 2px 4px #0009;direction:ltr;unicode-bidi:isolate}
 #ph-mag span{font-size:1.9vmin;color:#ffffffb0;font-weight:600}
 #ph-wn{font:600 2.6vmin/1 'Cairo',system-ui;color:#ffffffcc;margin-top:.6vmin;display:flex;align-items:center;gap:.6vmin;justify-content:center}
@@ -59,6 +59,7 @@ const CSS = `
 #ph .ab .cap2{position:absolute;bottom:-.6vmin;left:-.6vmin;font:700 1.5vmin/1 'Cairo',system-ui;color:#fff;background:#000000b0;border-radius:6px;padding:.1vmin .6vmin}
 #ph-fl{position:absolute;left:33vmin;bottom:8vmin;width:12vmin;height:12vmin;border-radius:50%;background:#d9402088;border:2px solid #ff6a4a99;display:flex;align-items:center;justify-content:center;font:700 2.6vmin/1 'Cairo',system-ui;color:#fff;text-shadow:0 1px 2px #0008;pointer-events:auto;touch-action:none;user-select:none}
 #ph-fl.on{background:#ff4a2acc}
+html:not(.lefty) #ph-fl{display:none!important}
 #ph-eye{position:absolute;right:31vmin;top:2vmin;width:8vmin;height:8vmin;border-radius:50%;background:#00000066;border:1px solid #ffffff3a;display:flex;align-items:center;justify-content:center;color:#fff;pointer-events:auto;touch-action:none}
 #ph-eye svg{width:4.6vmin;height:4.6vmin;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #ph-eye.tp{border-color:${COPPER};color:${COPPER}}
@@ -660,7 +661,9 @@ export function updateHud(s) {
   const d = s.W && s.W.def;
   if (d) {
     const res = d.ammo ? ((s.W.reserve && s.W.reserve[d.ammo]) || 0) : 0;
-    el.mag.innerHTML = ad(s.W.mag) + ' <span>/ ' + ad(res) + '</span>';
+    // ٥: العدد الحالي في الخزنة كان بيطلع فاضي («/ ٩٠» بس) لو s.W.mag جه فاضي/null — بنرجع لسعة الخزنة.
+    const cur = (s.W.mag === '' || s.W.mag == null || !isFinite(+s.W.mag)) ? (+d.mag || 0) : +s.W.mag;
+    el.mag.innerHTML = ad(cur) + ' <span>/ ' + ad(res) + '</span>';
     el.wn.textContent = d.ar || d.id || '';
   } else {
     el.mag.textContent = '';
