@@ -1,0 +1,154 @@
+diff --git a/src/main.js b/src/main.js
+index 48f8660..cb54179 100644
+--- a/src/main.js
++++ b/src/main.js
+@@ -44,6 +44,8 @@ import './modules/weaponsscreen.js';
+ import './modules/attach.js';
+ import './modules/scoreboard.js';
+ import './modules/loadingscreen.js';
++import './modules/lootinv.js';
++import './modules/combat.js';
+ // botselect: الملف عمره ما وصل الفرع (كان بيوقف الـbuild). شاشة البوتات موجودة أصلاً في menu.js (العدد 2-20 + 5 مستويات)
+ // import './modules/botselect.js';
+ import {initHud as initPhud, updateHud as updatePhud, pushKill} from './ui/hud.js';
+@@ -532,79 +534,37 @@ function addLoot(kind,id,x,z,tier){
+ }
+ function removeLoot(it){scene.remove(it.m);const i=loot.indexOf(it);if(i>=0)loot.splice(i,1)}
+ function spawnEpic(mapId,j){
+-  const n=epicPointsFor(mapId);if(!n||!LOOT_T.epic.length)return 0;
+-  const half=((j.bounds&&j.bounds.max&&j.bounds.max[0])||120)*0.85;
+-  const r=rng(hash(mapId)||7);
+-  let made=0;
+-  for(let i=0;i<n*12&&made<n;i++){
+-    const x=(r()*2-1)*half,z=(r()*2-1)*half;
+-    const inside=boxes.some(b=>{const dx=x-b.x,dz=z-b.z,c=Math.cos(b.r),s=Math.sin(b.r);
+-      const lx=dx*c-dz*s,lz=dx*s+dz*c;return Math.abs(lx)<b.w/2+1&&Math.abs(lz)<b.d/2+1});
+-    if(inside)continue;
+-    if(Math.hypot(x-SPAWN[0],z-SPAWN[1])<8)continue;
+-    const wid=LOOT_T.epic[Math.floor(r()*LOOT_T.epic.length)];
+-    addLoot('weapon',wid,x,z,'epic');made++;
+-  }
+-  return made;
++  // نقاط اللوت النادرة بقت جزء من توليد lootinv.spawnMapLoot (حسب نوع المبنى والمنطقة)
++  return 0;
+ }
+ function spawnMapLoot(j){
+-  for(const it of loot.slice())removeLoot(it);
+-  for(const lp of j.loot_points||[]){
+-    const tier=lp.tier||'common',h=hash(lp.id),list=LOOT_T[tier]&&LOOT_T[tier].length?LOOT_T[tier]:(LOOT[tier]||LOOT.common);
+-    if(h%10<7) addLoot('weapon',list[h%list.length],lp.position[0],lp.position[2],tier);
+-    else {const wid=list[(h>>3)%list.length];addLoot('ammo',ammoFor(wid)||'5.56',lp.position[0],lp.position[2],tier)}
+-  }
++  try{const li=get('lootinv');if(li&&li.spawnMapLoot)return li.spawnMapLoot(j);console.warn('[loot] no module')}catch(e){console.warn('[loot] spawn error',e&&e.message)}
++  return 0;
+ }
+ const AMMO_PICK={common:30,rare:45,epic:60};
+ const lootEl=document.getElementById('lootbox');
+ let lootKey='';
+ function takeItem(it){
++  // اللوت بقى في lootinv (شنطة وعتاد وشفاء): الوحدة بتقرر السعة والعتاد
++  try{const li=get('lootinv');if(li&&li.takeWorld){li.takeWorld(it);lootKey='';return}}catch(e){}
+   if(it.kind==='ammo'){const n=AMMO_PICK[it.tier]||30;giveAmmo(it.id,n);
+     toast('+'+AD(n)+' '+AMMO[it.id].ar);removeLoot(it);updateHUD()}
+   else{takeWeapon(it.id);removeLoot(it)}
+   lootKey='';updateLootPanel();
+ }
+ function updateLootPanel(){
+-  if(!lootEl)return;
+-  const near=loot.map(it=>({it,d:Math.hypot(it.m.position.x-P.x,it.m.position.z-P.z)}))
+-    .filter(o=>o.d<4.5).sort((a,b)=>a.d-b.d).slice(0,4);
+-  const key=near.map(o=>o.it.m.uuid).join('|');
+-  if(key===lootKey)return;
+-  lootKey=key;
+-  if(!near.length){lootEl.style.display='none';lootEl.innerHTML='';return}
+-  lootEl.style.display='block';lootEl.innerHTML='';
+-  for(const {it,d} of near){
+-    const w=WEAPONS[it.id]||{ar:it.id,ammo:null};
+-    const label=it.kind==='weapon'
+-      ? w.ar+(w.ammo?' · '+(AMMO[w.ammo]||{ar:''}).ar:'')
+-      : '+'+AD(AMMO_PICK[it.tier]||30)+' '+(AMMO[it.id]||{ar:''}).ar;
+-    const row=document.createElement('div');row.className='lrow';
+-    const t=document.createElement('span');t.textContent=label;
+-    const dd=document.createElement('b');dd.textContent=AD(Math.round(d*10)/10)+' م';
+-    row.appendChild(t);row.appendChild(dd);
+-    const grab=e=>{e.preventDefault();e.stopPropagation();takeItem(it)};
+-    row.addEventListener('touchstart',grab,{passive:false});
+-    row.addEventListener('mousedown',grab);
+-    lootEl.appendChild(row);
+-  }
++  // القايمة بقت في lootinv (أيقونة + مسافة + خانات + شنطة الموت)
++  try{const li=get('lootinv');if(li&&li.renderNear)return li.renderNear()}catch(e){}
+ }
++
+ function pickup(){
+-  for(const it of loot.slice()){
+-    const dx=it.m.position.x-P.x,dz=it.m.position.z-P.z;
+-    if(dx*dx+dz*dz>1.9*1.9)continue;
+-    if(it.kind==='ammo'){
+-      const n=AMMO_PICK[it.tier]||30;giveAmmo(it.id,n);
+-      toast('+'+AD(n)+' '+AMMO[it.id].ar);removeLoot(it);updateHUD();
+-    }else{
+-      if(W.slots.indexOf(null)<0)continue;          // both slots full: leave it
+-      takeWeapon(it.id);removeLoot(it);
+-    }
+-  }
++  try{const li=get('lootinv');if(li&&li.pickupNearby)return li.pickupNearby()}catch(e){}
+ }
+ 
+ // ---------------- shooting ----------------
+ function shoot(){
+   const now=performance.now();
++  if(!W.def||!W.def.ammo){try{return get('combat').melee({P,bots})}catch(e){return}}
+   if(!W.def)return;
+   if(W.reloading)return;
+   if(W.mag<=0){sfx.dryFire();reload();return}
+@@ -617,13 +577,17 @@ function shoot(){
+   try{if(!get('attach').isSuppressed())af.shot(W.id)}catch(e){}
+   try{botMod.hearShot(P.x,P.z,1)}catch(e){}
+   const pellets=d.pellets||1;
+-  const spread=(P.ads?.0035:.018)*(P.crouch?.7:1);
++  const _mvk=!!(keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD);
++  const spread=(()=>{try{return get('combat').spreadFor(W,P,{moving:_mvk,air:!P.grounded})}catch(e){return (P.ads?.0035:.018)*(P.crouch?.7:1)}})();
+   const origin=cam.getWorldPosition(new THREE.Vector3());
+   const base=cam.getWorldDirection(new THREE.Vector3());
+   if(scopes.isOpen()){const zd=scopes.zeroing.dir({x:base.x,y:base.y,z:base.z});base.set(zd.x,zd.y,zd.z).normalize()}
+   const live=bots.filter(b=>b.m.visible).map(b=>b.m);
+   ray.set(origin,base);
+-  const wh=ray.intersectObjects(worldMeshes,false)[0];
++  let wh=ray.intersectObjects(worldMeshes,false)[0];
++  // الطلقة بتعدي الباب الخشب الرقيق (885)
++  try{const cb=get('combat');if(wh&&cb&&cb.pierceWood){const pw=cb.pierceWood(origin,base,wh);
++    if(pw){ray.set(pw.origin,base);const w2=ray.intersectObjects(worldMeshes,false)[0];if(w2)wh=w2}}}catch(e){}
+   if(wh)try{emit(EV.SHOT,{origin:origin.clone(),dir:base.clone(),weapon:W.id,hit:wh})}catch(e){}
+   let nearest=1e9;
+   for(let i=0;i<pellets;i++){
+@@ -638,12 +602,17 @@ function shoot(){
+     const h=ray.intersectObjects(live)[0];
+     if(h){nearest=Math.min(nearest,h.distance);if(wh&&h.distance>=wh.distance)continue;const b=bots.find(b=>b.m===h.object);
+       if(performance.now()<(b.grace||0))continue;
+-      const head=h.point.y>(b.m.position.y+1.35);const _dm=d.dmg*(head?(d.hs||2):1);b.hp-=_dm;sfx.hit(head);try{af.hit()}catch(e){};try{emit(EV.HIT,{target:'bot'+bots.indexOf(b),damage:_dm,by:'player',head:head})}catch(e){}
++      const head=h.point.y>(b.m.position.y+1.35);
++      // الضرر بالمنطقة + الدرع + المسافة (59، 60، 62) من combat.js
++      let _dm=d.dmg*(head?(d.hs||2):1), _zone=head?'head':'chest';
++      try{const cb=get('combat');if(cb&&cb.hitDamage){const hi=cb.hitDamage(W,h.point,b,{distance:h.distance,zone:_zone});_dm=hi.dmg;_zone=hi.zone;
++        if(cb.flinch)cb.flinch(b,base);if(cb.hitMarker)cb.hitMarker(b.hp-_dm<=0,_dm,h.point);}}catch(e){}
++      b.hp-=_dm;sfx.hit(head);try{af.hit()}catch(e){};try{emit(EV.HIT,{target:'bot'+bots.indexOf(b),damage:_dm,by:'player',head:head,zone:_zone})}catch(e){}
+       if(b.hp<=0){b.m.visible=false;sfx.kill();toast('إصابة قاتلة');try{pushKill('أنت',b.name||'بوت',head)}catch(e){}}}
+   }
+   if(wh&&wh.distance<nearest)sfx.bullet((wh.object.userData&&wh.object.userData.kind)||'concrete');
+-  P.pitch=Math.min(1.4,P.pitch+(P.ads?.006:.012));
+-  P.yaw+=(Math.random()-.5)*.003;
++  // ارتداد بمسار ثابت (45، 46) — الكاميرا بترتد وترجع لوحدها
++  try{get('combat').applyRecoil(W,P,now)}catch(e){P.pitch=Math.min(1.4,P.pitch+(P.ads?.006:.012));P.yaw+=(Math.random()-.5)*.003}
+   updateHUD();
+ }
+ 
+@@ -853,7 +822,7 @@ function step(dt){
+     gun.position.y-=.09*Math.sin(k*Math.PI);gun.rotation.z+=.35*Math.sin(k*Math.PI)}
+   const _sc=scopes.isOpen();
+   if(gun)gun.visible=!_sc && !(VIEW==='tps' && !P.ads && !P.dead);
+-  if(!_sc){cam.fov=FOVBASE-t*10;cam.updateProjectionMatrix();}
++  if(!_sc){try{cam.fov=get('combat').adsFov(FOVBASE,t)}catch(e){cam.fov=FOVBASE-t*10}cam.updateProjectionMatrix();}
+   // ---- كاميرا الشخص الثالث (زي ببجي): الكاميرا ورا اللاعب، والتصويب بيرجّعها أول شخص ----
+   const tpsOn = VIEW === 'tps' && !P.ads && !(function(){try{return scopes.isOpen()}catch(e){return false}})() && !P.dead;
+   const pm = tpsOn ? ensurePlayerModel() : playerModel;

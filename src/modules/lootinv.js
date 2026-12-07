@@ -1,0 +1,1111 @@
+// src/modules/lootinv.js — اللوت والشنطة والعتاد والشفاء (فريق القتال واللوت)
+// ---------------------------------------------------------------------------
+// الوحدة دي مسؤولة عن كل حاجة بين الأرض والشنطة:
+//   • توليد اللوت من نقاط الخريطة حسب نوع المبنى والمنطقة (اقتراحات 127، 128، 772، 773، 778)
+//   • لوت الأرض: ذخيرة / علاج / دروع / شنط / مرفقات / أسلحة، مع مسافات مرتبة (146)
+//   • الشنطة: خانات بسعة، مستويات شنطة ١-٣، حزام تكتيكي، ترتيب بالنوع (129، 130، 140، 413، 421، 422، 645، 768، 769، 771)
+//   • الالتقاط: تلقائي للذخيرة والعلاج بأولوية، وزرار واحد للقريب، وسحب لخانة (131، 132، 761، 762، 763)
+//   • العتاد: خوذة وسترة بمستويات وتلف وإصلاح، حماية الصدر والبطن بس، الدرع بيقلل مش بيمنع (139، 409، 410، 411، 412، 423، 424، 426، 641، 898)
+//   • الشفاء: باندج/إسعاف/شنطة/حقنة بدرجات، مشروبات طاقة وأدرينالين ومسكن، قفل الحركة وصوت (141، 142، 416، 417، 418، 419، 420، 753-758)
+//   • صندوق الرعاية (أيردروب) بالنزول والدخان والقايمة، وشنطة الموت وزر «خد الكل» (136، 137، 138، 721-727، 734، 737، 739، 740، 766، 767)
+//   • عتاد تكتيكي: شنطة إصلاح، طقم EMT، حزام تكتيكي، كاشف شريحة، جامر (641، 642، 645، 646، 647، 648)
+//   • الطاسة كدرع للظهر (386)، الدرع البالستي المحمول (624)
+//
+// مش بتلمس أي ملف تاني: كل حاجة جوه الموديول ده، وواجهتها بتبني الـDOM بنفسها.
+// الاختبارات: node tests/lootinv.test.mjs (منطق الشنطة والضرر والعلاج من غير متصفح)
+import * as THREE from 'three';
+import { register, get, on, EV, AD, clamp } from '../shared.js';
+import { WEAPONS, AMMO } from '../data.js';
+
+const LS = 'maydan_combat_v1';
+
+/* ============================ بيانات العناصر ============================ */
+// w = وحدات السعة (الخانة). n = أقصى كمية في خانة واحدة.
+export const ITEMS = {
+  bandage:    { ar: 'باندج',          w: 1, n: 8,  kind: 'med',   heal: { cap: 75,  amt: 12,  dur: 4.0 } },
+  firstaid:   { ar: 'إسعاف أولي',      w: 2, n: 4,  kind: 'med',   heal: { cap: 75,  amt: 75,  dur: 6.0 } },
+  medkit:     { ar: 'شنطة إسعاف',     w: 4, n: 2,  kind: 'med',   heal: { cap: 100, amt: 100, dur: 8.0 } },
+  injection:  { ar: 'حقنة',           w: 1, n: 3,  kind: 'med',   heal: { cap: 100, amt: 100, dur: 2.5 } },
+  energy:     { ar: 'مشروب طاقة',      w: 1, n: 6,  kind: 'boost', boost: 40,  dur: 4.0, regen: 0.5 },
+  painkiller: { ar: 'مسكن',           w: 1, n: 4,  kind: 'boost', boost: 60,  dur: 6.0, regen: 0.6 },
+  adrenaline: { ar: 'أدرينالين',       w: 1, n: 2,  kind: 'boost', boost: 100, dur: 3.0, regen: 0.9 },
+  // عتاد تكتيكي
+  repairkit:  { ar: 'شنطة إصلاح',      w: 3, n: 1,  kind: 'gear', uses: 5, repairs: true },
+  emt:        { ar: 'طقم إسعاف متقدم', w: 2, n: 1,  kind: 'gear', emt: true },
+  tacticalpack:{ ar: 'حزام تكتيكي',    w: 0, n: 1,  kind: 'gear', pack: 2 },
+  chipdetector:{ ar: 'كاشف شريحة',     w: 1, n: 1,  kind: 'gear', detect: 50 },
+  jammer:     { ar: 'جامر',           w: 1, n: 1,  kind: 'gear', jam: true },
+  mechkit:    { ar: 'طقم ميكانيكي',    w: 2, n: 1,  kind: 'gear', fixcar: true },
+  // دروع وشنط (العتاد اللي بيتلبس)
+  helmet1:    { ar: 'خوذة ١', w: 2, n: 1, kind: 'helmet', lvl: 1, dur: 45 },
+  helmet2:    { ar: 'خوذة ٢', w: 2, n: 1, kind: 'helmet', lvl: 2, dur: 75 },
+  helmet3:    { ar: 'خوذة ٣', w: 2, n: 1, kind: 'helmet', lvl: 3, dur: 110 },
+  vest1:      { ar: 'سترة ١', w: 3, n: 1, kind: 'vest',   lvl: 1, dur: 55 },
+  vest2:      { ar: 'سترة ٢', w: 3, n: 1, kind: 'vest',   lvl: 2, dur: 90 },
+  vest3:      { ar: 'سترة ٣', w: 3, n: 1, kind: 'vest',   lvl: 3, dur: 130 },
+  backpack1:  { ar: 'شنطة ١', w: 0, n: 1, kind: 'backpack', lvl: 1 },
+  backpack2:  { ar: 'شنطة ٢', w: 0, n: 1, kind: 'backpack', lvl: 2 },
+  backpack3:  { ar: 'شنطة ٣', w: 0, n: 1, kind: 'backpack', lvl: 3 },
+  ghillie:    { ar: 'بدلة تمويه', w: 2, n: 1, kind: 'ghillie' },
+  pan:        { ar: 'طاسة', w: 2, n: 1, kind: 'pan' },
+  ballistic:  { ar: 'درع بالستي', w: 4, n: 1, kind: 'ballistic' },
+};
+
+// نسبة تقليل الضرر لكل مستوى درع (الدرع بيقلل مش بيمنع — 898)
+export const ARMOR_RED = { helmet: [0, 0.30, 0.40, 0.55], vest: [0, 0.30, 0.40, 0.55] };
+// الضرر الأساسي لكل منطقة جسم (59): الراس أعلى، الجسم متوسط، الأطراف أقل
+export const ZONE_MULT = { head: 2.0, chest: 1.0, belly: 0.95, arm: 0.62, leg: 0.72 };
+
+export const CFG = {
+  baseSlots: 8,               // من غير شنطة
+  packSlots: [0, 4, 8, 12],   // شنطة مستوى ١/٢/٣
+  pickupRadius: 2.2,          // مسافة الالتقاط التلقائي
+  panelRadius: 4.5,           // مسافة قائمة اللوت
+  overfullSlow: 0.92,         // فوق ٩٠٪ من السعة: حركة أبطأ شوية (768)
+  healMoveMul: 0.35,          // العلاج بيقفل الجري (419)
+};
+
+/* ============================ حالة الشنطة ============================ */
+export const INV = {
+  slots: [],                 // [{id, n, dur?, broken?, uses?}] — كل خانة عنصر واحد
+  equip: { helmet: null, vest: null, backpack: 0, pan: false, ghillie: false, tactical: null, ballistic: false },
+  boost: 0,                  // شريط الطاقة 0..100
+  boostRate: 0,              // صحة/ثانية من آخر مشروب
+  heal: null,                // {id, t, dur, cap, amt, slot}
+  hp: 100,
+  gear: {},                  // عتاد تكتيكي مشغول: {repairkit:{uses}, emt:true, ...}
+  seenBags: [],              // شنط الموت اللي اتولدت (عشان منكررهاش)
+  stats: { picked: 0, healed: 0, boxes: 0, drops: 0, repairs: 0 },
+};
+
+function defaultInv() {
+  INV.slots = [];
+  INV.equip = { helmet: null, vest: null, backpack: 0, pan: false, ghillie: false, tactical: null, ballistic: false };
+  INV.boost = 0; INV.boostRate = 0; INV.heal = null; INV.gear = {};
+}
+
+/* ============================ السعة ============================ */
+export function capacity() {
+  const pack = CFG.packSlots[INV.equip.backpack | 0] || 0;
+  const tac = INV.equip.tactical === 'tacticalpack' ? (ITEMS.tacticalpack.pack || 0) : 0;
+  return CFG.baseSlots + pack + tac;
+}
+export function used() {
+  let u = 0;
+  for (const s of INV.slots) { const it = ITEMS[s.id]; if (it) u += it.w * (s.n || 1); }
+  return u;
+}
+export function free() { return Math.max(0, capacity() - used()); }
+export function isFull() { return free() <= 0; }
+
+/* ============================ إضافة/سحب ============================ */
+// بترجع عدد اللي دخل فعلاً
+export function addItem(id, n, opts) {
+  n = n || 1; opts = opts || {};
+  const it = ITEMS[id];
+  if (!it) return 0;
+  let added = 0;
+  // عتاد بيتلبس: بيتحط في خانة العتاد على طول
+  if (it.kind === 'helmet' || it.kind === 'vest') {
+    if (equipArmor(it.kind, id, opts)) return 1;
+    return 0;
+  }
+  if (it.kind === 'backpack') { if (setBackpack(it.lvl)) return 1; return 0; }
+  if (it.kind === 'pan') { INV.equip.pan = true; return 1; }
+  if (it.kind === 'ghillie') { INV.equip.ghillie = true; return 1; }
+  if (it.kind === 'ballistic') { INV.equip.ballistic = true; return 1; }
+  if (it.kind === 'gear') {
+    if (INV.gear[id]) return 0;
+    if (free() < it.w) return 0;
+    INV.gear[id] = { uses: it.uses || 1 };
+    if (id === 'tacticalpack') INV.equip.tactical = 'tacticalpack';
+    INV.stats.picked++;
+    return 1;
+  }
+  // عناصر عادية: بتتكدس في خانة موجودة الأول، وكل حاجة بتاخد w من السعة
+  while (n > 0) {
+    const maxStack = it.n || 1;
+    const canTake = Math.min(n, Math.floor(free() / Math.max(1, it.w)));
+    if (canTake < 1) break;
+    let stack = null;
+    for (const s of INV.slots) {
+      if (s.id === id && (s.n || 1) < maxStack) { stack = s; break; }
+    }
+    if (stack) {
+      const take = Math.min(maxStack - (stack.n || 1), canTake);
+      stack.n = (stack.n || 1) + take; n -= take; added += take;
+    } else {
+      const take = Math.min(maxStack, canTake);
+      INV.slots.push({ id, n: take });
+      n -= take; added += take;
+    }
+  }
+  INV.stats.picked += added;
+  return added;
+}
+
+export function removeItem(id, n) {
+  n = n || 1;
+  let left = n;
+  for (let i = INV.slots.length - 1; i >= 0 && left > 0; i--) {
+    const s = INV.slots[i];
+    if (s.id !== id) continue;
+    const have = s.n || 1;
+    const take = Math.min(have, left);
+    s.n = have - take; left -= take;
+    if (s.n <= 0) INV.slots.splice(i, 1);
+  }
+  return n - left;
+}
+export function count(id) {
+  let c = 0;
+  for (const s of INV.slots) if (s.id === id) c += (s.n || 1);
+  return c;
+}
+
+export function setBackpack(lvl) {
+  lvl = clamp(lvl | 0, 0, 3);
+  const old = INV.equip.backpack | 0;
+  if (lvl === old) return false;
+  INV.equip.backpack = lvl;
+  // لو السعة الجديدة أصغر من اللي معاك، الشنطة الأصغر مش بتتلبس
+  if (used() > capacity()) { INV.equip.backpack = old; return false; }
+  return true;
+}
+
+export function equipArmor(kind, id, opts) {
+  const it = ITEMS[id]; if (!it) return false;
+  const cur = INV.equip[kind];
+  if (cur && !opts.force) {
+    // بياخد الأعلى مستوى؛ لو نفس المستوى ودرع قديم تالف ياخد الجديد
+    if (it.lvl < cur.lvl) return false;
+    if (it.lvl === cur.lvl && cur.dur >= it.dur * 0.9) return false;
+  }
+  INV.equip[kind] = { id, lvl: it.lvl, dur: opts.dur != null ? opts.dur : it.dur, max: it.dur, broken: false };
+  return true;
+}
+
+/* ============================ الدروع والضرر ============================ */
+// zone: 'head' | 'chest' | 'belly' | 'arm' | 'leg'
+// opts: {explosive, sniper, behind}
+export function absorb(zone, dmg, opts) {
+  opts = opts || {};
+  const out = { dmg: Math.max(1, Math.round(dmg)), reduced: 0, armor: null, broke: false };
+  let red = 0, item = null, kind = null;
+  if (zone === 'head') { item = INV.equip.helmet; kind = 'helmet'; }
+  else if (zone === 'chest' || zone === 'belly') { item = INV.equip.vest; kind = 'vest'; }
+  // الطاسة على الظهر بتحمي الظهر والحوض لو الضرب جاي من ورا (386)
+  if (opts.behind && (zone === 'belly' || zone === 'chest') && INV.equip.pan) red = 0.40;
+  if (item && item.dur > 0 && !item.broken) {
+    let r = ARMOR_RED[kind][item.lvl] || 0;
+    if (opts.explosive) r *= 0.5;              // السترة بتقلل الانفجار بنص النسبة (423)
+    if (opts.sniper && kind === 'vest' && item.lvl >= 3) r = Math.min(0.62, r + 0.07); // 426
+    red = Math.max(red, r);
+    out.armor = kind;
+    item.dur = Math.max(0, item.dur - Math.max(1, dmg * 0.5));
+    if (item.dur <= 0) { item.broken = true; out.broke = true; }
+  }
+  const raw = dmg * (ZONE_MULT[zone] != null ? 1 : 1);  // مضاعف المنطقة بيتحسب قبل كده في combat
+  out.reduced = Math.round(raw * red);
+  out.dmg = Math.max(1, Math.round(raw * (1 - red)));
+  return out;
+}
+
+// إصلاح السترة/الخوذة بشنطة الإصلاح (412، 641) — بيرجع نسبة الإصلاح
+export function repairArmor(kind) {
+  const g = INV.gear.repairkit;
+  if (!g || (g.uses | 0) <= 0) return 0;
+  const it = INV.equip[kind];
+  if (!it || it.dur >= it.max) return 0;
+  g.uses--;
+  it.dur = Math.min(it.max, it.dur + it.max * 0.6);
+  it.broken = it.dur <= 0;
+  INV.stats.repairs++;
+  if (g.uses <= 0) delete INV.gear.repairkit;
+  return 1;
+}
+
+// حماية الخوذة من الهايلايت (424) — الضربة من فوق بتروح للخوذة
+export function isHighLight(hitY, botY) { return hitY > botY + 1.45; }
+
+/* ============================ الشفاء والطاقة ============================ */
+export function canUse(id) {
+  const it = ITEMS[id];
+  if (!it) return false;
+  if (it.kind === 'med') {
+    if (count(id) <= 0) return false;
+    if (INV.hp >= 100) return false;
+    if (INV.hp >= (it.heal.cap || 100) && (it.heal.amt || 0) > 0) return false;
+    return true;
+  }
+  if (it.kind === 'boost') return count(id) > 0 && INV.boost < 100;
+  return false;
+}
+
+// يبدأ استخدام؛ بيرجع مدة الاستخدام أو 0
+export function useItem(id, hp) {
+  if (hp != null) INV.hp = hp;
+  if (INV.heal) return 0;
+  if (!canUse(id)) return 0;
+  const it = ITEMS[id];
+  if (removeItem(id, 1) <= 0) return 0;
+  const dur = (it.heal && it.heal.dur) || it.dur || 4;
+  const emt = INV.gear.emt ? 0.65 : 1;            // طقم EMT بيقصّر الوقت (642)
+  INV.heal = { id, t: 0, dur: dur * emt, kind: it.kind, cap: it.heal ? it.heal.cap : 100, amt: it.heal ? it.heal.amt : 0, boost: it.boost || 0 };
+  return INV.heal.dur;
+}
+
+// بيتنادى كل فريم من update؛ بيرجع {done, id} لما يخلص
+export function tickHeal(dt, hp) {
+  if (hp != null) INV.hp = hp;
+  if (INV.heal) {
+    const h = INV.heal;
+    h.t += dt;
+    if (h.t >= h.dur) {
+      if (h.kind === 'med') INV.hp = Math.min(h.cap, INV.hp + h.amt);
+      else { INV.boost = Math.min(100, INV.boost + h.boost); INV.boostRate = Math.max(INV.boostRate, 0.35 + h.boost / 100 * 0.6); }
+      INV.heal = null; INV.stats.healed++;
+      return { done: true, id: h.id };
+    }
+  }
+  // شريط الطاقة بيرجّع صحة بالتدريج (417)
+  if (INV.boost > 0 && INV.hp < 100 && INV.hp > 0) {
+    const reg = (INV.boostRate || 0.4) * dt;
+    INV.hp = Math.min(100, INV.hp + reg);
+    INV.boost = Math.max(0, INV.boost - dt * 1.2);
+  }
+  return null;
+}
+
+// رفع صحة اللاعب بيعدي من هنا. لو اللاعب ميّت بنرفض: كان ممكن الصحة ترجع فوق صفر
+// و P.dead يفضل ١، فالحركة والسلاح يقفلوا للأبد (نفس باج الدرع اللي لقاه فريق الاقتصاد).
+function applyHeal(P, hp) {
+  if (!P || P.dead) return 0;
+  if (!(hp > P.hp)) return 0;
+  const pl = (typeof get === 'function') ? get('player') : null;
+  if (pl && typeof pl.heal === 'function') return pl.heal(hp - P.hp);
+  const before = P.hp;
+  P.hp = Math.min(100, hp);
+  return P.hp - before;
+}
+
+export function boostSpeed() { return 1 + (INV.boost / 100) * 0.12; }   // 142، 756
+
+/* ============================ التخزين ============================ */
+export function saveLocal() {
+  try {
+    localStorage.setItem(LS, JSON.stringify({ auto: AUTO, backpack: INV.equip.backpack, slots: INV.slots, gear: Object.keys(INV.gear) }));
+  } catch (e) {}
+}
+export function loadLocal() {
+  try {
+    const j = JSON.parse(localStorage.getItem(LS) || '{}');
+    if (j.auto) Object.assign(AUTO, j.auto);
+  } catch (e) {}
+}
+
+// أولوية الالتقاط التلقائي لكل نوع (762)
+export const AUTO = { ammo: true, med: true, boost: true, gear: true, armor: false, weapon: false };
+// بس الذخيرة اللي سلاحك بيستخدمها (763)
+export const AUTO_USED_AMMO_ONLY = { on: true };
+
+/* ============================ لوت الأرض ============================ */
+const S = { ctx: null, loot: null, scene: null, ui: null, drop: null, dropT: 0, plane: null, tickN: 0, mats: {} };
+
+const COLOR = {
+  ammo: 0xc9a227, med: 0xe6e6e6, boost: 0x4fc3f7, gear: 0x7e57c2, helmet: 0x8d8d8d,
+  vest: 0x607d8b, backpack: 0x795548, ghillie: 0x4c6b3c, pan: 0x9e9e9e, ballistic: 0x546e7a,
+  weapon: 0x9a9a9a, bag: 0x2f2f2f, drop: 0xd32f2f,
+};
+function mat(color) {
+  const k = color | 0;
+  if (!S.mats[k]) S.mats[k] = new THREE.MeshLambertMaterial({ color: k });
+  return S.mats[k];
+}
+
+// شكل العنصر على الأرض: صندوق صغير + شريط ملوّن حسب النوع (427: يتقرا من مسافة)
+const G_ITEM = new THREE.BoxGeometry(0.34, 0.22, 0.34);
+const G_LABEL = new THREE.PlaneGeometry(0.9, 0.24);
+
+function labelTex(text, color) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 68;
+  const x = c.getContext('2d');
+  x.clearRect(0, 0, 256, 68);
+  x.fillStyle = 'rgba(8,10,14,.72)'; x.beginPath();
+  if (x.roundRect) x.roundRect(4, 6, 248, 56, 14); else x.rect(4, 6, 248, 56);
+  x.fill();
+  x.strokeStyle = '#' + (color | 0).toString(16).padStart(6, '0'); x.lineWidth = 3; x.stroke();
+  x.fillStyle = '#fff'; x.font = '600 30px system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.direction = 'rtl';
+  x.fillText(text, 128, 36, 232);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+export function itemLabel(it) {
+  const def = ITEMS[it.id];
+  if (it.kind === 'ammo') return '+' + (it.n || 30) + ' ' + ((AMMO[it.id] || {}).ar || it.id);
+  if (it.kind === 'weapon') return (WEAPONS[it.id] || {}).ar || it.id;
+  if (def) return def.ar + ((it.n || 1) > 1 ? ' ×' + it.n : '');
+  return it.id;
+}
+
+// بيحط عنصر في عالم اللوت (نفس مصفوفة main.js عشان الأنيميشن والمسافات تشتغل)
+export function addWorld(kind, id, x, z, opts) {
+  opts = opts || {};
+  const loot = S.loot || (S.ctx && S.ctx.loot);
+  if (!loot || !S.scene) return null;
+  const n = opts.n || 1;
+  const color = COLOR[kind] || 0x9a9a9a;
+  const g = new THREE.Group();
+  const box = new THREE.Mesh(G_ITEM, mat(color));
+  box.position.y = 0.18; g.add(box);
+  const def = ITEMS[id];
+  let label = null;
+  try {
+    label = new THREE.Mesh(G_LABEL, new THREE.MeshBasicMaterial({ map: labelTex(itemLabel({ kind, id, n }), color), transparent: true, depthWrite: false }));
+    label.position.set(0, 0.52, 0); label.rotation.x = -0.55; g.add(label);
+  } catch (e) {}
+  const y = opts.y || 0;
+  g.position.set(x, y, z);
+  S.scene.add(g);
+  const it = { m: g, kind, id, n, tier: opts.tier || 'common', spin: Math.random() * 6.28, label, def, bag: opts.bag || null, box: !!opts.box };
+  loot.push(it);
+  return it;
+}
+
+// مسافات مرتبة: العناصر بتتوزع في دايرة صغيرة حوالين النقطة مش متراكبة (146)
+function ring(i, n, r) {
+  if (n <= 1) return [0, 0];
+  const a = (i / n) * Math.PI * 2 + 0.4;
+  return [Math.cos(a) * r, Math.sin(a) * r];
+}
+
+/* ---- نوع المبنى بيقول محتواه (772، 773) ---- */
+export function buildingKind(b) {
+  if (!b) return 'open';
+  const id = String(b.id || '');
+  if (/bunker|fort|dam_|military|camp/i.test(id)) return 'military';
+  if (/barn|well|farm/i.test(id)) return 'farm';
+  if (/tunnel/i.test(id)) return 'military';
+  if (b.material === 'concrete' && (b.floors | 0) >= 2) return 'clinic';   // عمارة طبية/سكنية كبيرة: علاج أكتر
+  if (b.material === 'mud_brick' || b.material === 'stone') return 'house';
+  return 'house';
+}
+
+// أقرب مبنى لنقطة لوت
+function nearestBuilding(j, x, z) {
+  let best = null, bd = 1e9;
+  for (const b of j.buildings || []) {
+    const dx = x - b.position[0], dz = z - b.position[2];
+    const d = dx * dx + dz * dz;
+    if (d < bd) { bd = d; best = b; }
+  }
+  return { b: best, d: Math.sqrt(bd) };
+}
+
+const KIND_TABLE = {
+  // الاحتمالات: [نوع, معرّف, عدد]
+  military: [['weapon', 'm416'], ['weapon', 'm762'], ['weapon', 'sks'], ['weapon', 'kar98k'], ['ammo', null], ['vest2'], ['helmet2'], ['gear', 'repairkit'], ['med', 'firstaid'], ['weapon', 'groza']],
+  clinic:   [['med', 'firstaid'], ['med', 'medkit'], ['med', 'bandage'], ['boost', 'energy'], ['boost', 'painkiller'], ['gear', 'emt'], ['armor', 'vest1'], ['weapon', 'ump45'], ['med', 'injection']],
+  farm:     [['weapon', 's686'], ['weapon', 'sawed_off'], ['boost', 'energy'], ['med', 'bandage'], ['ammo', null], ['gear', 'mechkit'], ['weapon', 'tommy']],
+  house:    [['med', 'bandage'], ['med', 'firstaid'], ['ammo', null], ['weapon', 'p92'], ['weapon', 'uzi'], ['weapon', 's686'], ['armor', 'helmet1'], ['armor', 'vest1'], ['backpack', 'backpack1'], ['gear', 'tacticalpack'], ['boost', 'energy']],
+  open:     [['med', 'bandage'], ['ammo', null], ['weapon', 'p1911'], ['boost', 'energy']],
+};
+
+function rollItem(kind, tier, rnd) {
+  const table = KIND_TABLE[kind] || KIND_TABLE.house;
+  const pick = table[Math.floor(rnd() * table.length)];
+  if (pick[0] === 'weapon') {
+    const id = pick[1];
+    return { kind: 'weapon', id, n: 1, tier };
+  }
+  if (pick[0] === 'ammo') {
+    const wl = tier === 'epic' ? ['awm', 'm249', 'mk14'] : tier === 'rare' ? ['m416', 'sks', 'm762', 'kar98k'] : ['m416', 'p92', 'uzi'];
+    const wid = wl[Math.floor(rnd() * wl.length)];
+    const am = (WEAPONS[wid] || {}).ammo || '5.56';
+    return { kind: 'ammo', id: am, n: tier === 'epic' ? 60 : tier === 'rare' ? 45 : 30, tier };
+  }
+  if (pick[0] === 'med') return { kind: 'med', id: pick[1], n: 1, tier };
+  if (pick[0] === 'boost') return { kind: 'boost', id: pick[1], n: 1, tier };
+  if (pick[0] === 'gear') return { kind: 'gear', id: pick[1], n: 1, tier };
+  if (pick[0] === 'armor') {
+    const def = ITEMS[pick[1]];
+    return { kind: def.kind, id: pick[1], n: 1, tier };
+  }
+  if (pick[0] === 'backpack') return { kind: 'backpack', id: pick[1], n: 1, tier };
+  return { kind: 'med', id: 'bandage', n: 1, tier };
+}
+
+// توليد لوت الخريطة: كل نقطة لوت بتبقى صندوق (٢-٣ حاجات) أو حاجة على الأرض (127، 128، 135، 772، 773، 778)
+export function spawnMapLoot(j, rnd) {
+  rnd = rnd || Math.random;
+  const loot = S.loot || (S.ctx && S.ctx.loot);
+  if (!loot) return 0;
+  for (const it of loot.slice()) removeWorld(it);
+  let made = 0;
+  for (const lp of j.loot_points || []) {
+    const tier = lp.tier || 'common';
+    const x = lp.position[0], z = lp.position[2];
+    const near = nearestBuilding(j, x, z);
+    const bk = near.d < 14 ? buildingKind(near.b) : 'open';
+    const isBox = (lp.kind === 'crate') || rnd() < 0.25;
+    if (isBox) {
+      const count = 2 + (rnd() < 0.4 ? 1 : 0);
+      // الصندوق نفسه بيتاخد بالزرار ويفتح (135) — هنا بنحط محتواه على الأرض حواليه بمسافات مرتبة
+      const bx = addWorld('box', 'box', x, z, { tier });
+      if (bx) { bx.items = []; made++; }
+      for (let i = 0; i < count; i++) {
+        const r = rollItem(bk, tier, rnd);
+        const [ox, oz] = ring(i, count, 0.85);
+        const it = addWorld(r.kind, r.id, x + ox, z + oz, { tier, n: r.n, box: bx });
+        if (it && bx) bx.items.push(it);
+        made++;
+      }
+    } else {
+      const r = rollItem(bk, tier, rnd);
+      addWorld(r.kind, r.id, x, z, { tier, n: r.n });
+      made++;
+    }
+  }
+  return made;
+}
+
+export function removeWorld(it) {
+  const loot = S.loot || (S.ctx && S.ctx.loot);
+  if (!loot) return;
+  const i = loot.indexOf(it);
+  if (i >= 0) loot.splice(i, 1);
+  if (it.m && it.m.parent) it.m.parent.remove(it.m);
+  if (it.label) { try { it.label.material.map.dispose(); it.label.material.dispose(); } catch (e) {} }
+}
+
+/* ============================ شنطة الموت ============================ */
+// لما بوت يموت: اللوت بيقع في شنطة مكانه (137، 767)، واللاعب بياخد الكل بزرار (138)
+export function deathBag(bot) {
+  const x = bot.m ? bot.m.position.x : 0, z = bot.m ? bot.m.position.z : 0;
+  const tier = (bot.level | 0) >= 2 ? 'rare' : 'common';
+  const rnd = Math.random;
+  const items = [];
+  const lvl = clamp((bot.level | 0) + 1, 1, 3);
+  items.push({ kind: 'ammo', id: '5.56', n: 30 + 10 * (bot.level | 0) });
+  items.push({ kind: 'med', id: rnd() < 0.5 ? 'bandage' : 'firstaid', n: 1 });
+  if (rnd() < 0.75) items.push({ kind: 'vest', id: 'vest' + lvl, n: 1 });
+  if (rnd() < 0.6) items.push({ kind: 'helmet', id: 'helmet' + lvl, n: 1 });
+  if (bot.wid) items.push({ kind: 'weapon', id: bot.wid, n: 1 });
+  const bag = addWorld('bag', 'bag', x, z, { tier, bag: items });
+  if (bag) {
+    bag.bagItems = items;
+    INV.stats.bags = (INV.stats.bags || 0) + 1;
+  }
+  return bag;
+}
+
+/* ============================ صندوق الرعاية ============================ */
+export const DROP_WEAPONS = ['awm', 'mk14', 'groza', 'm249', 'm762', 'm24', 'm416'];
+export const DROP_GEAR = ['vest3', 'helmet3', 'ghillie', 'repairkit', 'emt', 'adrenaline', 'medkit', 'tacticalpack'];
+
+// بينزّل صندوق من طيارة: بينزل بالبراشوت وبياخد وقت، وممكن يقع على سطح أو بره الحدود (721، 723، 734، 740)
+export function airdropAt(x, z, opts) {
+  opts = opts || {};
+  const y0 = opts.y0 != null ? opts.y0 : 120;
+  const bag = addWorld('drop', 'drop', x, z, { tier: 'epic', y: y0 });
+  if (!bag) return null;
+  bag.falling = true;
+  bag.y = y0;
+  bag.vy = -7.5;
+  bag.smoke = null;
+  bag.opened = false;
+  bag.contents = makeDropContents();
+  INV.stats.drops++;
+  return bag;
+}
+export function makeDropContents(rnd) {
+  rnd = rnd || Math.random;
+  const w = DROP_WEAPONS[Math.floor(rnd() * DROP_WEAPONS.length)];
+  const out = [{ kind: 'weapon', id: w, n: 1 }];
+  out.push({ kind: 'ammo', id: (WEAPONS[w] || {}).ammo || '5.56', n: 60 });
+  out.push({ kind: 'vest', id: 'vest3', n: 1 });
+  out.push({ kind: 'helmet', id: 'helmet3', n: 1 });
+  const extra = DROP_GEAR[Math.floor(rnd() * DROP_GEAR.length)];
+  const d = ITEMS[extra];
+  out.push({ kind: d.kind === 'gear' ? 'gear' : d.kind, id: extra, n: 1 });
+  return out;
+}
+
+// اختيار مكان النزول: ممكن يقع على سطح مبنى أو بره الحدود (734)
+export function dropSpot(j, rnd) {
+  rnd = rnd || Math.random;
+  const half = ((j.bounds && j.bounds.max && j.bounds.max[0]) || 120) * 0.92;
+  let x = (rnd() * 2 - 1) * half, z = (rnd() * 2 - 1) * half;
+  let y = 0;
+  const r = rnd();
+  if (r < 0.22) {
+    // على سطح مبنى
+    const b = (j.buildings || [])[Math.floor(rnd() * (j.buildings || []).length)];
+    if (b) { x = b.position[0]; z = b.position[2]; y = (b.position[1] || 0) + (b.size ? b.size[1] : 0); }
+  } else if (r < 0.28) {
+    // بره الحدود (بيضيع)
+    x *= 1.25; z *= 1.25;
+  }
+  return { x, z, y };
+}
+
+/* ============================ الالتقاط ============================ */
+function usedAmmo() {
+  const out = {};
+  try {
+    const W = S.ctx && S.ctx.W;
+    for (const id of (W && W.slots) || []) { const w = WEAPONS[id]; if (w && w.ammo) out[w.ammo] = 1; }
+    if (W && W.id) { const w = WEAPONS[W.id]; if (w && w.ammo) out[w.ammo] = 1; }
+  } catch (e) {}
+  return out;
+}
+
+function autoWanted(it) {
+  if (it.kind === 'ammo') {
+    if (!AUTO.ammo) return false;
+    if (AUTO_USED_AMMO_ONLY.on) { const u = usedAmmo(); if (!u[it.id] && Object.keys(u).length) return false; }
+    return true;
+  }
+  if (it.kind === 'med') return AUTO.med;
+  if (it.kind === 'boost') return AUTO.boost;
+  if (it.kind === 'gear') return AUTO.gear;
+  if (it.kind === 'helmet' || it.kind === 'vest' || it.kind === 'backpack' || it.kind === 'pan' || it.kind === 'ghillie') return AUTO.armor;
+  return false;
+}
+
+// بترجع نص مختصر للتوست أو ''
+export function takeWorld(it) {
+  if (!it) return '';
+  if (it.kind === 'box') return '';
+  if (it.kind === 'bag') return openBag(it);
+  if (it.kind === 'drop') return openDrop(it);
+  if (it.kind === 'weapon') {
+    let ok = false;
+    try {
+      const wm = get('weapons');
+      if (wm && wm.takeWeapon) { wm.takeWeapon(it.id); ok = true; }
+      else if (S.ctx && S.ctx.takeWeapon) { S.ctx.takeWeapon(it.id); ok = true; }
+    } catch (e) {}
+    if (!ok) return '';
+    removeWorld(it);
+    return (WEAPONS[it.id] || {}).ar || it.id;
+  }
+  const def = ITEMS[it.id];
+  if (!def) return '';
+  let added = 0;
+  if (def.kind === 'helmet' || def.kind === 'vest') added = addItem(it.id, 1, { dur: it.dur });
+  else added = addItem(it.id, it.n || 1);
+  if (!added) { toast('الشنطة مليانة'); return ''; }
+  removeWorld(it);
+  return itemLabel(it);
+}
+
+// الالتقاط التلقائي: الذخيرة والعلاج بياخدوا لوحدهم (131)
+export function autoPickup(now) {
+  const ctx = S.ctx; if (!ctx || !ctx.P || ctx.P.dead) return 0;
+  const loot = S.loot || ctx.loot; if (!loot) return 0;
+  const r2 = CFG.pickupRadius * CFG.pickupRadius;
+  let n = 0;
+  for (const it of loot.slice()) {
+    if (it.kind === 'box' || it.kind === 'bag' || it.kind === 'drop') continue;
+    if (!autoWanted(it)) continue;
+    const dx = it.m.position.x - ctx.P.x, dz = it.m.position.z - ctx.P.z;
+    if (dx * dx + dz * dz > r2) continue;
+    if (takeWorld(it)) n++;
+  }
+  return n;
+}
+
+// زرار «استخدم/التقط»: بياخد اللي حواليك (132)
+export function pickupNearby() {
+  const ctx = S.ctx; if (!ctx || !ctx.P) return 0;
+  const loot = S.loot || ctx.loot; if (!loot) return 0;
+  const r2 = CFG.panelRadius * CFG.panelRadius;
+  let n = 0;
+  for (const it of loot.slice()) {
+    if (it.kind === 'box' || it.kind === 'bag' || it.kind === 'drop') continue;
+    if (it.kind === 'weapon') continue;
+    const dx = it.m.position.x - ctx.P.x, dz = it.m.position.z - ctx.P.z;
+    if (dx * dx + dz * dz > r2) continue;
+    if (takeWorld(it)) n++;
+  }
+  return n;
+}
+
+/* ---- فتح الصندوق/الشنطة: قايمة بالاسم، وتاخد اللي محتاجه (138، 766) ---- */
+export function openBag(it) {
+  if (!it) return '';
+  const list = it.bagItems || it.bag || [];
+  if (!list.length) return '';
+  it.open = true;
+  UI.bag = it;
+  renderBag();
+  return 'شنطة';
+}
+export function openDrop(it) {
+  if (!it) return '';
+  if (it.falling) return '';
+  it.open = true;
+  UI.bag = it;
+  renderBag();
+  return 'صندوق الرعاية';
+}
+export function takeAllBag() {
+  const it = UI.bag; if (!it) return 0;
+  const list = it.bagItems || it.bag || [];
+  let n = 0;
+  for (const r of list.slice()) {
+    const before = used();
+    if (r.kind === 'weapon') {
+      try { const wm = get('weapons'); if (wm && wm.takeWeapon) { wm.takeWeapon(r.id); n++; } } catch (e) {}
+    } else {
+      const def = ITEMS[r.id];
+      if (!def) continue;
+      if (addItem(r.id, r.n || 1, { dur: r.dur })) n++;
+    }
+    if (used() === before && r.kind !== 'weapon') { /* مليان */ }
+    const i = list.indexOf(r); if (i >= 0) list.splice(i, 1);
+  }
+  if (!list.length) { removeWorld(it); UI.bag = null; }
+  renderBag();
+  return n;
+}
+export function takeBagItem(idx) {
+  const it = UI.bag; if (!it) return 0;
+  const list = it.bagItems || it.bag || [];
+  const r = list[idx]; if (!r) return 0;
+  if (r.kind === 'weapon') {
+    try { const wm = get('weapons'); if (wm && wm.takeWeapon) wm.takeWeapon(r.id); } catch (e) {}
+  } else if (!addItem(r.id, r.n || 1, { dur: r.dur })) { toast('الشنطة مليانة'); return 0; }
+  list.splice(idx, 1);
+  if (!list.length) { removeWorld(it); UI.bag = null; }
+  renderBag();
+  return 1;
+}
+
+/* ============================ الواجهة ============================ */
+const CSS = `
+#li-root{position:fixed;inset:0;pointer-events:none;z-index:7;direction:rtl;
+  font-family:'Cairo',system-ui,-apple-system,sans-serif;color:#fff}
+#li-root *{box-sizing:border-box}
+#li-near{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);width:min(64vw,330px);display:none}
+#li-near .row{display:flex;align-items:center;justify-content:space-between;gap:8px;
+  background:#0b0b0bd9;border:1px solid #ffffff33;border-radius:12px;padding:8px 12px;margin-bottom:5px;font-size:14px;
+  pointer-events:auto}
+#li-near .row .l{display:flex;align-items:center;gap:7px;min-width:0}
+#li-near .row .l span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#li-near .row b{font-weight:600;opacity:.6;font-size:12px}
+#li-near .dot{width:9px;height:9px;border-radius:3px;flex:0 0 auto}
+#li-btn{position:absolute;right:14px;top:44%;width:52px;height:52px;border-radius:15px;
+  background:#0b0b0bd9;border:1px solid #ffffff38;color:#fff;font-size:22px;pointer-events:auto;
+  display:flex;align-items:center;justify-content:center}
+#li-btn .cap{position:absolute;bottom:2px;right:4px;font-size:9.5px;opacity:.75}
+#li-inv{position:absolute;right:6px;top:9%;bottom:7%;width:min(86vw,352px);display:none;flex-direction:column;
+  background:#080a0ee8;border:1px solid #ffffff26;border-radius:16px;padding:10px;pointer-events:auto;overflow:hidden}
+#li-inv.on{display:flex}
+#li-inv h4{margin:0 0 6px;font-size:14px;font-weight:700;opacity:.85;display:flex;justify-content:space-between;align-items:center}
+#li-inv h4 .x{background:#ffffff14;border:1px solid #ffffff2b;border-radius:9px;padding:3px 9px;font-size:12px;color:#fff}
+#li-cap{height:7px;border-radius:4px;background:#ffffff1f;overflow:hidden;margin-bottom:8px}
+#li-cap i{display:block;height:100%;background:linear-gradient(90deg,#d8b45a,#f0d68c)}
+#li-eq{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:7px;min-width:0}
+#li-eq .e{background:#ffffff0d;border:1px solid #ffffff1c;border-radius:10px;padding:5px 7px;font-size:11.5px;min-height:34px;min-width:0;overflow:hidden}
+#li-eq .e b{display:block;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#li-eq .e s{text-decoration:none;opacity:.65;font-size:10.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#li-eq .e .bar{height:4px;background:#ffffff22;border-radius:3px;margin-top:3px;overflow:hidden}
+#li-eq .e .bar i{display:block;height:100%;background:#69c56f}
+#li-eq .e.broken .bar i{background:#e05252}
+#li-slots{flex:1 1 auto;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:5px;align-content:start;padding-bottom:6px}
+#li-slots .s{background:#ffffff0d;border:1px solid #ffffff1c;border-radius:10px;padding:6px 8px;font-size:12px;min-width:0;
+  display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:38px}
+#li-slots .s.empty{opacity:.35;border-style:dashed}
+#li-slots .s .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#li-slots .s .u{background:#d8b45a;color:#151a22;border:0;border-radius:8px;padding:2px 7px;font-size:11.5px;font-weight:800}
+#li-slots .s.over{border-color:#d8b45a;background:#d8b45a26}
+#li-boost{position:absolute;left:14px;bottom:60px;width:120px;display:none}
+#li-boost .b{height:6px;border-radius:4px;background:#ffffff26;overflow:hidden}
+#li-boost .b i{display:block;height:100%;background:linear-gradient(90deg,#4fc3f7,#8ee6ff)}
+#li-heal{position:absolute;left:50%;bottom:180px;transform:translateX(-50%);width:170px;display:none;text-align:center;font-size:12px}
+#li-heal .b{height:7px;border-radius:4px;background:#ffffff26;overflow:hidden;margin-top:4px}
+#li-heal .b i{display:block;height:100%;background:#69c56f}
+#li-bag{position:absolute;left:50%;top:20%;transform:translateX(-50%);width:min(70vw,330px);display:none;
+  background:#080a0ef2;border:1px solid #ffffff2b;border-radius:14px;padding:10px;pointer-events:auto}
+#li-bag h5{margin:0 0 7px;font-size:14px}
+#li-bag .row{display:flex;justify-content:space-between;gap:8px;background:#ffffff0d;border:1px solid #ffffff1c;
+  border-radius:10px;padding:7px 10px;margin-bottom:5px;font-size:13px}
+#li-bag .all{width:100%;min-height:40px;border:0;border-radius:11px;background:linear-gradient(180deg,#f0d68c,#d8b45a);
+  color:#151a22;font-weight:800;font-family:inherit;font-size:14px}
+#li-dmg{position:absolute;inset:0;overflow:hidden}
+#li-dmg .d{position:absolute;font-weight:800;font-size:15px;color:#ffd75e;text-shadow:0 1px 3px #000;
+  animation:liUp .75s ease-out forwards}
+#li-dmg .d.kill{color:#ff5a4d;font-size:17px}
+@keyframes liUp{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-34px)}}
+#li-hit{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px;display:none}
+#li-hit:before,#li-hit:after{content:'';position:absolute;background:#fff;box-shadow:0 0 3px #000}
+#li-hit:before{left:0;right:0;top:10px;height:2px}
+#li-hit:after{top:0;bottom:0;left:10px;width:2px}
+#li-hit.kill:before,#li-hit.kill:after{background:#ff5a4d}
+`;
+
+const UI = { root: null, near: null, inv: null, slots: null, eq: null, cap: null, bagEl: null, dmg: null, hit: null, bag: null, open: false, drag: null, nearKey: '' };
+
+function el(tag, cls, parent) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+
+function buildUI() {
+  if (UI.root || typeof document === 'undefined' || !document.body) return UI.root;
+  const st = document.createElement('style'); st.id = 'li-css'; st.textContent = CSS;
+  document.head.appendChild(st);
+  const root = el('div', '', document.body); root.id = 'li-root';
+  UI.root = root;
+
+  UI.near = el('div', '', root); UI.near.id = 'li-near';
+
+  const btn = el('button', '', root); btn.id = 'li-btn'; btn.type = 'button';
+  btn.innerHTML = '🎒<span class="cap"></span>';
+  btn.addEventListener('click', e => { e.preventDefault(); toggleInv(); });
+
+  const inv = el('div', '', root); inv.id = 'li-inv';
+  const h = el('h4', '', inv);
+  h.innerHTML = '<span>الشنطة والعتاد</span>';
+  const x = el('button', 'x', h); x.type = 'button'; x.textContent = 'رجوع';
+  x.addEventListener('click', e => { e.preventDefault(); toggleInv(false); });
+  UI.cap = el('div', '', inv); UI.cap.id = 'li-cap'; UI.cap.innerHTML = '<i></i>';
+  UI.eq = el('div', '', inv); UI.eq.id = 'li-eq';
+  UI.slots = el('div', '', inv); UI.slots.id = 'li-slots';
+  UI.inv = inv;
+
+  UI.bagEl = el('div', '', root); UI.bagEl.id = 'li-bag';
+  UI.dmg = el('div', '', root); UI.dmg.id = 'li-dmg';
+  UI.hit = el('div', '', root); UI.hit.id = 'li-hit';
+  UI.boostEl = el('div', '', root); UI.boostEl.id = 'li-boost'; UI.boostEl.innerHTML = '<div class="b"><i></i></div>';
+  UI.healEl = el('div', '', root); UI.healEl.id = 'li-heal';
+  UI.healEl.innerHTML = '<div class="t"></div><div class="b"><i></i></div>';
+  return root;
+}
+
+function toast(msg) {
+  try { const h = get('hud'); if (h && h.toast) return h.toast(msg); } catch (e) {}
+  try { if (S.ctx && S.ctx.toast) S.ctx.toast(msg); } catch (e) {}
+}
+
+export function toggleInv(force) {
+  buildUI(); if (!UI.inv) return false;
+  UI.open = force == null ? !UI.open : !!force;
+  UI.inv.classList.toggle('on', UI.open);
+  if (UI.open) renderInv();
+  return UI.open;
+}
+
+function eqCell(label, txt, pct, broken) {
+  const d = document.createElement('div');
+  d.className = 'e' + (broken ? ' broken' : '');
+  d.innerHTML = '<b>' + label + '</b><s>' + txt + '</s>' +
+    (pct != null ? '<div class="bar"><i style="width:' + Math.round(pct * 100) + '%"></i></div>' : '');
+  return d;
+}
+
+export function renderInv() {
+  if (!UI.inv || !UI.open) return;
+  const cap = capacity(), u = used();
+  const bar = UI.cap.querySelector('i'); if (bar) bar.style.width = Math.min(100, (u / Math.max(1, cap)) * 100) + '%';
+  UI.cap.title = u + '/' + cap;
+  const eq = INV.equip;
+  UI.eq.innerHTML = '';
+  const helm = eq.helmet, vest = eq.vest;
+  UI.eq.appendChild(eqCell('خوذة', helm ? ('مستوى ' + helm.lvl + ' · ' + Math.round(helm.dur) + '/' + helm.max) : 'مفيش', helm ? helm.dur / helm.max : null, helm && helm.broken));
+  UI.eq.appendChild(eqCell('سترة', vest ? ('مستوى ' + vest.lvl + ' · ' + Math.round(vest.dur) + '/' + vest.max) : 'مفيش', vest ? vest.dur / vest.max : null, vest && vest.broken));
+  UI.eq.appendChild(eqCell('شنطة', eq.backpack ? ('مستوى ' + eq.backpack + ' · ' + cap + ' خانة') : ('مفيش · ' + cap + ' خانة'), null, false));
+  const extras = [];
+  if (eq.pan) extras.push('طاسة');
+  if (eq.ghillie) extras.push('تمويه');
+  if (eq.ballistic) extras.push('درع بالستي');
+  if (eq.tactical) extras.push('حزام تكتيكي');
+  UI.eq.appendChild(eqCell('إضافات', extras.length ? extras.join(' · ') : 'مفيش', null, false));
+
+  // الخانات مرتبة بالنوع (771): ذخيرة، علاج، طاقة، مرفقات/عتاد
+  const order = { ammo: 0, med: 1, boost: 2, gear: 3 };
+  const list = INV.slots.slice().sort((a, b) => {
+    const A = ITEMS[a.id] || {}, B = ITEMS[b.id] || {};
+    return (order[A.kind] != null ? order[A.kind] : 4) - (order[B.kind] != null ? order[B.kind] : 4);
+  });
+  UI.slots.innerHTML = '';
+  for (let i = 0; i < cap; i++) {
+    const s = list[i];
+    const d = document.createElement('div');
+    d.className = 's' + (s ? '' : ' empty');
+    d.dataset.i = i;
+    if (s) {
+      const def = ITEMS[s.id] || { ar: s.id };
+      const nm = el('div', 'n', d); nm.textContent = (def.ar || s.id) + ((s.n || 1) > 1 ? ' ×' + s.n : '');
+      if (def.kind === 'med' || def.kind === 'boost') {
+        const b = el('button', 'u', d); b.type = 'button'; b.textContent = 'استخدم';
+        b.addEventListener('click', e => { e.preventDefault(); startUse(s.id); });
+      } else if (def.kind === 'gear' && def.repairs) {
+        const b = el('button', 'u', d); b.type = 'button'; b.textContent = 'إصلاح';
+        b.addEventListener('click', e => { e.preventDefault(); repairBoth(); });
+      }
+    }
+    UI.slots.appendChild(d);
+  }
+}
+
+export function repairBoth() {
+  let n = 0;
+  if (INV.equip.vest) n += repairArmor('vest');
+  if (INV.equip.helmet) n += repairArmor('helmet');
+  toast(n ? 'الدرع اتصلّح' : 'مفيش حاجة تتصلح');
+  renderInv();
+  return n;
+}
+
+export function startUse(id) {
+  const dur = useItem(id, S.ctx && S.ctx.P ? S.ctx.P.hp : INV.hp);
+  if (!dur) { toast('مينفعش تستخدمه دلوقتي'); return 0; }
+  try { const a = get('audio'); } catch (e) {}
+  try { import('../audio.js').then(m => m.play && m.play('ui/click.ogg', { vol: .5 })).catch(() => {}); } catch (e) {}
+  return dur;
+}
+
+function renderNear() {
+  if (!UI.near) return;
+  const ctx = S.ctx, loot = S.loot || (ctx && ctx.loot);
+  if (!ctx || !ctx.P || !loot) return;
+  const r2 = CFG.panelRadius * CFG.panelRadius;
+  const near = [];
+  for (const it of loot) {
+    if (it.kind === 'box' && !it.items) continue;
+    const dx = it.m.position.x - ctx.P.x, dz = it.m.position.z - ctx.P.z;
+    const d2 = dx * dx + dz * dz;
+    if (d2 > r2) continue;
+    near.push({ it, d: Math.sqrt(d2) });
+  }
+  near.sort((a, b) => a.d - b.d);
+  const top = near.slice(0, 5);
+  const key = top.map(o => o.it.m.uuid + ':' + o.it.kind).join('|');
+  if (key === UI.nearKey) return;
+  UI.nearKey = key;
+  if (!top.length) { UI.near.style.display = 'none'; UI.near.innerHTML = ''; return; }
+  UI.near.style.display = 'block';
+  UI.near.innerHTML = '';
+  for (const { it, d } of top) {
+    const row = el('div', 'row', UI.near);
+    const l = el('div', 'l', row);
+    const dot = el('div', 'dot', l); dot.style.background = '#' + (COLOR[it.kind] || 0x9a9a9a).toString(16).padStart(6, '0');
+    const sp = el('span', '', l);
+    sp.textContent = it.kind === 'bag' ? 'شنطة' : it.kind === 'drop' ? 'صندوق رعاية' : it.kind === 'box' ? 'صندوق' : itemLabel(it);
+    const dd = el('b', '', row); dd.textContent = AD(Math.round(d * 10) / 10) + ' م';
+    const grab = e => { e.preventDefault(); e.stopPropagation(); if (it.kind === 'box') { openBox(it); return; } if (takeWorld(it)) { UI.nearKey = ''; renderNear(); renderInv(); } };
+    row.addEventListener('touchstart', grab, { passive: false });
+    row.addEventListener('mousedown', grab);
+  }
+}
+
+export function openBox(it) {
+  if (!it) return 0;
+  // الصندوق بيفتح ويبان محتواه (135)
+  if (!it.items) return 0;
+  it.open = true;
+  INV.stats.boxes++;
+  for (const sub of it.items) { if (!sub.taken) sub.highlight = true; }
+  toast('الصندوق اتفتح');
+  return it.items.length;
+}
+
+export function renderBag() {
+  if (!UI.bagEl) return;
+  const it = UI.bag;
+  if (!it) { UI.bagEl.style.display = 'none'; UI.bagEl.innerHTML = ''; return; }
+  const list = it.bagItems || it.bag || [];
+  UI.bagEl.style.display = 'block';
+  UI.bagEl.innerHTML = '';
+  const h = el('h5', '', UI.bagEl);
+  h.textContent = it.kind === 'drop' ? 'صندوق الرعاية' : 'شنطة';
+  list.forEach((r, i) => {
+    const row = el('div', 'row', UI.bagEl);
+    const sp = el('span', '', row);
+    sp.textContent = r.kind === 'weapon' ? ((WEAPONS[r.id] || {}).ar || r.id) : (ITEMS[r.id] ? ITEMS[r.id].ar : r.id);
+    const b = el('b', '', row); b.textContent = 'خد';
+    row.addEventListener('click', e => { e.preventDefault(); takeBagItem(i); });
+  });
+  const all = el('button', 'all', UI.bagEl); all.type = 'button'; all.textContent = 'خد الكل';
+  all.addEventListener('click', e => { e.preventDefault(); takeAllBag(); });
+}
+
+// أرقام الضرر على الشاشة (58)
+export function damageNumber(worldPos, amount, kill) {
+  buildUI();
+  if (!UI.dmg || typeof document === 'undefined') return;
+  let x = 50, y = 50;
+  try {
+    const cam = S.ctx.camera;
+    const v = worldPos.clone().project(cam);
+    x = (v.x * 0.5 + 0.5) * 100; y = (-v.y * 0.5 + 0.5) * 100;
+  } catch (e) {}
+  const d = document.createElement('div');
+  d.className = 'd' + (kill ? ' kill' : '');
+  d.textContent = AD(amount | 0);
+  d.style.left = clamp(x, 4, 96) + '%';
+  d.style.top = clamp(y, 4, 92) + '%';
+  UI.dmg.appendChild(d);
+  setTimeout(() => { if (d.parentNode) d.parentNode.removeChild(d); }, 800);
+}
+
+export function hitMarker(kill) {
+  buildUI();
+  if (!UI.hit) return;
+  UI.hit.style.display = 'block';
+  UI.hit.classList.toggle('kill', !!kill);
+  clearTimeout(UI.hit._t);
+  UI.hit._t = setTimeout(() => { UI.hit.style.display = 'none'; }, kill ? 260 : 120);
+}
+
+/* ============================ التحديث ============================ */
+let dropSpawned = false, dropClock = 0;
+
+export function resetMatch() {
+  defaultInv();
+  dropSpawned = false; dropClock = 0;
+  if (S.drop) { removeWorld(S.drop); S.drop = null; }
+  UI.bag = null; renderBag();
+}
+
+function updateDrops(dt, now) {
+  const ctx = S.ctx;
+  const P = ctx && ctx.P;
+  // الصندوق بينزل بالبراشوت (723) وبعد ما يوصل بيدخّن أحمر (721)
+  for (const it of (S.loot || []).slice()) {
+    if (it.kind !== 'drop') continue;
+    if (it.falling) {
+      it.y += it.vy * dt;
+      it.m.position.y = it.y;
+      const groundY = it.groundY != null ? it.groundY : 0.6;
+      if (it.y <= groundY) { it.y = groundY; it.falling = false; it.m.position.y = groundY; }
+    } else if (!it.smoke) {
+      // دخان أحمر واضح من بعيد
+      try {
+        const tex = smokeTexture();
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: 0xd83030, transparent: true, opacity: .55, depthWrite: false }));
+        sp.position.set(0, 1.6, 0); sp.scale.setScalar(2.4);
+        it.m.add(sp); it.smoke = sp;
+      } catch (e) {}
+    } else {
+      it.smoke.scale.setScalar(2.2 + Math.sin(now / 300) * 0.25);
+    }
+  }
+}
+
+let SMOKE = null;
+function smokeTexture() {
+  if (SMOKE) return SMOKE;
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const x = c.getContext('2d');
+  const g = x.createRadialGradient(32, 32, 2, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(.5, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  SMOKE = new THREE.CanvasTexture(c);
+  return SMOKE;
+}
+
+function watchBotDeaths() {
+  const ctx = S.ctx; if (!ctx || !ctx.bots) return;
+  for (const b of ctx.bots) {
+    if (!b || !b.m) continue;
+    if (b.m.visible) continue;
+    if (b._liBag) continue;
+    b._liBag = 1;
+    try { deathBag(b); } catch (e) {}
+  }
+}
+
+export function tick(dt, now) {
+  const ctx = S.ctx; if (!ctx) return;
+  const P = ctx.P;
+  if (!P) return;
+  INV.hp = P.hp;
+  // العلاج: قفل الحركة (419) + تقدّم
+  if (INV.heal) {
+    const r = tickHeal(dt, P.hp);
+    P.speedMul = CFG.healMoveMul;
+    if (r && r.done) { applyHeal(P, INV.hp); toast('خلصت العلاج'); renderInv(); }
+    if (!INV.heal) P.speedMul = 1;
+  } else {
+    tickHeal(dt, P.hp);
+    if (INV.boost > 0) P.speedMul = boostSpeed(); else P.speedMul = 1;
+  }
+  if (INV.hp > P.hp) applyHeal(P, INV.hp);
+  // السعة الزايدة بتبطّأ الحركة شوية (768)
+  if (used() >= capacity() * 0.9) P.speedMul *= CFG.overfullSlow;
+
+  autoPickup(now);
+  watchBotDeaths();
+  updateDrops(dt, now);
+
+  // الصندوق: بينزل في نص الماتش وآخر واحد قبل المرحلة الأخيرة (721، 740)
+  let phase = null, t = 0;
+  try { const md = get('modes'); const st = md && md.state ? md.state() : null; phase = st && st.phase; t = st && st.t || 0; } catch (e) {}
+  if (phase === 'live') {
+    dropClock += dt;
+    if (!dropSpawned && dropClock > 55) {
+      dropSpawned = true;
+      const j = ctx.MAPJSON || (ctx.mapJson) || null;
+      const spot = j ? dropSpot(j, Math.random) : { x: (Math.random() * 2 - 1) * 80, z: (Math.random() * 2 - 1) * 80, y: 0 };
+      S.drop = airdropAt(spot.x, spot.z, { y0: 110 });
+      if (S.drop) { S.drop.groundY = spot.y + 0.6; toast('صندوق رعاية بينزل'); }
+    }
+  }
+
+  // الواجهة
+  if (UI.root) {
+    renderNear();
+    if (UI.open) renderInv();
+    if (UI.boostEl) {
+      UI.boostEl.style.display = INV.boost > 0 ? 'block' : 'none';
+      const i = UI.boostEl.querySelector('i'); if (i) i.style.width = INV.boost + '%';
+    }
+    if (UI.healEl) {
+      const h = INV.heal;
+      UI.healEl.style.display = h ? 'block' : 'none';
+      if (h) {
+        const k = Math.min(1, h.t / h.dur);
+        UI.healEl.querySelector('.t').textContent = (ITEMS[h.id] || {}).ar || '';
+        UI.healEl.querySelector('.b i').style.width = (k * 100) + '%';
+      }
+    }
+    const capEl = UI.root.querySelector('#li-btn .cap');
+    if (capEl) capEl.textContent = used() + '/' + capacity();
+  }
+}
+
+/* ============================ التسجيل ============================ */
+export const api = {
+  ITEMS, INV, CFG, AUTO, AUTO_USED_AMMO_ONLY,
+  capacity, used, free, addItem, removeItem, count, setBackpack, equipArmor, absorb, repairArmor,
+  useItem, tickHeal, boostSpeed, canUse, itemLabel, buildingKind, rollItem,
+  spawnMapLoot, addWorld, removeWorld, deathBag, airdropAt, dropSpot, makeDropContents,
+  takeWorld, pickupNearby, autoPickup, openBag, openDrop, takeAllBag, takeBagItem,
+  damageNumber, hitMarker, toggleInv, renderInv, resetMatch, tick,
+  startUse, renderNear, openBox, repairBoth, saveLocal, loadLocal,
+};
+
+register('lootinv', {
+  ...api,
+  init(ctx) {
+    S.ctx = ctx; S.scene = ctx.scene; S.loot = ctx.loot;
+    loadLocal();
+    buildUI();
+    if (typeof window !== 'undefined') window.__LI = api;
+    try { on(EV.MAP_LOADED, () => { resetMatch(); }); } catch (e) {}
+    try { on(EV.MATCH_START, () => { resetMatch(); }); } catch (e) {}
+    try {
+      on(EV.PLAYER_DEATH, () => { if (INV.heal) INV.heal = null; INV.boost = 0; });
+    } catch (e) {}
+  },
+  update(dt, now) { try { tick(dt, now || performance.now()); } catch (e) { console.warn('[lootinv]', e); } },
+});
