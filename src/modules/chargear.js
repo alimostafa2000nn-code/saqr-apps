@@ -77,7 +77,7 @@ const HEAD_Y = 1.615;
 const LENS = '#0b0e12';   // عدسة غامقة لامعة
 const DARK2 = '#22262b';  // قماش أغمق للفّات   // عدسة غامقة لامعة
 
-function headgear(kind, p, out) {
+function headgear(kind, p, out, covered) {
   const cloth = p.cloth, cloth2 = p.cloth2, dark = p.dark, metal = p.metal, team = p.team, dark2 = DARK2;
   switch (kind) {
     case 'cap': {
@@ -116,12 +116,14 @@ function headgear(kind, p, out) {
       // غطا راس + خدّين سايحين + طرحة ورا (+ لثام لو مطلوب)
       out.rest.push(sph(0.118, 0, HEAD_Y + 0.052, 0.0, cloth, 1.06, 0.86, 1.06, 18, 12));
       out.rest.push(sph(0.108, 0, HEAD_Y + 0.10, -0.01, cloth2, 1.02, 0.55, 1.0, 16, 10));
-      out.rest.push(box(0.095, 0.26, 0.022, 0.098, HEAD_Y - 0.09, 0.028, cloth, 0, 0.12, 0.10));
-      out.rest.push(box(0.095, 0.26, 0.022, -0.098, HEAD_Y - 0.09, 0.028, cloth, 0, -0.12, -0.10));
+      if (!covered) {
+        out.rest.push(box(0.095, 0.26, 0.022, 0.098, HEAD_Y - 0.09, 0.028, cloth, 0, 0.12, 0.10));
+        out.rest.push(box(0.095, 0.26, 0.022, -0.098, HEAD_Y - 0.09, 0.028, cloth, 0, -0.12, -0.10));
+      }
       out.rest.push(box(0.21, 0.28, 0.02, 0, HEAD_Y - 0.10, -0.088, cloth2, -0.06, 0, 0));
       out.rest.push(torus(0.112, 0.014, 0, HEAD_Y + 0.086, 0.004, dark, Math.PI * 2, 18));
       out.team.push(box(0.05, 0.02, 0.014, 0.10, HEAD_Y + 0.06, 0.075, team, 0, 0.5, 0));
-      if (p.litham) {
+      if (p.litham && !covered) {
         out.rest.push(box(0.175, 0.105, 0.022, 0, HEAD_Y - 0.048, 0.112, dark, 0.06));
         out.rest.push(box(0.185, 0.02, 0.024, 0, HEAD_Y + 0.006, 0.106, dark, 0.02));
       }
@@ -311,7 +313,7 @@ export function paletteOf(spec, skin) {
 function piecesFor(spec, skin) {
   const p = paletteOf(spec, skin);
   const out = { rest: [], team: [] };
-  headgear(spec.head || 'helmet', p, out);
+  headgear(spec.head || 'helmet', p, out, !!(spec.cover && spec.cover !== 'none'));
   faceCover(spec.cover || 'none', p, out);
   if (!COVERED_HEAD[spec.head]) eyes(p, out);   // العيون جيومتري للوش المكشوف بس
   facehair(spec.face || 'clean', p, out);
