@@ -260,6 +260,7 @@ export function initHud(opts) {
       t.style.visibility = 'hidden';
       t.style.pointerEvents = 'none';
       const btn = el.registerAction(m.id, m.icon, () => { try { t.click(); } catch (e) {} }, 'aux');
+      if (m.chip) { const c = document.querySelector(m.chip); if (c) { c.style.visibility = 'hidden'; c.style.pointerEvents = 'none'; } }
       _shimmed.push({ src: t, btn: btn, chip: m.chip ? document.querySelector(m.chip) : null });
     }
     for (const sh of _shimmed) {
