@@ -160,6 +160,24 @@ export function registerWeapons() {
   for (const id in EXTRA) {
     if (!WEAPONS[id]) { WEAPONS[id] = EXTRA[id]; n++; }
   }
+  // specs للجديد: data.js بيطبق wpn_specs.json وقت تحميله — أي سلاح من EXTRA بيتدمج بعده،
+  // فكان بياخد صفر specs مهما كتبت في الملف. نطبق نفس الخريطة هنا للجديد بس.
+  for (const id in EXTRA) {
+    const sp = SPEC[id], d = WEAPONS[id];
+    if (!sp || !d) continue;
+    if (sp.damage != null) d.dmg = sp.damage;
+    if (sp.rpm != null) d.rpm = sp.rpm;
+    if (sp.mag_size != null) d.mag = sp.mag_size;
+    if (sp.reload_time != null) d.reload = sp.reload_time;
+    if (sp.auto != null) d.auto = !!sp.auto;
+    if (sp.headshot_mult != null) d.hs = sp.headshot_mult;
+    if (sp.spread_hip != null) d.spreadHip = sp.spread_hip;
+    if (sp.spread_ads != null) d.spreadAds = sp.spread_ads;
+    if (sp.ads_time != null) d.adsTime = sp.ads_time;
+    if (sp.range_m != null) d.range = sp.range_m;
+    if (sp.falloff != null) d.falloff = sp.falloff;
+    if (sp.name_en) d.nameEn = sp.name_en;
+  }
   // وزن كل سلاح (٨٩٠): الجديد من تعريفه، والقديم من فئته
   for (const id in WEAPONS) {
     const w = WEAPONS[id];
@@ -341,6 +359,7 @@ export function initModes(ctx) {
       tick: (dt, now) => fmTick(dt || 1 / 60, now || 0),
       // للبوابة/الهارنيس: حط سلاح معيّن في إيد اللاعب بعد بدء الماتش
       takeWeapon: id => takeWeapon(id),
+      get: id => WEAPONS[id] || null,   // تعريف السلاح المدمج (EXTRA + data.js) للقياس
       equip: i => equip(i),
     };
   }

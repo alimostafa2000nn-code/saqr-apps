@@ -278,5 +278,22 @@ ok(ATTmod.isLocked('m416', 'laser') === false, 'بعد شيل الاقتصاد: 
 
 ok(typeof registry.get('weapons').takeWeapon === 'function', 'takeWeapon على الـMOD (lootinv.js بيناديها بـget)');
 
+
+/* ---------- specs: الـ١٩ سلاح اللي في EXTRA لازم يكون لهم range/falloff/recoil ---------- */
+{
+  const { WEAPONS: WP } = await import('../src/data.js');
+  const NINETEEN = ['akm','famas','g36c','p90','mp5k','s12k','s1897','o12','dbs','mosin','win94',
+    'vss','slr','mk47','mg3','lynx','p18c','skorpion','r45'];
+  const miss = [];
+  for (const id of NINETEEN) {
+    const d = WP[id];
+    if (!d) { miss.push(id + ':مش في WEAPONS'); continue; }
+    if (typeof d.dmg !== 'number') miss.push(id + ':dmg');
+    if (typeof d.range !== 'number') miss.push(id + ':range');
+    if (typeof d.falloff !== 'number') miss.push(id + ':falloff');
+  }
+  ok(miss.length === 0, 'الـ١٩: dmg/range/falloff أرقام (' + (NINETEEN.length - miss.length) + '/' + NINETEEN.length + ')' + (miss.length ? ' ناقص: ' + miss.join(' ') : ''));
+}
+
 console.log(fail ? '\n' + fail + ' FAILED' : '\nALL WEAPON TESTS PASSED', '(' + pass + ' passed)');
 process.exit(fail ? 1 : 0);
