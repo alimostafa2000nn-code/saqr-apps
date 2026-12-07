@@ -938,10 +938,21 @@ function step(dt){
 }
 
 // ---------------- input ----------------
-function unlockAudio(){initAudio();resumeAudio();preload(WARM)}
-addEventListener('pointerdown',unlockAudio,{once:true});
-addEventListener('touchstart',unlockAudio,{once:true,passive:true});
-addEventListener('keydown',unlockAudio,{once:true});
+/* فتح الصوت: كان {once:true} — محاولة واحدة للأبد. لو أول لمسة حصلت قبل ما الصوت يجهز،
+   اللمسة بتضيع والـAudioContext مايتعملش خالص = صمت تام من غير أي خطأ. بقى بيحاول مع كل لمسة
+   وكل ١.٥ ثانية لحد ما يشتغل. */
+let _audioTries=0, _audioIv=0;
+function unlockAudio(){
+  _audioTries++;
+  try{initAudio();resumeAudio();}catch(e){}
+  if(_audioTries===1){ try{preload(WARM)}catch(e){} }
+  if(_audioTries>=10 && _audioIv){ try{clearInterval(_audioIv)}catch(e){} _audioIv=0; }
+}
+addEventListener('pointerdown',unlockAudio,{passive:true});
+addEventListener('touchstart',unlockAudio,{passive:true});
+addEventListener('keydown',unlockAudio);
+addEventListener('click',unlockAudio,{passive:true});
+try{ _audioIv=setInterval(unlockAudio,1500); setTimeout(function(){ if(_audioIv){clearInterval(_audioIv);_audioIv=0} },30000); }catch(e){}
 addEventListener('touchstart',e=>{if(e.target&&e.target.closest&&e.target.closest('.btn,.row,#gear'))sfx.ui('click')},{capture:true,passive:true});
 addEventListener('mousedown',e=>{if(e.target&&e.target.closest&&e.target.closest('.btn,.row,#gear'))sfx.ui('click')},{capture:true});
 addEventListener('keydown',e=>{keys[e.code]=1;
