@@ -174,7 +174,7 @@ const prim=new THREE.Group();while(gun.children.length)prim.add(gun.children[0])
 gun.add(prim);W.prim=prim;
 let REAR=new THREE.Vector3(0,.075,.1),FRONT=new THREE.Vector3(0,.075,-.7);
 let dir=new THREE.Vector3(),q=new THREE.Quaternion(),eA=new THREE.Euler(),pA=new THREE.Vector3();
-const sH=.30,sA=.46;                       // viewmodel scale: hip / ADS
+const sH=.36,sA=.46;                       // ٨٩٨: مقياس الـviewmodel (hip/ADS) — كان ٠.٣/٠.٤٦ والسلاح كان ٢١٪ من ارتفاع الشاشة، المطلوب ~٢٥٪ وقوف و~٥٠٪ تصويب
 const pH=new THREE.Vector3(.30,-.255,-.62);
 let eH=new THREE.Euler(.45,.46,-.18);
 setupPlayer({hud:updateHUD,toast,deathMsg:'متّ'});
