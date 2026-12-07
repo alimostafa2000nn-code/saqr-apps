@@ -348,99 +348,144 @@ function frontFree(ctx, x, z) {
   return true;
 }
 
-/* ---------- تلبيس مباني البلدة: واجهة حقيقية على نفس الصندوق ----------
-   كل القطع solid=false — البصمة والتصادم واللوت والسباونات ما بتتغيرش. */
-function dressTown(ctx, out) {
-  const B = (ctx.boxes || []).filter(b => (b.h || 0) >= 2.6 && (b.w || 0) >= 6 && (b.d || 0) >= 6 && !b.dressed && !b.k === false);
-  if (!B.length) return 0;
-  B.sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));   // الأقرب لمركز البلدة الأول
-  const LIMIT = 5;                                                  // الدفعة الأولى
-  let n = 0;
-  for (const b of B) {
-    if (n >= LIMIT) break;
-    b.dressed = true;
-    const w = b.w, d = b.d, h = b.h;
-    const c = Math.cos(b.r || 0), s = Math.sin(b.r || 0);
-    const push = (lx, ly, lz, ww, hh, dd, col, mat) => out.push({
+/* ---------- بيوت البلدة: هيكل كامل اللاعب يقدر يدخله ----------
+   البصمة (x, z, w, d, h, rot) زي ما هي بالحرف. الحوائط بتتقسم حوالين فتحة باب،
+   والأرضية والسقف walk (مش solid) — يعني مفيش تصادم زيادة بره البصمة القديمة. */
+function townShell(ctx, out, b) {
+  const w = b.w, d = b.d, h = b.h, ry = b.r || 0;
+  const c = Math.cos(ry), s = Math.sin(ry);
+  const T = 0.34, DW = 1.7, DH = 2.35;
+  const push = (lx, ly, lz, ww, hh, dd, col, mat, solid, walk) => {
+    const p = {
       x: b.x + lx * c + lz * s, y: ly, z: b.z - lx * s + lz * c,
-      w: ww, h: hh, d: dd, r: b.r || 0, c: col, solid: false, mat: mat || 'trim', walk: 0
-    });
-    const trim = 0xb9a98f, trimL = 0xd8cbb0, wood = 0x6f4a2c;
-    // بلاطة أساس
-    push(0, 0.24, d / 2 + 0.05, w + 0.1, 0.48, 0.12, trim);
-    push(0, 0.24, -d / 2 - 0.05, w + 0.1, 0.48, 0.12, trim);
-    push(w / 2 + 0.05, 0.24, 0, 0.12, 0.48, d + 0.1, trim);
-    push(-w / 2 - 0.05, 0.24, 0, 0.12, 0.48, d + 0.1, trim);
-    // إفريز تحت السقف
-    push(0, h - 0.1, d / 2 + 0.09, w + 0.2, 0.22, 0.2, trimL);
-    push(0, h - 0.1, -d / 2 - 0.09, w + 0.2, 0.22, 0.2, trimL);
-    push(w / 2 + 0.09, h - 0.1, 0, 0.2, 0.22, d + 0.2, trimL);
-    push(-w / 2 - 0.09, h - 0.1, 0, 0.2, 0.22, d + 0.2, trimL);
-    // دعامات أركان
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (let i = 0; i < 3; i++) {
-      const y = 0.6 + i * (h - 1.6) / 2.6;
-      push(sx * (w / 2), y, sz * (d / 2), 0.34, (h - 1.6) / 4, 0.34, i % 2 ? trimL : trim);
-    }
-    // شبابيك على الأربع واجهات + دور تاني للمباني العالية
-    const rows = [];
-    const ly = h > 4.2 ? 2.6 : Math.min(1.9, Math.max(1.4, h * 0.55));
-    rows.push(ly);
-    if (h >= 5.2) rows.push(h - 1.5);
-    const nWin = Math.max(1, Math.min(3, Math.floor(w / 4.5)));
-    const nWinX = Math.max(1, Math.min(2, Math.floor(d / 5)));
-    for (const wy of rows) {
-      for (let i = 0; i < nWin; i++) {
-        const lx = -w / 2 + (w / (nWin + 1)) * (i + 1);
-        for (const sz of [1, -1]) {
-          push(lx, wy, sz * (d / 2 + 0.03), 1.0, 1.0, 0.06, 0xffffff, 'gwin');
-          push(lx, wy - 0.56, sz * (d / 2 + 0.05), 1.26, 0.1, 0.14, trimL);
-          push(lx, wy + 0.56, sz * (d / 2 + 0.05), 1.26, 0.12, 0.14, trimL);
-          push(lx - 0.56, wy, sz * (d / 2 + 0.05), 0.12, 1.12, 0.14, trim);
-          push(lx + 0.56, wy, sz * (d / 2 + 0.05), 0.12, 1.12, 0.14, trim);
-        }
-      }
-      for (let i = 0; i < nWinX; i++) {
-        const lz = -d / 2 + (d / (nWinX + 1)) * (i + 1);
-        for (const sx of [1, -1]) {
-          push(sx * (w / 2 + 0.03), wy, lz, 0.06, 1.0, 1.0, 0xffffff, 'gwin');
-          push(sx * (w / 2 + 0.05), wy - 0.56, lz, 0.14, 0.1, 1.26, trimL);
-          push(sx * (w / 2 + 0.05), wy + 0.56, lz, 0.14, 0.12, 1.26, trimL);
-          push(sx * (w / 2 + 0.05), wy, lz - 0.56, 0.14, 1.12, 0.12, trim);
-          push(sx * (w / 2 + 0.05), wy, lz + 0.56, 0.14, 1.12, 0.12, trim);
-        }
-      }
-    }
-    // سور السطح + خزان مية + صندوق سلم — يكسر شكل الصندوق من بعيد
-    push(0, h + 0.22, d / 2, w, 0.44, 0.24, trimL);
-    push(0, h + 0.22, -d / 2, w, 0.44, 0.24, trimL);
-    push(w / 2, h + 0.22, 0, 0.24, 0.44, d, trimL);
-    push(-w / 2, h + 0.22, 0, 0.24, 0.44, d, trimL);
-    push(w * 0.24, h + 0.62, -d * 0.22, 1.3, 1.24, 1.3, 0x8d8f88, 'trim');
-    push(-w * 0.26, h + 0.9, d * 0.18, 2.0, 1.8, 2.2, b.c || 0xcfc2a6, 'trim');
-
-    // الباب على الوش اللي قدامه مساحة فعلًا (مش في حيطة ملزوقة في مبنى تاني)
-    const t = 1.9;
-    const faces = [
-      ['+z', b.x + s * (d / 2 + t), b.z + c * (d / 2 + t)],
-      ['-z', b.x - s * (d / 2 + t), b.z - c * (d / 2 + t)],
-      ['+x', b.x + c * (w / 2 + t), b.z - s * (w / 2 + t)],
-      ['-x', b.x - c * (w / 2 + t), b.z + s * (w / 2 + t)]
-    ];
-    let face = '+z';
-    for (const f of faces) if (frontFree(ctx, f[1], f[2])) { face = f[0]; break; }
-    const fxy = (lx, lz) => face === '+z' ? [lx, lz] : face === '-z' ? [-lx, -lz] : face === '+x' ? [lz, -lx] : [-lz, lx];
-    const fz = (face === '+z' || face === '-z') ? d / 2 : w / 2;
-    const dpush = (lx, ly, lz, ww, hh, dd, col, mat) => {
-      const p = fxy(lx, lz);
-      const sx = (face === '+x' || face === '-x');
-      push(p[0], ly, p[1], sx ? dd : ww, hh, sx ? ww : dd, col, mat);
+      w: ww, h: hh, d: dd, r: ry, c: col, solid: !!solid, mat: mat || 'trim', walk: walk || 0
     };
-    dpush(0, 1.1, fz + 0.04, 1.1, 2.2, 0.08, wood, 'wood');
-    dpush(-0.65, 1.2, fz + 0.06, 0.14, 2.4, 0.18, trim);
-    dpush(0.65, 1.2, fz + 0.06, 0.14, 2.4, 0.18, trim);
-    dpush(0, 2.42, fz + 0.06, 1.46, 0.16, 0.18, trim);
-    dpush(0, 0.11, fz + 0.42, 1.9, 0.22, 0.8, trimL);
-    dpush(0, 2.66, fz + 0.3, 1.8, 0.12, 0.62, trimL);
+    if (p.mat === 'wall') p.townWall = true;
+    out.push(p);
+  };
+  // نختار الوش اللي قدامه أوسع مساحة (ممر واضح ٦م) — مش أول وش فاضي
+  const faces = [
+    ['+z', s, c, d / 2],
+    ['-z', -s, -c, d / 2],
+    ['+x', c, -s, w / 2],
+    ['-x', -c, s, w / 2]
+  ];
+  let face = '+z', bestD = -1;
+  for (const f of faces) {
+    const x0 = b.x + f[1] * (f[3] + 0.6), z0 = b.z + f[2] * (f[3] + 0.6);
+    let clear = 0;
+    for (let t = 0; t <= 6; t += 0.5) {
+      if (!frontFree(ctx, x0 + f[1] * t, z0 + f[2] * t)) break;
+      clear = t;
+    }
+    if (clear > bestD) { bestD = clear; face = f[0]; }
+  }
+  b.face = face;
+  const wallCol = 0xcfc2a6, trim = 0xb9a98f, trimL = 0xd8cbb0, wood = 0x6f4a2c, floorCol = 0x9c8f78;
+  const sgn = (face === '+z' || face === '+x') ? 1 : -1;
+
+  if (face === '+z' || face === '-z') {
+    const lz = sgn * (d / 2 - T / 2), seg = (w - DW) / 2;
+    push(-(DW / 2 + seg / 2), h / 2, lz, seg, h, T, wallCol, 'wall', true, 0);
+    push((DW / 2 + seg / 2), h / 2, lz, seg, h, T, wallCol, 'wall', true, 0);
+    push(0, DH + (h - DH) / 2, lz, DW, Math.max(0.2, h - DH), T, wallCol, 'wall', false, 0);
+    push(0, h / 2, -sgn * (d / 2 - T / 2), w, h, T, wallCol, 'wall', true, 0);
+    push(-(w / 2 - T / 2), h / 2, 0, T, h, d - 2 * T, wallCol, 'wall', true, 0);
+    push((w / 2 - T / 2), h / 2, 0, T, h, d - 2 * T, wallCol, 'wall', true, 0);
+  } else {
+    const lx = sgn * (w / 2 - T / 2), seg = (d - DW) / 2;
+    push(lx, h / 2, -(DW / 2 + seg / 2), T, h, seg, wallCol, 'wall', true, 0);
+    push(lx, h / 2, (DW / 2 + seg / 2), T, h, seg, wallCol, 'wall', true, 0);
+    push(lx, DH + (h - DH) / 2, 0, T, Math.max(0.2, h - DH), DW, wallCol, 'wall', false, 0);
+    push(-sgn * (w / 2 - T / 2), h / 2, 0, T, h, d, wallCol, 'wall', true, 0);
+    push(0, h / 2, -(d / 2 - T / 2), w - 2 * T, h, T, wallCol, 'wall', true, 0);
+    push(0, h / 2, (d / 2 - T / 2), w - 2 * T, h, T, wallCol, 'wall', true, 0);
+  }
+  push(0, 0.07, 0, w - 0.06, 0.14, d - 0.06, floorCol, 'slab', false, 0.14);
+  push(0, h - 0.15, 0, w + 0.12, 0.3, d + 0.12, 0xbfb49b, 'slab', false, h);
+
+  push(0, 0.24, d / 2 + 0.05, w + 0.1, 0.48, 0.12, trim);
+  push(0, 0.24, -d / 2 - 0.05, w + 0.1, 0.48, 0.12, trim);
+  push(w / 2 + 0.05, 0.24, 0, 0.12, 0.48, d + 0.1, trim);
+  push(-w / 2 - 0.05, 0.24, 0, 0.12, 0.48, d + 0.1, trim);
+  push(0, h - 0.16, d / 2 + 0.1, w + 0.24, 0.26, 0.24, trimL);
+  push(0, h - 0.16, -d / 2 - 0.1, w + 0.24, 0.26, 0.24, trimL);
+  push(w / 2 + 0.1, h - 0.16, 0, 0.24, 0.26, d + 0.24, trimL);
+  push(-w / 2 - 0.1, h - 0.16, 0, 0.24, 0.26, d + 0.24, trimL);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (let i = 0; i < 3; i++) {
+    const y = 0.6 + i * (h - 1.6) / 2.6;
+    push(sx * (w / 2), y, sz * (d / 2), 0.34, (h - 1.6) / 4, 0.34, i % 2 ? trimL : trim);
+  }
+  const rows = [h > 4.2 ? 2.6 : Math.min(1.9, Math.max(1.4, h * 0.55))];
+  if (h >= 5.2) rows.push(h - 1.5);
+  const nWin = Math.max(1, Math.min(3, Math.floor(w / 4.5)));
+  const nWinX = Math.max(1, Math.min(2, Math.floor(d / 5)));
+  for (const wy of rows) {
+    for (let i = 0; i < nWin; i++) {
+      const lx = -w / 2 + (w / (nWin + 1)) * (i + 1);
+      for (const sz of [1, -1]) {
+        const isDoorWall = (face === '+z' && sz === 1) || (face === '-z' && sz === -1);
+        if (isDoorWall && Math.abs(lx) < 1.35) continue;      // مفيش شباك فوق الباب
+        push(lx, wy, sz * (d / 2 + 0.03), 1.0, 1.0, 0.06, 0xffffff, 'gwin');
+        push(lx, wy - 0.56, sz * (d / 2 + 0.05), 1.26, 0.1, 0.14, trimL);
+        push(lx, wy + 0.56, sz * (d / 2 + 0.05), 1.26, 0.12, 0.14, trimL);
+        push(lx - 0.56, wy, sz * (d / 2 + 0.05), 0.12, 1.12, 0.14, trim);
+        push(lx + 0.56, wy, sz * (d / 2 + 0.05), 0.12, 1.12, 0.14, trim);
+      }
+    }
+    for (let i = 0; i < nWinX; i++) {
+      const lz = -d / 2 + (d / (nWinX + 1)) * (i + 1);
+      for (const sx of [1, -1]) {
+        const isDoorWall = (face === '+x' && sx === 1) || (face === '-x' && sx === -1);
+        if (isDoorWall && Math.abs(lz) < 1.35) continue;
+        push(sx * (w / 2 + 0.03), wy, lz, 0.06, 1.0, 1.0, 0xffffff, 'gwin');
+        push(sx * (w / 2 + 0.05), wy - 0.56, lz, 0.14, 0.1, 1.26, trimL);
+        push(sx * (w / 2 + 0.05), wy + 0.56, lz, 0.14, 0.12, 1.26, trimL);
+        push(sx * (w / 2 + 0.05), wy, lz - 0.56, 0.14, 1.12, 0.12, trim);
+        push(sx * (w / 2 + 0.05), wy, lz + 0.56, 0.14, 1.12, 0.12, trim);
+      }
+    }
+  }
+  const along = (face === '+z' || face === '-z');
+  const half = along ? d / 2 : w / 2;
+  const put = (a1, y, a2, d1, hh, d2, col, mat, solid) => along
+    ? push(a1, y, a2, d1, hh, d2, col, mat, solid)
+    : push(a2, y, a1, d2, hh, d1, col, mat, solid);
+  const off = sgn * (half + 0.06);
+  put(-0.92, 1.2, off, 0.16, 2.5, 0.2, trim);
+  put(0.92, 1.2, off, 0.16, 2.5, 0.2, trim);
+  put(0, 2.5, off, 2.0, 0.18, 0.2, trim);
+  put(-0.9, 1.15, sgn * (half - 0.86), 0.09, 2.3, DW - 0.2, wood, 'wood');
+  put(0, 0.1, sgn * (half + 0.4), 1.9, 0.2, 0.8, trimL);
+  put(0, 2.7, sgn * (half + 0.32), 1.9, 0.12, 0.6, trimL);
+  push(0, h + 0.2, d / 2, w, 0.4, 0.22, trimL);
+  push(0, h + 0.2, -d / 2, w, 0.4, 0.22, trimL);
+  push(w / 2, h + 0.2, 0, 0.22, 0.4, d, trimL);
+  push(-w / 2, h + 0.2, 0, 0.22, 0.4, d, trimL);
+  push(w * 0.24, h + 0.6, -d * 0.22, 1.3, 1.2, 1.3, 0x8d8f88, 'trim');
+  push(-w * 0.26, h + 0.9, d * 0.18, 2.0, 1.8, 2.2, b.c || 0xcfc2a6, 'trim');
+  push(0, 0.78, 0, 1.5, 0.1, 0.9, wood, 'wood', true, 0);
+  push(0, 0.39, 0, 0.14, 0.78, 0.14, wood, 'wood');
+  push(-1.15, 0.24, 0, 0.5, 0.48, 0.5, wood, 'wood');
+  push(1.15, 0.24, 0, 0.5, 0.48, 0.5, wood, 'wood');
+  push(w * 0.3, 0.3, -d * 0.3, 0.7, 0.6, 0.7, 0x8a6b40, 'crate', true, 0);
+  push(0, h - 0.55, 0, 0.34, 0.18, 0.34, 0xffe0a0, 'lamp');
+  return 1;
+}
+
+function dressTown(ctx, out) {
+  const list = (ctx.townHouses && ctx.townHouses.length)
+    ? ctx.townHouses.slice()
+    : (ctx.boxes || []).filter(b => (b.h || 0) >= 2.6 && (b.w || 0) >= 6 && (b.d || 0) >= 6)
+        .sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z)).slice(0, 5);
+  S.townSpots = list;
+  let n = 0;
+  for (const b of list) {
+    // نشيل صندوق المبنى القديم من التصادم (لو world.js ما شالوش) — الهيكل بيملا مكانه
+    const i = ctx.boxes.findIndex(o => o.k !== 'townwall' && Math.abs(o.x - b.x) < 0.01 && Math.abs(o.z - b.z) < 0.01 && Math.abs(o.w - b.w) < 0.01);
+    if (i >= 0) ctx.boxes.splice(i, 1);
+    townShell(ctx, out, b);
+    b.dressed = true;
     n++;
   }
   return n;
@@ -547,7 +592,15 @@ function buildDoors(ctx, spots, doorMat) {
 }
 
 function build(ctx) {
+  // مباني البلدة اللي بقيت هياكل مش صناديق: بنحسب مكان المجمعات وهي لسه صناديق
+  // عشان توزيع المجمعات ما يتغيرش عن الأول بالحرف.
+  const tmpTown = (ctx.townHouses || []).filter(t => !ctx.boxes.some(b => b.x === t.x && b.z === t.z));
+  for (const t of tmpTown) ctx.boxes.push({ x: t.x, z: t.z, w: t.w, d: t.d, r: t.r, h: t.h, k: 'concrete' });
   const spots = pickSpots(ctx);
+  for (const t of tmpTown) {
+    const i = ctx.boxes.findIndex(b => b.x === t.x && b.z === t.z && b.w === t.w && b.k === 'concrete');
+    if (i >= 0) ctx.boxes.splice(i, 1);
+  }
   const all = [];
   const placed = [];
   for (let i = 0; i < spots.length; i++) spots[i].v = VARIANTS[i % VARIANTS.length];
@@ -640,7 +693,7 @@ function build(ctx) {
   for (const p of all) {
     if (!p.solid) continue;
     p.bi = ctx.boxes.length;
-    ctx.boxes.push({ x: p.x, z: p.z, w: p.w, d: p.d, r: p.r || 0, h: p.h, k: p.mat === 'crate' ? 'wood' : 'concrete' });
+    ctx.boxes.push({ x: p.x, z: p.z, w: p.w, d: p.d, r: p.r || 0, h: p.h, k: p.townWall ? 'townwall' : (p.mat === 'crate' ? 'wood' : 'concrete') });
     boxes++;
   }
   // أسطح المشي (window.__FLOORS) — الأرضية + درجات السلم + السطح + سلم الحريق + الصناديق
@@ -672,7 +725,7 @@ function build(ctx) {
     buildings: placed.length, parts: all.length, boxes, floors: floors.length,
     doors: S.doors.length, breakables: S.breaks.length, windows: glassParts.length,
     townDressed,
-    dressedSpots: (ctx.boxes || []).filter(b => b.dressed).map(b => ({ x: Math.round(b.x), z: Math.round(b.z), w: b.w, d: b.d, h: b.h })),
+    dressedSpots: (S.townSpots || []).map(b => ({ x: b.x, z: b.z, w: b.w, d: b.d, h: b.h, r: b.r || 0, face: b.face })),
     variants: placed.reduce((m, sp) => { const k = (sp.v || VARIANTS[0]).id; m[k] = (m[k] || 0) + 1; return m; }, {}),
     drawCalls: (imW ? 1 : 0) + (imS ? 1 : 0) + (imL ? 1 : 0) + (imC ? 1 : 0) + (imG ? 1 : 0),
     spots: placed.map(b => ({ id: b.id, x: +b.x.toFixed(1), z: +b.z.toFixed(1), near: b.near }))

@@ -47,6 +47,24 @@ let info = I.info();
 ok(info && info.buildings >= 3, 'اتبنى مجمعات: ' + (info && info.buildings));
 ok(info.windows >= info.buildings * 4, 'شبابيك فتحات: ' + info.windows + ' زجاج على ' + info.buildings + ' مبنى');
 ok(info.townDressed === 5, 'اتلبّس ٥ مباني من البلدة بواجهة: ' + info.townDressed);
+// الدخول: فتحة الباب مفتوحة فعلًا (مفيش صندوق صلب قصاد الباب ولا جوّه البيت)
+{
+  const sp = info.dressedSpots[0];
+  const face = sp.face || '+z', r = sp.r || 0, cr = Math.cos(r), sr = Math.sin(r);
+  const ld = face === '+z' ? [0, 1] : face === '-z' ? [0, -1] : face === '+x' ? [1, 0] : [-1, 0];
+  const dir = [ld[0] * cr + ld[1] * sr, -ld[0] * sr + ld[1] * cr];
+  const solidAt = (x, z) => ctx.boxes.some(b => {
+    const c = Math.cos(b.r || 0), s2 = Math.sin(b.r || 0);
+    const dx = x - b.x, dz = z - b.z;
+    const lx = Math.abs(dx * c - dz * s2), lz = Math.abs(dx * s2 + dz * c);
+    return lx < (b.w || 1) / 2 && lz < (b.d || 1) / 2;
+  });
+  const half = (face === '+z' || face === '-z') ? sp.d / 2 : sp.w / 2;
+  let blocked = 0;
+  for (let t = half + 2; t >= 0.7; t -= 0.15) if (solidAt(sp.x + dir[0] * t, sp.z + dir[1] * t)) blocked++;
+  ok(blocked === 0, 'مسار الدخول من بره الباب لحد جوّه البيت مفتوح (مقطوع ' + blocked + ' نقطة)');
+  ok(!solidAt(sp.x + dir[0] * 1.1, sp.z + dir[1] * 1.1), 'نقطة جوّه البيت مش جوّه حيطة');
+}
 ok(info.variants && Object.keys(info.variants).length >= 3, 'أنواع مباني مختلفة: ' + JSON.stringify(info.variants));
 ok(info.doors === info.buildings * 2, 'بابين لكل مبنى (أمامي + خلفي): ' + info.doors);
 ok(info.breakables >= info.windows, 'عناصر بتتكسر: ' + info.breakables);
