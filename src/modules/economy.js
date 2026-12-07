@@ -865,6 +865,13 @@ function tick(dt, now) {
 
   const st = modesState();
   if (st) {
+    /* الماتش خلص ⇒ شيت «اشتري قبل ما تنزل» لازم يقفل ويفضل مقفول، مش يفتح فوق شاشة النتيجة.
+       كان بيفتح تاني بعد ما الشيت بيتقفل لأن buyPending/buyUntil بيفضلوا شغالين والطور لسه مش idle. */
+    if (st.phase !== 'live') {
+      if (M.buyPending) M.buyPending = 0;
+      if (M.buyUntil) M.buyUntil = 0;
+      if (buyEl && buyEl.classList.contains('on')) hideBuy();
+    }
     if (st.phase === 'live' && !live.on) startLive(live.map, st.mode);
     if (st.phase === 'idle' && live.on) { resetLiveImpl(); endMatchEconomy(false); }
     if (st.phase === 'over' && st.result && st.result !== live.lastResult) {

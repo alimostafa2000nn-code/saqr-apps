@@ -1410,7 +1410,9 @@ try{
   window.__PERF.setScale=function(v){try{const sc=Math.max(.4,Math.min(1.5,+v||1));R.setPixelRatio(Math.min((typeof devicePixelRatio!=='undefined'?devicePixelRatio:1),2)*sc);return sc}catch(e){return null}};
   window.__PERF.memory=function(){return memObj()};
 
-  window.__PERF.report=function(){
+  /* التفصيل الطويل اتسمّى reportRaw — __PERF.report بقى سطر واحد قصير من perf.js
+     (زرار «الأداء» في الإعدادات بيقرا السطر القصير ده). */
+  window.__PERF.reportRaw=function(){
     try{
       const arr=FT.slice().sort((a,b)=>a-b);
       const q=p=>arr.length?+arr[Math.min(arr.length-1,Math.floor(arr.length*p))].toFixed(1):0;

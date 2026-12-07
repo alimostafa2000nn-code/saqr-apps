@@ -327,6 +327,34 @@ function renderBody() {
   if (tab === 'gfx') {
     const g = h('div', 'sec');
     g.appendChild(h('div', 'lbl', tr('settings_graphics')));
+    // زرار «الأداء» (طلب ٦:٠٧): بيطبع تقرير window.__PERF.report() على الشاشة وفي الكونسول
+    const pOut = h('div', 'note', '');
+    pOut.id = 'mset-perf-out';
+    pOut.style.cssText = 'direction:ltr;text-align:left;white-space:pre-wrap;word-break:break-word;'
+      + 'font-family:ui-monospace,Menlo,monospace;font-size:11.5px;line-height:1.5;background:#ffffff0f;'
+      + 'border:1px solid #ffffff26;border-radius:9px;padding:7px 9px;margin-top:6px;display:none;'
+      + '-webkit-user-select:text;user-select:text';
+    const pBtn = h('div', 'rst', 'الأداء');
+    pBtn.id = 'mset-perf';
+    pBtn.style.cssText = 'background:#d8b45a22;border-color:#d8b45a66;color:#ffe9b0';
+    pBtn.addEventListener('click', () => {
+      let txt = 'مش متاح';
+      try {
+        const pf = (typeof window !== 'undefined') ? window.__PERF : null;
+        let r = null;
+        if (pf && typeof pf.report === 'function') r = pf.report();
+        else if (typeof pf === 'function') r = pf();
+        if (r != null && String(r).length) txt = String(r);
+      } catch (e) { txt = 'مش متاح'; }
+      try { console.log('[PERF]', txt); } catch (e) {}
+      // نسخة على الكليبورد تسهّل إنه يبعتها (لو المتصفح رفض، النص ظاهر برضه)
+      try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).catch(() => {}); } catch (e) {}
+      pOut.style.display = 'block';
+      pOut.textContent = txt;
+      toast('تقرير الأداء');
+    });
+    g.appendChild(pBtn); g.appendChild(pOut);
+
     g.appendChild(chips([['high', tr('quality_high')], ['mid', tr('quality_medium')], ['low', tr('quality_low')]],
       S.gfx, v => setSetting('gfx', v)));
     g.appendChild(h('div', 'note', tr('gfx_note')));
