@@ -1447,7 +1447,7 @@
    },
    "hscale": 0.98,
    "wscale": 0.95,
-   "head": "shemagh",
+   "head": "cap",
    "face": "clean",
    "gear": "bandolier",
    "skins": {
@@ -1847,7 +1847,7 @@
    },
    "hscale": 1.0,
    "wscale": 1.03,
-   "head": "turban",
+   "head": "cap",
    "face": "clean",
    "gear": "satchel",
    "skins": {

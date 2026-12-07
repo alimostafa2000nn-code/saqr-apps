@@ -84,7 +84,6 @@ function headgear(kind, p, out, covered) {
       out.rest.push(cyl(0.104, 0.112, 0.075, 0, HEAD_Y + 0.098, 0.004, cloth, 16));
       out.rest.push(sph(0.104, 0, HEAD_Y + 0.128, 0.004, cloth, 1, 0.55, 1, 16, 10));
       out.rest.push(box(0.175, 0.012, 0.085, 0, HEAD_Y + 0.066, 0.115, cloth2, -0.10));
-      out.team.push(cyl(0.106, 0.106, 0.018, 0, HEAD_Y + 0.07, 0.004, team, 16));
       break;
     }
     case 'boonie': {
@@ -92,13 +91,11 @@ function headgear(kind, p, out, covered) {
       out.rest.push(sph(0.098, 0, HEAD_Y + 0.148, 0.004, cloth, 1, 0.5, 1, 16, 10));
       out.rest.push(ring(0.112, 0.196, 0, HEAD_Y + 0.062, 0.004, cloth2, 24));
       out.rest.push(box(0.10, 0.006, 0.10, 0, HEAD_Y + 0.062, 0.10, cloth2));
-      out.team.push(cyl(0.101, 0.101, 0.016, 0, HEAD_Y + 0.078, 0.004, team, 16));
       break;
     }
     case 'beret': {
       out.rest.push(sph(0.118, 0.012, HEAD_Y + 0.112, 0.0, cloth, 1.18, 0.42, 1.16, 18, 12));
       out.rest.push(cyl(0.104, 0.108, 0.03, 0.006, HEAD_Y + 0.088, 0.004, cloth2, 16));
-      out.team.push(box(0.03, 0.026, 0.012, 0.055, HEAD_Y + 0.108, 0.098, team));
       out.rest.push(box(0.012, 0.012, 0.006, 0.055, HEAD_Y + 0.108, 0.106, metal));
       break;
     }
@@ -109,7 +106,6 @@ function headgear(kind, p, out, covered) {
       out.rest.push(torus(0.109, 0.031, -0.007, HEAD_Y + 0.095, 0.002, cloth2, Math.PI * 2, 20, -0.05, 0.04));
       out.rest.push(torus(0.099, 0.026, 0.006, HEAD_Y + 0.132, 0.003, cloth, Math.PI * 2, 20, 0.03, -0.03));
       out.rest.push(box(0.155, 0.30, 0.016, 0.02, HEAD_Y - 0.15, -0.098, cloth, 0.12, 0, 0.05));
-      out.team.push(torus(0.104, 0.010, 0, HEAD_Y + 0.112, 0.004, team, Math.PI * 2, 20));
       break;
     }
     case 'shemagh': {
@@ -122,7 +118,6 @@ function headgear(kind, p, out, covered) {
       }
       out.rest.push(box(0.21, 0.28, 0.02, 0, HEAD_Y - 0.10, -0.088, cloth2, -0.06, 0, 0));
       out.rest.push(torus(0.112, 0.014, 0, HEAD_Y + 0.086, 0.004, dark, Math.PI * 2, 18));
-      out.team.push(box(0.05, 0.02, 0.014, 0.10, HEAD_Y + 0.06, 0.075, team, 0, 0.5, 0));
       if (p.litham && !covered) {
         out.rest.push(box(0.175, 0.105, 0.022, 0, HEAD_Y - 0.048, 0.112, dark, 0.06));
         out.rest.push(box(0.185, 0.02, 0.024, 0, HEAD_Y + 0.006, 0.106, dark, 0.02));
@@ -152,13 +147,10 @@ function faceCover(kind, p, out) {
   out.rest.push(cyl(0.086, 0.104, 0.070, 0, HEAD_Y - 0.163, 0.0, p.dark, 16));
   if (kind === 'balaclava') {
     out.rest.push(torus(0.100, 0.013, 0, HEAD_Y + 0.030, 0.004, DARK2, Math.PI * 2, 18));
-    out.team.push(box(0.026, 0.014, 0.011, 0.080, HEAD_Y + 0.070, 0.078, team, 0, 0.5, 0));
   } else if (kind === 'halfmask') {
     out.rest.push(torus(0.099, 0.021, 0, HEAD_Y + 0.028, 0.004, LENS, Math.PI * 2, 18));
-    out.team.push(box(0.024, 0.013, 0.011, 0.080, HEAD_Y + 0.018, 0.072, team, 0, 0.6, 0));
   } else if (kind === 'visor') {
     out.rest.push(torus(0.101, 0.026, 0, HEAD_Y + 0.026, 0.004, LENS, Math.PI * 2, 18));
-    out.team.push(box(0.040, 0.013, 0.012, 0.096, HEAD_Y + 0.062, 0.030, team, 0, 0.4, 0));
   }
 }
 
