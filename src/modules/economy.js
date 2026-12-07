@@ -849,7 +849,7 @@ function tick(dt, now) {
     M.lootSeen = seen;
     }
     // شيت الشراء المؤجّل (كلاسيك): بيتفتح أول ما اللاعب يلمس الأرض
-    if (M.buyPending && ctx.P && ctx.P.grounded) { M.buyPending = 0; openBuy('land'); }
+    if (M.buyPending && ctx.P && ctx.P.grounded) { M.buyPending = 0; if (!arenaNoBuy()) openBuy('land'); }
     if (M.buyUntil && Date.now() > M.buyUntil) { M.buyUntil = 0; hideBuy(); }
     if (M.buyUntil) renderBuyTimer();
   }
@@ -1089,6 +1089,16 @@ function ensureBuy() {
   document.body.appendChild(d);
   buyEl = d;
   return d;
+}
+
+/* وضع الساحة (٢٠٠×٢٠٠): مفيش مرحلة شراء — اللاعب بيختار سلاحه في شاشة العدة قبل الولادة.
+   شيت «اشتري قبل ما تنزل» كان بيقفز في وشه أول ما يلمس الأرض. */
+function arenaNoBuy() {
+  try {
+    const M2 = (typeof window !== 'undefined') ? window.__MODES : null;
+    const st = (M2 && M2.state) ? M2.state() : null;
+    return !!(st && st.mode === 'arena');
+  } catch (e) { return false; }
 }
 
 export function openBuy(reason) {
@@ -2452,5 +2462,5 @@ on('c4_placed', d => {
 
 // الهبوط في الكلاسيك: الشيت المؤجّل بيتفتح هنا (الحدث من descent.js)
 on('descent_land', () => {
-  if (M.buyPending) { M.buyPending = 0; openBuy('land'); }
+  if (M.buyPending) { M.buyPending = 0; if (!arenaNoBuy()) openBuy('land'); }
 });
