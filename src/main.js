@@ -43,6 +43,13 @@ import './modules/grenades.js';
 import './modules/weaponsscreen.js';
 import './modules/attach.js';
 import './modules/scoreboard.js';
+import './modules/lootinv.js';
+import './modules/combat.js';
+import './modules/deathscreen.js';
+import './modules/descent.js';
+import './modules/economy.js';
+import './modules/squad.js';
+
 import './modules/loadingscreen.js';
 // botselect: الملف عمره ما وصل الفرع (كان بيوقف الـbuild). شاشة البوتات موجودة أصلاً في menu.js (العدد 2-20 + 5 مستويات)
 // import './modules/botselect.js';
