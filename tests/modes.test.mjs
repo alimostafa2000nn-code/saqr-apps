@@ -462,3 +462,9 @@ ok(api.lobbyPickTeam('blue') === 'blue' && api.teamPick() === 'blue', 'الفر�
 ok(api.flowState().faction === 'red', 'الفرق: الأزرق بيتحوّل للفصيل المقابل في FLOW');
 ok(api.lobbyPickTeam('green') === 'green' && api.flowState().faction === 'green', 'الفرق: رجوع للأخضر');
 ok(api.botLook(3)[0].color === api.teamColorOf('green'), 'الفرق: الجنود بياخدوا لون فريقي');
+
+/* لونين في الشاشة بس، والكود لسه شايل أربعة (٤:٤٣) */
+ok(api.TEAM_VISIBLE.length === 2 && api.TEAM_VISIBLE.join() === 'red,green', 'الفرق: المعروض لونين — أحمر وأخضر');
+ok(api.TEAM_ORDER.length === 4, 'الفرق: الكود لسه بيدعم أربعة ألوان');
+ok(api.lobbyPickTeam('yellow') === 'yellow' && api.teamPick() === 'yellow', 'الفرق: الأصفر لسه شغال من الـAPI');
+api.lobbyPickTeam('green');
