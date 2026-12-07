@@ -143,7 +143,7 @@ function palmCrownGeo() {
   const ring = (N, radius, droop, lift, width, phase) => {
     for (let i = 0; i < N; i++) {
       const a = i / N * Math.PI * 2 + (i % 2 ? 0.21 : 0) + phase;
-      const pos = [], idx = [];
+      const pos = [], idx = [], uv = [];
       for (let k = 0; k <= SEG; k++) {
         const u = k / SEG;
         const w = width * (1 - u * 0.82);
@@ -152,10 +152,12 @@ function palmCrownGeo() {
         const x = Math.cos(a) * r, z = Math.sin(a) * r;
         const px = -Math.sin(a) * w, pz = Math.cos(a) * w;
         pos.push(x - px, drop, z - pz, x + px, drop, z + pz);
+        uv.push(u, 0, u, 1);
         if (k < SEG) { const b2 = k * 2; idx.push(b2, b2 + 1, b2 + 2, b2 + 1, b2 + 3, b2 + 2); }
       }
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
       g.setIndex(idx); g.computeVertexNormals();
       parts.push(g);
     }
@@ -167,13 +169,42 @@ function palmCrownGeo() {
   return merged;
 }
 
+/* ٧٤٣: خريطة سعفة — ورق النخل بدل شريحة مسطحة. */
+let _frondTex = null;
+function frondTexture() {
+  if (_frondTex || typeof document === 'undefined') return _frondTex;
+  const W = 64, H = 128, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'); if (!g) return null;
+  g.clearRect(0, 0, W, H);
+  let seed = 7; const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  for (let y = 0; y < H; y++) {
+    const u = y / H;
+    const half = (W / 2) * Math.sin(Math.min(1, u * 1.15) * Math.PI * 0.92) * (0.55 + 0.45 * (1 - u));
+    for (let x = 0; x < W; x++) {
+      const d = Math.abs(x - W / 2);
+      if (d > half) continue;
+      const edge = 1 - d / Math.max(1, half);
+      if (edge < 0.16 && rnd() > 0.35) continue;
+      const v = 0.55 + 0.45 * edge;
+      g.fillStyle = 'rgb(' + Math.round(72 * v) + ',' + Math.round(112 * v) + ',' + Math.round(48 * v) + ')';
+      g.fillRect(x, y, 1, 1);
+    }
+  }
+  g.strokeStyle = 'rgba(120,150,70,0.85)'; g.lineWidth = 1.4;
+  g.beginPath(); g.moveTo(W / 2, 0); g.lineTo(W / 2, H); g.stroke();
+  const t = new THREE.CanvasTexture(c);
+  t.anisotropy = 2;
+  _frondTex = t;
+  return t;
+}
+
 function palmInstances(ctx, trees) {
   if (!trees.length) return;
   const trunkGeo = new THREE.CylinderGeometry(.24, .34, 1, 8);
   trunkGeo.translate(0, .5, 0);
   const canopyGeo = palmCrownGeo();
   const trunkMat = new THREE.MeshLambertMaterial({ color: 0x7a5a3a });
-  const canopyMat = new THREE.MeshLambertMaterial({ color: 0x4f7a3a, side: THREE.DoubleSide });
+  const canopyMat = new THREE.MeshLambertMaterial({ color: 0x9fd08a, side: THREE.DoubleSide, map: frondTexture() || null, alphaTest: 0.45 });
   const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, trees.length);
   const canopies = new THREE.InstancedMesh(canopyGeo, canopyMat, trees.length);
   const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), scl = new THREE.Vector3();

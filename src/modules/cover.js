@@ -37,13 +37,47 @@ const CAT = {
     w: 1.8, d: 1.8, h: 1.75, k: 'concrete',
     parts: [[0, 0.875, 0, 1.8, 1.75, 1.8, 0xb5aea0], [0, 1.78, 0, 1.9, 0.1, 1.9, 0x9d968a]],
   },
+  // ٧٤٣: حيطة طوب — جسم + كاب + عمودين (pilasters) بقواعدهم، عشان الكتلة متبقى مسطحة
   wall: {
     w: 5.0, d: 0.45, h: 1.9, k: 'mud_brick',
-    parts: [[0, 0.95, 0, 5.0, 1.9, 0.45, 0xa98457], [0, 1.93, 0, 5.1, 0.12, 0.55, 0x93714a]],
+    parts: [
+      [0, 0.95, 0, 5.0, 1.9, 0.45, 0xa98457],
+      [0, 1.93, 0, 5.1, 0.12, 0.55, 0x93714a],
+      [-2.3, 1.0, 0, 0.22, 2.0, 0.58, 0x9c7a4f],
+      [2.3, 1.0, 0, 0.22, 2.0, 0.58, 0x9c7a4f],
+      [-2.3, 2.06, 0, 0.3, 0.12, 0.66, 0x8a6a44],
+      [2.3, 2.06, 0, 0.3, 0.12, 0.66, 0x8a6a44],
+    ],
   },
+  // ٧٤٣: صندوق خشب حقيقي — قلب + ٤ قوائم + شرائح أفقية + غطا بلوحين + زوايا معدنية.
+  // ٢٣ جزء = ٢٧٦ مثلث، وكلهم في نفس الـInstancedMesh (صفر draw call زيادة).
   crates: {
     w: 1.7, d: 1.5, h: 1.6, k: 'wood',
-    parts: [[0, 0.55, 0, 1.7, 1.1, 1.5, 0x8a6a42], [0.1, 1.4, -0.05, 1.3, 0.6, 1.2, 0x7a5c39]],
+    parts: [
+      [0, 0.55, 0, 1.62, 1.1, 1.42, 0x8a6a42],
+      [-0.82, 0.55, -0.72, 0.1, 1.14, 0.1, 0x6f5433],
+      [0.82, 0.55, -0.72, 0.1, 1.14, 0.1, 0x6f5433],
+      [-0.82, 0.55, 0.72, 0.1, 1.14, 0.1, 0x6f5433],
+      [0.82, 0.55, 0.72, 0.1, 1.14, 0.1, 0x6f5433],
+      [0, 0.14, 0.73, 1.66, 0.16, 0.06, 0x7a5c39],
+      [0, 0.98, 0.73, 1.66, 0.16, 0.06, 0x7a5c39],
+      [0, 0.14, -0.73, 1.66, 0.16, 0.06, 0x7a5c39],
+      [0, 0.98, -0.73, 1.66, 0.16, 0.06, 0x7a5c39],
+      [0.83, 0.14, 0, 0.06, 0.16, 1.46, 0x7a5c39],
+      [0.83, 0.98, 0, 0.06, 0.16, 1.46, 0x7a5c39],
+      [-0.83, 0.14, 0, 0.06, 0.16, 1.46, 0x7a5c39],
+      [-0.83, 0.98, 0, 0.06, 0.16, 1.46, 0x7a5c39],
+      [0, 1.14, -0.36, 1.66, 0.09, 0.66, 0x9a7a4e],
+      [0, 1.14, 0.36, 1.66, 0.09, 0.66, 0x9a7a4e],
+      [-0.6, 1.2, 0, 0.12, 0.06, 1.44, 0x6f5433],
+      [0.6, 1.2, 0, 0.12, 0.06, 1.44, 0x6f5433],
+      [-0.8, 1.19, -0.7, 0.14, 0.08, 0.14, 0x54544f],
+      [0.8, 1.19, -0.7, 0.14, 0.08, 0.14, 0x54544f],
+      [-0.8, 1.19, 0.7, 0.14, 0.08, 0.14, 0x54544f],
+      [0.8, 1.19, 0.7, 0.14, 0.08, 0.14, 0x54544f],
+      [0.1, 1.42, -0.05, 1.2, 0.42, 1.1, 0x7a5c39],
+      [0.1, 1.66, -0.05, 1.26, 0.07, 1.16, 0x9a7a4e],
+    ],
   },
 };
 
@@ -92,6 +126,71 @@ function free(ctx, x, z, w, d, pad) {
   return true;
 }
 
+/* ---------- خامات مولّدة بالكانفس (مفيش ملفات ولا تحميل) ---------- */
+function texOf(kind) {
+  if (typeof document === 'undefined') return null;
+  const S2 = 128, c = document.createElement('canvas'); c.width = c.height = S2;
+  const g = c.getContext('2d'); if (!g) return null;
+  const rnd = rng(kind.length * 977 + 13);
+  if (kind === 'wood') {
+    g.fillStyle = '#8a6a42'; g.fillRect(0, 0, S2, S2);
+    for (let y = 0; y < S2; y += 16) {
+      g.fillStyle = 'rgba(0,0,0,' + (0.05 + rnd() * 0.09).toFixed(3) + ')'; g.fillRect(0, y, S2, 15);
+      g.fillStyle = 'rgba(255,235,190,0.10)'; g.fillRect(0, y, S2, 1);
+      for (let i = 0; i < 26; i++) {
+        g.fillStyle = 'rgba(60,40,20,' + (0.05 + rnd() * 0.12).toFixed(3) + ')';
+        g.fillRect(rnd() * S2, y + rnd() * 14, 4 + rnd() * 26, 1);
+      }
+      g.fillStyle = 'rgba(30,22,14,0.55)';
+      g.fillRect(5, y + 7, 2, 2); g.fillRect(S2 - 7, y + 7, 2, 2);
+    }
+  } else if (kind === 'mud_brick' || kind === 'brick') {
+    g.fillStyle = '#9a8a6e'; g.fillRect(0, 0, S2, S2);
+    const bh = 16, bw = 32;
+    for (let row = 0, y = 0; y < S2; y += bh, row++) {
+      const off = (row % 2) * bw / 2;
+      for (let x = -bw; x < S2 + bw; x += bw) {
+        const v = 0.82 + rnd() * 0.36;
+        g.fillStyle = 'rgb(' + Math.round(150 * v) + ',' + Math.round(112 * v) + ',' + Math.round(74 * v) + ')';
+        g.fillRect(x + off + 1, y + 1, bw - 2, bh - 2);
+      }
+    }
+  } else if (kind === 'concrete') {
+    g.fillStyle = '#b5aea0'; g.fillRect(0, 0, S2, S2);
+    for (let i = 0; i < 900; i++) {
+      const a = 0.03 + rnd() * 0.10;
+      g.fillStyle = rnd() > 0.5 ? 'rgba(255,255,255,' + a + ')' : 'rgba(40,36,30,' + a + ')';
+      const r = 1 + rnd() * 4; g.fillRect(rnd() * S2, rnd() * S2, r, r);
+    }
+  } else if (kind === 'metal') {
+    g.fillStyle = '#8a3b2a'; g.fillRect(0, 0, S2, S2);
+    for (let x = 0; x < S2; x += 10) {
+      g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(x, 0, 4, S2);
+      g.fillStyle = 'rgba(255,220,190,0.10)'; g.fillRect(x + 5, 0, 1, S2);
+    }
+    for (let i = 0; i < 60; i++) {
+      g.fillStyle = 'rgba(70,35,18,' + (0.05 + rnd() * 0.15).toFixed(3) + ')';
+      g.fillRect(rnd() * S2, rnd() * S2, 2 + rnd() * 7, 2 + rnd() * 5);
+    }
+  } else {
+    return null;
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 2;
+  t.repeat.set((kind === 'mud_brick' || kind === 'brick') ? 9 : 2, (kind === 'mud_brick' || kind === 'brick') ? 3 : 2);
+  return t;
+}
+const MATS = {};
+function matFor(kind) {
+  if (MATS[kind]) return MATS[kind];
+  const map = texOf(kind);
+  const m = new THREE.MeshLambertMaterial({ color: 0xffffff, map: map || null });
+  if (map) m.needsUpdate = true;
+  MATS[kind] = m;
+  return m;
+}
+
 function build(ctx) {
   const root = new THREE.Group();
   root.name = 'cover_root';
@@ -101,6 +200,7 @@ function build(ctx) {
   const boxes = [];
   const mats = [];
   const colors = [];
+  const kinds = [];
   let placed = 0, skipped = 0;
 
   const perHot = [];
@@ -129,6 +229,7 @@ function build(ctx) {
         const m = new THREE.Matrix4().compose(pos, q, new THREE.Vector3(p[3], p[4], p[5]));
         mats.push(m);
         colors.push(new THREE.Color(p[6]));
+        kinds.push(C.k);
       }
       boxes.push({ x, z, w: C.w, d: C.d, r: rot, h: C.h, k: C.k });
       placed++; here++;
@@ -138,25 +239,32 @@ function build(ctx) {
 
   // كل السواتر في InstancedMesh واحد (draw call واحد) بألوان لكل جزء
   const geo = new THREE.BoxGeometry(1, 1, 1);
-  const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
-  const im = new THREE.InstancedMesh(geo, mat, mats.length);
-  im.name = 'cover_inst';
-  im.castShadow = true;
-  im.receiveShadow = true;
-  for (let i = 0; i < mats.length; i++) {
-    im.setMatrixAt(i, mats[i]);
-    im.setColorAt(i, colors[i]);
+  const groups = {};
+  for (let i = 0; i < mats.length; i++) { const k = kinds[i] || 'default'; (groups[k] = groups[k] || []).push(i); }
+  const ims = [];
+  let im = null;
+  for (const k of Object.keys(groups)) {
+    const idx = groups[k];
+    const g2 = new THREE.InstancedMesh(geo, matFor(k), idx.length);
+    g2.name = 'cover_inst_' + k;
+    g2.castShadow = true; g2.receiveShadow = true;
+    for (let j = 0; j < idx.length; j++) { g2.setMatrixAt(j, mats[idx[j]]); g2.setColorAt(j, colors[idx[j]]); }
+    g2.instanceMatrix.needsUpdate = true;
+    if (g2.instanceColor) g2.instanceColor.needsUpdate = true;
+    ims.push(g2);
+    if (!im) im = g2;
   }
-  im.instanceMatrix.needsUpdate = true;
-  if (im.instanceColor) im.instanceColor.needsUpdate = true;
+  if (!im) im = new THREE.InstancedMesh(geo, matFor('default'), 0);
   /* كرة الـInstancedMesh بتتحسب من الجيومتري (حول الأصل) مش من مواقع النسخ —
      فلو النسخ بعيدة عن الأصل الميش كله بيتشال بالـfrustum وهو موجود. */
-  if (typeof im.computeBoundingSphere === 'function') { try { im.computeBoundingSphere(); } catch (e) { } }
-  root.add(im);
+  for (const m of ims) {
+    if (typeof m.computeBoundingSphere === 'function') { try { m.computeBoundingSphere(); } catch (e) { } }
+    root.add(m);
+  }
 
   // تسجيل التصادم + رصاص بيتوقف عليه
   for (const b of boxes) ctx.boxes.push(b);
-  if (ctx.worldMeshes) ctx.worldMeshes.push(im);
+  if (ctx.worldMeshes) for (const m of ims) ctx.worldMeshes.push(m);
   S.baseBoxes = ctx.boxes.length - boxes.length;
 
   S.info = {
@@ -166,7 +274,7 @@ function build(ctx) {
     parts: mats.length,
     boxes: boxes.length,
     perHot,
-    drawCalls: 1,
+    drawCalls: ims.length,
   };
 }
 
