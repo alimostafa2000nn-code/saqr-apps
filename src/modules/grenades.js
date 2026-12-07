@@ -492,7 +492,13 @@ register('grenades', {
       f.m.scale.setScalar(r);
       f.m.material.opacity = f.opacity * Math.pow(1 - k, 1.4);
       if (f.rise) f.m.position.y += d * f.rise;
-      if (k >= 1) { ctx.scene.remove(f.m); f.m.geometry.dispose(); f.m.material.dispose(); S.fx.splice(i, 1); }
+      if (k >= 1) {
+        ctx.scene.remove(f.m);
+        // مهم: كل الـSprites في three بيشاركوا نفس الـgeometry — مينفعش نعملها dispose هنا
+        if (!f.m.isSprite && f.m.geometry) { try { f.m.geometry.dispose(); } catch (e) {} }
+        try { f.m.material.dispose(); } catch (e) {}
+        S.fx.splice(i, 1);
+      }
     }
     if (S.btn) S.btn.style.opacity = (t >= S.next && (S.count[S.type] || 0) > 0) ? '1' : '0.45';
   },

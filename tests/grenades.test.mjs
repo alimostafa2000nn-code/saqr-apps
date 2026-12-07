@@ -113,5 +113,16 @@ const t0 = performance.now();
 for (let i = 0; i < 60; i++) mod.update(0.05, t0 + i * 50);
 ok(hurt.length > hurtBefore, 'قنبلة البوت وصلت وضرّت اللاعب الواقف: ' + hurt.length);
 
+/* ---------- ٥١٤-ج: تنضيف الجزيئات مايلمسش الـgeometry المشترك بتاع الـSprite ---------- */
+const sharedGeo = new THREE.Sprite().geometry;
+let geoDisposed = 0;
+sharedGeo.addEventListener('dispose', () => geoDisposed++);
+const spriteBase = scene.children.filter(o => o.isSprite).length;
+window.__GREN.smokeAt(0, 0);
+const tSmoke = performance.now();
+for (let i = 0; i < 120; i++) mod.update(0.2, tSmoke + i * 200);
+ok(geoDisposed === 0, 'جزيئات الدخان ماعملتش dispose للـgeometry المشترك');
+ok(scene.children.filter(o => o.isSprite).length <= spriteBase, 'جزيئات الدخان اتشالت من المشهد بعد ما خلصت');
+
 console.log(fail ? '\n' + fail + ' FAILED' : '\nALL GRENADE TESTS PASSED', '(' + pass + ' passed)');
 process.exit(fail ? 1 : 0);
