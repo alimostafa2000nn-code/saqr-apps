@@ -830,7 +830,7 @@ function applyTOD(h) {
   }
   if (S.renderer) S.renderer.toneMappingExposure = S.preset.exposure * p.exp * 1.06 * expoK();
   // ٧٩٦: تشبّع المشهد −٣٥٪ (ببجي باهتة) — فلتر على الكانفس، الـHUD مش متأثر
-  try { const cv = S.renderer && S.renderer.domElement; if (cv && cv.style.filter !== 'saturate(0.65)') cv.style.filter = 'saturate(0.65)'; } catch (e) {}
+  try { const cv = S.renderer && S.renderer.domElement; if (cv && cv.style.filter !== 'saturate(0.55)') cv.style.filter = 'saturate(0.55)'; } catch (e) {}
   try { applyAtmos(p); } catch (e) { console.warn('[lighting] atmos', e && e.message || e); }
   hazeLock();
 }
