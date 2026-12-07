@@ -182,5 +182,39 @@ const ffaState = M.state();
 ok(ffaState.teams.length === 6, '329: free-for-all puts every player on his own team');
 ok(M.menu().some(m => m.id === 'ffa') && M.menu().some(m => m.id === 'nozone'), '329/162: both new modes show up in the mode menu');
 
+/* ---- الدفعة 8: جدول الزون (701-719) ---- */
+const PLAN = api.zoneTimeline(32 * 60000);
+ok(PLAN.length === 9, '712/713: the zone plan has nine stages');
+ok(Math.round(PLAN[0].start / 1000) === 120, '701: the first circle closes after two minutes');
+ok(Math.abs(PLAN[0].dps - 0.4) < 1e-9, '702: stage-one zone damage is 0.4% a second');
+ok(PLAN[8].dps === 11, '704: the last stage hits 11% a second');
+ok(PLAN.every((e, i) => i === 0 || e.dps > PLAN[i - 1].dps), '703: damage rises every stage');
+ok(PLAN[0].r === 0.5 && PLAN[1].r === 0.25, '709/710/711: first circle halves into the second (725 -> 362)');
+ok(PLAN.every((e, i) => i === 0 || e.r < PLAN[i - 1].r), '712/713: every circle is smaller than the one before');
+ok(PLAN[4].double === true, '716: stage five closes in two steps');
+const last = PLAN[8];
+ok(Math.abs((last.start + last.shrink) / 60000 - 32) < 0.2, '718: the full match runs about 32 minutes');
+ok(PLAN[6].start >= 32 * 60000 - 180000, '719: the last three stages sit in the final three minutes');
+
+M.start({ mode: 'classic', playerCount: 6, countdown: 0, timeMinutes: 32 });
+let Z = M.state().zone;
+ok(Z && Z.next && Z.next.r < Z.r, '153/705: the next (white) circle is shown before the blue moves');
+ok(Math.round(Z.nextIn / 1000) === 120, '701: the HUD countdown starts at two minutes');
+ok(Z.dps === 0.4, '702: live zone damage starts at 0.4');
+M.start({ mode: 'classic', playerCount: 6, countdown: 0, timeMinutes: 32, zoneSpeed: 2 });
+ok(Math.round(M.state().zone.nextIn / 1000) === 60, '535: doubling the zone speed halves the wait');
+
+/* 706/707/708: معدل ثابت + ضرر بالمسافة + ضربة واحدة للكل */
+let zdmg = 0, zids = [];
+const { on: busOn } = await import('../src/shared.js');
+const farPos = { x: 4000, z: 4000 };
+const apiZ = M.init({ player: { damage: (n) => { zdmg += n; } },
+  entities: () => [{ id: 'player', team: 0, x: farPos.x, z: farPos.z, alive: true }] });
+busOn('zone_damage', (d) => { zids = (d && d.ids) || []; });
+apiZ.start({ mode: 'classic', playerCount: 6, countdown: 0, timeMinutes: 32 });
+for (let i = 0; i < 60; i++) apiZ.update(0.05, performance.now());
+ok(zdmg > 0.4, '707: standing far outside hurts more than the base damage');
+ok((apiZ.state().zone.lastHit || []).indexOf('player') >= 0, '708: the zone tick hits everyone outside in the same second');
+
 console.log((fail === 0 ? 'ALL MODES TESTS PASSED' : 'MODES TESTS FAILED') + ' (' + pass + ' passed, ' + fail + ' failed)');
 if (fail) process.exit(1);
