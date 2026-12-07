@@ -688,7 +688,7 @@ const ATM_VERT = `varying vec3 vDir; void main(){ vDir = normalize(position); ve
 const ATM_FRAG = `
 precision highp float;
 varying vec3 vDir;
-uniform vec3 uSunDir, uHaze, uWarm, uGlow, uBase;
+uniform vec3 uSunDir, uHaze, uWarm, uGlow, uBase, uBaseZen;
 uniform float uBaseA, uHazeA, uHazeK, uTint, uGlowA;
 void main(){
   vec3 d = normalize(vDir);
@@ -699,15 +699,18 @@ void main(){
   // من غير قرص حاد عند الشمس: الـHDRI هو اللي بيرسم قرص الشمس، والدوم كان بيرسم دايرة
   // برتقالي فوقه/جنبه (الشبح) — بنسيب هالة واسعة بس، وأقصى ألفا ٠.٨٥ عشان تفضل شفافة.
   float ag = clamp(uGlowA * (0.16 * pow(sd, 12.0) + 0.22 * pow(sd, 160.0)), 0.0, 0.85);
+  // تدرّج رأسي: قريب من الأبيض عند الأفق ← أزرق مفكوك عند الزنيت (بيبان بس لما uBaseA > 0)
+  // الأزرق بيمسك لحد ٢٠° فوق الأفق، والغسيل بيبدأ في آخر ٢٠° بس
+  vec3 base = mix(uBase, uBaseZen, smoothstep(0.0, 0.52, e));
   float ab = uBaseA * (1.0 - 0.5 * sd);
   float a = 1.0 - (1.0 - ab) * (1.0 - ah) * (1.0 - at) * (1.0 - ag);
-  vec3 c = (uBase * ab + uHaze * ah * (1.0 - ab) + uWarm * at * (1.0 - ah) * (1.0 - ab) + uGlow * ag * (1.0 - ah) * (1.0 - at) * (1.0 - ab)) / max(a, 1e-4);
+  vec3 c = (base * ab + uHaze * ah * (1.0 - ab) + uWarm * at * (1.0 - ah) * (1.0 - ab) + uGlow * ag * (1.0 - ah) * (1.0 - at) * (1.0 - ab)) / max(a, 1e-4);
   gl_FragColor = vec4(c, a);
 }`;
 const atmU = {
   uSunDir: { value: new THREE.Vector3(0, 1, 0) },
   uHaze: { value: new THREE.Color(0xe0b985) }, uWarm: { value: new THREE.Color(0xff9a4a) }, uGlow: { value: new THREE.Color(0xffc27a) },
-  uBase: { value: new THREE.Color(0x4a8fe6) }, uBaseA: { value: 0.0 },
+  uBase: { value: new THREE.Color(0x4a8fe6) }, uBaseZen: { value: new THREE.Color(0x6f9ac8) }, uBaseA: { value: 0.0 },
   uHazeA: { value: 0.92 }, uHazeK: { value: 7.5 }, uTint: { value: 0.30 }, uGlowA: { value: 0.75 },
 };
 function buildAtmos() {
@@ -774,7 +777,16 @@ function applyAtmos(p) {
   atmU.uHazeK.value = 24;
   // شمس عالية = خلفية الـHDRI (سما ليل + نجوم) مش مناسبة للنهار. الدوم بيغطيها بلون السما
   // النهاري لما الشمس تعدي ٢٠°، وصفر عند golden hour فالشكل المعتمد مش بيتغير.
-  atmU.uBaseA.value = clamp((sd.y - 0.35) / 0.35, 0, 1) * 0.96;
+  const dayK = clamp((sd.y - 0.35) / 0.35, 0, 1);
+  atmU.uBaseA.value = dayK * 0.96;
+  if (dayK > 0.001) {
+    // نهار: أفق شبه أبيض دافي ← أزرق مفكوك في الزنيت، وضباب عريض من غير حرف ظاهر
+    atmU.uBase.value.copy(_cA.setHex(0xe9e3d4));
+    atmU.uBaseZen.value.copy(_cB.setHex(0x4f86c0));
+    atmU.uHazeK.value = 24 - 17.5 * dayK;
+    atmU.uHazeA.value = 0.88 - 0.18 * dayK;
+    atmU.uWarm.value.copy(p.hor).lerp(_cWh.setHex(0xfff2e0), 0.6);
+  }
   if (S.scene && S.scene.fog) S.scene.fog.color.copy(atmU.uHaze.value);
   const sc = S.scene;
   if (sc && sc.background && sc.background.isTexture) {
