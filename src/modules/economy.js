@@ -8,6 +8,7 @@ import { W as WEAP, takeWeapon, giveAmmo } from './weapons.js';
 import * as THREE from 'three';
 import STR from '../../www/assets/i18n/strings_economy.json';
 import CAT from '../../www/assets/economy/catalog.json';
+import CHARS from '../../www/assets/chars/variants.json';   // تنويعات الشخصيات — بنقراها وقت البناء، مش fetch
 
 /* ============================== ثوابت ============================== */
 export const CFG = {
@@ -1520,7 +1521,7 @@ const HEAD_AR = { helmet: 'خوذة', helmet_bare: 'خوذة مفتوحة', cap:
   shemagh: 'شماغ', shemagh_litham: 'شماغ بلثام', turban: 'عمامة' };
 const GEAR_AR = { vest: 'درع صدر', chestrig: 'حمالة', pack: 'شنطة ظهر', satchel: 'شنطة جنب',
   belt: 'حزام', bandolier: 'باندولير' };
-const LOOKS = { list: [], loading: false };
+const LOOKS = { list: (CHARS && CHARS.variants) || [] };
 
 // اللعبة فيها ١٧ تركيبة من ٤٨ (٨ غطا × ٦ عتاد)، فمش كل اختيار موجود.
 // اللي اللاعب داس عليه هو اللي بيكسب، والتاني بيقرب له.
@@ -1542,18 +1543,6 @@ function charApi() {
   try { return (typeof window !== 'undefined' && window.__CHAR) ? window.__CHAR : null; } catch (e) { return null; }
 }
 
-function loadLooks() {
-  if (LOOKS.list.length || LOOKS.loading) return;
-  LOOKS.loading = true;
-  try {
-    if (typeof fetch === 'function') {
-      fetch('assets/chars/variants.json').then(r => (r && r.ok ? r.json() : null)).then(j => {
-        LOOKS.list = (j && j.variants) || [];
-        if (LOOKS.list.length && el.root) renderPanel();
-      }).catch(() => {});
-    }
-  } catch (e) {}
-}
 
 export function setLook(part, value) {
   if (!LOOKS.list.length) return false;
@@ -1574,7 +1563,6 @@ export function setLook(part, value) {
 }
 
 function lookCard() {
-  loadLooks();
   const api = charApi();
   const cur = (api && api.selected) ? api.selected() : null;
   const curV = LOOKS.list.find(v => cur && v.id === cur.id) || null;

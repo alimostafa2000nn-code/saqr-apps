@@ -577,5 +577,16 @@ ok4(E.chutePaint() === parseInt('25c2ff', 16), 'the equipped parachute colour is
 ok4(E.__test.ITEMS.filter(i => i.type === 'chute').length >= 5, 'the catalog sells five parachute skins');
 ok4(E.__test.ITEMS.filter(i => i.type === 'chute').every(i => i.price > 0), 'parachute skins cost coins like the rest');
 
+/* ---------- ريجريشن ٢٠: أزرار التخصيص مش بتعتمد على fetch ---------- */
+E.__test.setLooks(VARS);
+E.__test.setProfile({});
+const realFetch = globalThis.fetch;
+delete globalThis.fetch;                      // لو الأزرار بتعتمد على fetch هتختفي
+E.openPanel('items');
+const itemsHtml = document.getElementById('eco-panel').innerHTML;
+ok4(itemsHtml.indexOf('data-look="head:') >= 0, 'the head chips render with no fetch at all');
+ok4(itemsHtml.indexOf('data-look="gear:') >= 0, 'the gear chips render with no fetch at all');
+if (realFetch) globalThis.fetch = realFetch;
+
 console.log(fail ? '\n' + fail + ' FAILED, ' + pass + ' passed' : '\nALL ECONOMY TESTS PASSED (' + pass + ' passed)');
 process.exit(fail ? 1 : 0);
