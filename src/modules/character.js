@@ -13,6 +13,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as skeletonClone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as chargear from './chargear.js';
+import * as emoteLib from './emotes.js';
 import { emit, on, register } from '../shared.js';
 
 const DIR = 'assets/chars/';
@@ -111,8 +112,18 @@ export function preload() {
   ]).then(([gltf, anims, json]) => {
     base = gltf.scene || gltf.scenes[0];
     clips = (anims && anims.animations) || gltf.animations || [];
+    // الرقصات: كليبات إجرائية على نفس الريج — بتتضاف لنفس قائمة الكليبات فالـmixer
+    // بيشوفها زي أي كليب تاني. لازم ناخد وضعية الرست قبل أي أنيميشن يلعب.
+    try {
+      const rest = {};
+      base.traverse(o => { if (o.isBone) rest[o.name] = o.quaternion.clone(); });
+      const ex = emoteLib.buildClips(rest);
+      if (ex.length) clips = clips.concat(ex);
+      window.__EMOTECLIPS = ex.map(c => c.name);
+    } catch (e) { console.warn('[character] emote clips', e); }
     // ملف الأنيميشن بناخد منه الكليبات بس — ميشه وتكستشراته بتترمي (الكليبات بتتربط بالاسم مش بالكائن)
     if (anims && anims.scene && anims.scene !== base) disposeScene(anims.scene);
+    try { upgradeBodyMaterials(base); } catch (e) { console.warn('[character] upgrade mats', e); }
     baseHeight = measure(base);
     // البوت نفسه (الكابسولة) هي اللي بترمي الظل، فالجلد ما يرميش ظل تاني (توفير draw calls)
     base.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
@@ -270,6 +281,165 @@ function nowMs() {
   try { return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(); } catch (e) { return Date.now(); }
 }
 
+
+/* ================= 900: خامات الجندي — مش بلاستيك =================
+   التكستشرات كانت على القرص (mil_body_n.png · mil_head_n.png · mil_helmet_n.png ·
+   mil_equip_n.png) بس **مش مربوطة في الـGLB**، فالشخصية كانت بتترسم بـdiffuse بس
+   وكل الخامات metallic=0 = دمية بلاستيك تحت الشمس.
+   + ريم لايت (fresnel) في الشيدر بيفصل الشخصية عن الخلفية من غير أي ضوء جديد.
+   + الخامات: قماش مطفي · خوذة معدن · حزام جلد · نظارة زجاج. */
+const NRM = { mil_body: 'mil_body_n.png', mil_head: 'mil_head_n.png',
+  mil_helmet: 'mil_helmet_n.png', mil_equip: 'mil_equip_n.png' };
+const PBR = {
+  mil_body:    { roughness: 0.95, metalness: 0.02 },   // قماش
+  mil_head:    { roughness: 0.68, metalness: 0.00 },   // بشرة
+  mil_helmet:  { roughness: 0.45, metalness: 0.35 },   // معدن مطلي
+  mil_equip:   { roughness: 0.72, metalness: 0.12 },   // أحزمة/جير
+  mil_knife:   { roughness: 0.28, metalness: 0.85 },   // صلب
+  mil_goggles: { roughness: 0.12, metalness: 0.55 },   // زجاج/بوليكربونات
+  mil_mask:    { roughness: 0.96, metalness: 0.00 },
+};
+const RIM_POW = 2.6, RIM_STR = 0.42;
+const RIM_COL = [0.62, 0.76, 1.0];   // بارد من ورا — يفصل الكتف والراس عن الرمل
+
+const nrmCache = new Map();
+function nrmTex(file) {
+  if (nrmCache.has(file)) return nrmCache.get(file);
+  const t = texLoader.load(TEX_DIR + file);
+  t.colorSpace = THREE.NoColorSpace;       // نورمال ماب = بيانات، مش لون
+  t.flipY = false;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 4;
+  nrmCache.set(file, t);
+  return t;
+}
+
+// ريم لايت في الشيدر — بيشتغل على أي مادة بتستخدم normal + vViewPosition
+function addRim(m) {
+  if (!m || m.userData.__rim) return m;
+  m.userData.__rim = true;
+  m.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <dithering_fragment>',
+      `#include <dithering_fragment>
+      { float _rf = 1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0);
+        float _rim = pow(_rf, ${RIM_POW.toFixed(2)});
+        gl_FragColor.rgb += vec3(${RIM_COL[0].toFixed(2)}, ${RIM_COL[1].toFixed(2)}, ${RIM_COL[2].toFixed(2)}) * _rim * ${RIM_STR.toFixed(2)}; }`
+    );
+  };
+  m.customProgramCacheKey = () => 'sqrim' + RIM_POW + '_' + RIM_STR;
+  m.needsUpdate = true;
+  return m;
+}
+
+// بتتنادى مرة واحدة على base قبل ما التنويعة تتنسخ — فكل النسخ بتورث النورمال والـPBR
+function upgradeBodyMaterials(root) {
+  if (!root) return 0;
+  let n = 0;
+  root.traverse(o => {
+    if (!o.isMesh || !o.material) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    const out = mats.map(m => {
+      const key = (m.name || '').toLowerCase();
+      const p = PBR[key], nf = NRM[key];
+      if (!p && !nf) return m;
+      if (m.userData.__up) return m;
+      const c = m.clone();
+      c.userData.__up = true;
+      if (p) { c.roughness = p.roughness; c.metalness = p.metalness; }
+      if (nf && !c.normalMap) { c.normalMap = nrmTex(nf); c.normalScale = new THREE.Vector2(0.9, 0.9); }
+      c.needsUpdate = true;
+      n++;
+      return c;
+    });
+    o.material = Array.isArray(o.material) ? out : out[0];
+  });
+  return n;
+}
+
+// الريم بيتحط على المواد النهائية بعد التلوين (clone بيضيّع onBeforeCompile)
+function applyRim(sc) {
+  if (!sc) return sc;
+  sc.traverse(o => {
+    if (!o.isMesh || !o.material) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    mats.forEach(addRim);
+  });
+  return sc;
+}
+
+
+/* ================= 901: طقم لبس لكل فريق =================
+   علي: «كل فريق يخلي لبس عشان ما يتلخبطش… لونهم مختلف وشكلهم مختلف».
+   مش شارة ملوّنة: كل فريق بياخد **قِطَع مختلفة** (بيريه/خوذة/كاب/شماغ + جير مختلف)
+   ولوحة ألوان كاملة، فالفرق يبان من مسافة في السيلويت مش في اللون بس.
+   make(idx, {teamColor:'red'|'green'|'blue'|'yellow'|'#hex'}) */
+export const TEAM_ORDER = ['green', 'red', 'blue', 'yellow'];
+export const TEAM_PALETTE = {
+  red: {
+    hex: '#C0392B', head: 'beret', gear: 'chestrig',
+    colors: { cloth: '#8E2B27', cloth2: '#6E211E', web: '#4A1A17', leather: '#2E1512', dark: '#2A1210' },
+    tint: { mil_body: [1.10, 0.44, 0.42], mil_helmet: [1.04, 0.42, 0.40], mil_equip: [0.98, 0.48, 0.44] },
+  },
+  green: {
+    hex: '#2E7D32', head: 'helmet', gear: 'pack',
+    colors: { cloth: '#3F5A2E', cloth2: '#32471F', web: '#2A3A1C', leather: '#2B2417', dark: '#1E2616' },
+    tint: { mil_body: [0.70, 0.94, 0.54], mil_helmet: [0.64, 0.86, 0.48], mil_equip: [0.80, 0.96, 0.60] },
+  },
+  blue: {
+    hex: '#1565C0', head: 'cap', gear: 'satchel',
+    colors: { cloth: '#2C4A6E', cloth2: '#223A57', web: '#1B2E44', leather: '#1A2230', dark: '#141C26' },
+    tint: { mil_body: [0.56, 0.74, 1.08], mil_helmet: [0.52, 0.70, 1.02], mil_equip: [0.60, 0.78, 1.10] },
+  },
+  yellow: {
+    hex: '#F2C230', head: 'shemagh', gear: 'bandolier',
+    colors: { cloth: '#B8933A', cloth2: '#9A7A2C', web: '#6E5620', leather: '#4A3A18', dark: '#3A2E12' },
+    tint: { mil_body: [1.18, 1.04, 0.46], mil_helmet: [1.10, 0.98, 0.44], mil_equip: [1.16, 1.02, 0.50] },
+  },
+};
+
+const teamCache = new Map();
+function teamKeyOf(tc) {
+  if (tc === undefined || tc === null || tc === '') return null;
+  if (typeof tc === 'string' && TEAM_PALETTE[tc]) return tc;
+  const raw = String(tc).replace('#', '');
+  if (!/^[0-9a-fA-F]{6}$/.test(raw)) return null;
+  const c = new THREE.Color('#' + raw);
+  let best = null, bd = 1e9;
+  for (const k in TEAM_PALETTE) {
+    const t = new THREE.Color(TEAM_PALETTE[k].hex);
+    const d = (t.r - c.r) ** 2 + (t.g - c.g) ** 2 + (t.b - c.b) ** 2;
+    if (d < bd) { bd = d; best = k; }
+  }
+  return best;
+}
+
+// تنويعة مشتقّة: نفس الجسم/التكستشر، بس قطع ولبس وألوان الفريق
+function teamVariant(v, key) {
+  const T = TEAM_PALETTE[key];
+  if (!v || !T) return v;
+  const id = v.id + '#' + key;
+  if (teamCache.has(id)) return teamCache.get(id);
+  const skinId = v.default_skin || 'desert';
+  const base = (v.skins && (v.skins[skinId] || v.skins.desert)) || { family: v.family, tint: v.tint, colors: v.colors };
+  const tint = Object.assign({}, base.tint || {});
+  for (const k in T.tint) tint[k] = T.tint[k];
+  const d = Object.assign({}, v, {
+    id, __base: v.id, head: T.head, gear: T.gear, team_color: T.hex,
+    default_skin: skinId,
+    skins: Object.assign({}, v.skins, {
+      [skinId]: { family: base.family || 'desert', tint, colors: Object.assign({}, base.colors || {}, T.colors) },
+    }),
+  });
+  teamCache.set(id, d);
+  return d;
+}
+
+function baseSceneOf(v) {
+  if (!v) return null;
+  return varScenes.get(v.id) || (v.__base ? varScenes.get(v.__base) : null) || null;
+}
+
 export function variants() { return variantsList; }
 export function variantsLoaded() { return varScenes.size; }
 export function variantLoaded(id) { return varScenes.has(id); }
@@ -349,6 +519,34 @@ function findRig(root) {
   for (let i = 0; i < rigs.length; i++) if (rigs[i].root === root) return rigs[i];
   return null;
 }
+
+// ---------- الإيموت: رقصة على نفس الريج ----------
+// بترجع اسم الكليب لو اشتغلت. المدة الافتراضية = طول الكليب، والتكرار بيتشال
+// أول ما اللاعب يتحرك أو يضرب (زي ببجي).
+export function playEmote(obj, name, loops) {
+  const rig = findRig(obj);
+  if (!rig || !rig.actions[name]) return null;
+  const clip = rig.actions[name].getClip();
+  rig.emote = name;
+  rig.emoteT = 0;
+  rig.emoteDur = (clip && clip.duration) || 3;
+  rig.emoteLoops = loops === undefined ? 1 : Math.max(1, loops | 0);
+  const a = rig.actions[name];
+  a.reset(); a.setLoop(THREE.LoopRepeat, Infinity); a.setEffectiveWeight(1); a.play();
+  const prev = rig.actions[rig.cur];
+  if (prev && prev !== a) { try { prev.crossFadeTo(a, 0.15, false); } catch (e) {} }
+  rig.cur = name;
+  return name;
+}
+export function stopEmote(obj) {
+  const rig = findRig(obj);
+  if (!rig || !rig.emote) return false;
+  rig.emote = null; rig.emoteT = 0;
+  playRig(rig, 'idle', 0.2);
+  return true;
+}
+export function emotes() { return emoteLib.emoteIds(); }
+export function emoteLabel(id) { return emoteLib.emoteLabel(id); }
 
 export function play(obj, name, fade) {
   const rig = findRig(obj);
@@ -457,7 +655,7 @@ function applyHeadFlags(sc, v) {
 // كـSkinnedMesh واحد بأوزان صلبة (كل رأس ليه عظمة واحدة بوزن ١). الأنيميشن بيمشي
 // على العتاد زي الجسم بالحرف، من غير أي إعادة تارجت، والدرا كول +٢ للشخصية.
 const gearCache = new Map();
-const gearMat = new THREE.MeshLambertMaterial({ vertexColors: true, color: 0xffffff });
+const gearMat = new THREE.MeshStandardMaterial({ vertexColors: true, color: 0xffffff, roughness: 0.72, metalness: 0.12 });
 let gearBuilt = 0;
 
 function gearFor(v, skinId) {
@@ -676,7 +874,7 @@ function paintedScene(v, skinId) {
   if (!v) return null;
   const key = v.id + '|' + skinId;
   if (paintedCache.has(key)) return paintedCache.get(key);
-  const vScene = varScenes.get(v.id) || null;
+  const vScene = baseSceneOf(v);
   let sc = null;
   if (vScene) {
     try {
@@ -686,6 +884,7 @@ function paintedScene(v, skinId) {
       swapFamilyTextures(sc, v, skinId);
       applyCleanHead(sc);
       addFaceShell(sc, v);
+      applyRim(sc);
     } catch (e) { sc = null; console.warn('[character] paintedScene', e); }
   }
   paintedCache.set(key, sc);
@@ -695,9 +894,11 @@ function paintedScene(v, skinId) {
 export function make(index, opts) {
   const o = opts || {};
   if (!base) return null;
-  const v = variantsList.length ? variantsList[((index | 0) % variantsList.length + variantsList.length) % variantsList.length] : null;
+  const vRaw = variantsList.length ? variantsList[((index | 0) % variantsList.length + variantsList.length) % variantsList.length] : null;
+  const teamKey = teamKeyOf(o.teamColor);
+  const v = teamKey ? teamVariant(vRaw, teamKey) : vRaw;
   const skinId = (o.skin && v && v.skins && v.skins[o.skin]) ? o.skin : ((v && v.default_skin) || 'desert');
-  const vScene = (v && varScenes.get(v.id)) || null;
+  const vScene = baseSceneOf(v);
   // مشهد ملون واحد لكل (تنويعة، سكن) بيتعمل مرة واحدة، وكل بوت/لاعب بيعمل clone منه.
   // قبل كده كل make كانت بتعمل clone لـ~١٢ مادة، و٢٠ بوت = ~٢٤٠ مادة وبرامج شيدر زيادة على الموبايل.
   const pv = paintedScene(v, skinId);
@@ -710,6 +911,14 @@ export function make(index, opts) {
   root.scale.set(s * w, s, s * w);
   if (!vScene) applyVariant(root, v);
   fixNormals(root);
+  // نسب الجسم: راس أصغر شوية + صدر أعرض (بون سكيل، مش تعديل ميش) — الفرق بين
+  // دمية كرتونية وجندي. الأنيميشن بيلف العظام بس، مش بيغيّر مقاساتها، فمفيش كليب بيتكسر.
+  try {
+    const hb = root.getObjectByName('head');
+    if (hb) hb.scale.setScalar(0.93);
+    const cb = root.getObjectByName('chest');
+    if (cb) cb.scale.set(1.05, 1.0, 1.03);
+  } catch (e) {}
   if (o.yaw !== undefined) root.rotation.y = o.yaw;
   root.userData.variant = v ? v.id : null;
   root.userData.skin = skinId;
@@ -807,6 +1016,12 @@ export function update(dt) {
     const d = p.distanceTo(rig.last);
     rig.last.copy(p);
     const spd = d / step;
+    // إيموت شغال؟ سيب اللعب يكمّل، بس أول حركة بتلغيه
+    if (rig.emote) {
+      rig.emoteT += step;
+      if (spd > 0.3 || rig.emoteT > rig.emoteDur * rig.emoteLoops) { rig.emote = null; rig.emoteT = 0; }
+      else { rig.mixer.update(step); continue; }
+    }
     const want = spd > 3.4 ? 'run' : spd > 0.3 ? 'walk' : 'idle';
     if (rig.actions[want] && rig.cur !== want) playRig(rig, want, 0.16);
     else if (!rig.actions[want] && rig.cur === null) playRig(rig, 'idle', 0);
@@ -862,11 +1077,56 @@ function repaint(obj, v, skinId) {
   obj.userData.skin = skinId;
 }
 
+/* ---------- قايمة الإيموت (زر صغير + ليستة) ---------- */
+// عنصر واحد صغير في الركن فوق الجويستيك — مش كتلة في نص الشاشة (قرار علي).
+// بيفتح ليستة أسماء عربية، والضغط على اسم بيرقّص موديل اللاعب نفسه.
+function emoteUI() {
+  if (typeof document === 'undefined' || window.__EMOTEUI) return false;
+  window.__EMOTEUI = true;
+  const st = document.createElement('style');
+  st.textContent = `
+  #sq-emote{position:fixed;left:12px;bottom:196px;z-index:9;display:flex;flex-direction:column-reverse;gap:6px;align-items:flex-start;font-family:system-ui,'Segoe UI',Tahoma,sans-serif}
+  #sq-emote .btn{width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.35);
+    background:rgba(20,24,30,.55);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;
+    justify-content:center;backdrop-filter:blur(3px);-webkit-user-select:none;user-select:none}
+  #sq-emote .list{display:none;flex-direction:column;gap:5px;margin-bottom:4px}
+  #sq-emote.open .list{display:flex}
+  #sq-emote .it{background:rgba(20,24,30,.72);border:1px solid rgba(255,255,255,.22);color:#fff;
+    font-size:13px;padding:7px 12px;border-radius:10px;white-space:nowrap}`;
+  document.head.appendChild(st);
+  const box = document.createElement('div');
+  box.id = 'sq-emote';
+  const list = document.createElement('div');
+  list.className = 'list';
+  const ids = emoteLib.emoteIds();
+  for (const id of ids) {
+    const b = document.createElement('div');
+    b.className = 'it';
+    b.textContent = emoteLib.emoteLabel(id);
+    b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const pm = (typeof window !== 'undefined' && window.__PMODEL) ? window.__PMODEL() : null;
+      if (pm) playEmote(pm, id, 2);
+      box.classList.remove('open');
+    });
+    list.appendChild(b);
+  }
+  const btn = document.createElement('div');
+  btn.className = 'btn';
+  btn.textContent = 'رقص';
+  btn.addEventListener('click', (e) => { e.stopPropagation(); box.classList.toggle('open'); });
+  box.appendChild(list); box.appendChild(btn);
+  document.body.appendChild(box);
+  try { window.__EMOTEUIEL = box; } catch (e) {}
+  return true;
+}
+
 /* ٧٦٠: الموديول كان بيصدّر بـexport بس ومش مسجّل في الـregistry — فـget('character')
    في lootinv.js:289 كان بيرجع undefined والعتاد ماكانش بيبان على الموديل. */
 export const MOD = {
-  init() { return true; },   // الموديول مكتبة دوال (main.js بيستوردها) — مفيش تهيئة محتاجة
-  make, update, forget, modelId, modelById, modelSkin, modelList, attachGearVisual, healMaplessParts, TINT
+  init() { try { emoteUI(); } catch (e) { console.warn('[character] emoteUI', e); } return true; },
+  make, update, forget, modelId, modelById, modelSkin, modelList, attachGearVisual, healMaplessParts, TINT,
+  playEmote, stopEmote, emotes, emoteLabel
 };
 try { register('character', MOD); } catch (e) {}
 try { if (typeof window !== 'undefined') window.__CHARACTER = MOD; } catch (e) {}

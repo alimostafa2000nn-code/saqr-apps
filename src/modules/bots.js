@@ -431,7 +431,9 @@ function dressBot(b) {
   if (!ready) return null;                    // لسه بيتحمل — syncMesh بينده تاني كل فريم
   if (!dressBudget()) return null;            // الفريم ده اتلبّس فيه ٢ خلاص
   let g = null;
-  try { g = chars.make(botVariantIndex(b), { height: 1.75 }); } catch (e) { g = null; }
+  // طقم الفريق: b.color لو المودز حطّه، وإلا ترتيب ثابت على ٤ ألوان
+  const _teamCol = b.color || ['green', 'red', 'blue', 'yellow'][((b.team | 0) % 4 + 4) % 4];
+  try { g = chars.make(botVariantIndex(b), { height: 1.75, teamColor: _teamCol }); } catch (e) { g = null; }
   if (!g) return null;
   g.position.set(0, -STAND_Y, 0);             // رجلين الموديل على الأرض (الكبسولة مركزها STAND_Y)
   g.traverse(o => {

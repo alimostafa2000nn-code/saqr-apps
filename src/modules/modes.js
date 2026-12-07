@@ -464,7 +464,10 @@ function normalize(cfg) {
   const preset = PRESETS[presetId];
   const pcRaw = cfg.playerCount !== undefined ? cfg.playerCount
     : (cfg.players !== undefined ? cfg.players : cfg.bots);
-  const playerCount = clamp(Math.round(num(pcRaw, preset.def)), preset.min, preset.max);
+  /* ماتش لوحده (لاعب واحد، صفر بوتات) لازم يبقى لاعب واحد — preset.min كان بيفرض ٢
+     فـmodes كانت بتسجّل لاعبين اتنين واللاعب في الماتش واحد (علي ٤:٥٩). */
+  const pcWant = Math.round(num(pcRaw, preset.def));
+  const playerCount = clamp(pcWant, pcWant <= 1 ? 1 : preset.min, preset.max);
 
   let teams = Math.round(num(cfg.teams, def.teams));
   if (def.coop) teams = 1;

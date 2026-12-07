@@ -24,7 +24,7 @@ import { t } from '../strings.js';
 const LS = 'maydan_char_v1';
 const LS_SKINS = 'maydan_characters_v1';
 const CARD_DIR = 'assets/chars/cards/';
-const SKINS = ['desert', 'night', 'city'];
+const SKINS = ['desert', 'olive', 'night', 'city'];
 const VARIANTS_URL = 'assets/chars/variants.json';
 // عدد الشخصيات المعروضة: ٢٠ (كل التنويعات اللي في character.js). لو الأصول كبرت بعدين
 // غيّر الرقم ده وبس — الشاشة بتاخد أول SHOW تنويع من variants.json.
@@ -40,7 +40,7 @@ const FB = {
   screen_characters: 'الشخصيات', char_all_open: 'كل الشخصيات مفتوحة',
   char_pick: 'اختار شخصيتك', char_saved: 'اتحفظ', char_done: 'تم',
   char_hint: 'اسمك بيبان لفريقك بس.', char_none: 'شخصية',
-  skin_desert: 'صحراوي', skin_night: 'ليلي', skin_city: 'مدينة', skin_row: 'السكن',
+  skin_desert: 'صحراوي', skin_olive: 'تمويه أخضر', skin_night: 'ليلي', skin_city: 'مدينة', skin_row: 'السكن',
 };
 
 // أسماء الشخصيات بالترتيب (تتستخدم لو variants.json مالوش أسماء)
