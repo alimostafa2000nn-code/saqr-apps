@@ -896,6 +896,7 @@ function create(ctx) {
       z.shrinkT = 0;
       z.dbl = e.double ? 1 : 0;                                    // 716
       z.speedMps = Math.round(((z.from - z.to) / Math.max(1, z.shrinkMs / 1000)) * 100) / 100;  // 706
+      /* consumed by: hud/minimap + audio (مستمع على باص shared.js) */
       emit('zone_shrink', { stage: z.stage + 1, stages: z.stages, from: Math.round(z.from), to: Math.round(z.to), dps: e.dps });
     }
     if (z.shrinking) {
@@ -941,6 +942,7 @@ function create(ctx) {
         }
       }
       z.lastHit = hurt.slice();                 // 708: كل اللي برّة اتضربوا في نفس اللحظة
+      /* consumed by: player damage عبر ctx.player.damage — الضرر بيتطبق جوه الموديول نفسه */
       if (hurt.length) emit('zone_damage', { ids: hurt, dps, dt: 1, total: Math.round(total * 100) / 100 });
     }
   }
@@ -1334,7 +1336,7 @@ function create(ctx) {
     applyNvg(!!c.nvg);
     try { if (ctx) ctx.maxPlayers = maxPlayersFor(c.mode || S.mode, c); } catch (e) {}
     try { if (ctx) ctx.mapScale = mapScale(c); } catch (e) {}
-    try { emit('map_scale', { scale: mapScale(c), size: c.mapSize || 'auto', players: botPlan(c).total }); } catch (e) {}
+    try { emit('map_scale', { scale: mapScale(c), size: c.mapSize || 'auto', players: botPlan(c).total }); } catch (e) {}   // consumed by: maps team / main.js (لسه مش موصول)
     buildMarks();
     armHardcore();
     startRounds(c);
@@ -1892,7 +1894,8 @@ function create(ctx) {
     if (!r.done) return false;
     LOBBY.on = false; LOBBY.done = true;
     lobbyClose();
-    try { emit('lobby_ready', { count: lobbyNames().length }); } catch (e) {}
+    /* consumed by: economy (__ECO.playEmoteOn) + main.js */
+    try { emit('modes_lobby_ready', { count: lobbyNames().length }); } catch (e) {}
     /* رقصة اللوبي: دالة فريق الاقتصاد لو موجودة */
     try {
       const E = (typeof window !== 'undefined') ? window.__ECO : null;
@@ -1918,7 +1921,7 @@ function create(ctx) {
     let st = null;
     try { st = start(cfg); } catch (e) { st = null; }
     FLOW.started = true;
-    try { emit('bots_config', botPlan(S.cfg || cfg)); } catch (e) {}
+    try { emit('bots_config', botPlan(S.cfg || cfg)); } catch (e) {}   // consumed by: main.js (لسه مش موصول — مفيش مستمع)
     const lobbySecs = num(S.cfg && S.cfg.lobbySeconds, 15);
     if (lobbyStart(lobbySecs)) {
       FLOW.last = { mode: FLOW.mode, faction: FLOW.faction, plane: 'lobby', started: !!st };

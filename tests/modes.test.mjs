@@ -247,7 +247,7 @@ ok((M.rulesLines({ mode: 'bomb' }) || []).length > 0, '546: the mode rules are a
 
 /* ---- لوبي الانتظار: عدّاد وحدث lobby_ready ---- */
 let lready = 0;
-busOn('lobby_ready', (d) => { lready = (d && d.count) || 0; });
+busOn('modes_lobby_ready', (d) => { lready = (d && d.count) || 0; });
 const ls = api.lobbyStep(5000, 2000);
 ok(ls.left === 3000 && ls.done === false, 'lobby: the countdown goes down by the frame time');
 ok(api.lobbyStep(800, 1000).done === true && api.lobbyStep(800, 1000).left === 0, 'lobby: the countdown stops at zero, never negative');
@@ -255,7 +255,7 @@ api.start({ mode: 'classic', playerCount: 4, countdown: 3 });
 api.lobbyStart(2);
 ok(api.lobbyState().on === true && api.phase() === 'lobby', 'lobby: starting the wait puts the match in lobby phase');
 for (let i = 0; i < 6; i++) api.update(0.5, 0);
-ok(api.lobbyState().done === true && lready >= 1, 'lobby: finishing the wait fires lobby_ready with the player count');
+ok(api.lobbyState().done === true && lready >= 1, 'lobby: finishing the wait fires modes_lobby_ready with the player count');
 ok(api.lobbyStart(0) === false, 'lobby: zero seconds means no waiting at all');
 
 /* ---- إعداد البوتات: ٠–٢٠ · معايا/ضدي/الاتنين · السقف ٢٠ ---- */
