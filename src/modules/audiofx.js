@@ -30,6 +30,7 @@ import { register, game, on, EV, clamp } from '../shared.js';
 import * as A from '../audio.js';
 import { surfaceAt } from './world.js';
 import { list as botList } from './bots.js';
+import * as AF from './audio_free.js';
 
 // ---------- حسابات المساحة (نقية — بتتختبر من غير صوت) ----------
 // اتجاه الكاميرا في main.js: cam.rotation.set(pitch, yaw, 0, 'YXZ')
@@ -82,7 +83,7 @@ const S = {
   ctx: null, t: 0, acc: 0, ready: false,
   botPrev: new Map(), vehPrev: new Map(), engines: [],
   zoneWarnAt: new Map(), lastZoneWarn: -1e9, warnedStage: -1,
-  voiceOn: true, botVoice: true, stepsOn: true, fxOn: true,
+  voiceOn: true, botVoice: true, stepsOn: true, fxOn: true, ambOn: true,
   planeAt: -1, chuteArmed: false, lastY: 0, lastLandT: 0,
   settingsAt: 0, lastCallout: new Map(), stats: { botShots: 0, whizz: 0, steps: 0, callouts: 0, engines: 0 },
 };
@@ -99,7 +100,7 @@ function readSettings() {
     if (typeof snd.fx === 'boolean') { S.fxOn = snd.fx; A.setBusVolume('fx', snd.fx ? 1 : 0); }
     if (typeof snd.steps === 'boolean') S.stepsOn = snd.steps;
     // ٥٥١: كان بيطفي الأجواء بس ومش بيرجّعها — لو اللاعب شغّلها تاني مفيش صوت
-    if (typeof snd.ambient === 'boolean') A.setBusVolume('amb', snd.ambient ? 1 : 0);
+    if (typeof snd.ambient === 'boolean') { S.ambOn = snd.ambient; A.setBusVolume('amb', snd.ambient ? 1 : 0); }
     // ٥٥١: مستوى الصوت العام — لو سلايدر الصوت اتضاف في الإعدادات بيتقرا من هنا
     if (typeof snd.volume === 'number' && A.setMasterVolume) A.setMasterVolume(snd.volume);
   } catch (e) { /* إعدادات مش موجودة = كل حاجة شغالة */ }
@@ -254,6 +255,17 @@ function vertical(L) {
 }
 
 // ---------- الشبكة ----------
+// ---------- ٥٥٣: أجواء الخريطة ----------
+// (المدير) currentAmbience كان صفر قراءة، وكل الخرايط نفس الأجواء. عندنا ٣ ملفات
+// أجواء في www/assets/free/audio: ريح صحرا · حشرات ليل · طيور نهار.
+export function ambFor(id) {
+  const s = String(id == null ? '' : id).toLowerCase();
+  if (/night|dark|ليل|ظلام/.test(s)) return 'night';
+  if (/desert|sand|dune|صحر|رمل/.test(s)) return 'wind';
+  if (/city|urban|town|مدين|حضر/.test(s)) return 'day';
+  return 'wind';                     // الافتراضي: اللعبة صحرا
+}
+
 // ---------- توصيل الأحداث اللي كانت بتتطلق ومحدش بيسمعها ----------
 // (المدير، ١٢:٣٥) تدقيق التوصيلات لقى ٨٢ حدث بيتطلق ومفيش مستمع ليه، منهم ٦٥ في
 // modes/vehicles/weapons/squad/loadingscreen/economy. audiofx كان مستمع لأربعة بس
@@ -420,6 +432,14 @@ register('audiofx', {
       else setTimeout(go, 1200);
     };
     S.uiTimer = setTimeout(warmUiLater, 20000);
+    // ٥٥٣: أجواء الخريطة — بتتبدل مع الخريطة، وبتقف بنهاية الماتش
+    on(EV.MAP_LOADED, d => {
+      if (!S.ambOn) return;
+      try { AF.ambience(ambFor(d && d.id), { volume: 0.30 }); } catch (e) { /* ignore */ }
+    });
+    on(EV.MATCH_END, () => {
+      try { AF.stopAmbience(900); } catch (e) { /* ignore */ }
+    });
     // ٢٤٠: طيارة عند بداية الماتش
     on(EV.MATCH_START, () => {
       setTimeout(warmUiLater, 3000);
@@ -536,5 +556,5 @@ window.__AUDIOFX = {
   lose: () => A.synth('lose'),
 };
 
-export const __test = { spatial, gainFor, lpFor, delayFor, openness, zoneTick, botWeapon, LINKS, linkAllows, linkFire, S };
+export const __test = { spatial, gainFor, lpFor, delayFor, openness, zoneTick, botWeapon, LINKS, linkAllows, linkFire, ambFor, S };
 export default { spatial, gainFor, lpFor, delayFor, openness, zoneTick };

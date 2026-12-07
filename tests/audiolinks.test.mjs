@@ -101,8 +101,16 @@ ok(typeof A.setMasterVolume === 'function', 'setMasterVolume موجود في aud
 ok(A.setMasterVolume(0.5) === 0.5 && A.getMasterVolume() === 0.5, 'setMasterVolume بيرجّع ويحفظ القيمة');
 ok(A.setMasterVolume(2) === 1 && A.setMasterVolume(-3) === 0, 'setMasterVolume بيسقف بين ٠ و١');
 
+/* ---------- ١١) أجواء الخريطة ---------- */
+ok(T.ambFor('desert_day') === 'wind', 'خريطة صحرا = ريح');
+ok(T.ambFor('night_city') === 'night', 'خريطة ليل = حشرات');
+ok(T.ambFor('city_01') === 'day', 'خريطة مدينة = نهار');
+ok(T.ambFor(null) === 'wind', 'خريطة مش معروفة = ريح (الافتراضي)');
+ok(['wind', 'night', 'day'].indexOf(T.ambFor('x')) >= 0, 'النتيجة دايمًا من الثلاثة الموجودين');
+
 console.log('');
 if (fail) { console.log('AUDIOLINKS TESTS FAILED (' + pass + ' passed, ' + fail + ' failed)'); process.exit(1); }
 console.log('ALL AUDIOLINKS TESTS PASSED (' + pass + ' passed)');
+
 
 process.exit(0);
