@@ -45,8 +45,8 @@
      0.92
     ]
    },
-   "hscale": 1.03,
-   "wscale": 1.0,
+   "hscale": 0.94,
+   "wscale": 1.14,
    "head": "helmet",
    "face": "clean",
    "gear": "pack",
@@ -200,7 +200,8 @@
     }
    },
    "cover": "balaclava",
-   "palette": "tan"
+   "palette": "tan",
+   "build": "coat"
   },
   {
    "id": "char_02",
@@ -246,8 +247,8 @@
      1.03
     ]
    },
-   "hscale": 0.99,
-   "wscale": 0.97,
+   "hscale": 1.06,
+   "wscale": 1.1,
    "head": "turban",
    "face": "clean",
    "gear": "bandolier",
@@ -401,7 +402,8 @@
     }
    },
    "cover": "visor",
-   "palette": "olive"
+   "palette": "olive",
+   "build": "bulky"
   },
   {
    "id": "char_03",
@@ -447,8 +449,8 @@
      0.846
     ]
    },
-   "hscale": 1.0,
-   "wscale": 1.02,
+   "hscale": 0.98,
+   "wscale": 0.92,
    "head": "cap",
    "face": "clean",
    "gear": "belt",
@@ -602,7 +604,8 @@
     }
    },
    "cover": "halfmask",
-   "palette": "grey"
+   "palette": "grey",
+   "build": "slim"
   },
   {
    "id": "char_04",
@@ -649,7 +652,7 @@
     ]
    },
    "hscale": 1.02,
-   "wscale": 0.98,
+   "wscale": 1.0,
    "head": "shemagh_litham",
    "face": "clean",
    "gear": "chestrig",
@@ -803,7 +806,8 @@
     }
    },
    "cover": "balaclava",
-   "palette": "brown"
+   "palette": "brown",
+   "build": "standard"
   },
   {
    "id": "char_05",
@@ -849,8 +853,8 @@
      0.791
     ]
    },
-   "hscale": 0.96,
-   "wscale": 1.06,
+   "hscale": 0.95,
+   "wscale": 1.12,
    "head": "helmet_bare",
    "face": "clean",
    "gear": "satchel",
@@ -1004,7 +1008,8 @@
     }
    },
    "cover": "halfmask",
-   "palette": "sand"
+   "palette": "sand",
+   "build": "coat"
   },
   {
    "id": "char_06",
@@ -1050,8 +1055,8 @@
      0.994
     ]
    },
-   "hscale": 1.01,
-   "wscale": 1.0,
+   "hscale": 1.07,
+   "wscale": 1.08,
    "head": "beret",
    "face": "clean",
    "gear": "pack",
@@ -1205,7 +1210,8 @@
     }
    },
    "cover": "visor",
-   "palette": "dkolive"
+   "palette": "dkolive",
+   "build": "bulky"
   },
   {
    "id": "char_07",
@@ -1251,8 +1257,8 @@
      0.874
     ]
    },
-   "hscale": 1.05,
-   "wscale": 1.1,
+   "hscale": 0.99,
+   "wscale": 0.93,
    "head": "boonie",
    "face": "clean",
    "gear": "vest",
@@ -1406,7 +1412,8 @@
     }
    },
    "cover": "balaclava",
-   "palette": "tan"
+   "palette": "tan",
+   "build": "slim"
   },
   {
    "id": "char_08",
@@ -1452,8 +1459,8 @@
      0.92
     ]
    },
-   "hscale": 0.98,
-   "wscale": 0.95,
+   "hscale": 1.03,
+   "wscale": 1.02,
    "head": "cap",
    "face": "clean",
    "gear": "bandolier",
@@ -1607,7 +1614,8 @@
     }
    },
    "cover": "halfmask",
-   "palette": "olive"
+   "palette": "olive",
+   "build": "standard"
   },
   {
    "id": "char_09",
@@ -1653,8 +1661,8 @@
      1.012
     ]
    },
-   "hscale": 1.02,
-   "wscale": 1.0,
+   "hscale": 0.93,
+   "wscale": 1.16,
    "head": "cap",
    "face": "clean",
    "gear": "chestrig",
@@ -1808,7 +1816,8 @@
     }
    },
    "cover": "visor",
-   "palette": "grey"
+   "palette": "grey",
+   "build": "coat"
   },
   {
    "id": "char_10",
@@ -1854,8 +1863,8 @@
      0.828
     ]
    },
-   "hscale": 1.0,
-   "wscale": 1.03,
+   "hscale": 1.08,
+   "wscale": 1.06,
    "head": "cap",
    "face": "clean",
    "gear": "satchel",
@@ -2009,7 +2018,8 @@
     }
    },
    "cover": "balaclava",
-   "palette": "brown"
+   "palette": "brown",
+   "build": "bulky"
   },
   {
    "id": "char_11",
@@ -2055,8 +2065,8 @@
      0.92
     ]
    },
-   "hscale": 1.04,
-   "wscale": 1.08,
+   "hscale": 0.97,
+   "wscale": 0.94,
    "head": "helmet",
    "face": "clean",
    "gear": "pack",
@@ -2210,7 +2220,8 @@
     }
    },
    "cover": "halfmask",
-   "palette": "sand"
+   "palette": "sand",
+   "build": "slim"
   },
   {
    "id": "char_12",
@@ -2256,8 +2267,8 @@
      1.03
     ]
    },
-   "hscale": 0.97,
-   "wscale": 0.96,
+   "hscale": 1.01,
+   "wscale": 0.99,
    "head": "shemagh_litham",
    "face": "clean",
    "gear": "belt",
@@ -2411,7 +2422,8 @@
     }
    },
    "cover": "visor",
-   "palette": "dkolive"
+   "palette": "dkolive",
+   "build": "standard"
   },
   {
    "id": "char_13",
@@ -2457,8 +2469,8 @@
      0.846
     ]
    },
-   "hscale": 1.01,
-   "wscale": 1.0,
+   "hscale": 0.96,
+   "wscale": 1.1,
    "head": "cap",
    "face": "clean",
    "gear": "bandolier",
@@ -2612,7 +2624,8 @@
     }
    },
    "cover": "balaclava",
-   "palette": "tan"
+   "palette": "tan",
+   "build": "coat"
   },
   {
    "id": "char_14",
@@ -2658,8 +2671,8 @@
      0.966
     ]
    },
-   "hscale": 0.99,
-   "wscale": 1.04,
+   "hscale": 1.05,
+   "wscale": 1.12,
    "head": "beret",
    "face": "clean",
    "gear": "chestrig",
@@ -2813,7 +2826,8 @@
     }
    },
    "cover": "halfmask",
-   "palette": "olive"
+   "palette": "olive",
+   "build": "bulky"
   },
   {
    "id": "char_15",
@@ -2859,8 +2873,8 @@
      0.791
     ]
    },
-   "hscale": 1.03,
-   "wscale": 0.98,
+   "hscale": 1.0,
+   "wscale": 0.95,
    "head": "helmet_bare",
    "face": "clean",
    "gear": "satchel",
@@ -3014,7 +3028,8 @@
     }
    },
    "cover": "visor",
-   "palette": "grey"
+   "palette": "grey",
+   "build": "slim"
   },
   {
    "id": "char_16",
@@ -3060,8 +3075,8 @@
      0.994
     ]
    },
-   "hscale": 1.0,
-   "wscale": 1.0,
+   "hscale": 1.04,
+   "wscale": 1.01,
    "head": "boonie",
    "face": "clean",
    "gear": "pack",
@@ -3215,7 +3230,8 @@
     }
    },
    "cover": "balaclava",
-   "palette": "brown"
+   "palette": "brown",
+   "build": "standard"
   },
   {
    "id": "char_17",
@@ -3261,8 +3277,8 @@
      0.874
     ]
    },
-   "hscale": 1.05,
-   "wscale": 1.09,
+   "hscale": 0.94,
+   "wscale": 1.13,
    "head": "turban",
    "face": "clean",
    "gear": "belt",
@@ -3416,7 +3432,8 @@
     }
    },
    "cover": "halfmask",
-   "palette": "sand"
+   "palette": "sand",
+   "build": "coat"
   },
   {
    "id": "char_18",
@@ -3462,8 +3479,8 @@
      0.92
     ]
    },
-   "hscale": 0.96,
-   "wscale": 0.97,
+   "hscale": 1.09,
+   "wscale": 1.04,
    "head": "shemagh",
    "face": "clean",
    "gear": "chestrig",
@@ -3617,7 +3634,8 @@
     }
    },
    "cover": "visor",
-   "palette": "dkolive"
+   "palette": "dkolive",
+   "build": "bulky"
   },
   {
    "id": "char_19",
@@ -3663,8 +3681,8 @@
      1.012
     ]
    },
-   "hscale": 1.02,
-   "wscale": 1.02,
+   "hscale": 0.98,
+   "wscale": 0.91,
    "head": "cap",
    "face": "clean",
    "gear": "pack",
@@ -3818,7 +3836,8 @@
     }
    },
    "cover": "balaclava",
-   "palette": "tan"
+   "palette": "tan",
+   "build": "slim"
   },
   {
    "id": "char_20",
@@ -3864,8 +3883,8 @@
      0.828
     ]
    },
-   "hscale": 1.04,
-   "wscale": 1.06,
+   "hscale": 1.02,
+   "wscale": 1.03,
    "head": "helmet",
    "face": "clean",
    "gear": "bandolier",
@@ -4019,7 +4038,8 @@
     }
    },
    "cover": "halfmask",
-   "palette": "olive"
+   "palette": "olive",
+   "build": "standard"
   }
  ]
 }
