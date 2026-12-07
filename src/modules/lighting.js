@@ -38,7 +38,7 @@ const TOD = [
   { h: 6.0,  sun: 0xffb070, sunI: 1.30, zen: 0x2a4877, hor: 0xe6a678, gnd: 0x2a2018, hemiSky: 0x6a86b0, hemiGnd: 0x4a3a2a, fog: 0.0034, hemiI: 0.75, exp: 1.00 },
   { h: 8.0,  sun: 0xffe0b4, sunI: 2.25, zen: 0x3d6ea8, hor: 0xd6c9b0, gnd: 0x3a2e22, hemiSky: 0xa8c8ec, hemiGnd: 0x8a6a48, fog: 0.0026, hemiI: 1.30, exp: 0.98 },
   { h: 12.0, sun: 0xffd9a0, sunI: 2.20, zen: 0x3a72b8, hor: 0xdcc9a8, gnd: 0x3a2e22, hemiSky: 0xd8e4f0, hemiGnd: 0x8a6a44, fog: 0.0018, hemiI: 1.25, exp: 0.96 },
-  { h: 16.6, sun: 0xffc07a, sunI: 2.45, zen: 0x4a80c0, hor: 0xe8cfa0, gnd: 0x3a2c1e, hemiSky: 0xb2c6dc, hemiGnd: 0x9a7448, fog: 0.0022, hemiI: 1.32, exp: 0.96 },
+  { h: 16.6, sun: 0xffc07a, sunI: 2.45, zen: 0x4a80c0, hor: 0xe8cfa0, gnd: 0x3a2c1e, hemiSky: 0xb2c6dc, hemiGnd: 0x9a7448, fog: 0.0022, hemiI: 1.32, exp: 1.01 },
   { h: 18.3, sun: 0xff9c52, sunI: 1.85, zen: 0x2f5890, hor: 0xf0a862, gnd: 0x342418, hemiSky: 0x8aa4cc, hemiGnd: 0x8a5c34, fog: 0.0028, hemiI: 0.92, exp: 0.98 },
   { h: 19.4, sun: 0xff6a3a, sunI: 0.55, zen: 0x1c2c4c, hor: 0x9a5c44, gnd: 0x1e1610, hemiSky: 0x44567a, hemiGnd: 0x34281e, fog: 0.0034, hemiI: 0.55, exp: 1.00 },
   { h: 20.6, sun: 0x22304a, sunI: 0.05, zen: 0x080d16, hor: 0x141c2a, gnd: 0x0a0c10, hemiSky: 0x1c2842, hemiGnd: 0x0c0e14, fog: 0.0038, hemiI: 0.35, exp: 0.90 },
@@ -754,7 +754,7 @@ function applyQuality(q) {
 
 // كثافة الضباب بتيجي من جدول وقت اليوم (مش من قيمة ثابتة). الجودة الواطية بتزوّد شوية
 // عشان تخفي ظهور الأجسام البعيد.
-function fogQ() { return S.quality === 'low' ? 1.15 : 1; }
+function fogQ() { return (S.quality === 'low' ? 1.15 : 1) * 2.6; }   // ٧٤٢: عمق جوي أقوى — الساحة ١٠٤م محتاجة ضباب يقرّب البعيد
 
 // ---------- ١١. وقت اليوم ----------
 function applyTOD(h) {
@@ -776,10 +776,11 @@ function applyTOD(h) {
     // منحدر ناعم بين ٧° تحت الأفق و٣° فوقه، وصفر لما الشمس تغرب فعلاً.
     const f = clamp((S.sunDir.y + 0.12) / 0.18, 0, 1);
     const sunF = f * f * (3 - 2 * f);
-    S.sun.intensity = p.sunI * 1.45 * sunF;
+    S.sun.intensity = p.sunI * 1.81 * sunF;   // ٧٤٢: +٢٥٪ — الشمس كانت مسطحة والفرق مع الـhemi قليل
     S.sun.castShadow = !!S.preset.shadow && p.sunI * sunF > 0.25;
   }
-  if (S.hemi) { S.hemi.color.copy(p.hemiSky); S.hemi.groundColor.copy(p.hemiGnd); S.hemi.intensity = p.hemiI * 0.46; }
+  // ٧٤٢: نص الـambient — ده كان سبب «الإضاءة المسطحة»
+  if (S.hemi) { S.hemi.color.copy(p.hemiSky); S.hemi.groundColor.copy(p.hemiGnd); S.hemi.intensity = p.hemiI * 0.21; }
   // أرضية للوش المظلوم: ضوء مالئ بارد من ناحية عكس الشمس، عشان الحيطة اللي في الضل تفضل حيطة مش فاضي
   if (S.fill) { S.fill.intensity = 0.18 + p.hemiI * 0.12; try { S.fill.color.setHex(0x8fb0d8); } catch (e) {} }
   if (S.scene) {
