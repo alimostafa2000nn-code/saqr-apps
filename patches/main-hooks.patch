@@ -1,0 +1,72 @@
+diff --git a/src/main.js b/src/main.js
+index 716fe8a..448fba6 100644
+--- a/src/main.js
++++ b/src/main.js
+@@ -564,58 +564,25 @@ function spawnEpic(mapId,j){
+   return made;
+ }
+ function spawnMapLoot(j){
+-  for(const it of loot.slice())removeLoot(it);
+-  for(const lp of j.loot_points||[]){
+-    const tier=lp.tier||'common',h=hash(lp.id),list=LOOT_T[tier]&&LOOT_T[tier].length?LOOT_T[tier]:(LOOT[tier]||LOOT.common);
+-    if(h%10<7) addLoot('weapon',list[h%list.length],lp.position[0],lp.position[2],tier);
+-    else {const wid=list[(h>>3)%list.length];addLoot('ammo',ammoFor(wid)||'5.56',lp.position[0],lp.position[2],tier)}
+-  }
++  // اللوت كله بقى في lootinv (حسب نوع المبنى والمنطقة)
++  try{const li=get('lootinv');if(li&&li.spawnMapLoot)return li.spawnMapLoot(j)}catch(e){console.warn('[loot] spawn',e&&e.message)}
++  return 0;
+ }
+ const AMMO_PICK={common:30,rare:45,epic:60};
+ const lootEl=document.getElementById('lootbox');
+ let lootKey='';
+ function takeItem(it){
+-  if(it.kind==='ammo'){const n=AMMO_PICK[it.tier]||30;giveAmmo(it.id,n);
+-    toast('+'+AD(n)+' '+AMMO[it.id].ar);removeLoot(it);updateHUD()}
+-  else{takeWeapon(it.id);removeLoot(it)}
++  // السعة والعتاد والوزن بيتقرروا في lootinv
++  try{const li=get('lootinv');if(li&&li.takeWorld){li.takeWorld(it);lootKey='';return}}catch(e){}
+   lootKey='';updateLootPanel();
+ }
+ function updateLootPanel(){
+-  if(!lootEl)return;
+-  const near=loot.map(it=>({it,d:Math.hypot(it.m.position.x-P.x,it.m.position.z-P.z)}))
+-    .filter(o=>o.d<4.5).sort((a,b)=>a.d-b.d).slice(0,4);
+-  const key=near.map(o=>o.it.m.uuid).join('|');
+-  if(key===lootKey)return;
+-  lootKey=key;
+-  if(!near.length){lootEl.style.display='none';lootEl.innerHTML='';return}
+-  lootEl.style.display='block';lootEl.innerHTML='';
+-  for(const {it,d} of near){
+-    const w=WEAPONS[it.id]||{ar:it.id,ammo:null};
+-    const label=it.kind==='weapon'
+-      ? w.ar+(w.ammo?' · '+(AMMO[w.ammo]||{ar:''}).ar:'')
+-      : '+'+AD(AMMO_PICK[it.tier]||30)+' '+(AMMO[it.id]||{ar:''}).ar;
+-    const row=document.createElement('div');row.className='lrow';
+-    const t=document.createElement('span');t.textContent=label;
+-    const dd=document.createElement('b');dd.textContent=AD(Math.round(d*10)/10)+' م';
+-    row.appendChild(t);row.appendChild(dd);
+-    const grab=e=>{e.preventDefault();e.stopPropagation();takeItem(it)};
+-    row.addEventListener('touchstart',grab,{passive:false});
+-    row.addEventListener('mousedown',grab);
+-    lootEl.appendChild(row);
+-  }
++  // القايمة بقت في lootinv (أيقونة + مسافة + خانات + شنطة الموت)
++  try{const li=get('lootinv');if(li&&li.renderNear)return li.renderNear()}catch(e){}
+ }
+ function pickup(){
+-  for(const it of loot.slice()){
+-    const dx=it.m.position.x-P.x,dz=it.m.position.z-P.z;
+-    if(dx*dx+dz*dz>1.9*1.9)continue;
+-    if(it.kind==='ammo'){
+-      const n=AMMO_PICK[it.tier]||30;giveAmmo(it.id,n);
+-      toast('+'+AD(n)+' '+AMMO[it.id].ar);removeLoot(it);updateHUD();
+-    }else{
+-      if(W.slots.indexOf(null)<0)continue;          // both slots full: leave it
+-      takeWeapon(it.id);removeLoot(it);
+-    }
+-  }
++  // الالتقاط (تلقائي للذخيرة والعلاج + زرار واحد للقريب) في lootinv
++  try{const li=get('lootinv');if(li&&li.pickupNearby)return li.pickupNearby()}catch(e){}
+ }
+ 
+ // ---------------- shooting ----------------
