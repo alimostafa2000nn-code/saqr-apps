@@ -1,15 +1,116 @@
 {
-  "site": "تطبيقات صقر",
-  "updated": "2026-12-07",
-  "apps": [
-    {"id": "game", "name": "محجر صقر", "icon": "icon-game.png", "color": "#FF8FA3", "short": "محاكاة معدات ثقيلة: قلابات وحفار ولودر وبلدوزر على خرائط رمل وجبال.", "ver": "52", "date": "2026-12-04", "apk": "https://github.com/alimostafa2000nn-code/saqr-apps/releases/download/v1/quarry-saqr-52.apk", "status": "live"},
-    {"id": "meter", "name": "صقر متر", "icon": "icon-meter.png", "color": "#7ED957", "short": "يقيس الطول والعرض والمساحة والزاوية بالموبايل، ويرسم الغرفة لوحده.", "ver": "2.1", "date": "2026-12-04", "apk": "saqr-meter-2.1.apk", "status": "live"},
-    {"id": "downloader", "name": "صقر تحميل", "icon": "icon-downloader.png", "color": "#5BC8FF", "short": "تلزق أي رابط وتختار الجودة، وينزّل الفيديو أو الصوت.", "ver": "6.1", "date": "2026-12-04", "apk": "saqr-downloader-6.1.apk", "status": "live"},
-    {"id": "qibla", "name": "بوصلة القبلة والأذان", "icon": "icon-qibla.png", "color": "#8BE0C9", "short": "القبلة بالبوصلة، مواقيت الصلاة، الأذان، والقرآن والتفسير.", "ver": "18", "date": "2026-12-04", "apk": "https://github.com/alimostafa2000nn-code/saqr-apps/releases/download/v1/qibla-v18.apk", "status": "live"},
-    {"id": "send", "name": "صقر وصلة", "icon": "icon-send.png", "color": "#FFD166", "short": "نقل ملفات بين الموبايل والتابلت بالهوت سبوت، من غير كابل.", "ver": "2.1", "date": "2026-12-04", "apk": "saqr-send-2.1.apk", "status": "live"},
-    {"id": "mic", "name": "صقر ميكروفون", "icon": "icon-mic.png", "color": "#C48BFF", "short": "صوتك من الموبايل لسماعة بلوتوث أو سلك، مع تغيير الصوت والتسجيل.", "ver": "1.3", "date": "2026-12-05", "apk": "saqr-mic-1.3.apk", "status": "live"},
-    {"id": "walkie", "name": "صقر لاسلكي", "icon": "icon-walkie.png", "color": "#86EB5C", "short": "لاسلكي بين موبايلات كتير على نفس القناة، من غير إنترنت.", "ver": "1.3", "date": "2026-12-05", "apk": "saqr-walkie-1.3.apk", "status": "live"},
-    {"id": "remote", "name": "صقر ريموت", "icon": "icon-remote.png", "color": "#FF9F43", "short": "ريموت للتلفزيون من الموبايل على نفس الواي فاي.", "ver": "1.3", "date": "2026-12-05", "apk": "saqr-remote-1.3.apk", "status": "live"},
-    {"id": "cast", "name": "صقر العرض", "icon": "icon-cast.png", "color": "#4DB5FF", "short": "اعرض شاشة الموبايل على أي جهاز على نفس الواي فاي.", "ver": "1.3", "date": "2026-12-05", "apk": "saqr-cast-1.3.apk", "status": "live"}
-  ]
+ "site": "تطبيقات صقر",
+ "updated": "2026-12-07",
+ "apps": [
+  {
+   "id": "maydan",
+   "name": "ميدان صقر",
+   "icon": "icon-maydan.png",
+   "color": "#FFC65C",
+   "short": "لعبة باتل رويال ثلاثية الأبعاد على الموبايل — لعب جماعي على الهوت سبوت من غير نت.",
+   "ver": "1.0",
+   "date": "2026-12-07",
+   "apk": "https://gofile.io/d/UEPTELNQ",
+   "status": "live"
+  },
+  {
+   "id": "game",
+   "name": "محجر صقر",
+   "icon": "icon-game.png",
+   "color": "#FF8FA3",
+   "short": "محاكاة معدات ثقيلة: قلابات وحفار ولودر وبلدوزر على خرائط رمل وجبال.",
+   "ver": "52",
+   "date": "2026-12-04",
+   "apk": "https://github.com/alimostafa2000nn-code/saqr-apps/releases/download/v1/quarry-saqr-52.apk",
+   "status": "live"
+  },
+  {
+   "id": "meter",
+   "name": "صقر متر",
+   "icon": "icon-meter.png",
+   "color": "#7ED957",
+   "short": "يقيس الطول والعرض والمساحة والزاوية بالموبايل، ويرسم الغرفة لوحده.",
+   "ver": "2.1",
+   "date": "2026-12-04",
+   "apk": "saqr-meter-2.1.apk",
+   "status": "live"
+  },
+  {
+   "id": "downloader",
+   "name": "صقر تحميل",
+   "icon": "icon-downloader.png",
+   "color": "#5BC8FF",
+   "short": "تلزق أي رابط وتختار الجودة، وينزّل الفيديو أو الصوت.",
+   "ver": "6.1",
+   "date": "2026-12-04",
+   "apk": "saqr-downloader-6.1.apk",
+   "status": "live"
+  },
+  {
+   "id": "qibla",
+   "name": "بوصلة القبلة والأذان",
+   "icon": "icon-qibla.png",
+   "color": "#8BE0C9",
+   "short": "القبلة بالبوصلة، مواقيت الصلاة، الأذان، والقرآن والتفسير.",
+   "ver": "18",
+   "date": "2026-12-04",
+   "apk": "https://github.com/alimostafa2000nn-code/saqr-apps/releases/download/v1/qibla-v18.apk",
+   "status": "live"
+  },
+  {
+   "id": "send",
+   "name": "صقر وصلة",
+   "icon": "icon-send.png",
+   "color": "#FFD166",
+   "short": "نقل ملفات بين الموبايل والتابلت بالهوت سبوت، من غير كابل.",
+   "ver": "2.1",
+   "date": "2026-12-04",
+   "apk": "saqr-send-2.1.apk",
+   "status": "live"
+  },
+  {
+   "id": "mic",
+   "name": "صقر ميكروفون",
+   "icon": "icon-mic.png",
+   "color": "#C48BFF",
+   "short": "صوتك من الموبايل لسماعة بلوتوث أو سلك، مع تغيير الصوت والتسجيل.",
+   "ver": "1.3",
+   "date": "2026-12-05",
+   "apk": "saqr-mic-1.3.apk",
+   "status": "live"
+  },
+  {
+   "id": "walkie",
+   "name": "صقر لاسلكي",
+   "icon": "icon-walkie.png",
+   "color": "#86EB5C",
+   "short": "لاسلكي بين موبايلات كتير على نفس القناة، من غير إنترنت.",
+   "ver": "1.3",
+   "date": "2026-12-05",
+   "apk": "saqr-walkie-1.3.apk",
+   "status": "live"
+  },
+  {
+   "id": "remote",
+   "name": "صقر ريموت",
+   "icon": "icon-remote.png",
+   "color": "#FF9F43",
+   "short": "ريموت للتلفزيون من الموبايل على نفس الواي فاي.",
+   "ver": "1.3",
+   "date": "2026-12-05",
+   "apk": "saqr-remote-1.3.apk",
+   "status": "live"
+  },
+  {
+   "id": "cast",
+   "name": "صقر العرض",
+   "icon": "icon-cast.png",
+   "color": "#4DB5FF",
+   "short": "اعرض شاشة الموبايل على أي جهاز على نفس الواي فاي.",
+   "ver": "1.3",
+   "date": "2026-12-05",
+   "apk": "saqr-cast-1.3.apk",
+   "status": "live"
+  }
+ ]
 }
