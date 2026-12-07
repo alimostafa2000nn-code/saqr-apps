@@ -3,12 +3,12 @@
 const KEY='maydan_btns_v2';
 const DEF=[
   // قرار ٨:١٠: النار ١١٠px مركزها (٣٤٠،٧٧٠) / التصويب ٦٥px على (٣٥٥،٦٦٠)
-  {id:'fire',  t:'نار',   br:[4,16.3], s:.379, act:'fire'},
-  {id:'ads',   t:'تصويب', br:[8.1,36.4], s:.223, act:'ads'},
+  {id:'fire',  t:'نار',   br:[4,13], s:.35, act:'fire'},
+  {id:'ads',   t:'تصويب', lt:[.86,.24], s:.12, act:'ads'},
   // ١+٢: «نظر» اتشال (كان تكرار لزرار الكاميرا #ph-eye)، و«بدّل»/«تعمير» بقوا مثبتين
   // بإزاحة vmin ثابتة من الركن اليمين-تحت — مش نِسَب من الارتفاع (كانوا بيقعوا جوّه پانل الفريق).
-  {id:'reload',t:'تعمير', br:[18.7,67], s:.213, act:'reload'},
-  {id:'swap',  t:'بدّل',  br:[18.7,80], s:.18, act:'swap'},
+  {id:'reload',t:'تعمير', lt:[.79,.34], s:.12, act:'reload'},
+  {id:'swap',  t:'بدّل',  lt:[.93,.14], s:.11, act:'swap'},
 ];
 const ICON = {
   fire: '<svg viewBox="0 0 24 24" width="62%" height="62%"><path d="M3 10.2h10.4l5.6 1.8-5.6 1.8H3z" fill="#fff" transform="rotate(-38 12 12)"/></svg>',
@@ -55,7 +55,10 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
     const m=Math.min(innerWidth,innerHeight);
     const sz=b.s*m;
     el.style.width=el.style.height=sz+'px';
-    if(b.br){
+    if(b.lt){
+      el.style.left=(b.lt[0]*innerWidth-sz/2)+'px'; el.style.top=(b.lt[1]*innerHeight-sz/2)+'px';
+      el.style.right=''; el.style.bottom='';
+    } else if(b.br){
       const rr=b.br[0]*m/100, bb=b.br[1]*m/100;
       if(isLefty()){el.style.left=rr+'px';el.style.right=''}else{el.style.right=rr+'px';el.style.left=''}
       el.style.bottom=bb+'px'; el.style.top='';

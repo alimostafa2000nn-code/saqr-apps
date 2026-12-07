@@ -352,7 +352,7 @@ function drawNames(g, w, h, areas, flags, tx, tz, sc) {
     })
     .map(a => ({ a, px: tx(a.x), pz: tz(a.z), size: Math.abs((a.w || 0) * (a.d || 0)) }))
     .sort((p, q) => q.size - p.size);
-  const fs = clamp(Math.round(w * .062), 6, 9.5);
+  const fs = clamp(Math.round(w * .050), 5.5, 8);
   g.font = '700 ' + fs + 'px system-ui,-apple-system,"Segoe UI",sans-serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
@@ -373,7 +373,7 @@ function drawNames(g, w, h, areas, flags, tx, tz, sc) {
     placed.push(rect);
     drawn.push({ n: it.a.name_ar, x: Math.round(it.px), y: Math.round(it.pz), w: Math.round(tw) });
     // لوحة غامقة ورا الاسم — بتخلي النص مقروء فوق المباني
-    g.fillStyle = 'rgba(0,0,0,.42)';
+    g.fillStyle = 'rgba(0,0,0,.30)';
     const r = Math.min(3, rect.h / 2);
     g.beginPath();
     g.moveTo(rect.x + r, rect.y);
@@ -386,7 +386,7 @@ function drawNames(g, w, h, areas, flags, tx, tz, sc) {
     g.lineTo(rect.x, rect.y + r);
     g.quadraticCurveTo(rect.x, rect.y, rect.x + r, rect.y);
     g.closePath(); g.fill();
-    g.fillStyle = C.text;
+    g.fillStyle = 'rgba(255,255,255,.82)';
     g.fillText(it.a.name_ar, it.px, it.pz + .5);
     n++;
   }

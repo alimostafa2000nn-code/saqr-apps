@@ -13,6 +13,7 @@
 //
 // مش بتلمس أي ملف تاني: كل حاجة جوه الموديول ده، وواجهتها بتبني الـDOM بنفسها.
 // الاختبارات: node tests/lootinv.test.mjs (منطق الشنطة والضرر والعلاج من غير متصفح)
+import * as ICO from '../ui/icons.js';
 import * as THREE from 'three';
 import { register, get, on, EV, AD, clamp } from '../shared.js';
 import { WEAPONS, AMMO } from '../data.js';
@@ -1359,7 +1360,7 @@ function buildUI() {
   UI.near = el('div', '', root); UI.near.id = 'li-near';
 
   const btn = el('button', '', root); btn.id = 'li-btn'; btn.type = 'button';
-  btn.innerHTML = '🎒<span class="cap"></span>';
+  btn.innerHTML = ICO.bag + '<span class="cap"></span>';
   btn.addEventListener('click', e => { e.preventDefault(); toggleInv(); });
   UI.btn = btn;          // ٧٦٠: محتاجينه عشان نقلبه على عمود hud.js ونخفيه
 

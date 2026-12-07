@@ -1,3 +1,4 @@
+import * as ICO from '../ui/icons.js';
 /* =============================================================================
    حرب صقر — modes.js | وحدة أوضاع اللعب
    -----------------------------------------------------------------------------
@@ -2731,7 +2732,7 @@ function create(ctx) {
     if (typeof document === 'undefined' || document.getElementById('modes-pickbtn')) return;
     const b = document.createElement('div');
     b.id = 'modes-pickbtn';
-    b.textContent = '⚔';
+    b.innerHTML = ICO.swords;
     b.style.cssText = 'position:fixed;left:10px;top:140px;width:36px;height:36px;border-radius:50%;' +
       'background:#000000a8;border:1px solid #ffffff45;color:#fff;display:flex;align-items:center;' +
       'justify-content:center;font-size:18px;z-index:8';

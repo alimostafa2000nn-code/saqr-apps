@@ -24,7 +24,9 @@ let lastP = null;
 let viewMode = 'fps';
 try { const _v = localStorage.getItem('maydan_view'); if (_v === 'tps' || _v === 'fps') viewMode = _v; } catch (_) {}
 
-const CSS = `
+const CSS = `@font-face{font-family:'Teko';src:url('assets/fonts/Teko-500.woff2') format('woff2');font-weight:400 700;font-display:swap}
+@font-face{font-family:'Almarai';src:url('assets/fonts/Almarai-700.woff2') format('woff2');font-weight:700;font-display:swap}
+
 #modehud{top:8.6vmin !important}
 #ph{position:fixed;inset:0;pointer-events:none;z-index:6;font-family:'Cairo',system-ui,-apple-system,'Segoe UI',sans-serif;direction:rtl}
 #ph .pn{position:absolute;background:#00000066;border:1px solid #ffffff2e;border-radius:10px;backdrop-filter:blur(2px)}
@@ -147,35 +149,41 @@ html.lefty #ph-fl{right:33vmin;left:auto}
 /* ===== تخطيط HUD ببجي v2 — قرار ٨:٢٦ (أفقي، نسب من الشاشة) ===== */
 #modehud,#eco-chip,#sb-btn,#xh,#tip,#gren_chip,#ph-eye{display:none!important}
 /* ميني-ماب فوق شمال */
-#ph #ph-map{left:0!important;right:auto!important;top:0!important;width:14.2vw!important;height:14.2vw!important;border-radius:0 0 6px 0!important}
+#ph #ph-map{left:0.6vw!important;right:auto!important;top:0.6vw!important;width:14.2vw!important;height:14.2vw!important;border-radius:50%!important;border:1px solid #ffffff2e!important;box-shadow:0 0 0 1px #00000055!important;overflow:hidden!important}
 /* بوصلة ووقت فوق نص */
 #ph #ph-comp{top:.6vh!important;left:50%!important;width:34vw!important;height:4.4vh!important}
 #ph #ph-time{right:auto!important;left:50%!important;transform:translateX(-50%)!important;top:5.6vh!important;font-size:2.4vh!important}
 /* ذخيرة تحت يمين */
 #ph #ph-ammo{right:3.4vw!important;bottom:4.4vh!important;min-width:0!important;padding:0!important;text-align:right!important;align-items:flex-end!important;background:none!important;border:0!important;gap:0!important}
 #ph #ph-ammo svg,#ph #ph-ammo img{display:none!important}
-#ph #ph-mag{font:800 5.2vh/1 'Teko','Oswald',system-ui!important;color:#fff!important;text-shadow:0 2px 0 #000,0 0 8px #000b!important}
-#ph #ph-wn{font:700 1.7vh/1 'Teko','Oswald',system-ui!important;color:#fff!important;text-shadow:0 1px 0 #000!important;margin-top:.3vh!important;opacity:.95!important}
-#ph #ph-w2{font:700 1.5vh/1 'Teko','Oswald',system-ui!important;color:#ffffffb0!important}
+#ph #ph-mag{font:800 5.2vh/1 'Teko','Almarai',system-ui!important;color:#fff!important;text-shadow:0 2px 0 #000,0 0 8px #000b!important}
+#ph #ph-wn{font:700 1.7vh/1 'Teko','Almarai',system-ui!important;color:#fff!important;text-shadow:0 1px 0 #000!important;margin-top:.3vh!important;opacity:.95!important}
+#ph #ph-w2{font:700 1.5vh/1 'Teko','Almarai',system-ui!important;color:#ffffffb0!important}
 /* خانتين سلاح أفقيين تحت يمين جنب الذخيرة */
 #ph #ph-slots{left:auto!important;right:14vw!important;bottom:1.4vh!important;top:auto!important;flex-direction:row!important;gap:1.4vw!important}
-#ph #ph-slots .sl{width:6.4vw!important;height:6.4vw!important;border-radius:5px!important;font:800 2.2vh/1 'Teko','Oswald',system-ui!important;background:#00000059!important;border:1px solid #ffffff2e!important}
+#ph #ph-slots .sl{width:6.4vw!important;height:6.4vw!important;border-radius:5px!important;font:800 2.2vh/1 'Teko','Almarai',system-ui!important;background:#00000059!important;border:1px solid #ffffff2e!important}
 #ph #ph-sl2{display:none!important}
 /* قوس الأكشن على شمال النار */
 #ph #ph-move{position:absolute!important;left:auto!important;right:0!important;top:0!important;width:0!important;height:0!important}
 #ph #ph-a-jump,#ph #ph-a-throw,#ph #ph-a-use,#ph #ph-a-crouch{position:fixed!important;width:6.2vw!important;height:6.2vw!important;border-radius:50%!important;background:#00000066!important;border:1px solid #ffffff33!important;display:flex!important;align-items:center!important;justify-content:center!important}
-#ph #ph-a-jump{right:22.9vw!important;top:51vh!important}
-#ph #ph-a-crouch{right:26.2vw!important;top:69.2vh!important}
-#ph #ph-a-use{right:22.9vw!important;top:87.4vh!important}
-#ph #ph-a-throw{right:18vw!important;top:38.8vh!important}
+#ph #ph-a-jump{right:26.5vw!important;top:47vh!important}
+#ph #ph-a-crouch{right:26.5vw!important;top:64vh!important}
+#ph #ph-a-use{right:26.5vw!important;top:81vh!important}
+#ph #ph-a-throw{right:19.5vw!important;top:50vh!important}
 /* شنطة/دوا/قنبلة: عمود على الحرف اليمين بعيد عن النص */
-#ph #ph-aux{right:1.6vw!important;top:34vh!important;gap:1.6vh!important}
-#ph #ph-aux .ab{width:5.2vw!important;height:5.2vw!important}
-#sq-root #sq-squad{left:0!important;top:15.5vh!important;width:16vw!important}
-#sq-root #sq-hp{position:fixed!important;transform:none!important;left:32.8vw!important;bottom:3.2vh!important;top:auto!important;width:35vw!important;height:3.4vh!important;border-radius:3px!important;background:#00000077!important;border:1px solid #00000099!important;margin:0!important;padding:0!important}
+/* قرار ٨:٣١: الشنطة تحت شمال جنب العصا، والدوا/القنبلة شمال النار جنب الأكشن */
+#ph #ph-aux{position:fixed!important;left:0!important;top:0!important;width:0!important;height:0!important;display:block!important;gap:0!important}
+#ph #ph-a-inventory{position:fixed!important;left:7.5vw!important;bottom:5vh!important;width:6vw!important;height:6vw!important}
+#ph #ph-a-med{position:fixed!important;right:18.5vw!important;top:26vh!important;width:5vw!important;height:5vw!important}
+#ph #ph-a-grenade{position:fixed!important;right:15.5vw!important;top:37vh!important;width:5vw!important;height:5vw!important}
+#sq-root #sq-squad{left:auto!important;right:0.8vw!important;top:0.4vh!important;bottom:auto!important;width:auto!important;max-height:none!important;overflow:visible!important;background:none!important;display:flex!important;flex-direction:row!important;gap:0!important}
+#sq-root #sq-rows{flex-direction:row!important;gap:0.5vw!important;align-items:center!important;max-height:none!important;overflow:visible!important}
+#sq-root #sq-rows>div{font-size:1.6vh!important;line-height:1.6vh!important;height:2.4vh!important;min-width:4.6vw!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:0.3vw!important;padding:0 0.4vw!important;border-radius:4px!important;white-space:nowrap!important;overflow:hidden!important}
+#sq-root #sq-hp{position:fixed!important;transform:none!important;left:32.8vw!important;bottom:3.6vh!important;top:auto!important;width:35vw!important;height:1.6vh!important;border-radius:3px!important;background:#00000077!important;border:1px solid #00000099!important;margin:0!important;padding:0!important}
 #sq-root #ph-hp{position:static!important;height:100%!important;width:100%!important;background:none!important;margin:0!important;padding:0!important}
 #sq-root #ph-hpfill{height:100%!important;width:100%!important;background:#57d75a!important;border-radius:3px!important}
 #sq-root #ph-hptx{display:none!important}
+#ph-hpname{position:fixed;left:32.8vw;bottom:5.5vh;font:700 2.4vh/1 'Teko','Almarai',system-ui;color:#fff;text-shadow:0 1px 2px #000;opacity:.95;letter-spacing:.3px;pointer-events:none;z-index:45;white-space:nowrap}
 `;
 
 function mk(tag, id, css) {
@@ -218,6 +226,10 @@ export function initHud(opts) {
   document.body.appendChild(root);
   el.root = root;
 
+  // قرار ٨:٣٦: اسم اللاعب الصغير فوق شريط الصحة
+  const hpName = mk('div'); hpName.id = 'ph-hpname';
+  try { const pl = (window.__MENU && window.__MENU.player && window.__MENU.player()) || {}; hpName.textContent = pl.name || ''; } catch (e) {}
+  document.body.appendChild(hpName);
   // قرار ٨:١٦: بانل الأهداف/الترتيب بيتشال من الـDOM نهائيًا (مش CSS بس)
   const killModeHud = () => { try { const m = document.getElementById('modehud'); if (m) m.remove(); } catch (e) {} };
   killModeHud();
@@ -229,14 +241,32 @@ export function initHud(opts) {
       const n = window.__NET && window.__NET.micNode ? window.__NET.micNode() : null;
       if (!n) return;
       n.style.position = 'fixed';
-      n.style.right = '3.2vw'; n.style.top = '1.5vh';
-      n.style.left = 'auto'; n.style.bottom = 'auto';
+      // قرار ٨:٤٦ — المايك بعيد عن أي نص: شمال تحت الميني-ماب فوق عصا الحركة
+      n.style.left = '1.2vw'; n.style.top = '38vh';
+      n.style.right = 'auto'; n.style.bottom = 'auto';
+      n.style.width = '46px'; n.style.height = '46px';
       n.style.zIndex = '40';
       n.setAttribute('data-hud-id', 'mic');
       if (n.parentNode !== document.body) document.body.appendChild(n);
     } catch (e) {}
   };
   placeMic(); setTimeout(placeMic, 1500); setInterval(placeMic, 4000);
+
+  // قرار ٨:٣٦ — اسم اللاعب الصغير فوق شريط الصحة، ومن غير كلمة «الفريق» في القايمة
+  const syncName = () => {
+    try {
+      const pl = (window.__MENU && window.__MENU.player && window.__MENU.player()) || {};
+      const nm = (pl.name || '').trim();
+      if (nm && hpName.textContent !== nm) hpName.textContent = nm;
+      const rows = document.getElementById('sq-rows');
+      if (rows) for (const c of rows.children) {
+        const t = (c.textContent || '').trim();
+        const head = t.indexOf('الفريق') === 0 || t.indexOf('Team') === 0;
+        if (head && c.style.display !== 'none') c.style.display = 'none';
+      }
+    } catch (e) {}
+  };
+  syncName(); setTimeout(syncName, 800); setInterval(syncName, 1500);
 
   // خريطة صغيرة
   const mapBox = mk('div', 'ph-map', 'position:absolute');
