@@ -206,6 +206,117 @@ function edgeFade() {
   return t;
 }
 
+// ---- ٥٣٥: حجم الخريطة على حسب عدد اللاعبين ----
+// ٢٠ لاعب = الخريطة كاملة (1.0)، ٤ لاعبين = أصغر بكتير (0.45).
+// **البلدة نفسها ما بتتصغّرش ولا بتتحرك** (باب مصغّر = لاعب مش بيدخل، وبيوت أقل).
+// اللي بيتقلّص هو **الصحرا والأطراف**: السبونات واللوت والزون والمسافات بره البلدة،
+// وطبقات الأرض (الطرق/الرمل) بتقصر كمان. ٤ لاعبين = بلدة كاملة وسط صحرا أصغر.
+export function mapScaleFor(n) {
+  if (n === null || n === undefined || n === '') return 1;
+  const p = Number(n);
+  if (!isFinite(p) || p >= 20) return 1;
+  if (p <= 4) return 0.45;
+  return +(0.45 + (p - 4) * (0.55 / 16)).toFixed(4);
+}
+
+// نصف قطر البلدة اللي بيفضل ثابت: أبعد ٢١ مبنى عن المركز + هامش
+export function townRadius(j) {
+  const bs = (j && j.buildings) || [];
+  if (!bs.length) return 120;
+  const d = b => Math.hypot(b.position[0], b.position[2]) + Math.max(b.size[0], b.size[2]) / 2;
+  const sorted = bs.slice().sort((a, b) => d(a) - d(b));
+  const n = Math.min(21, sorted.length);
+  let r = 0;
+  for (let i = 0; i < n; i++) r = Math.max(r, d(sorted[i]));
+  return Math.ceil(r + 12);
+}
+
+// نقطة جوه البلدة = زي ما هي. بره البلدة: المسافة بعد الحد بتتضرب في s
+function compress(x, z, s, R) {
+  const dd = Math.hypot(x, z);
+  if (!(dd > R) || dd === 0) return [x, z];
+  const k = (R + (dd - R) * s) / dd;
+  return [x * k, z * k];
+}
+
+function scalePos(v, s, R) {
+  if (!v || typeof v[0] !== 'number') return;
+  const [x, z] = compress(v[0], v[2] || 0, s, R);
+  v[0] = +x.toFixed(3);
+  if (typeof v[2] === 'number') v[2] = +z.toFixed(3);
+}
+
+// بيصغّر الصحرا والأطراف بس. البلدة (٢١ بيت + اللي جواها) ثابتة بالحرف.
+export function scaleMapJson(j, s) {
+  if (!j || !(s > 0) || s === 1) return j;
+  const R = j.__townR || townRadius(j);
+  j.__townR = R;
+  j.__mapScale = s;
+  // مباني بره البلدة: على الخريطة الصغيرة بتتشال. لو زقّيناها جوّه، بتراكب
+  // بيوت البلدة وinteriors بيرمي المتداخل → عدد البيوت اللي اللاعب يدخلها ينزل
+  // (قياس: ٢١ → ١٨ مع الحلقة، و٢١ كاملة مع الشيل). البلدة كلها بتفضل.
+  const dOf = o => Math.hypot(o.position[0], o.position[2]);
+  if (Array.isArray(j.buildings)) {
+    const before = j.buildings.length;
+    j.buildings = j.buildings.filter(o => dOf(o) <= R + Math.max(o.size[0], o.size[2]) / 2);
+    j.__droppedBuildings = before - j.buildings.length;
+  }
+  for (const k of ['cover', 'trees', 'props']) {
+    for (const o of (j[k] || [])) scalePos(o.position, s, R);
+  }
+  // الحيطان: الموقع يتقرّب وطولها يقصر — عشان سور الخريطة يفضل مقفول
+  for (const w of (j.walls || [])) {
+    scalePos(w.position, s, R);
+    if (w.size && Math.hypot(w.position[0], w.position[2]) > R) {
+      const along = w.size[0] >= w.size[2] ? 0 : 2;
+      w.size[along] = +(w.size[along] * s).toFixed(3);
+    }
+  }
+  // الأرض (طرق/ساحات): الموقع يتقرّب **وطولها وعرضها يقصروا**.
+  // الأرض الأساسية (ground_main) حجمها ما بيتغيّرش — هي خلفية الصحرا، ولو صغّرناها
+  // تبان حافة الخريطة والسماء ورا البلدة.
+  for (const g of (j.ground || [])) {
+    scalePos(g.position, s, R);
+    const isMain = g.id === 'ground_main';
+    if (g.size && !isMain) { g.size[0] = +(g.size[0] * s).toFixed(2); g.size[2] = +(g.size[2] * s).toFixed(2); }
+  }
+  for (const team of Object.values(j.spawns || {})) for (const sp of (team || [])) scalePos(sp.position, s, R);
+  for (const lp of (j.loot_points || [])) scalePos(lp && lp.position ? lp.position : lp, s, R);
+  for (const z of (j.zones || [])) {
+    scalePos(z.position || z.center, s, R);
+    if (typeof z.radius === 'number') z.radius = +(z.radius * s).toFixed(2);
+  }
+  // حدود الخريطة عندها [x,z] بس (مش [x,y,z])
+  if (j.bounds) {
+    const sc2 = v => { if (!v || typeof v[0] !== 'number') return; const [x, z] = compress(v[0], v[1] || 0, s, R); v[0] = +x.toFixed(3); v[1] = +z.toFixed(3); };
+    sc2(j.bounds.min); sc2(j.bounds.max);
+    if (Array.isArray(j.bounds.size_m)) { j.bounds.size_m[0] = +(j.bounds.size_m[0] * s).toFixed(2); j.bounds.size_m[1] = +(j.bounds.size_m[1] * s).toFixed(2); }
+  }
+  return j;
+}
+
+// تثبيت الحجم على ctx (من غير إعادة بناء)
+export function applyMapScale(ctx) {
+  const n = Number(ctx.maxPlayers);
+  ctx.maxPlayers = isFinite(n) && n > 0 ? n : 20;
+  ctx.mapScale = mapScaleFor(ctx.maxPlayers);
+  ctx.mapScaleFor = mapScaleFor;
+  return ctx.mapScale;
+}
+
+// إعادة بناء الخريطة بحجم تاني (لو عدد اللاعبين اتغير بعد التحميل)
+export function rescaleMap(ctx, n) {
+  if (typeof n === 'number' && n > 0) ctx.maxPlayers = n;
+  const s = applyMapScale(ctx);
+  if (ctx.mapJsonRaw) {
+    const j = JSON.parse(JSON.stringify(ctx.mapJsonRaw));
+    scaleMapJson(j, s);
+    clearMapGeometry(ctx);
+    buildMapGeometry(ctx, j);
+  }
+  return s;
+}
+
 export function buildMapGeometry(ctx, j) {
   let groundMat = 'sand';
   const BND = j.bounds.max[0];
@@ -288,6 +399,10 @@ export async function loadMapInto(ctx, id) {
   const res = await fetch(url);
   if (!res.ok) throw new Error('map ' + id + ': HTTP ' + res.status);
   const j = await res.json();
+  // نحتفظ بالأصل عشان نقدر نصغّر/نكبّر الخريطة بعد كده من غير ما نعيد التحميل
+  ctx.mapJsonRaw = JSON.parse(JSON.stringify(j));
+  applyMapScale(ctx);
+  scaleMapJson(j, ctx.mapScale);
   const g = buildMapGeometry(ctx, j);
   return { json: j, BND: g.BND, groundMat: g.groundMat, url };
 }
