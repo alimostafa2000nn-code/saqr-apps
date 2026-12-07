@@ -199,6 +199,23 @@ pH.set(0.185,-0.150,-0.48);
 eH=new THREE.Euler(0.10,0.19,-0.08);
 const WC={wpn_grip_rubber:0x2e2e2e,wpn_gunmetal:0x6b6f73,wpn_polymer_black:0x3d4045,
  wpn_steel_blued:0x4a5a6e,wpn_steel_polished:0x9aa0a6,wpn_wood_light_worn:0xa9824f,wpn_wood_walnut_dark:0x5a3a22};
+// خشونة المعدن للسلاح (موديلات السلاح مفيهاش تكستشر) — من باندل الشخصيات e08d3e0
+let gunRoughTex=null;
+function gunRough(){
+  if(!gunRoughTex){
+    gunRoughTex=new THREE.TextureLoader().load('assets/chars/humanoid/tex/metal_rough.png');
+    gunRoughTex.wrapS=gunRoughTex.wrapT=THREE.RepeatWrapping;
+    gunRoughTex.colorSpace=THREE.NoColorSpace;
+    gunRoughTex.anisotropy=4;
+  }
+  return gunRoughTex;
+}
+// gunmetal #2A2A2A · metalness ٠٫٨٥ · roughness ٠٫٤٢ — وغير المعدن بوليمر مطفي
+function wpnMat(n){
+  const k=n.indexOf('wpn_')===0?n:'wpn_'+n;
+  const m=/gunmetal|steel|metal/.test(k);
+  return new THREE.MeshStandardMaterial({ color:m?0x2a2a2a:(WC[k]||0x33363a), metalness:m?0.85:0.20, roughness:m?0.42:0.80, roughnessMap:m?gunRough():null, envMapIntensity:1.0 });
+}
 let MAN=null;const gl=new GLTFLoader();
 async function setWeapon(id){
   if(!MAN)MAN=await (await fetch('assets/wpn/manifest.json')).json();
@@ -1011,7 +1028,7 @@ function putGunInHand(pm) {
       g.traverse(o => { if (o.isMesh) {
         o.castShadow = true; o.frustumCulled = false;
         const n = (o.material && o.material.name) || '';
-        o.material = new THREE.MeshStandardMaterial({ color: WC[n.indexOf('wpn_')===0?n:'wpn_'+n] || 0x6b6f73, metalness: 0.75, roughness: 0.42 });
+        o.material = wpnMat(n);
       } });
       const bb = new THREE.Box3().setFromObject(g);
       const sz = new THREE.Vector3(); bb.getSize(sz);
@@ -1055,7 +1072,7 @@ function putGunInHandModel(pm, src) {
     g.traverse(o => { if (o.isMesh) {
       o.castShadow = true; o.frustumCulled = false;
       const n = (o.material && o.material.name) || '';
-      o.material = new THREE.MeshStandardMaterial({ color: WC[n.indexOf('wpn_')===0?n:'wpn_'+n] || 0x6b6f73, metalness: 0.75, roughness: 0.42 });
+      o.material = wpnMat(n);
     } });
     const bb = new THREE.Box3().setFromObject(g);
     const sz = new THREE.Vector3(); bb.getSize(sz);

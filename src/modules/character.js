@@ -15,6 +15,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import * as chargear from './chargear.js';
 import * as emoteLib from './emotes.js';
 import * as poseLib from './poses.js';
+import * as modelmap from './modelmap.js';
 import { emit, on, register } from '../shared.js';
 
 const DIR = 'assets/chars/';
@@ -160,6 +161,15 @@ export function preload() {
   ]).then(([gltf, anims, json]) => {
     base = gltf.scene || gltf.scenes[0];
     clips = (anims && anims.animations) || gltf.animations || [];
+    // أي موديل جاي من برّه: نطبّع أسماء العظام والكليبات مرة واحدة هنا (no-op على
+    // الموديل الحالي لأن أسماءه هي أسماء اللعبة). التقرير على window.__MODELMAP
+    // بيقول إيه اللي اتطابق وإيه اللي ناقص، فاستبدال الموديل يبقى دقايق مش ساعات.
+    try {
+      const rep = modelmap.adapt(base, clips, {});
+      window.__MODELMAP = rep;
+      if (rep.missingBones && rep.missingBones.length) console.warn('[modelmap] عظام ناقصة:', rep.missingBones);
+      if (rep.missingClips && rep.missingClips.length) console.warn('[modelmap] كليبات ناقصة:', rep.missingClips);
+    } catch (e) { console.warn('[modelmap]', e); }
     // الرقصات: كليبات إجرائية على نفس الريج — بتتضاف لنفس قائمة الكليبات فالـmixer
     // بيشوفها زي أي كليب تاني. لازم ناخد وضعية الرست قبل أي أنيميشن يلعب.
     try {
@@ -175,6 +185,11 @@ export function preload() {
       if (pz.length) {
         const mine = new Set(pz.map(c => c.name));
         clips = clips.filter(c => !mine.has(c.name)).concat(pz);
+      }
+      // walk/aim: الأرجل من كليب الملف، الإيدين من عندنا
+      for (const n of ['walk', 'aim']) {
+        const i = clips.findIndex(c => c.name === n);
+        if (i >= 0) { try { clips[i] = poseLib.patchArms(clips[i], rest, n); } catch (e) { console.warn('[character] patch', n, e); } }
       }
       window.__POSECLIPS = pz.map(c => c.name);
     } catch (e) { console.warn('[character] emote clips', e); }
@@ -351,8 +366,8 @@ const NRM = { mil_body: 'mil_body_n.png', mil_head: 'mil_head_n.png',
   mil_helmet: 'mil_helmet_n.png', mil_equip: 'mil_equip_n.png' };
 const PBR = {
   mil_body:    { roughness: 0.95, metalness: 0.02 },   // قماش
-  mil_head:    { roughness: 0.68, metalness: 0.00 },   // بشرة
-  mil_helmet:  { roughness: 0.45, metalness: 0.35 },   // معدن مطلي
+  mil_head:    { roughness: 0.80, metalness: 0.00 },   // بشرة (كانت بتلمع زي البلاستيك)
+  mil_helmet:  { roughness: 0.75, metalness: 0.12 },   // خوذة مطفية (كانت كروم لامع)
   mil_equip:   { roughness: 0.72, metalness: 0.12 },   // أحزمة/جير
   mil_knife:   { roughness: 0.28, metalness: 0.85 },   // صلب
   mil_goggles: { roughness: 0.12, metalness: 0.55 },   // زجاج/بوليكربونات
@@ -420,7 +435,13 @@ function upgradeBodyMaterials(root) {
       const c = m.clone();
       c.userData.__up = true;
       if (p) { c.roughness = p.roughness; c.metalness = p.metalness; }
-      if (key === 'mil_helmet') { c.roughnessMap = detailTex('metal_rough.png', 2, false); c.roughness = 0.9; c.metalness = 0.5; }
+      if (key === 'mil_helmet') {
+        // علي: «الخوذة كروم لامع، ببجي مطفي زيتوني». خشونة عالية ومعدن قليل + تغميق.
+        c.roughnessMap = detailTex('metal_rough.png', 2, false);
+        c.roughness = 0.78; c.metalness = 0.10;
+        // لون الخوذة زيتوني بغض النظر عن السكن (كانت بتاخد صبغة السكن فتطلع كحلي/كروم).
+        if (c.color) { c.color.lerp(new THREE.Color('#4A4A32'), 0.72); c.color.multiplyScalar(0.95); }
+      }
       if (key === 'mil_goggles') { c.transparent = true; c.opacity = 0.5; c.depthWrite = false; c.roughness = 0.06; c.metalness = 0.2; }
       if (nf && !c.normalMap) { c.normalMap = nrmTex(nf); c.normalScale = new THREE.Vector2(1.25, 1.25); }
       if (key === 'mil_body') {
@@ -428,7 +449,12 @@ function upgradeBodyMaterials(root) {
         // خريطة التفاصيل هنا بتضرب في الخشونة بس، فلازم نعوّض الضلمة اللي بتنتج عنها.
         c.roughnessMap = detailTex('cloth_detail.png', 6, false);
         c.roughness = 1.0;
-        if (c.color) c.color.multiplyScalar(1.26);
+        // كان ١٫٢٦ تفتيح عشان يعوّض خريطة الخشونة — علي شاف الجسم «ذهبي ولامع».
+        // بنشيل التفتيح ونغمّق شوية بدل ما نفتّح.
+        if (c.color) c.color.multiplyScalar(0.92);
+        // نورمال القماش كان ١٫٢٥ فبيخلق بقع غامقة حادة على البنطلون (بتبان تمويه عالي التباين).
+        // ٠٫٤٥ بيسيب تجاعيد القماش من غير البقع.
+        if (c.normalMap) c.normalScale = new THREE.Vector2(0.45, 0.45);
       }
       c.needsUpdate = true;
       n++;
@@ -459,9 +485,11 @@ function applyRim(sc) {
 export const TEAM_ORDER = ['green', 'red', 'blue', 'yellow'];
 export const TEAM_PALETTE = {
   red: {
-    hex: '#C0392B', head: 'beret', gear: 'chestrig',
-    colors: { cloth: '#8E2B27', cloth2: '#6E211E', web: '#4A1A17', leather: '#2E1512', dark: '#2A1210' },
-    tint: { mil_body: [1.10, 0.44, 0.42], mil_helmet: [1.04, 0.42, 0.40], mil_equip: [0.98, 0.48, 0.44] },
+    // العدو: أحمر مشبع يبان من ٣٠ متر في نور النهار وميتلخبطش مع الحيطة الطوب
+    // (الحيط في الخريطة لونه طوبي/بني — فالأحمر هنا أدفى وأصفى وأغمق في نفس الوقت).
+    hex: '#C0271D', head: 'beret', gear: 'chestrig',
+    colors: { cloth: '#B02419', cloth2: '#8C1B13', web: '#6E1710', leather: '#3A1512', dark: '#2A100E' },
+    tint: { mil_body: [1.12, 0.34, 0.32], mil_helmet: [1.02, 0.30, 0.28], mil_equip: [0.95, 0.32, 0.30] },
   },
   green: {
     hex: '#2E7D32', head: 'helmet', gear: 'pack',
@@ -924,6 +952,10 @@ function toneBody(root, v, skinId) {
       if (!Array.isArray(tt) || !m.color) return m;
       const c = m.clone();
       c.color = new THREE.Color(tt[0], tt[1], tt[2]);
+      // الخوذة زيتونية مطفية دايمًا مهما كان السكن (علي: «ببجي level 2 زيتوني مطفي،
+      // مش كروم»). صبغة السكن بتتطبق بعد upgradeBodyMaterials فبتغلب لونه، فبنعيد
+      // الزيتوني هنا كمان.
+      if (k === 'mil_helmet') { c.color.lerp(new THREE.Color('#4A4A32'), 0.72); c.color.multiplyScalar(0.95); }
       // الكلون بيفقد onBeforeCompile بتاع الريم (الـuserData بيتنسخ فالحراسة بتمنعه)
       if (c.userData) c.userData.__rim = false;
       try { addRim(c); } catch (e) {}
@@ -938,18 +970,34 @@ function toneBody(root, v, skinId) {
 
 export function setEnemy(root, on, strength) {
   if (!root) return false;
-  const k = strength === undefined ? 0.14 : strength;
+  // العدو لازم يبان أحمر من بعيد (علي: «العدو كان شخصيته باللون الأحمر زي ببجي»).
+  // قبل كده كان emissive أحمر بشدة ٠٫١٤ على المادة كلها، فالبوت كان بيطلع **وردي
+  // باهت** لأن الإضاءة بتتضاف على الزي الكحلي. دلوقتي بنصبغ **لون الزي نفسه** أحمر
+  // (lerp على لون المادة) ونسيب emissive خفيف جدًا للمسافة. الصاحب ما بيتغيّرش
+  // خالص لأنه مش بيدخل الدالة دي أصلاً.
+  const k = strength === undefined ? 0.80 : strength;
+  const RED = new THREE.Color(0xC0271D);
+  const EM = new THREE.Color(0x5a100c);
   root.traverse(o => {
     if (!o.isMesh || !o.material) return;
     const mats = Array.isArray(o.material) ? o.material : [o.material];
     const out = mats.map(m => {
       if (!m) return m;
-      if (/team/i.test(m.name || '')) return m;
+      if (/team/i.test(m.name || '')) return m;      // مواد التيم ليها مسارها في setTeam
       if (on ? m.userData.__enemy === k : !m.userData.__enemy) return m;
       const c = m.clone();
-      c.userData.__enemy = on ? k : 0;
-      if (on) { c.emissive = new THREE.Color(0x9a2a22); c.emissiveIntensity = k; }
-      else { c.emissive = new THREE.Color(0x000000); c.emissiveIntensity = 1; }
+      if (on) {
+        if (c.color && !c.userData.__enemyBase) c.userData.__enemyBase = c.color.clone();
+        if (c.color) c.color.copy(c.userData.__enemyBase).lerp(RED, k);
+        c.emissive = EM.clone();
+        c.emissiveIntensity = 0.45;
+        c.userData.__enemy = k;
+      } else {
+        if (c.color && c.userData.__enemyBase) c.color.copy(c.userData.__enemyBase);
+        c.emissive = new THREE.Color(0x000000);
+        c.emissiveIntensity = 1;
+        c.userData.__enemy = 0;
+      }
       if (c.userData) c.userData.__rim = false;
       try { addRim(c); } catch (e) {}
       c.needsUpdate = true;
