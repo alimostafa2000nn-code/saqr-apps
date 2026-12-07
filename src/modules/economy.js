@@ -79,6 +79,7 @@ function blank() {
     season: { id: 'S1', xp: 0, tier: 1, claimed: [] },
     points: 0,
     rivals: [],
+    prefs: { autoBuy: true },
   };
 }
 
@@ -495,7 +496,7 @@ export function recordMatch(res, live) {
 
 /* ============================== اقتصاد الماتش (428-446) ============================== */
 export const MATCH = {
-  start: 1000, cap: 9000, buySeconds: 15,
+  start: 1000, cap: 9000, buySeconds: 12,
   kill: 300, head: 50, death: -200, survival: 100, survivalEvery: 60,
   winBonus: 500, lossBonus: 200, secondBonus: 350, thirdBonus: 250,
   coinPer: 100, coinCap: 60, assist: 120,
@@ -535,7 +536,11 @@ export function startMatchEconomy() {
   M.lastBuy = []; M.contractProg = 0; M.survAcc = 0; M.lootSeen.clear();
   M.contract = CONTRACTS[Math.floor(Math.random() * CONTRACTS.length)];
   const st = modesState();
-  if (!st || st.mode !== 'training') openBuy('start');   // التدريب بيبدأ من غير شيت شرا، عشان ميعطّلش الدليل
+  const auto = !P.prefs || P.prefs.autoBuy !== false;
+  if (!st || st.mode !== 'training') {
+    if (auto) openBuy('start');   // التدريب بيبدأ من غير شيت شرا، عشان ميعطّلش الدليل
+    else refreshChip();           // اللاعب قافل الفتح التلقائي: الشيت بيتفتح بالضغط على الشريط
+  }
 
 }
 export function endMatchEconomy(win, rank) {
@@ -913,7 +918,8 @@ function buyBody() {
   html += '<div class="bsticky"><div class="bfoot"><button class="bbtn" data-buy="sell">' + tr('sell', 'بيع اللي في إيدك') + '</button>' +
     '<button class="bbtn" data-last="1">' + tr('last_loadout', 'آخر تشكيلة') + '</button>' +
     '<button class="bbtn go" data-closebuy="1">' + tr('done', 'خلصت') + '</button></div>' +
-    '<div class="bteam">' + tr('team_money', 'فلوس الفريق') + ': ' + moneyTxt(team) + '</div></div>';
+    '<div class="bteam">' + tr('team_money', 'فلوس الفريق') + ': ' + moneyTxt(team) +
+    ' · <span class="bauto" data-autobuy="1">' + (P.prefs && P.prefs.autoBuy === false ? tr('auto_off', 'الشيت بيفتح بضغطة') : tr('auto_off_btn', 'متفتحش لوحدي')) + '</span></div></div>';
   return html;
 }
 
@@ -925,8 +931,16 @@ function ensureBuy() {
   d.id = 'eco-buy';
   d.addEventListener('click', e => {
     const raw = e.target; if (!raw) return;
-    const t = (raw.closest && raw.closest('[data-buy],[data-last],[data-closebuy]')) || raw;
+    const t = (raw.closest && raw.closest('[data-buy],[data-last],[data-closebuy],[data-autobuy]')) || raw;
     if (!t || !t.dataset) return;
+    if (t.dataset.autobuy) {
+      P.prefs = P.prefs || {};
+      P.prefs.autoBuy = P.prefs.autoBuy === false;
+      save();
+      toastMsg(P.prefs.autoBuy ? tr('auto_on', 'الشيت هيفتح لوحده') : tr('auto_off', 'الشيت بيفتح بضغطة'));
+      renderBuy();
+      return;
+    }
     if (t.dataset.buy) { buy(t.dataset.buy); }
     else if (t.dataset.last) { repeatLoadout(); }
     else if (t.dataset.closebuy) { M.buyUntil = 0; hideBuy(); }
@@ -1038,6 +1052,7 @@ function injectCss() {
  #eco-buy .bgrid{grid-template-columns:1fr 1fr 1fr;max-width:980px}
  #eco-buy .bhead,#eco-buy .bbar,#eco-buy .bcon,#eco-buy .bload,#eco-buy .bpoor,#eco-buy .bsticky{max-width:980px}
 }
+#eco-buy .bauto{text-decoration:underline;cursor:pointer}
 #eco-buy .bteam{font-size:12px;opacity:.65;text-align:center;margin-top:6px}
 #eco-buy .bfoot .bbtn.go{background:#d8b45a;color:#1a1a1a;border-color:#d8b45a}
 #eco-buy .brow{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#ffffff0d;
@@ -1090,7 +1105,7 @@ function mkChip() {
 }
 
 function chipText() {
-  if (M.on) return '<span class="lv">' + moneyTxt(M.money) + '</span>' + (M.armor > 0 ? '<span>·</span><span>' + shieldIco() + n(M.armor) + '</span>' : '');
+  if (M.on) return bagIco() + '<span class="lv">' + moneyTxt(M.money) + '</span>' + (M.armor > 0 ? '<span>·</span><span>' + shieldIco() + n(M.armor) + '</span>' : '');
   return '<span class="lv">' + tr('chip_level', 'مستوى') + ' ' + n(P.level) + '</span><span>·</span><span>' + n(P.coins) + ' 🪙</span>';
 }
 function refreshChip() {
@@ -1115,6 +1130,10 @@ function iconOf(type, color) {
 function coinIco() {
   return '<svg class="mico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="#d8b45a" stroke-width="2"/>' +
     '<path d="M9 9.5h6M9 12h6M12 9.5v6" stroke="#d8b45a" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>';
+}
+function bagIco() {
+  return '<svg class="mico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2z" fill="none" stroke="#d8b45a" stroke-width="2"/>' +
+    '<path d="M9 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="#d8b45a" stroke-width="2"/></svg>';
 }
 function shieldIco() {
   return '<svg class="mico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 2.6v6.2c0 4.3-2.9 7.4-7 9.2-4.1-1.8-7-4.9-7-9.2V5.6z" fill="none" stroke="#9fc6e8" stroke-width="2"/></svg>';
