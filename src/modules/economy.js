@@ -1535,11 +1535,13 @@ export function lobbyReady(d) {
 /* ============================== معاينة ٣د للقطعة (شاشة اللبس) ==============================
    موديل صغير جوّه الشاشة بلبس القطعة، بدل أيقونة. نفس موديل اللعبة (variants/char_01.glb)
    ونفس لون اللبس من الكتالوج. بيتقفل بالضغط على أي حتة برّه. */
-const PREV = { root: null, renderer: null, scene: null, cam: null, obj: null, raf: 0, spin: 0 };
+const PREV = { root: null, renderer: null, scene: null, cam: null, obj: null, raf: 0, spin: 0, dbg: 0 };
 
 export function closeModelPreview() {
   if (PREV.raf) { try { cancelAnimationFrame(PREV.raf); } catch (e) {} PREV.raf = 0; }
-  try { if (PREV.renderer) PREV.renderer.dispose(); } catch (e) {}
+  // الكانتكست لازم يتحرر صح، وإلا المعاينة التانية بتطلع فاضية (محدودية سياق WebGL)
+  try { if (PREV.renderer) { PREV.renderer.dispose(); PREV.renderer.forceContextLoss(); } } catch (e) {}
+  try { const st = document.getElementById('eco-mprev'); if (st && st.parentNode) st.parentNode.removeChild(st); } catch (e) {}
   try { if (PREV.obj) forgetChar(PREV.obj); } catch (e) {}   // من غير كده الموديل يفضل في قايمة تحريك اللعبة
   try { if (PREV.root && PREV.root.parent) PREV.root.parent.removeChild(PREV.root); } catch (e) {}
   PREV.root = null; PREV.renderer = null; PREV.scene = null; PREV.cam = null; PREV.obj = null;
@@ -1610,6 +1612,7 @@ export function openModelPreview(itemId) {
       PREV.spin += 0.012;
       PREV.obj.rotation.y = Math.sin(PREV.spin) * 0.55;
       renderer.render(scene, cam);
+      if (!PREV.dbg) { PREV.dbg = 1; try { console.log('[eco-preview] draw', JSON.stringify({ tri: renderer.info.render.triangles, calls: renderer.info.render.calls, w: renderer.domElement.width, h: renderer.domElement.height })); } catch (e) {} }
       PREV.raf = requestAnimationFrame(tick);
     };
     tick();
