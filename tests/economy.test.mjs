@@ -360,5 +360,29 @@ ok4(E.__test.cheapestPrice() === 150, 'cheapest buyable thing is the 150 ammo bo
 E.__test.setProfile({ coins: 2000 });
 E.buyItem('wpn_sand');
 ok4(E.__test.owned('weapon').indexOf('wpn_sand') >= 0, 'bought item is owned before the coins are deducted');
+
+/* ---------- ريجريشن ٨: نقاط المساعدة + فلوس آخر الماتش ---------- */
+E.startMatchEconomy();
+ctx.bots = [{ alive: true }];
+E.__test.tick(0.016, 5000);
+emit('hit', { target: 'bot0', damage: 40 });
+ok4(E.__test.live.dmgTo[0] === 40, 'damage on a bot is recorded for assists');
+E.__test.live.hitAt[0] = 0;              // ضربته من زمان، حد تاني خلص عليه
+ctx.bots[0].alive = false;
+const ptsBefore = E.__test.profile.points, moneyBefore = E.matchMoney().money;
+E.__test.tick(0.016, 20000);
+ok4(E.__test.live.assists === 1, 'finishing a bot someone else killed counts as an assist');
+ok4(E.__test.profile.points === ptsBefore + 8, 'an assist gives rank points');
+ok4(E.matchMoney().money === moneyBefore + 120, 'an assist gives match money');
+ctx.bots = [];
+
+const pay = E.endMatchEconomy(false, 1);
+ok4(pay && pay.bonus === 500, 'first place pays the win bonus');
+ok4(pay.coins === Math.min(60, Math.floor(pay.left / 100)), 'leftover match money turns into coins');
+ok4(E.__test.M.on === false, 'match economy closes at the end');
+const pay2 = (E.startMatchEconomy(), E.__test.M.money = 1000, E.endMatchEconomy(false, 3));
+ok4(pay2.bonus === 250, 'third place still pays more than a plain loss');
+const pay3 = (E.startMatchEconomy(), E.__test.M.money = 9000, E.endMatchEconomy(false, 1));
+ok4(pay3.coins === 60, 'coin conversion is capped');
 console.log(fail ? '\n' + fail + ' FAILED, ' + pass + ' passed' : '\nALL ECONOMY TESTS PASSED (' + pass + ' passed)');
 process.exit(fail ? 1 : 0);
