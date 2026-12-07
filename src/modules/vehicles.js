@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { register, clamp, AD, emit, on } from '../shared.js';
+import { WEAPONS } from '../data.js';
 import { t } from '../strings.js';
 import { damage as hurtPlayer } from './player.js';
 import VSTR from '../../www/assets/i18n/strings_vehicles.json';
@@ -73,13 +74,13 @@ const SPEC = {
     proc: 'dacia', ar: 'داتشيا', paint: 0xb9b2a4,
     max: 19, acc: 10.5, brake: 19, turn: 1.85, r: 1.05,
     eye: [-0.36, 1.20, -0.20], camD: 6.4, camH: 2.6, box: [1.75, 4.20], h: 1.50, wr: 0.31,
-    hp: 1250, cls: 'light', climb: 0.55, seats: 5,
+    hp: 1250, cls: 'light', climb: 0.55, seats: 4,
   },
   mirado: {
     proc: 'mirado', ar: 'ميرادو', paint: 0x8e2f2a,
-    max: 22, acc: 12.5, brake: 20, turn: 2.00, r: 1.10,
+    max: 19, acc: 12.5, brake: 20, turn: 2.00, r: 1.10,
     eye: [-0.36, 1.05, -0.25], camD: 6.6, camH: 2.5, box: [1.90, 4.65], h: 1.25, wr: 0.33,
-    hp: 1350, cls: 'light', climb: 0.50, seats: 2,
+    hp: 1350, cls: 'light', climb: 0.50, seats: 4,
   },
   motorbike: {
     proc: 'motorbike', ar: 'موتوسيكل', paint: 0x2f3338,
@@ -91,7 +92,7 @@ const SPEC = {
     proc: 'van', ar: 'ڤان', paint: 0xa8a9a2,
     max: 13, acc: 7.0, brake: 16, turn: 1.40, r: 1.25,
     eye: [-0.40, 1.80, -1.60], camD: 7.4, camH: 3.1, box: [2.10, 5.20], h: 2.55, wr: 0.36,
-    hp: 2000, cls: 'heavy', climb: 0.38, seats: 7,
+    hp: 2000, cls: 'heavy', climb: 0.38, seats: 6,
   },
   scooter: {
     proc: 'scooter', ar: 'سكوتر', paint: 0xa8b0b8,
@@ -109,7 +110,7 @@ const SPEC = {
     proc: 'tukshai', ar: 'توكساي', paint: 0x3f7a4a,
     max: 12, acc: 6.8, brake: 15, turn: 1.65, r: 1.05,
     eye: [0.0, 1.50, -0.35], camD: 6.3, camH: 2.7, box: [1.40, 2.60], h: 1.80, wr: 0.30,
-    hp: 950, cls: 'light', climb: 0.45, seats: 4,
+    hp: 950, cls: 'light', climb: 0.45, seats: 3,
   },
   snowmobile: {
     proc: 'snowmobile', ar: 'عربة تلج', paint: 0xb03a2e,
@@ -1392,7 +1393,17 @@ function drive(dt) {
 }
 
 /* ================= الضرر والانفجار (100 · 101 · 679 · 826) ================= */
-const SHOT_DMG = { awm: 60, kar98: 45, m24: 40, sks: 22, mini14: 20, m416: 14, akm: 16, beryl: 16, scar: 13, ump: 12, vector: 9, tommy: 10, dp28: 15, m249: 15, s12k: 8, s686: 8 };
+/* ضرر الرصاص على العربية. الأرقام القديمة كانت بأسماء أسلحة مش موجودة في data.js
+   (kar98 · akm · beryl · scar · ump · s12k)، فكانت بترجع للافتراضي ١٠ — القناصة كانت
+   بتضرب العربية ٥.٥ بس بدل ٢٤.٧. دلوقتي بنشتقها من جدول الأسلحة الحقيقي. */
+const SHOT_DMG = { awm: 60, m24: 40, sks: 22, mini14: 20, m416: 14, dp28: 15, m249: 15, s686: 8, vector: 9, tommy: 10 };
+function shotDmgToCar(id) {
+  const t = SHOT_DMG[id];
+  if (t) return t;
+  const w = WEAPONS && WEAPONS[id];
+  if (w && w.dmg) return Math.max(6, Math.round(w.dmg * 0.45));
+  return 10;
+}
 
 /* 649: عتاد الميكانيكي — طقم إصلاح بيرجّع ربع الهيكل، والعربية معاها عدد محدود */
 function repairVehicle(v) {
@@ -1995,7 +2006,7 @@ const MOD = {
         const o = d && d.hit && d.hit.object;
         const v = o && o.userData && o.userData.veh;
         if (!v) return;
-        const dmg = SHOT_DMG[d.weapon] || 10;
+        const dmg = shotDmgToCar(d.weapon);
         hurtVehicle(v, dmg * 0.55, 'bullet');
         if (/^wheel_/.test(o.name || '')) puncture(v, o.name);
       } catch (e) {}
@@ -2133,7 +2144,7 @@ register('vehicles', MOD);
 /* هوك اختبار (مش بيتنادى في اللعب): يخلي الفيزيكس والتصادم قابلين للاختبار من غير متصفح */
 export const __test = { V, SPEC, PROC, ensureWheel, driveCam, repaintVehicle, paintOfPlayer, fireRule, repairVehicle, stopRepair, placeParked, parkedCarMesh, parkedCarsMesh, addVehicle, buildModel, driveVehicle, collide, botStep, placeAll, applyManifest,
   seats, freeSeat, enter, exitVehicle, switchSeat, hurtVehicle, explodeVehicle, boomAt, rightSelf,
-  puncture, stepTracks, publishFloors, playerOn, stepBoxes, mantle, placeCans, stepCans, surfAt, seatWorld, nearest,
+  shotDmgToCar, puncture, stepTracks, publishFloors, playerOn, stepBoxes, mantle, placeCans, stepCans, surfAt, seatWorld, nearest,
   parkedCarMesh };
 
 /* واجهة عربيات للوحدات التانية (bots.js بيدوّر على ctx.vehicles.nearest/exit) */

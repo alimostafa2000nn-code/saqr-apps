@@ -399,6 +399,28 @@ T.V.list.length = 0;
   V.ctx.scene = saveScene; V.gkind = saveKind;
 }
 
+/* ---------- أرقام المواصفات تتبع نص الاقتراح (666 · 667 · 668 · 672 · 108) ---------- */
+{
+  ok(T.SPEC.dacia.seats === 4, '666: داشيا ٤ كراسي — ' + T.SPEC.dacia.seats);
+  ok(T.SPEC.mirado.seats === 4, '667: ميرادو ٤ كراسي — ' + T.SPEC.mirado.seats);
+  ok(T.SPEC.van.seats === 6, '668: فان ٦ كراسي — ' + T.SPEC.van.seats);
+  ok(T.SPEC.tukshai.seats === 3, '672: توكساي ٣ كراسي — ' + T.SPEC.tukshai.seats);
+  const flying = ['glider', 'motorglider'];
+  const ground = Object.keys(T.SPEC).filter((k) => flying.indexOf(k) < 0).map((k) => [k, T.SPEC[k].max]).sort((a, b) => b[1] - a[1]);
+  ok(ground[0][0] === 'motorcycle', '108: الدراجة أسرع حاجة على الأرض — الأسرع ' + ground[0][0] + ' @' + ground[0][1]);
+  ok(T.SPEC.mirado.max < T.SPEC.motorcycle.max, '108: الميرادو أبطأ من الدراجة — ' + T.SPEC.mirado.max + ' < ' + T.SPEC.motorcycle.max);
+}
+
+/* ---------- ضرر الرصاص على العربية بيتبع جدول الأسلحة الحقيقي ---------- */
+{
+  const { WEAPONS } = await import('../src/data.js');
+  ok(T.shotDmgToCar('kar98k') >= 30, 'قناصة kar98k بتأذي العربية: ' + T.shotDmgToCar('kar98k'));
+  ok(T.shotDmgToCar('m416') === 14, 'm416 زي ما هي: ' + T.shotDmgToCar('m416'));
+  const weak = Object.keys(WEAPONS).filter((id) => T.shotDmgToCar(id) < 6);
+  ok(weak.length === 0, 'كل سلاح في data.js بيأذي العربية (مفيش سلاح بيرجع صفر): ' + weak.join(','));
+  ok(T.shotDmgToCar('zzz') === 10, 'سلاح مش معروف = افتراضي ١٠');
+}
+
 console.log(fail ? '\n' + fail + ' FAILED' : '\nALL VEHICLE EXTRAS PASSED', '(' + pass + ' passed)');
 process.exit(fail ? 1 : 0);
 /* ---------- 552: لون اللون على عربية اللاعب بس ---------- */
