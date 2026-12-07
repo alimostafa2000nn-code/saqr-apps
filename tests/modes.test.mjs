@@ -444,3 +444,12 @@ ok(api.nametags() === 'team', 'الأسماء: الافتراضي «الفريق
 ok(api.nametags('all') === 'all', 'الأسماء: «الفريق والعدو»');
 ok(api.nametags('nonsense') === 'all', 'الأسماء: قيمة غلط ما بتغيّرش الحالي');
 ok(api.nametags('none') === 'none' && api.nametags('team') === 'team', 'الأسماء: «مفيش» وبعدها رجوع للفريق');
+
+/* تعديل أسماء وأشكال الجنود (٤:٢٨) */
+const bl0 = api.botLook(3);
+ok(bl0.length === 3 && bl0[0].name === 'محمد' && bl0[1].name === 'أحمد', 'الجنود: أسماء عربية افتراضية');
+ok(api.setBotName('mate0', 'زياد').name === 'زياد', 'الجنود: تغيير اسم الجندي');
+ok(api.botLook(3)[0].name === 'زياد', 'الجنود: الاسم المعدّل بيتقرا في القايمة');
+ok(api.setBotVariant('mate1', 7).variant === 7, 'الجنود: تغيير شكل الجندي');
+ok(api.botLook(3)[1].variant === 7, 'الجنود: الشكل المعدّل بيتقرا');
+ok(api.setBotName('mate0', '').name === 'محمد', 'الجنود: اسم فاضي يرجّع الافتراضي');
