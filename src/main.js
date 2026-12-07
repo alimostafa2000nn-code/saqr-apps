@@ -175,7 +175,7 @@ gun.add(prim);W.prim=prim;
 let REAR=new THREE.Vector3(0,.075,.1),FRONT=new THREE.Vector3(0,.075,-.7);
 let dir=new THREE.Vector3(),q=new THREE.Quaternion(),eA=new THREE.Euler(),pA=new THREE.Vector3();
 const sH=.36,sA=.46;                       // ٨٩٩: السكيل ١.٠ كان بيطلع السلاح واخد ربع الشاشة — الحجم على الشاشة من السكيل×المسافة، فرجّعنا ٠.٣٦/٠.٤٦ (متقاس: ~٢٥٪ وقوف · ~٥٠٪ تصويب) مع تطبيع الميش الجديد
-const pH=new THREE.Vector3(.30,-.255,-.62);
+const pH=new THREE.Vector3(.18,-.20,-.85);   // ٨٩٩: موضع vm8 — على .30 عرضًا السلاح بيخرج بره إطار البورتريه
 let eH=new THREE.Euler(.45,.46,-.18);
 setupPlayer({hud:updateHUD,toast,deathMsg:'متّ'});
 setupWeapons({setModel:setWeapon,hud:updateHUD,toast,sfx,

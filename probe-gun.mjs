@@ -15,10 +15,10 @@ try{
   await p.evaluateOnNewDocument(()=>{try{localStorage.setItem('maydan_firstrun_v1',JSON.stringify({done:true,step:99}));localStorage.setItem('maydan_tutorial_v1',JSON.stringify({done:true,at:99}));}catch(e){}});
   await p.goto(`http://127.0.0.1:${PORT}/index.html`,{waitUntil:'domcontentloaded',timeout:90000});
   await p.waitForFunction('window.__START_MATCH',{timeout:120000,polling:500});
-  await p.evaluate(async()=>{ await window.__START_MATCH('map_arena_saqr',{mode:'arena',bots:0,level:1}); await new Promise(r=>setTimeout(r,1500)); try{ if(window.__T&&window.__T.setWeapon) await window.__T.setWeapon('wpn_akm'); }catch(e){} });
+  await p.evaluate(async()=>{ await window.__START_MATCH('map_arena_saqr',{mode:'arena',bots:0,level:1}); await new Promise(r=>setTimeout(r,1500)); try{ window.__SWR = await window.__T.setWeapon('akm'); }catch(e){ window.__SWR='throw:'+e.message; } });
   await sleep(3500);
   const tps=await p.evaluate(()=>{ const g=window.__GUN; let box=null; try{ const B=new THREE.Box3().setFromObject(g); const s=B.getSize(new THREE.Vector3()); box={x:+s.x.toFixed(3),y:+s.y.toFixed(3),z:+s.z.toFixed(3)}; }catch(e){}
-    return {info:window.__GUNINFO||null, view:window.__VIEW.get(), box}; });
+    return {info:window.__GUNINFO||null, swr:window.__SWR||null, view:window.__VIEW.get(), box}; });
   fs.writeFileSync('/tmp/gun-tps.png',Buffer.from(await p.screenshot({encoding:'base64'}),'base64'));
   await p.evaluate(()=>{ try{window.__VIEW.set('fps')}catch(e){} });
   await sleep(900);
