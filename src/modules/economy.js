@@ -1419,9 +1419,21 @@ export function playEmote() {
    اللعبة مفيهاش كليب رقص في الأصول (١٨ كليب كلهم حركة/قتال)، فبنعمل الرقصة بالعضم نفسه:
    نرفع الإيدين ونهزّ الحوض والصدر ٢.٦ ثانية وبعدها نرجّع كل عظمة زي ما كانت.
    أي فريق عنده موديل (اللوبي مثلاً) بينادي `__ECO.playEmoteOn(model)` وخلاص. */
-const DANCE_MS = 2600;
-const DANCE_BONES = ['hips', 'spine', 'chest', 'head', 'upperarm_l', 'upperarm_r', 'forearm_l', 'forearm_r', 'thigh_l', 'thigh_r'];
-const DANCE = { obj: null, t0: 0, timer: 0, saved: [] };
+const DANCE_MS = 5600;                      // لوب ٥.٦ ثانية
+const DANCE_BONES = ['hips', 'spine', 'chest', 'head', 'upperarm_l', 'upperarm_r', 'forearm_l', 'forearm_r', 'thigh_l', 'thigh_r', 'shin_l', 'shin_r'];
+/* ٨ وقفات مختلفة، ٧٠٠ مللي لكل واحدة: إيد فوق / إيد على الجنب / إيدين قدام / إيدين على الصدر /
+   إيدين فوق V / إيدين تحت مع هزة كتف. مع تمايل حوض يمين وشمال وثني ركب ونقل وزن. */
+const POSES = [
+  { aL: -1.30, aR: 1.30, yL: 0, yR: 0, fL: 0.15, fR: -0.15, sy: 0, sx: 0, hy: 0, hx: 0, tl: 0.05, tr: 0.05, sl: 0.08, sr: 0.08, dx: 0, dy: 0 },
+  { aL: -1.10, aR: -1.50, yL: 0, yR: 0, fL: 0.35, fR: -0.70, sy: -0.32, sx: 0.04, hy: -0.24, hx: 0.05, tl: 0.38, tr: -0.12, sl: 0.55, sr: 0.05, dx: -0.10, dy: 0.03 },
+  { aL: 0.10, aR: -0.10, yL: 0, yR: 0, fL: 1.20, fR: -1.20, sy: 0, sx: -0.04, hy: 0, hx: 0.10, tl: 0.14, tr: 0.14, sl: 0.22, sr: 0.22, dx: 0, dy: 0.07 },
+  { aL: 1.50, aR: 1.10, yL: 0, yR: 0, fL: 0.70, fR: -0.35, sy: 0.32, sx: 0.04, hy: 0.24, hx: 0.05, tl: -0.12, tr: 0.38, sl: 0.05, sr: 0.55, dx: 0.10, dy: 0.03 },
+  { aL: -0.45, aR: 0.45, yL: -0.95, yR: 0.95, fL: 1.30, fR: -1.30, sy: 0, sx: 0.14, hy: 0, hx: -0.12, tl: 0.22, tr: 0.22, sl: 0.30, sr: 0.30, dx: 0, dy: 0.04 },
+  { aL: 0.15, aR: -0.15, yL: -1.15, yR: 1.15, fL: 1.75, fR: -1.75, sy: 0.14, sx: -0.06, hy: -0.12, hx: 0.08, tl: 0.10, tr: 0.10, sl: 0.16, sr: 0.16, dx: -0.06, dy: 0 },
+  { aL: 1.55, aR: -1.55, yL: 0, yR: 0, fL: 0.25, fR: -0.25, sy: 0, sx: -0.10, hy: 0, hx: -0.18, tl: 0.26, tr: 0.26, sl: 0.42, sr: 0.42, dx: 0, dy: 0.10 },
+  { aL: -1.25, aR: 1.25, yL: -0.25, yR: 0.25, fL: 0.55, fR: -0.55, sy: -0.18, sx: 0.03, hy: 0.16, hx: 0.04, tl: -0.10, tr: 0.34, sl: 0.04, sr: 0.50, dx: 0.11, dy: 0.02 }
+];
+const DANCE = { obj: null, t0: 0, timer: 0, saved: [], loop: true, bones: null };
 
 function danceBones(obj) {
   const found = {};
@@ -1429,6 +1441,76 @@ function danceBones(obj) {
     obj.traverse(o => { if (o.isBone && DANCE_BONES.indexOf(o.name) >= 0 && !found[o.name]) found[o.name] = o; });
   } catch (e) {}
   return found;
+}
+
+export function stopEmote() {
+  if (DANCE.timer) { try { clearTimeout(DANCE.timer); } catch (e) {} DANCE.timer = 0; }
+  for (const s of DANCE.saved) {
+    try { s.bone.quaternion.copy(s.q); s.bone.position.copy(s.p); } catch (e) {}
+  }
+  DANCE.saved = []; DANCE.obj = null; DANCE.bones = null;
+  return true;
+}
+
+const lerp = (a, b, u) => a + (b - a) * u;
+const ease = u => u * u * (3 - 2 * u);
+
+export function playEmoteOn(obj, opts) {
+  if (!obj) return { ok: false, why: 'no-obj' };
+  if (typeof THREE === 'undefined') return { ok: false, why: 'no-three' };
+  const b = danceBones(obj);
+  const names = Object.keys(b);
+  if (!names.length) return { ok: false, why: 'no-bones' };
+  stopEmote();
+  DANCE.saved = names.map(n => ({ bone: b[n], q: b[n].quaternion.clone(), p: b[n].position.clone() }));
+  DANCE.obj = obj; DANCE.bones = b; DANCE.t0 = Date.now();
+  DANCE.loop = !(opts && opts.loop === false);
+  const q = new THREE.Quaternion(), ax = new THREE.Vector3();
+  const turn = (bone, axis, a) => {
+    if (!bone || !a) return;
+    ax.set(axis === 'x' ? 1 : 0, axis === 'y' ? 1 : 0, axis === 'z' ? 1 : 0);
+    q.setFromAxisAngle(ax, a);
+    bone.quaternion.multiply(q);
+  };
+  const base = {};
+  for (const s of DANCE.saved) base[s.bone.name] = s.q;
+  const pose = (bone, k) => {
+    if (!bone) return;
+    bone.quaternion.copy(base[bone.name]);
+    turn(bone, 'z', k.az || 0); turn(bone, 'y', k.ay || 0); turn(bone, 'x', k.ax || 0);
+  };
+  const step = () => {
+    if (!DANCE.obj) return;
+    let t = (Date.now() - DANCE.t0) / 1000;
+    if (t * 1000 >= DANCE_MS) {
+      if (!DANCE.loop) { stopEmote(); return; }
+      t = t % (DANCE_MS / 1000);
+    }
+    const per = (DANCE_MS / 1000) / POSES.length;
+    const i = Math.floor(t / per) % POSES.length;
+    const j = (i + 1) % POSES.length;
+    const u = ease((t % per) / per);
+    const A = POSES[i], B = POSES[j];
+    const g = k => lerp(A[k] || 0, B[k] || 0, u);
+    pose(b.upperarm_l, { az: g('aL'), ay: g('yL') });
+    pose(b.upperarm_r, { az: g('aR'), ay: g('yR') });
+    pose(b.forearm_l, { ay: g('fL') });
+    pose(b.forearm_r, { ay: g('fR') });
+    pose(b.spine, { ay: g('sy'), ax: g('sx') });
+    pose(b.chest, { ay: -g('sy') * 0.5 });
+    pose(b.head, { ay: g('hy'), ax: g('hx') });
+    pose(b.thigh_l, { ax: g('tl') });
+    pose(b.thigh_r, { ax: g('tr') });
+    pose(b.shin_l, { ax: g('sl') });
+    pose(b.shin_r, { ax: g('sr') });
+    if (b.hips) {
+      const hp = (DANCE.saved.find(s => s.bone === b.hips) || {}).p || b.hips.position;
+      b.hips.position.set(hp.x + g('dx'), hp.y + g('dy'), hp.z);
+    }
+    DANCE.timer = setTimeout(step, 16);
+  };
+  step();
+  return { ok: true, ms: DANCE_MS, bones: names.length, poses: POSES.length, loop: DANCE.loop };
 }
 
 // اللوبي: فريق الأوضاع بيطلق `lobby_ready` مع { count }. الموديل ممكن ييجي مع الحدث
@@ -1445,60 +1527,6 @@ export function lobbyReady(d) {
   const m = (d && (d.model || d.obj)) || LOBBY.model || playerObj();
   if (!m) return { ok: false, why: 'no-model' };
   try { return playEmoteOn(m); } catch (e) { return { ok: false, why: 'error' }; }
-}
-
-export function stopEmote() {
-  if (DANCE.timer) { try { clearTimeout(DANCE.timer); } catch (e) {} DANCE.timer = 0; }
-  for (const s of DANCE.saved) {
-    try { s.bone.quaternion.copy(s.q); s.bone.position.copy(s.p); } catch (e) {}
-  }
-  DANCE.saved = []; DANCE.obj = null;
-  return true;
-}
-
-export function playEmoteOn(obj) {
-  if (!obj) return { ok: false, why: 'no-obj' };
-  if (typeof THREE === 'undefined') return { ok: false, why: 'no-three' };
-  const b = danceBones(obj);
-  const names = Object.keys(b);
-  if (!names.length) return { ok: false, why: 'no-bones' };
-  stopEmote();
-  DANCE.saved = names.map(n => ({ bone: b[n], q: b[n].quaternion.clone(), p: b[n].position.clone() }));
-  DANCE.obj = obj; DANCE.t0 = Date.now();
-  const q = new THREE.Quaternion(), ax = new THREE.Vector3();
-  const turn = (bone, axis, a) => {
-    if (!bone) return;
-    ax.set(axis === 'x' ? 1 : 0, axis === 'y' ? 1 : 0, axis === 'z' ? 1 : 0);
-    q.setFromAxisAngle(ax, a);
-    bone.quaternion.multiply(q);
-  };
-  const step = () => {
-    if (!DANCE.obj) return;
-    const t = (Date.now() - DANCE.t0) / 1000;
-    if (t * 1000 >= DANCE_MS) { stopEmote(); return; }
-    for (const s of DANCE.saved) { s.bone.quaternion.copy(s.q); s.bone.position.copy(s.p); }
-    const w = Math.sin(t * 7.6);          // الإيقاع السريع
-    const slow = Math.sin(t * 3.8);       // التمايل
-    // الإيدين بتبدّل: واحدة فوق والتانية نص، والرجلين بتتبادل معاها
-    turn(b.upperarm_l, 'z', 1.05 + 0.40 * w);
-    turn(b.upperarm_r, 'z', -(0.70 - 0.40 * w));
-    turn(b.forearm_l, 'x', -0.45 + 0.55 * w);
-    turn(b.forearm_r, 'x', -0.85 - 0.35 * w);
-    turn(b.spine, 'y', 0.30 * slow);
-    turn(b.chest, 'y', -0.20 * slow);
-    turn(b.head, 'y', 0.14 * slow);
-    turn(b.head, 'x', 0.08 * w);
-    turn(b.thigh_l, 'x', 0.14 * w);
-    turn(b.thigh_r, 'x', -0.14 * w);
-    if (b.hips) {
-      const hp = (DANCE.saved.find(s => s.bone === b.hips) || {}).p;
-      b.hips.position.y = hp.y + 0.05 * Math.abs(w);
-      b.hips.position.x = hp.x + 0.02 * slow;
-    }
-    DANCE.timer = setTimeout(step, 16);
-  };
-  step();
-  return { ok: true, ms: DANCE_MS, bones: names.length };
 }
 
 function refreshEmote() {
@@ -2091,6 +2119,7 @@ register('economy', {
     P = read();
     on('character:built', onCharacterBuilt);
     on('lobby_ready', lobbyReady);   // ٥٥٤: الرقصة في اللوبي
+    on('match_start', () => { try { stopEmote(); } catch (e) {} });   // خرج من اللوبي = الرقصة تقف
     P.level = levelOf(P.xp);
     ensureMissions();
     ensureChallengeSkins();   // ملف قديم أو قتلات عدّت الحد قبل الميزة
