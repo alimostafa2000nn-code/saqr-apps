@@ -523,16 +523,17 @@ const G_BAG = new THREE.BoxGeometry(0.62, 0.34, 0.46);                      // �
 const BAG_KINDS = { bag: 1, drop: 1, box: 1 };
 
 function labelTex(text, color) {
-  const c = document.createElement('canvas'); c.width = 256; c.height = 68;
+  // ٧٩١: اللافتة كانت شيب أسود صغير عايم — علي شافها «صندوق أسود». في ببجي النص
+  // بيبقى على الأرض جنب الحاجة من غير خلفية. فشلنا الخلفية خلاص: نص أبيض + حد غامق.
+  const c = document.createElement('canvas'); c.width = 256; c.height = 64;
   const x = c.getContext('2d');
-  x.clearRect(0, 0, 256, 68);
-  x.fillStyle = 'rgba(8,10,14,.72)'; x.beginPath();
-  if (x.roundRect) x.roundRect(4, 6, 248, 56, 14); else x.rect(4, 6, 248, 56);
-  x.fill();
-  x.strokeStyle = '#' + (color | 0).toString(16).padStart(6, '0'); x.lineWidth = 3; x.stroke();
-  x.fillStyle = '#fff'; x.font = '600 30px system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.clearRect(0, 0, 256, 64);
+  x.font = '700 34px system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
   x.direction = 'rtl';
-  x.fillText(text, 128, 36, 232);
+  x.lineWidth = 6; x.strokeStyle = 'rgba(6,8,12,.85)'; x.lineJoin = 'round';
+  x.strokeText(text, 128, 33, 244);
+  x.fillStyle = '#' + (color | 0).toString(16).padStart(6, '0');
+  x.fillText(text, 128, 33, 244);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
@@ -601,9 +602,9 @@ export function addWorld(kind, id, x, z, opts) {
     if (armor) {
       // لافتة بتلف على الكاميرا (Sprite) عشان تبان من أي زاوية
       label = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
-      label.scale.set(1.5, 0.4, 1);
+      label.scale.set(1.05, 0.26, 1);
       // ارتفاع متبادل عشان لافتات العتاد اللي جنب بعض ما تتراكبش من بعيد
-      label.position.set(0, (S.loot || []).length % 2 ? 1.18 : 0.72, 0);
+      label.position.set(0, (S.loot || []).length % 2 ? 0.72 : 0.5, 0);
       g.add(label);
       // عمود ضوء رفيع فوق العتاد — أسهل حاجة تتشاف من بعيد
       const beam = new THREE.Mesh(G_BEAM,
@@ -612,12 +613,12 @@ export function addWorld(kind, id, x, z, opts) {
       g.add(beam);
     } else if (isBag) {
       label = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
-      label.scale.set(1.5, 0.4, 1);
-      label.position.set(0, 0.78, 0);
+      label.scale.set(1.05, 0.26, 1);
+      label.position.set(0, 0.52, 0);
       g.add(label);
     } else {
       label = new THREE.Mesh(G_LABEL, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
-      label.position.set(0, 0.52, 0); label.rotation.x = -0.55; g.add(label);
+      label.position.set(0, 0.34, 0); label.rotation.x = -0.55; g.add(label);
     }
   } catch (e) {}
   const y = opts.y || 0;
