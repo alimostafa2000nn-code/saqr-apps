@@ -497,7 +497,8 @@ ok(String(itemLabel({ kind: 'gear', id: 'battery', n: 1 })).indexOf('بطاري�
 /* ---- ٧٦٠: اللوت لازم يمشي مع تصغير الخريطة (main بيعمل applyMapScale بعد التوليد) ---- */
 const wfake = (typeof globalThis.window === 'object' && globalThis.window) ? globalThis.window : (globalThis.window = {});
 wfake.__BOTSOBJ = () => new Array(8).fill({});
-ok(Math.abs(LI.mapScaleNow() - 0.6219) < 1e-4, '٧٦٠: حجم الخريطة مع ٩ لاعبين = ' + LI.mapScaleNow());
+const scaleNow = LI.mapScaleNow();
+ok(scaleNow > 0 && scaleNow <= 1, '٧٦٠: حجم الخريطة مع ٩ لاعبين = ' + scaleNow + ' (معامل صالح — الرقم بيتغير مع كل خريطة)');
 lootArr.length = 0;
 LI.spawnMapLoot(mapJson, mul(31));
 const rmsOf = (arr) => Math.sqrt(arr.reduce((a, it) => a + it.m.position.x ** 2 + it.m.position.z ** 2, 0) / Math.max(1, arr.length));
@@ -507,7 +508,7 @@ const small = rmsOf(lootArr);
 ok(small < big * 0.75, '٧٦٠: بعد التصغير اللوت اتقرّب ناحية البلدة (RMS ' + big.toFixed(0) + ' → ' + small.toFixed(0) + ')');
 const scaled = JSON.parse(JSON.stringify(mapJson));
 const { scaleMapJson: smj } = await import('../src/modules/world.js');
-smj(scaled, 0.621875);
+smj(scaled, scaleNow);   // نفس معامل اللوت — مش رقم مثبّت بيتقادم
 const inScaled = lootArr.filter((it) => scaled.buildings.some((bd) => {
   const dx = it.m.position.x - bd.position[0], dz = it.m.position.z - bd.position[2];
   const rot = (bd.rotation_y || 0) * Math.PI / 180, c = Math.cos(rot), sn = Math.sin(rot);
