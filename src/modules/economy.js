@@ -8,6 +8,7 @@ import { W as WEAP, takeWeapon, giveAmmo } from './weapons.js';
 import * as THREE from 'three';
 import STR from '../../www/assets/i18n/strings_economy.json';
 import CAT from '../../www/assets/economy/catalog.json';
+import CHARS from '../../www/assets/chars/variants.json';   // تنويعات الشخصيات — بنقراها وقت البناء، مش fetch
 
 /* ============================== ثوابت ============================== */
 export const CFG = {
@@ -387,7 +388,8 @@ export function owned(type) { return (P.unlocks[type] || []).slice(); }
    لموديل اللاعب على حدث character:skin، والاختيار بيتبعت تاني لو الموديل اتبنى من جديد
    (موت / رسبون). لو الحدث لسه مش في الفرع، مفيش حاجة بتحصل ومفيش كراش.
 */
-const LOOK_SKIN = { out_sand: 'desert', out_night: 'night', out_red: 'night', out_season_desert: 'desert' };
+// اللبس اللي ليه لون مقابل في variants.json بس. «لبس أحمر» ملهوش سكن أحمر، فاتشال من البيع.
+const LOOK_SKIN = { out_sand: 'desert', out_night: 'night', out_season_desert: 'desert' };
 const LOOK_AR = { desert: 'صحراوي', night: 'ليلي', city: 'مدينة' };
 const MODEL = { playerId: null, pending: false, sent: 0 };
 
@@ -405,13 +407,12 @@ function playerObj() {
 export function applyLook() {
   const skin = lookSkin();
   const o = playerObj();
-  let payload = null;
-  if (MODEL.playerId) payload = { id: MODEL.playerId, skin };
-  else if (o) payload = { obj: o, skin };
-  if (!payload) { MODEL.pending = true; return { sent: false, skin }; }
+  // المستهلك الوحيد للحدث (chargear.js) بياخد d.obj أو d.model — مش بيقرا id خالص.
+  // فلو مفيش موديل في إيدينا، بنستنى بدل ما نبعت نداء محدش هيرد عليه.
+  if (!o) { MODEL.pending = true; return { sent: false, skin }; }
   MODEL.pending = false;
   MODEL.sent++;
-  try { emit('character:skin', payload); } catch (e) {}
+  try { emit('character:skin', { obj: o, skin }); } catch (e) {}
   return { sent: true, skin };
 }
 function onCharacterBuilt(p) {
@@ -1216,6 +1217,14 @@ export function weaponLevel(id) {
   const w = (P && P.weapons) ? P.weapons[id] : null;
   return w && w.level ? (w.level | 0) : 1;
 }
+export function chutePaint() {
+  const id = P && P.equip ? P.equip.chute : null;
+  if (!id) return null;
+  const it = itemById(id);
+  const c = it && it.color ? String(it.color) : '';
+  if (!/^#[0-9a-fA-F]{6}$/.test(c)) return null;
+  return parseInt(c.slice(1), 16);
+}
 export function vehiclePaint() {
   const id = P && P.equip ? P.equip.vehicle : null;
   if (!id) return null;
@@ -1284,6 +1293,7 @@ const ICON = {
   frame: '<path fill-rule="evenodd" d="M3 3h18v18H3zm2.5 2.5v13h13v-13z"/>',
   title: '<path d="M4 3h16v7l-4.5 3.5L20 17v4H4v-4l4.5-3.5L4 10z"/>',
   emote: '<path d="M7.5 13.5V5.2a1.7 1.7 0 0 1 3.4 0v6.3h.9V4a1.7 1.7 0 0 1 3.4 0v7.5h.9V6a1.7 1.7 0 0 1 3.4 0v9.2A6.3 6.3 0 0 1 13.2 21h-1A6.3 6.3 0 0 1 6 14.7v-1.2z"/>',
+  chute: '<path d="M12 3c-4.6 0-8.4 3.4-9 7.8h6.2L12 21l2.8-10.2H21C20.4 6.4 16.6 3 12 3z"/>',
 };
 function iconOf(type, color) {
   const d = ICON[type] || ICON.frame;
@@ -1511,7 +1521,7 @@ const HEAD_AR = { helmet: 'خوذة', helmet_bare: 'خوذة مفتوحة', cap:
   shemagh: 'شماغ', shemagh_litham: 'شماغ بلثام', turban: 'عمامة' };
 const GEAR_AR = { vest: 'درع صدر', chestrig: 'حمالة', pack: 'شنطة ظهر', satchel: 'شنطة جنب',
   belt: 'حزام', bandolier: 'باندولير' };
-const LOOKS = { list: [], loading: false };
+const LOOKS = { list: (CHARS && CHARS.variants) || [] };
 
 // اللعبة فيها ١٧ تركيبة من ٤٨ (٨ غطا × ٦ عتاد)، فمش كل اختيار موجود.
 // اللي اللاعب داس عليه هو اللي بيكسب، والتاني بيقرب له.
@@ -1533,18 +1543,6 @@ function charApi() {
   try { return (typeof window !== 'undefined' && window.__CHAR) ? window.__CHAR : null; } catch (e) { return null; }
 }
 
-function loadLooks() {
-  if (LOOKS.list.length || LOOKS.loading) return;
-  LOOKS.loading = true;
-  try {
-    if (typeof fetch === 'function') {
-      fetch('assets/chars/variants.json').then(r => (r && r.ok ? r.json() : null)).then(j => {
-        LOOKS.list = (j && j.variants) || [];
-        if (LOOKS.list.length && el.root) renderPanel();
-      }).catch(() => {});
-    }
-  } catch (e) {}
-}
 
 export function setLook(part, value) {
   if (!LOOKS.list.length) return false;
@@ -1565,7 +1563,6 @@ export function setLook(part, value) {
 }
 
 function lookCard() {
-  loadLooks();
   const api = charApi();
   const cur = (api && api.selected) ? api.selected() : null;
   const curV = LOOKS.list.find(v => cur && v.id === cur.id) || null;
@@ -1598,10 +1595,10 @@ function lookChip(part, val, cur, label) {
 }
 
 function tabItems() {
-  const types = ['weapon', 'outfit', 'helmet', 'vehicle', 'frame', 'title', 'emote'];
+  const types = ['weapon', 'outfit', 'helmet', 'chute', 'vehicle', 'frame', 'title', 'emote'];
   const names = {
     weapon: tr('t_weapon', 'سكن سلاح'), outfit: tr('t_outfit', 'لبس'), helmet: tr('t_helmet', 'خوذة'),
-    vehicle: tr('t_vehicle', 'دهان عربية'), frame: tr('t_frame', 'إطار'), title: tr('t_title', 'لقب'),
+    chute: tr('t_chute', 'مظلة'), vehicle: tr('t_vehicle', 'دهان عربية'), frame: tr('t_frame', 'إطار'), title: tr('t_title', 'لقب'),
     emote: tr('t_emote', 'إيموت'),
   };
   let out = lookCard();
@@ -1889,7 +1886,7 @@ register('economy', {
         }),
         weaponClass,
         look: applyLook, lookSkin, emote: playEmote, emoteItem, setLook, pickVariantId,
-        weaponLevel, vehiclePaint,
+        weaponLevel, vehiclePaint, chutePaint,
         test: __test,
       };
     } catch (e) {}

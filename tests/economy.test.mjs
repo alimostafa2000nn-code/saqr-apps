@@ -466,8 +466,8 @@ ok4(skinEvents.length === 1 && skinEvents[0].obj === fakePlayer && skinEvents[0]
 /* الموديل اتبنى من جديد (موت/رسبون) — لازم السكن يرجع تاني */
 skinEvents.length = 0;
 emit('character:built', { id: 'ch-3', obj: fakePlayer, index: 2, variant: 'char_03', skin: 'desert' });
-ok4(skinEvents.length === 1 && skinEvents[0].id === 'ch-3' && skinEvents[0].skin === 'night',
-  'a rebuilt player model gets the bought skin again, now addressed by id');
+ok4(skinEvents.length === 1 && skinEvents[0].obj === fakePlayer && skinEvents[0].skin === 'night',
+  'a rebuilt player model gets the bought skin again, addressed by the model object the consumer reads');
 
 /* لوب لانهائي: الحدث بيرجع ينبعث بعد الرسم — لو السكن صح مبنبعتش تاني */
 skinEvents.length = 0;
@@ -482,8 +482,8 @@ ok4(skinEvents.length === 0, 'a bot model is never repainted with the player out
 /* من غير حدث character:skin خالص (فرع قديم) — مفيش كراش */
 delete globalThis.window.__PMODEL;
 const afterUnhook = E.applyLook();
-ok4(afterUnhook.sent === true && afterUnhook.skin === 'night',
-  'with the player id already known the look still goes out even when the model object is not exposed');
+ok4(afterUnhook.sent === false && afterUnhook.skin === 'night',
+  'with no model object in hand nothing is sent, because the consumer only reads obj/model');
 
 /* زرار «غيّر شكلك» بيفتح شاشة الشخصيات بحدث موجود فعلاً */
 E.openPanel('items');
@@ -568,6 +568,29 @@ ok4(E.vehiclePaint() === null, 'no paint equipped means no paint to apply');
 E.__test.setProfile({ unlocks: { vehicle: ['veh_sand'] }, equip: { vehicle: 'veh_sand' } });
 const vp = E.vehiclePaint();
 ok4(vp === parseInt('c2a878', 16), 'the equipped paint comes back as the exact hex number vehicles.js expects');
+
+/* ---------- ريجريشن ١٩: سكن المظلة (٥٥١) ---------- */
+E.__test.setProfile({});
+ok4(E.chutePaint() === null, 'with no parachute skin the game keeps its own random colour');
+E.__test.setProfile({ unlocks: { chute: ['chute_cyan'] }, equip: { chute: 'chute_cyan' } });
+ok4(E.chutePaint() === parseInt('25c2ff', 16), 'the equipped parachute colour is the hex the descent code expects');
+ok4(E.__test.ITEMS.filter(i => i.type === 'chute').length >= 5, 'the catalog sells five parachute skins');
+ok4(E.__test.ITEMS.filter(i => i.type === 'chute').every(i => i.price > 0), 'parachute skins cost coins like the rest');
+
+/* ---------- ريجريشن ٢٠: أزرار التخصيص مش بتعتمد على fetch ---------- */
+E.__test.setLooks(VARS);
+E.__test.setProfile({});
+const realFetch = globalThis.fetch;
+delete globalThis.fetch;                      // لو الأزرار بتعتمد على fetch هتختفي
+E.openPanel('items');
+const itemsHtml = document.getElementById('eco-panel').innerHTML;
+ok4(itemsHtml.indexOf('data-look="head:') >= 0, 'the head chips render with no fetch at all');
+ok4(itemsHtml.indexOf('data-look="gear:') >= 0, 'the gear chips render with no fetch at all');
+if (realFetch) globalThis.fetch = realFetch;
+
+/* ---------- ريجريشن ٢١: اللبس اللي ملهوش لون مقابل مايتبيعش ---------- */
+ok4(!E.shopToday().some(i => i.id === 'out_red'), 'the red outfit is off sale: there is no red skin to put on the model');
+ok4(!E.__test.ITEMS.some(i => i.id === 'out_red' && !i.hide), 'out_red is marked hidden like the helmet with no look');
 
 console.log(fail ? '\n' + fail + ' FAILED, ' + pass + ' passed' : '\nALL ECONOMY TESTS PASSED (' + pass + ' passed)');
 process.exit(fail ? 1 : 0);
