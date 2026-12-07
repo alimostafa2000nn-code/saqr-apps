@@ -620,6 +620,11 @@ function pickup(){
 }
 
 // ---------------- shooting ----------------
+// ٨٨٣: إشارة «اللاعب ضرب» لكل طلقة. كائن واحد معاد استخدامه = صفر تخصيص لكل طلقة.
+// الاسم 'player_shot' مش 'shot' بقصد: 'shot' (EV.SHOT) مربوط بالفعل بـaudiofx وdecals وimpactfx
+// وبينزل مع اصطدام الرصاصة بس؛ لو اتبعت مع كل طلقة الصوت هيتضاعف والأثر هيتحسب مرتين.
+const PLAYER_SHOT = { from: 'player' };
+
 function shoot(){
   const now=performance.now();
   if(!W.def)return;
@@ -629,6 +634,7 @@ function shoot(){
   const d=W.def;
   W.next=now+60000/d.rpm;
   W.mag--;
+  try { emit('player_shot', PLAYER_SHOT); } catch (e) {}
   if (VIB.fire) { try { vibrate(18); } catch (e) {} }
   sfx.fire(W.id,false,W.def.soundFire);
   try{if(!get('attach').isSuppressed())af.shot(W.id)}catch(e){}
