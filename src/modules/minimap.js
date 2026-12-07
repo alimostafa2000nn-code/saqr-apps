@@ -21,7 +21,7 @@ const META_URL = 'assets/maps/maps_meta.json';
 const C = {
   bg: 'rgba(14,13,11,.86)',
   grid: 'rgba(255,255,255,.05)',
-  build: 'rgba(244,236,214,.64)',
+  build: 'rgba(246,238,216,.82)',
   copper: '#d8b45a',
   friend: '#5fbf72',
   enemy: '#d9583f',
@@ -62,12 +62,36 @@ function normFromMapJson(j) {
     const p = f.position || [0, 0, 0];
     return { id: f.id || 'flag_' + i, label: f.label || String(i + 1), x: p[0] || 0, z: p.length > 2 ? (p[2] || 0) : (p[1] || 0), r: f.capture_radius_m || 13 };
   });
+  const blocks = (arr) => (Array.isArray(arr) ? arr : []).map(o => {
+    const p = o.position || [0, 0, 0], sz = o.size || [0, 0, 0];
+    return { x: p[0] || 0, z: p[2] !== undefined ? (p[2] || 0) : (p[1] || 0), w: sz[0] || 0, d: sz[2] || sz[1] || 0, r: (o.rotation_y || 0) * Math.PI / 180 };
+  }).filter(o => o.w > 0 && o.d > 0);
+  const buildings = blocks(j && j.buildings);
+  const walls = blocks(j && j.walls);
+  const cover = blocks(j && j.cover);
+  /* حدود مساحة اللعب: من المباني والسور مش من bounds (٢٥٠م فيها فراغ حوالين اللعب) */
+  const ext = (list) => {
+    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+    for (const o of list) {
+      if (o.w > 60 || o.d > 60) continue;          // ألواح الحدود العملاقة مش مساحة لعب
+      const rr = Math.min(Math.max(o.w, o.d) / 2, 8);
+      x0 = Math.min(x0, o.x - rr); x1 = Math.max(x1, o.x + rr);
+      z0 = Math.min(z0, o.z - rr); z1 = Math.max(z1, o.z + rr);
+    }
+    return { x0, z0, x1, z1 };
+  };
+  let play = null;
+  const e1 = ext(walls.concat(buildings));
+  if (isFinite(e1.x0) && (e1.x1 - e1.x0) > 40 && (e1.z1 - e1.z0) > 40) {
+    const pad = 4;
+    play = { min: [e1.x0 - pad, e1.z0 - pad], max: [e1.x1 + pad, e1.z1 + pad] };
+  }
   return {
     map_id: (j && j.meta && j.meta.map_id) || '',
     mode_id: (j && j.meta && j.meta.mode_id) || '',
     name_ar: (j && j.meta && j.meta.name_ar) || '',
     bounds: { min: [min[0], min[1]], max: [max[0], max[1]] },
-    areas, flags
+    play, buildings, walls, cover, areas, flags
   };
 }
 
@@ -138,6 +162,46 @@ function drawGrid(g, w, h, bx0, bz0, bx1, bz1, tx, tz, step) {
     g.moveTo(0, pz); g.lineTo(w, pz);
   }
   g.stroke();
+}
+
+/* كتلة مستطيلة (مبنى/سور/حاجز) — بترسم بنفس دوران الخريطة */
+function block(g, o, tx, tz, sc, pad) {
+  const bw = Math.max(o.w * sc, pad || .8), bd = Math.max(o.d * sc, pad || .8);
+  const px = tx(o.x), pz = tz(o.z);
+  if (o.r) {
+    g.save();
+    g.translate(px, pz);
+    g.rotate(-o.r);
+    g.fillRect(-bw / 2, -bd / 2, bw, bd);
+    g.restore();
+  } else {
+    g.fillRect(px - bw / 2, pz - bd / 2, bw, bd);
+  }
+}
+
+function drawMapLayers(g, mm, tx, tz, sc) {
+  let n = 0;
+  /* أرض الساحة: لون رملي خفيف بدل الرمادي */
+  g.fillStyle = 'rgba(200,172,124,.30)';
+  g.fillRect(0, 0, 1e4, 1e4);
+  /* المناطق: مسحة خفيفة عشان الشوارع والساحات تبان */
+  g.fillStyle = 'rgba(255,255,255,.045)';
+  for (const a of (mm.areas || [])) {
+    if (!a || !a.w || !a.d) continue;
+    block(g, { x: a.x, z: a.z, w: a.w, d: a.d }, tx, tz, sc, 1);
+  }
+  /* السور: خطوط رفيعة غامقة — بتبيّن الحدود */
+  g.fillStyle = 'rgba(30,24,16,.72)';
+  for (const o of (mm.walls || [])) { block(g, o, tx, tz, sc, 1); n++; }
+  /* المباني: كتل فاتحة بإطار */
+  for (const o of (mm.buildings || [])) {
+    block(g, o, tx, tz, sc, 1.6);
+    n++;
+  }
+  /* الحواجز الصغيرة */
+  g.fillStyle = 'rgba(230,222,200,.45)';
+  for (const o of (mm.cover || [])) { block(g, o, tx, tz, sc, 1); n++; }
+  return n;
 }
 
 function drawBuildings(g, boxes, tx, tz, sc) {
@@ -228,6 +292,7 @@ function drawLoot(g, loot, tx, tz) {
 
 function drawFriends(g, bots, tx, tz) {
   let n = 0;
+  let mates = 0, foes = 0;
   for (const b of bots) {
     if (!b) continue;
     const enemy = (b.team | 0) !== 0;      // الأعداء كمان بيبانوا: نقطة حمرا، والفريق أخضر
@@ -238,10 +303,10 @@ function drawFriends(g, bots, tx, tz) {
     if (b.alive === false || (b.m && b.m.visible === false)) continue;
     g.fillStyle = enemy ? C.enemy : C.friend;
     g.beginPath(); g.arc(tx(x), tz(z), enemy ? 2.5 : 2.7, 0, 6.2832); g.fill();
-    if (enemy) { g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 1; g.stroke(); }
+    if (enemy) { g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 1; g.stroke(); foes++; } else mates++;
     n++;
   }
-  return n;
+  return { n, mates, foes };
 }
 
 function drawPings(g, tx, tz, now) {
@@ -350,7 +415,7 @@ export function draw(g, w, h, s) {
   s = s || {};
   const t0 = performance.now();
   const mm = mapMeta(s.mapJson);
-  const b = (mm && mm.bounds) || null;
+  const b = (mm && (mm.play || mm.bounds)) || null;
   const bx0 = b && b.min ? b.min[0] : -125, bz0 = b && b.min ? b.min[1] : -125;
   const bx1 = b && b.max ? b.max[0] : 125, bz1 = b && b.max ? b.max[1] : 125;
   const sc = Math.min(w / Math.max(1, bx1 - bx0), h / Math.max(1, bz1 - bz0));
@@ -367,7 +432,8 @@ export function draw(g, w, h, s) {
   const span = Math.max(bx1 - bx0, bz1 - bz0);
   drawGrid(g, w, h, bx0, bz0, bx1, bz1, tx, tz, span > 500 ? 100 : 50);
 
-  const nb = drawBuildings(g, s.boxes || [], tx, tz, sc);
+  const nbMap = mm ? drawMapLayers(g, mm, tx, tz, sc) : 0;
+  const nb = drawBuildings(g, s.boxes || [], tx, tz, sc) + nbMap;
 
   // المنطقة (الزون)
   if (s.zone && s.zone.r) {
@@ -381,7 +447,8 @@ export function draw(g, w, h, s) {
   const nf = drawFlags(g, (mm && mm.flags) || [], s.points || [], tx, tz, sc);
   const nl = drawLoot(g, s.loot || [], tx, tz);
   pollBots(s.bots || []);
-  const nfr = drawFriends(g, s.bots || [], tx, tz);
+  const fr = drawFriends(g, s.bots || [], tx, tz);
+  const nfr = fr.n;
   const np = drawPings(g, tx, tz, performance.now());
   const nn = drawNames(g, w, h, (mm && mm.areas) || [], (mm && mm.flags) || [], tx, tz, sc);
   if (s.P) drawPlayer(g, s.P, tx, tz);
@@ -394,7 +461,9 @@ export function draw(g, w, h, s) {
 
   stats = {
     map: (mm && mm.map_id) || '', areas: ((mm && mm.areas) || []).length, labels: nn,
-    boxes: nb, friends: nfr, pings: np, flags: nf, loot: nl,
+    boxes: nb, friends: nfr, mates: fr.mates, foes: fr.foes, pings: np, flags: nf, loot: nl,
+    buildings: mm ? (mm.buildings || []).length : 0, walls: mm ? (mm.walls || []).length : 0,
+    play: b && b.min ? [b.min[0], b.min[1], b.max[0], b.max[1]] : null,
     names: lastNames.slice(),
     ms: Math.round((performance.now() - t0) * 10) / 10
   };
