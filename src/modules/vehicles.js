@@ -341,6 +341,8 @@ export function parkedCarsMesh(list) {
     const arr = (Array.isArray(list) ? list : []).filter((p) => p && isFinite(p.x) && isFinite(p.z));
     if (!arr.length) return null;
     const im = new THREE.InstancedMesh(parkedGeo(), new THREE.MeshLambertMaterial({ vertexColors: true }), arr.length);
+    V.paxStat = V.paxStat || { calls: 0, inst: 0, single: 0 };
+    V.paxStat.calls++; V.paxStat.inst += arr.length;
     const m4 = new THREE.Matrix4(); const q = new THREE.Quaternion();
     const v = new THREE.Vector3(); const sc = new THREE.Vector3(1, 1, 1);
     const axis = new THREE.Vector3(0, 1, 0); const col = new THREE.Color();
@@ -397,6 +399,8 @@ export function parkedCarMesh(x, z, ry) {
   g.traverse((o) => { if (o.isMesh) parts.push(o); });
   const geo = bakeList(g, parts);
   if (!PARKED_MAT) PARKED_MAT = new THREE.MeshLambertMaterial({ vertexColors: true });
+  V.paxStat = V.paxStat || { calls: 0, inst: 0, single: 0 };
+  V.paxStat.single++;
   const mesh = new THREE.Mesh(geo || new THREE.BoxGeometry(1.6, 1.7, 4.2), PARKED_MAT);
   mesh.castShadow = true; mesh.receiveShadow = true;
   mesh.name = 'parked_car';
@@ -1991,6 +1995,8 @@ const MOD = {
       gas: (on) => { V.in.gas = on ? 1 : 0; return V.in.gas; },
       /* تشخيص: صناديق التصادم اللي الموديول شايفها (للتصادم/التخطي) */
       boxes: () => (V.ctx.boxes || []).map((b) => ({ x: b.x, z: b.z, w: b.w, d: b.d, r: b.r || 0 })),
+      /* كم مرة فريق الخرايط نادى عقود المركونة (إثبات التوصيل) */
+      parkedStats: () => Object.assign({ calls: 0, inst: 0, single: 0 }, V.paxStat || {}),
       state: () => ({
         ready: V.ready, err: V.err, placed: V.placed, src: V.src, off: V.off,
         driving: V.driving ? V.driving.spec.ar : null,
