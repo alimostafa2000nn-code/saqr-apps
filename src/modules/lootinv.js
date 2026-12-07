@@ -133,6 +133,11 @@ export function used() {
   return u;
 }
 export function free() { return Math.max(0, capacity() - used()); }
+// سطر السعة: «٤.٥/٨» — مقرّب وبأرقام عربية، مش رقم عشري خام زي «4.5/8»
+export function capText() {
+  const u = Math.round(used() * 10) / 10;
+  return AD(u) + '/' + AD(capacity());
+}
 export function isFull() { return free() <= 0; }
 
 /* ============================ إضافة/سحب ============================ */
@@ -226,6 +231,8 @@ export function equipArmor(kind, id, opts) {
     if (it.lvl === cur.lvl && cur.dur >= it.dur * 0.9) return false;
   }
   // 779: اللبس بياخد وقت واللاعب بيبقى أبطأ وهو بيلبس (إلا لو قسري/خارج الماتش)
+  // لو فيه لبس شغال لنفس الخانة، العنصر يفضل مكانه بدل ما اللبس التاني يلغيه ويضيع
+  if (INV.equipTask && INV.equipTask.kind === kind) return false;
   const live = !opts.instant && !opts.force && S.ctx && S.ctx.P && !S.ctx.P.dead;
   if (live) {
     INV.equipTask = { kind, id, opts: { dur: opts.dur }, t: 0, dur: CFG.equipDur };
@@ -854,16 +861,22 @@ export function takeAllBag() {
   const it = UI.bag; if (!it) return 0;
   const list = it.bagItems || it.bag || [];
   let n = 0;
+  // «خد الكل» مابيمسحش حاجة ما دخلتش: السعة/الوزن بيمنعوا، والباقي يفضل في الشنطة
   for (const r of list.slice()) {
-    const before = used();
+    const want = r.n || 1;
     if (r.kind === 'weapon') {
-      try { const wm = get('weapons'); if (wm && wm.takeWeapon) { wm.takeWeapon(r.id); n++; } } catch (e) {}
+      let ok = false;
+      try { const wm = get('weapons'); if (wm && wm.takeWeapon) { wm.takeWeapon(r.id); ok = true; } } catch (e) { ok = false; }
+      if (!ok) continue;
+      n++;
     } else {
       const def = ITEMS[r.id];
       if (!def) continue;
-      if (addItem(r.id, r.n || 1, { dur: r.dur })) n++;
+      const got = addItem(r.id, want, { dur: r.dur });
+      if (got < 1) continue;
+      n++;
+      if (got < want) { r.n = want - got; continue; }
     }
-    if (used() === before && r.kind !== 'weapon') { /* مليان */ }
     const i = list.indexOf(r); if (i >= 0) list.splice(i, 1);
   }
   if (!list.length) { removeWorld(it); UI.bag = null; }
@@ -874,9 +887,18 @@ export function takeBagItem(idx) {
   const it = UI.bag; if (!it) return 0;
   const list = it.bagItems || it.bag || [];
   const r = list[idx]; if (!r) return 0;
+  const want = r.n || 1;
   if (r.kind === 'weapon') {
-    try { const wm = get('weapons'); if (wm && wm.takeWeapon) wm.takeWeapon(r.id); } catch (e) {}
-  } else if (!addItem(r.id, r.n || 1, { dur: r.dur })) { toast('الشنطة مليانة'); return 0; }
+    // لو وحدة الأسلحة مش موجودة، السلاح يفضل في الشنطة بدل ما يضيع في السكوت
+    let ok = false;
+    try { const wm = get('weapons'); if (wm && wm.takeWeapon) { wm.takeWeapon(r.id); ok = true; } } catch (e) { ok = false; }
+    if (!ok) { toast('مش قادر آخد السلاح'); return 0; }
+  } else {
+    // addItem ممكن تاخد جزء بس (سعة/وزن) — الباقي يفضل في الشنطة
+    const got = addItem(r.id, want, { dur: r.dur });
+    if (got < 1) { toast('الشنطة مليانة'); return 0; }
+    if (got < want) { r.n = want - got; toast('مساحة على قد ' + AD(got)); renderBag(); return got; }
+  }
   list.splice(idx, 1);
   if (!list.length) { removeWorld(it); UI.bag = null; }
   renderBag();
@@ -1379,7 +1401,7 @@ export function tick(dt, now) {
       }
     }
     const capEl = UI.root.querySelector('#li-btn .cap');
-    if (capEl) capEl.textContent = used() + '/' + capacity();
+    if (capEl) capEl.textContent = capText();
   }
 }
 
