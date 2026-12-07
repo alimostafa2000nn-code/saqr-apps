@@ -1277,7 +1277,11 @@ function step(dt){
   if(_mv>0&&!P.dead){stepAcc+=_mv;const _run=!!(keys.ShiftLeft||keys.ShiftRight);
     if(stepAcc>(_run?2.1:1.7)){stepAcc=0;try{const _ss=(typeof get==='function')?get('surfacesfx'):null;if(_ss&&_ss.step)_ss.step();else{sfx.step(surfaceAt(P.x,P.z),_run);af.footstep()}}catch(e){}}}
   if((P.ads?1:0)!==prevAds){prevAds=P.ads?1:0;sfx.ads(W.id,!!P.ads);
-    if(P.ads){const _sc2=sm.adsScope(W.id);if(_sc2)scopes.open(_sc2);else scopes.close()}else scopes.close()}
+    /* ٢١:١٠: السكوب يفتح بس لما يكون فيه عدسة مركّبة فعلاً. قبل كده كان بيفتح على طول
+       (adsScope بيرجّع أول عدسة بيدعمها السلاح) وده كان بيخفي الموديل حتى من غير عدسة. */
+    if(P.ads){let _fit=null;try{const _a=(typeof get==='function')?get('attach'):null;const _g=_a&&_a.get?_a.get(W.id):null;
+      const _o=_g&&_g.optic;if(_o){const _id=String(_o).replace(/^scope_/,'');_fit=(sm.has?sm.has(W.id,_id):true)?_id:null}}catch(e){}
+      if(_fit)scopes.open(_fit);else scopes.close()}else scopes.close()}
 }
 
 // ---------------- input ----------------
