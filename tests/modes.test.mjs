@@ -218,7 +218,8 @@ ok((apiZ.state().zone.lastHit || []).indexOf('player') >= 0, '708: the zone tick
 
 /* ---- تدفق البداية: لوبي ← وضع ← بدء ← طيارة ---- */
 const fl = api.flowState();
-ok(fl.step === 1 && fl.mode === 'arena' && fl.modes.length >= 24 && fl.modes[0] === 'arena', 'flow: الساحة أول وضع والافتراضي (قرار ٣:٥٢)');
+/* ٨:٣٨: علي قال «كلاسيكو هو الأساس» — ده بيغلب قرار ٣:٥٢ (الساحة الافتراضي). */
+ok(fl.step === 1 && fl.mode === 'classic' && fl.modes.length >= 24 && fl.modes[0] === 'arena', 'flow: كلاسيك هو الافتراضي (قرار ٨:٣٨)');
 const DZ = await import('../src/modules/descent.js');
 const fr0 = api.flowStart();
 ok(fr0.plane === 'lobby' && api.lobbyState().on === true, 'flow: pressing start opens the waiting lobby first');
@@ -416,12 +417,12 @@ ok(bpMin.count === 2 && bpMin.total === 3, 'players: two bots is a valid small m
 console.log((fail === 0 ? 'ALL MODES TESTS PASSED' : 'MODES TESTS FAILED') + ' (' + pass + ' passed, ' + fail + ' failed)');
 if (fail) process.exit(1);
 
-/* افتراضي البوتات: كلاسيك ١٦ لاعب · ميني ٨ (قرار علي ٣:٣٦) */
-ok(api.MODES.classic.bots === 15, 'افتراضي كلاسيك ١٥ بوت = ١٦ لاعب');
-ok(api.MODES.miniZone.bots === 7, 'افتراضي ميني ٧ بوت = ٨ لاعبين');
+/* افتراضي البوتات بقى صفر في كل الأوضاع (البوابة، 427ce9b) — البوتات بتتفتح بـ noBots:false */
+ok(api.MODES.classic.bots === 0, 'افتراضي كلاسيك: صفر بوت');
+ok(api.MODES.miniZone.bots === 0, 'افتراضي ميني: صفر بوت');
 
 /* الساحة: ٨ لاعبين (٢ فريق × ٤) ووقت ٣–٥ دقايق */
-ok(api.MODES.arena.bots === 7, 'الساحة: افتراضي ٧ بوت = ٨ لاعبين');
+ok(api.MODES.arena.bots === 0, 'الساحة: افتراضي صفر بوت');
 ok(api.MODES.arena.teams === 2 && api.MODES.arena.squad === 4, 'الساحة: فريقين × ٤');
 ok(api.MODES.arena.time >= 3 && api.MODES.arena.time <= 5, 'الساحة: جولة ٣–٥ دقايق');
 
@@ -440,7 +441,7 @@ ok(api.flowState().faction === 'red', 'اللوبي: الفريق بيتحفظ �
 api.lobbyPickTeam('green');
 
 /* لوحات الأسماء (٤:١١): الفريق فقط افتراضي، وتتبدّل */
-ok(api.nametags() === 'team', 'الأسماء: الافتراضي «الفريق فقط»');
+ok(api.nametags() === 'all', 'الأسماء: الافتراضي «الفريق والعدو»');
 ok(api.nametags('all') === 'all', 'الأسماء: «الفريق والعدو»');
 ok(api.nametags('nonsense') === 'all', 'الأسماء: قيمة غلط ما بتغيّرش الحالي');
 ok(api.nametags('none') === 'none' && api.nametags('team') === 'team', 'الأسماء: «مفيش» وبعدها رجوع للفريق');

@@ -459,7 +459,9 @@ function normalize(cfg) {
   const preset = PRESETS[presetId];
   const pcRaw = cfg.playerCount !== undefined ? cfg.playerCount
     : (cfg.players !== undefined ? cfg.players : cfg.bots);
-  const playerCount = clamp(Math.round(num(pcRaw, preset.def)), preset.min, preset.max);
+  /* علي ٨:٤٨: عدد اللاعبين ١–١٠، و«١ لوحده» للتدريب — فبنسمح بـ١ بدل ما الـpreset يرفعه لـ٢ */
+  const pcWant = Math.round(num(pcRaw, preset.def));
+  const playerCount = pcWant <= 1 ? 1 : clamp(pcWant, preset.min, preset.max);
 
   let teams = Math.round(num(cfg.teams, def.teams));
   if (def.coop) teams = 1;
@@ -481,14 +483,20 @@ function normalize(cfg) {
 
   const scoreLimit = Math.max(0, Math.round(num(cfg.scoreLimit, def.scoreLimit || 0)));
 
+  /* طلب علي ٨:٠٣: أحجام فرق ١×١ / ٢×٢ / ٤×١ / ٤×٤ — عدد كل فريق بيتبعت صريح
+     بدل القسمة بالتساوي، وإلا ٤×١ تطلع ٣×٢. */
+  const teamCounts = (Array.isArray(cfg.teamCounts) && cfg.teamCounts.length >= 2)
+    ? cfg.teamCounts.slice(0, 4).map(n => Math.max(0, Math.round(num(n, 0)))) : null;
   return {
     mode: modeId,
     map: String(cfg.map || ''),
+    teamCounts,
+    spawnSwap: !!cfg.spawnSwap,
     playerCount, preset: presetId,
     teams,
     squadSize: clamp(Math.round(num(cfg.squadSize, def.squad || 0)), 0, 4),
     /* زي ببجي: لو الوضع ليه سكواد، الفرق بتتقسم على حجم السكواد بدل ما كل لاعب فريق لوحده */
-    teamCount: def.coop ? 1 : (def.squad ? Math.max(1, Math.ceil(playerCount / clamp(Math.round(num(cfg.squadSize, def.squad)), 1, 4))) : (teams === 1 ? playerCount : teams)),
+    teamCount: teamCounts ? teamCounts.length : (def.coop ? 1 : (def.squad ? Math.max(1, Math.ceil(playerCount / clamp(Math.round(num(cfg.squadSize, def.squad)), 1, 4))) : (teams === 1 ? playerCount : teams))),
     difficulty: clamp(Math.round(num(cfg.difficulty, 1)), 0, 4),
     timeMinutes,
     respawn, tickets, scoreLimit,
@@ -497,7 +505,8 @@ function normalize(cfg) {
     zone: cfg.zone === undefined ? !!def.zone : !!cfg.zone,
     zoneDps: Math.max(0, num(cfg.zoneDps, def.zoneDps || 1)),
     zoneSpeed: Math.max(0.25, Math.min(4, num(cfg.zoneSpeed, 1))),   // 535
-    noBots: !!cfg.noBots,                                            // 543: بلا بوتات (main هو اللي بيرمي البوتات)
+    /* علي ٨:٣٨: البوتات مطفية افتراضيًا — لازم حد يقول noBots:false صريح عشان ترجع */
+    noBots: cfg.noBots === undefined ? true : !!cfg.noBots,           // 543: بلا بوتات (main هو اللي بيرمي البوتات)
     botCount: clamp(Math.round(num(cfg.botCount, 0)), 0, MAX_BOTS),    // إعداد البوتات من اللوبي أو من start()
     botSide: (cfg.botSide === 'me' || cfg.botSide === 'vs' || cfg.botSide === 'both') ? cfg.botSide : 'vs',
     mapSize: (cfg.mapSize === 'small' || cfg.mapSize === 'medium' || cfg.mapSize === 'large') ? cfg.mapSize : 'auto',
@@ -647,6 +656,7 @@ function create(ctx) {
     let title = timed ? clockAr(S.timeLeft) : '';   /* اسم الوضع اتشال — معلومة لوبي (علي ٥:١٢) */
 
     if (S.phase === 'countdown') {
+      title = name;
       /* العدّاد ده لوبي مش HUD (قرار علي ٥:٠٥) — مش بنبعته للهود */
     } else if (S.mode === 'tdm' || S.mode === 'control' || S.mode === 'arena' || (S.mode === 'classic' && S.cfg.teams > 1)) {
       for (const tm of S.teams) {
@@ -818,9 +828,11 @@ function create(ctx) {
       });
     }
     const r = rng(S.seed);
+    const counts = (Array.isArray(cfg.teamCounts) && cfg.teamCounts.length === nTeams) ? cfg.teamCounts : null;
     for (let i = 0; i < cfg.playerCount; i++) {
       const isHuman = i < cfg.humans;
-      const teamId = nTeams === 1 ? 0 : (i % nTeams);
+      let teamId = nTeams === 1 ? 0 : (i % nTeams);
+      if (counts) { teamId = nTeams - 1; let acc = 0; for (let t = 0; t < nTeams; t++) { acc += counts[t]; if (i < acc) { teamId = t; break; } } }
       const id = isHuman ? (i === 0 ? S.humanId : 'player' + i) : 'bot' + (i - cfg.humans);
       const p = {
         id, team: teamId,
@@ -846,7 +858,11 @@ function create(ctx) {
   function spawnPoint(teamId, index) {
     index = index || 0;
     const keys = ['team_a', 'team_b', 'team_c', 'team_d'];
-    const list = S.map.spawns[keys[teamId % 4]];
+    /* فريق ب (اللعب من الناحية التانية): بنبدّل نقاط البداية بدل ما نغيّر ترتيب الفرق،
+       عشان main.js بيثبت اللاعب على team 0 — التبديل هنا بيخلي البداية من الطرف التاني فعلاً. */
+    let ti = teamId % 4;
+    if (S.cfg && S.cfg.spawnSwap && (ti === 0 || ti === 1)) ti = 1 - ti;
+    const list = S.map.spawns[keys[ti]];
     if (list && list.length) {
       const s = list[index % list.length];
       return { x: s.x, z: s.z, yaw: s.yaw };
@@ -1941,7 +1957,7 @@ function create(ctx) {
     } catch (e) {}
     return 0;
   }
-  const FLOW = { open: false, step: 1, mode: 'arena', faction: 'green', started: false, last: null, bots: botsFromSettings(), botsSide: 'both' };   // صفر بوتات افتراضيًا (علي ٤:٥٩)   // الساحة هي الافتراضي (٣:٥٢)
+  const FLOW = { open: false, step: 1, mode: 'classic', faction: 'green', mapId: 'map_valley', count: 2, time: 30, mic: true, started: false, last: null, bots: botsFromSettings(), botsSide: 'both' };
   /* ترجمة مفاتيح القوانين — الشاشة كانت بتعرض rules_mode بالحرف */
   const RULE_LABELS = {
     rules_mode: 'الوضع', rules_time: 'الوقت', rules_rounds: 'الجولات', rules_revive: 'الإحياء',
@@ -1950,6 +1966,69 @@ function create(ctx) {
     rules_class: 'الفئة', rules_ff: 'إصابة الزميل', rules_rounds_time: 'وقت الجولة'
   };
   const FACTIONS = [{ id: 'green', name: 'الأخضر' }, { id: 'red', name: 'الأحمر' }];
+
+  /* طلب علي ٨:٠٢: ٣ خرايط تختار منها قبل الماتش — الكارت بيرسم نفسه من ملف الخريطة نفسه
+     (مباني + نخل + نقاط فريق أ/ب)، مش صورة ثابتة. الأساسية روم المستودع. */
+  /* علي ٨:٣٨: خريطتين — وادي وساحل — بمصغرة حقيقية ٢٩٢×٢٩٢ مقصوصة (من وكيل الخرايط). */
+  const MAP_CHOICES = [
+    { id: 'map_valley', name: 'وادي',  img: 'assets/maps/minimap-valley.png' },
+    { id: 'map_coast',  name: 'ساحل',  img: 'assets/maps/minimap-coast.png' },
+  ];
+  /* حجم الفريق (١ / ٢ / ٤ لكل ناحية) — أيقونات نقط */
+  const TEAM_SIZES = [
+    { n: 1, limit: 10 },
+    { n: 2, limit: 15 },
+    { n: 4, limit: 25 },
+  ];
+  /* أيقونات الأوضاع — مرسومة، مش إيموجي */
+  const MODE_ICON = {
+    classic: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" fill="none" stroke="#ffd93d" stroke-width="2"/><circle cx="12" cy="12" r="2.2" fill="#ffd93d"/></svg>',
+    arena: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="#ffd93d" stroke-width="2"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5" stroke="#ffd93d" stroke-width="2"/></svg>',
+    training: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="#ffd93d" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="#ffd93d" stroke-width="2"/><circle cx="12" cy="12" r="1.3" fill="#ffd93d"/></svg>',
+  };
+  function teamSizeIcon(cfg, on, onPick) {
+    const card = document.createElement('div');
+    card.style.cssText = 'flex:1;display:flex;align-items:center;justify-content:center;gap:5px;padding:5px 2px;border-radius:10px;min-height:48px;box-sizing:border-box;border:1px solid ' +
+      (on ? '#ffd93d' : '#ffffff26') + ';background:' + (on ? '#ffffff1f' : '#ffffff0d');
+    const col = (n, color) => {
+      const c = document.createElement('div');
+      c.style.cssText = 'display:flex;flex-direction:column;gap:3px;align-items:center';
+      for (let i = 0; i < n; i++) {
+        const d = document.createElement('div');
+        d.style.cssText = 'width:7px;height:7px;border-radius:50%;background:' + color;
+        c.appendChild(d);
+      }
+      return c;
+    };
+    card.appendChild(col(cfg.n, '#4fd06a'));
+    const num = document.createElement('div');
+    num.textContent = AD(cfg.n) + '×' + AD(cfg.n);
+    num.style.cssText = 'font:800 11px Cairo,sans-serif;color:' + (on ? '#ffd93d' : '#cfcfcf');
+    card.appendChild(num);
+    if (typeof onPick === 'function') card.addEventListener('pointerdown', onPick);
+    return card;
+  }
+
+  /* فريق أ / فريق ب — دروع أيقونات بدل كلام عربي (طلب علي ٨:٠٢) */
+  function teamIcons(onPick) {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;gap:8px';
+    for (const f of FACTIONS) {
+      const on = FLOW.faction === f.id;
+      const b = document.createElement('div');
+      b.setAttribute('data-team', f.id);
+      b.style.cssText = 'flex:1;display:flex;align-items:center;justify-content:center;padding:5px;border-radius:12px;border:1px solid ' +
+        (on ? '#ffd93d' : '#ffffff2a') + ';background:' + (on ? '#ffffff1f' : '#ffffff0d');
+      const col = f.id === 'green' ? '#2f6b3a' : '#6b2f2f';
+      const letter = f.id === 'green' ? 'A' : 'B';
+      b.innerHTML = '<svg width="30" height="34" viewBox="0 0 34 38" aria-hidden="true">' +
+        '<path d="M17 2 31 7v13c0 9-6 14-14 17C9 34 3 29 3 20V7z" fill="' + col + '" stroke="' + (on ? '#ffd93d' : '#00000066') + '" stroke-width="2"/>' +
+        '<text x="17" y="25" text-anchor="middle" font-family="Cairo,sans-serif" font-size="16" font-weight="800" fill="#ffffff">' + letter + '</text></svg>';
+      b.addEventListener('pointerdown', () => { FLOW.faction = f.id; if (typeof onPick === 'function') onPick(); });
+      row.appendChild(b);
+    }
+    return row;
+  }
 
   function flowState() {
     let roster = [];
@@ -2083,9 +2162,36 @@ function create(ctx) {
   }
 
   function flowStart() {
-    const cfg = { mode: FLOW.mode, playerCount: Math.max(2, (flowState().roster || []).length || 8), countdown: 3, faction: FLOW.faction, botCount: num(FLOW.bots, 0), botSide: FLOW.botsSide, mapSize: FLOW.mapSize || 'auto' };
+    const mapId = FLOW.mapId || MAP_CHOICES[0].id;
+    /* عدد اللاعبين ١–١٠ (٨:٤٨) + الوقت ١٥/٣٠/٤٥ */
+    const total = clamp(num(FLOW.count, 2), 1, 10);
+    const counts = total <= 1 ? [1] : [Math.ceil(total / 2), Math.floor(total / 2)];
+    const limit = total <= 2 ? 10 : total <= 4 ? 15 : 25;
+    const mins = clamp(num(FLOW.time, 30), 5, 60);
+    const rosterN = (flowState().roster || []).length || 0;
+    /* البوتات اتلغت (علي ٨:٣٨): الماتش بيبدأ من غير ولا بوت */
+    const cfg = { mode: FLOW.mode, playerCount: total, teamCounts: counts, scoreLimit: limit, timeMinutes: mins,
+      countdown: 3, faction: FLOW.faction, spawnSwap: false,
+      botCount: 0, botSide: 'vs', mapSize: FLOW.mapSize || 'auto', map: mapId };
     let st = null;
     try { st = start(cfg); } catch (e) { st = null; }
+    /* الخريطة المختارة لازم تتحمّل في العالم فعلاً — main.js بيسمع menu_start وبيعمل loadMap(id).
+       // consumed by: src/main.js on('menu_start') → startMatch → loadMap + modes.setMap */
+    const MENU_MODE_ID = { classic: 'mode_classic', arena: 'mode_arena', training: 'mode_training' };
+    try { emit('menu_start', { map: mapId, mode: MENU_MODE_ID[FLOW.mode] || 'mode_classic', bots: 0, botSide: 'vs', relation: 'vs', players: total }); } catch (e) {}
+    /* main.js بعد ما يحمّل الخريطة بيندا modes.start بإعداداته هو (بلا teamCounts/scoreLimit)،
+       فبنرجّع إعدادات الفريق بعد التحميل — بس لو إعداداتنا اتلغت فعلاً ولسه في اللوبي. */
+    try {
+      let tries = 0;
+      const iv = setInterval(() => {
+        tries++;
+        const cur = S.cfg || {};
+        const done = String(cur.map || '') === mapId && Array.isArray(cur.teamCounts);
+        if (done || tries > 16) { clearInterval(iv); return; }
+        if (!FLOW.started) { clearInterval(iv); return; }
+        try { start(cfg); } catch (e) {}
+      }, 500);
+    } catch (e) {}
     FLOW.started = true;
     try { friendsRemember(lobbyNames()); } catch (e) {}
     /* شاشة التحميل: قايمة السكواد + نصيحة الوضع */
@@ -2198,7 +2304,8 @@ function create(ctx) {
           side.addEventListener('pointerdown', () => { FLOW.botsSide = FLOW.botsSide === 'vs' ? 'me' : FLOW.botsSide === 'me' ? 'both' : 'vs'; paint(); });
           grp.appendChild(minus); grp.appendChild(plus); grp.appendChild(side);
           brow.appendChild(lab); brow.appendChild(grp);
-          box.appendChild(brow);
+          /* البوتات اتلغت (علي ٨:٣٨) — الصف مش بيتحط في الشاشة، والكود سايب زي ما هو */
+          void brow;
           /* لوحات الأسماء: الفريق فقط / الفريق والعدو / مفيش */
           try {
             const nrow = document.createElement('div');
@@ -2322,15 +2429,6 @@ function create(ctx) {
       head.appendChild(title); head.appendChild(close);
       panel.appendChild(head);
 
-      const dots = document.createElement('div');
-      dots.style.cssText = 'display:flex;gap:6px;font-size:11px;opacity:.8';
-      for (let i = 1; i <= 3; i++) {
-        const d = document.createElement('div');
-        d.textContent = i === 1 ? '١ الفريق' : i === 2 ? '٢ الوضع' : '٣ البدء';
-        d.style.cssText = 'padding:3px 9px;border-radius:8px;background:' + (FLOW.step === i ? '#d8b45a' : '#ffffff18') + ';color:' + (FLOW.step === i ? '#111' : '#fff');
-        dots.appendChild(d);
-      }
-      panel.appendChild(dots);
 
       if (FLOW.step === 1) {
         const roster = flowState().roster || [];
@@ -2353,17 +2451,7 @@ function create(ctx) {
         }
         panel.appendChild(box);
 
-        const fac = document.createElement('div');
-        fac.style.cssText = 'display:flex;gap:8px';
-        for (const f of FACTIONS) {
-          const b = document.createElement('div');
-          b.textContent = 'فصيل ' + f.name;
-          b.style.cssText = 'flex:1;text-align:center;padding:10px;border-radius:12px;border:1px solid #ffffff2a;background:' +
-            (FLOW.faction === f.id ? (f.id === 'green' ? '#2f6b3a' : '#6b2f2f') : '#ffffff10');
-          b.addEventListener('pointerdown', () => { FLOW.faction = f.id; paint(); });
-          fac.appendChild(b);
-        }
-        panel.appendChild(fac);
+        panel.appendChild(teamIcons(() => paint()));
 
         /* «الأصدقاء»: آخر لعيبة لعبت معاهم + كود الغرفة — محلي، بلا سيرفر وبلا إشعارات */
         try {
@@ -2408,57 +2496,118 @@ function create(ctx) {
 
         /* شمال: مصغرات الخرايط */
         const maps = document.createElement('div');
-        maps.style.cssText = 'display:flex;flex-direction:column;gap:8px;width:146px;overflow:auto;padding-inline-end:2px';
-        const MAP_CHOICES = [['small', 'خريطة صغيرة'], ['medium', 'خريطة وسط'], ['large', 'خريطة كبيرة'], ['auto', 'تلقائي']];
-        for (const [mid, mname] of MAP_CHOICES) {
-          const on = (FLOW.mapSize || 'auto') === mid;
+        maps.style.cssText = 'display:flex;flex-direction:column;gap:6px;flex:0 0 136px;width:136px;overflow:auto;padding-inline-end:2px';
+        const mapsTitle = document.createElement('div');
+        mapsTitle.textContent = 'اختر الخريطة';
+        mapsTitle.style.cssText = 'font:800 12px Cairo,sans-serif;color:#ffd93d;padding:0 2px';
+        maps.appendChild(mapsTitle);
+        for (const mc of MAP_CHOICES) {
+          const on = (FLOW.mapId || MAP_CHOICES[0].id) === mc.id;
           const card = document.createElement('div');
-          card.style.cssText = 'padding:6px;border-radius:11px;border:1px solid ' + (on ? '#ffd93d' : '#ffffff26') +
-            ';background:' + (on ? '#ffffff1f' : '#ffffff0d') + ';min-height:48px;box-sizing:border-box';
-          const th = document.createElement('div');
-          const g = mid === 'small' ? '64%' : mid === 'medium' ? '80%' : mid === 'large' ? '96%' : '86%';
-          th.style.cssText = 'height:50px;border-radius:7px;border:1px solid #00000066;background:' +
-            'radial-gradient(circle at 32% 34%,#6f7f4a 0 20%,transparent 21%),' +
-            'repeating-linear-gradient(90deg,#8a7a56 0 9px,#7d6e4c 9px 18px);background-size:' + g + ' ' + g + ',auto';
-          const nm = document.createElement('div');
-          nm.textContent = mname;
-          nm.style.cssText = 'font:700 11px Cairo,sans-serif;margin-top:5px;text-align:center;color:' + (on ? '#ffd93d' : '#e6e6e6');
-          card.appendChild(th); card.appendChild(nm);
-          card.addEventListener('pointerdown', () => { FLOW.mapSize = mid; paint(); });
+          card.setAttribute('data-map', mc.id);
+          card.style.cssText = 'flex:0 0 auto;position:relative;border-radius:11px;border:2px solid ' + (on ? '#ffd93d' : '#ffffff26') +
+            ';overflow:hidden;background:#111';
+          const im = document.createElement('img');
+          im.src = mc.img; im.alt = ''; im.draggable = false;
+          im.style.cssText = 'width:118px;height:118px;object-fit:cover;display:block';
+          card.appendChild(im);
+          const nl = document.createElement('div');
+          nl.textContent = mc.name;
+          nl.style.cssText = 'font:800 12px Cairo,sans-serif;height:20px;line-height:20px;text-align:center;color:' + (on ? '#ffd93d' : '#d8d8d8') + ';background:#0b0e14';
+          card.appendChild(nl);
+          card.addEventListener('pointerdown', () => { FLOW.mapId = mc.id; paint(); });
           maps.appendChild(card);
         }
 
         /* النص: قايمة الأوضاع — سطر لكل وضع */
+        const SHORT = (typeof window !== 'undefined' && window.innerHeight && window.innerHeight < 560);
         const mids = document.createElement('div');
-        mids.style.cssText = 'flex:1;display:flex;flex-direction:column;gap:8px;min-width:0';
-        for (const mid of ['arena', 'training']) {
+        mids.style.cssText = 'flex:1;display:flex;flex-direction:column;gap:' + (SHORT ? '6px' : '8px') + ';min-width:0;min-height:0';
+        /* حجم الفريق: ١ / ٢ / ٤ لكل ناحية — أيقونات نقط مش كلام */
+        /* عدد اللاعبين ١–١٠ (١ = تدريب لوحده) */
+        const cntRow = document.createElement('div');
+        cntRow.style.cssText = 'display:flex;gap:4px';
+        const curCount = clamp(num(FLOW.count, 2), 1, 10);
+        for (let n = 1; n <= 10; n++) {
+          const on = curCount === n;
+          const chip = document.createElement('div');
+          chip.setAttribute('data-count', String(n));
+          chip.textContent = AD(n);
+          chip.style.cssText = 'flex:1;text-align:center;min-height:40px;line-height:40px;border-radius:9px;box-sizing:border-box;font:800 14px Cairo,sans-serif;border:1px solid ' +
+            (on ? '#ffd93d' : '#ffffff26') + ';background:' + (on ? '#ffd93d' : '#ffffff0d') + ';color:' + (on ? '#111' : '#e6e6e6');
+          chip.addEventListener('pointerdown', () => { FLOW.count = n; paint(); });
+          cntRow.appendChild(chip);
+        }
+        mids.appendChild(cntRow);
+
+        /* الوقت: ١٥ / ٣٠ / ٤٥ — الافتراضي ٣٠ */
+        const tRow = document.createElement('div');
+        tRow.style.cssText = 'display:flex;gap:6px';
+        const curTime = clamp(num(FLOW.time, 30), 5, 60);
+        for (const mins of [15, 30, 45]) {
+          const on = curTime === mins;
+          const chip = document.createElement('div');
+          chip.setAttribute('data-time', String(mins));
+          chip.textContent = AD(mins) + ' دقيقة';
+          chip.style.cssText = 'flex:1;text-align:center;min-height:40px;line-height:40px;border-radius:9px;box-sizing:border-box;font:700 12px Cairo,sans-serif;border:1px solid ' +
+            (on ? '#ffd93d' : '#ffffff26') + ';background:' + (on ? '#ffffff1f' : '#ffffff0d') + ';color:' + (on ? '#ffd93d' : '#d8d8d8');
+          chip.addEventListener('pointerdown', () => { FLOW.time = mins; paint(); });
+          tRow.appendChild(chip);
+        }
+        mids.appendChild(tRow);
+
+        /* الوضع: كلاسيك (الأساس) / ساحة / تدريب — أيقونة + اسم */
+        const modeRow = document.createElement('div');
+        modeRow.style.cssText = 'display:flex;gap:6px';
+        for (const mid of ['classic', 'arena', 'training']) {
           const def = MODES[mid];
           if (!def) continue;
-          const on = (FLOW.mode || 'arena') === mid;
-          const row = document.createElement('div');
-          row.style.cssText = 'display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;min-height:56px;box-sizing:border-box;border:1px solid ' +
+          const on = (FLOW.mode || 'classic') === mid;
+          const card = document.createElement('div');
+          card.setAttribute('data-mode', mid);
+          card.style.cssText = 'flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:7px 4px;border-radius:10px;min-height:48px;box-sizing:border-box;border:1px solid ' +
             (on ? '#ffd93d' : '#ffffff26') + ';background:' + (on ? '#ffffff1f' : '#ffffff0d');
-          const dot = document.createElement('div');
-          dot.style.cssText = 'width:12px;height:12px;border-radius:50%;background:' + (on ? '#ffd93d' : '#ffffff44');
-          const txt = document.createElement('div');
-          txt.style.cssText = 'display:flex;flex-direction:column;line-height:1.35;min-width:0';
-          const t1 = document.createElement('div');
-          t1.textContent = def.name;
-          t1.style.cssText = 'font:800 16px Cairo,sans-serif';
-          const t2 = document.createElement('div');
-          t2.textContent = def.desc || '';
-          t2.style.cssText = 'font:600 11px Cairo,sans-serif;opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
-          txt.appendChild(t1); txt.appendChild(t2);
-          row.appendChild(dot); row.appendChild(txt);
-          row.addEventListener('pointerdown', () => { FLOW.mode = mid; paint(); });
-          mids.appendChild(row);
+          const ic = document.createElement('div');
+          ic.style.cssText = 'display:flex;line-height:0';
+          ic.innerHTML = MODE_ICON[mid] || MODE_ICON.classic;
+          const nm = document.createElement('div');
+          nm.textContent = def.name;
+          nm.style.cssText = 'font:700 12px Cairo,sans-serif;color:' + (on ? '#ffd93d' : '#e6e6e6');
+          card.appendChild(ic); card.appendChild(nm);
+          card.addEventListener('pointerdown', () => { FLOW.mode = mid; paint(); });
+          modeRow.appendChild(card);
         }
+        mids.appendChild(modeRow);
+
+        /* المايك: تشغيل / إطفاء */
+        const micOn = FLOW.mic !== false;
+        const mic = document.createElement('div');
+        mic.setAttribute('data-mic', micOn ? 'on' : 'off');
+        mic.style.cssText = 'display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;min-height:44px;box-sizing:border-box;border:1px solid ' +
+          (micOn ? '#3fbf5f' : '#ffffff26') + ';background:' + (micOn ? '#1d3a25' : '#ffffff0d');
+        mic.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">' +
+          '<rect x="9" y="3" width="6" height="11" rx="3" fill="' + (micOn ? '#3fbf5f' : '#8a8a8a') + '"/>' +
+          '<path d="M6 11a6 6 0 0 0 12 0M12 17v4" fill="none" stroke="' + (micOn ? '#3fbf5f' : '#8a8a8a') + '" stroke-width="2"/>' +
+          (micOn ? '' : '<path d="M4 4l16 16" stroke="#e0574a" stroke-width="2"/>') + '</svg>';
+        const micTxt = document.createElement('div');
+        micTxt.textContent = micOn ? 'المايك شغال' : 'المايك مقفول';
+        micTxt.style.cssText = 'font:700 12px Cairo,sans-serif;color:' + (micOn ? '#9fe6b0' : '#cfcfcf');
+        mic.appendChild(micTxt);
+        mic.addEventListener('pointerdown', () => {
+          FLOW.mic = !micOn;
+          try { localStorage.setItem('maydan_mic', FLOW.mic ? 'on' : 'off'); } catch (e) {}
+          /* consumed by: وحدة المايك (بتتبني بره الملف ده) — بتقرا localStorage.maydan_mic وتسمع 'mic_toggle' */
+          try { emit('mic_toggle', { on: FLOW.mic }); } catch (e) {}
+          paint();
+        });
+        mids.appendChild(mic);
+
         /* إعدادات متقدمة — مقفولة افتراضي زي ما الشاشة تفضل بسيطة */
         const advBtn = document.createElement('div');
         advBtn.textContent = FLOW.adv ? 'إعدادات متقدمة ▴' : 'إعدادات متقدمة ▾';
         advBtn.style.cssText = 'margin-top:auto;padding:10px 12px;border-radius:10px;background:#ffffff12;border:1px solid #ffffff22;font:700 12px Cairo,sans-serif;text-align:center;min-height:44px;box-sizing:border-box;display:flex;align-items:center;justify-content:center';
         advBtn.addEventListener('pointerdown', () => { FLOW.adv = !FLOW.adv; paint(); });
-        mids.appendChild(advBtn);
+        if (!SHORT) mids.appendChild(advBtn);
         wrap.appendChild(mids);
         wrap.appendChild(maps);   /* المصغرات على شمال الشاشة زي المرجع (RTL: بتتضاف الآخر) */
         panel.appendChild(wrap);
@@ -2467,19 +2616,16 @@ function create(ctx) {
         const bar = document.createElement('div');
         bar.style.cssText = 'display:flex;gap:8px;align-items:stretch;margin-top:8px';
         const begin = document.createElement('div');
+        begin.setAttribute('data-begin', '1');
         begin.textContent = 'ابدأ';
         begin.style.cssText = 'flex:2;display:flex;align-items:center;justify-content:center;min-height:56px;border-radius:12px;background:#ffd93d;color:#101010;font:800 22px Cairo,sans-serif;letter-spacing:1px';
         begin.addEventListener('pointerdown', () => { flowStart(); panel.style.display = 'none'; FLOW.open = false; });
-        const modeBtn = document.createElement('div');
-        modeBtn.textContent = 'الوضع: ' + (MODES[FLOW.mode || 'arena'] ? MODES[FLOW.mode || 'arena'].name : 'ساحة');
-        modeBtn.style.cssText = 'flex:1.2;display:flex;align-items:center;justify-content:center;min-height:56px;border-radius:12px;background:#ffffff1c;border:1px solid #ffffff2a;font:700 13px Cairo,sans-serif';
-        modeBtn.addEventListener('pointerdown', () => { FLOW.mode = (FLOW.mode === 'training') ? 'arena' : 'training'; paint(); });
         const back2 = document.createElement('div');
         back2.textContent = 'رجوع';
         back2.style.cssText = 'flex:1;display:flex;align-items:center;justify-content:center;min-height:56px;border-radius:12px;background:#ffffff14;border:1px solid #ffffff22;font:700 13px Cairo,sans-serif';
         back2.addEventListener('pointerdown', () => { FLOW.step = 1; paint(); });
-        bar.appendChild(begin); bar.appendChild(modeBtn); bar.appendChild(back2);
-        panel.appendChild(bar);
+        bar.appendChild(begin); bar.appendChild(back2);
+        mids.appendChild(bar);   /* تحت يمين جنب الاختيارات — مفيش فراغ تحت (ملاحظة البوابة ٨:٢٦) */
 
         if (FLOW.adv) { try { renderAdvanced(panel); } catch (e) {} }
       }

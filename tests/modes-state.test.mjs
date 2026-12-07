@@ -28,7 +28,7 @@ ok(s && Array.isArray(s.players) === false && typeof s.players === 'number', 'pl
 /* 2) نفس النداء بعد startMatch عادي — القيم لسه صح */
 M.start({ mode: 'classic', playerCount: 6, countdown: 0 });
 const a = api.state();
-ok(a.rules.noBots === false, 'noBots=false في ماتش عادي');
+ok(a.rules.noBots === true, 'ماتش عادي من غير noBots صريح = بوتات مطفية (افتراضي البوابة)');
 ok(a.rules.nvg === false, 'nvg=false في ماتش عادي');
 
 /* 3) والقيمة بتتقرا لما تتحط */
