@@ -136,7 +136,7 @@ C = api.state().rules.ctf;
 ok(C.carried === 0 && C.scores[0] === 1, '328: bringing the flag home scores');
 
 /* ---- الدفعة 5: فلوس / خروج / سباق الأسلحة / ضربة جوية ---- */
-ok(M.menu().length === 22, 'menu lists 22 modes');
+ok(M.menu().length === 24, 'menu lists 24 modes');
 
 /* 165 */
 M.start({ mode: 'cash', playerCount: 4, countdown: 0 });
@@ -171,6 +171,16 @@ api2.start({ mode: 'classic', playerCount: 4, countdown: 0 });
 api2.airstrike(SHARED.P.x, SHARED.P.z, { delay: 100, radius: 15 });
 for (let i = 0; i < 10; i++) api2.update(0.05, performance.now());
 ok(dmgTaken > 0, '306: the airstrike damages whoever is inside the marked spot');
+
+/* 162 / 329 */
+M.start({ mode: 'nozone', playerCount: 6, countdown: 0 });
+ok(M.state().zone === null, '162: no-zone classic spawns without a shrinking zone');
+M.start({ mode: 'classic', playerCount: 6, countdown: 0 });
+ok(M.state().zone !== null, '162: classic still has its zone');
+M.start({ mode: 'ffa', playerCount: 6, countdown: 0 });
+const ffaState = M.state();
+ok(ffaState.teams.length === 6, '329: free-for-all puts every player on his own team');
+ok(M.menu().some(m => m.id === 'ffa') && M.menu().some(m => m.id === 'nozone'), '329/162: both new modes show up in the mode menu');
 
 console.log((fail === 0 ? 'ALL MODES TESTS PASSED' : 'MODES TESTS FAILED') + ' (' + pass + ' passed, ' + fail + ' failed)');
 if (fail) process.exit(1);

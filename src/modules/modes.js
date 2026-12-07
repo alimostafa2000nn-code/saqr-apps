@@ -103,6 +103,22 @@ const MODES = {
     times: [10, 15], time: 15, respawn: 'none', tickets: 0,
     zone: true, zoneDps: 1, scoreLimit: 0, win: 'survive', record: false
   },
+  /* 162: كلاسيك بلا زون — نفس قواعد البقاء من غير دايرة ولا ضرر برّة */
+  nozone: {
+    id: 'nozone', key: 'mode_nozone', name: 'كلاسيك بلا زون', short: 'بلا زون',
+    desc: 'آخر واحد أو فريق حي يكسب، من غير دايرة بتضيق ومن غير ضرر برّة.',
+    teamBased: true, teams: 1, teamsAllowed: [1, 2, 3, 4],
+    times: [10, 15, 20], time: 15, respawn: 'none', tickets: 0,
+    zone: false, zoneDps: 0, scoreLimit: 0, win: 'survive', record: false
+  },
+  /* 329: ديث ماتش فردي — كل واحد فريقه لوحده، رجوع فوري، أول واحد يوصل حد القتل */
+  ffa: {
+    id: 'ffa', key: 'mode_ffa', name: 'ديث ماتش فردي', short: 'فردي',
+    desc: 'كل واحد لوحده. اللي يوصل لحد القتل الأول يكسب.',
+    teamBased: false, teams: 1, teamsAllowed: [1],
+    times: [5, 10, 15], time: 10, respawn: 'infinite', tickets: 0,
+    zone: false, zoneDps: 0, scoreLimit: 20, win: 'score', record: false
+  },
   /* ساحة: خريطة صغيرة ومباراة سريعة، رجوع فوري */
   arena: {
     id: 'arena', key: 'mode_arena', name: 'ساحة', short: 'سريع',
@@ -290,13 +306,13 @@ const MODES = {
     zone: false, zoneDps: 0, scoreLimit: 0, win: 'score', record: true
   }
 };
-const MODE_ORDER = ['classic', 'miniZone', 'control', 'tdm', 'tdm40', 'tdm50', 'arena', 'sniper', 'shotgun',
+const MODE_ORDER = ['classic', 'nozone', 'ffa', 'miniZone', 'control', 'tdm', 'tdm40', 'tdm50', 'arena', 'sniper', 'shotgun',
   'pistol', 'knife', 'hardcore', 'gunGame', 'bomb', 'ctf', 'cash', 'extract', 'zombies', 'defend', 'solo',
   'challenge', 'training'];
 
 /* نصوص احتياطية (لو مفيش ctx.t) — نفس مفاتيح strings_ar.json */
 const FALLBACK = {
-  mode_classic: 'كلاسيك', mode_arena: 'ساحة', mode_control: 'سيطرة',
+  mode_classic: 'كلاسيك', mode_nozone: 'كلاسيك بلا زون', mode_ffa: 'ديث ماتش فردي', mode_arena: 'ساحة', mode_control: 'سيطرة',
   mode_team_deathmatch: 'تيم ديث ماتش', mode_training: 'تدريب',
   mode_defend: 'دفاع عن النقطة', mode_solo_time: 'سولو ضد الزمن',
   mode_challenge_3: 'تحدي ٣ دقايق',
