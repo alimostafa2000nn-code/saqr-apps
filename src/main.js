@@ -319,14 +319,17 @@ async function startMatch(cfg){
   cfg = cfg || {};
   /* اختيار الخريطة من المنيو: variant بيوصّل نفس رقم نسخة الخريطة عند وكيل الخرايط.
      لو مش محدد، سيب applyMapScale تقرا ?variant= من الرابط (الافتراضي ١). */
-  { const _v=(cfg.variant|0);
+  { const VAR_MAP = { map_valley: 3, map_coast: 4 };
+    if (VAR_MAP[cfg.map]) cfg = Object.assign({}, cfg, { variant: VAR_MAP[cfg.map] });
+    const _v=(cfg.variant|0);
     /* الافتراضي بقى الوادي ٢٠٠×٢٠٠ (٣). الساحة/التدريب بس هي اللي بترجع للمقاس الصغير. */
     const _isSmall = /arena|training|warehouse|yard/.test(String(cfg.map||''));
     NEXT_VARIANT = _v>0 ? _v : (_isSmall ? 0 : 3);
     try{ if(NEXT_VARIANT) window.__MAP_VARIANT=NEXT_VARIANT; else delete window.__MAP_VARIANT; }catch(e){} }
   /* تغيير الجودة بيتطبق هنا — أول الماتش. مفيش تبديل باسات وسط اللعب. */
   if (GFX_NEXT) { const q = GFX_NEXT; GFX_NEXT = null; try { applyGfx(q); } catch (e) {} }
-  const id = cfg.map || 'map_classic_falcon';
+  /* شاشة الاختيار بتبعت map_valley / map_coast — مفيش ملفات بالاسم ده؛ بيتبنوا من نفس الأساس بـvariant (٣ وادي · ٤ ساحل). */
+  const id = ({ map_valley: 'map_classic_falcon', map_coast: 'map_classic_falcon' })[cfg.map] || cfg.map || 'map_classic_falcon';
   const j = await loadMap(id);
   const mid = MENU_MODE[cfg.mode || ''] || mapMode(id);
   /* باج قديم: كان بيتبعت كائن ملخّص التحميل ({b,w,c,...}) بدل JSON الخريطة نفسه،
@@ -1367,6 +1370,8 @@ window.__GUNDIR=(i)=>{
   return { botF:[+f.x.toFixed(2),+f.z.toFixed(2)], gunF:[+gf.x.toFixed(2),+gf.z.toFixed(2)],
            d:[+(gw.x-bw.x).toFixed(2),+(gw.y-bw.y).toFixed(2),+(gw.z-bw.z).toFixed(2)], cur:b._ch.userData.rig?b._ch.userData.rig.cur:null };
 };
+/* تشخيص للبوابة: مقاس الخريطة المحمّل فعلاً (سبانات + نص العرض) — قراءة بس */
+window.__MAPINFO=()=>{try{const j=MAPJSON;if(!j)return null;return{variant:MAPCTX&&MAPCTX.mapVariant||0,scale:MAPCTX&&MAPCTX.mapScale,spawnsA:(j.spawns&&j.spawns.team_a||[]).length,spawnsB:(j.spawns&&j.spawns.team_b||[]).length,half:j.bounds&&j.bounds.max?+j.bounds.max[0]:null};}catch(e){return null}};
 window.__CALLS=()=>({calls:R.info.render.calls,tris:R.info.render.triangles,meshes:scene.children.length,tex:R.info.memory.textures,geo:R.info.memory.geometries});
 // ١٠٦٣: تقسيم المشهد ثابت/متحرك — عشان نعرف الـInstancedMesh هيفرق كام
 window.__CALLSPLIT=()=>{try{
