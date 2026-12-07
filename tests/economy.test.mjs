@@ -279,5 +279,14 @@ ctx.P.dead = 0; ctx.P.hp = 100;
 E.buy('armor');
 ok4(E.matchMoney().armor === 50, 'armor bought once');
 ok4(E.buy('armor').ok === false, 'second armor refused (already at max)');
+
+/* ---------- ريجريشن ٣: شريط «اللي معاك» في شيت الشرا ---------- */
+Wm.slots = ['m416', 'ump45']; Wm.mags = [18, 22]; Wm.slot = 1;
+const strip = E.__test.loadoutStrip();
+ok4(strip.indexOf('M416') >= 0 && strip.indexOf('UMP45') >= 0, 'loadout strip lists both weapons in hand');
+ok4(strip.indexOf('18/30') >= 0 || strip.indexOf('\u0661\u0668/\u0663\u0660') >= 0, 'strip shows rounds in the magazine');
+ok4(strip.indexOf('cur') >= 0, 'strip marks the weapon currently in hand');
+Wm.slots = [null, null]; Wm.mags = [0, 0];
+ok4(E.__test.loadoutStrip().indexOf('off') >= 0, 'empty slots read as empty, not blank');
 console.log(fail ? '\n' + fail + ' FAILED, ' + pass + ' passed' : '\nALL ECONOMY TESTS PASSED (' + pass + ' passed)');
 process.exit(fail ? 1 : 0);
