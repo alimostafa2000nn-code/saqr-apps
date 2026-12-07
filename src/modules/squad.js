@@ -251,7 +251,7 @@ function buildHud() {
     // شريط الفريق (175/185)
     // ٣: پانل واحد — الأسماء فوق والأزرار تحت في نفس الكونتينر (كانوا كونتينرين متراكبين ٢٤px).
     // max-height بـvmin عشان ما يوصلش لعصا الحركة على أي ارتفاع شاشة (عصا الحركة bottom:6vmin + 26vmin).
-    const squad = el('div', 'position:absolute;left:8px;top:92px;width:120px;max-height:42vmin;overflow-y:auto;display:flex;flex-direction:column;gap:3px;font-size:11px;text-shadow:0 1px 3px #000;pointer-events:none');
+    const squad = el('div', 'position:absolute;left:8px;top:92px;width:120px;max-height:calc(68vmin - 92px);overflow-y:auto;display:flex;flex-direction:column;gap:3px;font-size:11px;text-shadow:0 1px 3px #000;pointer-events:none');
     squad.id = 'sq-squad';
     const rows = el('div', 'display:flex;flex-direction:column;gap:3px;min-width:0');
     rows.id = 'sq-rows';
@@ -266,12 +266,21 @@ function buildHud() {
     bleedTxt.id = 'sq-bleedtxt';
     bleed.appendChild(bleedTxt); bleed.appendChild(bleedBar);
     // أزرار الفريق (178/180/184/187/198/750)
-    const bar = el('div', 'width:100%;display:grid;grid-template-columns:1fr 1fr 1fr;gap:3px;pointer-events:auto;margin-top:3px');
+    const bar = el('div', 'width:100%;display:grid;gap:3px;pointer-events:auto;margin-top:3px');
     bar.id = 'sq-btns';
     // شات
     const chat = el('div', 'position:absolute;left:8px;bottom:8px;width:min(52vw,260px);font-size:12px;display:flex;flex-direction:column;gap:2px');
     chat.id = 'sq-chat';
     squad.appendChild(bar);
+    // شبكة الأزرار: ٣ أعمدة على الشاشات الواسعة، عمودين تحت ٨٠٠px عشان النص مايتقصّش
+    try {
+      if (!document.getElementById('sq-css')) {
+        const st = document.createElement('style'); st.id = 'sq-css';
+        st.textContent = '#sq-btns{grid-template-columns:1fr 1fr 1fr}' +
+          '@media (max-width:800px){#sq-btns{grid-template-columns:1fr 1fr}}';
+        (document.head || document.documentElement).appendChild(st);
+      }
+    } catch (e) {}
     // شريط الصحة بقى سطر جوّه الپانل نفسه (قرار ٢) — صفر تقاطع مع العصا
     const hpSlot = el('div', 'width:100%;margin-top:2px;position:sticky;bottom:0;background:#000000b3;padding:2px 0 0'); hpSlot.id = 'sq-hp';
     squad.appendChild(hpSlot);
@@ -295,7 +304,7 @@ function buildHud() {
 }
 function mkBtn(key, label, onTap, opts) {
   if (!hud) return null;
-  const b = el('div', 'padding:3px 4px;border-radius:10px;background:#000000a8;border:1px solid #ffffff45;font-size:10.5px;text-align:center;user-select:none;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis', label);
+  const b = el('div', 'padding:2px 4px;border-radius:10px;background:#000000a8;border:1px solid #ffffff45;font-size:10.5px;line-height:1.35;text-align:center;user-select:none;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis', label);
   b.dataset.k = key;
   b.style.display = (opts && opts.hidden) ? 'none' : 'block';
   const fire = (ev) => { if (ev && ev.preventDefault) ev.preventDefault(); onTap(); };
