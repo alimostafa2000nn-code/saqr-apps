@@ -166,7 +166,15 @@ function classify(renderer) {
 // لما البوست بروسيسنج مقفول بنقدر نصغّر بافر الريندر مباشرة (أكبر مكسب على موبايل ضعيف).
 // مع البوست شغال محتاج سطر من المهندس (composer.setSize) — مسجّل في PATCH.md.
 function applyScale(renderer, sc) {
-  if (!renderer || S.post) return false;
+  if (!renderer) return false;
+  // ٥٨٠: مع البوست بروسيسنج مش بنمنع التصغير — بنصغّر بافرات الـcomposer نفسها
+  // (الرندر بيحصل على دقة أقل والصورة بتتكبر للشاشة). ده أكبر مكسب على الموبايل.
+  if (S.post) {
+    try {
+      if (typeof window !== 'undefined' && typeof window.__POSTSIZE === 'function') return window.__POSTSIZE(sc) === true;
+    } catch (e) { /* ignore */ }
+    return false;
+  }
   try {
     const w = (typeof innerWidth !== 'undefined' ? innerWidth : 960);
     const h = (typeof innerHeight !== 'undefined' ? innerHeight : 540);
@@ -214,7 +222,13 @@ function pct(arr, q) {
 }
 
 function sample(dt, now) {
-  const ms = (dt || 0) * 1000;
+  // ٥٨٠: القياس بالوقت الحقيقي بين الفريمين (rAF timestamp) مش بالـdt.
+  // main.js بيسقّف الـdt على ٥٠ مللي عشان الفيزياء تفضل مستقرة، فكان أي فريم أبطل
+  // من كده بيتقاس ٥٠ بالظبط — يعني سلم التكيّف كان أعمى عن التعليق الحقيقي.
+  let ms = 0;
+  if (S.lastTs != null && now > S.lastTs) ms = now - S.lastTs;
+  if (!(ms > 0) || ms > 2000) ms = (dt || 0) * 1000;
+  S.lastTs = now;
   if (!(ms > 0) || ms > 2000) return;
   const f = S.frames;
   f.push(ms);

@@ -8,7 +8,7 @@ import {UnrealBloomPass} from 'three/examples/jsm/postprocessing/UnrealBloomPass
 import {SMAAPass} from 'three/examples/jsm/postprocessing/SMAAPass.js';
 import {OutputPass} from 'three/examples/jsm/postprocessing/OutputPass.js';
 import {initTouch} from './touch.js';
-import {initAudio, resumeAudio, preload, sfx, WARM} from './audio.js';
+import {initAudio, resumeAudio, preload, sfx, WARM, liveVoices} from './audio.js';
 import {WEAPONS, AMMO, LOOT, LOOT_T, ammoFor, epicPointsFor} from './data.js';
 import {t} from './strings.js';
 import {game, register, initAll, updateAll, get, EV, emit, on, surfaceAt as sharedSurfaceAt, AD as AD2, rng, hash as shash} from './shared.js';
@@ -1095,7 +1095,108 @@ try{
     }catch(e){return 'report failed: '+e.message}
   };
 }catch(e){}
+
+/* ٥٨٠: تصغير بافرات الـcomposer لما البوست بروسيسنج شغال.
+   applyScale في perf.js كانت بترفض أي تصغير طول ما البوست شغال، يعني أكبر مكسب على
+   الموبايل (الرندر على دقة أقل) كان مقفول. هنا بنصغّر بافرات الـcomposer نفسها:
+   الرندر بيحصل على دقة أقل والصورة بتتكبر للشاشة. */
+window.__POSTSIZE=function(sc){
+  try{
+    const k=Math.max(.4,Math.min(1.5,+sc||1));
+    composer.setPixelRatio(Math.min((typeof devicePixelRatio!=='undefined'?devicePixelRatio:1),1));
+    composer.setSize(Math.max(1,Math.round(innerWidth*k)),Math.max(1,Math.round(innerHeight*k)));
+    return true;
+  }catch(e){return false}
+};
+
+/* ٥٨٠: شاشة «الأداء» — علي مش بيفتح كونسول، فالأرقام لازم تبان على الشاشة.
+   الأرقام بالأرقام اللاتينية عشان تتصوّر وتتقري صح، والعناوين عربي. */
+function perfScreenText(){
+  try{
+    const arr=FT.slice().sort((a,b)=>a-b);
+    const q=p=>arr.length?+arr[Math.min(arr.length-1,Math.floor(arr.length*p))].toFixed(1):0;
+    const worst=FT.slice().sort((a,b)=>b-a).slice(0,3).map(x=>+x.toFixed(1));
+    const pv=(typeof window.__PERF.perf==='function'?window.__PERF.perf():null)||{};
+    const inf=(typeof window.__PERF.info==='function'?window.__PERF.info():null)||{};
+    const st=(typeof window.__PERF.state==='function'?window.__PERF.state():null)||{};
+    const ft=(typeof window.__FT==='function'?window.__FT():null)||{};
+    const pick=(o,ks)=>{for(const k of ks){if(o&&o[k]!==undefined&&o[k]!==null)return o[k]}return '-'};
+    const m=memObj();
+    let voices='-'; try{ voices=liveVoices(); }catch(e){}
+    const secs=Math.max(0,Math.round(((typeof performance!=='undefined'?performance.now():Date.now())-SESSION_START)/1000));
+    const mm=Math.floor(secs/60), ss=secs%60;
+    let dm='-'; try{ if(typeof navigator!=='undefined'&&navigator.deviceMemory) dm=navigator.deviceMemory+' جيجا'; }catch(e){}
+    return [
+      'الإطارات: '+window.__FRAMES+'   العيّنات: '+arr.length,
+      'المتوسط: '+q(.5)+' مللي   p95: '+q(.95)+' مللي',
+      'أسوأ ٣ فريمات: '+(worst.length?worst.join(' / '):'-'),
+      'المرحلة: '+(st.stage===undefined?0:st.stage)+'   التصغير: '+Math.round((st.scale===undefined?1:st.scale)*100)+'%',
+      'البوست: '+(ft.post?'شغال':'مقفول')+'   GTAO: '+(ft.gtao?'شغال':'مقفول'),
+      '',
+      'نداءات الرسم: '+pick(pv,['calls'])+'   المثلثات: '+pick(pv,['tris','triangles']),
+      'المواد: '+pick(inf,['mats','materials','newMats'])+'   التكستشرات: '+pick(inf,['textures','tex','texture']),
+      'ذاكرة JS: '+(m.heapMB===null?'-':m.heapMB+' ميجا')+'   الجيومتري: '+(m.geo===null||m.geo===undefined?'-':m.geo)+'   البرامج: '+(m.programs===null||m.programs===undefined?'-':m.programs),
+      '',
+      'أصوات حية: '+voices,
+      'الجلسة: '+mm+':'+(ss<10?'0':'')+ss+'   البطارية: '+(BATT.level===null?'-':BATT.level+'%')+(BATT.charging?' (بتتشحن)':''),
+      'ذاكرة الجهاز: '+dm,
+      'سقف الفريم: '+(FPS_CAP||'مفتوح')+'   فريمات متخطية: '+CAP_SKIPS,
+      '',
+      'أخطاء: '+((window.__ERRORS||[]).length),
+      'خطأ اللوب: '+(window.__LOOP_ERR?String(window.__LOOP_ERR.msg).slice(0,120):'مفيش')
+    ].join('\n');
+  }catch(e){ return 'مشكلة في القراءة: '+((e&&e.message)||e); }
+}
+let PERF_OV_OPEN=false, PERF_OV_T=0;
+function renderPerfOverlay(){
+  const t=document.getElementById('perfovt');
+  if(t) t.textContent=perfScreenText();
+}
+function installPerfButton(){
+  try{
+    if(document.getElementById('perfbtn')) return;
+    const st=document.createElement('style');
+    st.id='perfbtn-css';
+    st.textContent=
+      '#perfbtn{display:none;position:fixed;left:14px;bottom:16px;z-index:64;padding:11px 16px;border-radius:12px;'+
+      'border:1px solid #ffffff33;background:#0b0d12e6;color:#fff;font:600 15px Cairo,system-ui,-apple-system,sans-serif;'+
+      'direction:rtl;cursor:pointer;touch-action:manipulation}'+
+      '#mset.on ~ #perfbtn{display:block}'+
+      '#perfov{position:fixed;inset:0;z-index:80;display:none;background:#000000f2;color:#fff;direction:rtl;'+
+      'font:14px/1.75 Cairo,system-ui,-apple-system,sans-serif;padding:14px 16px;overflow:auto}'+
+      '#perfov.on{display:block}'+
+      '#perfov h4{margin:0 0 10px;font-size:17px;color:#8ee6ff}'+
+      '#perfov pre{margin:0;white-space:pre-wrap;font:inherit}'+
+      '#perfov .x{position:fixed;top:12px;left:14px;padding:8px 14px;border-radius:10px;background:#ffffff1f;'+
+      'border:1px solid #ffffff33;color:#fff;font:600 14px Cairo,system-ui,sans-serif;cursor:pointer}';
+    document.head.appendChild(st);
+    const ov=document.createElement('div'); ov.id='perfov';
+    const h=document.createElement('h4'); h.textContent='الأداء';
+    const x=document.createElement('button'); x.type='button'; x.className='x'; x.textContent='إغلاق';
+    const pre=document.createElement('pre'); pre.id='perfovt';
+    ov.appendChild(h); ov.appendChild(x); ov.appendChild(pre);
+    ov.addEventListener('click',e=>{
+      if(e.target===ov||e.target===x){ ov.classList.remove('on'); PERF_OV_OPEN=false; }
+    });
+    document.body.appendChild(ov);
+    const b=document.createElement('button'); b.id='perfbtn'; b.type='button'; b.textContent='الأداء';
+    b.addEventListener('click',()=>{
+      ov.classList.add('on'); PERF_OV_OPEN=true; renderPerfOverlay();
+      try{ sfx.ui('click'); }catch(e){}
+    });
+    document.body.appendChild(b);
+  }catch(e){ /* ignore */ }
+}
+window.__PERFSCREEN=function(on){
+  installPerfButton();
+  const ov=document.getElementById('perfov');
+  if(!ov) return false;
+  PERF_OV_OPEN=!!on; ov.classList.toggle('on',!!on); if(on) renderPerfOverlay();
+  return !!on;
+};
+
 window.__ERRORS=[];
+
 window.__FRAMES=0;
 window.__LOOP_ERR=null;
 window.addEventListener('unhandledrejection',ev=>{try{logErr((ev&&ev.reason)||'rejection','promise')}catch(_){}});
@@ -1120,7 +1221,7 @@ function loop(n){
     if(FPS_CAP>0 && (n-last) < (1000/FPS_CAP)-1.5){ CAP_SKIPS++; return; }
     const dt=Math.min(.05,(n-last)/1000);last=n;
     try{ step(dt); updateAll(dt,n); }catch(e){ logErr(e,'step'); }
-    try{ if(n-HUD_T>100){HUD_T=n;updateHUD();} }catch(e){ logErr(e,'hud'); }
+    try{ if(n-HUD_T>100){HUD_T=n;updateHUD(); if(PERF_OV_OPEN && n-PERF_OV_T>500){PERF_OV_T=n;renderPerfOverlay();}} }catch(e){ logErr(e,'hud'); }
     try{ sunFollow(); renderFrame(); perfTick(); }catch(e){ logErr(e,'render'); }
     ftPush(performance.now()-n);
   }catch(e){
@@ -1179,4 +1280,5 @@ window.__T={loadMap,setWeapon,P,W,loot,
     pos:[+P.x.toFixed(2),+P.z.toFixed(2)],reloading:!!W.reloading})};
 window.__T.loadGLB=(u,x,z)=>new Promise(r=>new GLTFLoader().load(u,g=>{g.scene.position.set(x,0,z);scene.add(g.scene);r(g.scene.children.length)}));
 window.__BOOT=()=>BOOT;
+installPerfButton();
 requestAnimationFrame(loop);

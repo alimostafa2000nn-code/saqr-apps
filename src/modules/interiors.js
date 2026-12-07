@@ -361,6 +361,7 @@ function townShell(ctx, out, b) {
       w: ww, h: hh, d: dd, r: ry, c: col, solid: !!solid, mat: mat || 'trim', walk: walk || 0
     };
     if (p.mat === 'wall') p.townWall = true;
+    p.townProp = true;
     out.push(p);
   };
   // نختار الوش اللي قدامه أوسع مساحة (ممر واضح ٦م) — مش أول وش فاضي
@@ -470,6 +471,21 @@ function townShell(ctx, out, b) {
   push(1.15, 0.24, 0, 0.5, 0.48, 0.5, wood, 'wood');
   push(w * 0.3, 0.3, -d * 0.3, 0.7, 0.6, 0.7, 0x8a6b40, 'crate', true, 0);
   push(0, h - 0.55, 0, 0.34, 0.18, 0.34, 0xffe0a0, 'lamp');
+  // ---- 776: تلاجة وخزنة ----
+  push(-(w / 2 - 0.75), 0.88, -(d / 2 - 0.65), 0.72, 1.72, 0.68, 0xd9d9d2, 'trim', true, 0);
+  push(-(w / 2 - 0.75), 1.15, -(d / 2 - 0.29), 0.66, 0.06, 0.04, 0x9a9a92);
+  push((w / 2 - 0.8), 0.4, -(d / 2 - 0.62), 0.62, 0.72, 0.56, 0x4a4f55, 'trim', true, 0);
+  push((w / 2 - 0.8), 0.55, -(d / 2 - 0.33), 0.1, 0.1, 0.05, 0xc9b26a);
+  // ---- 775: حاجات معلقة على الحيطة ----
+  const wy2 = 1.55;
+  push(-(w / 2 - T - 0.06), wy2, d * 0.28, 0.12, 0.42, 0.3, 0x8a8f96);          // عدّاد كهربا
+  push(-(w / 2 - T - 0.03), wy2 + 0.42, -d * 0.1, 0.05, 0.05, d * 0.62, 0x2c2c2c); // سلك ممدود
+  push(w / 2 + 0.28, 2.3, -d * 0.2, 0.5, 0.4, 0.9, 0xdedcd4);                    // تكييف من بره
+  push(w / 2 + 0.05, 2.3, -d * 0.2, 0.06, 0.34, 0.8, 0x9aa0a6);
+  // حبل غسيل بين عمودين على السطح
+  push(-w * 0.34, h + 0.9, -d * 0.34, 0.08, 1.4, 0.08, 0x7d7f7a);
+  push(w * 0.06, h + 0.9, -d * 0.34, 0.08, 1.4, 0.08, 0x7d7f7a);
+  push(-w * 0.14, h + 1.55, -d * 0.34, w * 0.4, 0.03, 0.03, 0xe8e4d8);
   return 1;
 }
 
@@ -725,6 +741,7 @@ function build(ctx) {
     buildings: placed.length, parts: all.length, boxes, floors: floors.length,
     doors: S.doors.length, breakables: S.breaks.length, windows: glassParts.length,
     townDressed,
+    townParts: all.filter(p => p.townWall || p.townProp).length,
     dressedSpots: (S.townSpots || []).map(b => ({ x: b.x, z: b.z, w: b.w, d: b.d, h: b.h, r: b.r || 0, face: b.face })),
     variants: placed.reduce((m, sp) => { const k = (sp.v || VARIANTS[0]).id; m[k] = (m[k] || 0) + 1; return m; }, {}),
     drawCalls: (imW ? 1 : 0) + (imS ? 1 : 0) + (imL ? 1 : 0) + (imC ? 1 : 0) + (imG ? 1 : 0),
