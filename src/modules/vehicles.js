@@ -188,6 +188,46 @@ function buildModel(src, spec) {
   return { root: src, wheels };
 }
 
+/* ---------- عربية واقفة للديكور (فريق الخرايط) ----------
+   ميش واحد بفيرتكس كولور، ٤.٢ × ١.٦ × ١.٧ م، من غير فيزيكس ولا محرك.
+   لما نجييب موديل CC0 حقيقي، نفس الدالة بترجّع الموديل الحقيقي بدل الإجرائي. */
+export function parkedCarMesh(colorSeed) {
+  const seed = Math.abs(colorSeed | 0) || 1;
+  const rnd = (n) => { const x = Math.sin(seed * 12.9898 + n * 78.233) * 43758.5453; return x - Math.floor(x); };
+  const g = new THREE.Group();
+  const paint = new THREE.Color().setHSL(0.03 + rnd(1) * 0.10, 0.30 + rnd(2) * 0.35, 0.30 + rnd(3) * 0.22);
+  const M = (c) => new THREE.MeshLambertMaterial({ color: c });
+  const box = (w, h, d, x, y, z, m) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+    mesh.position.set(x, y, z); g.add(mesh); return mesh;
+  };
+  const bodyM = M(paint);
+  box(1.52, 0.52, 4.10, 0, 0.74, 0, bodyM);
+  box(1.48, 0.18, 3.30, 0, 1.04, -0.08, bodyM);
+  box(1.40, 0.58, 2.00, 0, 1.40, -0.15, bodyM);
+  box(1.34, 0.38, 1.74, 0, 1.42, -0.15, M(0x1d2530));
+  box(0.34, 0.16, 0.10, -0.48, 0.88, -2.05, M(0xfff2c0));
+  box(0.34, 0.16, 0.10, 0.48, 0.88, -2.05, M(0xfff2c0));
+  box(0.30, 0.14, 0.10, -0.50, 0.88, 2.05, M(0xc0392b));
+  box(0.30, 0.14, 0.10, 0.50, 0.88, 2.05, M(0xc0392b));
+  for (const [wx, wz] of [[-0.68, -1.32], [0.68, -1.32], [-0.68, 1.32], [0.68, 1.32]]) {
+    const t2 = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.24, 16), M(0x1a1a1a));
+    t2.rotation.z = Math.PI / 2; t2.position.set(wx, 0.33, wz); g.add(t2);
+    const r2 = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.26, 12), M(0x8f9498));
+    r2.rotation.z = Math.PI / 2; r2.position.set(wx, 0.33, wz); g.add(r2);
+  }
+  g.updateMatrixWorld(true);
+  const parts = [];
+  g.traverse((o) => { if (o.isMesh) parts.push(o); });
+  const geo = bakeList(g, parts);
+  const mesh = new THREE.Mesh(geo || new THREE.BoxGeometry(1.6, 1.7, 4.2), new THREE.MeshLambertMaterial({ vertexColors: true }));
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  mesh.name = 'parked_car';
+  mesh.userData = { parked: true, size: [1.6, 1.7, 4.2] };
+  for (const m of parts) { try { m.geometry.dispose(); } catch (e) { } }
+  return mesh;
+}
+
 /* ---------- واجهة الشاشة ---------- */
 function mkBtn(root, id, text, css) {
   const b = document.createElement('div');
@@ -219,14 +259,16 @@ function buildUI() {
     'pointer-events:auto;user-select:none;-webkit-user-select:none';
   const spd = document.createElement('div');
   spd.id = 'vehspd';
-  spd.style.cssText = 'position:absolute;left:14px;top:46px;display:none;color:#fff;font:700 20px Cairo,sans-serif;' +
-    'text-shadow:0 1px 3px #000;direction:rtl';
+  spd.style.cssText = 'position:absolute;left:10px;top:54px;display:none;color:#f6e6b8;font:700 14px Cairo,sans-serif;' +
+    'text-shadow:0 1px 3px #000;direction:rtl;text-align:right;line-height:1.55;padding:6px 10px;' +
+    'border-radius:10px;background:#00000066;border:1px solid #d8b45a55;min-width:74px' +
+    ';white-space:pre-line';
   root.appendChild(btn); root.appendChild(spd);
   /* 96: أربع أزرار — شمال/يمين في النص تحت، بنزين/فرامل على اليمين */
-  const gas = mkBtn(root, 'vehgas', '▲', 'right:6vmin;bottom:31vmin;width:15vmin;height:15vmin;line-height:15vmin;background:#3f8f4a90;font-size:5vmin');
-  const brk = mkBtn(root, 'vehbrk', '▼', 'right:6vmin;bottom:14vmin;width:15vmin;height:15vmin;line-height:15vmin;background:#a33b3b90;font-size:5vmin');
-  const lft = mkBtn(root, 'vehlft', '◀', 'left:36vmin;bottom:6vmin;width:13vmin;height:13vmin;line-height:13vmin;font-size:5vmin');
-  const rgt = mkBtn(root, 'vehrgt', '▶', 'left:21vmin;bottom:6vmin;width:13vmin;height:13vmin;line-height:13vmin;font-size:5vmin');
+  const gas = mkBtn(root, 'vehgas', '▲', 'right:6vmin;bottom:31vmin;width:15vmin;height:15vmin;line-height:15vmin;font-size:5vmin;background:#d8b45ad0;border-color:#fff8;color:#2b2100');
+  const brk = mkBtn(root, 'vehbrk', '▼', 'right:6vmin;bottom:14vmin;width:15vmin;height:15vmin;line-height:15vmin;font-size:5vmin;background:#00000070;border-color:#d8b45a99;color:#f6e6b8');
+  const lft = mkBtn(root, 'vehlft', '◀', 'left:36vmin;bottom:6vmin;width:13vmin;height:13vmin;line-height:13vmin;font-size:5vmin;background:#00000070;border-color:#d8b45a99;color:#f6e6b8');
+  const rgt = mkBtn(root, 'vehrgt', '▶', 'left:21vmin;bottom:6vmin;width:13vmin;height:13vmin;line-height:13vmin;font-size:5vmin;background:#00000070;border-color:#d8b45a99;color:#f6e6b8');
   /* 449: تبديل الكرسي — 110: قلب العربية — يظهروا وقت الحاجة بس */
   const seatB = mkBtn(root, 'vehseat', tv('veh_seat', 'كرسي'), 'left:50%;bottom:3vmin;transform:translateX(-50%);padding:1.6vmin 3vmin;font-size:3.4vmin');
   const flipB = mkBtn(root, 'vehflip', tv('veh_flip', 'اقلب'), 'left:50%;top:48%;transform:translate(-50%,-50%);padding:2vmin 4vmin;background:#c9a227e0;font-size:4.2vmin');
@@ -842,6 +884,8 @@ function smokeTex() {
     g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
   }
   SMOKE_TEX = new THREE.CanvasTexture(c);
+  SMOKE_TEX.needsUpdate = true;
+  try { SMOKE_TEX.colorSpace = THREE.SRGBColorSpace; } catch (e) { }
   return SMOKE_TEX;
 }
 
@@ -849,12 +893,12 @@ function puff(x, y, z, kind) {
   const ctx = V.ctx;
   if (!ctx || !ctx.scene) return null;
   if (!V.smoke) V.smoke = [];
-  if (V.smoke.length > 70) return null;
+  if (V.smoke.length > 44) return null;
   const fire = kind === 'fire';
-  const m = new THREE.SpriteMaterial({ map: smokeTex(), color: fire ? 0xff7a2a : 0x2a2a2a, transparent: true, opacity: fire ? 0.85 : 0.5, depthWrite: false });
+  const m = new THREE.SpriteMaterial({ map: smokeTex(), color: fire ? 0xff8a3a : 0x6a6258, transparent: true, opacity: fire ? 0.75 : 0.34, depthWrite: false });
   const sp = new THREE.Sprite(m);
   sp.position.set(x, y, z);
-  const s0 = fire ? 0.5 : 0.7;
+  const s0 = fire ? 0.28 : 0.34;
   sp.scale.set(s0, s0, s0);
   ctx.scene.add(sp);
   V.smoke.push({ sp, t: 0, life: fire ? 0.7 : 2.2 + Math.random() * 1.2, s0, fire });
@@ -872,7 +916,7 @@ function stepSmoke(dt) {
     p.sp.position.y += dt * (p.fire ? 1.6 : 1.1);
     const s = p.s0 * (1 + k * (p.fire ? 1.4 : 2.6));
     p.sp.scale.set(s, s, s);
-    p.sp.material.opacity = (p.fire ? 0.85 : 0.5) * (1 - k);
+    p.sp.material.opacity = (p.fire ? 0.75 : 0.34) * (1 - k);
   }
 }
 
@@ -897,11 +941,14 @@ function tracks(v) {
   const pos = new Float32Array(TRK_SEG * 6 * 3);
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setDrawRange(0, 0);
-  const mat = new THREE.MeshBasicMaterial({ color: 0x4a3b26, transparent: true, opacity: 0.34, depthWrite: false, side: THREE.DoubleSide });
+  const mat = new THREE.MeshBasicMaterial({ color: 0x8a7346, transparent: true, opacity: 0.30, depthWrite: false, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.frustumCulled = false;
   mesh.renderOrder = 1;
   mesh.visible = false;
+  mesh.name = 'veh_tracks';
+  /* كل النقط على (0,0,0) لحد أول مقطع — مستحيل يترسم مثلث كبير */
+  geo.setDrawRange(0, 0);
   V.ctx.scene.add(mesh);
   v.trk = { geo, mesh, pos, head: 0, n: 0, last: null };
   return v.trk;
@@ -938,7 +985,7 @@ function stepTracks(v) {
   tr.last = pts;
   tr.geo.attributes.position.needsUpdate = true;
   tr.geo.setDrawRange(0, tr.n * 12);
-  tr.mesh.visible = true;
+  tr.mesh.visible = tr.n > 0;
 }
 
 /* ================= 102: بنزين وجرادل ================= */
@@ -1372,7 +1419,8 @@ register('vehicles', MOD);
 /* هوك اختبار (مش بيتنادى في اللعب): يخلي الفيزيكس والتصادم قابلين للاختبار من غير متصفح */
 export const __test = { V, SPEC, addVehicle, buildModel, driveVehicle, collide, botStep, placeAll, applyManifest,
   seats, freeSeat, enter, exitVehicle, switchSeat, hurtVehicle, explodeVehicle, boomAt, rightSelf,
-  puncture, stepTracks, publishFloors, playerOn, stepBoxes, mantle, placeCans, stepCans, surfAt, seatWorld, nearest };
+  puncture, stepTracks, publishFloors, playerOn, stepBoxes, mantle, placeCans, stepCans, surfAt, seatWorld, nearest,
+  parkedCarMesh };
 
 /* واجهة عربيات للوحدات التانية (bots.js بيدوّر على ctx.vehicles.nearest/exit) */
 export const vehicleApi = {
