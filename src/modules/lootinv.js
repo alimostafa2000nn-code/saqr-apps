@@ -1098,7 +1098,7 @@ html.lefty #li-armor{left:auto;right:3vmin}
    مطوية: 0.37*108=40px عن المركز، hub r=22، سلوت 28 (نصفه 14) → 40-14=26 > 22 مفيش تداخل. */
 #li-wheel{width:108px;height:108px;margin:-54px 0 0 -54px;
   transition:width 160ms ease,height 160ms ease,margin 160ms ease}
-#li-wheel.big{width:175px;height:175px;margin:-87px 0 0 -87px}
+#li-wheel.big{width:180px;height:180px;margin:-90px 0 0 -90px}
 #li-wheel .hub{width:44px;height:44px;margin:-22px 0 0 -22px;
   transition:width 160ms ease,height 160ms ease,margin 160ms ease;padding:2px;gap:0}
 #li-wheel.big .hub{width:84px;height:84px;margin:-42px 0 0 -42px;padding:6px;gap:2px}
