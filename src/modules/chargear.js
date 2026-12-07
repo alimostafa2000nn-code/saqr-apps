@@ -131,11 +131,15 @@ function headgear(kind, p, out, covered) {
 }
 
 function eyes(p, out) {
-  // عيون وحواجب جيومترية — بديل ملامح التكستشر المشرشرة
+  // عين ببياض + بؤبؤ + حاجب. البياض هو اللي بيخلي الوش يتقري عين من مسافة لعب —
+  // من غير بياض العين كانت بتتقري شريط أسود والعين مش باينة خالص.
   for (const s of [1, -1]) {
-    out.rest.push(box(0.026, 0.013, 0.008, s * 0.034, HEAD_Y + 0.018, 0.150, '#0d1013', 0, 0, s * 0.06));
-    out.rest.push(box(0.030, 0.006, 0.008, s * 0.034, HEAD_Y + 0.038, 0.148, p.hair, 0, 0, s * 0.10));
+    out.rest.push(box(0.030, 0.017, 0.007, s * 0.034, HEAD_Y + 0.020, 0.1475, '#e8e2d6', 0, 0, s * 0.05));
+    out.rest.push(box(0.014, 0.013, 0.006, s * 0.032, HEAD_Y + 0.019, 0.1515, '#241a12', 0, 0, s * 0.05));
+    out.rest.push(box(0.034, 0.007, 0.009, s * 0.034, HEAD_Y + 0.040, 0.1475, p.hair, 0, 0, s * 0.11));
   }
+  // حافة أنف بسيطة بتدي ظل تحت العين
+  out.rest.push(box(0.016, 0.030, 0.020, 0, HEAD_Y - 0.012, 0.152, p.skin || '#8d6a4f', 0, 0, 0));
 }
 
 const COVERED_HEAD = { balaclava: 1, halfmask: 1, visor: 1 };
@@ -145,12 +149,10 @@ function faceCover(kind, p, out) {
   if (!kind || kind === 'none') return;
   const team = p.team;
   out.rest.push(cyl(0.086, 0.104, 0.070, 0, HEAD_Y - 0.163, 0.0, p.dark, 16));
-  if (kind === 'balaclava') {
-    out.rest.push(torus(0.100, 0.013, 0, HEAD_Y + 0.030, 0.004, DARK2, Math.PI * 2, 18));
-  } else if (kind === 'halfmask') {
-    out.rest.push(torus(0.099, 0.021, 0, HEAD_Y + 0.028, 0.004, LENS, Math.PI * 2, 18));
-  } else if (kind === 'visor') {
-    out.rest.push(torus(0.101, 0.026, 0, HEAD_Y + 0.026, 0.004, LENS, Math.PI * 2, 18));
+  // شريط العين اتشال: كان بيغطي العينين بالظبط. القشرة في character.js بتغطي
+  // الجزء اللي تحت خط العين، فالعين بتبان. اللي بيفضل هنا: الرقبة + سكة النظارة.
+  if (kind === 'visor') {
+    out.rest.push(box(0.150, 0.010, 0.012, 0, HEAD_Y + 0.048, 0.140, LENS, 0, 0, 0));
   }
 }
 
