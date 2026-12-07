@@ -556,9 +556,9 @@ function create(ctx) {
       const dup = document.querySelectorAll('#modehud');
       for (let i = 0; i < dup.length; i++) if (dup[i].parentNode) dup[i].parentNode.removeChild(dup[i]);
     } catch (e) {}
-    /* الجسم مش #hud: على ٧٤٠×٣٦٠ كان العنصر بيتزحزح لـx=-٩١ جوه #hud (بوكس الأب مش بعرض الشاشة)
-       وبيتقص من الشمال. fixed على body مستقل عن أي أب. */
-    const host = (typeof document !== 'undefined' && document.body) ? document.body : document.getElementById('hud');
+    /* المالك الوحيد للستايل هو الملف ده — قاعدة #modehud القديمة في index.html اتشالت
+       (left:50% + translateX(-50%) كانت بتزحزح العنصر ٩٦.٥px لليسار). */
+    const host = document.getElementById('hud') || document.body;
     if (!host) return null;
     const el = document.createElement('div');
     el.id = 'modehud';
@@ -568,11 +568,12 @@ function create(ctx) {
     /* ٧٤٠×٣٦٠: السطر كان بيلفّ سطرين وبيتلصّ من يمين الشاشة وبيقع فوق شريط «مستوى».
        سطر واحد + أقصى عرض = الشاشة ناقص شريط المستوى (٩٠px) + ellipsis.
        top: max(40px, 8.6vmin) — ٤٠px بتعدّي شريط «مستوى» (y≈٤٧)، والـvmin بيسيب هامشه على الشاشات الكبيرة. */
-    el.style.cssText = 'position:fixed;left:6px;right:auto;bottom:auto;display:flex;flex-wrap:nowrap;min-width:0;line-height:1.35;' +
-      'max-width:calc(100vw - 90px);overflow:hidden;white-space:nowrap;' +
+    el.style.cssText = 'position:absolute;left:94px;right:auto;bottom:auto;transform:none;margin:0;display:flex;flex-wrap:nowrap;min-width:0;line-height:1.35;' +
+      'max-width:calc(100vw - 104px);overflow:hidden;white-space:nowrap;' +
       'flex-direction:row;align-items:baseline;gap:6px;direction:rtl;color:#fff;opacity:.72;' +
       'text-shadow:0 1px 2px #000;pointer-events:none;z-index:5;font-family:sans-serif;font-size:11px';
     try { el.style.setProperty('top', 'max(40px, 8.6vmin)', 'important'); } catch (e) { el.style.top = '40px'; }
+    try { el.style.setProperty('transform', 'none', 'important'); el.style.setProperty('margin-left', '0', 'important'); } catch (e) {}
     const a = document.createElement('div');
     a.className = 'mh1';
     a.style.cssText = 'font-size:11px;font-weight:700;background:none;padding:0;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis';
@@ -695,14 +696,18 @@ function create(ctx) {
     el.textContent = '';
     el.style.display = parts.length ? 'flex' : 'none';
     const stack = parts.some(x => x.charAt(0) === '\n');
-    el.style.flexWrap = 'wrap';
+    /* سطر واحد إلا لو الجزء نفسه طالب سطر جديد: 'wrap' كان بيخلّي HUD الوضع سطرين
+       على ٧٤٠×٣٦٠ (١٩٣px عرض متاح) ويدخل تحت #eco-chip. */
+    el.style.flexWrap = stack ? 'wrap' : 'nowrap';
+    el.style.minWidth = '0';
+    el.style.overflow = 'hidden';
     el.style.justifyContent = 'center';
     el.style.flexDirection = stack ? 'column' : 'row';
     el.style.alignItems = 'center';
     for (let i = 0; i < parts.length; i++) {
       const sp = document.createElement('span');
       sp.textContent = parts[i].charAt(0) === '\n' ? parts[i].slice(1) : parts[i];
-      sp.style.cssText = 'display:inline-block;white-space:nowrap';
+      sp.style.cssText = 'display:inline-block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%';
       el.appendChild(sp);
     }
   }
