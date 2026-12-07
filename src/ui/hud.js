@@ -50,7 +50,7 @@ const CSS = `
 #ph-slots{position:absolute;left:54vmin;bottom:1.6vmin;display:flex;flex-direction:row;gap:1.2vmin;pointer-events:auto}
 #ph-slots .sl{width:8vmin;height:8vmin;border-radius:12px;background:#00000066;border:1px solid #ffffff3a;display:flex;align-items:center;justify-content:center;font:700 2.6vmin/1 'Cairo',system-ui;color:#fff;text-shadow:0 1px 2px #0008}
 #ph-slots .sl.on{border-color:${COPPER};box-shadow:0 0 0 1px ${COPPER}55 inset;color:${COPPER}}
-#ph-act{right:1.7vmin;top:36.4vmin;bottom:auto;position:absolute;pointer-events:auto}
+#ph-move{right:1.7vmin;top:36.4vmin;bottom:auto;position:absolute;pointer-events:auto}
 #ph-aux{position:absolute;right:37.1vmin;top:61.2vmin;display:flex;flex-direction:column;gap:2.4vmin;align-items:flex-end;pointer-events:auto}
 #ph-aux .ab.ab-reg{position:relative;right:auto;top:auto;width:11.6vmin;height:11.6vmin;font-size:0}
 #ph .ab{position:absolute;right:0;width:9.7vmin;height:9.7vmin;border-radius:50%;background:#00000066;border:1px solid #ffffff3a;display:flex;align-items:center;justify-content:center;font:600 1.7vmin/1 'Cairo',system-ui;color:#fff;text-align:center;text-shadow:0 1px 2px #0008}
@@ -69,13 +69,13 @@ const CSS = `
 #ph-hp{width:36vmin}
 }
 /* بند ٢١٩: وقت التصويب اللوحات والأزرار بتخف شوية عشان الهدف يبان. */
-#ph .pn,#ph-slots,#ph-act .ab,#ph-fl,#ph-eye,#ph-kf{transition:opacity .12s linear}
+#ph .pn,#ph-slots,#ph-move .ab,#ph-fl,#ph-eye,#ph-kf{transition:opacity .12s linear}
 #ph.ads .pn:not(#ph-comp){opacity:.32}
-#ph.ads #ph-slots,#ph.ads #ph-act .ab,#ph.ads #ph-fl,#ph.ads #ph-eye{opacity:.35}
+#ph.ads #ph-slots,#ph.ads #ph-move .ab,#ph.ads #ph-fl,#ph.ads #ph-eye{opacity:.35}
 #ph.ads #ph-kf{opacity:.25}
 /* بند ٢٣٢: رد فعل بصري على ضغطة زراير اللعب. */
-#ph-slots .sl,#ph-act .ab{transition:opacity .12s linear,transform .07s ease}
-#ph-slots .sl:active,#ph-act .ab:active,#ph-eye:active{transform:scale(.9)}
+#ph-slots .sl,#ph-move .ab{transition:opacity .12s linear,transform .07s ease}
+#ph-slots .sl:active,#ph-move .ab:active,#ph-eye:active{transform:scale(.9)}
 /* بند ٥٣٦: وضع بلا واجهة — يخفي الـHUD والكروس هير بس. */
 body.nohud #ph,body.nohud #xh,body.nohud #hud{display:none}
 /* وقت السكوب: كل الـHUD يختفي ما عدا الصحة والذخيرة، والعدسة تاخد 88% من أقصر بعد */
@@ -91,8 +91,8 @@ html.lefty #ph-kf{left:auto;right:2vmin}
 html.lefty #ph-hp{left:auto;right:3vmin}
 html.lefty #ph-ammo{right:auto;left:3vmin}
 html.lefty #ph-slots{left:auto;right:54vmin}
-html.lefty #ph-act{right:auto;left:3vmin}
-html.lefty #ph-act .ab{right:auto;left:0}
+html.lefty #ph-move{right:auto;left:3vmin}
+html.lefty #ph-move .ab{right:auto;left:0}
 html.lefty #ph-fl{left:auto;right:33vmin}
 html.lefty #ph-eye{right:auto;left:31vmin}
 @media (orientation:portrait){
@@ -114,7 +114,7 @@ import { on, get } from '../shared.js';
 import * as mm from '../modules/minimap.js';
 
 let _el = null;
-export function registerAction(id, icon, cb) { return _el && _el.registerAction ? _el.registerAction(id, icon, cb) : null; }
+export function registerAction(id, icon, cb, where) { return _el && _el.registerAction ? _el.registerAction(id, icon, cb, where) : null; }
 export function removeAction(id) { if (_el && _el.removeAction) _el.removeAction(id); }
 
 // زر الانبطاح: مخفي افتراضيًا، بيتفعّل من الإعدادات (settings.prone)
@@ -205,7 +205,7 @@ export function initHud(opts) {
   }
   root.appendChild(slots);
 
-  const act = mk('div', 'ph-act');
+  const act = mk('div', 'ph-move');
   // ترتيب العمود اليمين (مقيس على 915x412): y = 150 / 190 / 230 / 270، x = 868
   const acts = [
     { id: 'jump', t: 'قفز', top: '0vmin', fn: 'onJump' },
@@ -361,7 +361,25 @@ function drawMap(s) {
   if (!ctx2d) return;
   const { w, h } = sizeCanvas(mapCanvas);
   // الرسم كله في src/modules/minimap.js (pings + أسماء الأماكن + نقاط + لوت)
-  mm.draw(ctx2d, w, h, s);
+  // s.bots مش دايماً بيتعمّر من main.js — من غيره مفيش أصحاب ولا أعداء على الخريطة.
+  const st = Object.assign({}, s);
+  // __BOTS() هي المصدر الحيّ. البوتات البعيدة بتبقى m.visible=false (فلاج رندر)
+  // فـminimap.js كان بيرميها وميعرضهاش على الخريطة. الزميل بيتعرض دايمًا، والعدو
+  // بيفضل على فلاج الرؤية لحد ما قرار «الأعداء دايمًا» يتأكد.
+  if (typeof window !== 'undefined' && typeof window.__BOTS === 'function') {
+    try {
+      const raw = window.__BOTS() || [];
+      const pTeam = (st.P && typeof st.P.team === 'number') ? st.P.team : 0;
+      st.bots = raw.map(b => {
+        const team = (b && (b.team | 0)) || 0;
+        const mate = team === pTeam;
+        const pos = b && b.m && b.m.position;
+        return { team, x: b.x, z: b.z, alive: b.alive,
+                 m: { position: pos, visible: mate ? true : (b && b.m ? b.m.visible : true) } };
+      });
+    } catch (e) {}
+  }
+  try { window.__MMDBG = mm.draw(ctx2d, w, h, st); window.__MMDBG.botsIn = (st.bots || []).length; } catch (e) { mm.draw(ctx2d, w, h, st); }
 }
 
 function drawCompass(s) {
