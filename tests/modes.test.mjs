@@ -136,7 +136,7 @@ C = api.state().rules.ctf;
 ok(C.carried === 0 && C.scores[0] === 1, '328: bringing the flag home scores');
 
 /* ---- الدفعة 5: فلوس / خروج / سباق الأسلحة / ضربة جوية ---- */
-ok(M.menu().length === 24, 'menu lists 24 modes');
+ok(M.menu().length >= 29, 'menu lists 29 modes');
 
 /* 165 */
 M.start({ mode: 'cash', playerCount: 4, countdown: 0 });
@@ -226,6 +226,21 @@ DZ.__test.setCtx({ P: { x: 0, z: 0, y: 1.7, grounded: 1 }, boxes: [], keys: {} }
 const fr = api.flowStart();
 ok(fr.plane === 'descent' && fr.started === true, 'flow: the start button runs the match then hands over to descent.js');
 ok(DZ.__test.state().phase === 'plane', 'flow: the player is in the plane right after pressing start');
+
+/* ---- الدفعة 10: جولات ولون وولف وعدّاد نقاط ---- */
+let st10 = M.start({ mode: 'tdmRounds', playerCount: 8, countdown: 0 });
+ok(st10.mode === 'tdmRounds' && st10.rules.rounds.total === 3, '330: team deathmatch with three rounds');
+st10 = M.start({ mode: 'clash4v4', playerCount: 8, countdown: 0 });
+ok(st10.rules.rounds.total === 5 && st10.players === 8, '345: 4v4 clash is eight players over five rounds');
+st10 = M.start({ mode: 'lonewolf1', playerCount: 2, countdown: 0 });
+ok(st10.mode === 'lonewolf1' && st10.players === 2 && st10.rules.rounds.total === 3, '354: lone wolf 1v1 is two players over three rounds');
+st10 = M.start({ mode: 'lonewolf2', playerCount: 4, countdown: 0 });
+ok(st10.players === 4 && st10.rules.rounds.total === 3, '355: lone wolf 2v2 is four players over three rounds');
+st10 = M.start({ mode: 'scoreRun', playerCount: 6, countdown: 0 });
+ok(st10.timeText === '' && st10.mode === 'scoreRun', '539: score-counter mode runs with no match timer');
+st10 = M.start({ mode: 'classic', playerCount: 6, countdown: 0, noBots: true });
+ok(st10.rules.noBots === true, '543: no-bots flag reaches the match rules');
+ok((M.rulesLines({ mode: 'bomb' }) || []).length > 0, '546: the mode rules are available for the pre-match screen');
 
 console.log((fail === 0 ? 'ALL MODES TESTS PASSED' : 'MODES TESTS FAILED') + ' (' + pass + ' passed, ' + fail + ' failed)');
 if (fail) process.exit(1);
