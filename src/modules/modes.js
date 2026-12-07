@@ -468,6 +468,11 @@ function normalize(cfg) {
     zoneDps: Math.max(0, num(cfg.zoneDps, def.zoneDps || 1)),
     zoneSpeed: Math.max(0.25, Math.min(4, num(cfg.zoneSpeed, 1))),   // 535
     noBots: !!cfg.noBots,                                            // 543: بلا بوتات (main هو اللي بيرمي البوتات)
+    botCount: clamp(Math.round(num(cfg.botCount, 0)), 0, 20),        // إعداد البوتات من اللوبي أو من start()
+    botSide: (cfg.botSide === 'me' || cfg.botSide === 'vs' || cfg.botSide === 'both') ? cfg.botSide : 'vs',
+    mapSize: (cfg.mapSize === 'small' || cfg.mapSize === 'medium' || cfg.mapSize === 'large') ? cfg.mapSize : 'auto',
+    lobbySeconds: clamp(Math.round(num(cfg.lobbySeconds, 15)), 0, 120),
+    speedLimit: Math.max(0, num(cfg.speedLimit, 0)),                 // 544
     nvg: cfg.nvg === undefined ? !!def.nvg : !!cfg.nvg,               // 315: خوذة رؤية ليلية
     waves: clamp(Math.round(num(cfg.waves, def.waves || 6)), 1, 20),
     countdown: clamp(num(cfg.countdown, 3), 0, 10),
@@ -1338,6 +1343,7 @@ function create(ctx) {
     try { if (ctx) ctx.maxPlayers = maxPlayersFor(c.mode || S.mode, c); } catch (e) {}
     try { if (ctx) ctx.mapScale = mapScale(c); } catch (e) {}
     try { emit('map_scale', { scale: mapScale(c), size: c.mapSize || 'auto', players: botPlan(c).total }); } catch (e) {}   // consumed by: maps team / main.js (لسه مش موصول)
+    try { emit('bots_config', botPlan(c)); } catch (e) {}   // consumed by: main.js (لسه مش موصول — مفيش مستمع)
     buildMarks();
     armHardcore();
     startRounds(c);
@@ -1828,6 +1834,38 @@ function create(ctx) {
     };
   }
 
+  /* «الأصدقاء»: آخر لعيبة لعبت معاهم — محلي فقط، مفيش سيرفر ومفيش إشعارات */
+  const FRIENDS_KEY = 'maydan_modes_v1';
+  function friendsLoad() {
+    try {
+      if (typeof localStorage === 'undefined') return [];
+      const raw = localStorage.getItem(FRIENDS_KEY);
+      const o = raw ? JSON.parse(raw) : null;
+      return Array.isArray(o && o.recents) ? o.recents : [];
+    } catch (e) { return []; }
+  }
+  function friendsSave(list) {
+    try { if (typeof localStorage !== 'undefined') localStorage.setItem(FRIENDS_KEY, JSON.stringify({ recents: (list || []).slice(0, 20) })); } catch (e) {}
+    return friendsLoad();
+  }
+  function friendsRemember(names, when) {
+    const list = friendsLoad();
+    const t = num(when, Date.now());
+    for (const nm of (names || [])) {
+      const name = String(nm || '').trim();
+      if (!name || name === 'أنت') continue;
+      const i = list.findIndex(p => p && p.name === name);
+      if (i >= 0) { list[i].last = t; list[i].matches = num(list[i].matches, 0) + 1; }
+      else list.push({ name, last: t, matches: 1 });
+    }
+    list.sort((a, b) => num(b && b.last, 0) - num(a && a.last, 0));
+    return friendsSave(list);
+  }
+  function friendsForget(name) {
+    const n = String(name || '');
+    return friendsSave(friendsLoad().filter(p => p && p.name !== n));
+  }
+
   /* ---- لوبي انتظار قبل النزول: عدّاد + أسماء + حدث lobby_ready ---- */
   const LOBBY = { on: false, left: 0, secs: 15, done: false, box: null, cd: null, list: null };
 
@@ -1922,6 +1960,7 @@ function create(ctx) {
     let st = null;
     try { st = start(cfg); } catch (e) { st = null; }
     FLOW.started = true;
+    try { friendsRemember(lobbyNames()); } catch (e) {}
     /* شاشة التحميل: قايمة السكواد + نصيحة الوضع */
     try {
       const rs = (flowState().roster || []).map((p, i) => ({ name: p.name || ('لاعب ' + AD(i + 1)), color: i === 0 ? '#d8b45a' : '#6ea8fe', char: p.char || '', you: i === 0 }));
@@ -1929,7 +1968,6 @@ function create(ctx) {
       const def = MODES[FLOW.mode];
       if (def && def.desc) loadingscreen.setTip(def.desc);
     } catch (e) {}
-    try { emit('bots_config', botPlan(S.cfg || cfg)); } catch (e) {}   // consumed by: main.js (لسه مش موصول — مفيش مستمع)
     const lobbySecs = num(S.cfg && S.cfg.lobbySeconds, 15);
     if (lobbyStart(lobbySecs)) {
       FLOW.last = { mode: FLOW.mode, faction: FLOW.faction, plane: 'lobby', started: !!st };
@@ -2009,6 +2047,35 @@ function create(ctx) {
           fac.appendChild(b);
         }
         panel.appendChild(fac);
+
+        /* «الأصدقاء»: آخر لعيبة لعبت معاهم + كود الغرفة — محلي، بلا سيرفر وبلا إشعارات */
+        try {
+          const rec = friendsLoad();
+          const fbox = document.createElement('div');
+          fbox.style.cssText = 'display:flex;flex-direction:column;gap:6px;margin-top:6px';
+          const fh = document.createElement('div');
+          fh.style.cssText = 'font-size:12px;opacity:.75';
+          fh.textContent = rec.length ? 'آخر لعيبة لعبت معاهم' : 'لسه مفيش لعيبة لعبت معاهم — أول ماتش هيتسجل هنا';
+          fbox.appendChild(fh);
+          const room = encodeRules({ mode: FLOW.mode, botCount: FLOW.bots, botSide: FLOW.botsSide, mapSize: FLOW.mapSize || 'auto' });
+          for (const p2 of rec.slice(0, 5)) {
+            const row = document.createElement('div');
+            row.style.cssText = 'display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:#ffffff12;font-size:12px';
+            const nm = document.createElement('div');
+            nm.textContent = p2.name;
+            nm.style.cssText = 'margin-inline-end:auto';
+            const mt = document.createElement('div');
+            mt.textContent = AD(num(p2.matches, 0)) + ' ماتش';
+            mt.style.cssText = 'opacity:.7';
+            const cp = document.createElement('div');
+            cp.textContent = 'كود الغرفة';
+            cp.style.cssText = 'padding:4px 10px;border-radius:9px;background:#ffffff22';
+            cp.addEventListener('pointerdown', () => { try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(room); } catch (e) {} cp.textContent = 'اتنسخ'; });
+            row.appendChild(nm); row.appendChild(mt); row.appendChild(cp);
+            fbox.appendChild(row);
+          }
+          panel.appendChild(fbox);
+        } catch (e) {}
 
         const next = document.createElement('div');
         next.textContent = 'التالي: اختيار الوضع';
@@ -2093,7 +2160,7 @@ function create(ctx) {
           brow.appendChild(lab); brow.appendChild(grp);
           box.appendChild(brow);
         } catch (e) {}
-        /* حجم الخريطة: تلقائي / صغيرة / وسط / كبيرة */
+  /* حجم الخريطة: تلقائي / صغيرة / وسط / كبيرة */
         try {
           const ms = FLOW.mapSize || 'auto';
           const row2 = document.createElement('div');
@@ -2113,6 +2180,24 @@ function create(ctx) {
           });
           row2.appendChild(lab2); row2.appendChild(btn2);
           box.appendChild(row2);
+        } catch (e) {}
+        /* 537: كود القوانين — اللاعب ينسخه ويبعته، والطرف التاني يلزقه */
+        try {
+          const code = encodeRules({ mode: FLOW.mode, playerCount: Math.max(1, (flowState().roster || []).length || 1), botCount: FLOW.bots, botSide: FLOW.botsSide, mapSize: FLOW.mapSize || 'auto' });
+          const row3 = document.createElement('div');
+          row3.style.cssText = 'display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:#ffffff10;font-size:12px';
+          const t3 = document.createElement('div');
+          t3.textContent = 'كود القوانين: ' + code;
+          t3.style.cssText = 'margin-inline-end:auto;direction:ltr;font-family:monospace;opacity:.9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:62%';
+          const c3 = document.createElement('div');
+          c3.textContent = 'نسخ';
+          c3.style.cssText = 'padding:4px 12px;border-radius:9px;background:#d8b45a;color:#111;font-weight:700';
+          c3.addEventListener('pointerdown', () => {
+            try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code); } catch (e) {}
+            c3.textContent = 'اتنسخ';
+          });
+          row3.appendChild(t3); row3.appendChild(c3);
+          box.appendChild(row3);
         } catch (e) {}
         const lines = [
           'الوضع: ' + (MODES[FLOW.mode] ? MODES[FLOW.mode].name : FLOW.mode),
@@ -2215,6 +2300,40 @@ function create(ctx) {
   const MARKS = { mesh: null, max: 24, labels: [], next: 0, team: 0 };
   const TEAM_COLOR = 0x35d05a;
   const MARK_RANGE = 90;
+
+  /* 537: قوانين مخصصة تتشارك بكود نصي */
+  const RULE_KEYS = ['mode', 'timeMinutes', 'rounds', 'roundMinutes', 'teamCount', 'playerCount', 'botCount', 'botSide', 'mapSize', 'respawn', 'tickets', 'hardcore', 'noHud', 'weather', 'lootLevel', 'weaponClass', 'scoreLimit', 'ladder'];
+  function b64encode(str) {
+    try { if (typeof btoa === 'function') return btoa(unescape(encodeURIComponent(str))); } catch (e) {}
+    try { return Buffer.from(str, 'utf8').toString('base64'); } catch (e) { return ''; }
+  }
+  function b64decode(str) {
+    try { if (typeof atob === 'function') return decodeURIComponent(escape(atob(str))); } catch (e) {}
+    try { return Buffer.from(str, 'base64').toString('utf8'); } catch (e) { return ''; }
+  }
+  function encodeRules(cfgIn) {
+    const c = cfgIn || S.cfg || {};
+    const o = {};
+    for (const k of RULE_KEYS) if (c[k] !== undefined && c[k] !== null) o[k] = c[k];
+    const code = b64encode(JSON.stringify(o)).replace(/=+$/, '');
+    return code ? ('MQR-' + code) : '';
+  }
+  function decodeRules(codeIn) {
+    const s = String(codeIn || '').trim();
+    if (s.indexOf('MQR-') !== 0) return null;
+    const json = b64decode(s.slice(4));
+    if (!json) return null;
+    try { const o = JSON.parse(json); return (o && typeof o === 'object' && o.mode) ? normalize(o) : null; } catch (e) { return null; }
+  }
+
+  /* 544: قيد السرعة للمساواة — اللاعب والزمايل بنفس السقف */
+  function clampSpeed(v, cfgIn) {
+    const c = cfgIn || S.cfg || {};
+    const lim = num(c.speedLimit, 0);
+    const sp = num(v, 0);
+    if (lim > 0 && sp > lim) return lim;
+    return sp;
+  }
 
   /* حجم الخريطة: تلقائي حسب عدد اللاعبين (بوتات + حقيقيين)، واليدوي فوقه */
   function mapScaleFor(playerCount) {
@@ -2666,7 +2785,7 @@ function create(ctx) {
     setEntities: applyEntities, setMap, setConfig, setTime, setPlayerCount, setTeams,
     spawnPoint, canRespawn, outside, zone: () => S.zone, rulesLines,
     applyWeather, dropAirdrop, startRedZone, spectateTargets, endRound, picker, flow, flowState, flowStart,
-    botPlan, mapScaleFor, mapScale, lobbyStart, lobbyTick, lobbyStep, lobbyState: () => ({ on: LOBBY.on, left: LOBBY.left, done: LOBBY.done, secs: LOBBY.secs }), flowPlane,
+    botPlan, friendsList: friendsLoad, friendsRemember, friendsForget, mapScaleFor, mapScale, encodeRules, decodeRules, clampSpeed, lobbyStart, lobbyTick, lobbyStep, lobbyState: () => ({ on: LOBBY.on, left: LOBBY.left, done: LOBBY.done, secs: LOBBY.secs }), flowPlane,
     airstrike, ladderState, ladderAdvance, zoneTimeline, zonePlan: ZONE_PLAN, flare, openCrate, applyNvg, buildMarks, clearMarks, tickMarks, marksDebug: () => ({ mesh: !!MARKS.mesh, phase: S.phase, human: S.humanId, team: (S.players.find(p => p.id === S.humanId) || {}).team, ents: (typeof ctx.entities === 'function' ? (ctx.entities() || []).length : -1), scene: !!sceneOf(), blocks: MARKS.boxes ? MARKS.boxes.length : -1, last: MARKS.last || null }),
     namesState: () => ({ shown: NAMES.pool.filter(e => e.style.display === 'block').length, cam: !!camOf() }),
     marksState: () => ({ count: MARKS.mesh ? MARKS.mesh.count : 0, max: MARKS.max, range: MARK_RANGE }),
