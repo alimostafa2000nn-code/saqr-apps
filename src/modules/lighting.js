@@ -45,10 +45,10 @@ const TOD = [
   { h: 4.4,  sun: 0x1a2a48, sunI: 0.00, zen: 0x060a12, hor: 0x101a2a, gnd: 0x080a0e, hemiSky: 0x1a2540, hemiGnd: 0x0b0d12, fog: 0.0038, hemiI: 0.30, exp: 0.85 },
   { h: 6.0,  sun: 0xffb070, sunI: 1.30, zen: 0x2a4877, hor: 0xe6a678, gnd: 0x2a2018, hemiSky: 0x6a86b0, hemiGnd: 0x4a3a2a, fog: 0.0034, hemiI: 0.75, exp: 1.00 },
   // ٧٩٥: لوحة علي من فيديو ببجي — سماء رمادي وردي باهت #8E8282، فوقها #A8ACB8، هيز، تشبّع قليل
-  { h: 8.0,  sun: 0xfff3e6, sunI: 1.44, zen: 0x3A6EA8, hor: 0xD8D2C4, gnd: 0x6f6a66, hemiSky: 0xb6b4b8, hemiGnd: 0x8e8282, fog: 0.0042, hemiI: 1.15, exp: 0.95 },
-  { h: 12.0, sun: 0xfff6ea, sunI: 1.52, zen: 0x3E72AC, hor: 0xDAD4C6, gnd: 0x6f6a66, hemiSky: 0xb8b8bc, hemiGnd: 0x8e8282, fog: 0.0038, hemiI: 1.10, exp: 0.94 },
+  { h: 8.0,  sun: 0xfff3e6, sunI: 1.44, zen: 0x0A3F8F, hor: 0xBFD8F0, gnd: 0x6f6a66, hemiSky: 0xb6b4b8, hemiGnd: 0x8e8282, fog: 0.0042, hemiI: 1.15, exp: 0.95 },
+  { h: 12.0, sun: 0xfff6ea, sunI: 1.52, zen: 0x0E4394, hor: 0xC2DAF2, gnd: 0x6f6a66, hemiSky: 0xb8b8bc, hemiGnd: 0x8e8282, fog: 0.0038, hemiI: 1.10, exp: 0.94 },
   // ٧٧٢: الشمس كانت برتقالي فاقع (#ffc07a) فكل حاجة بتبان صفرا. أبيض دافي، وسماء وأرض محايدين.
-  { h: 16.6, sun: 0xfff2e4, sunI: 1.56, zen: 0x44719E, hor: 0xD6CFC0, gnd: 0x6b6660, hemiSky: 0xb2b4ba, hemiGnd: 0x8a8078, fog: 0.0038, hemiI: 1.15, exp: 0.95 },
+  { h: 16.6, sun: 0xfff2e4, sunI: 1.56, zen: 0x14488E, hor: 0xC6D8EA, gnd: 0x6b6660, hemiSky: 0xb2b4ba, hemiGnd: 0x8a8078, fog: 0.0038, hemiI: 1.15, exp: 0.95 },
   { h: 18.3, sun: 0xff9c52, sunI: 1.85, zen: 0x2f5890, hor: 0xf0a862, gnd: 0x342418, hemiSky: 0x8aa4cc, hemiGnd: 0x8a5c34, fog: 0.0028, hemiI: 0.92, exp: 0.98 },
   { h: 19.4, sun: 0xff6a3a, sunI: 0.55, zen: 0x1c2c4c, hor: 0x9a5c44, gnd: 0x1e1610, hemiSky: 0x44567a, hemiGnd: 0x34281e, fog: 0.0034, hemiI: 0.55, exp: 1.00 },
   { h: 20.6, sun: 0x22304a, sunI: 0.05, zen: 0x080d16, hor: 0x141c2a, gnd: 0x0a0c10, hemiSky: 0x1c2842, hemiGnd: 0x0c0e14, fog: 0.0038, hemiI: 0.35, exp: 0.90 },
@@ -983,13 +983,13 @@ function applyAtmos(p) {
   // النهاري لما الشمس تعدي ٢٠°، وصفر عند golden hour فالشكل المعتمد مش بيتغير.
   const dayK = clamp((sd.y - 0.35) / 0.35, 0, 1);
   // ٨٢٩: كان ٠٫٩٦ = طبقة شبه معتمة بتغطي تدرّج السما بالكامل (عشان كده السما كانت لون واحد)
-  atmU.uBaseA.value = dayK * 0.32;
+  atmU.uBaseA.value = dayK * 0.55;   // ٨٣٤: سما أوضح تحت فلتر التشبّع
   if (dayK > 0.001) {
     // نهار: أفق شبه أبيض دافي ← أزرق مفكوك في الزنيت، وضباب عريض من غير حرف ظاهر
     // ٨٢٨: الأفق والسما كانوا رماديين ثابتين (0x9aa3a8 / 0x6e7f8c) — ده اللي كان بيمسح
     // تدرّج الـpreset خالص. دلوقتي بيمشوا مع p.hor / p.zen
-    atmU.uBase.value.copy(p.hor).lerp(_cWh.setHex(0xffffff), 0.10);
-    atmU.uBaseZen.value.copy(p.zen).lerp(_cWh.setHex(0xffffff), 0.06);
+    atmU.uBase.value.setHex(0xBFD8F0);      // ٨٣٤: أزرق فاتح واضح — الفلتر saturate(.65) بياكل التشبّع
+    atmU.uBaseZen.value.setHex(0x0A3F8F);   // ٨٣٤: زنيت غامق جدًا عشان يعدّي الفلتر
     atmU.uHazeK.value = 26 - 8.0 * dayK;   // ٨٣٠: نطاق أضيق — كان بيمسح نص السما
     atmU.uHazeA.value = 0.40 - 0.12 * dayK;  // ٨٣٠: كان ٠٫٧٠ = طبقة معتمة فوق التدرّج
     atmU.uWarm.value.copy(p.hor).lerp(_cWh.setHex(0xfff2e0), 0.6);
