@@ -470,7 +470,9 @@ function dressBots(){
 }
 function syncBots(){ bots.length=0; if(botApi){ for(const b of botMod.list()) bots.push(b); } }
 // سقف البوتات بمقاس الخريطة: classic_falcon (٩٠٠م) = ٨، وأي خريطة أكبر بتاخد أكتر لحد ١٦
-function botCap(){ return Math.max(8, Math.min(16, Math.round((2*BND)/112.5))); }
+// سقف البوتات: كان مربوط بحجم الخريطة (max 8 على falcon) فكان بيقص طلب الأوضاع ٠-٢٠ لـ٨
+// من غير ما حد ياخد باله. القرار بقى من الأوضاع (botCount) والسقف هنا ٢٠ زي modes.botPlan.
+function botCap(){ return 20; }
 function spawnBotsNow(n,level,enemyShare){
   if(!botApi){ try{logErr('bots failed to init (botApi=null)','bots')}catch(e){} return 0; }
   const k=botApi.spawn(Math.min(n|0, botCap()), Math.max(0,Math.min(4,(level|0))), {enemyShare:(enemyShare==null?.7:enemyShare), nameTags:true});
