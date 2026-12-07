@@ -206,6 +206,27 @@ export function c4BlastDamage(d, r, dmg) {
   return Math.round(dd[1] + (dd[0] - dd[1]) * k * k);
 }
 export function c4CanPlace(n) { return (n | 0) < C4.max; }
+// عدّاد الشحنات: الاقتصاد هو مصدر الحقيقة لو صدّره (c4Charges() أو M.c4)،
+// وإلا عدّاد الشريط المحلي. القرار (نسمح ولا لأ) بيفضل هنا في الشريط.
+export function c4Charges() {
+  try {
+    const e = get('economy');
+    if (e) {
+      if (typeof e.c4Charges === 'function') { const v = e.c4Charges(); if (typeof v === 'number' && isFinite(v)) return Math.max(0, v); }
+      if (e.M && typeof e.M.c4 === 'number' && isFinite(e.M.c4)) return Math.max(0, e.M.c4);
+    }
+  } catch (_) {}
+  return Math.max(0, (S.count && S.count.c4) | 0);
+}
+// تحطيط بنتيجة مفهومة بدل بوليـان صامت
+export function c4TryPlace(x, z, team) {
+  const tm = team || 'player';
+  if (tm === 'player' && c4Charges() <= 0) return { ok: false, why: 'no_charge' };
+  if (!c4CanPlace(C4.list.length)) return { ok: false, why: 'max_charges' };
+  const id = placeC4(x, z, tm);
+  if (id == null) return { ok: false, why: 'no_scene' };
+  return { ok: true, id };
+}
 export function c4List() {
   const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
   return C4.list.map(c => ({ id: c.id, x: +c.x.toFixed(2), z: +c.z.toFixed(2), team: c.team, boomIn: Math.max(0, Math.round(c.boomAt - now)) }));
@@ -223,6 +244,8 @@ function c4Mesh() {
 export function placeC4(x, z, team) {
   const ctx = S.ctx;
   if (!ctx || !ctx.scene || !isFinite(x) || !isFinite(z)) return null;
+  // اللاعب مش بيحط شحنة من غير عدّاد (فريق القتال بيمرّر team تانية فمش بيتأثر)
+  if ((team || 'player') === 'player' && c4Charges() <= 0) return null;
   if (!c4CanPlace(C4.list.length)) return null;
   const y = (ctx.P && isFinite(ctx.P.y)) ? ctx.P.y - 1.25 : 0.4;
   const m = c4Mesh();
@@ -303,8 +326,9 @@ function releaseCook() {
     S.cookStart = 0; S.cooking = 0;
     const P = S.ctx && S.ctx.P;
     if (!P) return false;
-    const id = placeC4(P.x, P.z, 'player');
-    if (id == null) { paintChip(); return false; }   // وصلت للحد الأقصى (٤ شحنات)
+    const r = c4TryPlace(P.x, P.z, 'player');
+    if (!r.ok) { S.lastC4Refuse = r.why; paintChip(); return false; }   // no_charge / max_charges
+    S.lastC4Refuse = null;
     S.count.c4 = Math.max(0, (S.count.c4 || 0) - 1);
     S.next = performance.now() + 900;
     paintChip();
@@ -480,6 +504,9 @@ function makeUi() {
   paintChip();
 }
 
+// للاختبارات: الوصول لحالة الشريط الداخلية من غير مشهد
+export const __test = { S, C4 };
+
 /* ---------- الهوكس ---------- */
 function publishHooks() {
   if (typeof window === 'undefined') return;
@@ -490,6 +517,8 @@ function publishHooks() {
     boomAt: (x, z) => explodeAt(new THREE.Vector3(x, 0.6, z)),
     throwAt: (x, z, team) => throwAt(x, z, team),
     placeC4: (x, z, team) => placeC4(x, z, team),
+    c4TryPlace: (x, z, team) => c4TryPlace(x, z, team),
+    c4Charges: () => c4Charges(),
     detonateC4: (id) => detonateC4(id),
     detonateTeam: (team) => detonateTeam(team),
     c4: () => c4List(),
@@ -502,7 +531,7 @@ function publishHooks() {
     state: () => ({ type: S.type, count: { ...S.count }, thrown: S.info.thrown, boom: S.info.boom,
       hits: S.info.hits, kills: S.info.kills, blinded: S.info.blinded, smoked: S.info.smoked,
       burned: S.info.burned, live: S.list.length, smoke: S.smoke.length, fire: S.fire.length,
-      fx: S.fx.length, next: Math.round(S.next), cooking: S.cooking }),
+      fx: S.fx.length, next: Math.round(S.next), cooking: S.cooking, c4Charges: c4Charges(), c4Refuse: S.lastC4Refuse || null }),
     canThrow: () => performance.now() >= S.next,
   };
 }

@@ -155,6 +155,26 @@ ok(window.__GREN.count('frag') === afterThrow, 'الـrespawn مش بيرجّع 
   ok(M.detonateC4(999999) === false, 'تفجير شحنة مش موجودة بيرجع false');
 }
 
+/* ---------- عدّاد C4: صفر = مفيش تحطيط مجاني ---------- */
+{
+  const M = await import('../src/modules/grenades.js');
+  const TS = M.__test.S;
+  const had = TS.count.c4;
+  TS.count.c4 = 0;
+  const r0 = M.c4TryPlace(20, 20, 'player');
+  ok(r0.ok === false && r0.why === 'no_charge', 'عدّاد صفر → تحطيط مرفوض (no_charge)');
+  ok(M.placeC4(21, 21, 'player') === null, 'placeC4 نفسها بترفض لما العدّاد صفر');
+  const rb = M.c4TryPlace(22, 22, 'bot2');
+  ok(rb.ok === true, 'فريق تاني مش بيتأثر بعدّاد اللاعب');
+  if (rb.ok) M.detonateC4(rb.id);
+  TS.count.c4 = 1;
+  const r1 = M.c4TryPlace(23, 23, 'player');
+  ok(r1.ok === true && typeof r1.id === 'number', 'عدّاد ١ → تحطيط ناجح بيرجّع id');
+  if (r1.ok) M.detonateC4(r1.id);
+  ok(M.c4Charges() === 1, 'العدّاد زي ما هو من غير خصم (الخصم مسؤولية الشريط/الاقتصاد)');
+  TS.count.c4 = had;
+}
+
 /* ---------- ٦٣٨: C4 نوع في الشريط بيتحط مش بيترمى ---------- */
 {
   const M = await import('../src/modules/grenades.js');
