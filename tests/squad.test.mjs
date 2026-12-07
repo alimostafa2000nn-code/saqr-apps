@@ -104,7 +104,7 @@ ok(api.useAbility() === false, 'ability respects cooldown');
 
 /* ---------- 14) 207/599: كود الإعداد ---------- */
 const code = api.code();
-ok(typeof code === 'string' && code.indexOf('SQ1-') === 0, 'setup code generated: ' + code);
+ok(typeof code === 'string' && /^S[0-9A-Z]{3,8}$/.test(code), '599: short room code generated: ' + code);
 const bad = api.applyCode('nope');
 ok(bad === null, 'bad code rejected');
 api.applyCode(code);
@@ -123,6 +123,80 @@ api.revive('reset');
 squad.init(Object.assign({}, ctx, { api: { state: () => ({ cfg: { respawn: 'none' } }) } }));
 api.setCfg({ squadSize: 1 });
 ok(api.down() === true, 'down still works with a squad mate present');
+
+/* ================= الدفعة 6: تغطية الباقي ================= */
+squad.init(ctx);
+api.revive('test');
+api.setCfg({ revive: true, chip: true, tower: true, selfRevive: true, pings: true,
+  quickChat: true, emotes: true, ff: false, squadSize: 4, cls: 'assault', balloon: true, comeback: true });
+bots[0].alive = true; bots[0].hp = 100; bots[1].alive = true; bots[1].hp = 100; P.dead = 0;
+
+/* 183/529 */
+ok(api.cfg().ff === false, '183/529: friendly fire is off by default');
+
+/* 599/207: كود الغرفة القصير */
+const c6 = api.code();
+ok(/^S[0-9A-Z]{3,8}$/.test(c6), '599: room code is short: ' + c6);
+api.setCfg({ cls: 'scout', ff: true, chip: false, squadSize: 2 });
+api.applyCode(c6);
+ok(S().cfg.cls === 'assault' && S().cfg.ff === false && S().cfg.chip === true && S().cfg.squadSize === 4,
+  '599: applying the code restores the host setup (class + ff + chip + size)');
+
+/* 175 */
+ok(S().cfg.squadSize === 4, '175: default squad is four');
+ok(api.squad().length === 3, '175: squad list = you + the two mates');
+
+/* 180/200: العلامات الملوّنة */
+ok(api.ping('careful').color === 'careful', '200: yellow ping for caution');
+ok(api.ping('move').color === 'move', '200: green ping to move');
+ok(api.ping('nonsense').color === 'enemy', '180: unknown ping falls back to enemy (red)');
+
+/* 184 */
+const f1 = api.orderFollow(), f2 = api.orderFollow();
+ok(f1 !== f2, '184: ordering the bot toggles follow on and off');
+
+/* 185 */
+ok(T.ROLES.length === 3, '185: sniper / attacker / support roles exist');
+
+/* 186: برج الإحياء */
+squad.init(ctx);                    // برج جديد لكل ماتش
+bots[0].alive = false; bots[0].hp = 0;
+if (!api.state().towerUsed) ok(api.useTower() === true, '186: the revive tower brings a dead mate back');
+ok(bots[0].alive !== false, '186: the mate is back on his feet');
+ok(api.useTower() === false, '186: the tower only works once per match');
+
+/* 187/746: الإنعاش الذاتي */
+api.down();
+ok(api.selfRevive() === true, '187: first press starts the self-revive');
+ok(api.selfRevive() === false, '746: the self-revive only works once');
+api.revive('test');
+
+/* 188-191: الفئات والقدرات */
+const med = api.setClass('medic');
+ok(med && med.reviveK === 0.75, '190: the medic revives 25% faster');
+const used = api.useAbility();
+ok(used === true || api.state().abilityCd > 0, '190: the medic heal station fires');
+ok(api.useAbility() === false, '191: the ability goes on cooldown after use');
+ok(api.setClass('nope') === null, '188: an unknown class is rejected');
+api.setClass('assault');
+
+/* 741: مفيش شريحة قبل ما زميل يموت */
+ok(api.takeChip() === false, '741: nothing to pick up before a mate dies with a chip');
+
+/* 749: الرجوع محتاج زميل عايش */
+bots.forEach(b => { b.alive = false; });
+P.dead = 1;
+ok(api.startComeback() === false, '749: comeback needs a living squad mate');
+P.dead = 0;
+bots.forEach(b => { b.alive = true; b.hp = 100; });
+
+/* 176/177: الإسقاط والنزيف */
+api.down();
+ok(S().downed === true && S().bleed > 0, '176/177: downed with a running bleed timer');
+const b0 = S().bleed;
+for (let i = 0; i < 20; i++) squad.update(1 / 30);
+ok(S().bleed < b0, '177: the bleed timer counts down');
+api.revive('mate');
 
 console.log((fail === 0 ? 'ALL SQUAD TESTS PASSED' : 'SQUAD TESTS FAILED') + ' (' + pass + ' passed, ' + fail + ' failed)');
 if (fail) process.exit(1);
