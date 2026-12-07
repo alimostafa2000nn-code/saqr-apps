@@ -374,7 +374,9 @@ function makeUi() {
   if (!touch) return;
   const b = document.createElement('div');
   b.id = 'gren_btn';
-  b.style.cssText = 'position:fixed;right:4vmin;top:38%;width:12vmin;height:12vmin;border-radius:50%;' +
+  // مكان الزرار: الشريط الفاضي بين عمود الحركة (فوق) وعدّاد الذخيرة (تحت).
+  // vmin مش نسبة من الطول، عشان يفضل في نفس المكان في الوضعين الطولي والعرضي.
+  b.style.cssText = 'position:fixed;right:calc(12.2vmin + env(safe-area-inset-right,0px));bottom:calc(50vmin + env(safe-area-inset-bottom,0px));width:12vmin;height:12vmin;border-radius:50%;' +
     'display:flex;align-items:center;justify-content:center;background:#2f3a2688;border:2px solid #c9d6a8;' +
     'color:#eef3e0;font:600 2.6vmin/1 system-ui,sans-serif;z-index:6;touch-action:none;user-select:none;-webkit-user-select:none';
   b.addEventListener('pointerdown', e => { e.preventDefault(); startCook(); });
@@ -384,7 +386,8 @@ function makeUi() {
   S.btn = b;
   const chip = document.createElement('div');
   chip.id = 'gren_chip';
-  chip.style.cssText = 'position:fixed;right:4vmin;top:31%;min-width:12vmin;text-align:center;padding:.6vmin 1vmin;' +
+  // الشرطة جنب الزرار على الشمال، مش فوقه — فوقه عمود الحركة
+  chip.style.cssText = 'position:fixed;right:calc(12.2vmin + env(safe-area-inset-right,0px));bottom:calc(64vmin + env(safe-area-inset-bottom,0px));min-width:12vmin;text-align:center;padding:.6vmin 1vmin;' +
     'border-radius:10px;background:#00000066;border:1px solid #ffffff3a;color:#fff;font:700 1.8vmin/1 system-ui;z-index:6;touch-action:manipulation';
   chip.addEventListener('pointerdown', e => {
     e.preventDefault(); e.stopPropagation();
