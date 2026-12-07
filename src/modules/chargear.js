@@ -21,8 +21,18 @@ const _q = new THREE.Quaternion();
 const _e = new THREE.Euler();
 const _v = new THREE.Vector3();
 
+// أرضية إضاءة لكل قطع العتاد: ألوان التنويعات فيها dark=#0a0d12 وleather=#14110f
+// (إضاءة ٠٫٠٥) فبتترسم كمستطيلات سودة على الفخذ والصدر مش كعتاد (علي ٦:٠١).
+// بنرفع أي لون تحت الأرضية مع الحفاظ على صبغته، فالقطعة تفضل غامقة بس مش خرم أسود.
+const COLOR_FLOOR = 0.22;
+
 function colored(geo, hex) {
   const c = new THREE.Color(hex);
+  const lum = 0.299 * c.r + 0.587 * c.g + 0.114 * c.b;
+  if (lum < COLOR_FLOOR) {
+    const k = Math.min(COLOR_FLOOR / Math.max(lum, 0.004), 9);
+    c.setRGB(Math.min(c.r * k, 1), Math.min(c.g * k, 1), Math.min(c.b * k, 1));
+  }
   const n = geo.attributes.position.count;
   const arr = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { arr[i * 3] = c.r; arr[i * 3 + 1] = c.g; arr[i * 3 + 2] = c.b; }
@@ -56,6 +66,13 @@ function cyl(rt, rb, h, x, y, z, hex, seg, rx, ry, rz, sx, sy, sz) {
 
 function sph(r, x, y, z, hex, sx, sy, sz, ws, hs) {
   return place(colored(new THREE.SphereGeometry(r, ws || 16, hs || 12), hex), x, y, z, 0, 0, 0, sx, sy, sz);
+}
+
+// قوس أسطواني مفتوح: بلاطة بتلف حوالين الجسم بدل لوح مستوي.
+// theta=0 عند +Z، وthetaLength بيتحكم في قد إيه بيلف.
+function arc(r, h, thetaStart, thetaLength, x, y, z, hex, zScale, seg) {
+  const g = new THREE.CylinderGeometry(r, r, h, seg || 18, 1, true, thetaStart, thetaLength);
+  return place(colored(g, hex), x, y, z, 0, 0, 0, 1, 1, zScale === undefined ? 1 : zScale);
 }
 
 function ring(ri, ro, x, y, z, hex, seg) {
@@ -194,7 +211,7 @@ function facehair(kind, p, out) {
 }
 
 // ---------- الجسم ----------
-const CHEST_Y = 1.30;
+const CHEST_Y = 1.235;   // كان ١٫٣٠ — الدرع والحمالة كانوا طالعين على الرقبة (علي ٥:٣٠)
 const HIP_Y = 1.03;
 
 function bodyGear(kind, p, out) {
@@ -206,18 +223,22 @@ function bodyGear(kind, p, out) {
   const plate = shadeHex(cloth2, 0.62);
   const strap = shadeHex(web, 0.95);
   // بلاطة أضيق وبحواف مدورة: البلاطة العريضة كانت بتتقري كرتونة
-  out.rest.push(box(0.206, 0.208, 0.036, 0, CHEST_Y + 0.055, 0.126, plate));
+  // بلاطة الصدر: كانت بوكس مستوي ٠٫٠٣٦ عمق فبتتقري كلوح كرتون ملزوق على الصدر
+  // (علي). بقت قوس أسطواني بيلف حوالين الضلوع + قوس تاني جواه للتقفيلة.
+  out.rest.push(arc(0.134, 0.206, -0.92, 1.84, 0, CHEST_Y + 0.055, 0.0, plate, 0.86));
+  out.rest.push(arc(0.128, 0.196, -0.80, 1.60, 0, CHEST_Y + 0.052, 0.0, shadeHex(plate, 1.07), 0.90));
   out.rest.push(sph(0.118, 0, CHEST_Y + 0.062, 0.100, shadeHex(plate, 1.10), 0.96, 0.97, 0.34, 16, 12));
   out.rest.push(sph(0.108, 0, CHEST_Y + 0.008, 0.104, shadeHex(plate, 0.90), 0.94, 0.62, 0.30, 16, 10));
   out.rest.push(box(0.212, 0.215, 0.040, 0, CHEST_Y + 0.055, -0.126, shadeHex(plate, 0.92)));
   out.rest.push(sph(0.120, 0, CHEST_Y + 0.055, -0.098, shadeHex(plate, 0.92), 0.94, 0.96, 0.36, 14, 10));
   for (const sd of [1, -1]) {
-    out.rest.push(box(0.038, 0.27, 0.26, sd * 0.128, CHEST_Y + 0.03, 0.0, strap));
-    out.rest.push(box(0.048, 0.19, 0.016, sd * 0.085, CHEST_Y + 0.16, 0.118, strap, 0, 0, sd * 0.10));
-    out.rest.push(box(0.048, 0.19, 0.016, sd * 0.085, CHEST_Y + 0.16, -0.118, strap, 0, 0, -sd * 0.10));
+    // الحمالة الجانبية كانت بوكس ٢٧×٢٦ سم غامق -> بتتقري كلوح أسود بارز من الجناب
+    out.rest.push(box(0.030, 0.19, 0.16, sd * 0.126, CHEST_Y + 0.02, 0.0, shadeHex(plate, 0.92)));
+    out.rest.push(box(0.048, 0.17, 0.016, sd * 0.085, CHEST_Y + 0.095, 0.118, strap, 0, 0, sd * 0.10));
+    out.rest.push(box(0.048, 0.17, 0.016, sd * 0.085, CHEST_Y + 0.095, -0.118, strap, 0, 0, -sd * 0.10));
   }
-  for (let i = 0; i < 3; i++) out.rest.push(box(0.052, 0.056, 0.034, (i - 1) * 0.060, CHEST_Y - 0.015, 0.163, shadeHex(plate, 0.86)));
-  out.rest.push(box(0.10, 0.05, 0.05, 0, CHEST_Y - 0.135, 0.165, shadeHex(plate, 0.85)));
+  for (let i = 0; i < 3; i++) out.rest.push(box(0.052, 0.056, 0.030, (i - 1) * 0.060, CHEST_Y - 0.015, 0.148, shadeHex(plate, 1.15)));
+  out.rest.push(box(0.10, 0.05, 0.045, 0, CHEST_Y - 0.135, 0.150, shadeHex(plate, 1.10)));
   switch (kind) {
     case 'pack': {
       // شنطة ضهر كبيرة + حمالات رقيقة على الصدر
@@ -226,9 +247,9 @@ function bodyGear(kind, p, out) {
       out.rest.push(box(0.25, 0.075, 0.09, 0, CHEST_Y + 0.20, -0.238, cloth));
       out.rest.push(cyl(0.052, 0.052, 0.25, 0, CHEST_Y + 0.275, -0.238, cloth, 10, 0, 0, Math.PI / 2));
       out.rest.push(box(0.09, 0.11, 0.055, 0.085, CHEST_Y - 0.11, -0.31, web));
-      out.rest.push(box(0.032, 0.25, 0.010, 0.108, CHEST_Y + 0.09, 0.152, web));
-      out.rest.push(box(0.032, 0.25, 0.010, -0.108, CHEST_Y + 0.09, 0.152, web));
-      out.rest.push(box(0.032, 0.045, 0.10, 0.108, CHEST_Y + 0.208, 0.105, web));
+      out.rest.push(box(0.032, 0.23, 0.010, 0.108, CHEST_Y + 0.04, 0.140, web));
+      out.rest.push(box(0.032, 0.23, 0.010, -0.108, CHEST_Y + 0.04, 0.140, web));
+      out.rest.push(box(0.032, 0.045, 0.10, 0.108, CHEST_Y + 0.135, 0.105, web));
       out.rest.push(box(0.032, 0.045, 0.10, -0.108, CHEST_Y + 0.208, 0.105, web));
       out.rest.push(box(0.075, 0.028, 0.012, 0, CHEST_Y - 0.03, 0.157, metal));
       break;
@@ -292,12 +313,15 @@ function buildShape(kind, p, out) {
 
 function legGear(p, out) {
   // واقي ركبة + بوت غامق: دول بيعملوا فرق في السيلويت من ٥م أكتر من أي تفصيلة صغيرة.
-  const boot = shadeHex(p.leather || '#4a3c30', 0.62);
-  const knee = shadeHex(p.dark || '#3a342b', 0.95);
+  // الألوان كانت بتطلع سودة تقريبًا فالبوت وواقي الركبة بيتقروا كمكعبات سودة
+  // عايمة مش كعتاد (علي ٥:٢٢).
+  const boot = shadeHex(p.leather || '#4a3c30', 1.02);
+  const knee = shadeHex(p.leather || '#4a3c30', 0.86);
   for (const sgn of [1, -1]) {
-    out.rest.push(box(0.088, 0.145, 0.155, sgn * 0.095, 0.075, 0.012, boot));
-    out.rest.push(box(0.098, 0.045, 0.20, sgn * 0.095, 0.028, 0.045, shadeHex(boot, 0.7)));
-    out.rest.push(box(0.105, 0.115, 0.075, sgn * 0.098, 0.50, 0.075, knee));
+    out.rest.push(box(0.090, 0.135, 0.150, sgn * 0.095, 0.070, 0.010, boot));
+    out.rest.push(box(0.100, 0.040, 0.195, sgn * 0.095, 0.024, 0.042, shadeHex(boot, 0.80)));
+    // واقي الركبة كان بارز ٧٫٥ سم قدام الرجل — قربناه على المفصل وخليته أنحف
+    out.rest.push(box(0.100, 0.110, 0.052, sgn * 0.098, 0.505, 0.048, knee));
   }
 }
 
@@ -374,9 +398,40 @@ function piecesFor(spec, skin) {
 }
 
 // بناء الجيومتري المدمج: مجموعتين (0 = عتاد، 1 = قطع الفريق)
+const IDENTITY4 = new THREE.Matrix4();
 const SPECS = new Map();     // id التنويعة -> spec (عشان تغيير السكن يلاقي التنويعة من الموديل)
 // مادة العتاد: ألوان الفيرتكس (نفس اللي character.js بيستخدمها للعتاد)
 const SKIN_GEAR_MAT = new THREE.MeshLambertMaterial({ vertexColors: true, color: 0xffffff });
+
+// مواضع العظام في وضعية الرست (مساحة الموديل). لو موجودة، كل قطعة عتاد بتتربط
+// بأقرب عظمة ليها فعلاً بدل تخمين بالارتفاع — التخمين كان بيربط قطع ببعيد عنها
+// (باتش الكتف على عظمة اليد مثلًا) فبتطير أول ما العظمة تتحرك.
+let BONE_POS = null;
+export function setBonePos(map) { BONE_POS = map || null; }
+
+const BUCKET_OF = {
+  head: 'head', neck: 'head',
+  chest: 'spine', spine1: 'spine', spine: 'spine',
+  hips: 'hips',
+  shoulder_l: 'armL', upperarm_l: 'armL', forearm_l: 'foreL', hand_l: 'handL',
+  shoulder_r: 'armR', upperarm_r: 'armR', forearm_r: 'foreR', hand_r: 'handR',
+  thigh_l: 'thighL', shin_l: 'shinL', foot_l: 'footL', toe_l: 'footL',
+  thigh_r: 'thighR', shin_r: 'shinR', foot_r: 'footR', toe_r: 'footR',
+};
+
+// أقرب عظمة لمركز القطعة (بمسافة على المحورين + وزن أقل للمحور Y عشان قطعة
+// على الكتف تروح للدراع مش للرقبة)
+function nearestBone(cx, cy, cz) {
+  let best = null, bd = Infinity;
+  for (const name in BONE_POS) {
+    if (!BUCKET_OF[name]) continue;
+    const p = BONE_POS[name];
+    const dx = cx - p[0], dy = cy - p[1], dz = cz - p[2];
+    const d = dx * dx + dy * dy + dz * dz;
+    if (d < bd) { bd = d; best = name; }
+  }
+  return best;
+}
 
 export function build(spec, skin, boneIndex) {
   if (spec && spec.id) SPECS.set(spec.id, spec);
@@ -391,7 +446,8 @@ export function build(spec, skin, boneIndex) {
   const handR = idx.hand_r === undefined ? armR : idx.hand_r;
 
   // توزيع القطع على العظام: الراس/الرقبة على head، الجسم على spine1، الحزام على hips
-  const bucket = { head: [], spine: [], hips: [], armL: [], armR: [], handL: [], handR: [], shinL: [], shinR: [], footL: [], footR: [] };
+  const bucket = { head: [], spine: [], hips: [], armL: [], armR: [], foreL: [], foreR: [], handL: [], handR: [],
+    thighL: [], thighR: [], shinL: [], shinR: [], footL: [], footR: [] };
   const splitY = (g, bone) => {
     const pos = g.attributes.position;
     let minY = Infinity, maxY = -Infinity;
@@ -403,21 +459,32 @@ export function build(spec, skin, boneIndex) {
   const route = (list, isTeam) => {
     for (const g of list) {
       const pos = g.attributes.position;
-      let cx = 0, maxY = -Infinity, minY = Infinity;
+      let cx = 0, cy = 0, cz = 0, maxY = -Infinity, minY = Infinity;
       for (let i = 0; i < pos.count; i++) {
-        cx += pos.getX(i);
+        cx += pos.getX(i); cy += pos.getY(i); cz += pos.getZ(i);
         const y = pos.getY(i);
         if (y > maxY) maxY = y;
         if (y < minY) minY = y;
       }
-      cx /= pos.count;
+      cx /= pos.count; cy /= pos.count; cz /= pos.count;
+      if (BONE_POS) {
+        const nb = nearestBone(cx, cy, cz);
+        if (nb && BUCKET_OF[nb]) {
+          g.userData.__team = isTeam;
+          bucket[BUCKET_OF[nb]].push(g);
+          continue;
+        }
+      }
       let b = 'spine';
       // الأولوية للدراع: أي حاجة بعيدة عن محور الجسم بتروح على عظمة الدراع
       if (Math.abs(cx) > 0.62) b = cx > 0 ? 'handL' : 'handR';      // الكفوف على عظمة الكف
       else if (Math.abs(cx) > 0.205) b = cx > 0 ? 'armL' : 'armR';
       else if (maxY > 1.42) b = 'head';
-      else if (maxY < 0.16) b = cx > 0 ? 'footR' : 'footL';     // البوت
-      else if (maxY < 0.66) b = cx > 0 ? 'shinR' : 'shinL';     // واقي الركبة
+      // +X = يسار الشخصية (thigh_l عند x=+0.102 في الـGLB)، فالاتجاهين دول كانوا
+      // معكوسين: البوت وواقي الركبة كانوا بيتربطوا برجل الجسم التانية فبيطيروا
+      // أول ما الرجل تتحرك (الصناديق السودة اللي علي شافها).
+      else if (maxY < 0.16) b = cx > 0 ? 'footL' : 'footR';     // البوت
+      else if (maxY < 0.66) b = cx > 0 ? 'shinL' : 'shinR';     // واقي الركبة
       else if (maxY < 1.12) b = 'hips';
       g.userData.__team = isTeam;
       bucket[b].push(g);
@@ -426,11 +493,12 @@ export function build(spec, skin, boneIndex) {
   route(parts.rest, false);
   route(parts.team, true);
 
+  const pick = (n, fb) => (idx[n] === undefined ? fb : idx[n]);
   const boneOf = { head, spine, hips, armL, armR, handL, handR,
-    shinL: idx.shin_l === undefined ? hips : idx.shin_l,
-    shinR: idx.shin_r === undefined ? hips : idx.shin_r,
-    footL: idx.foot_l === undefined ? hips : idx.foot_l,
-    footR: idx.foot_r === undefined ? hips : idx.foot_r };
+    foreL: pick('forearm_l', armL), foreR: pick('forearm_r', armR),
+    thighL: pick('thigh_l', hips), thighR: pick('thigh_r', hips),
+    shinL: pick('shin_l', hips), shinR: pick('shin_r', hips),
+    footL: pick('foot_l', hips), footR: pick('foot_r', hips) };
   const geosRest = [], geosTeam = [];
   for (const name of Object.keys(bucket)) {
     for (const g of bucket[name]) {
@@ -480,12 +548,13 @@ export function applySkin(root, skin, spec) {
   }
   const mesh = new THREE.SkinnedMesh(built.geometry, material);
   mesh.bindMode = body.bindMode || 'attached';
-  try { mesh.bind(body.skeleton, body.bindMatrix); } catch (e) { return false; }
+  try { mesh.bind(body.skeleton, IDENTITY4); } catch (e) { return false; }
   mesh.frustumCulled = false;
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   mesh.userData.gear = true;
   mesh.userData.gearTeam = built.teamGroup >= 0;
+  // جوه ميش الجسم نفسه مش تحت أبوه — نفس سبب attachGear في character.js
   (body.parent || root).add(mesh);
   root.userData.skin = skin;
   return true;

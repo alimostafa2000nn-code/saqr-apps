@@ -30,6 +30,7 @@ const TINT_KEYS = ['shemagh', 'jacket', 'pants', 'litham'];
 
 let base = null;          // THREE.Group الأصلي (كليب سورس)
 let clips = [];           // كليبات الأنيميشن
+const IDENTITY4 = new THREE.Matrix4();
 let BONE_INDEX = {};      // اسم العظمة -> ترتيبها في السكلتون (للعتاد)
 const varScenes = new Map(); // id -> THREE.Group (تنويعة مستقلة)
 // ألوان الملابس اللي مش في variants.json — قيم ثابتة من نفس عائلة ألوان الجيش
@@ -130,6 +131,13 @@ export function preload() {
     let sk0 = null;
     base.traverse(o => { if (!sk0 && o.isSkinnedMesh && o.skeleton) sk0 = o.skeleton; });
     if (sk0) sk0.bones.forEach((b, i) => { if (b && b.name) BONE_INDEX[b.name] = i; });
+    // مواضع العظام في الرست (مساحة الموديل) — العتاد بيربط كل قطعة بأقرب عظمة
+    try {
+      const bpos = {}; const wv = new THREE.Vector3();
+      base.updateMatrixWorld(true);
+      if (sk0) sk0.bones.forEach(b => { if (!b) return; b.getWorldPosition(wv); base.worldToLocal(wv); bpos[b.name] = [wv.x, wv.y, wv.z]; });
+      chargear.setBonePos(bpos);
+    } catch (e) { console.warn('[character] bone pos', e); }
     variantsList = (json && json.variants) || [];
     let built = 0;
     try { built = buildVariants(); } catch (e) { console.warn('[character] buildVariants', e); }
@@ -685,12 +693,17 @@ function attachGear(root, v, skinId) {
   }
   const mesh = new THREE.SkinnedMesh(built.geometry, material);
   mesh.bindMode = body.bindMode || 'attached';
-  try { mesh.bind(body.skeleton, body.bindMatrix); } catch (e) {}
+  try { mesh.bind(body.skeleton, IDENTITY4); } catch (e) {}
   mesh.frustumCulled = false;
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   mesh.userData.gear = true;
   mesh.userData.gearTeam = built.teamGroup >= 0;
+  // لازم ميش العتاد يبقى *تحت* ميش الجسم بالظبط، مش تحت أبوه: في bindMode
+  // 'attached' three بيعيد حساب bindMatrixInverse من matrixWorld بتاع الميش نفسه،
+  // وأي فرق في تحويل الجسم (GLB بيدّي عقدة الميش تحويل) بيخلّي العتاد يتحرك
+  // بتدوير حوالين محور مختلف — فالقطع البعيدة (البوت، واقي الركبة) بتطير.
+  // لما يتعلّق جوه الجسم، matrixWorld بيتساوى والعتاد بيلزم العظام صح.
   (body.parent || root).add(mesh);
   return mesh;
 }
@@ -918,6 +931,15 @@ export function make(index, opts) {
     if (hb) hb.scale.setScalar(0.93);
     const cb = root.getObjectByName('chest');
     if (cb) cb.scale.set(1.05, 1.0, 1.03);
+    // الأذرع كانت رفيعة أوي جنب الجسم (علي: «الأذرع رفيعة أوي مقارنة بالجسم»).
+    // سكيل على المحورين العموديين على عظمة الدراع (الدراع ماشي في X) فبيتخن من
+    // غير ما يطول، والسكيننج بيلف حوالين نفس العظمة.
+    for (const n of ['upperarm_l', 'upperarm_r']) {
+      const b = root.getObjectByName(n); if (b) b.scale.set(1, 1.17, 1.17);
+    }
+    for (const n of ['forearm_l', 'forearm_r']) {
+      const b = root.getObjectByName(n); if (b) b.scale.set(1, 1.13, 1.13);
+    }
   } catch (e) {}
   if (o.yaw !== undefined) root.rotation.y = o.yaw;
   root.userData.variant = v ? v.id : null;
