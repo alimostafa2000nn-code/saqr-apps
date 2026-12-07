@@ -592,5 +592,31 @@ if (realFetch) globalThis.fetch = realFetch;
 ok4(!E.shopToday().some(i => i.id === 'out_red'), 'the red outfit is off sale: there is no red skin to put on the model');
 ok4(!E.__test.ITEMS.some(i => i.id === 'out_red' && !i.hide), 'out_red is marked hidden like the helmet with no look');
 
+/* ---------- ريجريشن ٢٢: شارة الكتف (٥٦١) على عظمة shoulder_r ---------- */
+const THREE = await import('three');
+E.__test.setProfile({});
+const rig = new THREE.Group();
+const bone = new THREE.Object3D();
+bone.name = 'shoulder_r'; bone.isBone = true;
+bone.position.set(-0.049, 1.42, 0);
+rig.add(bone);
+rig.updateMatrixWorld(true);
+const badge1 = E.applyBadge(rig);
+ok4(badge1.ok === true && badge1.bone === 'shoulder_r', 'the badge attaches to shoulder_r');
+ok4(bone.children.length === 1 && bone.children[0].name === 'eco_shoulder_badge', 'exactly one badge mesh sits on the bone');
+const bw = new THREE.Vector3(), rw = new THREE.Vector3();
+bone.children[0].getWorldPosition(bw); bone.getWorldPosition(rw);
+ok4(bw.distanceTo(rw) > 0.15 && bw.distanceTo(rw) < 0.26, 'the badge sits out on the shoulder cap, clear of the bone origin inside the chest');
+ok4(bw.x < rw.x, 'the badge lands on the -X (right) side of the rig, outward from the spine');
+E.applyBadge(rig);
+ok4(bone.children.filter(c => c.name === 'eco_shoulder_badge').length === 1, 'applying it again does not stack a second badge');
+ok4(E.applyBadge(new THREE.Group()).ok === false, 'a model with no shoulder bone is a quiet no-op, not a crash');
+
+ok4(E.ensureBadge() === false, 'ensureBadge is a quiet no-op when there is no player model in hand');
+ok4(E.playEmoteOn(null).ok === false, 'playEmoteOn with no model is a quiet no-op');
+ok4(E.playEmoteOn(new THREE.Group()).why === 'no-bones', 'playEmoteOn on a model with no rig bones says so instead of crashing');
+ok4(E.stopEmote() === true, 'stopEmote is safe to call when nothing is dancing');
+ok4(E.setLobbyModel(null) === false, 'setLobbyModel with nothing clears it instead of lying');
+ok4(E.lobbyReady({ count: 4 }).ok === false, 'lobby_ready with no model yet is a quiet no-op');
 console.log(fail ? '\n' + fail + ' FAILED, ' + pass + ' passed' : '\nALL ECONOMY TESTS PASSED (' + pass + ' passed)');
 process.exit(fail ? 1 : 0);

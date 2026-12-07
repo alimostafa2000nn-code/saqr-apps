@@ -415,10 +415,24 @@ export function applyLook() {
   try { emit('character:skin', { obj: o, skin }); } catch (e) {}
   return { sent: true, skin };
 }
+// ٥٦١: الشارة بتتحط على موديل اللاعب بس. main.js بيسجّل الموديل بعد الحدث بشوية،
+// فبنحاول كذا مرة بدل ما نقارن p.obj باللي في إيدينا وقت الحدث (كانت بترجع فاضي).
+export function ensureBadge(force) {
+  const o = playerObj();
+  if (!o) return false;
+  let has = false;
+  try { o.traverse(x => { if (!has && x.name === 'eco_shoulder_badge') has = true; }); } catch (e) {}
+  if (has && !force) return true;
+  try { applyBadge(o); return true; } catch (e) { return false; }
+}
+
 function onCharacterBuilt(p) {
   if (!p || !p.id) return;
   const o = playerObj();
   if (o && p.obj === o) MODEL.playerId = p.id;      // ده موديل اللاعب، مش بوت
+  // الشارة: بنحاول على طول وبعد لحظة وبعد نص ثانية (الموديل بيتسجّل في main.js بعد الحدث)
+  // موديل اللاعب بيتسجّل في main.js بعد الحدث (وبعد تحميل الجلب)، فبنحاول كذا مرة
+  [0, 250, 700, 1500].forEach(ms => { try { setTimeout(() => { try { ensureBadge(); } catch (e) {} }, ms); } catch (e) {} });
   if (p.skin && p.skin === lookSkin()) { MODEL.pending = false; return; }   // لابس الصح، مفيش لوب
   if (MODEL.playerId && p.id === MODEL.playerId) applyLook();
 }
@@ -1234,6 +1248,130 @@ export function vehiclePaint() {
   return parseInt(c.slice(1), 16);
 }
 
+/* ============================== شارة الكتف (٥٦١) ==============================
+   شارة صغيرة على عظمة shoulder_r — ميش واحد متربط بالعظمة، وزن ١، في مساحة الموديل
+   زي ما فريق الشخصيات بيعمل عتاده. مبنلمسش character.js ولا chargear.js: بنضيف
+   الميش كابن للعظمة على موديل اللاعب من هنا، وبنشيله قبل أي إضافة جديدة.
+   المكان بيتحسب في مساحة الموديل (مش مساحة العظمة) عشان يبان على الكتف مهما كانت
+   العظمة ملفوفة إزاي. */
+const BADGE = { mesh: null, owner: null, bone: null };
+const BADGE_SIZE = [0.008, 0.052, 0.075];   // متر: ٥.٢ × ٧.٥ سم، سُمك ٨ مم — الوش لبره
+const BADGE_OFF = [-0.189, 0.002, 0];       // من أصل عظمة shoulder_r لكاب الكتف الظاهر
+const BADGE_TILT = -0.10;                   // ميل ٦° بس، عشان تلتصق بالقماش مش تطفو
+
+/* رسمة الشارة على canvas: خلفية كحلي، إطار بلون التميمة، وصقر بسيط في النص.
+   بلا صورة خارجية وبلا مكتبة — canvas ٢د بس. */
+function badgeTexture(colorHex) {
+  if (typeof document === 'undefined') return null;
+  let c = null;
+  try { c = document.createElement('canvas'); } catch (e) { return null; }
+  if (!c || typeof c.getContext !== 'function') return null;   // بيئة بلا canvas (تستات نود)
+  c.width = 180; c.height = 128;                              // نفس نسبة وش اللوحة
+  const g = c.getContext('2d');
+  if (!g) return null;
+  const hex = '#' + ('000000' + (colorHex >>> 0).toString(16)).slice(-6);
+  g.fillStyle = '#101720';
+  g.fillRect(0, 0, 180, 128);
+  const grd = g.createLinearGradient(0, 0, 0, 128);
+  grd.addColorStop(0, 'rgba(255,255,255,0.12)');
+  grd.addColorStop(0.55, 'rgba(255,255,255,0.00)');
+  grd.addColorStop(1, 'rgba(0,0,0,0.40)');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 180, 128);
+  g.strokeStyle = hex; g.lineWidth = 7; g.strokeRect(8, 8, 164, 112);
+  g.strokeStyle = 'rgba(255,255,255,0.20)'; g.lineWidth = 1; g.strokeRect(16, 16, 148, 96);
+  // صقر بجناحين مفتوحين
+  g.fillStyle = hex;
+  g.beginPath();
+  g.moveTo(90, 24);                        // الراس
+  g.lineTo(101, 36);
+  g.lineTo(152, 42);                       // الجناح اليمين
+  g.bezierCurveTo(134, 62, 112, 76, 100, 80);
+  g.lineTo(96, 106);                       // الجسم
+  g.lineTo(90, 97);
+  g.lineTo(84, 106);
+  g.lineTo(80, 80);
+  g.bezierCurveTo(68, 76, 46, 62, 28, 42); // الجناح الشمال
+  g.lineTo(79, 36);
+  g.closePath();
+  g.fill();
+  g.beginPath();                           // منقار
+  g.moveTo(90, 24); g.lineTo(84, 15); g.lineTo(95, 20); g.closePath();
+  g.fill();
+  g.fillStyle = 'rgba(255,255,255,0.9)';   // عين
+  g.beginPath(); g.arc(93, 31, 2.6, 0, Math.PI * 2); g.fill();
+  const t = new THREE.CanvasTexture(c);
+  try { t.anisotropy = 4; } catch (e) {}
+  return t;
+}
+
+function badgeBone(obj) {
+  let b = null;
+  try { b = obj.getObjectByName ? obj.getObjectByName('shoulder_r') : null; } catch (e) { b = null; }
+  if (!b) {
+    try {
+      obj.traverse(o => { if (!b && o.isBone && o.name === 'shoulder_r') b = o; });
+    } catch (e) {}
+  }
+  return b;
+}
+
+function badgeColor(obj) {
+  const it = P && P.equip ? itemById(P.equip.frame) : null;
+  const hex = it && /^#[0-9a-fA-F]{6}$/.test(String(it.color)) ? it.color : null;
+  if (hex) return parseInt(hex.slice(1), 16);
+  const team = obj && obj.userData ? obj.userData.teamColor : null;
+  return (typeof team === 'number' && isFinite(team)) ? team : 0xd8b45a;
+}
+
+export function applyBadge(obj) {
+  if (!obj || typeof THREE === 'undefined') return { ok: false, why: 'no-obj' };
+  const bone = badgeBone(obj);
+  if (!bone) return { ok: false, why: 'no-bone' };
+  try {
+    if (BADGE.mesh && BADGE.mesh.parent) BADGE.mesh.parent.remove(BADGE.mesh);
+    if (BADGE.mesh && BADGE.mesh.geometry) BADGE.mesh.geometry.dispose();
+    if (BADGE.mesh) {
+      BADGE.mesh.traverse(x => {
+        if (x.material) { if (x.material.map) x.material.map.dispose(); x.material.dispose(); }
+        if (x.geometry) x.geometry.dispose();
+      });
+    }
+  } catch (e) {}
+  const geo = new THREE.BoxGeometry(BADGE_SIZE[0], BADGE_SIZE[1], BADGE_SIZE[2]);
+  const col = badgeColor(obj);
+  const mat = new THREE.MeshStandardMaterial({ color: 0x0e141d, roughness: 0.95, metalness: 0.02 });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.name = 'eco_shoulder_badge';
+  try { obj.updateMatrixWorld(true); } catch (e) {}
+  // أصل shoulder_r جوّه الصدر (على ٥ سم من العمود الفقري)، فبنتحرك منه لكاب الكتف
+  // في مساحة الموديل، وبعدها نحوّل النقطة لمساحة العظمة عشان الشارة تفضل مربوطة بيها.
+  const bWorld = new THREE.Vector3();
+  bone.getWorldPosition(bWorld);
+  const inModel = obj.worldToLocal(bWorld.clone());
+  inModel.x += BADGE_OFF[0];
+  inModel.y += BADGE_OFF[1];
+  inModel.z += BADGE_OFF[2];
+  const target = obj.localToWorld(inModel.clone());
+  bone.worldToLocal(target);
+  mesh.position.copy(target);
+  mesh.rotation.z = BADGE_TILT;
+  const tex = badgeTexture(col);
+  if (tex) {
+    const face = new THREE.Mesh(
+      new THREE.PlaneGeometry(BADGE_SIZE[2] * 0.98, BADGE_SIZE[1] * 0.98),
+      new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, metalness: 0.05 })
+    );
+    face.name = 'eco_shoulder_badge_face';
+    face.rotation.y = -Math.PI / 2;                       // الوش لبره (-X)
+    face.position.x = -BADGE_SIZE[0] / 2 - 0.0004;
+    mesh.add(face);
+  }
+  bone.add(mesh);
+  BADGE.mesh = mesh; BADGE.owner = obj; BADGE.bone = bone;
+  return { ok: true, bone: bone.name, color: col, art: !!tex };
+}
+
 /* ============================== إيموت بلا كلام (٥٥٤) ==============================
    اللعبة مفيهاش كليب إيموت ولا حدث بيشغّل أنيميشن على موديل معيّن، فالإيموت هنا
    أيقونة مرسومة تطلع جنب شريط اللاعب ثانيتين — من غير كلام ومن غير ما نلمس
@@ -1272,8 +1410,95 @@ export function playEmote() {
   m.bub.innerHTML = iconOf('emote', it.color || '#ffe9b0');
   m.bub.classList.add('on');
   emoteT = Date.now() + EMOTE_MS;
+  try { playEmoteOn(playerObj()); } catch (e) {}   // الرقصة على الموديل لو موجود
   emit('economy_emote', { id: it.id });
   return true;
+}
+
+/* ============================== رقصة على الموديل (٥٥٤ في اللوبي) ==============================
+   اللعبة مفيهاش كليب رقص في الأصول (١٨ كليب كلهم حركة/قتال)، فبنعمل الرقصة بالعضم نفسه:
+   نرفع الإيدين ونهزّ الحوض والصدر ٢.٦ ثانية وبعدها نرجّع كل عظمة زي ما كانت.
+   أي فريق عنده موديل (اللوبي مثلاً) بينادي `__ECO.playEmoteOn(model)` وخلاص. */
+const DANCE_MS = 2600;
+const DANCE_BONES = ['hips', 'spine', 'chest', 'head', 'upperarm_l', 'upperarm_r', 'forearm_l', 'forearm_r', 'thigh_l', 'thigh_r'];
+const DANCE = { obj: null, t0: 0, timer: 0, saved: [] };
+
+function danceBones(obj) {
+  const found = {};
+  try {
+    obj.traverse(o => { if (o.isBone && DANCE_BONES.indexOf(o.name) >= 0 && !found[o.name]) found[o.name] = o; });
+  } catch (e) {}
+  return found;
+}
+
+// اللوبي: فريق الأوضاع بيطلق `lobby_ready` مع { count }. الموديل ممكن ييجي مع الحدث
+// ({ model }) أو يتسجّل مرة واحدة بـ `__ECO.setLobbyModel(obj)`.
+const LOBBY = { model: null, events: 0 };
+
+export function setLobbyModel(obj) {
+  LOBBY.model = obj || null;
+  return !!LOBBY.model;
+}
+
+export function lobbyReady(d) {
+  LOBBY.events++;
+  const m = (d && (d.model || d.obj)) || LOBBY.model || playerObj();
+  if (!m) return { ok: false, why: 'no-model' };
+  try { return playEmoteOn(m); } catch (e) { return { ok: false, why: 'error' }; }
+}
+
+export function stopEmote() {
+  if (DANCE.timer) { try { clearTimeout(DANCE.timer); } catch (e) {} DANCE.timer = 0; }
+  for (const s of DANCE.saved) {
+    try { s.bone.quaternion.copy(s.q); s.bone.position.copy(s.p); } catch (e) {}
+  }
+  DANCE.saved = []; DANCE.obj = null;
+  return true;
+}
+
+export function playEmoteOn(obj) {
+  if (!obj) return { ok: false, why: 'no-obj' };
+  if (typeof THREE === 'undefined') return { ok: false, why: 'no-three' };
+  const b = danceBones(obj);
+  const names = Object.keys(b);
+  if (!names.length) return { ok: false, why: 'no-bones' };
+  stopEmote();
+  DANCE.saved = names.map(n => ({ bone: b[n], q: b[n].quaternion.clone(), p: b[n].position.clone() }));
+  DANCE.obj = obj; DANCE.t0 = Date.now();
+  const q = new THREE.Quaternion(), ax = new THREE.Vector3();
+  const turn = (bone, axis, a) => {
+    if (!bone) return;
+    ax.set(axis === 'x' ? 1 : 0, axis === 'y' ? 1 : 0, axis === 'z' ? 1 : 0);
+    q.setFromAxisAngle(ax, a);
+    bone.quaternion.multiply(q);
+  };
+  const step = () => {
+    if (!DANCE.obj) return;
+    const t = (Date.now() - DANCE.t0) / 1000;
+    if (t * 1000 >= DANCE_MS) { stopEmote(); return; }
+    for (const s of DANCE.saved) { s.bone.quaternion.copy(s.q); s.bone.position.copy(s.p); }
+    const w = Math.sin(t * 7.6);          // الإيقاع السريع
+    const slow = Math.sin(t * 3.8);       // التمايل
+    // الإيدين بتبدّل: واحدة فوق والتانية نص، والرجلين بتتبادل معاها
+    turn(b.upperarm_l, 'z', 1.05 + 0.40 * w);
+    turn(b.upperarm_r, 'z', -(0.70 - 0.40 * w));
+    turn(b.forearm_l, 'x', -0.45 + 0.55 * w);
+    turn(b.forearm_r, 'x', -0.85 - 0.35 * w);
+    turn(b.spine, 'y', 0.30 * slow);
+    turn(b.chest, 'y', -0.20 * slow);
+    turn(b.head, 'y', 0.14 * slow);
+    turn(b.head, 'x', 0.08 * w);
+    turn(b.thigh_l, 'x', 0.14 * w);
+    turn(b.thigh_r, 'x', -0.14 * w);
+    if (b.hips) {
+      const hp = (DANCE.saved.find(s => s.bone === b.hips) || {}).p;
+      b.hips.position.y = hp.y + 0.05 * Math.abs(w);
+      b.hips.position.x = hp.x + 0.02 * slow;
+    }
+    DANCE.timer = setTimeout(step, 16);
+  };
+  step();
+  return { ok: true, ms: DANCE_MS, bones: names.length };
 }
 
 function refreshEmote() {
@@ -1865,6 +2090,7 @@ register('economy', {
     CTX = ctx || null;
     P = read();
     on('character:built', onCharacterBuilt);
+    on('lobby_ready', lobbyReady);   // ٥٥٤: الرقصة في اللوبي
     P.level = levelOf(P.xp);
     ensureMissions();
     ensureChallengeSkins();   // ملف قديم أو قتلات عدّت الحد قبل الميزة
@@ -1886,7 +2112,7 @@ register('economy', {
         }),
         weaponClass,
         look: applyLook, lookSkin, emote: playEmote, emoteItem, setLook, pickVariantId,
-        weaponLevel, vehiclePaint, chutePaint,
+        weaponLevel, vehiclePaint, chutePaint, applyBadge, ensureBadge, playEmoteOn, stopEmote, setLobbyModel, lobbyReady,
         test: __test,
       };
     } catch (e) {}
