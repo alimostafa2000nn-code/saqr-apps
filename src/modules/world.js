@@ -379,6 +379,7 @@ export function scaleTiny(j, s, variant) {
   for (const g of (j.ground || [])) { mul(g.position); if (g.size && g.id !== 'ground_main') { g.size[0] = +(g.size[0] * s).toFixed(2); g.size[2] = +(g.size[2] * s).toFixed(2); } }
   for (const team of Object.values(j.spawns || {})) for (const sp of (team || [])) mul(sp.position || sp);
   placeSpawnsNearBuildings(j);   // الساحة: ٩–١١م من وش مبنى
+  dressBuildings(j);
   // ===== النسخة ٢: ساحة مفتوحة في النص، الملاحق متباعدة، غطا ونقاط بداية مختلفة =====
   if (V === 2) {
     j.cover = (j.cover || []).slice(0, 18).map((o, i) => {
@@ -527,9 +528,9 @@ export function buildValleyMap(j, s) {
 
   // ---------- قرية شمال (٨ بيوت + برج مراقبة + حبال غسيل) ----------
   house(-20, 82, 10, 7.4, 8, 0); house(-20, 70, 9, 4.0, 7, 8);
-  house(-6, 84, 11, 4.6, 8, 0); house(-6, 71, 9, 4.0, 7, -6);
+  house(-6, 84, 11, 10.4, 8, 0); house(-6, 71, 9, 4.0, 7, -6);
   house(10, 82, 9, 7.0, 7, 4); house(10, 69, 10, 4.4, 8, 0);
-  house(22, 78, 8, 4.0, 7, -12); house(22, 66, 8, 3.8, 6, 6);
+  house(22, 78, 8, 13.0, 7, -12); house(22, 66, 8, 3.8, 6, 6);
   deck(24, 55, 8, 8, 4.2, 'stone'); stair(24, 58.6, 11, 0.38, 0.7, -1);
   wall(24, 55, 8, 1.0, 0.3, 'wood', 0); wall(24, 51.2, 8, 1.0, 0.3, 'wood', 0);
   wall(20.2, 55, 0.3, 1.0, 8, 'wood', 0); wall(27.8, 55, 0.3, 1.0, 8, 'wood', 0);
@@ -549,7 +550,7 @@ export function buildValleyMap(j, s) {
     palm(x, z);
   }
   // ---------- مخيم جنوب (٥ sheds + برج ٦م + حقول رملية) ----------
-  house(-16, -66, 9, 3.8, 7, 6); house(-4, -78, 10, 4.0, 8, -4);
+  house(-16, -66, 9, 7.6, 7, 6); house(-4, -78, 10, 4.0, 8, -4);
   house(12, -70, 8, 3.6, 7, 12); house(22, -84, 9, 4.0, 7, 0);
   house(-22, -88, 8, 3.6, 6, -8);
   deck(-24, -52, 7, 7, 6.0, 'stone'); stair(-24, -48.4, 16, 0.37, 0.62, -1);
@@ -628,6 +629,7 @@ export function buildValleyMap(j, s) {
   j.__townR = half * 0.9;
   j.__clusters = [{ x: 0, z: X(72), n: 8 }, { x: X(18), z: X(16), n: 3 }, { x: X(0), z: X(-72), n: 5 }];
   placeSpawnsNearBuildings(j);   // الوادي: ٩–١١م من وش مبنى (بعد ما المباني النهائية اتحددت)
+  dressBuildings(j);
   if (typeof window !== 'undefined') window.__SCALED_MAP = j;
   return j;
 }
@@ -737,10 +739,10 @@ export function buildCoastMap(j, s) {
   for (let i = 0; i < 8; i++) { if (i % 3 === 2) continue; wall(-44 + i * 12, 27, 10, 1.2, 0.2, 'wood', 0); }
 
   // ---------- تل المنارة شمال ----------
-  house(-6, -70, 9, 4.2, 8, 0);
+  house(-6, -70, 9, 10.8, 8, 0);
   house(8, -66, 8, 4.0, 7, 8);
   house(-24, -62, 9, 4.2, 8, -6);
-  house(22, -72, 10, 4.4, 8, 4);
+  house(22, -72, 10, 13.2, 8, 4);
   house(-38, -50, 8, 3.8, 7, 0);
   house(34, -52, 9, 4.0, 7, -12);
   // المنارة: برج ١٢م + منصة مشي ٩م + درج
@@ -798,6 +800,7 @@ export function buildCoastMap(j, s) {
   j.__townR = half * 0.9;
   j.__clusters = [{ x: X(0), z: X(8), n: 10 }, { x: X(0), z: X(34), n: 3 }, { x: X(0), z: X(-62), n: 6 }];
   placeSpawnsNearBuildings(j);   // الساحل: ٩–١١م من وش مبنى
+  dressBuildings(j);
   if (typeof window !== 'undefined') window.__SCALED_MAP = j;
   return j;
 }
@@ -807,6 +810,50 @@ export function buildCoastMap(j, s) {
 // سبانات اللاعبين: كل سبان قدام وش مبنى حقيقي على ٩–١١ متر، والوش ناحية المبنى.
 // بيتنادى في آخر أي تحويل خريطة عشان المسافة تتحسب على المقاسات النهائية.
 // ===========================================================================
+
+// ===========================================================================
+// تفاصيل المباني (world.js): سور سطحي + خزان ميه + تكييف + بيت درج + بلكونات
+// + درجة مدخل ومظلة. كلها solid:false عشان مايبقاش فيه حيطة غير مرئية على الأرض.
+// ===========================================================================
+export function dressBuildings(j) {
+  const bs = (j.buildings || []).filter(b => b && b.size && b.size[1] >= 3 && b.size[0] >= 5);
+  if (!bs.length) return j;
+  const M = (j.bounds && j.bounds.max && j.bounds.max[0]) ? Math.max(0.3, j.bounds.max[0] / 100) : 1;
+  const S = (v) => +(v * M).toFixed(2);
+  const mats = ['mud_brick', 'concrete', 'stone', 'mud_brick'];
+  bs.forEach((b, i) => {
+    if (i % 5 !== 0) b.material = mats[i % mats.length];
+    const w = b.size[0], h = b.size[1], d = b.size[2];
+    const ry = (b.rotation_y || 0) * Math.PI / 180, cs = Math.cos(ry), sn = Math.sin(ry);
+    const put = (lx, ly, lz, ww, hh, dd, m) => {
+      const x = b.position[0] + lx * cs + lz * sn, z = b.position[2] - lx * sn + lz * cs;
+      j.walls.push({ id: 'dw_' + j.walls.length, position: [+x.toFixed(2), +ly.toFixed(2), +z.toFixed(2)], size: [S(ww), S(hh), S(dd)], rotation_y: b.rotation_y || 0, material: m, solid: false });
+    };
+    // ١) سور سطحي (parapet) على الأربع حواف
+    const t = 0.22, ph = 0.85;
+    put(0, h + S(ph) / 2, d / 2 - S(t) / 2, w, ph, t, 'concrete');
+    put(0, h + S(ph) / 2, -(d / 2 - S(t) / 2), w, ph, t, 'concrete');
+    put(w / 2 - S(t) / 2, h + S(ph) / 2, 0, t, ph, d, 'concrete');
+    put(-(w / 2 - S(t) / 2), h + S(ph) / 2, 0, t, ph, d, 'concrete');
+    // ٢) خزان ميه + تكييف + بيت درج — حسب النموذج
+    if (i % 3 !== 2) put(w * 0.2, h + S(0.65), -d * 0.2, 1.5, 1.3, 1.5, 'metal');
+    if (i % 2 === 0) put(-w * 0.25, h + S(0.4), d * 0.16, 1.1, 0.75, 0.85, 'metal');
+    if (i % 4 === 1) put(-w * 0.3, h + S(0.95), -d * 0.3, 1.9, 1.9, 1.9, 'concrete');
+    // ٣) بلكونة للأدوار العليا
+    if (h >= 6.0) {
+      const bw = Math.min(w * 0.6, 3.4);
+      put(0, h * 0.52, d / 2 + S(0.5), bw, 0.16, 1.0, 'concrete');
+      put(0, h * 0.52 + S(0.55), d / 2 + S(0.98), bw, 0.9, 0.1, 'metal');
+    }
+    // ٤) عند الأرض: درجة مدخل + مظلة على عمودين
+    put(0, 0.12, d / 2 + S(0.55), 1.9, 0.24, 1.1, 'concrete');
+    put(0, S(2.5), d / 2 + S(0.75), 2.4, 0.14, 1.6, 'wood');
+    put(-1.0, S(1.25), d / 2 + S(1.45), 0.12, 2.5, 0.12, 'wood');
+    put(1.0, S(1.25), d / 2 + S(1.45), 0.12, 2.5, 0.12, 'wood');
+  });
+  return j;
+}
+
 export function placeSpawnsNearBuildings(j, teams) {
   const bs = (j.buildings || []).filter(b => b && b.size && b.size[0] > 4 && b.size[2] > 4);
   if (!bs.length || !j.spawns) return j;
@@ -1025,6 +1072,7 @@ export function scaleSmall(j, s, variant) {
     if (Array.isArray(j.bounds.size_m)) { j.bounds.size_m[0] = +(900 * s).toFixed(2); j.bounds.size_m[1] = +(900 * s).toFixed(2); }
   }
   placeSpawnsNearBuildings(j);   // ٩–١١م من وش مبنى، والوش ناحية المبنى
+  dressBuildings(j);
   j.__townR = townRadius(j);
   j.__droppedBuildings = bs.length - j.buildings.length;
   if (typeof window !== 'undefined') window.__SCALED_MAP = j;
