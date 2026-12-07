@@ -335,7 +335,7 @@ export function openBox(seed) {
 
 export function shopToday() {
   const seed = hash('shop' + dayKey());
-  const base = ITEMS.filter(i => !i.seasonal);
+  const base = ITEMS.filter(i => !i.seasonal && !i.challenge);   // سكنات التحديات بتتفتح باللعب مش بالشرا
   const arr = base.slice();
   const r = (function (x) { let s0 = x >>> 0 || 1; return () => { s0 = (s0 * 1103515245 + 12345) & 0x7fffffff; return s0 / 0x7fffffff; }; })(seed);
   for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
@@ -433,6 +433,7 @@ export function recordMatch(res, live) {
     flawless: flawless ? 1 : 0,
   };
   const wk = (L.weaponKills || {});
+  const newSkins = [];
   for (const id in wk) {
     metrics['weapon:' + id] = (metrics['weapon:' + id] || 0) + wk[id];
     const w = WEAPONS[id];
@@ -441,9 +442,15 @@ export function recordMatch(res, live) {
       metrics['class:' + cls] = (metrics['class:' + cls] || 0) + wk[id];
     }
     const wp = P.weapons[id] || (P.weapons[id] = { kills: 0, level: 1 });
+    const hadKills = wp.kills;
     wp.kills += wk[id];
     const nl = 1 + Math.floor(wp.kills / 10);
     if (nl > wp.level) { wp.level = nl; emit('economy_wpnlevel', { id, level: nl }); }
+    // (٢٨١ + ٥٤٨) سكن بيتفتح بعدد قتلات بالسلاح نفسه
+    for (const sk of ITEMS) {
+      if (sk.weapon !== id || !sk.challenge) continue;
+      if (hadKills < sk.challenge.kills && wp.kills >= sk.challenge.kills && unlockItem(sk.id)) newSkins.push(sk);
+    }
   }
   const doneDaily = bump(P.missions.daily, metrics);
   const doneWeekly = bump(P.missions.weekly, metrics);
@@ -473,6 +480,7 @@ export function recordMatch(res, live) {
   const summary = {
     xp, coins, levels, level: P.level, firstWin, drop, flawless, rank, win,
     assists, leftMoney: Math.max(0, Math.round(L.leftMoney || 0)), matchCoins: Math.max(0, Math.round(L.bonusCoins || 0)),
+    skins: newSkins,
     missionsDone: doneDaily.concat(doneWeekly), row, ach,
     rankName: rankOf(P.points).name, seasonTier: P.season.tier,
   };
@@ -1176,7 +1184,9 @@ function tabShop() {
   return '<div class="card"><div class="row"><b>' + tr('shop', 'المتجر') + '</b><span class="k">' + n(P.coins) + ' 🪙</span></div>' +
     '<div class="k" style="margin-top:4px">' + tr('shop_hint', 'بيتغير كل يوم. كله بعملة اللعب، مفيش فلوس حقيقية.') + '</div></div>' +
     rows +
-    '<div class="card"><div class="row"><span>' + tr('wpn_skins', 'سكنات سلاح متاحة') + '</span><b>' + n(skins) + '</b></div></div>';
+    '<div class="card"><div class="row"><span>' + tr('wpn_skins', 'سكنات سلاح متاحة') + '</span><b>' + n(skins) + '</b></div></div>' +
+    '<div class="card"><div class="row"><b>' + tr('box_odds', 'نسب الصندوق') + '</b><span class="k">' + tr('box_free', 'مجاني، مش بيتشرى') + '</span></div>' +
+    '<div class="k" style="margin-top:6px">' + tr('box_odds_line', 'شائع ٦٠٪ · نادر ٣٠٪ · ملحمي ١٠٪ — صندوق واحد بعد كل مباراة، ومفيش أي شرا بفلوس حقيقية.') + '</div></div>';
 }
 
 function tabAch() {
@@ -1208,7 +1218,65 @@ function tabSeason() {
   }
   return '<div class="card"><div class="row"><b>' + tr('season', 'باس الموسم') + '</b><span class="k">' + tr('tier', 'مستوى') + ' ' + n(tier) + '</span></div>' +
     '<div class="k" style="margin-top:4px">' + tr('season_hint', 'مسار مجاني بالخبرة بس. مفيش مسار مدفوع في لعبة أوفلاين.') + '</div>' +
+    '<div class="k" style="margin-top:2px">' + tr('season_free_only', 'كل المكافآت بتتفتح باللعب — مفيش حاجة بتتباع بفلوس حقيقية.') + '</div>' +
     '<div class="bar"><i style="width:' + Math.round(((P.season.xp % SEASON.step) / SEASON.step) * 100) + '%"></i></div></div>' + rows;
+}
+
+// اللي قتلاته عدّت الحد قبل ما الميزة تتولد (أو ملف قديم) لازم ياخد سكناته، مش تفضل مقفولة للأبد
+function ensureChallengeSkins() {
+  let got = 0;
+  for (const wid of Object.keys(P.weapons || {})) {
+    const kills = (P.weapons[wid] || {}).kills || 0;
+    if (!kills) continue;
+    for (const sk of ITEMS) {
+      if (sk.weapon !== wid || !sk.challenge) continue;
+      if (kills < sk.challenge.kills) continue;
+      if ((P.unlocks.weapon || []).indexOf(sk.id) >= 0) continue;
+      if (unlockItem(sk.id)) got++;
+    }
+  }
+  return got;
+}
+
+export function weaponChallenges() {
+  ensureChallengeSkins();
+  const out = [];
+  for (const wid of Object.keys(P.weapons || {})) {
+    const kills = (P.weapons[wid] || {}).kills || 0;
+    const skins = ITEMS.filter(i => i.weapon === wid && i.challenge)
+      .sort((a, b) => a.challenge.kills - b.challenge.kills)
+      .map(i => ({ id: i.id, name: i.name, kills: i.challenge.kills, color: i.color, owned: (P.unlocks.weapon || []).indexOf(i.id) >= 0 }));
+    if (!skins.length) continue;
+    const next = skins.filter(s => !s.owned)[0] || null;
+    out.push({ weapon: wid, ar: (WEAPONS[wid] || { ar: wid }).ar, kills, skins, next });
+  }
+  out.sort((a, b) => b.kills - a.kills);
+  return out;
+}
+
+function tabChallenges() {
+  const list = weaponChallenges();
+  if (!list.length) return '<div class="card">' + tr('no_challenges', 'لسه مفيش قتلات بأي سلاح، العب ماتش وهتلاقي تحديات هنا.') + '</div>';
+  return '<div class="card"><div class="row"><b>' + tr('tab_challenges', 'تحديات الأسلحة') + '</b><span class="k">' +
+    tr('challenges_hint', 'كل سلاح بيفتح سكنات بعدد قتلاته، شكل بس') + '</span></div></div>' +
+    list.map(w => {
+      const nx = w.next;
+      const pct = nx ? Math.round(Math.min(1, w.kills / nx.kills) * 100) : 100;
+      return '<div class="card"><div class="row"><div>' + w.ar + '</div><span class="k">' + n(w.kills) + ' ' + tr('kills', 'قتلات') + '</span></div>' +
+        '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
+        '<div class="k" style="margin-top:6px">' +
+        (nx ? tr('next_skin', 'السكن الجاي') + ': ' + nx.name + ' · ' + tr('at_kills', 'عند') + ' ' + n(nx.kills) + ' (' + tr('left_n', 'باقي') + ' ' + n(Math.max(0, nx.kills - w.kills)) + ')'
+           : tr('all_skins', 'كل السكنات اتفتحت')) +
+        '</div></div>';
+    }).join('');
+}
+
+function nextSkinLine(id) {
+  const sk = ITEMS.filter(i => i.weapon === id && i.challenge)
+    .sort((a, b) => a.challenge.kills - b.challenge.kills)
+    .filter(i => (P.unlocks.weapon || []).indexOf(i.id) < 0)[0];
+  if (!sk) return '';
+  return '<div class="k" style="margin-top:2px">' + tr('unlocks_skin', 'بيفتح سكن') + ': ' + sk.name + ' · ' + tr('at_kills', 'عند') + ' ' + n(sk.challenge.kills) + '</div>';
 }
 
 function tabWeapons() {
@@ -1221,7 +1289,8 @@ function tabWeapons() {
     const next = 10 - (w.kills % 10);
     return '<div class="card"><div class="row"><div>' + (def.ar || id) + '</div><span class="k">' + tr('lvl', 'المستوى') + ' ' + n(w.level) + '</span></div>' +
       '<div class="bar"><i style="width:' + Math.round(((w.kills % 10) / 10) * 100) + '%"></i></div>' +
-      '<div class="k" style="margin-top:6px">' + n(w.kills) + ' ' + tr('kills', 'قتلات') + ' · ' + tr('next_lvl', 'باقي') + ' ' + n(next) + '</div></div>';
+      '<div class="k" style="margin-top:6px">' + n(w.kills) + ' ' + tr('kills', 'قتلات') + ' · ' + tr('next_lvl', 'باقي') + ' ' + n(next) + '</div>' +
+      nextSkinLine(id) + '</div>';
   }).join('');
 }
 
@@ -1285,6 +1354,7 @@ function bodyFor(tab) {
   if (tab === 'weapons') return tabWeapons();
   if (tab === 'items') return tabItems();
   if (tab === 'history') return tabHistory();
+  if (tab === 'challenges') return tabChallenges();
   return tabProgress();
 }
 
@@ -1292,11 +1362,16 @@ function renderPanel() {
   if (!el.root) return;
   const tabs = [['progress', tr('tab_progress', 'التقدم')], ['missions', tr('tab_missions', 'المهام')],
     ['shop', tr('tab_shop', 'المتجر')], ['ach', tr('tab_ach', 'الإنجازات')], ['season', tr('tab_season', 'الموسم')],
-    ['weapons', tr('tab_weapons', 'الأسلحة')], ['items', tr('tab_items', 'المقتنيات')], ['history', tr('tab_history', 'السجل')]];
+    ['weapons', tr('tab_weapons', 'الأسلحة')], ['challenges', tr('tab_challenges', 'تحديات الأسلحة')],
+    ['items', tr('tab_items', 'المقتنيات')], ['history', tr('tab_history', 'السجل')]];
   const head = '<div class="top"><div class="ttl">' + tr('title', 'التقدم والاقتصاد') + '</div>' +
     '<div class="x" data-close="1">✕</div></div>' +
     '<div class="tabs">' + tabs.map(t => '<div class="tab' + (el.tab === t[0] ? ' on' : '') + '" data-tab="' + t[0] + '">' + t[1] + '</div>').join('') + '</div>';
   el.root.innerHTML = head + '<div class="body">' + bodyFor(el.tab) + '</div>';
+  try {
+    const on = el.root.querySelector && el.root.querySelector('.tab.on');
+    if (on && on.scrollIntoView) on.scrollIntoView({ inline: 'center', block: 'nearest' });
+  } catch (e) {}
 }
 
 export function openPanel(tab) {
@@ -1390,6 +1465,7 @@ function showSummary(sum) {
   if (r0.kills != null) lines.push('<div class="sc">' + n(r0.kills) + ' ' + tr('kills', 'قتلات') + ' · ' + n(r0.deaths || 0) + ' ' + tr('deaths', 'موت') +
     (sum.rank > 0 ? ' · ' + tr('rank_n', 'ترتيب') + ' ' + n(sum.rank) : '') + '</div>');
   lines.push('<div class="big">+' + n(sum.xp) + ' ' + tr('xp', 'خبرة') + ' · +' + n(sum.coins) + ' 🪙</div>');
+  for (const sk of (sum.skins || [])) lines.push('<div class="l">' + tr('new_skin', 'سكن جديد') + ': ' + sk.name + '</div>');
   if (sum.leftMoney) lines.push('<div class="l">' + tr('left_money', 'فلوس الماتش') + ': ' + n(sum.leftMoney) + ' → +' + n(sum.matchCoins || 0) + ' 🪙</div>');
   if (sum.assists) lines.push('<div class="l">' + tr('assists', 'مساعدات') + ': ' + n(sum.assists) + '</div>');
   if (sum.firstWin) lines.push('<div class="l">' + tr('first_win', 'أول فوز النهاردة، بونص زيادة') + '</div>');
@@ -1415,7 +1491,7 @@ export const __test = {
   recordMatch, live, resetLive: resetLiveImpl, tick, missionList, claimMission, dailyLogin, openBox,
   unlockItem, equipItem, owned, itemById, weaponClass,
   MATCH, M, startMatchEconomy, endMatchEconomy, buy, repeatLoadout, openBuy, hideBuy, weaponPrice, matchMoney,
-  loadoutStrip, buyBody, cheapestPrice, WEAP,
+  loadoutStrip, buyBody, cheapestPrice, ITEMS, WEAP,
 };
 
 /* ============================== تسجيل الوحدة ============================== */
@@ -1425,6 +1501,7 @@ register('economy', {
     P = read();
     P.level = levelOf(P.xp);
     ensureMissions();
+    ensureChallengeSkins();   // ملف قديم أو قتلات عدّت الحد قبل الميزة
     const d = dailyLogin();
     if (typeof document !== 'undefined') { injectCss(); refreshChip(); }
     if (d.newDay) setTimeout(() => toastMsg(tr('daily_toast', 'مكافأة اليوم') + ': ' + n(d.coins) + ' (يوم ' + n(d.streak) + ')'), 1200);
