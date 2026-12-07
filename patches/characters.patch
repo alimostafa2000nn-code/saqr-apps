@@ -1,5 +1,5 @@
 diff --git a/src/modules/character.js b/src/modules/character.js
-index 279ac68..4011bed 100644
+index 279ac68..a7659d9 100644
 --- a/src/modules/character.js
 +++ b/src/modules/character.js
 @@ -13,6 +13,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -44,7 +44,7 @@ index 279ac68..4011bed 100644
    return root;
  }
  
-@@ -641,6 +646,63 @@ export function update(dt) {
+@@ -641,6 +646,59 @@ export function update(dt) {
  // إزالة شخصية من قائمة التحريك (لما البوت يختفي/يتبدّل)
  export function forget(obj) {
    for (let i = rigs.length - 1; i >= 0; i--) if (rigs[i].root === obj) rigs.splice(i, 1);
@@ -93,18 +93,14 @@ index 279ac68..4011bed 100644
 +  obj.userData.skin = skinId;
 +}
 +
-+on('character:skin', d => {
-+  if (!d) return;
-+  const rec = d.id ? builtModels.get(d.id) : null;
-+  const obj = (rec && rec.obj) || d.obj || d.model || null;
-+  if (!obj) return;
-+  let entry = rec;
-+  if (!entry) for (const r of builtModels.values()) if (r.obj === obj) { entry = r; break; }
-+  const v = (entry && entry.v) || variantsList.find(x => x.id === (obj.userData && obj.userData.variant)) || null;
-+  if (!v) return;
-+  const want = d.skin;
-+  if (!(v.skins && v.skins[want])) return;
-+  repaint(obj, v, want);
-+  if (entry) entry.skin = want;
-+  emit('character:built', { id: obj.userData.modelId || null, obj, index: entry ? entry.index : -1, variant: v.id, skin: want, reskin: true });
-+});
++// ملاحظة: مفيش سمّاع character:skin هنا. المسؤول الوحيد عن تغيير اللبس هو
++// chargear.js (applySkin) — لو الاتنين سمعوا، الدهان بيحصل مرتين والعتاد بيتكرر.
++export function reskin(root, skin) {
++  const entry = root && root.userData && root.userData.modelId ? builtModels.get(root.userData.modelId) : null;
++  const v = (entry && entry.v) || (root && variantsList.find(x => x.id === (root.userData && root.userData.variant))) || null;
++  if (!v || !v.skins || !v.skins[skin]) return false;
++  repaint(root, v, skin);
++  if (entry) entry.skin = skin;
++  return true;
++}
++
