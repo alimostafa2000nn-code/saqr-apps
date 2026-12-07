@@ -291,6 +291,14 @@ async function startMatch(cfg){
 }
 on('menu_start', cfg => { startMatch(cfg).catch(e => console.warn('menu_start', e)); });
 // ٧٥٩: الإنعاش بالضغط المستمر — الحركة بتتقفل من player.js عن طريق holdAction
+// إعداد البوتات من modes: me = فريقي، vs = الفريق المقابل. side للعرض بس.
+on('bots_config', c => { try {
+  const me=Math.max(0,(c&&c.me)|0), vs=Math.max(0,(c&&c.vs)|0), t=me+vs;
+  if(!t) return;
+  if(bots.length===t) return;                      // نفس العدد — مش هنعيد التوليد
+  for(const b of bots) scene.remove(b.m); bots.length=0;
+  spawnBotsNow(t, DIFF_LEVEL, vs/t);
+} catch(e){ logErr(e,'bots_config'); } });
 on('squad_revive_start', () => { try{holdAction('revive', true)}catch(e){} });
 on('squad_revive_cancel', () => { try{holdAction('revive', false)}catch(e){} });
 // هوك للفرق: تشغيل ماتش كامل في متصفح بلا واجهة بدون المرور على المنيو
@@ -441,9 +449,9 @@ function dressBots(){
 function syncBots(){ bots.length=0; if(botApi){ for(const b of botMod.list()) bots.push(b); } }
 // سقف البوتات بمقاس الخريطة: classic_falcon (٩٠٠م) = ٨، وأي خريطة أكبر بتاخد أكتر لحد ١٦
 function botCap(){ return Math.max(8, Math.min(16, Math.round((2*BND)/112.5))); }
-function spawnBotsNow(n,level){
+function spawnBotsNow(n,level,enemyShare){
   if(!botApi){ try{logErr('bots failed to init (botApi=null)','bots')}catch(e){} return 0; }
-  const k=botApi.spawn(Math.min(n|0, botCap()), Math.max(0,Math.min(4,(level|0))), {enemyShare:.7, nameTags:true});
+  const k=botApi.spawn(Math.min(n|0, botCap()), Math.max(0,Math.min(4,(level|0))), {enemyShare:(enemyShare==null?.7:enemyShare), nameTags:true});
   syncBots(); dressBots();
   if(!k){ try{logErr('spawnBotsNow returned 0 (cap='+botCap()+', asked='+(n|0)+')','bots')}catch(e){} }
   return k;
