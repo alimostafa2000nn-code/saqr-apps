@@ -22,7 +22,9 @@
      squad() · cfg() · setCfg(patch) · hud() · destroy()
    ========================================================================== */
 import * as THREE from 'three';
-import { register, get, EV, on, emit, AD, registry } from '../shared.js';
+import { register, get, EV, on, emit, registry } from '../shared.js';
+// أرقام لاتينية في الـHUD (قرار ٥:١٢) — AD بتاعة shared.js لسه عربية لباقي الموديولات
+const AD = n => String(n);
 import STR from '../../www/assets/i18n/strings_squad.json';
 
 /* ------------------------------ نصوص ------------------------------ */
@@ -333,9 +335,25 @@ function buildButtons() {
   mkBtn('follow', 'أمر', () => orderFollow(), { hidden: true });
   mkBtn('self', T('sq_self'), () => selfRevive(), { hidden: true });
   mkBtn('tower', 'برج', () => useTower(), { hidden: true });
-  mkBtn('balloon', 'ماركر', () => callBalloon(), { hidden: true });
+  const _bl = mkBtn('balloon', 'ماركر', () => callBalloon(), { hidden: true });
+  if (_bl) markerStyle(_bl);
   mkBtn('comeback', T('sq_comeback'), () => startComeback(), { hidden: true });
   mkBtn('ability', 'نجمة', () => useAbility(), { hidden: true });
+}
+// زرار «ماركر» (نداء البالون) — دايرة صغيرة تحت يمين جنب القنابل، بعلم مش نص
+function markerStyle(b) {
+  b.textContent = '';
+  b.style.cssText = 'position:fixed;right:25.8vmin;bottom:6vmin;width:10vmin;height:10vmin;border-radius:50%;'
+    + 'background:#0000008c;border:1px solid #ffffff4d;display:none;pointer-events:auto;z-index:7;'
+    + 'padding:0;overflow:visible;text-align:center;line-height:0';
+  const pole = document.createElement('i');
+  pole.style.cssText = 'position:absolute;left:50%;top:50%;width:2px;height:5vmin;background:#fff;'
+    + 'border-radius:1px;transform:translate(-1px,-2.6vmin)';
+  const flag = document.createElement('i');
+  flag.style.cssText = 'position:absolute;left:50%;top:50%;width:0;height:0;'
+    + 'border-top:1.5vmin solid transparent;border-bottom:1.5vmin solid transparent;'
+    + 'border-right:2.4vmin solid #ffd34d;transform:translate(0,-2.6vmin)';
+  b.appendChild(pole); b.appendChild(flag);
 }
 function show(key, on) {
   if (!hud || !hud.btns[key]) return;
@@ -820,8 +838,7 @@ function renderHud() {
   } else setLabel('revive', T('sq_revive'));
   // أزرار حسب الحالة
   show('tower', !!(S.chipTaken && !S.towerUsed));
-  // «ماركر» (نداء البالون) اتشال من الـHUD بقرار ٥:١٥ — الشريط الرمادي كان شكله دِيباج.
-  show('balloon', false);
+  show('balloon', !!(S.cfg.balloon && S.balloonReady && !S.downed && P && !P.dead));
   setLabel('ability', S.abilityCd > 0 ? AD(Math.ceil(S.abilityCd / 1000)) : 'نجمة');
 }
 

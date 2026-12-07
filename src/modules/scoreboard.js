@@ -16,7 +16,7 @@
 import { register, get, on, EV } from '../shared.js';
 
 const COPPER = '#d8b45a';
-const AR = '٠١٢٣٤٥٦٧٨٩';
+const AR = '0123456789';   // أرقام لاتينية بقرار ٥:١٢ — «١٠٠» كانت بتتقرا «1..»
 const ad = n => String(n).replace(/[0-9]/g, d => AR[+d]);
 const END_SHOW_MS = 3000;
 

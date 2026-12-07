@@ -69,7 +69,7 @@ function tr(key, fallback, vars) {
   if (vars) for (const k in vars) s = s.split('{' + k + '}').join(String(vars[k]));
   return s;
 }
-const n = v => AD(Math.round(Number(v) || 0));
+const n = v => String(Math.round(Number(v) || 0));   // أرقام لاتينية في الـHUD (قرار ٥:١٢)
 const nd = (v, d) => AD((Number(v) || 0).toFixed(d == null ? 2 : d));
 
 /* ============================== تخزين ============================== */
