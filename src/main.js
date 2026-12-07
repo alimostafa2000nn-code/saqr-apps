@@ -175,7 +175,7 @@ gun.add(prim);W.prim=prim;
 let REAR=new THREE.Vector3(0,.075,.1),FRONT=new THREE.Vector3(0,.075,-.7);
 let dir=new THREE.Vector3(),q=new THREE.Quaternion(),eA=new THREE.Euler(),pA=new THREE.Vector3();
 const sH=1,sA=1;                           // ٨٩٩: الـviewmodel سكيل ١.٠ — الميش متطبَّع بالمتر، فالحجم على الشاشة من المسافة والـFOV مش من السكيل (كان ٠.٣٦/٠.٤٦ = ضرب مزدوج)
-const pH=new THREE.Vector3(.25,-.22,-.60);
+const pH=new THREE.Vector3(.25,-.20,-.85);
 let eH=new THREE.Euler(.45,.46,-.18);
 setupPlayer({hud:updateHUD,toast,deathMsg:'متّ'});
 setupWeapons({setModel:setWeapon,hud:updateHUD,toast,sfx,
