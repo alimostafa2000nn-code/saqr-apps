@@ -1030,7 +1030,8 @@ const CSS = `
 #li-bag .over,#li-near .over{color:#e8b45a;font-style:normal;font-size:11px;opacity:.95;text-decoration:none}
 #li-bag .l .over{flex-basis:100%;line-height:1.3}
 #li-bag .row.over{opacity:.55;border-color:#e8b45a33}
-#li-bag .row.dis b{color:#7d8592}
+#li-bag .row.dis b{color:#7d8592;font-weight:700}
+#li-bag .all.dis{background:#ffffff12;border:1px solid #ffffff1f;color:#7d8592}
 #li-bag i,#li-near i{text-decoration:none}
 #li-bag .q{font-style:normal;opacity:.8;font-size:12px}
 #li-bag .all{width:100%;min-height:40px;border:0;border-radius:11px;background:linear-gradient(180deg,#f0d68c,#d8b45a);
@@ -1323,6 +1324,22 @@ export function teamNeeds() {
   } catch (e) { return { count: 0, hurt: 0, downed: 0 }; }
 }
 
+// كل سطر في الشنطة بيقول حالته وليه: زرار شغال، ولا معطّل وسببه مكتوب
+export function bagRowState(r) {
+  if (!r) return { disabled: false, label: 'خد', reason: '' };
+  if (r.kind === 'weapon') {
+    let ok = false;
+    try { const wm = get('weapons'); ok = !!(wm && wm.takeWeapon); } catch (e) { ok = false; }
+    if (!ok) return { disabled: true, label: 'مفيش سلاح', reason: 'وحدة الأسلحة مش متاحة' };
+  }
+  if ((r.kind === 'helmet' || r.kind === 'vest') && INV.equipTask && INV.equipTask.kind === r.kind) {
+    return { disabled: true, label: 'مشغول', reason: 'بتلبس واحدة تانية دلوقتي' };
+  }
+  const ov = overflowTag(r.id, r.n || 1);
+  if (ov) return { disabled: true, label: 'تقيل', reason: ov };
+  return { disabled: false, label: 'خد', reason: '' };
+}
+
 export function renderBag() {
   if (!UI.bagEl) return;
   const it = UI.bag;
@@ -1350,15 +1367,24 @@ export function renderBag() {
     if (needs.hurt > 0 && (r.kind === 'med' || r.kind === 'boost' || r.kind === 'vest' || r.kind === 'helmet')) {
       const tag = el('i', 'team', row); tag.textContent = 'لفريقك';
     }
-    const ovb = overflowTag(r.id, r.n || 1);
-    if (ovb) { const w = el('i', 'over', lp); w.textContent = ovb; row.classList.add('over'); }
-    const b = el('b', '', row); b.textContent = 'خد';
-    // العنصر اللي مش هيدخل: السطر أغمق والزرار رمادي ومعطّل
-    if (ovb) { row.classList.add('dis'); b.textContent = 'تقيل'; }
+    const st = bagRowState(r);
+    if (st.reason) { const w = el('i', 'over', lp); w.textContent = st.reason; row.classList.add('over'); }
+    const b = el('b', '', row); b.textContent = st.label;
+    // المعطّل: السطر أغمق والزرار رمادي ومفيش عليه مستمع — وسببه مكتوب فوق
+    if (st.disabled) row.classList.add('dis');
     else row.addEventListener('click', e => { e.preventDefault(); takeBagItem(i); });
   });
-  const all = el('button', 'all', UI.bagEl); all.type = 'button'; all.textContent = 'خد الكل';
-  all.addEventListener('click', e => { e.preventDefault(); takeAllBag(); });
+  const all = el('button', 'all', UI.bagEl); all.type = 'button';
+  // لو كل السطور معطّلة، «خد الكل» معطّل كمان — مش زرار شكله شغال ومبيعملش حاجة
+  const anyOk = list.some(r => !bagRowState(r).disabled);
+  if (anyOk) {
+    all.textContent = 'خد الكل';
+    all.addEventListener('click', e => { e.preventDefault(); takeAllBag(); });
+  } else {
+    all.textContent = 'مفيش حاجة تاخدها';
+    all.classList.add('dis');
+    all.setAttribute('disabled', '');
+  }
 }
 
 // أرقام الضرر على الشاشة (58)

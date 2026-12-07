@@ -1,0 +1,33 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+<style>html,body{margin:0;height:100%;background:#20262f;overflow:hidden}</style></head><body>
+<script type="module">
+import * as THREE from 'three';
+import * as LI from '/src/modules/lootinv.js';
+import { initAll } from '/src/shared.js';
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x20262f);
+const cam = new THREE.PerspectiveCamera(58, 412/915, 0.05, 200);
+const renderer = new THREE.WebGLRenderer({antialias:true}); renderer.setSize(412,915);
+document.body.appendChild(renderer.domElement);
+const P = { x:0, z:0, y:1.7, hp:80, dead:0 };
+initAll({ scene, loot:[], P, camera:cam, boxes:[], bounds:120 });
+LI.resetMatch();
+const bag = { kind:'bag', bagItems:[
+  { kind:'vest', id:'vest2', n:1 },
+  { kind:'vest', id:'vest3', n:1 },
+  { kind:'weapon', id:'m416', n:1 },
+]};
+LI.openBag(bag);
+const log = [];
+log.push('take1=' + LI.takeBagItem(0) + ' task=' + (LI.INV.equipTask ? LI.INV.equipTask.id : 'none'));
+log.push('take2=' + LI.takeBagItem(0) + ' left=' + bag.bagItems.map(r => r.id).join(','));
+log.push('takeWeapon=' + LI.takeBagItem(bag.bagItems.length - 1) + ' left=' + bag.bagItems.map(r => r.id).join(','));
+LI.openBag(bag);
+const allBtn = document.querySelector('#li-bag .all');
+log.push('allBtn=' + JSON.stringify({ text: allBtn ? allBtn.textContent : null, dis: allBtn ? allBtn.classList.contains('dis') : null }));
+const row0 = document.querySelector('#li-bag .row');
+if (row0) row0.click();
+log.push('afterClickDisabled left=' + bag.bagItems.map(r => r.id).join(','));
+cam.position.set(0,1.65,0.4); cam.lookAt(0,0.7,3); renderer.render(scene, cam);
+window.__LOG = log; window.__READY = 1;
+</script></body></html>
