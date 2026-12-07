@@ -518,27 +518,32 @@ function townShell(ctx, out, b, idx) {
   }
   // ---- 86: سقالات ومعدات بناء ----
   if (idx % 3 === 0) {
-    const sx0 = w / 2 + 0.55, sz0 = -d * 0.32, sz1 = d * 0.32, SH = Math.min(h, 3.4);
+    const smx = (face === '+x') ? -1 : 1;                       // لو الباب على +x نروح الناحية التانية
+    const sx0 = smx * (w / 2 + 0.55), sz0 = -d * 0.32, sz1 = d * 0.32, SH = Math.min(h, 3.4);
     const pipe = 0x9aa0a6, plank = 0xa9803f;
-    for (const zz of [sz0, sz1]) for (const xx of [sx0, sx0 + 0.85]) {
+    for (const zz of [sz0, sz1]) for (const xx of [sx0, sx0 + 0.85 * smx]) {
       push(xx, SH / 2, zz, 0.09, SH, 0.09, pipe);                     // قوائم
     }
     for (let lvl = 1; lvl <= 3; lvl++) {
       const yy = lvl * (SH / 3.4);
-      push(sx0 + 0.42, yy, sz0, 0.07, 0.07, Math.abs(sz1 - sz0), pipe);       // عرق أفقي
-      push(sx0 + 0.42, yy, sz1, 0.95, 0.07, 0.07, pipe);
+      push(sx0 + 0.42 * smx, yy, sz0, 0.07, 0.07, Math.abs(sz1 - sz0), pipe);       // عرق أفقي
+      push(sx0 + 0.42 * smx, yy, sz1, 0.95, 0.07, 0.07, pipe);
       if (lvl < 3) {
-        push(sx0 + 0.42, yy + 0.06, (sz0 + sz1) / 2, 0.9, 0.08, Math.abs(sz1 - sz0), plank, 'wood', false, yy + 0.1); // منصة
+        push(sx0 + 0.42 * smx, yy + 0.06, (sz0 + sz1) / 2, 0.9, 0.08, Math.abs(sz1 - sz0), plank, 'wood', false, yy + 0.1); // منصة
       }
     }
     for (let i = 0; i < 6; i++) {                                     // سلم بيطلع على المنصة
-      push(sx0 + 0.95, 0.2 + i * 0.38, sz0 - 0.5, 0.5, 0.06, 0.06, pipe);
+      push(sx0 + 0.95 * smx, 0.2 + i * 0.38, sz0 - 0.5, 0.5, 0.06, 0.06, pipe);
     }
-    push(w * 0.1, 0.22, d / 2 + 1.5, 1.6, 0.44, 1.6, 0xc9b58a);       // كومة رمل
-    push(w * 0.1 + 0.9, 0.13, d / 2 + 1.2, 0.52, 0.26, 0.34, 0x9d9d94); // شكاير أسمنت
-    push(w * 0.1 + 0.9, 0.39, d / 2 + 1.2, 0.52, 0.26, 0.34, 0x9d9d94);
-    push(w * 0.1 - 1.1, 0.42, d / 2 + 1.1, 0.9, 0.84, 0.72, 0xb5762e); // خلاطة
-    push(w * 0.1 - 1.1, 0.86, d / 2 + 1.45, 0.3, 0.3, 0.3, 0x7d7f7a);
+    // المعدات على الناحية المقابلة للباب، بعيدة ٣-٤ متر عن الفتحة
+    const bx2 = (face === '+z' || face === '-z') ? smx * w * 0.24 : smx * (w / 2 + 2.4);
+    const bz2 = (face === '+z') ? -(d / 2 + 2.4) : (face === '-z') ? (d / 2 + 2.4)
+              : (face === '+x' || face === '-x') ? -d * 0.26 : -(d / 2 + 2.4);
+    push(bx2, 0.22, bz2, 1.6, 0.44, 1.6, 0xc9b58a);                    // كومة رمل
+    push(bx2 + 1.2 * smx, 0.13, bz2 + 0.3, 0.52, 0.26, 0.34, 0x9d9d94); // شكاير أسمنت
+    push(bx2 + 1.2 * smx, 0.39, bz2 + 0.3, 0.52, 0.26, 0.34, 0x9d9d94);
+    push(bx2 - 1.4 * smx, 0.42, bz2 - 0.2, 0.9, 0.84, 0.72, 0xb5762e);  // خلاطة
+    push(bx2 - 1.4 * smx, 0.86, bz2 + 0.15, 0.3, 0.3, 0.3, 0x7d7f7a);
     S.scaffolds = (S.scaffolds || 0) + 1;
   }
   return 1;
