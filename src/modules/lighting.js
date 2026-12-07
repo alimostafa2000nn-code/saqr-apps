@@ -377,7 +377,7 @@ const S = {
   sunDir: new THREE.Vector3(0, 1, 0),
   queue: [], processed: new WeakSet(),
   meshes: 0, texCount: 0,
-  floor: null, dunes: null, dust: null, dustGeo: null, stars: null, starsGeo: null,
+  floor: null, dunes: null, dust: null, dustGeo: null, stars: null, starsGeo: null, rim: null, rimI: 1.2,
   fps: 0, frames: 0, acc: 0, lastSync: 0, frame: 0,
   shadowExt: 64, canvThisFrame: 0, lastWorldLen: -1,
 };
@@ -572,6 +572,20 @@ function buildDust() {
   S.dustGeo = geo;
 }
 
+
+// ---------- ٨أ. ضوء فصل اللاعب عن الرمل ----------
+// اللاعب ألوانه غامقة والرمل أسطع منه بكتير، فبيطلع سيلويت. الحل مش رفع الرمل ولا تفتيح
+// الماتيريال: ضوءين بس بيشتغلوا على اللاعب —
+// rim: ضوء دافي واطي من ضهر اللاعب (١٠ درجات) بيدّي حرف فاتح حوالين الشكل وبيوصل
+// للأوجه الرأسية بس، فالأرض (أفقية) بتاخد منه أقل من ٣٪.
+function buildCharLights() {
+  if (!S.scene) return;
+  if (!S.rim) {
+    S.rim = new THREE.DirectionalLight(0xffe0b0, 0);
+    S.rim.castShadow = false; S.rim.name = 'lighting_rim'; S.rim.intensity = S.rimI;
+    S.scene.add(S.rim); S.scene.add(S.rim.target);
+  }
+}
 
 // ---------- ٨ب. نجوم ----------
 // نجوم الـHDRI مطبوخة في التكستشر، ومفيش طريقة نطفّيها بالشيدر. بنشيلها من البكسلات مرة
@@ -975,6 +989,7 @@ function init(ctx) {
     S.sky.material.needsUpdate = true;
   }
   lockSun();
+  buildCharLights();
   applyQuality(S.quality);
   applyTOD(S.hour);
   rescan();
@@ -986,6 +1001,7 @@ function init(ctx) {
       setTimeOfDay: (h) => { applyTOD(clamp(+h || 0, 0, 24)); return S.hour; },
       setCycle: (m) => { S.cycleMin = Math.max(0, +m || 0); S.hour0 = S.hour; return S.cycleMin; },
       setQuality: (q) => { applyQuality(q); return S.quality; },
+      setRim: (i) => { S.rimI = +i || 0; if (S.rim) S.rim.intensity = S.rimI; return S.rimI; },
       stats: () => ({
         ready: S.ready, quality: S.quality, hour: +S.hour.toFixed(2),
         sunEl: +(Math.asin(clamp(S.sunDir.y, -1, 1)) * 180 / Math.PI).toFixed(1),
@@ -1035,6 +1051,18 @@ function update(dt, now) {
   const P = S.P;
   if (S.sun && P) {
     placeSun();
+  }
+  // ضوءين اللاعب: الاتجاه بيتحسب من الكاميرا كل فريم، فالحرف والفيل بيفضلوا معاه في أي وضع
+  if (P && S.cam && S.rim) {
+    const c = S.cam.position;
+    const ax = P.x - c.x, az = P.z - c.z;
+    const al = Math.hypot(ax, az) || 1;
+    const ux = ax / al, uz = az / al;                 // من الكاميرا للاعب
+    if (S.rim) {
+      S.rim.position.set(P.x + ux * 60, P.y + 11, P.z + uz * 60);
+      S.rim.target.position.set(P.x, P.y + 1.0, P.z);
+      S.rim.target.updateMatrixWorld();
+    }
   }
   if (false) {
     const d = S.sunDir, R = 150;
