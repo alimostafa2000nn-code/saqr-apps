@@ -105,6 +105,7 @@ function loadVariantFiles() {
       if (sc) {
         sc.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; o.frustumCulled = false; } });
         paintVariant(sc, v);
+        fixNormals(sc);
         varScenes.set(v.id, sc);
       }
       try { window.__CHARVARS = { total: variantsList.length, loaded: varScenes.size }; } catch (e) {}
@@ -217,6 +218,21 @@ function playRig(rig, name, fade) {
   return name;
 }
 
+// GLB normalizes stored as UNSIGNED_BYTE: WebGL maps them to [0..1] not [-1..1],
+// so every normal points one way and the body shades black. Convert to float here.
+function fixNormals(root) {
+  root.traverse(o => {
+    if (!o.isMesh || !o.geometry) return;
+    const g = o.geometry, na = g.attributes.normal;
+    if (!na || !(na.array instanceof Uint8Array)) return;
+    const a = na.array, f = new Float32Array(a.length);
+    for (let i = 0; i < a.length; i++) f[i] = (a[i] / 255) * 2 - 1;
+    g.setAttribute('normal', new THREE.BufferAttribute(f, 3));
+    g.attributes.normal.needsUpdate = true;
+  });
+  return root;
+}
+
 export function make(index, opts) {
   const o = opts || {};
   if (!base) return null;
@@ -227,6 +243,7 @@ export function make(index, opts) {
   const s = (o.height || 1.75) / h0;
   root.scale.setScalar(s);
   if (!vScene) applyVariant(root, v);
+  fixNormals(root);
   if (o.yaw !== undefined) root.rotation.y = o.yaw;
   root.userData.variant = v ? v.id : null;
   // دمج الـ11 مادة اتجرب وطلع بيكسر الـskinning (البوت بيظهر كابسولة) — مرجوع لحد ما نلاقي طريقة آمنة
