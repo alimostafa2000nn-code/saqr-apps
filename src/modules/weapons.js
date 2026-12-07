@@ -12,6 +12,7 @@ import { t } from '../strings.js';
 export const W = {
   id: null, def: null, mag: 0, slots: [null, null], mags: [0, 0], slot: 0,
   reloading: 0, reloadEnd: 0, reloadDur: 0, next: 0, reserve: {}, model: null, prim: null, token: 0,
+  drawEnd: 0, drawDur: 0,
 };
 
 let D = {};
@@ -30,6 +31,16 @@ export function takeWeapon(id) {
   return equip(i, true);
 }
 
+// ٨٩٥ / ٦٣: وقت طلوع السلاح من الشنطة. البندقية أبطأ من المسدس والقناصة أبطأ من الاتنين —
+// الإحساس بالوزن بييجي من الفرق ده، مش من الأنيميشن.
+const DRAW = { pistol: 0.32, smg: 0.48, ar: 0.62, shotgun: 0.78, sniper: 0.95, lmg: 1.05, melee: 0.30, throwable: 0.35 };
+export function drawTime(id) {
+  const d = WEAPONS[id];
+  if (!d) return DRAW.ar;
+  if (typeof d.draw === 'number') return d.draw;
+  return DRAW[d.cat] != null ? DRAW[d.cat] : DRAW.ar;
+}
+
 export async function equip(i) {
   if (!W.slots[i]) return;
   if (i !== W.slot) { W.mags[W.slot] = W.mag; W.reloading = 0; }
@@ -38,6 +49,12 @@ export async function equip(i) {
   if (D.setModel) await D.setModel(id);
   if (W.slots[W.slot] !== id) return;            // اتبدّل تاني وهو بيتحمّل
   W.mag = W.mags[i];
+  // السلاح لسه طالع من الشنطة: main.js بيسأل W.next قبل أي طلقة، فبنحجز المدة هنا
+  // من غير ما نلمس main.js. المسدس بيطلع أسرع من القناصة بفارق محسوس.
+  const dt = drawTime(id);
+  W.drawDur = dt;
+  W.drawEnd = performance.now() + dt * 1000;
+  if (W.next < W.drawEnd) W.next = W.drawEnd;
   hud();
   sfx().swap && sfx().swap(id);
   say((WEAPONS[id] || { ar: id }).ar);

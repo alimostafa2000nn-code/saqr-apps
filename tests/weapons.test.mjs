@@ -231,5 +231,13 @@ ok(ATTmod.isLocked('m416', 'laser') === false, 'بعد شيل الاقتصاد: 
   delete globalThis.__ECO;
 }
 
+/* ---------- ٨٩٥: وقت طلوع السلاح من الشنطة ---------- */
+{
+  const {drawTime} = await import('../src/modules/weapons.js');
+  ok(drawTime('m416') > drawTime('p18c'), 'البندقية بتطلع أبطأ من المسدس');
+  ok(drawTime('awm') > drawTime('m416'), 'القناصة أبطأ من البندقية');
+  ok(drawTime('nope') > 0, 'سلاح مش معروف ليه وقت افتراضي');
+}
+
 console.log(fail ? '\n' + fail + ' FAILED' : '\nALL WEAPON TESTS PASSED', '(' + pass + ' passed)');
 process.exit(fail ? 1 : 0);
