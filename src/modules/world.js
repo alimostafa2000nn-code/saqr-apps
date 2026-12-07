@@ -171,34 +171,36 @@ function addBox(ctx, batch, o, col, solid = true, kind = 'default') {
 /* ---- النخل: InstancedMesh (جدع + سعف) بدل ميش لكل نخلة ---- */
 // تاج النخلة: سعف حقيقي (٩ سعفات مدببة مايلة لتحت) بدل الكورة المضغوطة
 function palmCrownGeo() {
-  const parts = [], SEG = 4;
-  // حلقة تانية أقصر وجوّه: بتفرّق شكل النخلة عن شكل العنكبوت
-  const ring = (N, radius, droop, lift, width, phase) => {
-    for (let i = 0; i < N; i++) {
-      const a = i / N * Math.PI * 2 + (i % 2 ? 0.21 : 0) + phase;
-      const pos = [], idx = [], uv = [];
-      for (let k = 0; k <= SEG; k++) {
-        const u = k / SEG;
-        const w = width * (1 - u * 0.82);
-        const drop = -droop * u * u + lift;
-        const r = u * radius;
-        const x = Math.cos(a) * r, z = Math.sin(a) * r;
-        const px = -Math.sin(a) * w, pz = Math.cos(a) * w;
-        pos.push(x - px, drop, z - pz, x + px, drop, z + pz);
-        uv.push(u, 0, u, 1);
-        if (k < SEG) { const b2 = k * 2; idx.push(b2, b2 + 1, b2 + 2, b2 + 1, b2 + 3, b2 + 2); }
-      }
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-      g.setIndex(idx); g.computeVertexNormals();
-      parts.push(g);
+  // ٧٤٨: سعفة = ريشة: ١٠ ورقات مستطيلة رفيعة مدببة تطلع من قمة الجذع وتتقوس لبره ولتحت
+  const parts = [], SEG = 6;
+  const frond = (a, radius, droop, lift, width, twist) => {
+    const pos = [], idx = [], uv = [];
+    for (let k = 0; k <= SEG; k++) {
+      const u = k / SEG;
+      const w = width * (1 - u * 0.94);          // مدببة لبره
+      const r = u * radius;
+      const drop = lift + 0.34 * u - droop * u * u;  // تطلع شوية الأول وبعدين تتقوس لتحت
+      const tw = twist * u;
+      const x = Math.cos(a + tw) * r, z = Math.sin(a + tw) * r;
+      const px = -Math.sin(a + tw) * w, pz = Math.cos(a + tw) * w;
+      pos.push(x - px, drop, z - pz, x + px, drop, z + pz);
+      uv.push(u, 0, u, 1);
+      if (k < SEG) { const b2 = k * 2; idx.push(b2, b2 + 1, b2 + 2, b2 + 1, b2 + 3, b2 + 2); }
     }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx); g.computeVertexNormals();
+    parts.push(g);
   };
-  ring(11, 1.30, 0.98, 0.10, 0.105, 0);
-  ring(8, 0.78, 0.52, 0.15, 0.085, 0.45);
-  const merged = mergeGeometries(parts, false) || parts[0];
-  for (const g of parts) if (g !== merged) g.dispose();
+  // ٧٥٤: رفعنا القوس الرأسي — التاج كان ٣.١ عرض × ١.٠ ارتفاع = قرص مسطح
+  for (let i = 0; i < 10; i++) frond(i / 10 * Math.PI * 2, 1.55, 1.30, 0.55, 0.135, 0.22);
+  for (let i = 0; i < 6; i++) frond(i / 6 * Math.PI * 2 + 0.35, 0.95, 0.70, 0.80, 0.10, -0.18);
+  // ٧٥٢: توحيد الفهرس قبل الدمج — الخلط بين indexed/non-indexed بيفشل الدمج في الصمت
+  const flat = parts.map(g => (g.index ? g.toNonIndexed() : g));
+  const merged = mergeGeometries(flat, false);
+  if (!merged) { console.warn('[world] merge failed: palmCrown'); return flat[0]; }
+  for (const g of flat) if (g !== merged) g.dispose();
   return merged;
 }
 
@@ -242,10 +244,11 @@ function palmInstances(ctx, trees) {
   const canopies = new THREE.InstancedMesh(canopyGeo, canopyMat, trees.length);
   const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), scl = new THREE.Vector3();
   for (let i = 0; i < trees.length; i++) {
-    const t = trees[i], h = t.height_m || 6, r = (t.canopy_m || 2) * .6;
+    // ٧٥٤: السعف كان بيتضرب في ٢.٥ فيطلع ٧.٦ متر عرض — قرص ضخم. بنسقّفه عند ١.٥٥
+    const t = trees[i], h = t.height_m || 6, r = Math.min(1.55, (t.canopy_m || 2) * .6);
     pos.set(t.position[0], 0, t.position[2]); scl.set(1, h, 1);
     mtx.compose(pos, q, scl); trunks.setMatrixAt(i, mtx);
-    pos.set(t.position[0], h, t.position[2]); scl.set(r, r * 1.15, r);
+    pos.set(t.position[0], h, t.position[2]); scl.set(r, r * 1.35, r);
     mtx.compose(pos, q, scl); canopies.setMatrixAt(i, mtx);
   }
   trunks.instanceMatrix.needsUpdate = true; canopies.instanceMatrix.needsUpdate = true;

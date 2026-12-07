@@ -42,7 +42,22 @@ function newSet(name, geo, color, opt) {
   return s;
 }
 function put(s, x, y, z, ry, sx, sy, sz, col, rx) {
-  s.items.push({ x, y, z, ry: ry || 0, rx: rx || 0, sx: sx == null ? 1 : sx, sy: sy == null ? 1 : sy, sz: sz == null ? 1 : sz, col: col == null ? 0xffffff : col });
+  let ax = sx == null ? 1 : sx, ay = sy == null ? 1 : sy, az = sz == null ? 1 : sz;
+  // ٧٥٣: تاج الشجر كان بيتسحق من الاستدعاء نفسه — sx ١.٨–٣.٢ وsy ٠.٧–١.١٥،
+  // يعني ارتفاعه تلت عرضه. القاعدة: ارتفاع التاج ≥ عرضه. فبنصغّر العرض ونرفع الارتفاع.
+  if (S.sets.acaciaCrown && s === S.sets.acaciaCrown) { ax *= 0.62; az *= 0.62; ay = Math.max(ay, ax * 1.05); }
+  s.items.push({ x, y, z, ry: ry || 0, rx: rx || 0, sx: ax, sy: ay, sz: az, col: col == null ? 0xffffff : col });
+}
+
+// ٧٥٢: mergeGeometries بيفشل لو خلطت indexed مع non-indexed (icosahedron مش مفهرس،
+// الـcylinder مفهرس). فبنوحّد الكل على non-indexed الأول، وبنصوّت لو الدمج فشل.
+function mergeParts(parts, tag) {
+  const flat = parts.map(g => (g.index ? g.toNonIndexed() : g));
+  const merged = mergeGeometries(flat, false);
+  if (!merged) { console.warn('[worldart] merge failed: ' + tag); return parts[0]; }
+  for (const g of flat) if (g !== merged && parts.indexOf(g) < 0) g.dispose();
+  for (const g of parts) if (g !== merged && flat.indexOf(g) < 0) g.dispose();
+  return merged;
 }
 
 // ٧٤٥: الشجر كان icosahedron واحد = كرة خضرا على عصاية. دلوقتي تاج متعدد الكتل + فروع
@@ -61,26 +76,53 @@ function branchGeo(len, r0, r1, yaw, tilt) {
   return g;
 }
 function acaciaCrownGeo() {
+  // ٧٤٧: ٣ كتل فوق بعض بمقاس متناقص — ارتفاع التاج ≥ عرضه، وممنوع scale.y < scale.x
   const parts = [
-    blobGeo(0.92, 0, 0.12, 0, 0.80),
-    blobGeo(0.66, -0.80, -0.06, 0.22, 0.85),
-    blobGeo(0.62, 0.76, 0.10, -0.28, 0.85),
-    blobGeo(0.50, 0.18, 0.52, 0.55, 0.90),
-    blobGeo(0.44, -0.30, 0.44, -0.62, 0.88),
-    blobGeo(0.40, 0.05, 0.86, -0.10, 0.92),
-    branchGeo(0.85, 0.05, 0.09, 0.6, 0.55),
-    branchGeo(0.78, 0.05, 0.09, 2.7, 0.62),
-    branchGeo(0.70, 0.04, 0.08, 4.6, 0.50),
+    blobGeo(0.86, 0.00, -0.10, 0.00, 1.00),
+    blobGeo(0.64, 0.16, 0.72, -0.12, 1.00),
+    blobGeo(0.44, -0.10, 1.34, 0.08, 1.00),
   ];
-  const merged = mergeGeometries(parts, false) || parts[0];
-  for (const g of parts) if (g !== merged) g.dispose();
-  return merged;
+  // دوران عشوائي بسيط (٥–١٥°) لكل كتلة عشان تبان عضوية
+  parts[0].rotateY(0.09);
+  parts[1].rotateY(-0.14); parts[1].rotateX(0.07);
+  parts[2].rotateY(0.20); parts[2].rotateZ(-0.10);
+  const branches = [
+    branchGeo(0.95, 0.06, 0.11, 0.6, 0.42),
+    branchGeo(0.86, 0.05, 0.10, 2.7, 0.55),
+    branchGeo(0.78, 0.05, 0.09, 4.6, 0.36),
+  ];
+  const all = parts.concat(branches);
+  return mergeParts(all, 'acaciaCrown');
 }
 function bushGeo() {
   const parts = [blobGeo(0.62, 0, 0, 0, 0.8), blobGeo(0.42, 0.55, 0.05, 0.2, 0.8), blobGeo(0.36, -0.45, -0.04, -0.3, 0.8)];
-  const merged = mergeGeometries(parts, false) || parts[0];
-  for (const g of parts) if (g !== merged) g.dispose();
-  return merged;
+  return mergeParts(parts, 'bush');
+}
+
+// ٧٥٥: «سعف النخل» كان ConeGeometry(1.7, 0.95, 7) — مخروط عرضه ٣.٤ وارتفاعه ٠.٩٥،
+// يعني قرص أخضر مسطح. ده اللي كان بيبان شمسية فوق عمود. دلوقتي ٩ ورقات حقيقية.
+function palmFrondGeo() {
+  const parts = [], SEG = 5;
+  for (let i = 0; i < 9; i++) {
+    const a = i / 9 * Math.PI * 2 + (i % 2 ? 0.17 : 0), pos = [], idx = [], uv = [];
+    for (let k = 0; k <= SEG; k++) {
+      const u = k / SEG;
+      const w = 0.17 * (1 - u * 0.9);
+      const r = u * 1.75;
+      const y = 0.62 + 0.5 * u - 1.5 * u * u;   // تطلع لفوق وتتقوس لتحت
+      const x = Math.cos(a) * r, z = Math.sin(a) * r;
+      const px = -Math.sin(a) * w, pz = Math.cos(a) * w;
+      pos.push(x - px, y, z - pz, x + px, y, z + pz);
+      uv.push(u, 0, u, 1);
+      if (k < SEG) { const b2 = k * 2; idx.push(b2, b2 + 1, b2 + 2, b2 + 1, b2 + 3, b2 + 2); }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx); g.computeVertexNormals();
+    parts.push(g);
+  }
+  return mergeParts(parts, 'palmFrond');
 }
 
 function buildSets() {
@@ -95,7 +137,7 @@ function buildSets() {
   newSet('rock', new THREE.IcosahedronGeometry(1, 0), 0xa89880, { kind: 'stone' });
   newSet('bush', bushGeo(), 0x6d7f42, { kind: 'foliage' });
   newSet('palmTrunk', new THREE.CylinderGeometry(0.17, 0.26, 1, 6), 0x8a6844, { kind: 'wood' });
-  newSet('palmFrond', new THREE.ConeGeometry(1.7, 0.95, 7), 0x5d7f3c, { kind: 'foliage' });
+  newSet('palmFrond', palmFrondGeo(), 0x5d7f3c, { kind: 'foliage' });
   newSet('pole', new THREE.CylinderGeometry(0.11, 0.16, 1, 6), 0x7d6a52, { kind: 'wood' });
     newSet('carBody', new THREE.BoxGeometry(1.95, 0.8, 4.3), 0x6d5a4a, { kind: 'metal' });
   newSet('carCabin', new THREE.BoxGeometry(1.75, 0.62, 2.0), 0x3a3632, { kind: 'metal' });

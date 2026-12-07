@@ -12,7 +12,7 @@ const S = {
   // قياس وتكيّف
   device: null, frames: [], lastT: 0, p50: 0, p95: 0, fps: 0,
   worst: [], mark: null, markUntil: 0, scale: 1, post: true,
-  slowRuns: 0, fastRuns: 0, stage: 0, heatHint: false, capMs: 0, capAt: 0,
+  slowRuns: 0, fastRuns: 0, stage: 0, heatHint: false, capMs: 0, capAt: 0, forced: null,
   hist: { '<20': 0, '20-33': 0, '33-50': 0, '50+': 0 },
 };
 
@@ -192,8 +192,16 @@ function setPost(on) {
   try { if (typeof window.__VP === 'function') window.__VP({ post: !!on, gtao: !!on, bloom: false }); } catch (e) {}
 }
 
-function setQuality(q) {
+// تطبيق جودة على الرندر — داخلي، مش بيثبّت حاجة
+function applyQ(q) {
   try { if (typeof window.__LIGHT === 'object' && window.__LIGHT.setQuality) window.__LIGHT.setQuality(q); } catch (e) {}
+}
+// ٧٥٠: جودة اللاعب بتتثبّت. 'auto' بترجّع السلم التلقائي.
+// ملاحظة: السلم الداخلي بينادي applyQ مش setQuality — عشان ميثبّتش الجودة بالغلط.
+function setQuality(q) {
+  if (q === 'auto') { S.forced = null; applyQ('mid'); return; }
+  S.forced = (q === 'low' || q === 'mid' || q === 'high') ? q : null;
+  applyQ(S.forced || 'mid');
 }
 
 /* جودة اللاعب اليدوية بتتغلّب على التكيّف التلقائي (علي ٥:١٩).
@@ -218,7 +226,8 @@ function stepDown() {
   if (S.stage >= 4) { S.heatHint = true; return false; }   // آخر مستوى: مننزلش تاني
   S.stage++;
   if (S.stage === 1) { setPost(false); S.scale = 0.85; }
-  else if (S.stage === 2) { if (!manualGfx()) setQuality('low'); S.scale = 0.75; }   /* اليدوي بيكسب */
+  // ٧٥٠: لو اللاعب مثبّت الجودة، مننزلهاش لـlow — بس نصغّر الرزوليوشن
+  else if (S.stage === 2) { if (!S.forced && !manualGfx()) applyQ('low'); S.scale = 0.75; }
   else if (S.stage === 3) { S.scale = 0.65; }
   else if (S.stage === 4) { S.scale = 0.55; S.heatHint = true; }
   if (S.ctx && S.ctx.renderer) applyScale(S.ctx.renderer, S.scale);
@@ -226,7 +235,11 @@ function stepDown() {
 }
 function stepUp() {
   if (S.stage <= 0) return false;
+  const was = S.stage;
   S.stage--;
+  // ٧٥٠: باج قديم — لما كان بينزل low مكنش بيرجع mid تاني لما الـfps يتحسن،
+  // فالظلال والسحاب كانوا بيختفوا للأبد. دلوقتي بيرجع.
+  if (was >= 2 && S.stage < 2 && !S.forced) applyQ('mid');
   if (S.stage >= 2) S.scale = 0.75;
   else if (S.stage === 1) S.scale = 0.85;
   else S.scale = 1;
@@ -354,6 +367,6 @@ window.__PERF = {
   },
   stepDown, stepUp,
   probe: (r) => classify(r),
-  quality: (q) => { setQuality(q); return q; },
+  quality: (q) => { setQuality(q); return { forced: S.forced, stage: S.stage }; },
   manualGfx,
 };

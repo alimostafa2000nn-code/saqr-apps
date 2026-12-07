@@ -54,6 +54,24 @@ const rp = P.report();
 ok(typeof rp === 'string' && rp.length > 20, 'report بترجع نص');
 ok(rp.indexOf('p95') >= 0 && rp.indexOf('calls') >= 0, 'التقرير فيه p95 وdraw calls');
 
+// ٧٥٠: الجودة اليدوية بتتثبّت، والسلم التلقائي بيرجّع mid لما الـfps يتحسن
+const qcalls = [];
+globalThis.window.__LIGHT = { setQuality: (q) => { qcalls.push(q); } };
+while (P.stepUp()) { /* رجّع السلم لأول درجة قبل الاختبار */ }
+ok(P.quality('mid').forced === 'mid', 'جودة اللاعب بتتثبّت على mid');
+ok(P.quality('auto').forced === null, "'auto' بترجّع السلم التلقائي");
+qcalls.length = 0;
+P.quality('mid'); qcalls.length = 0;
+P.stepDown(); P.stepDown();
+ok(qcalls.indexOf('low') < 0, 'مع جودة مثبّتة السلم مينزّلش لـlow');
+while (P.stepUp()) { /* رجّع السلم لأول درجة */ }
+P.quality('auto'); qcalls.length = 0;
+P.stepDown(); P.stepDown();
+ok(qcalls.indexOf('low') >= 0, 'بدون تثبيت السلم بينزل لـlow عند المرحلة ٢');
+qcalls.length = 0;
+P.stepUp();
+ok(qcalls.indexOf('mid') >= 0, 'لما الـfps يتحسن الجودة بترجع mid (مش بتفضل low للأبد)');
+
 console.log('');
 if (fail) { console.log('FAILED ' + fail + ' of ' + (pass + fail)); process.exit(1); }
 console.log('ALL PERF TESTS PASSED (' + pass + ' passed)');
