@@ -368,7 +368,7 @@ const PBR = {
   mil_body:    { roughness: 0.95, metalness: 0.02 },   // قماش
   mil_head:    { roughness: 0.80, metalness: 0.00 },   // بشرة (كانت بتلمع زي البلاستيك)
   mil_helmet:  { roughness: 0.75, metalness: 0.12 },   // خوذة مطفية (كانت كروم لامع)
-  mil_equip:   { roughness: 0.72, metalness: 0.12 },   // أحزمة/جير
+  mil_equip:   { roughness: 0.88, metalness: 0.04 },   // أحزمة/جير — كان لامع فبيبان شريط ملزوق
   mil_knife:   { roughness: 0.28, metalness: 0.85 },   // صلب
   mil_goggles: { roughness: 0.12, metalness: 0.55 },   // زجاج/بوليكربونات
   mil_mask:    { roughness: 0.96, metalness: 0.00 },
