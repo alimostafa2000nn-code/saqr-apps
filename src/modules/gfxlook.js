@@ -46,7 +46,7 @@ export function gradeFor(quality) {
 }
 
 // ---------- ٢٢: الحافة الحمراء ----------
-export const VIG_MAX = 0.4;
+export const VIG_MAX = 0.15;
 export function vignetteFor(damage, hp) {
   const dm = (damage || 0) > 0 ? clamp(damage / 45, 0.15, 1) : 0;
   const low = clamp(1 - (hp == null ? 100 : hp) / 100, 0, 1);
@@ -199,11 +199,16 @@ register('gfxlook', {
 
     // ٢٢: الحافة الحمراء بتخف
     if (S.vig) {
-      const hp = P ? P.hp : 100;
-      const low = clamp(1 - hp / 100, 0, 1) * 0.9;
-      S.vigTarget = Math.max(S.vigTarget - dt * 2.0, low * VIG_MAX);
+      // الباج اللي كان بيعمل طبقة حمرا/زيتية دايمة: لو hp = 0 (قبل ما الماتش يبدأ أو بعد الموت)
+      // كانت low بتطلع 0.9 → الحافة تتثبّت على 0.36 للأبد → أحمر شفاف فوق الشاشة كلها
+      // بيخلّي الرمل زيتي/رمادي. الصح: مفيش «دم قليل» غير لما اللاعب حي و hp رقم فعلي.
+      const hpRaw = (P && typeof P.hp === 'number' && isFinite(P.hp)) ? P.hp : 100;
+      const alive = hpRaw > 0;
+      const low = alive ? clamp(1 - hpRaw / 100, 0, 1) * 0.9 : 0;
+      S.vigTarget = clamp(Math.max(S.vigTarget - dt * 2.0, low * VIG_MAX), 0, VIG_MAX);
       const a = clamp(S.vigTarget, 0, 1);
-      if (Math.abs(a - S.vigA) > 0.005) { S.vigA = a; S.vig.style.opacity = a.toFixed(2); }
+      const a2 = clamp(a, 0, VIG_MAX);
+      if (Math.abs(a2 - S.vigA) > 0.005 || (S.vig.style.opacity && Math.abs(parseFloat(S.vig.style.opacity) - a2) > 0.005)) { S.vigA = a2; S.vig.style.opacity = a2.toFixed(2); }
     }
 
     // ١٤: الجبال بتلف مع الكاميرا
