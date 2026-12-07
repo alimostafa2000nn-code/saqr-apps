@@ -679,8 +679,15 @@ function create(ctx) {
     }
 
     if (S.mode === 'classic') {
-      /* «أحياء» اتشالت (معلومة لوبي)، والدايرة اتنقلت تحت البوصلة (علي ٥:١٢) */
-      if (S.zone) {
+      /* «أحياء» اتشالت (معلومة لوبي)، والدايرة اتنقلت تحت البوصلة (علي ٥:١٢).
+         الأرقام من combat.js مباشرة (قرار علي ٥:٢٩) — modes مش بيملك الزون خلاص. */
+      const _cz = combatZone();
+      if (_cz) {
+        if (!_cz.active) zone = 'الدايرة بعد ' + clockAr(Math.max(0, (_cz.nextIn || 0) * 1000));
+        else if (_cz.shrinking) zone = 'الدايرة بتضيق · ' + Math.round(_cz.r) + ' م';
+        else if (_cz.nextIn > 0) zone = 'الدايرة ' + Math.round(_cz.r) + ' م · الجاية بعد ' + clockAr(_cz.nextIn * 1000);
+        else zone = 'الدايرة ' + Math.round(_cz.r) + ' م';
+      } else if (S.zone) {
         if (S.zone.shrinking) zone = 'الدايرة بتضيق · ' + AD(Math.round(S.zone.r)) + ' م';
         else if (S.zone.nextAt > S.t) {
           zone = 'الدايرة الجاية ' + AD(S.zone.next ? S.zone.next.r : Math.round(S.zone.r)) + ' م بعد ' + clockAr(S.zone.nextAt - S.t);
@@ -940,9 +947,32 @@ function create(ctx) {
     return z.next;
   }
 
+  /* المنطقة الزرقاء بقت من combat.js (قرار علي ٥:٢٩): ٩٠ث / ٣ مراحل / ١→١.٦→٢.٤.
+     الخطة القديمة (٩ مراحل لحد ١١/ث) اتشالت من التنفيذ — modes بقى يعكس زون combat بس. */
+  function combatZone() {
+    try {
+      const C = (typeof window !== 'undefined') ? window.__CB : null;
+      if (C && C.blueZone) return C.blueZone();
+    } catch (e) {}
+    return null;
+  }
+  function mirrorCombatZone(z, cz) {
+    z.cx = cz.cx || 0; z.cz = cz.cz || 0;
+    z.r = cz.r; z.dps = cz.dps || 0;
+    z.shrinking = !!cz.shrinking;
+    z.stage = Math.max(0, cz.phase | 0);
+    z.stages = 3;
+    z.nextAt = S.t + Math.max(0, cz.nextIn || 0) * 1000;
+    z.next = null;
+    z.tickAcc = 0;
+    z.lastHit = z.lastHit || [];
+  }
+
   function tickZone(ms) {
     const z = S.zone;
     if (!z) return;
+    const cz = combatZone();
+    if (cz) { mirrorCombatZone(z, cz); return; }   /* الضرر والرسم في combat.tickZone */
     if (!z.shrinking && z.stage < z.stages && S.t >= z.nextAt) {
       const e = z.plan[Math.min(z.stage, z.stages - 1)];
       z.shrinking = true;

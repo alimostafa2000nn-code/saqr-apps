@@ -57,7 +57,7 @@ export const ZONE = {
 };
 
 const ZS = { active: false, t0: 0, cx: 0, cz: 0, half: 125, r: 0, dps: 0, phase: -1,
-  mesh: null, ring: null, acc: 0, lock: false };
+  mesh: null, ring: null, acc: 0, lock: false, shrinking: false, nextIn: 0 };
 
 const easeIO = t => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 
@@ -93,7 +93,8 @@ export function zoneDamageStep(z, dt, outside) {
 }
 
 export function blueZone() {
-  return { active: ZS.active, cx: ZS.cx, cz: ZS.cz, r: ZS.r, dps: ZS.dps, phase: ZS.phase };
+  return { active: ZS.active, cx: ZS.cx, cz: ZS.cz, r: ZS.r, dps: ZS.dps, phase: ZS.phase,
+    shrinking: ZS.shrinking, nextIn: ZS.nextIn };
 }
 
 export function resetZone() {
@@ -139,7 +140,11 @@ function tickZone(dt, ctx, now) {
   ZS.half = half;
   const sec = Math.max(0, (now - ZS.t0) / 1000);
   const z = zoneAt(sec, half);
-  ZS.active = z.active; ZS.phase = z.phase; ZS.r = z.r; ZS.dps = z.dps;
+  ZS.active = z.active; ZS.phase = z.phase; ZS.r = z.r; ZS.dps = z.dps; ZS.shrinking = !!z.shrinking;
+  /* الوقت الباقي لأقرب تغيير في الدايرة — الـHUD بيقراه من غير ما يعرف جدول combat */
+  { const per = ZONE.shrinkS + ZONE.holdS;
+    const into = (sec - ZONE.startS) - Math.floor(Math.max(0, sec - ZONE.startS) / per) * per;
+    ZS.nextIn = z.active ? Math.max(0, z.shrinking ? (ZONE.shrinkS - into) : (per - into)) : Math.max(0, ZONE.startS - sec); }
   if (!z.active) { if (ZS.mesh) ZS.mesh.visible = false; return; }
 
   // الحاجز الأزرق الشفاف
