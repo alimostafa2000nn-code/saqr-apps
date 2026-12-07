@@ -98,6 +98,17 @@ function segHitsSmoke(x0, z0, x1, z1, now) {
   return false;
 }
 
+/* ---------- موت البوت من القنبلة ----------
+   نفس اللي main.js بيعمله (visible=false + pushKill) عشان الكيلفيد والإحصائيات تتحسب. */
+function killBot(b) {
+  if (!b || b.hp > 0) return;
+  b.hp = 0;
+  if (b.m) b.m.visible = false;
+  S.info.kills++;
+  try { if (window.__KF) window.__KF('أنت', b.name || 'بوت', false); } catch (e) {}
+  try { emit(EV.KILL, { target: 'bot', by: 'player' }); } catch (e) {}
+}
+
 /* ---------- المولوتوف (٦٣٣) ---------- */
 function spawnFire(p) {
   const t = TYPES.molotov;
@@ -168,8 +179,9 @@ function explodeAt(p) {
     const dmg = Math.round(t.dmg[1] + (t.dmg[0] - t.dmg[1]) * k * k);
     b.hp -= dmg;
     S.info.hits++;
-    try { emit(EV.HIT, { target: b, damage: dmg, point: b.m.position.clone(), head: false }); } catch (e) {}
-    if (b.hp <= 0) { b.hp = 0; b.m.visible = false; S.info.kills++; }
+    // نفس عقد main.js: target نص، و by عشان السكوربورد يحسب الضرر للاعب
+    try { emit(EV.HIT, { target: 'bot' + bots.indexOf(b), damage: dmg, by: 'player', point: b.m.position.clone(), head: false }); } catch (e) {}
+    if (b.hp <= 0) { killBot(b); }
   }
   // اللاعب كمان بياخد ضرر لو واقف في الانفجار
   const P = ctx.P;
@@ -413,8 +425,8 @@ register('grenades', {
           if (Math.hypot(b.m.position.x - f.x, b.m.position.z - f.z) > f.r) continue;
           const dmg = TYPES.molotov.dmg[1];
           b.hp -= dmg; S.info.burned++;
-          try { emit(EV.HIT, { target: b, damage: dmg, point: b.m.position.clone(), head: false }); } catch (e) {}
-          if (b.hp <= 0) { b.hp = 0; b.m.visible = false; S.info.kills++; }
+          try { emit(EV.HIT, { target: 'bot' + (ctx.bots || []).indexOf(b), damage: dmg, by: 'player', point: b.m.position.clone(), head: false }); } catch (e) {}
+          if (b.hp <= 0) { killBot(b); }
         }
         const P = ctx.P;
         if (P && !P.dead && Math.hypot(P.x - f.x, P.z - f.z) <= f.r) hurtP(TYPES.molotov.dmg[1] * 0.5);

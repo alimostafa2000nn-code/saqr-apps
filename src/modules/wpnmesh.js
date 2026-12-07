@@ -92,6 +92,13 @@ const WC = {
 // الخمسة اللي ملهاش ميش حقيقي في الريبو — بتفضل إجرائية
 export const PROCEDURAL_ONLY = new Set(['p90', 'win94', 'vss', 's12k', 's1897']);
 const GLB = new Map();          // manifest key → Object3D (proto)
+// نفس خريطة weapons.js MANIFEST_ALIAS — نسخة افتراضية هنا عشان لو حد نادى build()
+// قبل ما registerWeapons تشتغل (البوتات بتتولد بدري) يلاقي الميش الصح.
+const DEFAULT_ALIAS = {
+  famas: 'aug', g36c: 'qbz', p90: 'groza', mp5k: 'smg', s12k: 'shotgun', s1897: 'shotgun',
+  o12: 'sawed_off', dbs: 's686', mosin: 'kar98k', win94: 'm24', vss: 'mk14', slr: 'sks',
+  mk47: 'akm', mg3: 'm249', lynx: 'awm', p18c: 'p92', skorpion: 'pistol', r45: 'r1895',
+};
 let ALIAS = {}, BASE = 'assets/wpn/';
 
 /** alias السلاح الجديد → ميش موجود (من weapons.js MANIFEST_ALIAS). */
@@ -99,7 +106,7 @@ export function setAliases(m) { ALIAS = m || {}; return ALIAS; }
 /** مفتاح المانيفست اللي بيتحمّل للسلاح ده، أو null لو إجرائي. */
 export function glbKeyFor(id) {
   if (PROCEDURAL_ONLY.has(id)) return null;
-  return ALIAS[id] || id;
+  return ALIAS[id] || DEFAULT_ALIAS[id] || id;
 }
 export function glbLoaded(id) { const k = glbKeyFor(id); return !!(k && GLB.has(k)); }
 
@@ -159,19 +166,36 @@ function cyl(r, len, mat, x, y, z, seg) {
  */
 export function build(id, o = {}) {
   const key = String(id || 'rifle');
-  const gk = glbKeyFor(key);
-  const proto = gk && GLB.get(gk);
-  if (proto) {                                   // ميش حقيقي: geometry/material مشتركة
-    const g = proto.clone(true);
-    g.userData.wpnmesh = { id: key, glb: gk, parts: g.children.length };
+  try {
+    const gk = glbKeyFor(key);
+    const proto = gk && GLB.get(gk);
+    if (proto) {                                 // ميش حقيقي: geometry/material مشتركة
+      const g = proto.clone(true);
+      g.userData.wpnmesh = { id: key, glb: gk, parts: g.children.length };
+      return g;
+    }
+    let base = CACHE.get(key);
+    if (!base) {
+      base = make(key, o);
+      CACHE.set(key, base);
+    }
+    const g = base.clone(true);                   // كائن مستقل دايمًا: الأب واحد بس في three.js
+    g.userData.wpnmesh = Object.assign({}, base.userData.wpnmesh);
     return g;
+  } catch (e) {
+    // مفيش سيناريو يوقف توليد بوت أو سلاح بسبب الشكل
+    return fallbackMesh(key);
   }
-  let base = CACHE.get(key);
-  if (!base) {
-    base = make(key, o);
-    CACHE.set(key, base);
-  }
-  return o.clone ? base.clone() : base;
+}
+
+/** آخر حل: صندوق بسيط — بيرجّع دايمًا بدل ما يرمي. */
+function fallbackMesh(id) {
+  const g = new THREE.Group();
+  g.name = 'wpn_fallback_' + id;
+  g.add(box(0.055, 0.075, 0.58, MAT.metal, 0, 0, -0.18));
+  g.userData.wpnmesh = { id, fallback: true, parts: 1 };
+  g.userData.muzzle = new THREE.Vector3(0, 0, -0.47);
+  return g;
 }
 
 function make(id, o) {

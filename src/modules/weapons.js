@@ -119,7 +119,7 @@ let REGISTERED = false;
 export function registerWeapons() {
   // ميشات الـGLB الحقيقية: الـalias + تحميل في الخلفية (لو فشل، build بيرجع الإجرائي)
   try { setWpnAliases(MANIFEST_ALIAS); } catch (e) {}
-  try { preloadWpnMeshes(); } catch (e) {}
+  try { const pr = preloadWpnMeshes(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {}
   if (REGISTERED) return 0;
   REGISTERED = true;
   let n = 0;

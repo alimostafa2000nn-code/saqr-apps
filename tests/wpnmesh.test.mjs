@@ -12,7 +12,8 @@ ok(size(p90).z > 0.35 && size(p90).z < 0.75, 'طول P90 في المدى: ' + si
 ok(size(mosin).z > 1.0, 'الموسين أطول من المتر: ' + size(mosin).z.toFixed(2));
 ok(size(p92).z < 0.35, 'المسدس قصير: ' + size(p92).z.toFixed(2));
 ok(size(mosin).z - size(p90).z > 0.5, 'فرق واضح بين السنايبر والـSMG');
-ok(build('p90') === p90, 'الكاش بيرجّع نفس الكائن');
+ok(build('p90') !== build('p90'), 'كل نداء بيرجّع كائن مستقل (الأب واحد في three.js)');
+ok(build('p90').children.length === build('p90').children.length, 'نفس عدد الأجزاء في النداءين');
 ok(build('p90', { clone: true }) !== p90, 'clone بيرجّع كائن جديد');
 ok(meshIdFor('xyz123', 'lmg') === 'm249', 'سلاح مش معروف بياخد شكل فئته');
 let bad = 0, tiny = 0;
@@ -26,5 +27,16 @@ for (const id of Object.keys(SPEC)) {
 ok(bad === 0, 'كل الأشكال أرقامها سليمة (' + Object.keys(SPEC).length + ' شكل)');
 ok(tiny === 0, 'كل شكل فيه ٤ أجزاء على الأقل');
 ok(p90.userData.muzzle && p90.userData.muzzle.z < 0, 'نقطة الفوّهة قدام على -Z');
+// build() عمرها ما ترمي — البوت بيتولّد في أول الماتش
+let threw = false;
+try { build('__nope__'); build(null); build(undefined); build('p90', { cat: 'melee' }); build('x', { cat: '__bad__' }); }
+catch (e) { threw = true; console.log('THROW', e && e.message); }
+ok(!threw, 'build() مش بترمي مع أي مدخل');
+ok(build('__nope__').userData.wpnmesh && build('__nope__').userData.wpnmesh.parts >= 1, 'المدخل الغلط بيرجّع شكل صالح');
+ok(!M.glbLoaded('p90'), 'p90 إجرائي (مفيش GLB)');
+ok(M.glbKeyFor('famas') === 'aug', 'alias famas→aug');
+ok(M.glbKeyFor('p90') === null, 'p90 ممنوع عليه GLB');
+ok(M.glbKeyFor('akm') === 'akm', 'akm عنده ميش خاص');
+
 console.log(fail ? '\n' + fail + ' FAILED' : '\nALL WPNMESH TESTS PASSED', '(' + pass + ' passed)');
 process.exit(fail ? 1 : 0);
