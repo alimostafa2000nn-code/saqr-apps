@@ -9,8 +9,8 @@ const ok = (c, m) => { c ? (pass++, console.log('PASS', m)) : (fail++, console.l
 
 const { INV, ITEMS, CFG, capacity, used, free, addItem, removeItem, count, setBackpack,
   equipArmor, absorb, repairArmor, useItem, tickHeal, boostSpeed, canUse, buildingKind,
-  makeDropContents, dropSpot, levelColor, itemLabel, syncGearVisual, weightUsed,
-  medDropDue, makeMedDropContents, makeArmorDropContents, flareAt, callDrop, teamNeeds, itemParts, weightCap, overweight, kgOf, splitStack, tickEquip } = LI;
+  makeDropContents, dropSpot, levelColor, itemLabel, syncGearVisual, weightUsed, addWorld,
+  medDropDue, makeMedDropContents, makeArmorDropContents, flareAt, callDrop, teamNeeds, itemParts, takeBagItem, takeAllBag, openBag, isFull, capText, weightCap, overweight, kgOf, splitStack, tickEquip } = LI;
 
 /* ---- السعة ومستويات الشنطة (129، 140، 413، 645) ---- */
 LI.resetMatch();
@@ -231,6 +231,41 @@ ok(pp2.name === 'شنطة إسعاف' && pp2.qty === '', 'علاج واحد: م�
 const pp3 = itemParts({ kind: 'med', id: 'bandage', n: 3 });
 ok(pp3.name === 'باندج' && pp3.qty === '×٣', 'الكمية بعد الاسم لما تكون أكتر من واحد');
 ok(itemLabel({ kind: 'ammo', id: '5.56', n: 60 }) === 'عيار ٥.٥٦ ٦٠ طلقة', 'itemLabel زي الأول للّي بيستخدمها');
+
+
+/* ---- الشنطة: العنصر اللي ما دخلش يفضل في الشنطة (باج اللعب الحقيقي) ---- */
+LI.resetMatch();
+while (free() > 0) { const g = addItem('medkit', 1); if (!g) break; }
+ok(isFull() === true, 'الشنطة اتملت (free=' + free() + ')');
+const bag1 = { kind: 'bag', bagItems: [{ kind: 'med', id: 'bandage', n: 3 }, { kind: 'ammo', id: '5.56', n: 60 }] };
+LI.openBag(bag1);
+const tookFull = LI.takeAllBag();
+ok(tookFull === 0, '«خد الكل» وهو مليان مابياخدش حاجة (took=' + tookFull + ')');
+ok((bag1.bagItems || []).length === 2, 'والحاجة فضلت في الشنطة مش اتمسحت (left=' + (bag1.bagItems || []).length + ')');
+const one = LI.takeBagItem(0);
+ok(one === 0 && (bag1.bagItems || []).length === 2, '«خد» عنصر وهو مليان بيرجع ٠');
+
+/* ---- نصّ الدخول: الذخيرة بتاخد اللي يسيب مساحة بس والباقي يفضل ---- */
+LI.resetMatch();
+addItem('medkit', 1); addItem('medkit', 1);
+ok(isFull() === true, 'مليان تاني');
+const bag2 = { kind: 'bag', bagItems: [{ kind: 'ammo', id: '5.56', n: 60 }] };
+LI.openBag(bag2);
+const part = LI.takeBagItem(0);
+ok(part === 0 && bag2.bagItems[0].n === 60, 'ذخيرة والشنطة مليانة: ولا طلقة تاخد والـ٦٠ كلهم فضلوا');
+
+/* ---- سلاح من غير وحدة الأسلحة: يفضل في الشنطة ---- */
+LI.resetMatch();
+const bag3 = { kind: 'bag', bagItems: [{ kind: 'weapon', id: 'm416', n: 1 }] };
+LI.openBag(bag3);
+const wg = LI.takeBagItem(0);
+ok(wg === 0 && bag3.bagItems.length === 1, 'سلاح من غير وحدة أسلحة مابيضيعش');
+
+/* ---- سطر السعة بأرقام عربية ---- */
+LI.resetMatch();
+addItem('5.56', 30);
+const ct = LI.capText();
+ok(/^[٠-٩.]+\/[٠-٩]+$/.test(ct), 'سطر السعة مقرّب وبأرقام عربية: ' + ct);
 
 console.log('\n' + (fail ? 'FAILED ' + fail + ' / ' : 'ALL LOOTINV TESTS PASSED (') + (pass + fail) + (fail ? '' : ' passed)'));
 process.exit(fail ? 1 : 0);

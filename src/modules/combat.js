@@ -371,6 +371,17 @@ export function tracer(from, to, opts) {
 }
 
 // كل تالت طلقة بس (54)
+// فريق الأسلحة بيطلق حدث دومي اسمه player_shot (مش EV.SHOT) — بنفهم شكله وبنوحّده
+export function normalizeShot(d) {
+  if (!d) return null;
+  const o = d.origin || d.from || (d.x != null ? { x: d.x, y: d.y, z: d.z } : null);
+  const v = d.dir || d.direction || (d.dx != null ? { x: d.dx, y: d.dy, z: d.dz } : null);
+  if (!o || !v) return null;
+  if (!isFinite(o.x) || !isFinite(o.y) || !isFinite(o.z)) return null;
+  if (!isFinite(v.x) || !isFinite(v.y) || !isFinite(v.z)) return null;
+  return { origin: o, dir: v, weapon: d.weapon || d.id || null, hit: d.hit || null };
+}
+
 export function shotTracer(d, ctx) {
   if (!d || !d.origin || !d.dir) return null;
   TRACER.n++;
@@ -421,7 +432,7 @@ export function adsFov(base, adsMix) {
 export const api = {
   CFG, R, pattern, spreadFor, recoilFor, applyRecoil, tickRecoil, dropDir, zoneOf, botArmor,
   hitDamage, flinch, shake, melee, hitMarker, pierceWood, adsFov, resetCombat, tick,
-  tracer, shotTracer, TRACER, canThrowFromCover,
+  tracer, shotTracer, normalizeShot, TRACER, canThrowFromCover,
 };
 
 register('combat', {
@@ -430,6 +441,16 @@ register('combat', {
     S_CTX = ctx;
     if (typeof window !== 'undefined') window.__CB = api;
     try { on(EV.SHOT, d => { shake('fire'); try { shotTracer(d); } catch (e) {} }); } catch (e) {}
+    // 54: لو فريق الأسلحة بعت player_shot بدل EV.SHOT، الرصاص المتوهج يشتغل برضه
+    try {
+      if (typeof window !== 'undefined' && window.addEventListener) {
+        window.addEventListener('player_shot', e => {
+          const d = normalizeShot(e && e.detail);
+          if (!d) return;
+          try { shake('fire'); shotTracer(d); } catch (err) {}
+        });
+      }
+    } catch (e) {}
     try { on(EV.PLAYER_HIT, d => { if (d && d.damage >= 25) shake('boom'); }); } catch (e) {}
     try { on(EV.MAP_LOADED, () => resetCombat()); } catch (e) {}
   },
