@@ -280,9 +280,14 @@ async function startMatch(cfg){
     classicEnded = 0; graceUntil = performance.now() + 3000;
     spawnBotsNow(cfg.bots || 8, (cfg.level || 1) - 1);
     // الهوك بينادي الماتش مباشرة: لو الوضع لسه ما بدأش (شاشة اللوبي)، نبدأه هنا
-    try { const ph=(modes.state()||{}).phase; if(ph!=='live'&&ph!=='countdown') modes.start({mode:mid,playerCount:cfg.bots||8,countdown:0,host:true}); } catch (e) {}
+    try {
+      const ph0=(modes.state()||{}).phase;
+      if(ph0!=='live'&&ph0!=='countdown') modes.start({mode:mid,playerCount:cfg.bots||8,countdown:0,host:true});
+      // بعض الأوضاع بترفض البداية لوحدها (محتاجة إعداد أوسع) — نرجع لكلاسيك عشان الهوك يطلّع ماتش حيّ دايماً
+      if((modes.state()||{}).phase!=='live'&&(modes.state()||{}).phase!=='countdown') modes.start({mode:'classic',playerCount:cfg.bots||8,countdown:0,host:true});
+    } catch (e) { try{modes.start({mode:'classic',playerCount:cfg.bots||8,countdown:0,host:true})}catch(_){} }
   }
-  return {map:id,mode:mid,phase:(function(){try{return (modes.state()||{}).phase}catch(e){return null}})()};
+  return {map:id,mode:mid,phase:modePhase()||null};
 }
 on('menu_start', cfg => { startMatch(cfg).catch(e => console.warn('menu_start', e)); });
 // هوك للفرق: تشغيل ماتش كامل في متصفح بلا واجهة بدون المرور على المنيو
