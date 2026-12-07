@@ -349,7 +349,8 @@ function palmInstances(ctx, trees) {
     }
     if (sps.length) {
       const before = trees.length;
-      trees = trees.filter(t => !sps.some(s3 => Math.hypot(t.position[0] - s3[0], t.position[2] - s3[1]) < 16));
+      // ٨٣٣: ١٦م ماكانش كفاية — جذع tree_palmTall (~١م عرض) كان لسه بيبان ورا اللاعب
+      trees = trees.filter(t => !sps.some(s3 => Math.hypot(t.position[0] - s3[0], t.position[2] - s3[1]) < 24));
       if (before !== trees.length) console.log('[world] palms cleared from spawn:', before - trees.length);
     }
   } catch (e) {}

@@ -434,7 +434,7 @@ function build() {
   const sp = (j.spawns && j.spawns.team_a && j.spawns.team_a[0]) ? j.spawns.team_a[0].position : [0, 0];
   const spawn = [sp[0] || 0, sp[2] || 0];
   // ٨٢١: منطقة الميلاد فاضية ١٤م من كل نقاط الميلاد (ببجي بتنزّلك في فضاء مفتوح)
-  const SPAWN_CLEAR = 16;
+  const SPAWN_CLEAR = 24;   // ٨٣٣: ١٦م كان قريب أوي — الجذع كان بيعدّي الكادر
   const spawnPts = [];
   for (const team of Object.values(j.spawns || {})) {
     for (const s2 of (team || [])) {
@@ -624,21 +624,26 @@ function build() {
       for (const [ox, oz] of spots) {
         const x = zt.x + ox, zz = zt.z + oz;
         if (blocked(x, zz, 8)) continue;
-        const W = 14, D = 10, H = 4.8, ry = rr(0, 3.14);
+        // ٨٣١: كان W=14,D=10,H=4.8 وسقف جمالون ٥.٤م + شرايطين معدنيين ١٦م طايرين
+        // في الهوا (٤.٩م و١٠.٢م) وشعاع تاج — علي شافهم كأجسام طايرة/بلاطات رمادية.
+        // بقوا مستودع صغير بحيطان صاج وسقف منخفض ملزوق على الحيطة، ومن غير شرايط.
+        const W = 8, D = 6, H = 3.4, ry = rr(0, 3.14);
         const c = Math.cos(ry), sn = Math.sin(ry);
         const toW = (lx, lz) => [x + lx * c + lz * sn, zz - lx * sn + lz * c];
-        put(S.sets.floorPatch, x, 0.04, zz, ry, W + 4, 1, D + 4, 0xffffff, -Math.PI / 2);
+        put(S.sets.floorPatch, x, 0.04, zz, ry, W + 3, 1, D + 3, 0xffffff, -Math.PI / 2);
         for (let i = 0; i < 4; i++) for (const sd of [-1, 1]) {
           const lx = -W / 2 + (i / 3) * W, lz = sd * (D / 2);
           const [px, pz] = toW(lx, lz);
-          put(S.sets.post, px, H / 2, pz, ry, 0.34, H, 0.34);
+          put(S.sets.post, px, H / 2, pz, ry, 0.26, H, 0.26);
         }
-        put(S.sets.roofGable, x, H, zz, ry, W + 1.8, 5.4, D + 1.8);
+        // حيطان صاج على الأربع جهات — من غيرها السقف بيبان طاير في الهوا
         for (const sd of [-1, 1]) {
-          const [ex, ez] = toW(0, sd * (D / 2 + 0.9));
-          put(S.sets.trimMetal, ex, H + 0.1, ez, ry + Math.PI / 2, W + 1.9, 1, 1);
+          const [fx, fz] = toW(0, sd * (D / 2));
+          put(S.sets.trimMetal, fx, H / 2, fz, ry, W, H / 0.16, 1);
+          const [qx, qz] = toW(sd * (W / 2), 0);
+          put(S.sets.trimMetal, qx, H / 2, qz, ry + Math.PI / 2, D, H / 0.16, 1);
         }
-        put(S.sets.trimMetal, x, H + 5.4, zz, ry, W + 1.9, 1.2, 1.2);
+        put(S.sets.roofGable, x, H + 0.04, zz, ry, W + 0.7, 1.5, D + 0.7);
       }
     }
   } catch (e) { try { console.warn('[worldart] warehouses:', e && e.message || e); } catch (x) {} }
@@ -1221,10 +1226,13 @@ function dirtPaths(size, geo, roads) {
 }
 
 // ٨١٥: جبال الأفق — ٣ طبقات (ألوان علي: #7E93A6 / #93A6B5 / #A8B8C4)
+// ٨٣٢: ألوان الجبال كانت (126,147,166)/(147,166,181)/(168,184,196) — يعني نفس لون
+// السما بالظبط، فكانت موجودة ومرسومة وبرضه مش باينة في أي لقطة. غمّقناها ٣ درجات
+// تحت السما الحالية (160,169,171) والهدف الجديد (110,150,175) عشان تبان silhouette.
 export const MTN_LAYERS = [
-  { key: 'near', rMul: 0.92, farMul: 0.4667, col: 0x7E93A6, hMin: 55,  hMax: 115, seg: 84, seed: 4411 },
-  { key: 'mid',  rMul: 1.02, farMul: 0.5167, col: 0x93A6B5, hMin: 80,  hMax: 150, seg: 64, seed: 8821 },
-  { key: 'far',  rMul: 1.14, farMul: 0.5667, col: 0xA8B8C4, hMin: 105, hMax: 190, seg: 48, seed: 1237 },
+  { key: 'near', rMul: 0.92, farMul: 0.4667, col: 0x55697D, hMin: 55,  hMax: 115, seg: 84, seed: 4411 },
+  { key: 'mid',  rMul: 1.02, farMul: 0.5167, col: 0x64798C, hMin: 80,  hMax: 150, seg: 64, seed: 8821 },
+  { key: 'far',  rMul: 1.14, farMul: 0.5667, col: 0x74889A, hMin: 105, hMax: 190, seg: 48, seed: 1237 },
 ];
 // جبال الأفق: ٣ طبقات silhouette باهتة (مرجع علي) — من غير ضباب عشان تفضل واضحة
 function horizonMountains(size) {

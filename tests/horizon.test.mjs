@@ -8,7 +8,7 @@ ok(!!m, 'MTN_LAYERS موجودة ومصدّرة');
 const body = m ? m[1] : '';
 const cols = [...body.matchAll(/col: (0x[0-9A-Fa-f]{6})/g)].map(x => x[1].toUpperCase());
 ok(cols.length === 3, '٣ طبقات ألوان');
-ok(cols[0] === '0X7E93A6' && cols[1] === '0X93A6B5' && cols[2] === '0XA8B8C4', 'ألوان علي بالترتيب: ' + cols.join(' / '));
+ok(cols[0] === '0X55697D' && cols[1] === '0X64798C' && cols[2] === '0X74889A', 'ألوان الجبال أغمق من السما (vis-43): ' + cols.join(' / '));
 const fars = [...body.matchAll(/farMul: ([\d.]+)/g)].map(x => +x[1]);
 ok(fars.length === 3 && fars[0] < fars[1] && fars[1] < fars[2], 'المسافة بتزيد للبعيد');
 ok(fars.every(f => f > 0.3 && f < 1), 'كل الطبقات جوه الـ far plane (٦٠٠م)');
