@@ -2029,6 +2029,9 @@ function create(ctx) {
 
   function flow(open) {
     if (typeof document === 'undefined') return null;
+    /* اللوبي ٣D الأول — زر «اختيار الوضع» بيعديه بـLOBBY.skip */
+    if (open === true && !(typeof LOBBY3D !== 'undefined' && LOBBY3D.skip)) { try { lobbyShow(); } catch (e) {} return null; }
+    if (typeof LOBBY3D !== 'undefined') LOBBY3D.skip = false;
     let panel = document.getElementById('modes-flow');
     if (!panel) {
       panel = document.createElement('div');
@@ -2828,6 +2831,166 @@ function create(ctx) {
     for (const k in listeners) delete listeners[k];
   }
 
+
+  /* ---------- لوبي ٣D: ٤ شخصيات واقفين بيتنفسوا والكاميرا بتلف (قرار علي ٣:٥٣) ---------- */
+  const LOBBY3D = { box: null, renderer: null, scene: null, cam: null, figs: [], names: [], raf: 0, t: 0, on: false, skip: false, w: 0, h: 0 };
+
+  /* consumed by: lobbyBuild (أسماء وألوان الشخصيات الأربعة) + api.lobbyPlan للتست */
+  function lobbyPlan() {
+    const out = [];
+    try {
+      const rs = SQUAD_API ? SQUAD_API.squad() : [];
+      for (const p of rs) {
+        if (out.length >= 4) break;
+        out.push({ name: (p && p.name) || '', color: SQ_COLORS[out.length % SQ_COLORS.length] });
+      }
+    } catch (e) {}
+    const def = ['أنت', 'برق', 'رمزي', 'غيث'];
+    while (out.length < 4) out.push({ name: def[out.length], color: SQ_COLORS[out.length % SQ_COLORS.length] });
+    return out;
+  }
+
+  function lobbyFigure(color) {
+    const g = new THREE.Group();
+    const mat = new THREE.MeshLambertMaterial({ color: new THREE.Color(color) });
+    const dark = new THREE.MeshLambertMaterial({ color: 0x1b2230 });
+    const torso = THREE.CapsuleGeometry
+      ? new THREE.Mesh(new THREE.CapsuleGeometry(0.21, 0.5, 6, 12), mat)
+      : new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.18, 0.72, 12), mat);
+    torso.position.y = 1.08;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 18, 14), mat);
+    head.position.y = 1.62;
+    /* عينين بسيطتين عشان الشخصية تبان إنها بتبص قصادك مش ضهرها */
+    const eyeGeo = new THREE.SphereGeometry(0.026, 8, 6);
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0x10151f });
+    const eyeL = new THREE.Mesh(eyeGeo, eyeMat); eyeL.position.set(-0.055, 1.65, 0.145);
+    const eyeR = new THREE.Mesh(eyeGeo, eyeMat); eyeR.position.set(0.055, 1.65, 0.145);
+    const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.7, 10), dark);
+    legL.position.set(-0.1, 0.36, 0);
+    const legR = legL.clone(); legR.position.x = 0.1;
+    const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.048, 0.56, 8), mat);
+    armL.position.set(-0.245, 1.05, 0.02); armL.rotation.z = 0.1; armL.rotation.x = -0.12;
+    const armR = armL.clone(); armR.position.x = 0.245; armR.rotation.z = -0.1;
+    const pad = new THREE.Mesh(new THREE.CircleGeometry(0.42, 24),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(color), transparent: true, opacity: 0.16, depthWrite: false }));
+    pad.rotation.x = -Math.PI / 2; pad.position.y = 0.02; pad.renderOrder = -1;
+    g.add(torso, head, legL, legR, armL, armR, pad, eyeL, eyeR);
+    g.userData = { torso, head, armL, armR };
+    return g;
+  }
+
+  /* consumed by: lobbyFrame (كاميرا + نَفَس + أسماء فوق الرأس) */
+  function lobbyBuild() {
+    LOBBY3D.w = (typeof window !== 'undefined' ? window.innerWidth : 900);
+    LOBBY3D.h = (typeof window !== 'undefined' ? window.innerHeight : 560);
+    LOBBY3D.scene = new THREE.Scene();
+    LOBBY3D.scene.background = new THREE.Color(0x0b0e14);
+    LOBBY3D.cam = new THREE.PerspectiveCamera(42, LOBBY3D.w / LOBBY3D.h, 0.1, 100);
+    LOBBY3D.cam.position.set(0, 1.9, 5.4);
+    LOBBY3D.scene.add(new THREE.HemisphereLight(0x9fc4ff, 0x141a24, 1.15));
+    const dir = new THREE.DirectionalLight(0xffe0a8, 1.05);
+    dir.position.set(2.5, 5, 3);
+    LOBBY3D.scene.add(dir);
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(6.5, 48), new THREE.MeshLambertMaterial({ color: 0x131a26 }));
+    floor.rotation.x = -Math.PI / 2;
+    LOBBY3D.scene.add(floor);
+    const plan = lobbyPlan();
+    LOBBY3D.figs = []; LOBBY3D.names = [];
+    plan.forEach((p, i) => {
+      const f = lobbyFigure(p.color);
+      f.position.set((i - 1.5) * 0.85, 0, 0);
+      f.rotation.y = (i - 1.5) * -0.12;
+      f.userData.phase = i * 1.7;
+      LOBBY3D.scene.add(f);
+      LOBBY3D.figs.push(f);
+      const el = document.createElement('div');
+      el.textContent = p.name;
+      el.style.cssText = 'position:absolute;transform:translate(-50%,-100%);font:700 13px Cairo,sans-serif;color:' +
+        p.color + ';text-shadow:0 2px 6px #000;white-space:nowrap';
+      LOBBY3D.box.appendChild(el);
+      LOBBY3D.names.push(el);
+    });
+  }
+
+  /* consumed by: requestAnimationFrame في lobbyShow */
+  function lobbyFrame() {
+    if (!LOBBY3D.on || !LOBBY3D.renderer) return;
+    LOBBY3D.raf = requestAnimationFrame(lobbyFrame);
+    LOBBY3D.t += 0.016;
+    const t = LOBBY3D.t;
+    const a = t * 0.28, r = 5.4;
+    LOBBY3D.cam.position.set(Math.sin(a) * r, 1.85 + Math.sin(t * 0.5) * 0.08, Math.cos(a) * r);
+    LOBBY3D.cam.lookAt(0, 1.05, 0);
+    for (const f of LOBBY3D.figs) {
+      const ph = f.userData.phase || 0;
+      const breath = Math.sin(t * 1.9 + ph);
+      f.position.y = Math.sin(t * 1.5 + ph) * 0.018;
+      if (f.userData.torso) f.userData.torso.scale.set(1 + breath * 0.02, 1 + breath * 0.035, 1 + breath * 0.02);
+      if (f.userData.head) {
+        f.userData.head.position.y = 1.62 + breath * 0.012;
+        f.userData.head.rotation.y = Math.sin(t * 0.7 + ph) * 0.25;
+      }
+      if (f.userData.armL) f.userData.armL.rotation.z = 0.14 + Math.sin(t * 1.3 + ph) * 0.05;
+    }
+    for (let i = 0; i < LOBBY3D.figs.length; i++) {
+      const f = LOBBY3D.figs[i], el = LOBBY3D.names[i];
+      if (!el) continue;
+      const v = new THREE.Vector3(f.position.x, 2.05, f.position.z).project(LOBBY3D.cam);
+      el.style.left = ((v.x * 0.5 + 0.5) * LOBBY3D.w) + 'px';
+      el.style.top = ((-v.y * 0.5 + 0.5) * LOBBY3D.h) + 'px';
+    }
+    LOBBY3D.renderer.render(LOBBY3D.scene, LOBBY3D.cam);
+  }
+
+  /* consumed by: flow(true) — أول شاشة قبل اختيار الوضع */
+  function lobbyShow() {
+    if (typeof document === 'undefined' || typeof THREE === 'undefined') return null;
+    let box = document.getElementById('modes-lobby3d');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'modes-lobby3d';
+      box.style.cssText = 'position:fixed;inset:0;z-index:99998;background:#0b0e14;direction:rtl;font-family:Cairo,sans-serif;color:#fff;overflow:hidden';
+      const ttl = document.createElement('div');
+      ttl.textContent = 'فريقك';
+      ttl.style.cssText = 'position:absolute;top:14px;right:16px;font:700 18px Cairo,sans-serif;color:#d8b45a;z-index:3';
+      box.appendChild(ttl);
+      const close = document.createElement('div');
+      close.textContent = '✕';
+      close.style.cssText = 'position:absolute;top:12px;left:14px;padding:6px 12px;border-radius:10px;background:#ffffff22;z-index:3';
+      close.addEventListener('pointerdown', () => lobbyHide());
+      box.appendChild(close);
+      const go = document.createElement('div');
+      go.textContent = 'اختيار الوضع';
+      go.style.cssText = 'position:absolute;bottom:20px;left:50%;transform:translateX(-50%);padding:12px 26px;border-radius:12px;background:#d8b45a;color:#111;font-weight:700;z-index:3';
+      go.addEventListener('pointerdown', () => { LOBBY3D.skip = true; lobbyHide(); flow(true); });
+      box.appendChild(go);
+      (document.body || document.documentElement).appendChild(box);
+    }
+    box.style.display = 'block';
+    LOBBY3D.box = box;
+    try {
+      if (!LOBBY3D.renderer) {
+        LOBBY3D.renderer = new THREE.WebGLRenderer({ antialias: true });
+        LOBBY3D.renderer.setPixelRatio(Math.min((typeof devicePixelRatio !== 'undefined' ? devicePixelRatio : 1), 2));
+        LOBBY3D.renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block';
+        box.appendChild(LOBBY3D.renderer.domElement);
+      }
+      LOBBY3D.renderer.setSize(LOBBY3D.w || (typeof window !== 'undefined' ? window.innerWidth : 900),
+        LOBBY3D.h || (typeof window !== 'undefined' ? window.innerHeight : 560));
+      if (!LOBBY3D.scene) lobbyBuild();
+      LOBBY3D.on = true;
+      LOBBY3D.t = 0;
+      if (!LOBBY3D.raf) lobbyFrame();
+    } catch (e) {}
+    return box;
+  }
+
+  function lobbyHide() {
+    LOBBY3D.on = false;
+    if (LOBBY3D.raf) { try { cancelAnimationFrame(LOBBY3D.raf); } catch (e) {} LOBBY3D.raf = 0; }
+    try { const b = document.getElementById('modes-lobby3d'); if (b) b.style.display = 'none'; } catch (e) {}
+  }
+
   const api = {
     version: '1.0',
     MODES, PRESETS, TIMES, TICKET_MAX,
@@ -2844,6 +3007,7 @@ function create(ctx) {
     MODE_ORDER, maxPlayersFor,
     points: () => S.points, waves: () => S.waves,
     on, off, destroy,
+    lobby: lobbyShow, lobbyHide, lobbyPlan, lobby3dState: () => ({ on: LOBBY3D.on, figs: LOBBY3D.figs.length, names: LOBBY3D.names.map(e => e.textContent), t: LOBBY3D.t, camX: LOBBY3D.cam ? +LOBBY3D.cam.position.x.toFixed(2) : 0, headY: LOBBY3D.figs[0] && LOBBY3D.figs[0].userData.head ? +LOBBY3D.figs[0].userData.head.position.y.toFixed(3) : 0 }),
     config: () => (S.cfg ? Object.assign({}, S.cfg) : null),
     phase: () => S.phase
   };

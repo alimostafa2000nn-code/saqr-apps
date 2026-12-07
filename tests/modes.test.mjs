@@ -424,3 +424,9 @@ ok(api.MODES.miniZone.bots === 7, 'افتراضي ميني ٧ بوت = ٨ لاع
 ok(api.MODES.arena.bots === 7, 'الساحة: افتراضي ٧ بوت = ٨ لاعبين');
 ok(api.MODES.arena.teams === 2 && api.MODES.arena.squad === 4, 'الساحة: فريقين × ٤');
 ok(api.MODES.arena.time >= 3 && api.MODES.arena.time <= 5, 'الساحة: جولة ٣–٥ دقايق');
+
+/* لوبي ٣D: ٤ شخصيات و٤ ألوان مختلفة (٣:٥٣) */
+const lp = api.lobbyPlan();
+ok(lp.length === 4, 'اللوبي: ٤ شخصيات');
+ok(new Set(lp.map(p => p.color)).size === 4, 'اللوبي: كل شخصية لون مختلف');
+ok(lp.every(p => p.name && p.name.length), 'اللوبي: كل شخصية لها اسم');
