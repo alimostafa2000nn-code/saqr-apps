@@ -130,9 +130,42 @@ function noiseBuffer() {
   return NOISE;
 }
 
+// ---------------------------------------------------------------------------
+// ٥٨٠ — تنظيف عُقد الصوت (ده سبب تعليق اللعبة بعد شوية لعب)
+// ---------------------------------------------------------------------------
+// كل صوت بيعمل ٢-٥ عُقد (source/gain/filter/panner/echo) وبيوصّلهم بالـdestination.
+// قبل كده مكانش في الملف كله ولا `disconnect()` ولا `onended`: العُقدة بعد ما تخلص
+// بتفضل موصولة، ومحرك الصوت بيعيد زيارتها كل ١٢٨ سامبل للأبد. ماتش ١٠ دقايق = آلاف العُقد.
+// الحل: كل صوت بيتسجّل، وأول ما يخلص (`onended`) أو تعدّي مدته (`pruneVoices`) بيتفصل
+// بالكامل، وكمان سقف للأصوات المتزامنة عشان مايتراكمش لو `onended` ماجاش لأي سبب.
+const MAX_VOICES = 28;
+const LIVE = [];   // الأصوات الشغالة دلوقتي: { src, nodes, until, done }
+function finishVoice(e) {
+  if (!e || e.done) return;
+  e.done = true;
+  const i = LIVE.indexOf(e);
+  if (i >= 0) LIVE.splice(i, 1);
+  for (const n of e.nodes) { try { n.disconnect(); } catch (err) { /* ignore */ } }
+}
+function pruneVoices() {
+  if (!LIVE.length) return;
+  const now = ctx ? ctx.currentTime : 0;
+  for (let i = LIVE.length - 1; i >= 0; i--) { const e = LIVE[i]; if (!e.done && now >= e.until) finishVoice(e); }
+}
+function trackVoice(src, nodes, until) {
+  const e = { src, nodes, until, done: false };
+  LIVE.push(e);
+  try { src.onended = () => finishVoice(e); } catch (err) { /* ignore */ }
+  return e;
+}
+export function liveVoices() { pruneVoices(); return LIVE.length; }
+export function voicesStat() { pruneVoices(); return { live: LIVE.length, max: MAX_VOICES }; }
+
 // play: نفس السلوك القديم + بان/فلاتر/تأخير/صدى/قناة.
 export function play(p, { vol = 1, rate = 1, pan = 0, delay = 0, bus = 'fx', lp = 0, echo = 0, attack = 0 } = {}) {
   if (!ctx || muted) return false;
+  pruneVoices();
+  if (LIVE.length >= MAX_VOICES) return false;   // سقف الأصوات الحية
   const buf = READY.get(p);
   if (!buf) {
     // ممنوع fetch وقت التشغيل. لو الملف في قايمة التسخين فهو في الطريق (لسه بيتفك) —
@@ -147,20 +180,23 @@ export function play(p, { vol = 1, rate = 1, pan = 0, delay = 0, bus = 'fx', lp 
     const g = ctx.createGain();
     if (attack > 0) { g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(vol, t0 + attack); }
     else g.gain.value = vol;
+    const nodes = [s, g];
     let node = s;
     if (lp && ctx.createBiquadFilter) {
       const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; f.Q.value = 0.7;
-      node.connect(f); node = f;
+      node.connect(f); node = f; nodes.push(f);
     }
     node.connect(g);
     let out = g;
     if (pan && ctx.createStereoPanner) {
       const pn = ctx.createStereoPanner(); pn.pan.value = Math.max(-1, Math.min(1, pan));
-      g.connect(pn); out = pn;
+      g.connect(pn); out = pn; nodes.push(pn);
     }
     const b = (BUS && BUS[bus]) || master;
     out.connect(b);
-    if (echo > 0 && ECHO) { const sg = ctx.createGain(); sg.gain.value = echo; out.connect(sg); sg.connect(ECHO.in); }
+    if (echo > 0 && ECHO) { const sg = ctx.createGain(); sg.gain.value = echo; out.connect(sg); sg.connect(ECHO.in); nodes.push(sg); }
+    const dur = (buf.duration || 0.5) / Math.max(0.01, Math.abs(rate)) + 0.15;
+    trackVoice(s, nodes, t0 + dur);
     s.start(t0);
   }
   return true;
@@ -168,18 +204,24 @@ export function play(p, { vol = 1, rate = 1, pan = 0, delay = 0, bus = 'fx', lp 
 
 // ---------- أصوات متولّدة ----------
 function beep(t0, f, dur, { type = 'sine', vol = 0.3, pan = 0, bus = 'ui', glide = 0 } = {}) {
+  if (!ctx) return;
+  pruneVoices(); if (LIVE.length >= MAX_VOICES) return;
   const A = ctx, o = A.createOscillator(), g = A.createGain();
   o.type = type; o.frequency.setValueAtTime(f, t0);
   if (glide) o.frequency.exponentialRampToValueAtTime(Math.max(30, glide), t0 + dur);
   g.gain.setValueAtTime(0.0001, t0);
   g.gain.exponentialRampToValueAtTime(Math.max(0.001, vol), t0 + Math.min(0.012, dur * 0.2));
   g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  const nodes = [o, g];
   let out = g;
-  if (pan && A.createStereoPanner) { const pn = A.createStereoPanner(); pn.pan.value = pan; g.connect(pn); out = pn; }
+  if (pan && A.createStereoPanner) { const pn = A.createStereoPanner(); pn.pan.value = pan; g.connect(pn); out = pn; nodes.push(pn); }
   o.connect(g); out.connect((BUS && BUS[bus]) || master);
+  trackVoice(o, nodes, t0 + dur + 0.25);
   o.start(t0); o.stop(t0 + dur + 0.02);
 }
 function burst(t0, dur, { f = 1200, q = 0.8, type = 'bandpass', vol = 0.3, pan = 0, bus = 'fx', sweepTo = 0, attack = 0.004 } = {}) {
+  if (!ctx) return;
+  pruneVoices(); if (LIVE.length >= MAX_VOICES) return;
   const A = ctx, src = A.createBufferSource(), f1 = A.createBiquadFilter(), g = A.createGain();
   src.buffer = noiseBuffer(); src.loop = true;
   f1.type = type; f1.frequency.setValueAtTime(f, t0); f1.Q.value = q;
@@ -187,9 +229,11 @@ function burst(t0, dur, { f = 1200, q = 0.8, type = 'bandpass', vol = 0.3, pan =
   g.gain.setValueAtTime(0.0001, t0);
   g.gain.linearRampToValueAtTime(Math.max(0.001, vol), t0 + attack);
   g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  const nodes = [src, f1, g];
   let out = g;
-  if (pan && A.createStereoPanner) { const pn = A.createStereoPanner(); pn.pan.value = pan; g.connect(pn); out = pn; }
+  if (pan && A.createStereoPanner) { const pn = A.createStereoPanner(); pn.pan.value = pan; g.connect(pn); out = pn; nodes.push(pn); }
   src.connect(f1); f1.connect(g); out.connect((BUS && BUS[bus]) || master);
+  trackVoice(src, nodes, t0 + dur + 0.25);
   src.start(t0); src.stop(t0 + dur + 0.02);
 }
 
@@ -251,19 +295,21 @@ export const SYNTH = {
     g.gain.linearRampToValueAtTime(0.30, t + dur * 0.35);
     g.gain.linearRampToValueAtTime(0.22, t + dur * 0.7);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    const pn0 = A.createStereoPanner ? A.createStereoPanner() : null;
     let out = g;
-    if (A.createStereoPanner) {
-      const pn = A.createStereoPanner(); pn.pan.setValueAtTime(-0.85, t);
-      pn.pan.linearRampToValueAtTime(0.85, t + dur); g.connect(pn); out = pn;
+    if (pn0) {
+      pn0.pan.setValueAtTime(-0.85, t);
+      pn0.pan.linearRampToValueAtTime(0.85, t + dur); g.connect(pn0); out = pn0;
     }
     src.connect(f1); f1.connect(g); out.connect((BUS && BUS.amb) || master);
+    trackVoice(src, [src, f1, g].concat(pn0 ? [pn0] : []), t + dur + 0.3);
     src.start(t); src.stop(t + dur + 0.05);
     const o1 = A.createOscillator(), og = A.createGain();
     o1.type = 'sawtooth'; o1.frequency.setValueAtTime(58, t); o1.frequency.linearRampToValueAtTime(74, t + dur * 0.5);
     o1.frequency.linearRampToValueAtTime(52, t + dur);
     og.gain.setValueAtTime(0.0001, t); og.gain.linearRampToValueAtTime(0.05, t + dur * 0.3);
     og.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o1.connect(og); og.connect((BUS && BUS.amb) || master); o1.start(t); o1.stop(t + dur + 0.05);
+    o1.connect(og); og.connect((BUS && BUS.amb) || master); trackVoice(o1, [o1, og], t + dur + 0.3); o1.start(t); o1.stop(t + dur + 0.05);
     return true;
   },
   // ٢٤٢ — قماش المظلة وقت الفتح
@@ -357,6 +403,8 @@ export function engine(opts = {}) {
         out.gain.setTargetAtTime(0, A.currentTime, 0.05);
         const t = A.currentTime + 0.3;
         o1.stop(t); o2.stop(t); ns.stop(t);
+        // ٥٨٠: المحرك بيفضل موصول بالـdestination بعد الإيقاف لو مافيش فصل
+        trackVoice(ns, [o1, o2, ns, g1, g2, nf, ng, out, lp].concat(pan ? [pan] : []), t + 0.3);
       } catch (e) { /* ignore */ }
     },
     get dead() { return dead; },
