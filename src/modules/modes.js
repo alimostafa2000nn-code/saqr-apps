@@ -109,6 +109,8 @@ const ENEMY_COLOR = '#ff4b3e';        // لون اسم العدو (٤:١١)
 /* ٤ ألوان يختار منها كل لاعب، والفريق = اللون (طلب علي ٤:٣٣) */
 const TEAM_COLORS = { red: '#ff4b3e', green: '#35d05a', blue: '#4b8bff', yellow: '#ffd93d' };
 const TEAM_ORDER = ['red', 'green', 'blue', 'yellow'];
+/* اللي بيظهر في اللوبي دلوقتي: لونين بس (قرار علي ٤:٤٣) — الأزرق والأصفر لسه مدعومين في الكود */
+const TEAM_VISIBLE = ['red', 'green'];
 const TEAM_LABELS = { red: 'أحمر', green: 'أخضر', blue: 'أزرق', yellow: 'أصفر' };
 const TEAM_PICK = { color: 'green' };
 function teamColorOf(id) { return TEAM_COLORS[id] || TEAM_COLORS.green; }
@@ -3177,7 +3179,7 @@ function create(ctx) {
         d.addEventListener('pointerdown', () => lobbyPickTeam(id));
         return d;
       };
-      TEAM_ORDER.forEach(c => teams.appendChild(mkTeam(c, TEAM_LABELS[c], TEAM_COLORS[c])));
+      TEAM_VISIBLE.forEach(c => teams.appendChild(mkTeam(c, TEAM_LABELS[c], TEAM_COLORS[c])));
       box.appendChild(teams);
       const go = document.createElement('div');
       go.textContent = 'اختيار الوضع';
@@ -3252,7 +3254,7 @@ function create(ctx) {
     MODE_ORDER, maxPlayersFor,
     points: () => S.points, waves: () => S.waves,
     on, off, destroy,
-    botCustomAt, setBotName, setBotVariant, botLook, TEAM_COLORS, TEAM_ORDER, teamColorOf, rivalColorOf, teamPick: () => TEAM_PICK.color,
+    botCustomAt, setBotName, setBotVariant, botLook, TEAM_COLORS, TEAM_ORDER, TEAM_VISIBLE, teamColorOf, rivalColorOf, teamPick: () => TEAM_PICK.color,
     nametags: (v) => { if (v === 'team' || v === 'all' || v === 'none') NAMETAGS.mode = v; return NAMETAGS.mode; },
     lobby: lobbyShow, lobbyHide, lobbyPlan, lobbyPickTeam, lobby3dState: () => ({ on: LOBBY3D.on, figs: LOBBY3D.figs.length, names: LOBBY3D.names.map(e => e.textContent), t: LOBBY3D.t, camX: LOBBY3D.cam ? +LOBBY3D.cam.position.x.toFixed(2) : 0, headY: LOBBY3D.figs[0] && LOBBY3D.figs[0].userData.head ? +LOBBY3D.figs[0].userData.head.position.y.toFixed(3) : 0 }),
     config: () => (S.cfg ? Object.assign({}, S.cfg) : null),
