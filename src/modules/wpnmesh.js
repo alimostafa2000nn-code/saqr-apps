@@ -385,3 +385,213 @@ if (typeof window !== 'undefined') {
   window.__WPNMESH = { build, meshIdFor, row, preload, glbLoaded, setAliases, SPEC, PROCEDURAL_ONLY };
   window.__WPNROW = (ids) => row(ids);
 }
+
+/* ===== ٢٠:٠٥: خامات السلاح في أول شخص =====
+   المشكلة: main.js كان بيستبدل خامة الـGLB بخامة Phong بلون واحد فلات، فالسلاح بيبان
+   مكعّب ومسطّح ومفيش فرق بين معدن وبوليمر وخشب.
+   الحل: بنسيب هندسة الـGLB زي ما هي، وبنعمل خامة Standard بالاسم (معدن/بوليمر/خشب/مطاط)
+   بلمعة وخشونة مناسبة، وبنحط خريطة بيئة مولّدة من RoomEnvironment عشان المعدن يلمع
+   من غير أي أصل خارجي. صفر مكتبات جديدة — كله من three. */
+const WSTYLE = {
+  wpn_grip_rubber:     [0x232529, 0.05, 0.90],
+  wpn_polymer_black:   [0x2a2d31, 0.08, 0.70],
+  wpn_gunmetal:        [0x5b6268, 0.92, 0.34],
+  wpn_steel_polished:  [0x8b939b, 0.96, 0.20],
+  wpn_steel_blued:     [0x3d4856, 0.90, 0.32],
+  wpn_wood_light_worn: [0x8a6437, 0.05, 0.62],
+  wpn_wood_walnut_dark:[0x4a2f1c, 0.05, 0.58],
+  grip_rubber:         [0x232529, 0.05, 0.90],
+  polymer_black:       [0x2a2d31, 0.08, 0.70],
+  steel_blued:         [0x3d4856, 0.90, 0.32],
+  wood_walnut_dark:    [0x4a2f1c, 0.05, 0.58],
+  wood_light_worn:     [0x8a6437, 0.05, 0.62],
+  wpn_skin:            [0xa9795a, 0.02, 0.78],
+  wpn_sleeve:          [0x39412f, 0.05, 0.90],
+};
+let _ENV = null, _ENV_TRIED = false;
+// بيئة بسيطة مولّدة (سما/أرض) بدل أي أصل خارجي أو موديول examples — عشان الملف يفضل شغال في نود
+function _envTex() {
+  const W = 64, H = 32, data = new Uint8Array(W * H * 4);
+  for (let y = 0; y < H; y++) {
+    const t = y / (H - 1);                       // ٠ = فوق
+    const sky = t < 0.5;
+    const r = sky ? 190 + t * 50 : 150 - (t - 0.5) * 90;
+    const g = sky ? 205 + t * 40 : 140 - (t - 0.5) * 80;
+    const b = sky ? 225 + t * 25 : 120 - (t - 0.5) * 70;
+    for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4;
+      data[i] = Math.max(0, Math.min(255, r));
+      data[i + 1] = Math.max(0, Math.min(255, g));
+      data[i + 2] = Math.max(0, Math.min(255, b));
+      data[i + 3] = 255;
+    }
+  }
+  const tex = new THREE.DataTexture(data, W, H, THREE.RGBAFormat);
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+export function gunEnv(renderer) {
+  if (_ENV_TRIED) return _ENV;
+  _ENV_TRIED = true;
+  try {
+    if (!renderer || typeof THREE.PMREMGenerator !== 'function') return (_ENV = null);
+    const pm = new THREE.PMREMGenerator(renderer);
+    pm.compileEquirectangularShader();
+    const src = _envTex();
+    _ENV = pm.fromEquirectangular(src).texture;
+    pm.dispose(); src.dispose();
+  } catch (e) { _ENV = null; }
+  return _ENV;
+}
+export function styleGun(root, renderer) {
+  if (!root || typeof root.traverse !== 'function') return 0;
+  const env = gunEnv(renderer);
+  let n = 0;
+  root.traverse(o => {
+    if (!(o.isMesh || o.isSkinnedMesh)) return;
+    const src = Array.isArray(o.material) ? o.material : [o.material];
+    const out = src.map(m => {
+      const name = String((m && m.name) || '').toLowerCase();
+      const st = WSTYLE[name] || WSTYLE[name.replace(/^wpn_/, '')] || null;
+      const mat = new THREE.MeshStandardMaterial({
+        color: st ? st[0] : (m && m.color ? m.color.getHex() : 0x4e545a),
+        metalness: st ? st[1] : 0.75,
+        roughness: st ? st[2] : 0.42,
+        map: (m && m.map) || null,
+        normalMap: (m && m.normalMap) || null,
+        envMap: env || null,
+        envMapIntensity: env ? 0.6 : 1,
+      });
+      mat.name = name;
+      return mat;
+    });
+    o.material = Array.isArray(o.material) ? out : out[0];
+    o.frustumCulled = false;
+    n++;
+  });
+  return n;
+}
+
+/* ===== ٢٠:١٢: موديلات AR/AKM بجودة أعلى =====
+   الـGLB الحالي مبني من صناديق مسطّحة (٦٣٦٤ مثلث لـM416) وبيبان لعبة بلاستيك.
+   هنا بنبني نفس الأسلحة هندسيًا بحواف مشطوفة، ماسورة أسطوانية، حاضن مثقّب،
+   مخزن منحني بقطاعات، أخمص أنبوبي، قبضة بزاوية، رِيل بفتحات، ومنظار حديدي.
+   كل جزء بياخد اسم خامة (معدن/بوليمر/خشب/مطاط) وstyleGun بيلوّنه ويلمّعه. */
+const MATN = { metal: 'wpn_gunmetal', poly: 'wpn_polymer_black', wood: 'wpn_wood_walnut_dark', rubber: 'wpn_grip_rubber', steel: 'wpn_steel_polished', skin: 'wpn_skin', sleeve: 'wpn_sleeve' };
+const MATC = { wpn_gunmetal: 0x4e545a, wpn_polymer_black: 0x2a2d31, wpn_wood_walnut_dark: 0x4a2f1c, wpn_grip_rubber: 0x232529, wpn_steel_polished: 0x8b939b, wpn_skin: 0xa9795a, wpn_sleeve: 0x39412f };
+function _rr(w, h, r) {
+  const s = new THREE.Shape(), x = -w / 2, y = -h / 2;
+  r = Math.min(r, w * 0.45, h * 0.45);
+  s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r);
+  s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r);
+  s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y);
+  return s;
+}
+function bev(w, h, d, r) {
+  const g = new THREE.ExtrudeGeometry(_rr(w, h, r), { depth: d, bevelEnabled: true, bevelSize: r * 0.75, bevelThickness: r * 0.75, bevelSegments: 2, curveSegments: 4, steps: 1 });
+  g.translate(0, 0, -d / 2);
+  return g;
+}
+function _cyl(r1, r2, len, seg) { const g = new THREE.CylinderGeometry(r1, r2, len, seg || 14); g.rotateX(Math.PI / 2); return g; }
+export const ARSPEC = {
+  m416:   { L: 0.84, hg: 0.28, bar: 0.22, wood: 0, cal: 0.0072, mag: 'curved', stock: 'buffer', muzzle: 'comp', rail: 1 },
+  scar_l: { L: 0.76, hg: 0.28, bar: 0.20, wood: 0, cal: 0.0072, mag: 'curved', stock: 'buffer', muzzle: 'comp', rail: 1 },
+  m762:   { L: 0.87, hg: 0.24, bar: 0.24, wood: 1, cal: 0.0078, mag: 'curved', stock: 'fixed', muzzle: 'comp', rail: 0 },
+  akm:    { L: 0.97, hg: 0.22, bar: 0.30, wood: 1, cal: 0.0078, mag: 'curved', stock: 'fixed', muzzle: 'slant', rail: 0 },
+};
+export function buildAR(id, o = {}) {
+  const S = ARSPEC[id] || ARSPEC.m416;
+  const g = new THREE.Group();
+  const mtl = (k) => new THREE.MeshStandardMaterial({ name: MATN[k], color: MATC[MATN[k]] || 0x4e545a });
+  const put = (geo, mat, x, y, z, rx, ry, rz) => {
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ name: MATN[mat], color: MATC[MATN[mat]] || 0x4e545a }));
+    m.position.set(x || 0, y || 0, z || 0);
+    if (rx) m.rotation.x = rx; if (ry) m.rotation.y = ry; if (rz) m.rotation.z = rz;
+    g.add(m); return m;
+  };
+  const W = 0.046;                       // عرض البدن
+  const zR0 = 0.055, zR1 = -0.215;       // حدود البدن (الخلف + الأمام)
+  // البدن + الغطاء العلوي
+  put(bev(W, 0.082, 0.27, 0.006), 'metal', 0, 0, (zR0 + zR1) / 2);
+  put(bev(W * 0.92, 0.02, 0.24, 0.005), 'metal', 0, 0.05, (zR0 + zR1) / 2 - 0.005);
+  put(bev(W * 1.06, 0.03, 0.10, 0.005), 'poly', 0, -0.03, zR1 + 0.06);           // حاضنة المخزن
+  put(bev(0.006, 0.026, 0.07, 0.002), 'poly', W / 2 + 0.001, 0.012, zR1 + 0.12); // فتحة القذف
+  // رِيل بفتحات
+  if (S.rail) {
+    put(bev(W * 0.66, 0.012, 0.30, 0.003), 'metal', 0, 0.066, -0.03);
+    for (let i = 0; i < 9; i++) put(bev(W * 0.52, 0.008, 0.012, 0.002), 'poly', 0, 0.074, 0.09 - i * 0.031);
+  }
+  // حاضن اليد
+  const hgZ = zR1 - S.hg / 2;
+  put(_cyl(0.034, 0.032, S.hg, 8), S.wood ? 'wood' : 'metal', 0, 0.008, hgZ);
+  for (let i = 0; i < 5; i++) put(bev(0.012, 0.026, 0.02, 0.002), 'poly', 0, -0.012, hgZ + 0.05 - i * 0.05);
+  // الماسورة + كتلة الغاز + الفوهة
+  const zBar0 = zR1 - S.hg, zBar1 = zBar0 - S.bar;
+  put(_cyl(S.cal, S.cal, S.bar + 0.02, 12), 'steel', 0, 0.006, (zBar0 + zBar1) / 2);
+  put(bev(0.03, 0.036, 0.05, 0.004), 'metal', 0, 0.012, zBar0 - 0.045);
+  if (S.muzzle === 'comp') {
+    put(_cyl(0.014, 0.014, 0.055, 10), 'steel', 0, 0.006, zBar1 - 0.025);
+    for (let i = 0; i < 3; i++) put(bev(0.032, 0.006, 0.008, 0.002), 'metal', 0, 0.006, zBar1 - 0.012 - i * 0.014);
+  } else {
+    put(_cyl(0.013, 0.012, 0.05, 10), 'steel', 0, 0.006, zBar1 - 0.022, 0.12);
+  }
+  // المخزن المنحني: قطاعات صغيرة على قوس
+  const magLen = 0.19, segs = 14, segL = magLen / segs * 1.55;
+  for (let i = 0; i < segs; i++) {
+    const t = i / (segs - 1);
+    const bend = -0.05 * t * t;
+    put(bev(0.031, segL, 0.064, 0.007), 'poly',
+      0, -0.042 - t * magLen, zR1 + 0.075 + bend, -0.10 * t, 0, 0);
+  }
+  put(bev(0.033, 0.012, 0.066, 0.004), 'metal', 0, -0.042 - magLen - 0.004, zR1 + 0.075 - 0.05);
+  // القبضة بزاوية
+  put(bev(0.032, 0.115, 0.05, 0.008), 'rubber', 0, -0.075, 0.035, -0.30);
+  // واقي الزناد
+  put(bev(0.014, 0.008, 0.055, 0.002), 'metal', 0, -0.052, 0.005);
+  // الأخمص
+  if (S.stock === 'buffer') {
+    put(_cyl(0.018, 0.018, 0.16, 10), 'metal', 0, 0.006, zR0 + 0.08);
+    put(bev(0.042, 0.07, 0.13, 0.008), 'poly', 0, -0.004, zR0 + 0.15);
+    put(bev(0.038, 0.018, 0.10, 0.005), 'poly', 0, 0.038, zR0 + 0.14);          // مسند الخد
+    put(bev(0.044, 0.075, 0.018, 0.006), 'rubber', 0, -0.004, zR0 + 0.222);     // طربة الأخمص
+  } else {
+    put(bev(0.036, 0.062, 0.20, 0.008), S.wood ? 'wood' : 'poly', 0, -0.012, zR0 + 0.11, -0.06);
+  }
+  // المنظار الحديدي
+  // خلفي: قاعدة عريضة + شقّين
+  put(bev(0.034, 0.012, 0.014, 0.002), 'metal', 0, 0.079, zR0 - 0.045);
+  put(bev(0.008, 0.018, 0.012, 0.002), 'metal', -0.013, 0.092, zR0 - 0.045);
+  put(bev(0.008, 0.018, 0.012, 0.002), 'metal', 0.013, 0.092, zR0 - 0.045);
+  // أمامي: جناحين + سنّة في النص على مقدمة الحاضن
+  const zF = zR1 - S.hg + 0.035;
+  put(bev(0.03, 0.014, 0.012, 0.002), 'metal', 0, 0.048, zF);
+  put(bev(0.007, 0.03, 0.01, 0.002), 'metal', -0.011, 0.066, zF);
+  put(bev(0.007, 0.03, 0.01, 0.002), 'metal', 0.011, 0.066, zF);
+  put(bev(0.004, 0.026, 0.006, 0.001), 'metal', 0, 0.07, zF);
+  // مقبض الإحكام الجانبي
+  put(bev(0.012, 0.012, 0.05, 0.002), 'metal', W / 2 - 0.004, 0.03, zR0 - 0.04);
+  // ===== ٢٠:١٧: إيدين — يمين على المقبض، شمال على الحاضن، بأكمام =====
+  // (بلوكات بسيطة: كف + إبهام + ساعد؛ بتتحرك مع السلاح لأنها جواه)
+  const handR = new THREE.Group();
+  handR.position.set(0.008, -0.072, 0.036); handR.rotation.x = -0.30;
+  const fistR = new THREE.Mesh(bev(0.052, 0.075, 0.062, 0.012), mtl('skin')); handR.add(fistR);
+  const thumbR = new THREE.Mesh(bev(0.018, 0.05, 0.02, 0.008), mtl('skin')); thumbR.position.set(-0.03, 0.012, -0.012); handR.add(thumbR);
+  const armR = new THREE.Mesh(_cyl(0.026, 0.024, 0.24, 10), mtl('sleeve')); armR.rotation.x = 0.62; armR.position.set(0.012, -0.048, 0.125); handR.add(armR);
+  g.add(handR);
+  const handL = new THREE.Group();
+  handL.position.set(-0.004, -0.022, hgZ - 0.02);
+  const fistL = new THREE.Mesh(bev(0.05, 0.062, 0.10, 0.012), mtl('skin')); handL.add(fistL);
+  const thumbL = new THREE.Mesh(bev(0.016, 0.045, 0.05, 0.008), mtl('skin')); thumbL.position.set(0.028, 0.022, 0.0); handL.add(thumbL);
+  const armL = new THREE.Mesh(_cyl(0.024, 0.022, 0.26, 10), mtl('sleeve')); armL.rotation.x = -0.95; armL.rotation.z = 0.22; armL.position.set(-0.052, -0.032, 0.135); handL.add(armL);
+  g.add(handL);
+  // نقطة الفوهة في إطار الموديل (قبل التطبيع) — الليزر بيرمي منها بالظبط
+  g.userData.muzzleLocal = new THREE.Vector3(0, 0.006, zBar1 - 0.03);
+  // تطبيع الطول الكلي على طول المانيفست
+  const b = new THREE.Box3().setFromObject(g), sz = b.getSize(new THREE.Vector3());
+  const have = Math.max(sz.x, sz.y, sz.z) || 1;
+  g.scale.setScalar(S.L / have);
+  return g;
+}
