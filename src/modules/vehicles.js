@@ -343,6 +343,7 @@ export function parkedCarsMesh(list) {
     const im = new THREE.InstancedMesh(parkedGeo(), new THREE.MeshLambertMaterial({ vertexColors: true }), arr.length);
     V.paxStat = V.paxStat || { calls: 0, inst: 0, single: 0 };
     V.paxStat.calls++; V.paxStat.inst += arr.length;
+    V.paxStat.pts = (V.paxStat.pts || []).concat(arr.slice(0, 12)).slice(0, 24);
     const m4 = new THREE.Matrix4(); const q = new THREE.Quaternion();
     const v = new THREE.Vector3(); const sc = new THREE.Vector3(1, 1, 1);
     const axis = new THREE.Vector3(0, 1, 0); const col = new THREE.Color();
@@ -358,6 +359,10 @@ export function parkedCarsMesh(list) {
     });
     im.instanceMatrix.needsUpdate = true;
     if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    /* InstancedMesh بيتقصّ على الـfrustum بكرات الجيومتري الأصلية (حول الأصل) —
+       فلو كل النسخ بعيدة عن الأصل، الميش كله بيتشال ومبيترسمش. الحل: نحسب الكرة أو نطفي القص. */
+    im.frustumCulled = false;
+    if (typeof im.computeBoundingSphere === 'function') { try { im.computeBoundingSphere(); } catch (e) { } }
     im.name = 'parked_cars';
     im.userData = { parked: true, count: arr.length, instanced: true };
     im.castShadow = true; im.receiveShadow = true;
@@ -401,6 +406,7 @@ export function parkedCarMesh(x, z, ry) {
   if (!PARKED_MAT) PARKED_MAT = new THREE.MeshLambertMaterial({ vertexColors: true });
   V.paxStat = V.paxStat || { calls: 0, inst: 0, single: 0 };
   V.paxStat.single++;
+  V.paxStat.pts = (V.paxStat.pts || []).concat([{ x: x || 0, z: z || 0, ry: ry || 0 }]).slice(0, 24);
   const mesh = new THREE.Mesh(geo || new THREE.BoxGeometry(1.6, 1.7, 4.2), PARKED_MAT);
   mesh.castShadow = true; mesh.receiveShadow = true;
   mesh.name = 'parked_car';
@@ -1996,7 +2002,9 @@ const MOD = {
       /* تشخيص: صناديق التصادم اللي الموديول شايفها (للتصادم/التخطي) */
       boxes: () => (V.ctx.boxes || []).map((b) => ({ x: b.x, z: b.z, w: b.w, d: b.d, r: b.r || 0 })),
       /* كم مرة فريق الخرايط نادى عقود المركونة (إثبات التوصيل) */
-      parkedStats: () => Object.assign({ calls: 0, inst: 0, single: 0 }, V.paxStat || {}),
+      parkedStats: () => Object.assign({ calls: 0, inst: 0, single: 0, pts: [] }, V.paxStat || {}),
+      /* تشخيص: حط عربية مركونة في مكان محدد قدام اللاعب (للفحص البصري) */
+      spawnParkedAt: (x, z, ry) => { try { const m = parkedCarsMesh([{ x, z, ry: ry || 0 }]); if (m) V.ctx.scene.add(m); return !!m; } catch (e) { return false; } },
       state: () => ({
         ready: V.ready, err: V.err, placed: V.placed, src: V.src, off: V.off,
         driving: V.driving ? V.driving.spec.ar : null,
