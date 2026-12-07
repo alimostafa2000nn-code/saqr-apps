@@ -300,6 +300,46 @@ function drawCompass(s) {
   g.fillRect(w / 2 - 1, 0, 2, h);
 }
 
+// ---------- سهم التصويب ----------
+// مثلث صغير مزحوك شمال وتحت المركز، بيلف ناحية أقرب عدو في 60م وقدام اللاعب.
+// بيتخفي (شفافية .2) لما مفيش عدو، وبيبقى أحمر خفيف لما يلقط واحد.
+let _aimEl = null, _aimTick = 0;
+function updateAim(s) {
+  if (!_aimEl) _aimEl = document.getElementById('xh');
+  if (!_aimEl) return;
+  if ((_aimTick++ & 3) !== 0) return;
+  const P = (s && s.P) || (window.__PLAYER && window.__PLAYER.P);
+  const bots = (typeof window.__BOTS === 'function') ? window.__BOTS() : null;
+  if (!P || !bots || !bots.length) {
+    _aimEl.style.opacity = '.2'; _aimEl.style.transform = 'rotate(0deg)';
+    _aimEl.style.borderBottomColor = '#ffffffd9';
+    return;
+  }
+  // اتجاه النظر (yaw=0 => -Z) والمحور اليمين = f × up
+  const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw);
+  const rx = -fz, rz = fx;
+  let bestD = 1e9, bestRel = 0, found = false;
+  for (const b of bots) {
+    if (!b || b.vis === false) continue;
+    const dx = b.x - P.x, dz = b.z - P.z, d = Math.hypot(dx, dz);
+    if (d < 1 || d > 60) continue;
+    const tx = dx / d, tz = dz / d;
+    // موجب = العدو على يمين الشاشة، سالب = على الشمال
+    const rel = Math.atan2(tx * rx + tz * rz, tx * fx + tz * fz);
+    if (Math.abs(rel) > Math.PI / 3) continue; // قدامه بس (±60°)
+    if (d < bestD) { bestD = d; bestRel = rel; found = true; }
+  }
+  if (found) {
+    _aimEl.style.opacity = '1';
+    _aimEl.style.borderBottomColor = '#ff6a5ae6';
+    _aimEl.style.transform = 'rotate(' + (bestRel * 180 / Math.PI).toFixed(1) + 'deg)';
+  } else {
+    _aimEl.style.opacity = '.2';
+    _aimEl.style.borderBottomColor = '#ffffffd9';
+    _aimEl.style.transform = 'rotate(0deg)';
+  }
+}
+
 export function updateHud(s) {
   if (!s || !el.hpFill) return;
   if (s.P) lastP = s.P;
@@ -325,6 +365,7 @@ export function updateHud(s) {
     b.style.opacity = has ? '1' : '.38';
     b.classList.toggle('on', !!(s.W && s.W.slot === i));
   }
+  updateAim(s);
   if (el.acrouch) el.acrouch.style.opacity = '1';
   if (el.ajump) el.ajump.style.opacity = (s.grounded === false) ? '.45' : '1';
 
