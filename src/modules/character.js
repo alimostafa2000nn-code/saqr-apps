@@ -792,7 +792,6 @@ function posePlayer() {
     pm.userData.poseWant = 0;
   }
   poseApply(pm);
-  try { window.__POSE = { n: ((window.__POSE && window.__POSE.n) || 0) + 1, want: pm.userData.poseWant, node: !!pm.userData.poseNode, rx: pm.userData.poseNode ? +pm.userData.poseNode.rotation.x.toFixed(2) : null }; } catch (e) {}
   pm.userData.poseWant = P.prone ? POSE.prone : (P.slideT > 0 ? POSE.slide : 0);
 }
 

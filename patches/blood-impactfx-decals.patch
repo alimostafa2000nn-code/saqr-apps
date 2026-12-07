@@ -40,10 +40,10 @@ index db4880d..bf634b9 100644
  
    L.mesh.instanceMatrix.needsUpdate = true;
 diff --git a/src/modules/impactfx.js b/src/modules/impactfx.js
-index 8df73bd..b8b12e9 100644
+index 8df73bd..30db8e9 100644
 --- a/src/modules/impactfx.js
 +++ b/src/modules/impactfx.js
-@@ -101,25 +101,30 @@ function emitOne(p, x, y, z, color, spark) {
+@@ -101,21 +101,29 @@ function emitOne(p, x, y, z, color, spark) {
  }
  
  // نقطة اصطدام + اتجاه السطح (مش لازم متطبع) + نوع السطح
@@ -58,24 +58,22 @@ index 8df73bd..b8b12e9 100644
 -  const col = surfaceColor(kind);
 +  const col = (opt && opt.color) || surfaceColor(kind);
 +  // ٧٦٠: حجم وعدد الجزيئات بقوا قابلين للتخصيص (الدم بيختلف حسب السلاح)
++  // ٧٦٠: عدد وحجم الجزيئات قابلين للتخصيص. لو opt.count موجود بنستخدمه حرفيًا
++  // (من غير أي سقف بيلجمه) وبنلغي الشرر — الدم مالوش شرر.
 +  const sizeMul = (opt && opt.size) ? Math.max(0.25, Math.min(4, opt.size / 0.12)) : 1;
-+  const countMul = (opt && opt.count) ? Math.max(0.3, Math.min(4, opt.count / DUST)) : 1;
-+  const dN = Math.max(1, Math.round(DUST * countMul)), sN = Math.max(0, Math.round(SPARK * (opt && opt.count ? 0.4 : 1)));
++  const custom = !!(opt && opt.count);
++  const dN = custom ? Math.max(1, Math.min(MAX, Math.round(opt.count))) : DUST;
++  const sN = custom ? 0 : SPARK;
    let made = 0;
 -  for (let i = 0; i < DUST; i++) {
 +  for (let i = 0; i < dN; i++) {
      const p = take();
      emitOne(p, point.x + nx * 0.04, point.y + ny * 0.04, point.z + nz * 0.04, col, false);
++    if (sizeMul !== 1) { p.s0 *= sizeMul; p.s1 *= sizeMul; p.sp.scale.setScalar(p.s0); }
      made++;
    }
 -  for (let i = 0; i < SPARK; i++) {
 +  for (let i = 0; i < sN; i++) {
      const p = take();
--    emitOne(p, point.x + nx * 0.03, point.y + ny * 0.03, point.z + nz * 0.03, 0xffd07a, true);
-+    emitOne(p, point.x + nx * 0.03, point.y + ny * 0.03, point.z + nz * 0.03, (opt && opt.color) || 0xffd07a, !(opt && opt.color));
+     emitOne(p, point.x + nx * 0.03, point.y + ny * 0.03, point.z + nz * 0.03, 0xffd07a, true);
      made++;
-   }
-+  if (sizeMul !== 1) for (const q of pool) if (q.on) q.sp.scale.multiplyScalar(sizeMul);
-   stats.spawns += made;
-   return made;
- }

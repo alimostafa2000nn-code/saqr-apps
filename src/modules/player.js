@@ -247,10 +247,39 @@ export function damage(n) {
 /* ٧٦٠ (طلب علي ٣:٣١): زرار التزحلق في صندوق aux بتاع hud.js
    (registerAction المصدَّر بيضيّع where، فبنستخدم نسخة الـDOM اللي فيها الوسيط الرابع) */
 const ICON_SLIDE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4.5a1.6 1.6 0 1 0 0-.001"/><path d="M11 9l3.5 1.6 2.5 3.4"/><path d="M11 9 8 12l3 1.6 1.5 3"/><path d="M3 20h12"/><path d="M15 20h6"/></svg>';
+// ٧٦٠: hud.js بيعمل #ph-aux عند الطلب بس، وregisterAction المصدَّر بيرمي where —
+// فبنعمل الصندوق بنفسنا (نفس مقاسات hud.js:55) وننقل الزرار جواه، زي lootinv.placeAux
+function auxBox() {
+  if (typeof document === 'undefined') return null;
+  let box = document.querySelector('#ph-aux');
+  if (box) return box;
+  const ph = document.querySelector('#ph');
+  if (!ph) return null;
+  box = document.querySelector('#pl-aux');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'pl-aux';
+    box.style.cssText = 'position:absolute;right:37.1vmin;top:61.2vmin;display:flex;flex-direction:column;gap:2.4vmin;align-items:flex-end;pointer-events:auto';
+    if (!document.getElementById('pl-aux-css')) {
+      const st = document.createElement('style');
+      st.id = 'pl-aux-css';
+      st.textContent = '#pl-aux .ab.ab-reg{position:relative;right:auto;top:auto;width:11.6vmin;height:11.6vmin;font-size:0}';
+      document.head.appendChild(st);
+    }
+    ph.appendChild(box);
+  }
+  return box;
+}
+export function placeSlideButton(btn) {
+  const b = btn || slideBtn;
+  if (!b) return false;
+  try { const box = auxBox(); if (!box) return false; if (b.parentElement !== box) box.appendChild(b); return true; } catch (e) { return false; }
+}
 export function hookSlideButton(hud) {
   if (!hud || typeof hud.registerAction !== 'function') return false;
-  if (slideBtn && slideBtn.parentNode) return true;
+  if (slideBtn && slideBtn.parentNode) { placeSlideButton(slideBtn); return true; }
   try { slideBtn = hud.registerAction('slide', ICON_SLIDE, () => { slide(); }, 'aux'); } catch (e) { slideBtn = null; }
+  placeSlideButton(slideBtn);
   return !!slideBtn;
 }
 let slideBtn = null;

@@ -259,13 +259,14 @@ export function melee(ctx) {
 
 /* ---------- ٧٦٠: الدم بيتغيّر حسب السلاح (طلب علي ٣:٣١) ---------- */
 // مسدس ≠ AKM ≠ قناصة: قطر الرشّة، عدد القطرات، ولون الدم.
+// القناصة لازم تبان أعنف بوضوح: ٣٠ قطرة بقطر الضعف، مش ١٢ زي الـAR
 const BLOOD = {
   pistol:  { n: 6,  size: 0.085, color: 0x9c1a12, decal: 0.13 },
   smg:     { n: 8,  size: 0.095, color: 0x931710, decal: 0.15 },
-  ar:      { n: 12, size: 0.135, color: 0xa3140d, decal: 0.20 },
-  dmr:     { n: 15, size: 0.17,  color: 0x8c110b, decal: 0.26 },
-  sniper:  { n: 22, size: 0.24,  color: 0x6d0a06, decal: 0.40 },
-  shotgun: { n: 18, size: 0.20,  color: 0x841009, decal: 0.34 },
+  ar:      { n: 14, size: 0.135, color: 0xa3140d, decal: 0.20 },
+  dmr:     { n: 20, size: 0.18,  color: 0x8c110b, decal: 0.28 },
+  sniper:  { n: 30, size: 0.26,  color: 0x6d0a06, decal: 0.44 },
+  shotgun: { n: 26, size: 0.22,  color: 0x841009, decal: 0.38 },
 };
 export function bloodClass(wid) {
   const id = String(wid || '').toLowerCase();
