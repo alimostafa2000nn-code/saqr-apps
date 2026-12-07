@@ -320,9 +320,10 @@ void main(){
   // ٤) سحاب رقيق (لين بتكستشر ناعم)
   if (uCloud > 0.001) {
     float cu = atan(d.z, d.x) * 0.15915494 + 0.5;
-    vec2 uv = vec2(cu * 3.0 + uCloudOff.x, clamp(h, 0.0, 1.0) * 1.6 + uCloudOff.y);
+    vec2 uv = vec2(cu * 2.2 + uCloudOff.x, clamp(h, 0.0, 1.0) * 1.15 + uCloudOff.y);
     float cl = texture2D(uCloudTex, uv).a;
-    cl *= smoothstep(0.02, 0.20, h) * (1.0 - smoothstep(0.50, 0.95, h));
+    cl = smoothstep(0.10, 0.55, cl);
+    cl *= smoothstep(-0.01, 0.10, h) * (1.0 - smoothstep(0.62, 0.98, h));
     vec3 cc = mix(vec3(1.0, 0.99, 0.97), uSunCol * 1.25, pow(sd, 3.0) * 0.7);
     col = mix(col, cc, cl * uCloud);
   }
@@ -339,8 +340,8 @@ function cloudCanvas(size) {
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     const u = x / size, v = y / size;
     let n = fbm(u * 4, v * 4, 4, 4, 201) * 0.65 + fbm(u * 9 + 0.3, v * 9, 9, 3, 211) * 0.35;
-    n = Math.max(0, n - 0.44) * 3.0;
-    const a = Math.min(1, Math.pow(n, 1.2)) * 232;
+    n = Math.max(0, n - 0.34) * 3.6;
+    const a = Math.min(1, Math.pow(n, 0.95)) * 255;
     const i = (y * size + x) * 4;
     d[i] = 255; d[i + 1] = 253; d[i + 2] = 248; d[i + 3] = a;
   }

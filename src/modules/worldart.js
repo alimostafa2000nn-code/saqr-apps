@@ -8,6 +8,7 @@
 //
 // اللي بيستخدمها من بره: window.__WORLDART.stats() / rebuild() / setEnabled(bool)
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { register, registry } from '../shared.js';
 import { mapFor } from './world.js';
 import { sandGround } from './grounddetail.js';
@@ -44,6 +45,44 @@ function put(s, x, y, z, ry, sx, sy, sz, col, rx) {
   s.items.push({ x, y, z, ry: ry || 0, rx: rx || 0, sx: sx == null ? 1 : sx, sy: sy == null ? 1 : sy, sz: sz == null ? 1 : sz, col: col == null ? 0xffffff : col });
 }
 
+// ٧٤٥: الشجر كان icosahedron واحد = كرة خضرا على عصاية. دلوقتي تاج متعدد الكتل + فروع
+// في جيومتري واحد مدموج، فبيفضل InstancedMesh ونفس عدد الـdraw calls.
+function blobGeo(r, dx, dy, dz, sq) {
+  const g = new THREE.IcosahedronGeometry(r, 0);
+  g.scale(1, sq == null ? 0.72 : sq, 1);
+  g.translate(dx, dy, dz);
+  return g;
+}
+function branchGeo(len, r0, r1, yaw, tilt) {
+  const g = new THREE.CylinderGeometry(r0, r1, len, 5, 1, true);
+  g.translate(0, len / 2, 0);
+  g.rotateZ(tilt);
+  g.rotateY(yaw);
+  return g;
+}
+function acaciaCrownGeo() {
+  const parts = [
+    blobGeo(0.92, 0, 0.12, 0, 0.80),
+    blobGeo(0.66, -0.80, -0.06, 0.22, 0.85),
+    blobGeo(0.62, 0.76, 0.10, -0.28, 0.85),
+    blobGeo(0.50, 0.18, 0.52, 0.55, 0.90),
+    blobGeo(0.44, -0.30, 0.44, -0.62, 0.88),
+    blobGeo(0.40, 0.05, 0.86, -0.10, 0.92),
+    branchGeo(0.85, 0.05, 0.09, 0.6, 0.55),
+    branchGeo(0.78, 0.05, 0.09, 2.7, 0.62),
+    branchGeo(0.70, 0.04, 0.08, 4.6, 0.50),
+  ];
+  const merged = mergeGeometries(parts, false) || parts[0];
+  for (const g of parts) if (g !== merged) g.dispose();
+  return merged;
+}
+function bushGeo() {
+  const parts = [blobGeo(0.62, 0, 0, 0, 0.8), blobGeo(0.42, 0.55, 0.05, 0.2, 0.8), blobGeo(0.36, -0.45, -0.04, -0.3, 0.8)];
+  const merged = mergeGeometries(parts, false) || parts[0];
+  for (const g of parts) if (g !== merged) g.dispose();
+  return merged;
+}
+
 function buildSets() {
   S.sets = {};
   // مفردات البير (POI): حجر الطوق + خشب القوائم + سقف قماش
@@ -54,7 +93,7 @@ function buildSets() {
   newSet('barrel', new THREE.CylinderGeometry(0.34, 0.34, 0.95, 8), 0x7a5c3a, { kind: 'metal' });
   newSet('sandbag', new THREE.BoxGeometry(1.0, 0.34, 0.5), 0xb8a074, { kind: 'default', cast: false });
   newSet('rock', new THREE.IcosahedronGeometry(1, 0), 0xa89880, { kind: 'stone' });
-  newSet('bush', new THREE.IcosahedronGeometry(0.9, 0), 0x6d7f42, { kind: 'foliage' });
+  newSet('bush', bushGeo(), 0x6d7f42, { kind: 'foliage' });
   newSet('palmTrunk', new THREE.CylinderGeometry(0.17, 0.26, 1, 6), 0x8a6844, { kind: 'wood' });
   newSet('palmFrond', new THREE.ConeGeometry(1.7, 0.95, 7), 0x5d7f3c, { kind: 'foliage' });
   newSet('pole', new THREE.CylinderGeometry(0.11, 0.16, 1, 6), 0x7d6a52, { kind: 'wood' });
@@ -67,7 +106,7 @@ function buildSets() {
   newSet('silo', new THREE.CylinderGeometry(2.1, 2.1, 1, 10), 0x9aa0a4, { kind: 'metal' });
   // كثافة بصرية: سنط (شجر صحراوي)، حشيش ناشف، شجيرة صغيرة، شجرة ميتة
   newSet('acaciaTrunk', new THREE.CylinderGeometry(0.15, 0.26, 1, 5), 0x6b4f33, { kind: 'wood' });
-  newSet('acaciaCrown', new THREE.IcosahedronGeometry(1, 0), 0x4f6b34, { kind: 'foliage' });
+  newSet('acaciaCrown', acaciaCrownGeo(), 0x4f6b34, { kind: 'foliage' });
   newSet('grassTuft', new THREE.ConeGeometry(0.36, 0.62, 4), 0x9a9160, { kind: 'foliage', cast: false });
   newSet('dryShrub', new THREE.IcosahedronGeometry(0.7, 0), 0x8a7a4e, { kind: 'foliage', cast: false });
   // حاجات السطوح — من فوق بيدّي شكل البلد الحقيقي
