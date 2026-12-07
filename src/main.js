@@ -449,6 +449,16 @@ function initBots(j){
         const byPlayer = killer==='player' || killer===P || (killer && killer.isPlayer);
         const kn = byPlayer ? 'أنت' : ((killer && killer.name) || 'بوت');
         const vn = (victim && victim.name) || 'بوت';
+        /* قتل بوت لبوت كان بيضيع: modes.reportKill كانت بتتنادى لقتل اللاعب بس،
+           فعدادات الفرق والاسكوربورد ماكانتش بتشوف غير قتل اللاعب. */
+        try{
+          const M=get('modes');
+          if(M&&M.reportKill&&victim&&victim.id){
+            const vi=bots.indexOf(victim);
+            if(vi>=0) M.reportKill(byPlayer?'P':(killer&&killer.id?'bot'+bots.indexOf(killer):null),'bot'+vi,
+              {damage:Math.round(victim._dmg||0),head:false});
+          }
+        }catch(e){}
         try{ pushKill(kn, vn); }catch(e){}
         try{ sfx.kill(); }catch(e){}
         if(byPlayer) toast('قتلت '+vn);
@@ -484,7 +494,10 @@ function botTeamPlan(){
   let teams=2, teamColors=null;
   try{
     const st=(modes.settings&&modes.settings())||{};
-    const tc=(st.teamCount|0)||0;
+    /* العدد المطلوب من اللوبي (cfg.teams) مش teamCount المحسوب.
+       teamCount بيتحسب من السكواد (١٦ لاعب ÷ ٤ = ٤ فرق) وده مش طلب المستخدم —
+       الافتراضي لازم يفضل فريقين زي الأول. */
+    const tc=(st.teams|0)||0;
     if(tc>2) teams=Math.min(4,tc);
     if(teams>2){
       const order=(modes.TEAM_ORDER&&modes.TEAM_ORDER.length)?modes.TEAM_ORDER:['red','green','blue','yellow'];
