@@ -50,7 +50,7 @@ const CSS = `
 #ph-slots{position:absolute;left:54vmin;bottom:1.6vmin;display:flex;flex-direction:row;gap:1.2vmin;pointer-events:auto}
 #ph-slots .sl{width:8vmin;height:8vmin;border-radius:12px;background:#00000066;border:1px solid #ffffff3a;display:flex;align-items:center;justify-content:center;font:700 2.6vmin/1 'Cairo',system-ui;color:#fff;text-shadow:0 1px 2px #0008}
 #ph-slots .sl.on{border-color:${COPPER};box-shadow:0 0 0 1px ${COPPER}55 inset;color:${COPPER}}
-#ph-act{right:1.7vmin;top:36.4vmin;bottom:auto;position:absolute;pointer-events:auto}
+#ph-move{right:1.7vmin;top:36.4vmin;bottom:auto;position:absolute;pointer-events:auto}
 #ph-aux{position:absolute;right:37.1vmin;top:61.2vmin;display:flex;flex-direction:column;gap:2.4vmin;align-items:flex-end;pointer-events:auto}
 #ph-aux .ab.ab-reg{position:relative;right:auto;top:auto;width:11.6vmin;height:11.6vmin;font-size:0}
 #ph .ab{position:absolute;right:0;width:9.7vmin;height:9.7vmin;border-radius:50%;background:#00000066;border:1px solid #ffffff3a;display:flex;align-items:center;justify-content:center;font:600 1.7vmin/1 'Cairo',system-ui;color:#fff;text-align:center;text-shadow:0 1px 2px #0008}
@@ -69,14 +69,17 @@ const CSS = `
 #ph-hp{width:36vmin}
 }
 /* بند ٢١٩: وقت التصويب اللوحات والأزرار بتخف شوية عشان الهدف يبان. */
-#ph .pn,#ph-slots,#ph-act .ab,#ph-fl,#ph-eye,#ph-kf{transition:opacity .12s linear}
+#ph .pn,#ph-slots,#ph-move .ab,#ph-fl,#ph-eye,#ph-kf{transition:opacity .12s linear}
 #ph.ads .pn:not(#ph-comp){opacity:.32}
-#ph.ads #ph-slots,#ph.ads #ph-act .ab,#ph.ads #ph-fl,#ph.ads #ph-eye{opacity:.35}
+#ph.ads #ph-slots,#ph.ads #ph-move .ab,#ph.ads #ph-fl,#ph.ads #ph-eye{opacity:.35}
 #ph.ads #ph-kf{opacity:.25}
 /* بند ٢٣٢: رد فعل بصري على ضغطة زراير اللعب. */
-#ph-slots .sl,#ph-act .ab{transition:opacity .12s linear,transform .07s ease}
-#ph-slots .sl:active,#ph-act .ab:active,#ph-eye:active{transform:scale(.9)}
+#ph-slots .sl,#ph-move .ab{transition:opacity .12s linear,transform .07s ease}
+#ph-slots .sl:active,#ph-move .ab:active,#ph-eye:active{transform:scale(.9)}
 /* بند ٥٣٦: وضع بلا واجهة — يخفي الـHUD والكروس هير بس. */
+#rot-lock{position:fixed;inset:0;z-index:99;background:#07080bfa;display:none;flex-direction:column;align-items:center;justify-content:center;gap:2.2vmin;color:#e8e2d2;font:600 4.4vmin/1.4 'Cairo',sans-serif;text-align:center;direction:rtl}
+#rot-lock svg{width:16vmin;height:16vmin;stroke:#d8b45a;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;animation:rotw 1.8s ease-in-out infinite}
+@keyframes rotw{0%,40%{transform:rotate(0)}70%,100%{transform:rotate(90deg)}}
 body.nohud #ph,body.nohud #xh,body.nohud #hud{display:none}
 /* وقت السكوب: كل الـHUD يختفي ما عدا الصحة والذخيرة، والعدسة تاخد 88% من أقصر بعد */
 body.scoped #hud>*{opacity:0!important;pointer-events:none!important;transition:opacity .12s}
@@ -91,8 +94,8 @@ html.lefty #ph-kf{left:auto;right:2vmin}
 html.lefty #ph-hp{left:auto;right:3vmin}
 html.lefty #ph-ammo{right:auto;left:3vmin}
 html.lefty #ph-slots{left:auto;right:54vmin}
-html.lefty #ph-act{right:auto;left:3vmin}
-html.lefty #ph-act .ab{right:auto;left:0}
+html.lefty #ph-move{right:auto;left:3vmin}
+html.lefty #ph-move .ab{right:auto;left:0}
 html.lefty #ph-fl{left:auto;right:33vmin}
 html.lefty #ph-eye{right:auto;left:31vmin}
 @media (orientation:portrait){
@@ -114,8 +117,22 @@ import { on, get } from '../shared.js';
 import * as mm from '../modules/minimap.js';
 
 let _el = null;
-export function registerAction(id, icon, cb) { return _el && _el.registerAction ? _el.registerAction(id, icon, cb) : null; }
+export function registerAction(id, icon, cb, where) { return _el && _el.registerAction ? _el.registerAction(id, icon, cb, where) : null; }
 export function removeAction(id) { if (_el && _el.removeAction) _el.removeAction(id); }
+
+export function listActions() { return (_el && _el.listActions) ? _el.listActions() : []; }
+
+// زر الانبطاح: مخفي افتراضيًا، بيتفعّل من الإعدادات (settings.prone)
+export function setProneButton(on) {
+  if (!_el) return null;
+  if (on && !_el._proneBtn) {
+    const b = _el.registerAction('prone', 'انبطاح', () => { try { if (_el._hooks && _el._hooks.onProne) _el._hooks.onProne(); } catch (e) {} });
+    if (b) { b.style.top = '38.8vmin'; _el._proneBtn = b; }
+    return b;
+  }
+  if (!on && _el._proneBtn) { _el.removeAction('prone'); _el._proneBtn = null; }
+  return null;
+}
 
 export function initHud(opts) {
   hooks = opts || {};
@@ -193,7 +210,7 @@ export function initHud(opts) {
   }
   root.appendChild(slots);
 
-  const act = mk('div', 'ph-act');
+  const act = mk('div', 'ph-move');
   // ترتيب العمود اليمين (مقيس على 915x412): y = 150 / 190 / 230 / 270، x = 868
   const acts = [
     { id: 'jump', t: 'قفز', top: '0vmin', fn: 'onJump' },
@@ -235,6 +252,18 @@ export function initHud(opts) {
   };
   el.listActions = function () { return [..._regActs.keys()]; };
   _el = el;
+  el._hooks = hooks;
+  // modules/hud.js هو اللي بيسجّل 'hud' في الـregistry. بنضيف الـAPI على نفس الكائن
+  // هنا (وقت init) عشان get('hud').registerAction يشتغل لأي موديول بيستهلكه.
+  try {
+    const reg = (typeof get === 'function') ? get('hud') : null;
+    if (reg && typeof reg === 'object') {
+      reg.registerAction = el.registerAction;
+      reg.removeAction = el.removeAction;
+      reg.listActions = el.listActions;
+      reg.setProneButton = setProneButton;
+    }
+  } catch (e) {}
 
   let _aux = null;
   function _auxBox() {
@@ -276,6 +305,7 @@ export function initHud(opts) {
     }
   }
   try { setTimeout(_shimActions, 1500); setInterval(_shimActions, 2500); } catch (e) {}
+  ensureRotate();
 
   // زر إطلاق تاني على الشمال (زي ببجي): نفس P.firing بتاع زر اليمين
   const fl = mk('div', 'ph-fl');
@@ -348,7 +378,88 @@ function drawMap(s) {
   if (!ctx2d) return;
   const { w, h } = sizeCanvas(mapCanvas);
   // الرسم كله في src/modules/minimap.js (pings + أسماء الأماكن + نقاط + لوت)
-  mm.draw(ctx2d, w, h, s);
+  // s.bots مش دايماً بيتعمّر من main.js — من غيره مفيش أصحاب ولا أعداء على الخريطة.
+  const st = Object.assign({}, s);
+  // __BOTS() هي المصدر الحيّ. البوتات البعيدة بتبقى m.visible=false (فلاج رندر)
+  // فـminimap.js كان بيرميها وميعرضهاش على الخريطة. الزميل بيتعرض دايمًا، والعدو
+  // بيفضل على فلاج الرؤية لحد ما قرار «الأعداء دايمًا» يتأكد.
+  // s.mapJson مش دايماً بيوصل → minimap.js كان بيقع على حدود افتراضية ±125
+  // والبوتات بره الحدود دي فبتتقص. بنمرّر معرّف الخريطة عشان يجيب حدودها الحقيقية.
+  if (!st.mapJson && typeof mm.meta === 'function' && st.map) {
+    try {
+      const M = mm.meta();
+      if (M && M.maps && M.maps[st.map]) st.mapJson = { meta: { map_id: st.map } };
+    } catch (e) {}
+  }
+  if (typeof window !== 'undefined' && typeof window.__BOTS === 'function') {
+    try {
+      const raw = window.__BOTS() || [];
+      const pTeam = (st.P && typeof st.P.team === 'number') ? st.P.team : 0;
+      st.bots = raw.map(b => {
+        const team = (b && (b.team | 0)) || 0;
+        const mate = team === pTeam;
+        const pos = b && b.m && b.m.position;
+        return { team, x: b.x, z: b.z, alive: b.alive,
+                 m: { position: pos, visible: mate ? true : (b && b.m ? b.m.visible : true) } };
+      });
+    } catch (e) {}
+  }
+  try { window.__MMDBG = mm.draw(ctx2d, w, h, st); window.__MMDBG.botsIn = (st.bots || []).length; } catch (e) { mm.draw(ctx2d, w, h, st); }
+  drawMapMarks(ctx2d, w, h, st);
+}
+
+
+// علامات فوق رسم minimap.js: نقط الفريق والأعداء كانت بتترسم قبله فبتغطيها
+// صناديق أسماء المناطق. بنرسمها هنا فوق كل حاجة. الحدود من __T.mapScale().bnd.
+function drawMapMarks(g, w, h, st) {
+  try {
+    if (!g || !st || !st.bots || !st.bots.length) return;
+    const ms = (typeof window !== 'undefined' && window.__T && window.__T.mapScale) ? window.__T.mapScale() : null;
+    const bnd = (ms && typeof ms.bnd === 'number' && ms.bnd > 0) ? ms.bnd : 125;
+    const tx = x => w / 2 + (x / bnd) * (w / 2);
+    const tz = z => h / 2 - (z / bnd) * (h / 2);
+    const pTeam = (st.P && typeof st.P.team === 'number') ? st.P.team : 0;
+    for (const b of st.bots) {
+      const p = b && b.m && b.m.position;
+      // m.position هي الإحداثي العالمي. b.x/b.z قيم تانية مش عالمية — عشان كده
+      // النقط كانت بتطلع في الركن. الأولوية للـposition.
+      const x = (p && typeof p.x === 'number') ? p.x : ((b && typeof b.x === 'number') ? b.x : null);
+      const z = (p && typeof p.z === 'number') ? p.z : ((b && typeof b.z === 'number') ? b.z : null);
+      if (x === null || z === null || !isFinite(x) || !isFinite(z)) continue;
+      const team = (b && (b.team | 0)) || 0;
+      const mate = team === pTeam;
+      const vis = !(b && b.m && b.m.visible === false);
+      if (!mate && !vis) continue;   // الأعداء: بس اللي متشافين (زي ببجي) لحد قرار «دايمًا»
+      g.beginPath();
+      g.arc(tx(x), tz(z), mate ? 3 : 2.6, 0, 6.2832);
+      g.fillStyle = mate ? '#5ee08a' : '#ff5a4a';
+      g.fill();
+      g.lineWidth = 1;
+      g.strokeStyle = 'rgba(0,0,0,.75)';
+      g.stroke();
+    }
+  } catch (e) {}
+}
+
+
+// شاشة «لف الموبايل» — جوه الماتش بس، لو الجهاز طولي
+function ensureRotate() {
+  try {
+    if (!document.body || document.getElementById('rot-lock')) return;
+    const d = document.createElement('div');
+    d.id = 'rot-lock';
+    d.innerHTML = '<svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 19h2"/></svg><div>لف الموبايل</div>';
+    document.body.appendChild(d);
+  } catch (e) {}
+}
+function tickRotate() {
+  try {
+    const d = document.getElementById('rot-lock');
+    if (!d) return;
+    const portrait = window.innerHeight > window.innerWidth;
+    const inMatch = document.body.classList.contains('inmatch');
+    d.style.display = (portrait && inMatch) ? 'flex' : 'none';
+  } catch (e) {}
 }
 
 function drawCompass(s) {
@@ -569,7 +680,16 @@ export function updateHud(s) {
 
   drawMap(s);
   drawCompass(s);
+  tickRotate();
 }
 
 // الاشتراك في أحداث اللعبة بيبدأ مع تحميل الموديول (مش محتاج تعديل في main.js)
 try { if (typeof document !== 'undefined') wireHudEvents(); } catch (e) { console.warn('[hud] wire', e); }
+// إعداد زر الانبطاح (settings.prone) — بيتبعت من شاشة الإعدادات كـsettings_change
+try {
+  if (typeof localStorage !== 'undefined') {
+    const raw = localStorage.getItem('maydan_settings_v1');
+    if (raw) { const j = JSON.parse(raw); if (j && j.prone === true) setTimeout(() => setProneButton(true), 900); }
+  }
+} catch (e) {}
+try { on('settings_change', d => { if (d && d.key === 'prone') setProneButton(!!d.val); }); } catch (e) {}

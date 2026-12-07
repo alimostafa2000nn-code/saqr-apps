@@ -24,7 +24,7 @@ const LS_LANG = 'maydan_lang';
 const DEF = { gfx: 'mid', fps: false, crosshair: true,
   sound: { on: true, fx: true, steps: true, ambient: true, volume: .85 }, lang: 'ar',
   vib: { on: true, fire: true, strength: 2 }, fov: 70,
-  sens: { g: 1, s: 1 }, lefty: false, hud: true };
+  sens: { g: 1, s: 1 }, lefty: false, hud: true, prone: false };
 
 // نصوص إنجليزي للشاشة. ملف النصوص في الريبو عربي بس، فلحد ما strings_en.json يوصل
 // الشاشة دي بتترجم نفسها.
@@ -40,7 +40,7 @@ const EN = {
   reset_confirm: 'Tap again to confirm', button_close: 'Close', saved: 'Saved',
   reset_done: 'Settings reset', on: 'On', off: 'Off', gfx_note: 'Quality changes apply right away.',
   settings_vibration: 'Vibration', settings_vib_hit: 'Vibrate when hit', settings_vib_fire: 'Vibrate on firing',
-  settings_fov: 'Field of view',
+  settings_fov: 'Field of view', settings_prone_btn: 'Prone button',
   vib_low: 'Light', vib_mid: 'Medium', vib_high: 'Strong',
 };
 
@@ -50,7 +50,7 @@ const FB = {
   reset_done: 'الإعدادات رجعت للوضع الافتراضي', on: 'مفعّل', off: 'معطّل',
   gfx_note: 'جودة الرسوم بتتغير على طول.',
   settings_vibration: 'الاهتزاز', settings_vib_hit: 'اهتزاز عند الإصابة', settings_vib_fire: 'اهتزاز عند الضرب',
-  settings_fov: 'مجال الرؤية',
+  settings_fov: 'مجال الرؤية', settings_prone_btn: 'زر الانبطاح',
   settings_layout: 'أماكن الأزرار', layout_edit: 'حرّك الأزرار',
   layout_note: 'اسحب أي زر لمكانه اللي تحبه، وبعدين اضغط ✓.',
   vib_low: 'خفيف', vib_mid: 'متوسط', vib_high: 'قوي',
@@ -101,6 +101,7 @@ function read() {
         }
         if (typeof j.lefty === 'boolean') d.lefty = j.lefty;
         if (typeof j.hud === 'boolean') d.hud = j.hud;
+        if (typeof j.prone === 'boolean') d.prone = j.prone;
       }
     } else {
       // أول تشغيل بعد النسخة القديمة: نحترم اللي كان محفوظ قبل كده
@@ -361,6 +362,7 @@ function renderBody() {
     c.appendChild(sliderRow(tr('settings_sens_s'), S.sens.s, .4, 2, .1, v => setSetting('sens.s', v)));
     c.appendChild(h('div', 'note', tr('sens_note')));
     c.appendChild(toggleRow(tr('settings_lefty'), S.lefty, v => setSetting('lefty', v)));
+    c.appendChild(toggleRow(tr('settings_prone_btn'), S.prone, v => setSetting('prone', v)));
     b.appendChild(c);
 
     // أماكن الأزرار: كان فيه ⚙ عايم فوق اللعب جنب الميني ماب — بقى صف هنا
@@ -466,7 +468,7 @@ export function setSetting(key, val) {
     if (!isFinite(n)) return;
     S.sound.volume = Math.round(n * 100) / 100;
     applyVolume();
-  } else if (key === 'lefty' || key === 'hud') {
+  } else if (key === 'lefty' || key === 'hud' || key === 'prone') {
     S[key] = !!val;
   } else return;
 
@@ -509,7 +511,7 @@ export function closeSettings() {
 
 export function isSettingsOpen() { return el.open; }
 
-register('settings', {
+const MOD = {
   init(ctx) {
     // شاشة main.js القديمة (#set) بتتشال، عشان تفضل شاشة إعدادات واحدة (بند ١٠٣)
     try {
@@ -536,4 +538,8 @@ register('settings', {
       fpsAcc = 0; fpsN = 0;
     }
   },
-});
+};
+// الإعدادات على الكائن المسجّل نفسه (get('settings').getSettings) — كان ناقص
+Object.assign(MOD, { getSettings, setSetting, resetSettings, openSettings, closeSettings, isSettingsOpen });
+register('settings', MOD);
+if (typeof window !== 'undefined') window.__SETTINGS = MOD;

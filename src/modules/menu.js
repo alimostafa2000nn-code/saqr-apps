@@ -355,8 +355,7 @@ function btn(label, cls, fn) {
   return b;
 }
 function sfxClick() {
-  const ui = get('ui');
-  if (ui && typeof ui.click === 'function') { ui.click(); return; }
+  // get('ui') اتشال: مفيش موديول بالاسم ده في src/ — كان بيرجع undefined ويكمّل.
   const a = ctxRef && ctxRef.audio;
   if (a && a.sfx && a.sfx.ui) a.sfx.ui('click');
 }
@@ -898,17 +897,9 @@ function render() {
   el.top.innerHTML = '';
   const fn = SCREENS[S.screen] || SCREENS.main;
   const host = fn() || el.body;
-  skin(S.screen, host);
 }
 
-function skin(name, host) {
-  try {
-    const ui = get('ui') || get('ui_menu');
-    if (!ui) return;
-    if (typeof ui.decorate === 'function') ui.decorate(host, { screen: name, lang: lang, t: tr, menu: API });
-    else if (typeof ui[name] === 'function') ui[name](host, { lang: lang, t: tr, menu: API });
-  } catch (e) { console.warn('[menu] ui skin', e); }
-}
+// skin() اتشالت: مفيش موديول في src/ بيصدّر decorate() — كانت كود ميت بيرجع فورًا.
 
 export function show(name) {
   if (!SCREENS[name]) return false;
@@ -958,6 +949,9 @@ function modeKeyFor(mapId) {
   return (m && MODE_KEY_OF[m.mode]) || 'classic';
 }
 export async function startMatch(cfgOverride) {
+  // الماتش أفقي بس: نقفل الاتجاه ونعلّم الـbody إننا في ماتش (شاشة «لف الموبايل» بتقراها)
+  try { if (typeof document !== 'undefined') document.body.classList.add('inmatch'); } catch (e) {}
+  try { if (typeof screen !== 'undefined' && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); } catch (e) {}
   if (cfgOverride) { S.cfg = Object.assign(S.cfg, cfgOverride); saveCfg(); }
   if (!S.player.name) { show('player'); open(); return false; }
   const cfg = clone(S.cfg);
@@ -1005,6 +999,9 @@ export async function startMatch(cfgOverride) {
 function num(v) { return typeof v === 'number' && isFinite(v) ? v : 0; }
 
 export function showResults(stats) {
+  // خلص الماتش: نرجّع الاتجاه حر (القوايم والمتجر بيشتغلوا في الوضعين)
+  try { if (typeof document !== 'undefined') document.body.classList.remove('inmatch'); } catch (e) {}
+  try { if (typeof screen !== 'undefined' && screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
   const st = stats || {};
   const win = st.win != null ? !!st.win : (st.victory != null ? !!st.victory : null);
   const m = {
@@ -1060,7 +1057,7 @@ export const __voteTest = { winner: vWinner, tally: vTally, init: voteInit, maps
 
 const API = { open, close, show, startMatch, showLoading, hideLoading, showResults, lastMatch, cfg, player, setCfg, setPlayer, isOpen, screens: SCREENS };
 
-register('menu', {
+const MOD = {
   init(ctx) {
     ctxRef = ctx || null;
     lang = readLang();
@@ -1077,9 +1074,15 @@ register('menu', {
     on(EV.MATCH_END, st => { try { showResults(st || {}); } catch (e) { console.warn('[menu] results', e); } });
     render();
     open('splash');
-    window.__MENU = Object.assign({ state: () => ({ screen: S.screen, on: el.on, cfg: clone(S.cfg), player: clone(S.player), lang }) }, API);
   },
   update(dt, now) {
     if (el.splashT && now > el.splashT) { el.splashT = 0; if (S.screen === 'splash') { S.screen = 'main'; render(); } }
   },
-});
+  // الهارنيس بيقرا state() من __MENU — بتفضل موجودة على نفس الكائن
+  state: () => ({ screen: S.screen, on: el.on, cfg: clone(S.cfg), player: clone(S.player), lang }),
+};
+// الـMOD هو الواجهة: setCfg/player/startMatch... على نفس الكائن اللي بيتسجّل،
+// وwindow.__MENU بيشاور على نفس الكائن مش نسخة.
+Object.assign(MOD, API);
+register('menu', MOD);
+if (typeof window !== 'undefined') window.__MENU = MOD;
