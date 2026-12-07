@@ -2,7 +2,7 @@
  "variants": [
   {
    "id": "char_01",
-   "file": "char_01.glb",
+   "file": "humanoid/variants/char_01.glb",
    "team": "blue",
    "family": "desert",
    "tint": {
@@ -26,7 +26,7 @@
   },
   {
    "id": "char_02",
-   "file": "char_02.glb",
+   "file": "humanoid/variants/char_02.glb",
    "team": "blue",
    "family": "desert",
    "tint": {
@@ -50,7 +50,7 @@
   },
   {
    "id": "char_03",
-   "file": "char_03.glb",
+   "file": "humanoid/variants/char_03.glb",
    "team": "blue",
    "family": "desert",
    "tint": {
@@ -74,7 +74,7 @@
   },
   {
    "id": "char_04",
-   "file": "char_04.glb",
+   "file": "humanoid/variants/char_04.glb",
    "team": "blue",
    "family": "desert",
    "tint": {
@@ -98,7 +98,7 @@
   },
   {
    "id": "char_05",
-   "file": "char_05.glb",
+   "file": "humanoid/variants/char_05.glb",
    "team": "blue",
    "family": "desert",
    "tint": {
@@ -122,7 +122,7 @@
   },
   {
    "id": "char_06",
-   "file": "char_06.glb",
+   "file": "humanoid/variants/char_06.glb",
    "team": "blue",
    "family": "olive",
    "tint": {
@@ -146,7 +146,7 @@
   },
   {
    "id": "char_07",
-   "file": "char_07.glb",
+   "file": "humanoid/variants/char_07.glb",
    "team": "blue",
    "family": "olive",
    "tint": {
@@ -170,7 +170,7 @@
   },
   {
    "id": "char_08",
-   "file": "char_08.glb",
+   "file": "humanoid/variants/char_08.glb",
    "team": "blue",
    "family": "olive",
    "tint": {
@@ -194,7 +194,7 @@
   },
   {
    "id": "char_09",
-   "file": "char_09.glb",
+   "file": "humanoid/variants/char_09.glb",
    "team": "blue",
    "family": "olive",
    "tint": {
@@ -218,7 +218,7 @@
   },
   {
    "id": "char_10",
-   "file": "char_10.glb",
+   "file": "humanoid/variants/char_10.glb",
    "team": "blue",
    "family": "olive",
    "tint": {
@@ -242,7 +242,7 @@
   },
   {
    "id": "char_11",
-   "file": "char_11.glb",
+   "file": "humanoid/variants/char_11.glb",
    "team": "red",
    "family": "urban",
    "tint": {
@@ -266,7 +266,7 @@
   },
   {
    "id": "char_12",
-   "file": "char_12.glb",
+   "file": "humanoid/variants/char_12.glb",
    "team": "red",
    "family": "urban",
    "tint": {
@@ -290,7 +290,7 @@
   },
   {
    "id": "char_13",
-   "file": "char_13.glb",
+   "file": "humanoid/variants/char_13.glb",
    "team": "red",
    "family": "urban",
    "tint": {
@@ -314,7 +314,7 @@
   },
   {
    "id": "char_14",
-   "file": "char_14.glb",
+   "file": "humanoid/variants/char_14.glb",
    "team": "red",
    "family": "urban",
    "tint": {
@@ -338,7 +338,7 @@
   },
   {
    "id": "char_15",
-   "file": "char_15.glb",
+   "file": "humanoid/variants/char_15.glb",
    "team": "red",
    "family": "urban",
    "tint": {
@@ -362,7 +362,7 @@
   },
   {
    "id": "char_16",
-   "file": "char_16.glb",
+   "file": "humanoid/variants/char_16.glb",
    "team": "red",
    "family": "black",
    "tint": {
@@ -386,7 +386,7 @@
   },
   {
    "id": "char_17",
-   "file": "char_17.glb",
+   "file": "humanoid/variants/char_17.glb",
    "team": "red",
    "family": "black",
    "tint": {
@@ -410,7 +410,7 @@
   },
   {
    "id": "char_18",
-   "file": "char_18.glb",
+   "file": "humanoid/variants/char_18.glb",
    "team": "red",
    "family": "black",
    "tint": {
@@ -434,7 +434,7 @@
   },
   {
    "id": "char_19",
-   "file": "char_19.glb",
+   "file": "humanoid/variants/char_19.glb",
    "team": "red",
    "family": "black",
    "tint": {
@@ -458,7 +458,7 @@
   },
   {
    "id": "char_20",
-   "file": "char_20.glb",
+   "file": "humanoid/variants/char_20.glb",
    "team": "red",
    "family": "black",
    "tint": {

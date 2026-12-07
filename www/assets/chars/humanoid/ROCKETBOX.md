@@ -68,5 +68,19 @@ shared textures, so they cost one texture set in total:
 Team colour is baked per variant in the `mil_team` band across the carrier:
 01-10 blue `#1F6FE0`, 11-20 red `#D03028`.
 
-Drop-in: copy `variants/*.glb` into `www/assets/chars/` (they overwrite the old
-`char_01..20.glb`) and `variants/variants.json` over `www/assets/chars/variants.json`.
+Drop-in: copy `variants/variants.json` over `www/assets/chars/variants.json`. That is
+the whole step — nothing is copied into `www/assets/chars/` and the old
+`char_01..20.glb` files are never read again.
+
+`variants.json` names its files with the folder in them
+(`humanoid/variants/char_01.glb`), because `character.js` resolves them against
+`assets/chars/`. The GLBs point at their textures as `../tex/…`, so they resolve to
+`www/assets/chars/humanoid/tex/` from where they sit. Do not flatten either path:
+if a variant ever lands in `assets/chars/` again it will be the old avatar with
+near-zero albedo, which is what the game drew for a day.
+
+The engine also has to leave these materials alone. `paintVariant` in
+`src/modules/character.js` paints every material it recognises and falls back to
+`#9A9A82` for anything it does not, so it must skip names starting with `mil_`
+the way it already skips `skin` and `face`. Without that skip all 20 variants come
+out the same olive with a grey team band.
