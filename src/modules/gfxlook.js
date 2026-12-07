@@ -23,7 +23,7 @@ const S = {
   ctx: null, ready: false, t: 0,
   vig: null, vigA: 0, vigTarget: 0,
   grade: null, canvas: null,
-  mountains: null, mtnFollow: true,
+  mountains: null, mtnFollow: false,
   shadows: [], shadowPool: 8,
   prints: [], printPool: 48, printIdx: 0, lastPrint: { x: null, z: null }, printAcc: 0,
   gradeCss: 'saturate(1.07) contrast(1.045) brightness(1.01)',
@@ -46,11 +46,13 @@ export function gradeFor(quality) {
 }
 
 // ---------- ٢٢: الحافة الحمراء ----------
-export const VIG_MAX = 0.4;
+export const VIG_MAX = 0.15;
 export function vignetteFor(damage, hp) {
   const dm = (damage || 0) > 0 ? clamp(damage / 45, 0.15, 1) : 0;
-  const low = clamp(1 - (hp == null ? 100 : hp) / 100, 0, 1);
-  return clamp(Math.max(dm, low * 0.9), 0, 1) * VIG_MAX;
+  // hp = 0 أو مش رقم = مفيش «دم قليل» خالص. قبل كده كانت low بتطلع 1 → حافة ثابتة على 0.36.
+  const hpRaw = (typeof hp === 'number' && isFinite(hp)) ? hp : 100;
+  const low = hpRaw > 0 ? clamp(1 - hpRaw / 100, 0, 1) * 0.9 : 0;
+  return clamp(Math.max(dm, low), 0, 1) * VIG_MAX;
 }
 
 function ensureVignette() {
@@ -96,6 +98,9 @@ function buildMountains(scene) {
   const m = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(g, m);
   mesh.name = 'gfx_mountains';
+  // مقفول افتراضيًا لحد ما يتأكد بصريًا: أول ما الموديول اتستورد ظهرت طبقة رمادية-خضرا
+  // على الشاشة، والجبال هي أكتر حاجة جديدة في الكادر. __LOOK.mountains(true) بيشغّلها.
+  mesh.visible = false;
   mesh.frustumCulled = false;
   mesh.renderOrder = -1;
   scene.add(mesh);
@@ -196,11 +201,16 @@ register('gfxlook', {
 
     // ٢٢: الحافة الحمراء بتخف
     if (S.vig) {
-      const hp = P ? P.hp : 100;
-      const low = clamp(1 - hp / 100, 0, 1) * 0.9;
-      S.vigTarget = Math.max(S.vigTarget - dt * 2.0, low * VIG_MAX);
+      // الباج اللي كان بيعمل طبقة حمرا/زيتية دايمة: لو hp = 0 (قبل ما الماتش يبدأ أو بعد الموت)
+      // كانت low بتطلع 0.9 → الحافة تتثبّت على 0.36 للأبد → أحمر شفاف فوق الشاشة كلها
+      // بيخلّي الرمل زيتي/رمادي. الصح: مفيش «دم قليل» غير لما اللاعب حي و hp رقم فعلي.
+      const hpRaw = (P && typeof P.hp === 'number' && isFinite(P.hp)) ? P.hp : 100;
+      const alive = hpRaw > 0;
+      const low = alive ? clamp(1 - hpRaw / 100, 0, 1) * 0.9 : 0;
+      S.vigTarget = clamp(Math.max(S.vigTarget - dt * 2.0, low * VIG_MAX), 0, VIG_MAX);
       const a = clamp(S.vigTarget, 0, 1);
-      if (Math.abs(a - S.vigA) > 0.005) { S.vigA = a; S.vig.style.opacity = a.toFixed(2); }
+      const a2 = clamp(a, 0, VIG_MAX);
+      if (Math.abs(a2 - S.vigA) > 0.005 || (S.vig.style.opacity && Math.abs(parseFloat(S.vig.style.opacity) - a2) > 0.005)) { S.vigA = a2; S.vig.style.opacity = a2.toFixed(2); }
     }
 
     // ١٤: الجبال بتلف مع الكاميرا

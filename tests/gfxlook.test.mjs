@@ -24,7 +24,9 @@ ok(T.gradeFor('mid') === T.gradeFor(undefined), 'unknown quality falls back to m
 
 // ٢٢ — الحافة الحمراء
 ok(T.vignetteFor(10, 100) < T.vignetteFor(45, 100), 'bigger hit = stronger edge');
-ok(T.vignetteFor(0, 20) > 0.2 && T.vignetteFor(0, 20) <= 0.4, 'low hp keeps the edge on, capped at 0.4');
+ok(T.vignetteFor(0, 20) > 0.08 && T.vignetteFor(0, 20) <= 0.15, 'low hp keeps the edge on, capped at VIG_MAX=0.15');
+ok(T.vignetteFor(0, 0) === 0, 'hp=0 من غير ضرر = مفيش حافة (باج الطبقة الحمرا)');
+ok(T.vignetteFor(undefined, undefined) === 0, 'hp مش رقم = مفيش حافة');
 ok(T.vignetteFor(0, 100) === 0, 'full hp = no edge');
 ok(T.vignetteFor(999, 100) <= 0.4 + 1e-9, 'edge is capped at 0.4 so the screen stays readable');
 

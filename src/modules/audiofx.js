@@ -30,6 +30,7 @@ import { register, game, on, EV, clamp } from '../shared.js';
 import * as A from '../audio.js';
 import { surfaceAt } from './world.js';
 import { list as botList } from './bots.js';
+import * as AF from './audio_free.js';
 
 // ---------- حسابات المساحة (نقية — بتتختبر من غير صوت) ----------
 // اتجاه الكاميرا في main.js: cam.rotation.set(pitch, yaw, 0, 'YXZ')
@@ -82,7 +83,7 @@ const S = {
   ctx: null, t: 0, acc: 0, ready: false,
   botPrev: new Map(), vehPrev: new Map(), engines: [],
   zoneWarnAt: new Map(), lastZoneWarn: -1e9, warnedStage: -1,
-  voiceOn: true, botVoice: true, stepsOn: true, fxOn: true,
+  voiceOn: true, botVoice: true, stepsOn: true, fxOn: true, ambOn: true,
   planeAt: -1, chuteArmed: false, lastY: 0, lastLandT: 0,
   settingsAt: 0, lastCallout: new Map(), stats: { botShots: 0, whizz: 0, steps: 0, callouts: 0, engines: 0 },
 };
@@ -96,9 +97,12 @@ function readSettings() {
     if (!raw) return;
     const s = JSON.parse(raw) || {};
     const snd = s.sound || {};
-    if (typeof snd.fx === 'boolean') S.fxOn = snd.fx;
+    if (typeof snd.fx === 'boolean') { S.fxOn = snd.fx; A.setBusVolume('fx', snd.fx ? 1 : 0); }
     if (typeof snd.steps === 'boolean') S.stepsOn = snd.steps;
-    if (typeof snd.ambient === 'boolean' && !snd.ambient) A.setBusVolume('amb', 0);
+    // ٥٥١: كان بيطفي الأجواء بس ومش بيرجّعها — لو اللاعب شغّلها تاني مفيش صوت
+    if (typeof snd.ambient === 'boolean') { S.ambOn = snd.ambient; A.setBusVolume('amb', snd.ambient ? 1 : 0); }
+    // ٥٥١: مستوى الصوت العام — لو سلايدر الصوت اتضاف في الإعدادات بيتقرا من هنا
+    if (typeof snd.volume === 'number' && A.setMasterVolume) A.setMasterVolume(snd.volume);
   } catch (e) { /* إعدادات مش موجودة = كل حاجة شغالة */ }
 }
 
@@ -251,6 +255,155 @@ function vertical(L) {
 }
 
 // ---------- الشبكة ----------
+// ---------- ٥٥٣: أجواء الخريطة ----------
+// (المدير) currentAmbience كان صفر قراءة، وكل الخرايط نفس الأجواء. عندنا ٣ ملفات
+// أجواء في www/assets/free/audio: ريح صحرا · حشرات ليل · طيور نهار.
+export function ambFor(id) {
+  const s = String(id == null ? '' : id).toLowerCase();
+  if (/night|dark|ليل|ظلام/.test(s)) return 'night';
+  if (/desert|sand|dune|صحر|رمل/.test(s)) return 'wind';
+  if (/city|urban|town|مدين|حضر/.test(s)) return 'day';
+  return 'wind';                     // الافتراضي: اللعبة صحرا
+}
+
+// ---------- توصيل الأحداث اللي كانت بتتطلق ومحدش بيسمعها ----------
+// (المدير، ١٢:٣٥) تدقيق التوصيلات لقى ٨٢ حدث بيتطلق ومفيش مستمع ليه، منهم ٦٥ في
+// modes/vehicles/weapons/squad/loadingscreen/economy. audiofx كان مستمع لأربعة بس
+// (MATCH_START · MATCH_END · LOOT_TAKE · SHOT). كل حدث هنا بياخد صوت واحد بس،
+// ومفيش تكرار: cooldown لكل حدث + سقف أصوات متزامنة عشان الأداء على جهاز ضعيف.
+// s = صوت متولّد من audio.js (synth) · f = ملف .ogg تحت www/assets/audio
+export const LINKS = {
+  // ---- modes.js (٢٥) ----
+  zone_shrink:        { s: 'zone', cd: 3000 },
+  zone_damage:        { f: 'impacts/impact_ground.ogg', v: 0.22, r: 0.8, cd: 900 },
+  point_capture:      { f: 'ui/ui_confirm.ogg', v: 0.55, cd: 1500 },
+  point_contested:    { f: 'ui/ui_deny.ogg', v: 0.40, cd: 2000 },
+  point_under_attack: { f: 'ui/team_ping.ogg', v: 0.45, cd: 2500 },
+  wave_spawn:         { s: 'callout', cd: 1500 },
+  wave_cleared:       { f: 'ui/ui_confirm.ogg', v: 0.60, r: 1.12, cd: 1500 },
+  teamkill:           { s: 'deny', cd: 800 },
+  red_zone:           { s: 'zone', cd: 4000 },
+  red_zone_end:       { f: 'ui/ui_back.ogg', v: 0.45, cd: 2000 },
+  red_zone_hit:       { f: 'impacts/bullet_dirt.ogg', v: 0.35, cd: 700 },
+  airdrop:            { s: 'plane', cd: 5000 },
+  flare:              { s: 'whistle', cd: 1200 },
+  crate_open:         { f: 'loot/crate_open.ogg', v: 0.65, cd: 400 },
+  airdrop_taken:      { f: 'loot/crate_open.ogg', v: 0.55, r: 0.9, cd: 400 },
+  round_end:          { f: 'ui/ui_menu_close.ogg', v: 0.55, cd: 3000 },
+  bomb_planted:       { f: 'ui/ui_confirm.ogg', v: 0.50, r: 0.72, cd: 3000 },
+  bomb_defused:       { s: 'rare', cd: 3000 },
+  bomb_exploded:      { f: 'explosions/explosion_1.ogg', v: 0.85, cd: 3000 },
+  flag_taken:         { f: 'ui/team_ping.ogg', v: 0.50, cd: 1200 },
+  flag_scored:        { s: 'callout', cd: 1500 },
+  cash_pickup:        { f: 'loot/crate_close.ogg', v: 0.30, r: 1.2, cd: 250 },
+  airstrike_incoming: { s: 'plane', cd: 6000 },
+  airstrike_hit:      { f: 'explosions/explosion_1.ogg', v: 0.70, r: 0.9, cd: 1500 },
+  ladder_step:        { f: 'impacts/impact_ground.ogg', v: 0.14, r: 1.4, cd: 320 },
+  flow_no_descent:    { f: 'ui/ui_deny.ogg', v: 0.35, cd: 2000 },
+  gfx_change:         { f: 'ui/ui_click.ogg', v: 0.30, cd: 200 },
+  // ---- vehicles.js (١٣) ----
+  vehicle_bail:    { f: 'impacts/body_fall.ogg', v: 0.60, cd: 500 },
+  vehicle_seat:    { f: 'ui/ui_click.ogg', v: 0.35, cd: 300 },
+  vehicle_crash:   { f: 'impacts/body_fall.ogg', v: 0.70, r: 0.82, cd: 400, by: 'speed' },
+  vehicle_flipped: { f: 'impacts/impact_ground.ogg', v: 0.60, r: 0.8, cd: 1200 },
+  vehicle_hit_bot: { f: 'impacts/bullet_body_1.ogg', v: 0.45, cd: 250 },
+  vehicle_kill:    { f: 'hitmarkers/kill_confirm.ogg', v: 0.60, cd: 400 },
+  vehicle_damage:  { f: 'impacts/bullet_metal.ogg', v: 0.35, cd: 180 },
+  vehicle_explode: { f: 'explosions/explosion_1.ogg', v: 0.90, cd: 1500 },
+  vehicle_righted: { f: 'ui/ui_confirm.ogg', v: 0.40, cd: 800 },
+  vehicle_refuel:  { f: 'ui/ui_slider.ogg', v: 0.35, cd: 600 },
+  vehicle_mantle:  { f: 'impacts/impact_ground.ogg', v: 0.30, r: 1.2, cd: 500 },
+  vehicle_tyre:    { f: 'impacts/bullet_dirt.ogg', v: 0.40, r: 1.1, cd: 400 },
+  vehicle_board:   { f: 'ui/ui_click.ogg', v: 0.35, cd: 300 },
+  // ---- weapons.js (٢) ----
+  reload_start: { f: 'handling/mag_out_rifle.ogg', v: 0.55, cd: 300 },
+  reload_end:   { f: 'handling/mag_in_rifle.ogg', v: 0.60, cd: 300 },
+  // ---- squad.js (٨) ----
+  squad_toast:       { f: 'ui/ui_click.ogg', v: 0.30, cd: 200 },
+  squad_down:        { f: 'hitmarkers/hit_body.ogg', v: 0.55, r: 0.85, cd: 600 },
+  squad_dead:        { f: 'ui/death_cue.ogg', v: 0.55, cd: 1500 },
+  squad_revived:     { f: 'hitmarkers/revive.ogg', v: 0.60, cd: 800 },
+  squad_bot_revived: { f: 'hitmarkers/revive.ogg', v: 0.45, r: 1.06, cd: 600 },
+  squad_ping:        { f: 'ui/team_ping.ogg', v: 0.55, cd: 700 },
+  squad_chat:        { f: 'ui/ui_tab.ogg', v: 0.35, cd: 400 },
+  squad_balloon:     { f: 'ui/ui_menu_open.ogg', v: 0.45, cd: 800 },
+  // ---- loadingscreen.js (٢) ----
+  loadingscreen_open:  { f: 'ui/ui_menu_open.ogg', v: 0.45, cd: 600 },
+  loadingscreen_close: { f: 'ui/ui_menu_close.ogg', v: 0.45, cd: 600 },
+  // ---- economy.js (١٥) ----
+  economy_level:     { s: 'rare', cd: 1200 },
+  economy_season:    { f: 'ui/ui_tab.ogg', v: 0.40, cd: 600 },
+  economy_claim:     { f: 'ui/ui_confirm.ogg', v: 0.55, cd: 500 },
+  economy_daily:     { f: 'ui/ui_confirm.ogg', v: 0.50, r: 1.06, cd: 500 },
+  economy_box:       { f: 'loot/crate_open.ogg', v: 0.60, cd: 400 },
+  economy_buy:       { f: 'ui/ui_confirm.ogg', v: 0.55, cd: 400 },
+  economy_equip:     { f: 'handling/equip_rifle.ogg', v: 0.50, cd: 400 },
+  economy_wpnlevel:  { s: 'rare', cd: 1000 },
+  economy_match:     { f: 'ui/ui_confirm.ogg', v: 0.50, cd: 500 },
+  economy_buy_match: { f: 'ui/ui_confirm.ogg', v: 0.50, cd: 400 },
+  economy_cover:     { f: 'ui/ui_back.ogg', v: 0.40, cd: 400 },
+  economy_kill:      { f: 'hitmarkers/kill_confirm.ogg', v: 0.55, cd: 400 },
+  economy_assist:    { f: 'hitmarkers/hit_body.ogg', v: 0.40, cd: 400 },
+  economy_emote:     { f: 'ui/ui_click.ogg', v: 0.35, cd: 300 },
+  // مش حدث عام: بيتنادى من مستمع EV.PLAYER_HIT
+  player_pain:       { f: 'impacts/hit_arm.ogg', v: 0.4, cd: 220 },
+  // مش حدث عام: بيتنادى من مستمع EV.PLAYER_HIT
+  player_pain:       { f: 'impacts/hit_arm.ogg', v: 0.4, cd: 220 },
+};
+
+// سقف الأصوات: ١٤ صوت في آخر ٢٠٠ مللي — بعد كده بنسكت بدل ما نزحم الصوت.
+export const LINK_MAX_VOICES = 14;
+export const LINK_VOICE_WINDOW = 200;
+
+const _linkAt = new Map();
+const _linkVoices = [];
+function linkNow() {
+  try { return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(); }
+  catch (e) { return Date.now(); }
+}
+
+// دالة نقية للاختبار: هل ينفع نطلع الصوت ده دلوقتي؟
+export function linkAllows(name, now, state) {
+  const L = LINKS[name];
+  if (!L) return false;
+  const st = state || { at: _linkAt, voices: _linkVoices };
+  const cd = L.cd == null ? 120 : L.cd;
+  const prev = st.at.get(name);
+  if (prev != null && now - prev < cd) return false;
+  while (st.voices.length && now - st.voices[0] > LINK_VOICE_WINDOW) st.voices.shift();
+  if (st.voices.length >= LINK_MAX_VOICES) return false;
+  st.at.set(name, now);
+  st.voices.push(now);
+  return true;
+}
+
+function linkFire(name, d) {
+  const L = LINKS[name];
+  if (!L) return false;
+  try {
+    if (L.s) return !!A.synth(L.s);
+    let vol = L.v == null ? 0.5 : L.v;
+    // ٥٤٣: شدة الصوت على حسب السرعة في الخبطات
+    if (L.by === 'speed' && d && typeof d.speed === 'number') {
+      vol *= clamp(d.speed / 34, 0.3, 1);
+    }
+    return !!A.play(L.f, { vol, rate: L.r || 1, bus: 'ui' });
+  } catch (e) { return false; }
+}
+
+export function wireGameEvents() {
+  const names = Object.keys(LINKS);
+  for (let i = 0; i < names.length; i++) {
+    const name = names[i];
+    on(name, d => {
+      if (!S.ready) return;
+      if (!linkAllows(name, linkNow())) return;
+      linkFire(name, d);
+    });
+  }
+  return names.length;
+}
+
 register('audiofx', {
   init(ctx) {
     S.ctx = ctx || null;
@@ -279,6 +432,14 @@ register('audiofx', {
       else setTimeout(go, 1200);
     };
     S.uiTimer = setTimeout(warmUiLater, 20000);
+    // ٥٥٣: أجواء الخريطة — بتتبدل مع الخريطة، وبتقف بنهاية الماتش
+    on(EV.MAP_LOADED, d => {
+      if (!S.ambOn) return;
+      try { AF.ambience(ambFor(d && d.id), { volume: 0.30 }); } catch (e) { /* ignore */ }
+    });
+    on(EV.MATCH_END, () => {
+      try { AF.stopAmbience(900); } catch (e) { /* ignore */ }
+    });
     // ٢٤٠: طيارة عند بداية الماتش
     on(EV.MATCH_START, () => {
       setTimeout(warmUiLater, 3000);
@@ -295,6 +456,16 @@ register('audiofx', {
     on(EV.LOOT_TAKE, d => {
       const rare = d && (d.rarity >= 3 || d.tier === 'epic' || d.rare);
       if (rare) A.synth('rare');
+    });
+    // ٥٥٢: صوت الألم لما اللاعب يتضرب (audio_free.js:251 pain كان صفر نداء)
+    on(EV.PLAYER_HIT, d => {
+      if (!S.fxOn) return;
+      const dmg = (d && typeof d.damage === 'number') ? d.damage : 10;
+      if (!linkAllows('player_pain', linkNow())) return;
+      A.play(dmg >= 35 ? 'impacts/hit_leg.ogg' : 'impacts/hit_arm.ogg', {
+        vol: clamp(0.30 + dmg / 120, 0.3, 0.8), rate: 0.92 + Math.random() * 0.1, bus: 'fx',
+      });
+      if (dmg >= 45) A.synth('deny');
     });
     // ٢٣٥: صدى لإطلاق اللاعب نفسه (الصوت الأساسي بيتشغل من main.js)
     on(EV.SHOT, d => {
@@ -315,6 +486,8 @@ register('audiofx', {
         if (e.code === 'KeyB') { A.synth('clap'); }
       });
     } catch (e) { /* ignore */ }
+    // توصيل الأحداث اللي كانت بتتطلق ومحدش بيسمعها
+    try { wireGameEvents(); } catch (e) { /* ignore */ }
     S.ready = true;
   },
   update(dt, now) {
@@ -383,5 +556,5 @@ window.__AUDIOFX = {
   lose: () => A.synth('lose'),
 };
 
-export const __test = { spatial, gainFor, lpFor, delayFor, openness, zoneTick, botWeapon, S };
+export const __test = { spatial, gainFor, lpFor, delayFor, openness, zoneTick, botWeapon, LINKS, linkAllows, linkFire, ambFor, S };
 export default { spatial, gainFor, lpFor, delayFor, openness, zoneTick };
