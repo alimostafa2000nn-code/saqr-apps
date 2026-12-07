@@ -266,6 +266,34 @@ export function syncGearVisual(root) {
   } catch (e) { return 0; }
 }
 
+// ---- 732/733: الفلير بيجيب الصندوق، والفلير الأزرق بيجيب مدرعة ----
+export function callDrop(kind, x, z, opts) {
+  opts = opts || {};
+  const bag = airdropAt(x, z, { y0: opts.y0 != null ? opts.y0 : 110 });
+  if (!bag) return null;
+  bag.dropKind = kind === 'armor' ? 'armor' : kind === 'med' ? 'med' : 'supply';
+  bag.contents = bag.dropKind === 'armor' ? makeArmorDropContents()
+    : bag.dropKind === 'med' ? makeMedDropContents()
+    : makeDropContents();
+  toast(bag.dropKind === 'armor' ? 'الفلير الأزرق: مدرعة جاية' : bag.dropKind === 'med' ? 'صندوق علاج جاي' : 'الصندوق جاي');
+  return bag;
+}
+
+// بيتنادى من سلاح الفلير (فريق الأسلحة): window.dispatchEvent(new CustomEvent('saqr:flare',{detail:{x,z,type:'blue'}}))
+export function flareAt(x, z, type) {
+  const t = String(type || '').toLowerCase();
+  const kind = (t === 'blue' || t === 'ازرق' || t === 'أزرق') ? 'armor' : 'supply';
+  return callDrop(kind, x, z);
+}
+
+// 720: هل وقت صندوق العلاج؟ (آخر دورتين في الزون)
+export function medDropDue(zone, alreadySpawned) {
+  if (alreadySpawned) return false;
+  if (!zone || !zone.stages) return false;
+  const left = (zone.stages | 0) - (zone.stage | 0);
+  return left <= 2 && left >= 1;
+}
+
 // ---- 765: تقسيم كمية من خانة لخانة تانية ----
 export function splitStack(idx, n) {
   const s = INV.slots[idx];
@@ -458,15 +486,21 @@ export function levelColor(kind, lvl) {
 
 const ARMOR_KINDS = { helmet: 1, vest: 1, backpack: 1, ghillie: 1, pan: 1, ballistic: 1 };
 
-export function itemLabel(it) {
+// اسم العنصر والكمية كل واحد لوحده عشان السطر يبان: الاسم الأول والكمية بعده
+export function itemParts(it) {
   const def = ITEMS[it.id];
-  if (it.kind === 'bag') return 'شنطة';
-  if (it.kind === 'drop') return 'صندوق رعاية';
-  if (it.kind === 'box') return 'صندوق';
-  if (it.kind === 'ammo') return '+' + (it.n || 30) + ' ' + ((AMMO[it.id] || {}).ar || it.id);
-  if (it.kind === 'weapon') return (WEAPONS[it.id] || {}).ar || it.id;
-  if (def) return def.ar + ((it.n || 1) > 1 ? ' ×' + it.n : '');
-  return it.id;
+  if (it.kind === 'bag') return { name: 'شنطة', qty: '' };
+  if (it.kind === 'drop') return { name: 'صندوق رعاية', qty: '' };
+  if (it.kind === 'box') return { name: 'صندوق', qty: '' };
+  if (it.kind === 'ammo') return { name: (AMMO[it.id] || {}).ar || it.id, qty: AD(it.n || 30) + ' طلقة' };
+  if (it.kind === 'weapon') return { name: (WEAPONS[it.id] || {}).ar || it.id, qty: '' };
+  if (def) return { name: def.ar, qty: (it.n || 1) > 1 ? '×' + AD(it.n) : '' };
+  return { name: it.id, qty: '' };
+}
+
+export function itemLabel(it) {
+  const p = itemParts(it);
+  return p.qty ? p.name + ' ' + p.qty : p.name;
 }
 
 // بيحط عنصر في عالم اللوت (نفس مصفوفة main.js عشان الأنيميشن والمسافات تشتغل)
@@ -664,6 +698,25 @@ export function airdropAt(x, z, opts) {
   INV.stats.drops++;
   return bag;
 }
+// 720: صندوق علاج قبل آخر دايرة — علاج بس، ومضمون
+export function makeMedDropContents(rnd) {
+  return [
+    { kind: 'med', id: 'medkit', n: 1 },
+    { kind: 'med', id: 'firstaid', n: 2 },
+    { kind: 'med', id: 'bandage', n: 6 },
+    { kind: 'boost', id: 'adrenaline', n: 1 },
+  ];
+}
+
+// 733: الفلير الأزرق بيجيب مدرعة
+export function makeArmorDropContents(rnd) {
+  rnd = rnd || Math.random;
+  const out = [{ kind: 'vest', id: 'vest3', n: 1 }, { kind: 'helmet', id: 'helmet3', n: 1 }];
+  if (rnd() < 0.5) out.push({ kind: 'ballistic', id: 'ballistic', n: 1 });
+  else out.push({ kind: 'med', id: 'medkit', n: 1 });
+  return out;
+}
+
 export function makeDropContents(rnd) {
   rnd = rnd || Math.random;
   const w = DROP_WEAPONS[Math.floor(rnd() * DROP_WEAPONS.length)];
@@ -839,6 +892,7 @@ const CSS = `
   background:#0b0b0bd9;border:1px solid #ffffff33;border-radius:12px;padding:8px 12px;margin-bottom:5px;font-size:14px;
   pointer-events:auto}
 #li-near .row .l{display:flex;align-items:center;gap:7px;min-width:0}
+#li-near .q{font-style:normal;opacity:.75;font-size:12px}
 #li-near .row .l span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #li-near .row b{font-weight:600;opacity:.6;font-size:12px}
 #li-near .dot{width:9px;height:9px;border-radius:3px;flex:0 0 auto}
@@ -859,6 +913,8 @@ const CSS = `
 #li-eqt.on{display:block}
 #li-eqt .b{height:5px;border-radius:3px;background:#ffffff22;overflow:hidden;margin-top:3px}
 #li-eqt .b i{display:block;height:100%;background:#7fc7ff}
+#li-bag .need{font-size:11px;color:#f0d68c;margin:0 0 6px;text-align:right}
+#li-bag .row .team{font-size:10px;color:#8fd18f;text-decoration:none;margin-inline-start:6px;white-space:nowrap}
 #li-eq{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:7px;min-width:0}
 #li-eq .e{background:#ffffff0d;border:1px solid #ffffff1c;border-radius:10px;padding:5px 7px;font-size:11.5px;min-height:34px;min-width:0;overflow:hidden}
 #li-eq .e b{display:block;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -884,6 +940,8 @@ const CSS = `
 #li-bag h5{margin:0 0 7px;font-size:14px}
 #li-bag .row{display:flex;justify-content:space-between;gap:8px;background:#ffffff0d;border:1px solid #ffffff1c;
   border-radius:10px;padding:7px 10px;margin-bottom:5px;font-size:13px}
+#li-bag .l{display:flex;align-items:baseline;gap:6px;min-width:0}
+#li-bag .q{font-style:normal;opacity:.8;font-size:12px}
 #li-bag .all{width:100%;min-height:40px;border:0;border-radius:11px;background:linear-gradient(180deg,#f0d68c,#d8b45a);
   color:#151a22;font-weight:800;font-family:inherit;font-size:14px}
 #li-dmg{position:absolute;inset:0;overflow:hidden}
@@ -1071,7 +1129,9 @@ function renderNear() {
     const l = el('div', 'l', row);
     const dot = el('div', 'dot', l); dot.style.background = '#' + (COLOR[it.kind] || 0x9a9a9a).toString(16).padStart(6, '0');
     const sp = el('span', '', l);
-    sp.textContent = it.kind === 'bag' ? 'شنطة' : it.kind === 'drop' ? 'صندوق رعاية' : it.kind === 'box' ? 'صندوق' : itemLabel(it);
+    const np = itemParts(it);
+    sp.textContent = np.name;
+    if (np.qty) { const q = el('i', 'q', l); q.textContent = np.qty; }
     const dd = el('b', '', row); dd.textContent = AD(Math.round(d * 10) / 10) + ' م';
     const grab = e => { e.preventDefault(); e.stopPropagation(); if (it.kind === 'box') { openBox(it); return; } if (takeWorld(it)) { UI.nearKey = ''; renderNear(); renderInv(); } };
     row.addEventListener('touchstart', grab, { passive: false });
@@ -1090,6 +1150,19 @@ export function openBox(it) {
   return it.items.length;
 }
 
+// 425: توزيع العتاد بين الفريق — الأرقام واضحة عشان تتوزّعوا لوحدكم
+export function teamNeeds() {
+  try {
+    const sq = get('squad');
+    const st = sq && sq.state ? sq.state() : null;
+    const list = (st && st.squad) || [];
+    const mates = list.filter(m => m && !m.me && !m.dead);
+    const downed = mates.filter(m => m.downed).length;
+    const hurt = mates.filter(m => m.downed || (m.hp || 0) < 55).length;
+    return { count: mates.length, hurt, downed };
+  } catch (e) { return { count: 0, hurt: 0, downed: 0 }; }
+}
+
 export function renderBag() {
   if (!UI.bagEl) return;
   const it = UI.bag;
@@ -1099,10 +1172,24 @@ export function renderBag() {
   UI.bagEl.innerHTML = '';
   const h = el('h5', '', UI.bagEl);
   h.textContent = it.kind === 'drop' ? 'صندوق الرعاية' : 'شنطة';
+  // 425: سطر بيقولك فريقك محتاج إيه قبل ما تاخد لنفسك
+  const needs = teamNeeds();
+  if (needs.hurt > 0) {
+    const tip = el('div', 'need', UI.bagEl);
+    tip.textContent = needs.downed > 0
+      ? 'فريقك فيه ' + needs.downed + ' مصاب — العلاج أولى بيه'
+      : 'فريقك محتاج علاج (' + needs.hurt + ')';
+  }
   list.forEach((r, i) => {
     const row = el('div', 'row', UI.bagEl);
-    const sp = el('span', '', row);
-    sp.textContent = itemLabel({ kind: r.kind, id: r.id, n: r.n });
+    const lp = el('div', 'l', row);
+    const rp = itemParts({ kind: r.kind, id: r.id, n: r.n });
+    const sp = el('span', '', lp);
+    sp.textContent = rp.name;
+    if (rp.qty) { const q = el('i', 'q', lp); q.textContent = rp.qty; }
+    if (needs.hurt > 0 && (r.kind === 'med' || r.kind === 'boost' || r.kind === 'vest' || r.kind === 'helmet')) {
+      const tag = el('s', 'team', row); tag.textContent = 'لفريقك';
+    }
     const b = el('b', '', row); b.textContent = 'خد';
     row.addEventListener('click', e => { e.preventDefault(); takeBagItem(i); });
   });
@@ -1139,11 +1226,11 @@ export function hitMarker(kill) {
 }
 
 /* ============================ التحديث ============================ */
-let dropSpawned = false, dropClock = 0, gearClock = 0;
+let dropSpawned = false, dropClock = 0, gearClock = 0, medDropDone = false;
 
 export function resetMatch() {
   defaultInv();
-  dropSpawned = false; dropClock = 0;
+  dropSpawned = false; dropClock = 0; medDropDone = false;
   if (S.drop) { removeWorld(S.drop); S.drop = null; }
   UI.bag = null; renderBag();
 }
@@ -1250,6 +1337,18 @@ export function tick(dt, now) {
   // الصندوق: بينزل في نص الماتش وآخر واحد قبل المرحلة الأخيرة (721، 740)
   let phase = null, t = 0;
   try { const md = get('modes'); const st = md && md.state ? md.state() : null; phase = st && st.phase; t = st && st.t || 0; } catch (e) {}
+  // 720: علاج مضمون قبل آخر دايرة — بينزل جوه الدايرة الحالية
+  try {
+    const md2 = get('modes');
+    const zs = md2 && md2.state ? (md2.state() || {}).zone : null;
+    if (zs && medDropDue(zs, medDropDone)) {
+      medDropDone = true;
+      const ang = Math.random() * Math.PI * 2;
+      const rr = Math.max(4, (zs.r || 30) * 0.45);
+      const bag = callDrop('med', (zs.cx || 0) + Math.cos(ang) * rr, (zs.cz || 0) + Math.sin(ang) * rr, { y0: 100 });
+      if (bag) bag.groundY = 0.6;
+    }
+  } catch (e) {}
   if (phase === 'live') {
     dropClock += dt;
     if (!dropSpawned && dropClock > 55) {
@@ -1287,7 +1386,8 @@ export function tick(dt, now) {
 export const api = {
   ITEMS, INV, CFG, AUTO, AUTO_USED_AMMO_ONLY,
   capacity, used, free, addItem, removeItem, count, setBackpack, equipArmor, absorb, repairArmor,
-  kgOf, weightUsed, weightCap, overweight, splitStack, tickEquip, levelColor, tickLabels, syncGearVisual,
+  kgOf, weightUsed, weightCap, overweight, splitStack, tickEquip, levelColor, tickLabels, syncGearVisual, teamNeeds,
+  callDrop, flareAt, medDropDue, makeMedDropContents, makeArmorDropContents,
   useItem, tickHeal, boostSpeed, canUse, itemLabel, buildingKind, rollItem,
   spawnMapLoot, addWorld, removeWorld, deathBag, airdropAt, dropSpot, makeDropContents,
   takeWorld, pickupNearby, autoPickup, openBag, openDrop, takeAllBag, takeBagItem,
@@ -1304,6 +1404,14 @@ register('lootinv', {
     if (typeof window !== 'undefined') window.__LI = api;
     try { on(EV.MAP_LOADED, () => { resetMatch(); }); } catch (e) {}
     try { on(EV.MATCH_START, () => { resetMatch(); }); } catch (e) {}
+    // 732/733: سلاح الفلير (فريق الأسلحة) بيبعت الحدث ده بدل ما يعمل import
+    try {
+      if (typeof window !== 'undefined') window.addEventListener('saqr:flare', e => {
+        const d = (e && e.detail) || {};
+        const P2 = S.ctx && S.ctx.P;
+        try { flareAt(d.x != null ? d.x : (P2 ? P2.x : 0), d.z != null ? d.z : (P2 ? P2.z : 0), d.type); } catch (err) {}
+      });
+    } catch (e) {}
     try {
       on(EV.PLAYER_DEATH, () => { if (INV.heal) INV.heal = null; INV.boost = 0; });
     } catch (e) {}

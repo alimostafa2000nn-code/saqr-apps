@@ -1063,8 +1063,16 @@ function think(b, now) {
     const dP = Math.hypot(b.seenX - b.x, b.seenZ - b.z);
     if (dP > 8 && dP < 28) {
       b.nadeCool = now + 12000;
+      // 514: ctx.grenadeAt الأول، وبعدها grenades.throwAt (فريق الأسلحة) — من غير import
+      let thrown = false;
       const ga = S.ctx && S.ctx.grenadeAt;
-      if (typeof ga === 'function') { try { ga(b.seenX, b.seenZ, b.team); } catch (e) { /* ignore */ } }
+      if (typeof ga === 'function') { try { ga(b.seenX, b.seenZ, b.team); thrown = true; } catch (e) {} }
+      if (!thrown) {
+        try {
+          const gr = get('grenades');
+          if (gr && typeof gr.throwAt === 'function') { gr.throwAt(b.seenX, b.seenZ, b.team); }
+        } catch (e) {}
+      }
     }
   }
 
