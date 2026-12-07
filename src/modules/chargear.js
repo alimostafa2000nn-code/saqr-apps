@@ -75,9 +75,10 @@ function beardArc(r, tube, y, hex, arc, ry, sx, sz) {
 // مركز الراس عند y=1.615، صندوقه y 1.469..1.768، x ±0.108، z -0.10..0.155
 const HEAD_Y = 1.615;
 const LENS = '#0b0e12';   // عدسة غامقة لامعة
+const DARK2 = '#22262b';  // قماش أغمق للفّات   // عدسة غامقة لامعة
 
 function headgear(kind, p, out) {
-  const cloth = p.cloth, cloth2 = p.cloth2, dark = p.dark, metal = p.metal, team = p.team;
+  const cloth = p.cloth, cloth2 = p.cloth2, dark = p.dark, metal = p.metal, team = p.team, dark2 = DARK2;
   switch (kind) {
     case 'cap': {
       out.rest.push(cyl(0.104, 0.112, 0.075, 0, HEAD_Y + 0.098, 0.004, cloth, 16));
@@ -112,29 +113,26 @@ function headgear(kind, p, out) {
       break;
     }
     case 'balaclava': {
-      // بالكلافا: قناع قماش بيغطي الراس والرقبة كله + فتحة عين واحدة
-      out.rest.push(sph(0.113, 0, HEAD_Y + 0.004, 0.004, dark, 1.0, 1.10, 1.0, 20, 14));
-      out.rest.push(cyl(0.094, 0.118, 0.10, 0, HEAD_Y - 0.112, 0.0, dark, 16));
-      out.rest.push(box(0.128, 0.024, 0.014, 0, HEAD_Y + 0.030, 0.112, LENS, -0.02));
-      out.rest.push(box(0.132, 0.006, 0.016, 0, HEAD_Y + 0.046, 0.110, dark, -0.02));
-      out.team.push(box(0.030, 0.016, 0.012, 0.086, HEAD_Y + 0.075, 0.076, team, 0, 0.5, 0));
+      // البالكلافا: قشرة على ميش الراس (character.js) + لفّة قماش عند العين + فتحة عدسة رفيعة
+      out.rest.push(cyl(0.090, 0.112, 0.095, 0, HEAD_Y - 0.115, 0.0, dark, 16));
+      out.rest.push(torus(0.100, 0.013, 0, HEAD_Y + 0.030, 0.004, dark2, Math.PI * 2, 18));
+      out.team.push(box(0.026, 0.014, 0.011, 0.080, HEAD_Y + 0.070, 0.078, team, 0, 0.5, 0));
       break;
     }
     case 'halfmask': {
-      // قناع نصّي: من تحت العين لتحت الدقن + شريط عين
-      out.rest.push(sph(0.104, 0, HEAD_Y - 0.042, 0.012, dark, 1.0, 0.74, 1.0, 18, 12));
-      out.rest.push(box(0.052, 0.080, 0.022, 0, HEAD_Y + 0.004, 0.120, dark, 0.10));
-      out.rest.push(box(0.162, 0.042, 0.020, 0, HEAD_Y + 0.046, 0.110, LENS, -0.05));
-      out.rest.push(cyl(0.096, 0.112, 0.07, 0, HEAD_Y - 0.118, 0.0, dark, 16));
-      out.team.push(box(0.026, 0.014, 0.012, 0.086, HEAD_Y + 0.018, 0.072, team, 0, 0.6, 0));
+      // النصّي: قشرة كاملة + نظارة كبيرة (عدسة عريضة) + جسر أنف
+      out.rest.push(cyl(0.090, 0.110, 0.065, 0, HEAD_Y - 0.118, 0.0, dark, 16));
+      out.rest.push(torus(0.099, 0.021, 0, HEAD_Y + 0.028, 0.004, LENS, Math.PI * 2, 18));
+      
+      out.team.push(box(0.024, 0.013, 0.011, 0.080, HEAD_Y + 0.018, 0.072, team, 0, 0.6, 0));
       break;
     }
     case 'visor': {
-      // خوذة بنازل: نازل غامق لامع على العين + إطار معدني + دقن مستورة
-      out.rest.push(box(0.198, 0.072, 0.030, 0, HEAD_Y + 0.030, 0.116, LENS, -0.06));
-      out.rest.push(box(0.186, 0.020, 0.026, 0, HEAD_Y + 0.070, 0.106, metal));
-      out.rest.push(cyl(0.100, 0.116, 0.055, 0, HEAD_Y - 0.104, 0.0, dark, 16));
-      out.team.push(box(0.048, 0.016, 0.014, 0.104, HEAD_Y + 0.056, 0.030, team, 0, 0.4, 0));
+      // خوذة بنازل: نازل عريض على الوش + إطار معدني فوقه
+      out.rest.push(cyl(0.090, 0.112, 0.055, 0, HEAD_Y - 0.110, 0.0, dark, 16));
+      out.rest.push(torus(0.099, 0.024, 0, HEAD_Y + 0.026, 0.004, LENS, Math.PI * 2, 18));
+      out.rest.push(box(0.130, 0.030, 0.014, 0, HEAD_Y + 0.026, 0.146, LENS, -0.04));
+      out.team.push(box(0.040, 0.013, 0.012, 0.096, HEAD_Y + 0.062, 0.030, team, 0, 0.4, 0));
       break;
     }
     case 'shemagh': {
@@ -158,8 +156,17 @@ function headgear(kind, p, out) {
   }
 }
 
+function eyes(p, out) {
+  // عيون وحواجب جيومترية — بديل ملامح التكستشر المشرشرة
+  for (const s of [1, -1]) {
+    out.rest.push(box(0.026, 0.013, 0.008, s * 0.034, HEAD_Y + 0.018, 0.150, '#0d1013', 0, 0, s * 0.06));
+    out.rest.push(box(0.030, 0.006, 0.008, s * 0.034, HEAD_Y + 0.038, 0.148, p.hair, 0, 0, s * 0.10));
+  }
+}
+
 function facehair(kind, p, out) {
   const hair = p.hair, skin = p.skin;
+  eyes(p, out);
   if (!kind || kind === 'clean') return;
   if (kind === 'stubble') {
     out.rest.push(beardArc(0.101, 0.013, HEAD_Y - 0.048, hair, Math.PI * 1.05, 0, 1.02, 1.02));

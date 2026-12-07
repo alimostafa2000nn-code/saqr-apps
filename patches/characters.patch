@@ -1,5 +1,5 @@
 diff --git a/src/modules/character.js b/src/modules/character.js
-index c618299..1a5994b 100644
+index c618299..9b2ba16 100644
 --- a/src/modules/character.js
 +++ b/src/modules/character.js
 @@ -12,6 +12,7 @@ import * as THREE from 'three';
@@ -77,19 +77,37 @@ index c618299..1a5994b 100644
      variantsList = (json && json.variants) || [];
      let built = 0;
      try { built = buildVariants(); } catch (e) { console.warn('[character] buildVariants', e); }
-@@ -139,8 +156,9 @@ function familyTexture(dir, file) {
+@@ -138,9 +155,27 @@ function familyTexture(dir, file) {
+ // بدل ما نحمّل GLB لكل تنويعة: نفس الميش، وتكستشرات العائلة على المواد الملوّنة بس
  // (الراس والنورمال ماب مشتركة بين كل العائلات فمش بنلمسها).
  const FAM_SLOT = { mil_body: 'mil_body_base.jpg', mil_helmet: 'mil_helmet_base.jpg', mil_equip: 'mil_equip_base.jpg' };
++// تكستشر وش نضيف (بشرة) بدل atlas الوش الفوتوغرافي اللي الـUVs مش متطابقة معاه
++const HEAD_TEX = TEX_DIR + 'face_clean.jpg';
++let headTex = null;
  
 -function swapFamilyTextures(sc, v) {
 -  const dir = familyOf(v);
++function applyCleanHead(sc) {
++  if (!headTex) { headTex = texLoader.load(HEAD_TEX); headTex.colorSpace = THREE.SRGBColorSpace; headTex.flipY = false; }
++  sc.traverse(o => {
++    if (!o.isMesh || !o.material) return;
++    const mats = Array.isArray(o.material) ? o.material : [o.material];
++    const out = mats.map(m => {
++      if (!m || (m.name || '').toLowerCase() !== 'mil_head') return m;
++      const c = m.clone(); c.map = headTex; c.needsUpdate = true; return c;
++    });
++    o.material = Array.isArray(o.material) ? out : out[0];
++  });
++  return sc;
++}
++
 +function swapFamilyTextures(sc, v, skinId) {
 +  const dir = FAM_DIR[skinOf(v, skinId).family];
 +  if (dir === undefined) return sc;
    if (!dir) return sc;                   // desert = تكستشرات الميش نفسه
    sc.traverse(o => {
      if (!o.isMesh || !o.material) return;
-@@ -169,7 +187,9 @@ function buildVariants() {
+@@ -169,7 +204,9 @@ function buildVariants() {
      sc.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
      paintVariant(sc, v);
      swapFamilyTextures(sc, v);
@@ -99,7 +117,7 @@ index c618299..1a5994b 100644
      varScenes.set(v.id, sc);
      n++;
    }
-@@ -315,6 +335,7 @@ function fixNormals(root) {
+@@ -315,6 +352,7 @@ function fixNormals(root) {
    return root;
  }
  
@@ -107,7 +125,7 @@ index c618299..1a5994b 100644
  // ظل تلامس: بلوب ناعم تحت القدمين، مش معتمد على زاوية الشمس.
  let _blobTex = null;
  function blobTex() {
-@@ -348,19 +369,145 @@ function addBlob(root, s) {
+@@ -348,19 +386,192 @@ function addBlob(root, s) {
    root.userData.blob = m;
  }
  
@@ -209,6 +227,51 @@ index c618299..1a5994b 100644
 +  });
 +}
 +
++// قشرة وش: نسخة مكبّرة شعاعيًا من ميش الراس نفسه، بلون قماش — بتتبع شكل الراس بالظبط
++// (أغطية مصنوعة من صناديق كانت بتطلع صناديق سودة عايمة).
++const FACE_SHELL = {
++  balaclava: { y: 2.0, lens: 1 },
++  halfmask:  { y: 2.0, lens: 1 },
++  visor:     { y: 2.0, lens: 1 },
++};
++
++function keepBelow(g, cutY) {
++  const pos = g.attributes.position, idx = g.index;
++  if (!idx) return;
++  const keep = [];
++  for (let i = 0; i < idx.count; i += 3) {
++    const a = idx.getX(i), b = idx.getX(i + 1), c = idx.getX(i + 2);
++    if (pos.getY(a) <= cutY && pos.getY(b) <= cutY && pos.getY(c) <= cutY) keep.push(a, b, c);
++  }
++  g.setIndex(keep);
++}
++
++function addFaceShell(sc, v) {
++  const cfg = v && FACE_SHELL[v.head];
++  if (!cfg) return;
++  let head = null;
++  sc.traverse(o => { if (!head && o.isSkinnedMesh && o.material && (o.material.name || '').toLowerCase() === 'mil_head') head = o; });
++  if (!head || !head.geometry) return;
++  const g = head.geometry.clone();
++  const pos = g.attributes.position;
++  const k = 1.055, cy = 1.615, cz = 0.0;
++  for (let i = 0; i < pos.count; i++) {
++    pos.setXYZ(i, pos.getX(i) * k, cy + (pos.getY(i) - cy) * k, cz + (pos.getZ(i) - cz) * k);
++  }
++  pos.needsUpdate = true;
++  if (cfg.y < 2) keepBelow(g, cfg.y);
++  if (!g.index || g.index.count === 0) { g.dispose(); return; }
++  const m = new THREE.MeshLambertMaterial({ color: new THREE.Color(0x1a1e23) });
++  m.name = 'mil_faceshell';
++  const mesh = new THREE.SkinnedMesh(g, m);
++  try { mesh.bind(head.skeleton, head.bindMatrix); } catch (e) {}
++  mesh.frustumCulled = false;
++  mesh.castShadow = true;
++  mesh.receiveShadow = true;
++  (head.parent || sc).add(mesh);
++  head.visible = false;      // الوش الأصلي بيتشال — القشرة بتحل مكانه
++}
++
 +const paintedCache = new Map();
 +function paintedScene(v, skinId) {
 +  if (!v) return null;
@@ -221,6 +284,8 @@ index c618299..1a5994b 100644
 +      sc = skeletonClone(vScene);
 +      paintVariant(sc, v, skinId);
 +      swapFamilyTextures(sc, v, skinId);
++      applyCleanHead(sc);
++      addFaceShell(sc, v);
 +    } catch (e) { sc = null; console.warn('[character] paintedScene', e); }
 +  }
 +  paintedCache.set(key, sc);
