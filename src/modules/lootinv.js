@@ -1074,7 +1074,7 @@ html.lefty #li-armor{left:auto;right:3vmin}
   #li-btn{bottom:2vmin}
   #li-med{bottom:15vmin}
 }
-#li-wheel{position:fixed;left:31%;top:62%;width:190px;height:190px;margin:-95px 0 0 -95px;display:none;pointer-events:none;z-index:30}
+#li-wheel{position:fixed;left:31%;top:62%;width:108px;height:108px;margin:-54px 0 0 -54px;display:none;pointer-events:none;z-index:30}
 #li-wheel.on{display:block}
 #li-wheel .bd{position:fixed;inset:0;pointer-events:auto;background:#0000004d}
 #li-wheel .hub{position:absolute;left:50%;top:50%;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;

@@ -560,19 +560,21 @@ function create(ctx) {
     if (!host) return null;
     const el = document.createElement('div');
     el.id = 'modehud';
-    el.style.cssText = 'position:absolute;left:50%;top:8px;transform:translateX(-50%);display:flex;' +
-      'flex-direction:column;align-items:center;gap:3px;direction:rtl;color:#fff;' +
-      'text-shadow:0 1px 3px #000;pointer-events:none;z-index:5;font-family:sans-serif';
+    /* سطر واحد صغير في الركن فوق-شمال، شفاف، من غير شكل أزرار —
+       الكتلة القديمة (159×133 في نص الشاشة) كانت شكلها أزرار ومش HUD.
+       ببجي مبتحطّش كتلة زي دي في نص الشاشة. */
+    el.style.cssText = 'position:absolute;left:6px;top:4px;display:flex;' +
+      'flex-direction:row;align-items:baseline;gap:6px;direction:rtl;color:#fff;opacity:.72;' +
+      'text-shadow:0 1px 2px #000;pointer-events:none;z-index:5;font-family:sans-serif;font-size:11px';
     const a = document.createElement('div');
     a.className = 'mh1';
-    a.style.cssText = 'font-size:19px;font-weight:700;background:#00000099;padding:3px 12px;' +
-      'border-radius:12px;white-space:nowrap';
+    a.style.cssText = 'font-size:11px;font-weight:700;background:none;padding:0;white-space:nowrap';
     const b = document.createElement('div');
     b.className = 'mh2';
-    b.style.cssText = 'font-size:15px;background:#00000066;padding:2px 10px;border-radius:10px;gap:8px;align-items:center';
+    b.style.cssText = 'font-size:11px;background:none;padding:0;gap:6px;align-items:center';
     const c = document.createElement('div');
     c.className = 'mh3';
-    c.style.cssText = 'font-size:13px;opacity:.92;background:#0000004d;padding:2px 9px;border-radius:9px;white-space:nowrap';
+    c.style.cssText = 'font-size:11px;opacity:.85;background:none;padding:0;white-space:nowrap';
     el.appendChild(a); el.appendChild(b); el.appendChild(c);
     host.appendChild(el);
     hudEl = { el, a, b, c };

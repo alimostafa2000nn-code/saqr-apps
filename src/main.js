@@ -274,6 +274,8 @@ function mapMode(id){
 }
 async function startMatch(cfg){
   cfg = cfg || {};
+  /* تغيير الجودة بيتطبق هنا — أول الماتش. مفيش تبديل باسات وسط اللعب. */
+  if (GFX_NEXT) { const q = GFX_NEXT; GFX_NEXT = null; try { applyGfx(q); } catch (e) {} }
   const id = cfg.map || 'map_arena_yard';
   const j = await loadMap(id);
   const mid = MENU_MODE[cfg.mode || ''] || mapMode(id);
@@ -1034,13 +1036,18 @@ addEventListener('contextmenu',e=>e.preventDefault());
 
 let GFX=(()=>{try{return localStorage.getItem('maydan_gfx')||'mid'}catch(e){return 'mid'}})();
 const GFXCAP={high:1.5,mid:1,low:.75};
+/* تغيير الجودة بيتسجل فورًا وبيتطبق في الماتش الجاي. أي تبديل باسات وسط اللعب
+   = قفزة في عدد الباسات = تقطيع. */
+let GFX_NEXT=null;
 function applyGfx(q){
   GFX=q;try{localStorage.setItem('maydan_gfx',q)}catch(e){}
   R.shadowMap.enabled=(q!=='low');
   sun.castShadow=(q!=='low');
   const sm=q==='high'?2048:1024;
   if(sun.shadow.mapSize.x!==sm){sun.shadow.mapSize.set(sm,sm);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
-  POST=(q!=='low');
+  /* البوست مابيكلّفش حاجة لو مفيش باس فعّال. لو GTAO والبلوم مقفولين والـSMAA مقفول
+     (low) → الرسم المباشر أرخص بـ~٥٢٢ نداء. */
+  POST=(q!=='low') && !!( (gtao&&gtao.enabled) || (bloom&&bloom.enabled) || (smaa&&smaa.enabled) );
   /* GTAO مقفول افتراضيًا: ١٥١١ نداء + ١.٥٧ مليون مثلث على المستوى الافتراضي.
      ببجي موبايل مفيهاش GTAO. بيتشغّل يدويًا بـ__VP({gtao:true}) للتشخيص بس. */
   if(gtao)gtao.enabled=false;
@@ -1103,7 +1110,12 @@ window.__VIB=VIB;
   if(!setEl||!btn)return;
   btn.addEventListener('click',()=>{setEl.style.display='flex';sfx.ui('menu_open')});
   if(cl)cl.addEventListener('click',()=>{setEl.style.display='none';sfx.ui('menu_close')});
-  for(const el of setEl.querySelectorAll('.q'))el.addEventListener('click',()=>{applyGfx(el.dataset.q);sfx.ui('tab')});
+  for(const el of setEl.querySelectorAll('.q'))el.addEventListener('click',()=>{
+    /* بيتسجل دلوقتي وبيتطبق في الماتش الجاي — التبديل الفوري بيعمل قفزة باسات */
+    GFX_NEXT=el.dataset.q; try{localStorage.setItem('maydan_gfx',GFX_NEXT)}catch(e){}
+    const qs=document.querySelectorAll('#set .q'); for(const e2 of qs)e2.classList.toggle('on',e2.dataset.q===GFX_NEXT);
+    sfx.ui('tab');
+  });
 })();
 function fit(){const cap=GFXCAP[GFX]||1;const d=Math.min(devicePixelRatio||1,cap);R.setPixelRatio(d);
   R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();
