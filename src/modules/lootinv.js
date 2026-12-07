@@ -988,10 +988,11 @@ const CSS = `
 #li-bag .row{display:flex;justify-content:space-between;gap:8px;background:#ffffff0d;border:1px solid #ffffff1c;
   border-radius:10px;padding:7px 10px;margin-bottom:5px;font-size:13px}
 #li-bag .l{display:flex;align-items:baseline;gap:6px;min-width:0;flex-wrap:wrap}
-#li-bag .over,#li-near .over{color:#e8b45a}
-#li-bag .row.over,#li-near .row.over{border-color:#e8b45a55}
-#li-bag .over,#li-near .over{font-style:normal;font-size:11px;opacity:.95}
+#li-bag .over,#li-near .over{color:#e8b45a;font-style:normal;font-size:11px;opacity:.95;text-decoration:none}
 #li-bag .l .over{flex-basis:100%;line-height:1.3}
+#li-bag .row.over{opacity:.55;border-color:#e8b45a33}
+#li-bag .row.dis b{color:#7d8592}
+#li-bag i,#li-near i{text-decoration:none}
 #li-bag .q{font-style:normal;opacity:.8;font-size:12px}
 #li-bag .all{width:100%;min-height:40px;border:0;border-radius:11px;background:linear-gradient(180deg,#f0d68c,#d8b45a);
   color:#151a22;font-weight:800;font-family:inherit;font-size:14px}
@@ -1198,7 +1199,7 @@ function renderNear() {
     if (np.qty) { const q = el('i', 'q', l); q.textContent = np.qty; }
     // 145: قبل ما تضغط — العلامة بتقول إن العنصر هيعدّي سقف الوزن وليه
     const ov = (it.kind === 'bag' || it.kind === 'drop' || it.kind === 'box') ? '' : overflowTag(it.id, it.n || 1);
-    if (ov) { const w = el('s', 'over', l); w.textContent = ov; row.classList.add('over'); }
+    if (ov) { const w = el('i', 'over', l); w.textContent = ov; row.classList.add('over'); }
     const dd = el('b', '', row); dd.textContent = AD(Math.round(d * 10) / 10) + ' م';
     const grab = e => { e.preventDefault(); e.stopPropagation(); if (it.kind === 'box') { openBox(it); return; } if (takeWorld(it)) { UI.nearKey = ''; renderNear(); renderInv(); } };
     row.addEventListener('touchstart', grab, { passive: false });
@@ -1255,12 +1256,14 @@ export function renderBag() {
     sp.textContent = rp.name;
     if (rp.qty) { const q = el('i', 'q', lp); q.textContent = rp.qty; }
     if (needs.hurt > 0 && (r.kind === 'med' || r.kind === 'boost' || r.kind === 'vest' || r.kind === 'helmet')) {
-      const tag = el('s', 'team', row); tag.textContent = 'لفريقك';
+      const tag = el('i', 'team', row); tag.textContent = 'لفريقك';
     }
     const ovb = overflowTag(r.id, r.n || 1);
-    if (ovb) { const w = el('s', 'over', lp); w.textContent = ovb; row.classList.add('over'); }
+    if (ovb) { const w = el('i', 'over', lp); w.textContent = ovb; row.classList.add('over'); }
     const b = el('b', '', row); b.textContent = 'خد';
-    row.addEventListener('click', e => { e.preventDefault(); takeBagItem(i); });
+    // العنصر اللي مش هيدخل: السطر أغمق والزرار رمادي ومعطّل
+    if (ovb) { row.classList.add('dis'); b.textContent = 'تقيل'; }
+    else row.addEventListener('click', e => { e.preventDefault(); takeBagItem(i); });
   });
   const all = el('button', 'all', UI.bagEl); all.type = 'button'; all.textContent = 'خد الكل';
   all.addEventListener('click', e => { e.preventDefault(); takeAllBag(); });
