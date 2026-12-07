@@ -188,28 +188,7 @@ function aim(){                            // rear sight onto the crosshair axis
   eH=new THREE.Euler(eA.x,eA.y+.06,eA.z-.04);
 }
 
-// ٩٠٠: إيدين وساعدين للـviewmodel — السلاح مايبقاش طاير في الهوا.
-// كف على المقبض (يمين) + كف على الـhandguard (شمال) + ساعدين داخلين من تحت.
-let handsGrp=null;
-function buildHands(){
-  const H=new THREE.Group();
-  const glove=new THREE.MeshPhongMaterial({color:0x2a2420,specular:0x120e0a,shininess:10});
-  const sleeve=new THREE.MeshPhongMaterial({color:0x241f1c,specular:0x0e0b09,shininess:5});
-  const part=(w,h,d,m,x,y,z,rx,ry,rz)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);
-    b.position.set(x,y,z);b.rotation.set(rx||0,ry||0,rz||0);H.add(b);return b;};
-  const seg=(ax,ay,az,bx,by,bz,r,m)=>{const a=new THREE.Vector3(ax,ay,az),b=new THREE.Vector3(bx,by,bz);
-    const d=new THREE.Vector3().subVectors(b,a);const len=d.length();
-    const c=new THREE.Mesh(new THREE.CylinderGeometry(r*0.8,r,len,10),m);
-    c.position.copy(a).add(b).multiplyScalar(0.5);
-    c.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());H.add(c);return c;};
-  // قفازين غامقين على المقبض والـhandguard
-  part(.078,.125,.095,glove,  .072,-.080, .050, .22,0,-.10);
-  part(.072,.082,.135,glove, -.070,-.042,-.285, .10,0,.16);
-  // ذراعين قصيرين غامقين — جزء صغير بس باين تحت الشاشة
-  seg(.072,-.150,.070,  .080,-.330,.120, .034, sleeve);
-  seg(-.068,-.150,-.255, -.076,-.330,-.050, .032, sleeve);
-  return H;
-}
+
 aim();cam.add(gun);
 const WC={wpn_grip_rubber:0x2e2e2e,wpn_gunmetal:0x6b6f73,wpn_polymer_black:0x3d4045,
  wpn_steel_blued:0x4a5a6e,wpn_steel_polished:0x9aa0a6,wpn_wood_light_worn:0xa9824f,wpn_wood_walnut_dark:0x5a3a22};
@@ -250,8 +229,6 @@ async function setWeapon(id){
     }
   }catch(e){}
   gun.add(g);W.model=g;
-  if(!handsGrp)handsGrp=buildHands();
-  gun.add(handsGrp);
   if(md.rear_sight_point)REAR=new THREE.Vector3().fromArray(md.rear_sight_point);
   if(md.front_sight_point)FRONT=new THREE.Vector3().fromArray(md.front_sight_point);
   aim();
