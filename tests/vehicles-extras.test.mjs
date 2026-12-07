@@ -1,0 +1,130 @@
+// اختبارات إضافات العربيات (كراسي · ضرر · انفجار · كاوتش · ساتر · بنزين · آثار كفرات).
+// شغّله من جذر الريبو: node tests/vehicles-extras.test.mjs
+import * as THREE from 'three';
+import { register as registerLoader } from 'node:module';
+registerLoader('./json-loader.mjs', import.meta.url);
+const { registry, on } = await import('../src/shared.js');
+
+const mkEl = () => ({
+  style: {}, dataset: {}, children: [], textContent: '', innerHTML: '',
+  classList: { add() { }, remove() { } },
+  appendChild() { }, addEventListener() { }, removeEventListener() { },
+  querySelector: () => mkEl(), getBoundingClientRect: () => ({ left: 0, top: 0, width: 0, height: 0 }),
+  getContext: () => null,
+});
+globalThis.document = {
+  createElement: mkEl, body: { appendChild() { } }, head: { appendChild() { } },
+  getElementById: () => null, querySelector: () => null, addEventListener() { },
+};
+globalThis.window = globalThis;
+globalThis.addEventListener = () => { };
+globalThis.localStorage = { getItem: () => null, setItem() { } };
+
+const { __test: T } = await import('../src/modules/vehicles.js');
+
+let pass = 0, fail = 0;
+const ok = (c, m) => { c ? (pass++, console.log('PASS', m)) : (fail++, console.log('FAIL', m)); };
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(70, 1, 0.05, 600);
+const boxes = [];
+const bots = [{ name: 'بوت', alive: true, hp: 100, m: new THREE.Object3D(), visible: true }];
+bots[0].m.position.set(40, 1, 40);
+const P = { x: 0, z: 0, y: 1.7, yaw: 0, pitch: 0, dead: 0, ads: 0, crouch: 0, grounded: 1, vy: 0 };
+const ctx = { scene, camera, boxes, bots, keys: {}, P, worldMeshes: [], W: { mag: 30 }, toast() { } };
+
+const mod = registry.get('vehicles');
+mod.init(ctx);
+const V = T.V;
+V.ready = true;
+const mk = (type, x, z) => {
+  const spec = Object.assign({}, T.SPEC[type]);
+  const v = T.addVehicle(spec, { x, z, yaw: 0 }, new THREE.Object3D(), { wheels: [] });
+  scene.add(v.mesh); boxes.push(v.box); return v;
+};
+const pick = mk('pickup', 0, 0);
+const bike = mk('motorcycle', 30, 30);
+V.list.length = 2; V.placed = true;
+
+/* ---------- كراسي (98 · 449) ---------- */
+const st = T.seats(pick);
+ok(st.length === 5, 'البيك أب ٥ كراسي من المانيفست: ' + st.length);
+ok(T.freeSeat(pick) === 0, 'أول كرسي فاضي = السواق');
+P.x = 1; P.z = 1;
+ok(T.enter(pick), 'اللاعب ركب');
+ok(V.seat === 0 && pick.driver === 'player', 'ركب على كرسي السواق');
+ok(T.switchSeat() === 1, 'تبديل الكرسي للسواق اللي جنبه');
+ok(V.seat === 1 && pick.driver === null, 'وانت في الكرسي التاني مش سايق');
+P.x = 0; P.z = 40; P.y = 1.7;
+/* الكرسي التاني مش بيسوق: العربية مش بتتحرك */
+const z0 = pick.z;
+for (let i = 0; i < 30; i++) { ctx.keys.KeyW = 1; mod.update(1 / 30, 1000 + i * 33); }
+ok(Math.abs(pick.z - z0) < 0.01, 'الراكب مش بيسوق العربية');
+T.exitVehicle(true);
+P.x = 1; P.z = 1;
+T.enter(pick);
+ok(V.seat === 0, 'رجعت لكرسي السواق بركوب جديد');
+ctx.keys.KeyW = 1;
+for (let i = 0; i < 30; i++) mod.update(1 / 30, 2000 + i * 33);
+ok(Math.abs(pick.z - z0) > 1, 'السواق بيسوق: تحركت ' + Math.abs(pick.z - z0).toFixed(1) + ' م');
+ok(V.cam.ok && V.cam.z !== 0, 'كاميرا التالت شخص بتلحق العربية');
+ok(!!pick.trk && pick.trk.n > 3, 'آثار كفرات اتكتبت: ' + (pick.trk ? pick.trk.n : 0));
+ctx.keys.KeyW = 0;
+T.exitVehicle(true);
+
+/* ---------- النزول من عربية ماشية (453 · 680) ---------- */
+const hits = [];
+on('player_hit', (d) => hits.push(d.damage));
+P.x = pick.x; P.z = pick.z;
+T.enter(pick);
+pick.speed = 14;
+T.exitVehicle();
+ok(hits.length === 1 && hits[0] > 0, 'النزول من عربية سريعة بيوجع: ' + (hits[0] || 0));
+ok(V.driving === null, 'نزل من العربية');
+
+/* ---------- ضرر وانفجار وساتر (100 · 101 · 679 · 826) ---------- */
+const boomEv = [];
+on('vehicle_explode', (d) => boomEv.push(d));
+ok(pick.box && boxes.indexOf(pick.box) >= 0, 'العربية ساتر قبل ما تفرقع');
+T.hurtVehicle(pick, pick.hpMax - 10, 'test');
+ok(!pick.dead && pick.hp === 10, 'ضرر من غير انفجار');
+T.hurtVehicle(pick, 50, 'test');
+ok(pick.dead, 'العربية فرقعت عند صفر صحة');
+ok(boomEv.length === 1, 'حدث vehicle_explode اتبعت');
+ok(boxes.indexOf(pick.box) < 0, 'بعد الانفجار الصندوق اتشال (مفيش ساتر)');
+
+/* ---------- كاوتش (677) ---------- */
+T.puncture(bike, 'wheel_fl');
+ok(bike.tyres[0] === true, 'الكاوتش اتضرب');
+bike.yaw = 0; bike.speed = 8;
+for (let i = 0; i < 30; i++) T.driveVehicle(bike, 1 / 30, 1, 0);
+ok(Math.abs(bike.yaw) > 0.02, 'العربية بتسحب ناحية الكاوتش الضارب: ' + bike.yaw.toFixed(2));
+
+/* ---------- قلب العربية (110 · 678) ---------- */
+bike.flipped = true; bike.roll = 1.4;
+V.driving = bike; V.seat = 0;
+ok(T.rightSelf(), 'زرار اقلب رجّع العربية');
+ok(!bike.flipped && Math.abs(bike.roll) < 0.01, 'العربية بقت على عجلها');
+bike.flipped = true; bike.roll = 1.4;
+T.boomAt(bike.x, bike.z, 6, 0);
+ok(!bike.flipped, 'قنبلة جنب العربية المقلوبة بترجعها');
+
+/* ---------- الوقوف على السطح (455 · 794 · 795) ---------- */
+const truck = mk('lighttruck', -40, -40);
+V.list.push(truck);
+T.publishFloors();
+const F = window.__FLOORS || [];
+ok(F.some((f) => f.veh && Math.abs(f.y - truck.top) < 0.01), 'سطح العربية اتنشر في __FLOORS');
+P.x = truck.x; P.z = truck.z; P.y = truck.top + 1.7; P.grounded = 1;
+ok(T.playerOn(truck, P), 'اللاعب واقف على السطح');
+T.stepBoxes();
+ok(boxes.indexOf(truck.box) < 0, 'الصندوق بيتشال وانت فوق السطح (مش بيتحبس)');
+P.x = truck.x + 12; P.y = 1.7;
+T.stepBoxes();
+ok(boxes.indexOf(truck.box) >= 0, 'نزل → الصندوق رجع');
+
+/* ---------- بنزين (102) ---------- */
+ok(bike.fuelMax === 100 && bike.fuel > 90, 'خزان بنزين كامل: ' + bike.fuel.toFixed(1));
+T.V.list.length = 0;
+console.log(fail ? '\n' + fail + ' FAILED' : '\nALL VEHICLE EXTRAS PASSED', '(' + pass + ' passed)');
+process.exit(fail ? 1 : 0);
