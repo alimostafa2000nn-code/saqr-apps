@@ -32,7 +32,7 @@ const S = {
   ctx: null, list: [], fx: [], smoke: [], fire: [],
   count: { frag: 18, smoke: 14, flash: 12, molotov: 16 },
   type: 'frag', next: 0,
-  cooking: 0, cookStart: 0,
+  cooking: 0, cookStart: 0, nextBot: 0,
   btn: null, chip: null, flashEl: null, flashUntil: 0,
   camp: { x: 0, z: 0, t: 0, next: 0 },
   info: { thrown: 0, boom: 0, hits: 0, kills: 0, blinded: 0, smoked: 0, burned: 0 },
@@ -304,19 +304,59 @@ function campTick(dt, now) {
   S.camp.next = now + 14000;
   S.camp.t = 0;
   // قنبلة بتيجي من ناحية البوت على مكان اللاعب
-  const from = new THREE.Vector3(thrower.m.position.x, 1.4, thrower.m.position.z);
-  const m = new THREE.Mesh(geoBall, matBall.frag);
+  spawnBotThrow(
+    new THREE.Vector3(thrower.m.position.x, 1.4, thrower.m.position.z),
+    new THREE.Vector3(P.x, 0.9, P.z), 'frag', now);
+}
+
+/* ---------- رمي البوت: من نقطة لنقطة ---------- */
+// نفس مسار المقذوف اللي throwNow بتستخدمه (نفس S.list ونفس الفيزيا والانفجار)،
+// بس البداية مكان الرامي والنهاية إحداثيات، مش اتجاه كاميرا.
+function spawnBotThrow(from, to, type, now) {
+  const ctx = S.ctx;
+  if (!ctx || !ctx.scene) return false;
+  const m = new THREE.Mesh(geoBall, matBall[type] || matBall.frag);
+  m.castShadow = true;
   m.position.copy(from);
   ctx.scene.add(m);
-  const to = new THREE.Vector3(P.x, 0.9, P.z);
   const dist = from.distanceTo(to);
-  const t = Math.max(0.6, dist / SPEED);
+  const tf = Math.max(0.55, dist / SPEED);
   S.list.push({
-    m, type: 'frag', fuse: 1400 + t * 1000,
-    v: new THREE.Vector3((to.x - from.x) / t, (to.y - from.y) / t + 4.8, (to.z - from.z) / t),
+    m, type: type || 'frag', fuse: 1400 + tf * 1000,
+    v: new THREE.Vector3((to.x - from.x) / tf, (to.y - from.y) / tf + 4.8, (to.z - from.z) / tf),
     born: now, fromBot: true,
   });
   S.info.thrown++;
+  return true;
+}
+
+/**
+ * يرمي قنبلة على إحداثيات معينة — للبوتات (٥١٤: قنبلة على اللاعب المتحصّن).
+ * البداية = أقرب بوت حي من الفريق المطلوب (مش محتاج كاميرا ولا مؤشر).
+ * @param {number} x @param {number} z نقطة الهدف على الأرض
+ * @param {number} [team] فريق الرامي (٠ = اللاعب، ١ = العدو). لو مش متحدد: أي بوت حي.
+ * @returns {boolean} true لو القنبلة اترمت
+ */
+export function throwAt(x, z, team) {
+  const ctx = S.ctx;
+  if (!ctx || !ctx.scene) return false;
+  if (typeof x !== 'number' || typeof z !== 'number' || !isFinite(x) || !isFinite(z)) return false;
+  const now = performance.now();
+  if (now < S.nextBot) return false;
+  const bots = ctx.bots || [];
+  let best = null, bd = Infinity;
+  for (const b of bots) {
+    if (!b || !b.m || !b.m.visible) continue;
+    if (team !== undefined && team !== null && b.team !== team) continue;
+    if (team === undefined && b.team === 0) continue;
+    const d = Math.hypot(b.m.position.x - x, b.m.position.z - z);
+    if (d < bd) { bd = d; best = b; }
+  }
+  if (!best || bd > 45) return false;
+  S.nextBot = now + 1200;
+  return spawnBotThrow(
+    new THREE.Vector3(best.m.position.x, 1.4, best.m.position.z),
+    new THREE.Vector3(x, 0.9, z), 'frag', now);
 }
 
 /* ---------- الزرار ---------- */
@@ -365,6 +405,7 @@ function publishHooks() {
   window.__GREN = {
     throw: (t) => throwNow(t || S.type), cook: () => startCook(), release: () => releaseCook(),
     boomAt: (x, z) => explodeAt(new THREE.Vector3(x, 0.6, z)),
+    throwAt: (x, z, team) => throwAt(x, z, team),
     smokeAt: (x, z) => spawnSmoke(new THREE.Vector3(x, 0.8, z)),
     fireAt: (x, z) => spawnFire(new THREE.Vector3(x, 0.6, z)),
     flashAt: (x, z) => flashAt(new THREE.Vector3(x, 1.2, z)),

@@ -90,5 +90,28 @@ let n = 0;
 for (let i = 0; i < 30; i++) { if (window.__GREN.throw()) n++; mod.update(0.1, performance.now()); await new Promise(r => setTimeout(r, 200)); }
 ok(window.__GREN.count('flash') >= 0 && window.__GREN.count('flash') <= 12, 'عدّاد الفلاش في حدود السعة: ' + window.__GREN.count('flash'));
 
+
+/* ---------- ٥١٤: throwAt للبوتات ---------- */
+bots.length = 0;
+const bt = mkBot(12, 0); bt.team = 1; bots.push(bt);
+const th0 = window.__GREN.state().thrown;
+ok(window.__GREN.throwAt(0, 0, 1) === true, 'throwAt بترمي على إحداثيات من غير كاميرا');
+ok(window.__GREN.state().thrown === th0 + 1, 'throwAt زوّدت عدّاد الرمي');
+ok(window.__GREN.throwAt(0, 0, 1) === false, 'كولداون: مش بترمي تاني فورًا');
+ok(window.__GREN.throwAt(NaN, 0, 1) === false, 'إحداثيات غلط بترجّع false');
+ok(window.__GREN.throwAt(0, 0, 7) === false, 'فريق مش موجود = false');
+bots.length = 0;
+ok(window.__GREN.throwAt(0, 0, 1) === false, 'مفيش بوت حي = false');
+
+// القنبلة توصل وتضرّ اللي واقف على النقطة
+bots.push(mkBot(12, 0)); bots[0].team = 1;
+P.x = 0; P.z = 0; bots[0].m.position.set(12, 1, 0);
+await new Promise(r => setTimeout(r, 1300));
+const hurtBefore = hurt.length;
+window.__GREN.throwAt(0, 0, 1);
+const t0 = performance.now();
+for (let i = 0; i < 60; i++) mod.update(0.05, t0 + i * 50);
+ok(hurt.length > hurtBefore, 'قنبلة البوت وصلت وضرّت اللاعب الواقف: ' + hurt.length);
+
 console.log(fail ? '\n' + fail + ' FAILED' : '\nALL GRENADE TESTS PASSED', '(' + pass + ' passed)');
 process.exit(fail ? 1 : 0);

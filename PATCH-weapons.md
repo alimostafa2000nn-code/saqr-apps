@@ -217,3 +217,29 @@ node tests/weapons.test.mjs      # 30 passed
    suppression + investigate + killBot). `main.js` مش بيوصّله للموديولات، فالقنابل بتخصم `hp`
    مباشرة وbots.js بيلقط `hp<=0` في الفريم اللي بعده. لو المهندس وصّله (`game.damageBot`)
    التعديل عندي سطر واحد.
+
+---
+
+## API للبوتات: `throwAt(x, z, team)` (اقتراح ٥١٤)
+
+`grenades.js` بقى بيـexport دالة رمي على إحداثيات، مش محتاجة كاميرا ولا مؤشر:
+
+```js
+import { throwAt } from './modules/grenades.js';
+throwAt(x, z, team);   // true لو القنبلة اترمت
+```
+
+- البداية = **أقرب بوت حي** من الفريق المطلوب (٠ لاعب / ١ عدو). لو `team` مش متحدد: أي بوت حي.
+- بترفض: إحداثيات مش أرقام، مفيش بوت حي في ٤٥م، أو الكولداون (١.٢ث بين أي رميتين للبوتات).
+- بتستخدم نفس مسار المقذوف والفيزيا والانفجار بتاع رمي اللاعب (نفس `S.list`)،
+  فبتفجّر بعد ما تنزل ~١.٤ث.
+
+**توصيلها لـ`ctx.grenadeAt` في `main.js` — سطر واحد** جوّه الكائن اللي بيتعمله `botMod.init({...})`
+(`main.js:373-381`، جنب `onPlayerHit`):
+
+```js
+grenadeAt: (x, z, team) => { const g = get('grenades'); return g && g.throwAt ? g.throwAt(x, z, team) : false; },
+```
+
+(`get` مستورد في main.js أصلاً.) البديل من غير لمس main.js: `bots.js` يعمل
+`import { throwAt } from './grenades.js'` — نفس المجلد.
