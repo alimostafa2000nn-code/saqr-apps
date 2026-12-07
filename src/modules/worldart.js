@@ -89,7 +89,11 @@ function parkedCarsMeshFor(list) {
     const v = registry.get('vehicles');
     const fn = v && (typeof v.parkedCarsMesh === 'function' ? v.parkedCarsMesh
       : (v.default && typeof v.default.parkedCarsMesh === 'function' ? v.default.parkedCarsMesh : null));
-    if (typeof fn !== 'function') return null;
+    if (typeof fn !== 'function') {
+      // كان بيرجع null في صمت — الحكاية اللي فريق العربيات لقاها: export مش على MOD
+      if (!S.warnedCars) { S.warnedCars = 1; console.warn('[worldart] vehicles.parkedCarsMesh مش موجود على registry — العربيات هتتولد فردية'); }
+      return null;
+    }
     const m = fn(list.map(c => ({ x: c.x, z: c.z, ry: c.ry })));
     return (m && m.isObject3D) ? m : null;
   } catch (e) { return null; }
