@@ -1,6 +1,6 @@
 #!/bin/bash
 set -e
-SDK=/home/sandbox/sdk/android
+SDK=${SDK:-/home/sandbox/sdk/android}
 BT=$SDK/build-tools/34.0.0
 AJAR=$SDK/platforms/android-34/android.jar
 export JAVA_HOME=/home/sandbox/sdk/jdk-17.0.21.1+2

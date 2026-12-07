@@ -382,6 +382,23 @@ for (const [type, want] of [['uaz_open', [2.0, 4.1]], ['uaz_closed', [2.0, 4.1]]
   ok(inside === 0, 'مفيش عربية واقفة جوّه مبنى: ' + inside);
 }
 T.V.list.length = 0;
+/* ---------- 112: الأرض الأساسية = أكبر سطح معلّم، والافتراضي رمل ---------- */
+{
+  const scene2 = new THREE.Scene();
+  const saveScene = V.ctx.scene, saveKind = V.gkind;
+  V.ctx.scene = scene2; V.gkind = null;
+  const sandPlane = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshBasicMaterial());
+  sandPlane.userData = { ground: true, kind: 'sand' }; scene2.add(sandPlane);
+  const metalPlate = new THREE.Mesh(new THREE.BoxGeometry(2, 0.2, 2), new THREE.MeshBasicMaterial());
+  metalPlate.userData = { ground: true, kind: 'metal' }; scene2.add(metalPlate);
+  ok(T.surfAt(500, 500) === 'sand', 'أرض الخريطة الأساسية رمل مش قطعة معدن صغيرة: ' + T.surfAt(500, 500));
+  V.gkind = null;
+  const empty = new THREE.Scene();
+  V.ctx.scene = empty;
+  ok(T.surfAt(900, 900) === 'sand', 'مفيش أرض معلّمة → الافتراضي رمل: ' + T.surfAt(900, 900));
+  V.ctx.scene = saveScene; V.gkind = saveKind;
+}
+
 console.log(fail ? '\n' + fail + ' FAILED' : '\nALL VEHICLE EXTRAS PASSED', '(' + pass + ' passed)');
 process.exit(fail ? 1 : 0);
 /* ---------- 552: لون اللون على عربية اللاعب بس ---------- */

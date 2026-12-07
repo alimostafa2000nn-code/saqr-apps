@@ -1146,11 +1146,25 @@ function toggle() {
 const SURF = { sand: 0.84, rock: 0.72, stone: 0.92, dirt_road: 1.0, asphalt: 1.0, metal: 1.0, wood: 0.95, concrete: 1.0 };
 function groundKind() {
   if (V.gkind) return V.gkind;
-  let k = 'sand';
+  /* 112: الأرض الأساسية = أكبر سطح معلّم، مش أول ميش يقع في الطريق.
+     الأول كان بياخد أول ميش فيه userData.ground — قطعة معدن صغيرة في الخريطة
+     كانت بتخلي الأرض كلها 'metal' (سرعة كاملة) والرمل مبيبطّأش خالص. */
+  let k = null, best = 0; const tally = {};
   try {
-    V.ctx.scene.traverse((o) => { if (!V.gkind && o.isMesh && o.userData && o.userData.ground) V.gkind = o.userData.kind || 'sand'; });
+    V.ctx.scene.traverse((o) => {
+      if (!o.isMesh || !o.userData || !o.userData.ground) return;
+      const kind = o.userData.kind || 'sand';
+      let area = 1;
+      try {
+        const g = o.geometry;
+        if (g && !g.boundingSphere) g.computeBoundingSphere();
+        if (g && g.boundingSphere) area = Math.max(1, g.boundingSphere.radius * g.boundingSphere.radius);
+      } catch (e) { }
+      tally[kind] = (tally[kind] || 0) + area;
+      if (tally[kind] > best) { best = tally[kind]; k = kind; }
+    });
   } catch (e) { }
-  return V.gkind || (V.gkind = 'sand');
+  return V.gkind || (V.gkind = k || 'sand');
 }
 function surfAt(x, z) {
   for (const b of V.ctx.boxes) {
