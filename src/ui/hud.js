@@ -29,7 +29,7 @@ const CSS = `
 #ph .pn{position:absolute;background:#00000066;border:1px solid #ffffff2e;border-radius:10px;backdrop-filter:blur(2px)}
 #ph-map{right:2vmin;top:2vmin;width:27vmin;height:27vmin;border-radius:12px;overflow:hidden}
 #ph-map canvas{display:block;width:100%;height:100%}
-#ph-comp{left:50%;top:1.6vmin;transform:translateX(-50%);width:42vmin;height:5vmin;overflow:hidden}
+#ph-comp{left:50%;top:1.4vmin;transform:translateX(-50%);width:48vmin;height:6.2vmin;overflow:hidden;background:linear-gradient(90deg,#0000,#00000059 18%,#00000059 82%,#0000);border-color:#ffffff1f}
 #ph-comp canvas{display:block;width:100%;height:100%}
 #ph-hp{left:3vmin;bottom:34vmin;width:28vmin;height:3.2vmin;border-radius:6px;overflow:hidden;background:#00000077}
 #ph-hpfill{position:absolute;inset:0;width:100%;background:#f2f2f2cc;transition:width .12s linear}
@@ -38,6 +38,7 @@ const CSS = `
 #ph-mag{font:800 4.2vmin/1 'Cairo',system-ui;color:#fff;text-shadow:0 2px 4px #0009;direction:ltr;unicode-bidi:isolate;white-space:nowrap}
 #ph-mag span{font-size:1.9vmin;color:#ffffffb0;font-weight:600}
 #ph-wn{font:600 2.2vmin/1 'Cairo',system-ui;color:#ffffffcc;margin-top:.6vmin;display:flex;align-items:center;gap:.6vmin;justify-content:center}
+#ph-wn .fm{color:${COPPER};font-weight:700;opacity:.95;font-size:1.8vmin}
 #ph .hud-icon{width:3.2vmin;height:3.2vmin;stroke:currentColor;fill:none;flex:none;opacity:.92;vertical-align:-.4vmin}
 #ph-ammo{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5vmin}
 #ph-hpicon{position:absolute;left:.8vmin;top:50%;transform:translateY(-50%);width:2.2vmin;height:2.2vmin;stroke:#111;fill:none;opacity:.9}
@@ -47,6 +48,36 @@ const CSS = `
 #ph-kf .row i.hs{display:inline-block;width:1.5vmin;height:1.5vmin;border-radius:50%;border:.22vmin solid #ff6a4a;
  margin-inline-start:.7vmin;vertical-align:-.25vmin;position:relative;box-shadow:0 0 6px #ff6a4a66}
 #ph-kf .row i.hs::before{content:"";position:absolute;inset:.42vmin;border-radius:50%;background:#ff6a4a}
+#ph-w2{margin-top:.5vmin;font:700 2.2vmin/1.15 'Cairo',system-ui;color:#ffffff8f;display:flex;align-items:center;gap:.6vmin;justify-content:center}
+#ph-w2 b{color:#ffffffb0;font-weight:800}
+#ph-zone{position:absolute;left:50%;top:22.4vmin;transform:translateX(-50%);width:46vmin;display:none;align-items:center;justify-content:center;gap:1vmin;background:#1b4fd8e0;border:1px solid #7fa6ff99;border-radius:9px;padding:.8vmin 1.4vmin;font:700 2vmin/1.25 'Cairo',system-ui;color:#fff;text-shadow:0 1px 3px #000a;box-shadow:0 2px 10px #0006}
+#ph-zone.on{display:flex}
+#ph-zone .zt{opacity:.95}
+#ph-zone .zi{flex:0 0 auto;width:0;height:0;border-left:1.1vmin solid transparent;border-right:1.1vmin solid transparent;border-bottom:1.9vmin solid #ffd34d}
+#ph-time{position:absolute;right:2vmin;top:31.2vmin;white-space:nowrap;min-width:10.6vmin;justify-content:center;display:flex;align-items:center;gap:.6vmin;background:#00000073;border:1px solid #ff4a4a77;border-radius:8px;padding:.45vmin 1.1vmin;font:800 2.7vmin/1 'Cairo',system-ui;color:#ff5b5b;direction:ltr;text-shadow:0 1px 3px #000a}
+#ph-time.low{color:#ff3b3b;border-color:#ff3b3bcc;background:#3a0b0bcc}
+#ph-map{pointer-events:auto}
+#ph-bigmap{position:fixed;inset:0;z-index:9500;display:none;background:#05080dcc;backdrop-filter:blur(3px);
+ direction:rtl;font-family:'Cairo',system-ui;color:#fff}
+#ph-bigmap.on{display:block}
+#ph-bigmap .bm-box{position:absolute;top:7vmin;bottom:17vmin;left:50%;transform:translateX(-50%);aspect-ratio:1/1;overflow:hidden;border-radius:12px;
+ border:1px solid #ffffff33;background:#0b1018}
+#ph-bigmap .bm-cv{position:absolute;left:0;top:0;display:block}
+#ph-bigmap .bm-btn{position:absolute;display:flex;align-items:center;justify-content:center;
+ background:#0d131bcc;border:1px solid #ffffff2e;border-radius:10px;color:#fff;
+ font:700 2.3vmin/1 'Cairo',system-ui;padding:0 2vmin;min-height:12.2vmin;cursor:pointer;user-select:none}
+#ph-bigmap .bm-btn:active{transform:scale(.96);background:#1a2330cc}
+#ph-bigmap .bm-bar{bottom:3.2vmin;min-width:26vmin}
+#ph-bigmap .bm-bar.l{left:12vmin}
+#ph-bigmap .bm-bar.r{right:12vmin}
+#ph-bigmap .bm-zoom{right:3.4vmin;width:12.2vmin;padding:0;font-size:4.4vmin;font-weight:800}
+#ph-bigmap .bm-zin{top:16vmin}
+#ph-bigmap .bm-zout{top:28vmin}
+#ph-bigmap .bm-close{top:3.4vmin;right:3.4vmin;width:12.2vmin;height:12.2vmin;padding:0}
+#ph-bigmap .bm-close i,#ph-bigmap .bm-close i::after{position:absolute;content:"";width:2.6vmin;height:.32vmin;
+ background:#fff;border-radius:2px;transform:rotate(45deg)}
+#ph-bigmap .bm-close i::after{transform:rotate(90deg);left:0;top:0}
+#ph-bigmap .bm-tag{position:absolute;top:4vmin;left:3.4vmin;font:800 2.4vmin/1 'Cairo';color:#ffffffb0}
 #ph-slots{position:absolute;left:54vmin;bottom:1.6vmin;display:flex;flex-direction:row;gap:1.2vmin;pointer-events:auto}
 #ph-slots .sl{width:8vmin;height:8vmin;border-radius:12px;background:#00000066;border:1px solid #ffffff3a;display:flex;align-items:center;justify-content:center;font:700 2.6vmin/1 'Cairo',system-ui;color:#fff;text-shadow:0 1px 2px #0008}
 #ph-slots .sl.on{border-color:${COPPER};box-shadow:0 0 0 1px ${COPPER}55 inset;color:${COPPER}}
@@ -189,8 +220,27 @@ export function initHud(opts) {
   const wn = mk('div', 'ph-wn');
   try { ammo.appendChild(ico('icon_ammo')); } catch (e) {}
   ammo.appendChild(mag); ammo.appendChild(wn);
+  // سطر السلاح التاني (سلوت ٢) — بيبان بس لما يكون معاه سلاح تاني
+  const w2 = mk('div');
+  w2.id = 'ph-w2';
+  ammo.appendChild(w2);
   root.appendChild(ammo);
-  el.mag = mag; el.wn = wn;
+  el.mag = mag; el.wn = wn; el.w2 = w2;
+
+  // بانديرا المنطقة الزرقاء
+  const zone = mk('div');
+  zone.id = 'ph-zone';
+  zone.innerHTML = '<i class="zi"></i><span class="zt"></span>';
+  root.appendChild(zone);
+  el.zone = zone;
+  el.zoneTx = zone.querySelector('.zt');
+
+  // عداد وقت الماتش (أحمر)
+  const tm = mk('div');
+  tm.id = 'ph-time';
+  tm.textContent = '';
+  root.appendChild(tm);
+  el.time = tm;
   try { const wi = ico('icon_weapon'); wi.style.width = '2vmin'; wi.style.height = '2vmin'; wn.appendChild(wi); } catch (e) {}
 
   // سجل القتل
@@ -358,7 +408,191 @@ export function initHud(opts) {
   root.appendChild(eye);
   el.eye = eye;
 
+  try {
+    mapBox.style.pointerEvents = 'auto';
+    const openMap = ev => { try { if (ev) ev.preventDefault(); } catch (e) {} toggleBigMap(); };
+    mapBox.addEventListener('touchstart', openMap, { passive: false });
+    mapBox.addEventListener('click', openMap);
+  } catch (e) {}
+  try { buildBigMap(); } catch (e) {}
   window.__PHUD = () => ({ kills: kills.length, hp: el.hpTx.textContent, mag: el.mag.textContent, wn: el.wn.textContent });
+}
+
+
+// ============================ شاشة الخريطة الكبيرة ============================
+// الإطار والأزرار والعلامات هنا؛ الخريطة نفسها بترسمها modules/minimap.js على كانفس كبير.
+const BM = { on: false, zoom: 1, mark: null, cv: null, ctx: null, box: null, last: 0 };
+function buildBigMap() {
+  if (typeof document === 'undefined' || BM.root) return BM.root;
+  const ov = document.createElement('div');
+  ov.id = 'ph-bigmap';
+  ov.innerHTML =
+    '<div class="bm-box"><canvas class="bm-cv"></canvas></div>' +
+    '<div class="bm-tag">الخريطة</div>' +
+    '<div class="bm-btn bm-close" data-bm="close"><i></i></div>' +
+    '<div class="bm-btn bm-zoom bm-zin" data-bm="zin">+</div>' +
+    '<div class="bm-btn bm-zoom bm-zout" data-bm="zout">-</div>' +
+    '<div class="bm-btn bm-bar l" data-bm="mark">علّم مكاني</div>' +
+    '<div class="bm-btn bm-bar r" data-bm="clear">امسح العلامة</div>';
+  document.body.appendChild(ov);
+  BM.root = ov;
+  BM.box = ov.querySelector('.bm-box');
+  BM.cv = ov.querySelector('.bm-cv');
+  BM.ctx = BM.cv.getContext('2d');
+  ov.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-bm]');
+    if (b) {
+      const a = b.getAttribute('data-bm');
+      if (a === 'close') closeBigMap();
+      else if (a === 'zin') { BM.zoom = Math.min(2.5, BM.zoom + 0.5); layoutBigCanvas(); }
+      else if (a === 'zout') { BM.zoom = Math.max(1, BM.zoom - 0.5); layoutBigCanvas(); }
+      else if (a === 'clear') { BM.mark = null; }
+      else if (a === 'mark') {
+        const P = lastHudState && lastHudState.P;
+        if (P && typeof P.x === 'number') BM.mark = { x: P.x, z: P.z };
+        else BM.mark = BM.pending || null;
+      }
+      ev.preventDefault(); ev.stopPropagation();
+      return;
+    }
+    if (ev.target === BM.cv || ev.target === BM.box) {
+      // دوسة على الخريطة = علامة في المكان ده
+      const r = BM.cv.getBoundingClientRect();
+      const px = (ev.clientX - r.left) * (BM.cv.width / (r.width || 1));
+      const py = (ev.clientY - r.top) * (BM.cv.height / (r.height || 1));
+      if (BM.xf) {
+        BM.pending = { x: BM.xf.ix(px), z: BM.xf.iz(py) };
+        BM.mark = BM.pending;
+      }
+    }
+  }, { passive: false });
+  try {
+    window.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && BM.on) { closeBigMap(); e.preventDefault(); }
+      else if ((e.key === 'm' || e.key === 'M') && !e.repeat) toggleBigMap();
+    });
+  } catch (e) {}
+  return ov;
+}
+// نفس تحويل modules/minimap.js بالظبط: حدود الخريطة الحقيقية + أقل مقياس للاتجاهين
+function bigMapXf(s, w, h) {
+  let b = null;
+  try {
+    const id = (s && s.mapJson && s.mapJson.meta && s.mapJson.meta.map_id) || (s && s.map) || '';
+    const M = mm.meta && mm.meta();
+    const hit = M && M.maps && M.maps[id];
+    b = hit && hit.bounds;
+  } catch (e) {}
+  const bx0 = (b && b.min) ? b.min[0] : -125, bz0 = (b && b.min) ? b.min[1] : -125;
+  const bx1 = (b && b.max) ? b.max[0] : 125, bz1 = (b && b.max) ? b.max[1] : 125;
+  const sc = Math.min(w / Math.max(1, bx1 - bx0), h / Math.max(1, bz1 - bz0));
+  const cx = (bx0 + bx1) / 2, cz = (bz0 + bz1) / 2;
+  return {
+    sc, bx0, bz0, bx1, bz1,
+    tx: x => w / 2 + (x - cx) * sc,
+    tz: z => h / 2 - (z - cz) * sc,
+    ix: px => cx + (px - w / 2) / sc,
+    iz: py => cz - (py - h / 2) / sc,
+  };
+}
+function layoutBigCanvas() {
+  if (!BM.box || !BM.cv) return;
+  const bw = BM.box.clientWidth, bh = BM.box.clientHeight;
+  const w = Math.round(bw * BM.zoom), h = Math.round(bh * BM.zoom);
+  BM.cv.style.width = w + 'px'; BM.cv.style.height = h + 'px';
+  BM.cv.style.left = Math.round(-(w - bw) / 2) + 'px';
+  BM.cv.style.top = Math.round(-(h - bh) / 2) + 'px';
+  BM.cv.width = w; BM.cv.height = h;
+}
+export function openBigMap() {
+  buildBigMap();
+  if (!BM.root) return;
+  BM.on = true;
+  BM.root.classList.add('on');
+  layoutBigCanvas();
+  drawBigMap(lastHudState);
+}
+export function closeBigMap() {
+  BM.on = false;
+  if (BM.root) BM.root.classList.remove('on');
+}
+export function toggleBigMap() { if (BM.on) closeBigMap(); else openBigMap(); }
+
+let lastHudState = null;
+function drawBigMap(s) {
+  if (!BM.on || !BM.cv || !s) return;
+  const g = BM.ctx, w = BM.cv.width, h = BM.cv.height;
+  if (w < 4 || h < 4) return;
+  const st = Object.assign({}, s);
+  if (typeof window !== 'undefined' && typeof window.__BOTS === 'function') {
+    try {
+      const raw = window.__BOTS() || [];
+      const pTeam = (st.P && typeof st.P.team === 'number') ? st.P.team : 0;
+      st.bots = raw.map(b => {
+        const team = (b && (b.team | 0)) || 0;
+        const mate = team === pTeam;
+        const pos = b && b.m && b.m.position;
+        return { team, x: b.x, z: b.z, alive: b.alive,
+                 m: { position: pos, visible: mate ? true : (b && b.m ? b.m.visible : true) } };
+      });
+    } catch (e) {}
+  }
+  try { mm.draw(g, w, h, st); } catch (e) { g.fillStyle = '#0b1018'; g.fillRect(0, 0, w, h); }
+  try { drawMapMarks(g, w, h, st); } catch (e) {}
+  const xf = bigMapXf(s, w, h);
+  BM.xf = xf;
+  const tx = xf.tx, tz = xf.tz;
+  // شبكة حروف/أرقام جوه مساحة الخريطة نفسها
+  const mx0 = tx(xf.bx0), mx1 = tx(xf.bx1), my0 = tz(xf.bz1), my1 = tz(xf.bz0);
+  const cells = 8;
+  g.save();
+  g.beginPath(); g.rect(mx0, my0, mx1 - mx0, my1 - my0); g.clip();
+  g.strokeStyle = 'rgba(255,255,255,.16)'; g.lineWidth = 1;
+  g.font = '700 ' + Math.round(Math.max(9, h * 0.024)) + "px 'Cairo',system-ui";
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(255,255,255,.55)';
+  const cw = (mx1 - mx0) / cells, ch = (my1 - my0) / cells;
+  for (let i = 1; i < cells; i++) {
+    const x = mx0 + cw * i, y = my0 + ch * i;
+    g.beginPath(); g.moveTo(x, my0); g.lineTo(x, my1); g.stroke();
+    g.beginPath(); g.moveTo(mx0, y); g.lineTo(mx1, y); g.stroke();
+  }
+  g.restore();
+  g.save();
+  g.font = '700 ' + Math.round(Math.max(9, h * 0.026)) + "px 'Cairo',system-ui";
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(255,255,255,.6)';
+  for (let i = 0; i < cells; i++) {
+    const cx2 = mx0 + cw * (i + 0.5), cy2 = my0 + ch * (i + 0.5);
+    const L = String.fromCharCode(65 + i);
+    g.fillText(L, cx2, my0 + ch * 0.16);
+    g.fillText(L, cx2, my1 - ch * 0.16);
+    g.fillText(String(i + 1), mx0 + cw * 0.16, cy2);
+    g.fillText(String(i + 1), mx1 - cw * 0.16, cy2);
+  }
+  g.restore();
+  // علامة
+  if (BM.mark) {
+    const mx = tx(BM.mark.x), mz = tz(BM.mark.z);
+    g.save();
+    g.fillStyle = '#ffd34d';
+    g.beginPath(); g.moveTo(mx, mz); g.lineTo(mx - 7, mz - 16); g.lineTo(mx + 7, mz - 16); g.closePath(); g.fill();
+    g.beginPath(); g.arc(mx, mz - 19, 6, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#00000066'; g.lineWidth = 1.5; g.stroke();
+    g.restore();
+  }
+  // سهم اللاعب
+  try {
+    const P = s.P;
+    if (P && typeof P.x === 'number') {
+      const px = tx(P.x), pz = tz(P.z);
+      const yaw = P.yaw || 0;
+      g.save();
+      g.translate(px, pz); g.rotate(-yaw);
+      g.fillStyle = '#5ce65c'; g.strokeStyle = '#08320a'; g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(0, -11); g.lineTo(8, 8); g.lineTo(0, 4); g.lineTo(-8, 8); g.closePath();
+      g.fill(); g.stroke();
+      g.restore();
+    }
+  } catch (e) {}
 }
 
 export function pushKill(killer, victim, head) {
@@ -463,34 +697,54 @@ function tickRotate() {
   } catch (e) {}
 }
 
+function fmLabel(id) {
+  try {
+    const w = window.__WPN;
+    if (!w) return '';
+    const active = (w.state && w.state().id) === id;
+    const m = active ? (w.mode() || (w.modes(id) || [])[0]) : (w.modes(id) || [])[0];
+    return ({ auto: 'أوتوماتيك', single: 'فردي', burst3: '٣ طلقات', burst2: '٢ طلقة', fast: 'سريع' })[m] || '';
+  } catch (e) { return ''; }
+}
+
+// شريط البوصلة زي ببجي: حروف N/E/S/W عند الجهات + أرقام درجات كل ١٥° + مؤشر في النص
 function drawCompass(s) {
   const c = el.comp; if (!c) return;
   const { w, h } = sizeCanvas(c);
   const g = el.compCtx;
   g.clearRect(0, 0, w, h);
-  g.fillStyle = 'rgba(0,0,0,.35)';
-  g.fillRect(0, 0, w, h);
-  // اتجاه اللاعب على شريط البوصلة: yaw=0 معناها واقف على -Z = جنوب (ملفات الخرايط: +Z = شمال)
   const deg = ((s.P.yaw * 180 / Math.PI + 180) % 360 + 360) % 360;
-  const span = 120;                         // ١٢٠ درجة على الشريط
+  const span = 90;                            // ٩٠ درجة على الشريط
   const pxPerDeg = w / span;
+  const CARD = { 0: 'N', 90: 'E', 180: 'S', 270: 'W' };
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  for (let d = -span / 2; d <= span / 2; d += 5) {
-    const val = ((deg + d) % 360 + 360) % 360;
-    const x = w / 2 + d * pxPerDeg;
-    const major = Math.abs(val % 45) < 2.5;
-    g.fillStyle = major ? 'rgba(255,255,255,.85)' : 'rgba(255,255,255,.35)';
-    const hgt = major ? h * 0.45 : h * 0.22;
-    g.fillRect(x - .5, h - hgt, 1, hgt);
-    if (major) {
-      const lab = val < 22.5 || val > 337.5 ? 'ش' : val < 112.5 ? 'ق' : val < 202.5 ? 'ج' : 'غ';
-      g.fillStyle = 'rgba(255,255,255,.9)';
-      g.font = `700 ${Math.round(h * 0.42)}px 'Cairo',system-ui`;
-      g.fillText(lab, x, h * 0.3);
+  const from = Math.floor(deg - span / 2) - 1, to = Math.ceil(deg + span / 2) + 1;
+  for (let v = from; v <= to; v++) {
+    const val = ((v % 360) + 360) % 360;
+    const x = w / 2 + (v - deg) * pxPerDeg;
+    if (x < -14 || x > w + 14) continue;
+    const card = CARD[val];
+    const is15 = val % 15 === 0;
+    const edge = Math.min(1, Math.min(x, w - x) / (w * 0.18));   // يتلاشى عند الأطراف
+    g.globalAlpha = 0.15 + 0.85 * edge;
+    g.fillStyle = card ? '#fff' : is15 ? 'rgba(255,255,255,.82)' : 'rgba(255,255,255,.34)';
+    const hgt = card ? h * 0.52 : is15 ? h * 0.34 : h * 0.16;
+    g.fillRect(x - (card ? .9 : .6), h - hgt, card ? 1.8 : 1.2, hgt);
+    if (card) {
+      g.font = `800 ${Math.round(h * 0.46)}px 'Cairo',system-ui`;
+      g.fillText(card, x, h * 0.3);
+    } else if (is15) {
+      g.font = `700 ${Math.round(h * 0.34)}px 'Cairo',system-ui`;
+      g.fillText(String(val), x, h * 0.32);
     }
   }
+  g.globalAlpha = 1;
+  // مؤشر النص
   g.fillStyle = COPPER;
-  g.fillRect(w / 2 - 1, 0, 2, h);
+  g.beginPath();
+  g.moveTo(w / 2, 0); g.lineTo(w / 2 - h * 0.15, h * 0.24); g.lineTo(w / 2 + h * 0.15, h * 0.24);
+  g.closePath(); g.fill();
+  g.fillRect(w / 2 - .7, h * 0.24, 1.4, h * 0.76);
 }
 
 // ---------- سهم التصويب ----------
@@ -664,11 +918,53 @@ export function updateHud(s) {
     // ٥: العدد الحالي في الخزنة كان بيطلع فاضي («/ ٩٠» بس) لو s.W.mag جه فاضي/null — بنرجع لسعة الخزنة.
     const cur = (s.W.mag === '' || s.W.mag == null || !isFinite(+s.W.mag)) ? (+d.mag || 0) : +s.W.mag;
     el.mag.innerHTML = ad(cur) + ' <span>/ ' + ad(res) + '</span>';
-    el.wn.textContent = d.ar || d.id || '';
+    const _fm = fmLabel(d.id);
+    el.wn.innerHTML = '<span>' + (d.ar || d.id || '') + '</span>' + (_fm ? '<span class="fm">' + _fm + '</span>' : '');
   } else {
     el.mag.textContent = '';
     el.wn.textContent = '';
   }
+  // سلوت السلاح التاني — بيبان بس لما يكون معاه سلاح في السلوت التاني
+  try {
+    const slots = (s.W && s.W.slots) || [];
+    const i2 = (s.W && s.W.slot === 1) ? 0 : 1;
+    const id2 = slots[i2];
+    if (id2) {
+      const mg2 = Math.max(0, ((s.W.mags && s.W.mags[i2]) | 0));
+      el.w2.innerHTML = '<b>' + String(id2).toUpperCase() + '</b><span>' + ad(mg2) + '</span>';
+      el.w2.style.display = '';
+    } else {
+      el.w2.style.display = 'none';
+    }
+  } catch (e) {}
+  // بانديرا المنطقة الزرقاء
+  try {
+    const z = s.zone;
+    let ztxt = '';
+    if (z) {
+      if (z.shrinking) {
+        ztxt = 'المنطقة الزرقاء بتصغّر · ' + ad(Math.round(z.r)) + 'م';
+      } else if (z.nextIn > 0 && z.nextIn <= 60000) {
+        const nx = z.next || z;
+        const dist = Math.max(0, Math.round(Math.hypot((s.P.x || 0) - nx.cx, (s.P.z || 0) - nx.cz) - (nx.r || 0)));
+        ztxt = 'المنطقة الزرقاء بتقرب · ' + ad(dist) + 'م · ' + ad(Math.ceil(z.nextIn / 1000)) + 'ث';
+      }
+    }
+    if (ztxt) { el.zoneTx.textContent = ztxt; el.zone.classList.add('on'); }
+    else el.zone.classList.remove('on');
+  } catch (e) {}
+  // عداد وقت الماتش
+  try {
+    const st = (window.__MODES && window.__MODES.__state) || null;
+    const ms = st ? +st.timeLeft : 0;
+    if (ms > 0) {
+      const sec = Math.ceil(ms / 1000);
+      const m = Math.floor(sec / 60), r2 = sec % 60;
+      el.time.textContent = ad(m) + ':' + ad((r2 < 10 ? '0' : '') + r2);
+      el.time.classList.toggle('low', sec <= 60);
+      el.time.style.display = '';
+    } else el.time.style.display = 'none';
+  } catch (e) {}
   for (let i = 0; i < 3; i++) {
     const b = el['sl' + i];
     if (!b) continue;
@@ -681,8 +977,10 @@ export function updateHud(s) {
   if (el.acrouch) el.acrouch.style.opacity = '1';
   if (el.ajump) el.ajump.style.opacity = (s.grounded === false) ? '.45' : '1';
 
+  lastHudState = s;
   drawMap(s);
   drawCompass(s);
+  if (BM.on) { const now = (typeof performance !== 'undefined' ? performance.now() : Date.now()); if (now - BM.last > 90) { BM.last = now; drawBigMap(s); } }
   tickRotate();
 }
 
