@@ -249,6 +249,32 @@ for (const [type, want] of [['uaz_open', [2.0, 4.1]], ['uaz_closed', [2.0, 4.1]]
   v.speed = 20; v.kits = 2;
   ok(T.repairVehicle(v) === false, 'وانت ماشي بسرعة: مفيش إصلاح');
 }
+/* ---------- التصادم على السرعة العالية: مفيش تخطّي للحيطة ---------- */
+{
+  const wall = { x: 0, z: -60, w: 10, d: 2, r: 0 };
+  boxes.push(wall);
+  const car = mk('pickup', 0, 0);
+  car.yaw = 0;
+  let maxSp = 0, minZ = 0;
+  for (let i = 0; i < 600; i++) {
+    T.driveVehicle(car, 1 / 60, 1, 0);
+    T.collide(car);
+    if (Math.abs(car.speed) > maxSp) maxSp = Math.abs(car.speed);
+    if (car.z < minZ) minZ = car.z;
+  }
+  ok(maxSp > 14, 'وصلت سرعة عالية قبل الحيطة: ' + maxSp.toFixed(1) + ' م/ث');
+  ok(minZ > -60, 'معدّتش الحيطة على 60 فريم/ث (أقرب z=' + minZ.toFixed(1) + ')');
+  const car2 = mk('pickup', 0, 0);
+  car2.yaw = 0;
+  let minZ2 = 0;
+  for (let i = 0; i < 60; i++) {
+    T.driveVehicle(car2, 0.25, 1, 0);
+    T.collide(car2);
+    if (car2.z < minZ2) minZ2 = car2.z;
+  }
+  ok(minZ2 > -60, 'معدّتش الحيطة على 4 فريم/ث (أقرب z=' + minZ2.toFixed(1) + ')');
+}
+
 /* ---------- العقد الجماعي: parkedCarsMesh(list) ---------- */
 {
   const im = T.parkedCarsMesh([{ x: 10, z: 20, ry: 0.5 }, { x: -5, z: 8, ry: 0 }]);
