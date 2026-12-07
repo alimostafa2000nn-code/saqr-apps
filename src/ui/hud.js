@@ -162,6 +162,10 @@ html.lefty #ph-fl{right:33vmin;left:auto}
 /* خانتين سلاح أفقيين تحت يمين جنب الذخيرة */
 #ph #ph-slots{left:auto!important;right:14vw!important;bottom:1.4vh!important;top:auto!important;flex-direction:row!important;gap:1.4vw!important}
 #ph #ph-slots .sl{width:6.4vw!important;height:6.4vw!important;border-radius:5px!important;font:800 2.2vh/1 'Teko','Almarai',system-ui!important;background:#00000059!important;border:1px solid #ffffff2e!important}
+#ph #ph-slots .sl{position:relative!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:0!important}
+#ph #ph-slots .sl .sico{display:block;width:78%;height:1.9vh;line-height:0}
+#ph #ph-slots .sl .sico svg{width:100%;height:100%;display:block}
+#ph #ph-slots .sl .sam{font:800 1.7vh/1 'Teko','Almarai',system-ui!important;color:#fff!important;text-decoration:none!important;opacity:.95}
 #ph #ph-sl2{display:none!important}
 /* قوس الأكشن على شمال النار */
 #ph #ph-move{position:absolute!important;left:auto!important;right:0!important;top:0!important;width:0!important;height:0!important}
@@ -193,8 +197,10 @@ function mk(tag, id, css) {
   return d;
 }
 
+import * as ICO from './icons.js';
 import * as af from '../modules/audio_free.js';
 import { on, get } from '../shared.js';
+import { WEAPONS } from '../data.js';
 import * as mm from '../modules/minimap.js';
 
 let _el = null;
@@ -341,7 +347,7 @@ export function initHud(opts) {
 
   // أعمدة الأزرار
   const slots = mk('div', 'ph-slots');
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 2; i++) {   // قرار ١٠:١٠ — خانتين سلاح بس زي ببجي
     const b = mk('div', 'ph-sl' + i);
     b.className = 'sl';
     b.textContent = ad(i + 1);
@@ -1116,6 +1122,18 @@ export function updateHud(s) {
     const has = s.W && s.W.slots && s.W.slots[i];
     b.style.opacity = has ? '1' : '.38';
     b.classList.toggle('on', !!(s.W && s.W.slot === i));
+    // قرار ١٠:١٠ — الخانة لازم تبان فيها حاجة: أيقونة السلاح + رقم الخانة + الذخيرة
+    const wd = has ? (WEAPONS && WEAPONS[has]) : null;
+    if (has && wd) {
+      const ico = wd.auto ? ICO.rifle : ICO.pistol;
+      const magTxt = (s.W.slot === i && s.W.mag != null) ? ad(s.W.mag) : (wd.mag ? ad(wd.mag) : '');
+      const html = '<i class="six">' + ad(i + 1) + '</i><b class="sico">' + ico + '</b>'
+        + '<s class="sam">' + magTxt + '</s>';
+      if (b.innerHTML !== html) b.innerHTML = html;
+    } else if (b.innerHTML) {
+      b.innerHTML = '';
+      b.textContent = ad(i + 1);
+    }
   }
   updateAim(s);
   try { tickNotes(); } catch (e) {}

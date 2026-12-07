@@ -138,12 +138,21 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
   root.appendChild(bar);
   const minSize=()=>Math.min(innerWidth,innerHeight);
   const select=b=>{
-    if(!b)return; sel=b;
+    if(!b)return; arm(b); sel=b;
     for(const x of layout){const e2=els[x.id];if(e2)e2.style.boxShadow=(x===b)?'0 0 0 3px #d8b45a, 0 0 12px #d8b45a88':'';}
     nm.textContent=b.t||b.id;
     op.value=String(Math.round((b.o==null?1:b.o)*100));
   };
 
+  const arm=b=>{
+    if(!b||!b.ext||b.touched)return;
+    const r=els[b.id].getBoundingClientRect();
+    b.auto=false; b.touched=true;
+    b.w0=Math.max(9,r.width); b.h0=Math.max(9,r.height);
+    b.x=(r.x+r.width/2)/innerWidth; b.y=(r.y+r.height/2)/innerHeight;
+    b.s=Math.max(40,Math.min(r.width,r.height))/Math.min(innerWidth,innerHeight);
+    if(b.o==null)b.o=1;
+  };
   const seedXY=b=>{
     if(b.x!=null&&b.y!=null)return;
     const r=els[b.id].getBoundingClientRect();
@@ -164,8 +173,10 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
         const r=e.getBoundingClientRect(); if(r.width<6)continue;
         const m=Math.min(innerWidth,innerHeight);
         const sv=(()=>{try{return (JSON.parse(localStorage.getItem(KEY)||'{}'))[id]||{}}catch(e){return {}}})();
+        const hasSaved=(sv&&sv.x!=null&&sv.y!=null);
         layout.push(Object.assign({id, t:id, ext:true, x:(r.x+r.width/2)/innerWidth, y:(r.y+r.height/2)/innerHeight,
-          s:Math.max(40,Math.min(r.width,r.height))/m, o:1, w0:r.width, h0:r.height}, sv));
+          s:Math.max(40,Math.min(r.width,r.height))/m, o:1, w0:r.width, h0:r.height}, sv,
+          hasSaved?{touched:true}:{auto:true}));
       }
     }
   };
@@ -174,6 +185,7 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
   let extTries=0;
   const extTimer=setInterval(()=>{scanExt();for(const b of layout)if(b.ext&&els[b.id])place(b,els[b.id]);if(++extTries>20)clearInterval(extTimer)},1000);
   const placeExt=(b,el)=>{
+    if(b.auto&&!b.touched)return;   // لسه مااتعدلش في المحرّر — سيب الـCSS بتاعه زي ما هو
     const m=Math.min(innerWidth,innerHeight);
     const sz=Math.max(40,Math.round(b.s*m));
     const ratio=(b.w0&&b.h0)?(b.h0/b.w0):1;

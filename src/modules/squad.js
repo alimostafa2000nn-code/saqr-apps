@@ -341,7 +341,7 @@ function buildButtons() {
 // زرار «ماركر» (نداء البالون) — دايرة صغيرة تحت يمين جنب القنابل، بعلم مش نص
 function markerStyle(b) {
   b.textContent = '';
-  b.style.cssText = 'position:fixed;right:25.8vmin;bottom:6vmin;width:10vmin;height:10vmin;border-radius:50%;'
+  b.style.cssText = 'position:fixed;left:24vw;right:auto;bottom:6vmin;width:10vmin;height:10vmin;border-radius:50%;'
     + 'background:#0000008c;border:1px solid #ffffff4d;display:none;pointer-events:auto;z-index:7;'
     + 'padding:0;overflow:visible;text-align:center;line-height:0';
   const pole = document.createElement('i');

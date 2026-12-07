@@ -271,7 +271,8 @@ function drawFlags(g, flags, points, tx, tz, sc) {
       g.font = '700 ' + fs + 'px system-ui,-apple-system,"Segoe UI",sans-serif';
       g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillStyle = '#fff';
-      g.fillText(f.label, px, pz + .5);
+      // قرار ١٠:١٠ — مفيش أي نص جوه الميني-ماب (لا أسماء مناطق ولا أسماء نقاط)
+      // g.fillText(f.label, px, pz + .5);
     }
     n++;
   }
