@@ -47,7 +47,7 @@ import './modules/gfxlook.js';   // ٥٨٠: التدرّج اللوني والح
 import './modules/loadout.js';
 import './modules/grenades.js';
 import './modules/weaponsscreen.js';
-import './modules/attach.js';
+import { laserOn as laserOnFor, setLaserOn } from './modules/attach.js';
 import './modules/scoreboard.js';
 import './modules/lootinv.js';
 import './modules/combat.js';
@@ -1606,6 +1606,43 @@ let ACC=0; const FIXED=1/60;   // م Accumulator الخطوات الثابتة
 // ٨٢٢: شاشة اختيار الشخصية أو الإعدادات مفتوحة = الحركة والإدخال بيقفوا، الرسم بيكمل
 function uiPaused(){try{return !!((charselect.isCharSelectOpen&&charselect.isCharSelectOpen())||(settings.isSettingsOpen&&settings.isSettingsOpen()))}catch(e){return false}}
 window.__PAUSED=()=>uiPaused();
+
+/* ===== ١٩٥٥: ليزر أول شخص — شعاع أحمر رفيع (Line واحد) + raycast واحد كل ٣ فريمات ===== */
+const LASER_MAX=120;
+const laserGeo=new THREE.BufferGeometry();
+laserGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3));
+const laserLine=new THREE.Line(laserGeo,new THREE.LineBasicMaterial({color:0xff2a18,transparent:true,opacity:0.9,depthWrite:false}));
+laserLine.frustumCulled=false;laserLine.visible=false;laserLine.renderOrder=4;
+const laserDot=new THREE.Mesh(new THREE.SphereGeometry(0.045,7,6),new THREE.MeshBasicMaterial({color:0xff4020}));
+laserDot.frustumCulled=false;laserDot.visible=false;
+scene.add(laserLine);scene.add(laserDot);
+const _lray=new THREE.Raycaster();const _lmz=new THREE.Vector3();const _ldir=new THREE.Vector3();const _lhit=new THREE.Vector3();
+let _ltick=0,_lhitDist=LASER_MAX;
+function laserFitted(){try{const a=get('attach');const g=a&&a.get?a.get(W.id):null;return !!(g&&g.laser)}catch(e){return false}}
+function updateLaser(force){
+  const md=MAN&&MAN[W.id];
+  const show=!!(laserOnFor(W.id)&&md&&W.id&&gun.visible&&!W.reloading&&laserFitted());
+  if(!show){laserLine.visible=false;laserDot.visible=false;return}
+  gun.updateMatrixWorld(true);
+  _lmz.fromArray(md.muzzle_point||[0,0,-0.6]).applyMatrix4(gun.matrixWorld);
+  cam.getWorldDirection(_ldir);
+  if(force||(_ltick++%3)===0){
+    let best=LASER_MAX;
+    try{_lray.set(_lmz,_ldir);_lray.far=LASER_MAX;
+      const hs=_lray.intersectObjects(worldMeshes,false);
+      if(hs&&hs.length&&hs[0].distance>0.05)best=hs[0].distance;}catch(e){}
+    _lhitDist=best;
+  }
+  _lhit.copy(_ldir).multiplyScalar(_lhitDist).add(_lmz);
+  const pos=laserGeo.attributes.position;
+  pos.setXYZ(0,_lmz.x,_lmz.y,_lmz.z);pos.setXYZ(1,_lhit.x,_lhit.y,_lhit.z);
+  pos.needsUpdate=true;laserGeo.computeBoundingSphere();
+  laserLine.visible=true;laserDot.position.copy(_lhit);laserDot.visible=_lhitDist<LASER_MAX-0.05;
+}
+function setLaser(v){const r=setLaserOn(W.id,(v===undefined)?!laserOnFor(W.id):!!v);updateLaser(true);return r}
+window.__LASER=(v)=>{if(v===undefined)return{on:laserOnFor(W.id),fitted:laserFitted(),hit:+_lhitDist.toFixed(2)};setLaser(v);return laserOnFor(W.id)};
+try{addEventListener('keydown',e=>{if(e.code==='KeyL'&&!e.repeat&&!uiPaused())setLaser()})}catch(e){}
+
 function loop(n){
   // التسجيل في أول الحلقة مش في آخرها: أي استثناء جوه الفريم ما يوقفش اللوب للأبد.
   requestAnimationFrame(loop);
@@ -1625,6 +1662,7 @@ function loop(n){
       dt=FIXED*Math.max(1,steps);
     }
     try{ updateAll(dt,n); }catch(e){ logErr(e,'step'); }
+    try{ updateLaser(false); }catch(e){ logErr(e,'laser'); }
     try{ if(n-HUD_T>100){HUD_T=n;updateHUD(); if(PERF_OV_OPEN && n-PERF_OV_T>500){PERF_OV_T=n;renderPerfOverlay();}} }catch(e){ logErr(e,'hud'); }
     try{ sunFollow(); renderFrame(); perfTick(); }catch(e){ logErr(e,'render'); }
     ftPush(performance.now()-n);

@@ -111,6 +111,27 @@ function loadSaved() {
 function persist() {
   try { localStorage.setItem(LS, JSON.stringify({ v: 1, by: S.saved })); } catch (e) {}
 }
+// ---------- الليزر: تشغيل/إطفاء محفوظ لكل سلاح ----------
+// المفتاح بيتحفظ في localStorage زي المرفقات، والافتراضي شغال لو المرفق متركب.
+const LS_LASER = 'maydan_laser_on';
+const LASER_ON = {};                     // id -> bool
+function loadLaserOn() {
+  try {
+    const j = JSON.parse(localStorage.getItem(LS_LASER) || '{}');
+    const b = (j && j.by && typeof j.by === 'object') ? j.by : {};
+    for (const k in b) LASER_ON[k] = !!b[k];
+  } catch (e) {}
+}
+function persistLaserOn() {
+  try { localStorage.setItem(LS_LASER, JSON.stringify({ v: 1, by: LASER_ON })); } catch (e) {}
+}
+export function laserOn(id) { return LASER_ON[id] !== false; }
+export function setLaserOn(id, v) {
+  if (!id) return false;
+  LASER_ON[id] = !!v; persistLaserOn(); return LASER_ON[id];
+}
+export function toggleLaserOn(id) { return setLaserOn(id, !laserOn(id)); }
+
 function getAtt(id) {
   const a = S.saved[id] || {};
   const pick = (slot) => ((a[slot] && !isLocked(id, slot)) ? a[slot] : null);
@@ -623,6 +644,7 @@ const api = {
     publishHooks();
     try { ensureLight(); } catch (e) {}      // تسخين الـSpotLight بدري: أول توليع مالوش هزة
     loadSaved();
+    loadLaserOn();
     loadManifest();
     if (document.body) { build(); watchLoadout(); }
     on(EV.WEAPON_SWITCH, d => { if (d && d.id) { S.lastId = null; sync(performance.now()); } });
@@ -634,6 +656,7 @@ const api = {
         ecoLevel, isLocked, killsLeft, slotReq,
         light: () => (LIGHT ? { visible: !!LIGHT.visible, on: LIGHT.intensity > 0, intensity: LIGHT.intensity, spots: countSpots() } : null),
         setLight: (id) => applyLight(id),
+        laserOn, setLaserOn, toggleLaserOn,
         state: () => ({ open: S.open, wid: S.wid, saved: S.saved, defMag: W && W.def ? W.def.mag : null }),
       };
     }
@@ -645,5 +668,6 @@ const api = {
   isSuppressed: (id) => effects(id || (W && W.id)).suppressed,
   light: () => (LIGHT ? { visible: !!LIGHT.visible, on: LIGHT.intensity > 0, intensity: LIGHT.intensity, spots: countSpots() } : null),
   setLight: (id) => applyLight(id),
+  laserOn, setLaserOn, toggleLaserOn,
 };
 register('attach', api);
