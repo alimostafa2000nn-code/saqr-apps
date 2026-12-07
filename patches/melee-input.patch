@@ -1,0 +1,11 @@
+--- a/src/main.js
++++ b/src/main.js
+@@ -965,6 +965,8 @@
+   P.yaw-=e.movementX*k;P.pitch=Math.max(-1.4,Math.min(1.4,P.pitch-e.movementY*k))}});
+ addEventListener('mousedown',e=>{if(e.button==0)P.firing=1;if(e.button==2)P.ads=1});
+ addEventListener('mouseup',e=>{if(e.button==0)P.firing=0;if(e.button==2)P.ads=0});
++// ضربة بالإيد: combat.melee بياخد ctx الموديول بنفسه (631)
++addEventListener('keydown',e=>{if(e.code==='KeyV'){try{get('combat').melee()}catch(_){}}});
+ addEventListener('contextmenu',e=>e.preventDefault());
+ 
+ let GFX=(()=>{try{return localStorage.getItem('maydan_gfx')||'mid'}catch(e){return 'mid'}})();

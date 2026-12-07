@@ -169,5 +169,57 @@ ok(CB.hitFeedback({ damage: -4, by: 'player' }) === null, 'hitFeedback: ضرر �
 ok(CB.hitFeedback(null) === null, 'hitFeedback: null');
 ok(CB.hitFeedback({ damage: 9, by: 'player', kill: true }).kill === true, 'hitFeedback: القتل بيعدي');
 
+
+/* ---- 57: فلينش موصول بـ EV.HIT، و melee بيتنادى لوحده ---- */
+const THREE = await import('three');
+const fakeBot = (z = -3) => ({ m: { position: new THREE.Vector3(0, 0, z), rotation: { y: 0 }, visible: true }, hp: 100, level: 0 });
+const b1 = fakeBot();
+const y0 = b1.m.rotation.y;
+CB.flinch(b1, { x: 1, z: 0 });
+const y1 = b1.m.rotation.y;
+ok(Math.abs(y1 - y0) > 0.01, '57: فلينش بيلف البوت في اتجاه الإصابة');
+CB.flinch(b1, { x: 1, z: 0 });
+ok(b1.m.rotation.y === y1, '57: ضربة واحدة = رجّة واحدة (مش بتتضاعف لو مسارين نادوا)');
+const b2 = fakeBot();
+CB.flinch(b2, { x: 1, z: 0 });
+ok(b2.m.rotation.y !== 0, 'فلينش بيشتغل على بوت تاني في نفس اللحظة');
+const b3 = fakeBot();
+CB.flinch(b3, null);
+ok(b3.m.rotation.y === 0, 'فلينش من غير اتجاه: مفيش حركة');
+ok(CB.botForTarget('bot2') === null || typeof CB.botForTarget('bot2') === 'object', 'botForTarget ما بيرميش');
+const regBot = fakeBot();
+SH.register('bots', { at: i => (i === 2 ? regBot : null) });
+SH.get('combat').init({});
+ok(CB.botForTarget('bot2') === regBot, 'botForTarget بيرجّع البوت الصح من target');
+ok(CB.botForTarget('botX') === null && CB.botForTarget(null) === null, 'botForTarget بيرفض اللي مش بوت');
+const yb = regBot.m.rotation.y;
+SH.emit(SH.EV.HIT, { target: 'bot2', damage: 20, by: 'player', point: { x: 1, y: 1.2, z: -3 } });
+ok(regBot.m.rotation.y !== yb, 'EV.HIT بيلف البوت اللي اتضرب');
+const mb = fakeBot(-1.2);
+SH.get('combat').init({ P: { x: 0, z: 0, yaw: 0 }, bots: [mb] });
+CB.R.punchAt = 0;
+const hitM = CB.melee();
+ok(hitM === true && mb.hp < 100, 'melee() من غير وسيط بياخد ctx الموديول ويضرب');
+
+
+/* ---- نفس الإصابة من مسارين = علامة ورقم واحد ---- */
+const liCalls = [];
+SH.register('lootinv', { hitMarker: () => liCalls.push('hit'), damageNumber: () => liCalls.push('dmg') });
+const P1 = new THREE.Vector3(1, 1.2, -1.4);
+CB.hitMarker(false, 20, P1);
+CB.hitMarker(false, 20, P1);
+ok(liCalls.length === 2, 'نفس الإصابة مرتين في نفس اللحظة = علامة ورقم مرة واحدة');
+liCalls.length = 0;
+CB.hitMarker(false, 33, new THREE.Vector3(2, 1.2, -1.4));
+ok(liCalls.length === 2, 'إصابة تانية بنقطة تانية = بتتعرض');
+const ar0 = CB.botArmor({ level: 0 });
+const ar2 = CB.botArmor({ level: 2 });
+const ar2head = CB.botArmor({ level: 2 }, 'head');
+const ar2leg = CB.botArmor({ level: 2 }, 'leg');
+ok(ar0.red === 0, 'بوت من غير درع: red = 0');
+ok(Math.abs(ar2.red - 0.40) < 1e-9, 'درع مستوى ٢ في الصدر: red = 0.40');
+ok(Math.abs(ar2head.red - 0.30) < 1e-9, 'درع مستوى ٢ على الراس: red = 0.30 (خوذة مستوى ١)');
+ok(ar2leg.red === 0, 'الرجل مش متغطية: red = 0');
+
 console.log('\n' + (fail ? 'FAILED ' + fail + ' / ' : 'ALL COMBAT TESTS PASSED (') + (pass + fail) + (fail ? '' : ' passed)'));
 process.exit(fail ? 1 : 0);

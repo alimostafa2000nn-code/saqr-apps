@@ -22,7 +22,7 @@
 // صفر نت: مفيش أي fetch. مفيش مكتبات جديدة: three بس.
 // ============================================================================
 import * as THREE from 'three';
-import { get } from '../shared.js';
+import { get, register } from '../shared.js';
 import { pointBoxes, segmentBoxes } from '../spatial.js';
 import * as chars from './character.js';
 
@@ -1761,6 +1761,8 @@ export function init(ctx) {
 // تصديرات على مستوى الملف (عشان main.js ينادي update(dt, now) زي باقي الوحدات)
 export function spawn(n, level, opts) { return S ? spawnBots(n, level, opts) : 0; }
 export function list() { return S ? S.bots : []; }
+// البوت رقم كام زي ما بييجي في الأحداث: target: 'bot3'
+export function at(i) { return (S && S.bots) ? (S.bots[i | 0] || null) : null; }
 export function clear() { if (S) clearAll(); }
 export function stats() {
   if (!S) return { total: 0, alive: 0, kills: 0, deaths: 0, byState: {}, byTeam: {}, vehicles: 0, vehMode: 'none', level: 0, shots: 0, hits: 0 };
@@ -1795,4 +1797,10 @@ export function update(dt, arg) {
   const P = (arg && typeof arg.x === 'number' && typeof arg.hp === 'number') ? arg : null;
   updateState(dt, P);
 }
+// مسجّل بالاسم عشان أي موديول يوصله من غير import مباشر
+try {
+  register('bots', { at, list, spawn, clear, stats, damageBot, hearShot, hearNoise,
+    setLevel, getLevel, setEnabled, setPlayer, setConfig, vehicles, update, init });
+} catch (e) {}
+
 export default init;
