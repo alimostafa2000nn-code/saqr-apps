@@ -149,7 +149,13 @@ for (const [type, want] of [['uaz_open', [2.0, 4.1]], ['uaz_closed', [2.0, 4.1]]
   const w = T.V.wheelGrp;
   ok(!!w && w.name === 'veh_wheel_vm', 'الدركسيون اتعمل');
   ok(w.visible === true, 'الدركسيون باين في العربية من جوه');
-  ok(Math.abs(T.V.wheelSpin.rotation.z + 0.3 * 2.4) < 0.001, 'الدركسيون بيلف مع الدريكسيون');
+  /* سلوك مش رقم: بيلف عكس اتجاه الدركسيون، وبنسبة الزاوية — من غير ما نثبّت نسبة الترس */
+  const rot1 = T.V.wheelSpin.rotation.z;
+  ok(Math.abs(rot1) > 0.05 && Math.sign(rot1) === -Math.sign(car.steer), 'الدركسيون بيلف عكس اتجاه الدركسيون: ' + rot1.toFixed(2));
+  car.steer = 0.6; T.driveCam(0.016);
+  const rot2 = T.V.wheelSpin.rotation.z;
+  ok(Math.abs(rot2 - rot1 * 2) < Math.abs(rot1) * 0.05, 'الدركسيون بيلف بنسبة الزاوية: ' + rot1.toFixed(2) + ' → ' + rot2.toFixed(2));
+  car.steer = 0.3; T.driveCam(0.016);
   const bike = { x: 0, z: 0, y: 0, yaw: 0, speed: 0, steer: 0, spec: T.SPEC.motorbike, seats: [] };
   T.V.driving = bike; T.V.seat = 0;
   T.driveCam(0.016);
