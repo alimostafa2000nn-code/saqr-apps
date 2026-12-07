@@ -286,7 +286,10 @@ function paintPicks() {
     const on = S.voicePicks.indexOf(p.id) >= 0;
     const row = el('div', 'display:flex;align-items:center;justify-content:space-between;padding:9px 10px;border-radius:12px;cursor:pointer;' +
       (on ? 'background:#0a84ff33;border:1px solid #0a84ff' : 'background:#ffffff10;border:1px solid #ffffff26'));
-    row.appendChild(el('span', 'font-size:14px', (p.name || 'لاعب')));
+    const nm = el('span', 'font-size:14px;display:flex;align-items:center;gap:6px');
+    nm.appendChild(el('span', '', (p.name || 'لاعب')));
+    nm.appendChild(el('span', 'font-size:11px;opacity:.55;direction:ltr', '#' + AD((p.id | 0) + 1)));
+    row.appendChild(nm);
     row.appendChild(el('span', 'font-size:15px', on ? '✅' : '⬜'));
     row.addEventListener('click', () => { togglePick(p.id); paintPicks(); });
     u.pickBox.appendChild(row);
