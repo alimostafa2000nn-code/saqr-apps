@@ -876,7 +876,8 @@ export function init(ctx) {
   try {
     on(EV.KILL, () => { /* مكان للتقارير */ });
   } catch (e) {}
-  return api();
+  API_REF = api();   // الكائن المسجّل في الـregistry بيفوّر على آخر instance
+  return API_REF;
 }
 export function update(dt) { try { tick(dt); } catch (e) { /* الوحدة مبتوقفش اللعبة */ } }
 
@@ -907,7 +908,17 @@ function destroy() {
 }
 
 /* ------------------------------ تسجيل + هوك ------------------------------ */
-register('squad', { init, update });
+/* المستهلكين بينادوا get('squad').state() (player.js:33, lootinv.js:1170/1509).
+   التسجيل بكائن بيفوّر على آخر instance — بدل {init, update} اللي كان بيرجّع undefined بهدوء. */
+let API_REF = null;
+const REG_API = { init, update };
+for (const k of ['state', 'down', 'revive', 'bleedOut', 'selfRevive', 'ping', 'chat', 'emote', 'setClass',
+                 'orderFollow', 'callBalloon', 'startComeback', 'useTower', 'takeChip', 'useAbility',
+                 'code', 'applyCode', 'cfg', 'toggleChat', 'pushChat', 'setCfg', 'squad',
+                 'reviveTimeFor', 'encodeCode', 'hud', 'destroy']) {
+  REG_API[k] = (...a) => (API_REF && typeof API_REF[k] === 'function' ? API_REF[k](...a) : undefined);
+}
+register('squad', REG_API);
 try {
   if (typeof window !== 'undefined') {
     window.__SQ = api();

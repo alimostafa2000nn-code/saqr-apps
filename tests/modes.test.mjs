@@ -380,5 +380,15 @@ const row5 = M.scoreboard().find(r => r.human) || {};
 ok(row5.damage > 0, 'kill damage: a kill with no hit event still records damage (not zero)');
 ok(row5.headshots === 1, 'kill damage: a head kill with no hit event counts as a headshot');
 
+
+/* registry: كل دالة بيستهلكها حد بـget('modes').fn() لازم تكون على الكائن المسجّل
+   (export وحدها مش كفاية — المستهلك بينادي من الـregistry) */
+const SH3 = await import('../src/shared.js');
+M.init({ register: SH3.register, on: SH3.on });
+const REGM = SH3.registry.get('modes') || {};
+for (const fn of ['roster', 'flow', 'start', 'state', 'scoreboard']) {
+  ok(typeof REGM[fn] === 'function', "registry: get('modes')." + fn + ' is a function (consumers call it this way)');
+}
+
 console.log((fail === 0 ? 'ALL MODES TESTS PASSED' : 'MODES TESTS FAILED') + ' (' + pass + ' passed, ' + fail + ' failed)');
 if (fail) process.exit(1);
