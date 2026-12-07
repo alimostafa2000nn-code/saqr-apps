@@ -26,7 +26,7 @@ ok(c.respawn === 'tickets', '170: hardcore keeps a short respawn budget');
 
 /* 327: سباق الأسلحة */
 M.start({ mode: 'gunGame', playerCount: 6, countdown: 0 });
-ok(api.config().ladder === 8, '327: gun game ladder has 8 weapons');
+ok(api.config().ladder === 12, '327: gun game ladder has 12 weapons (٢١:٠٤ — قرار علي)');
 ok(api.state().mode === 'gunGame', '327: gun game starts');
 
 /* 531/532/339: الجولات */
@@ -160,7 +160,7 @@ ok(api.state().phase === 'over' && api.state().result.reason === 'extract', '321
 /* 327 */
 M.start({ mode: 'gunGame', playerCount: 4, countdown: 0 });
 let LD = api.state().rules.ladder;
-ok(LD && LD.total === 8 && LD.weapon === 'pistol', '327: ladder starts on a pistol with 8 steps');
+ok(LD && LD.total === 12 && LD.weapon === 'pistol', '327: ladder starts on a pistol with 12 steps');
 const adv = api.ladderAdvance();
 ok(adv && adv.step === 1 && adv.weapon !== 'pistol', '327: a kill moves you up the ladder');
 
