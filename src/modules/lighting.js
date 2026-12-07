@@ -313,9 +313,9 @@ void main(){
   // ٣) شمس: قرص + هالة
   float sd = max(dot(d, uSunDir), 0.0);
   float up = smoothstep(-0.02, 0.06, h);
-  float disc = smoothstep(0.99982, 0.99994, sd) * up;
-  float halo = pow(sd, 260.0) * 0.55 + pow(sd, 24.0) * 0.12;
-  col += uSunCol * (disc * 3.0 + halo * up);
+  float disc = smoothstep(0.99990, 0.99997, sd) * up;
+  float halo = pow(sd, 900.0) * 1.30 + pow(sd, 60.0) * 0.30 + pow(sd, 8.0) * 0.10;
+  col += uSunCol * (disc * 1.5 + halo * up);
   // ٤) سحاب رقيق (لين بتكستشر ناعم)
   if (uCloud > 0.001) {
     float cu = atan(d.z, d.x) * 0.15915494 + 0.5;
