@@ -22,7 +22,8 @@ import { register, on, emit, AD } from '../shared.js';
 import { t } from '../strings.js';
 
 const LS = 'maydan_char_v1';
-const LS_SKINS = 'maydan_skins_v1';
+const LS_SKINS = 'maydan_characters_v1';
+const CARD_DIR = 'assets/chars/cards/';
 const SKINS = ['desert', 'night', 'city'];
 const VARIANTS_URL = 'assets/chars/variants.json';
 // عدد الشخصيات المعروضة: ٢٠ (كل التنويعات اللي في character.js). لو الأصول كبرت بعدين
@@ -112,6 +113,7 @@ const CSS = `
 #mcs .cd.on{background:#d8b45a24;border-color:#d8b45a;box-shadow:0 0 0 1px #d8b45a55 inset}
 #mcs .cd .av{width:100%;aspect-ratio:1;border-radius:12px;overflow:hidden;background:#11161c;display:block}
 #mcs .cd .av svg{width:100%;height:100%;display:block}
+#mcs .cd .av img.avi{width:100%;height:100%;display:block;object-fit:cover}
 #mcs .cd .nm{font-size:12.5px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;
  white-space:nowrap;text-align:center}
 #mcs .cd .num{position:absolute;top:5px;inset-inline-start:7px;font-size:10px;opacity:.5;font-weight:700}
@@ -382,7 +384,14 @@ function renderGrid() {
     const ok = h('span', 'ok', '✓');
     d.appendChild(ok);
     const av = h('div', 'av');
-    av.innerHTML = avatarSvg(c.spec, skinFor(c));
+    const skin = skinFor(c);
+    const img = new Image();
+    img.className = 'avi';
+    img.alt = '';
+    img.decoding = 'async';
+    img.onerror = () => { av.innerHTML = avatarSvg(c.spec, skin); };   // fallback: رسمة 2D
+    img.src = CARD_DIR + (c.id || 'char_01') + '-' + skin + '.jpg';
+    av.appendChild(img);
     d.appendChild(av);
     d.appendChild(h('div', 'nm', c.name));
     d.addEventListener('click', () => setCharacter(i));

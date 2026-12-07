@@ -1,0 +1,26 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+const R = { ok: false };
+const W = 420, H = 460;
+const rnd = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+rnd.setSize(W, H); rnd.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(rnd.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x8a8f96);
+scene.add(new THREE.AmbientLight(0xffffff, 0.8));
+const d1 = new THREE.DirectionalLight(0xffffff, 1.5); d1.position.set(1.4, 2.2, 2.4); scene.add(d1);
+const d2 = new THREE.DirectionalLight(0xdfe6ff, 0.5); d2.position.set(-2, 1.2, -1.6); scene.add(d2);
+const cam = new THREE.PerspectiveCamera(30, W / H, 0.02, 40);
+new GLTFLoader().load('assets/chars/humanoid/variants/char_01.glb', g => {
+  const sc = g.scene; scene.add(sc); sc.updateMatrixWorld(true);
+  const byMat = {};
+  sc.traverse(o => { if (o.isMesh) byMat[o.material.name] = o; });
+  const shots = [];
+  const shoot = (pos, target) => { cam.position.set(...pos); cam.lookAt(new THREE.Vector3(...target)); rnd.render(scene, cam); shots.push(rnd.domElement.toDataURL('image/png')); };
+  byMat.mil_helmet.visible = false; byMat.mil_mask.visible = false; byMat.mil_goggles.visible = false;
+  shoot([0, 1.0, 3.2], [0, 0.95, 0]);
+  shoot([0, 1.66, 0.62], [0, 1.63, 0]);
+  shoot([0.42, 1.70, 0.46], [0, 1.63, 0]);
+  byMat.mil_helmet.visible = true; byMat.mil_goggles.visible = true;
+  shoot([0, 1.66, 0.62], [0, 1.63, 0]);
+  R.shots = shots; R.ok = true; window.__PROBE = R;
+}, undefined, e => { R.err = String(e); window.__PROBE = R; });
