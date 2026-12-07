@@ -329,5 +329,18 @@ ok(flist[0].name === 'ياسر' && flist[0].matches === 2, 'friends: a repeat pl
 api.friendsForget('ذئب');
 ok(api.friendsList().length === 1 && api.friendsList()[0].name === 'ياسر', 'friends: removing a name drops it from the list');
 
+
+/* ٣: أرقام شاشة النتيجة — ضرر/دقة/طلقا رأس لازم يوصلوا للـscoreboard (main.js بيقراهم من هناك) */
+M.start({ mode: 'classic', playerCount: 6, countdown: 0 });
+const busEmit2 = (await import('../src/shared.js')).emit;
+busEmit2('shot', { hit: true }); busEmit2('shot', { hit: false });
+busEmit2('hit', { by: 'player', damage: 30, head: false });
+busEmit2('hit', { by: 'player', damage: 70, head: true });
+busEmit2('hit', { by: 'bot', damage: 50, head: false });
+const meRow = M.scoreboard().find(r => r.human) || {};
+ok(meRow.damage === 100, 'result stats: player damage adds up and bot damage is ignored');
+ok(meRow.headshots === 1, 'result stats: headshots counted');
+ok(meRow.accuracy === 50, 'result stats: accuracy = hits/shots (2 shots, 1 hit)');
+
 console.log((fail === 0 ? 'ALL MODES TESTS PASSED' : 'MODES TESTS FAILED') + ' (' + pass + ' passed, ' + fail + ' failed)');
 if (fail) process.exit(1);
