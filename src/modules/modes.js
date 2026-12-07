@@ -1995,26 +1995,6 @@ function create(ctx) {
     return true;
   }
 
-  /* شاشة العدة بتقرا manifest.json (٥٣ موديل). ١٩ منهم معندهمش سجل في WEAPONS
-     (موديل 3D بلا dmg/rpm/mag) — نخفيهم لحد ما wpn_specs.json يتكتب لهم. */
-  function loadoutOpenFiltered() {
-    const LO = (typeof window !== 'undefined') ? window.__LOADOUT : null;
-    if (!LO || typeof LO.open !== 'function') return false;
-    try { LO.open(); } catch (e) { return false; }
-    try {
-      const ids = (typeof LO.list === 'function') ? LO.list() : [];
-      const grid = (typeof document !== 'undefined') ? document.querySelector('#lo .grid') : null;
-      if (grid && ids.length) {
-        for (let i = 0; i < grid.children.length && i < ids.length; i++) {
-          if (!WEAPONS[ids[i]]) grid.children[i].style.display = 'none';
-        }
-      }
-      const st = (LO.state && LO.state()) || {};
-      if (st.sel && !WEAPONS[st.sel]) { try { LO.setWeapon('m416'); } catch (e) {} }
-    } catch (e) {}
-    return true;
-  }
-
   function flowPlane() {
     let plane = 'no-descent';
     try {
@@ -2830,7 +2810,8 @@ function create(ctx) {
         /* الساحة: اختيار السلاح ٥ ثواني ثم ولادة — مفيش طيارة (زي ببجي) */
         if (S.cfg && S.cfg.mode === 'arena') {
           S.phase = 'loadout'; S.loadoutLeft = 5000;
-          try { loadoutOpenFiltered(); } catch (e) {}
+          /* كل الـ٥٣ — الـ١٩ في جدول EXTRA في weapons.js وregisterWeapons() بيدمجهم في WEAPONS */
+          try { const LO = window.__LOADOUT; if (LO && LO.open) LO.open(); } catch (e) {}
         } else {
           S.phase = 'countdown';
           S.countdown = Math.max(500, num(S.cfg && S.cfg.countdown, 3) * 1000);
