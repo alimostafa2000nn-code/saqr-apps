@@ -11,6 +11,7 @@ import STR from '../../www/assets/i18n/strings_economy.json';
 import CAT from '../../www/assets/economy/catalog.json';
 import CHARS from '../../www/assets/chars/variants.json';
 import { paintVariant, make as makeChar, forget as forgetChar } from './character.js';   // نفس مسار اللعبة: تلوين + تكستشرات العائلة + وش نضيف
+import { build as buildWpnMesh, glbKeyFor } from './wpnmesh.js';   // ميشات الأسلحة الحقيقية (assets/wpn)
 
 /* ============================== ثوابت ============================== */
 export const CFG = {
@@ -1610,16 +1611,21 @@ export function openModelPreview(itemId) {
   const vObj = list.find(x => x.id === (cur && cur.id)) || list[0] || null;
   // المعاينة بتبني الموديل بنفس دالة اللعبة (make) — يعني نفس التلوين ونفس تكستشرات
   // العائلة ونفس الوش النضيف (face_clean) اللي اللاعب شايفه في الميدان، مش تقليد ليها.
-  const frame = root => {
+  const frame = (root, kind) => {
     scene.add(root);
     root.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(root);
     const size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
-    // الكادر: نبعّد الكاميرا على قد أطول بُعد في الجسم عشان الكادر المربع يشيل الجسم كله
-    const span = size.y * 1.04;   // الطول هو المرجع — الجسم واقف مش مفرود
-    const dist = (span / 2) / Math.tan((cam.fov * Math.PI / 180) / 2) * 1.10;
-    cam.position.set(c.x, c.y + size.y * 0.04, c.z + dist);
-    cam.lookAt(c.x, c.y + size.y * 0.02, c.z);
+    // الكادر: الجسم بيتقاس بالطول (واقف)، والسلاح بأطول بُعد (ممدود) وبزاوية ٣/٤
+    const span = kind === 'weapon' ? Math.max(size.x, size.y, size.z) : size.y * 1.04;
+    const dist = (span / 2) / Math.tan((cam.fov * Math.PI / 180) / 2) * (kind === 'weapon' ? 1.35 : 1.10);
+    if (kind === 'weapon') {
+      cam.position.set(c.x + span * 0.42, c.y + span * 0.5, c.z + dist * 0.8);
+      cam.lookAt(c.x, c.y, c.z);
+    } else {
+      cam.position.set(c.x, c.y + size.y * 0.04, c.z + dist);
+      cam.lookAt(c.x, c.y + size.y * 0.02, c.z);
+    }
     cam.updateProjectionMatrix();
     try { console.log('[eco-preview]', JSON.stringify({ made: !!root, h: +size.y.toFixed(2), w: +size.x.toFixed(2), d: +size.z.toFixed(2), cam: cam.position.toArray().map(v => +v.toFixed(2)), dist: +dist.toFixed(2) })); } catch (e) {}
     PREV.obj = root;
@@ -1633,17 +1639,48 @@ export function openModelPreview(itemId) {
     };
     tick();
   };
-  const idx = Math.max(0, list.findIndex(x => vObj && x.id === vObj.id));
-  let root = null;
-  try { root = makeChar(idx, { skin: skinId, height: 1.75 }); } catch (e) { root = null; }
-  if (root) { frame(root); }
-  else {
-    // لو الموديلات لسه مش جاهزة (make بترجع null قبل التحميل) — نفس المسار القديم كاحتياطي
-    new GLTFLoader().load('assets/chars/humanoid/variants/char_01.glb', g => {
-      const r = g.scene;
-      if (vObj) { try { paintVariant(r, vObj, skinId); } catch (e) {} }
-      frame(r);
-    }, undefined, () => {});
+  // الأسلحة: ميش حقيقي من assets/wpn + لون السكن. الأسلحة العامة (wpn_sand…) بتعرض رشاش أساسي.
+  if (it.type === 'weapon') {
+    const wid = it.weapon || 'm416';
+    const tint = new THREE.Color(it.color || '#c8a76a').lerp(new THREE.Color(0xffffff), 0.45);
+    const put = () => {
+      if (!PREV.root) return;                 // اتقفل قبل ما الميش يجهز
+      let g = null;
+      try { g = buildWpnMesh(wid); } catch (e) { g = null; }
+      if (!g) return;
+      g.traverse(o => {
+        if (!o.isMesh || !o.material) return;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        const out = mats.map(m => { if (!m) return m; const c2 = m.clone(); c2.color = tint.clone(); c2.needsUpdate = true; return c2; });
+        o.material = Array.isArray(o.material) ? out : out[0];
+      });
+      frame(g, 'weapon');
+    };
+    // بنحمّل ميش السلاح لوحده من assets/wpn (مش preload بتاع wpnmesh — دي بتحمّل ٤١ سلاح)
+    const key = glbKeyFor(wid) || wid;
+    new GLTFLoader().load('assets/wpn/weapons/wpn_' + key + '.glb', gl => {
+      const g = gl.scene;
+      g.traverse(o => {
+        if (!o.isMesh || !o.material) return;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        const out = mats.map(m => { if (!m) return m; const c2 = m.clone(); c2.color = tint.clone(); c2.needsUpdate = true; return c2; });
+        o.material = Array.isArray(o.material) ? out : out[0];
+      });
+      frame(g, 'weapon');
+    }, undefined, () => { try { put(); } catch (e) {} });   // مفيش GLB → الميش الإجرائي من wpnmesh
+  } else {
+    const idx = Math.max(0, list.findIndex(x => vObj && x.id === vObj.id));
+    let root = null;
+    try { root = makeChar(idx, { skin: skinId, height: 1.75 }); } catch (e) { root = null; }
+    if (root) { frame(root, 'char'); }
+    else {
+      // لو الموديلات لسه مش جاهزة (make بترجع null قبل التحميل) — نفس المسار القديم كاحتياطي
+      new GLTFLoader().load('assets/chars/humanoid/variants/char_01.glb', g => {
+        const r = g.scene;
+        if (vObj) { try { paintVariant(r, vObj, skinId); } catch (e) {} }
+        frame(r, 'char');
+      }, undefined, () => {});
+    }
   }
   wrap.addEventListener('click', e => {
     if (e.target === wrap || e.target === x) closeModelPreview();
