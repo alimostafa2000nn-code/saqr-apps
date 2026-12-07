@@ -73,13 +73,13 @@ const SPEC = {
     proc: 'dacia', ar: 'داتشيا', paint: 0xb9b2a4,
     max: 19, acc: 10.5, brake: 19, turn: 1.85, r: 1.05,
     eye: [-0.36, 1.20, -0.20], camD: 6.4, camH: 2.6, box: [1.75, 4.20], h: 1.50, wr: 0.31,
-    hp: 1250, cls: 'light', climb: 0.55, seats: 5,
+    hp: 1250, cls: 'light', climb: 0.55, seats: 4,
   },
   mirado: {
     proc: 'mirado', ar: 'ميرادو', paint: 0x8e2f2a,
-    max: 22, acc: 12.5, brake: 20, turn: 2.00, r: 1.10,
+    max: 19, acc: 12.5, brake: 20, turn: 2.00, r: 1.10,
     eye: [-0.36, 1.05, -0.25], camD: 6.6, camH: 2.5, box: [1.90, 4.65], h: 1.25, wr: 0.33,
-    hp: 1350, cls: 'light', climb: 0.50, seats: 2,
+    hp: 1350, cls: 'light', climb: 0.50, seats: 4,
   },
   motorbike: {
     proc: 'motorbike', ar: 'موتوسيكل', paint: 0x2f3338,
@@ -91,7 +91,7 @@ const SPEC = {
     proc: 'van', ar: 'ڤان', paint: 0xa8a9a2,
     max: 13, acc: 7.0, brake: 16, turn: 1.40, r: 1.25,
     eye: [-0.40, 1.80, -1.60], camD: 7.4, camH: 3.1, box: [2.10, 5.20], h: 2.55, wr: 0.36,
-    hp: 2000, cls: 'heavy', climb: 0.38, seats: 7,
+    hp: 2000, cls: 'heavy', climb: 0.38, seats: 6,
   },
   scooter: {
     proc: 'scooter', ar: 'سكوتر', paint: 0xa8b0b8,
@@ -109,7 +109,7 @@ const SPEC = {
     proc: 'tukshai', ar: 'توكساي', paint: 0x3f7a4a,
     max: 12, acc: 6.8, brake: 15, turn: 1.65, r: 1.05,
     eye: [0.0, 1.50, -0.35], camD: 6.3, camH: 2.7, box: [1.40, 2.60], h: 1.80, wr: 0.30,
-    hp: 950, cls: 'light', climb: 0.45, seats: 4,
+    hp: 950, cls: 'light', climb: 0.45, seats: 3,
   },
   snowmobile: {
     proc: 'snowmobile', ar: 'عربة تلج', paint: 0xb03a2e,
