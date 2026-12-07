@@ -346,8 +346,8 @@ export function buyItem(id) {
   if (!it) return { ok: false, why: 'missing' };
   if ((P.unlocks[it.type] || []).indexOf(id) >= 0) return { ok: false, why: 'owned' };
   if (P.coins < it.price) return { ok: false, why: 'coins' };
+  unlockItem(id);          // الحاجة الأول، بعدين الخصم: لو التطبيق قفل في النص اللاعب مايخسرش عملة
   addCoins(-it.price);
-  unlockItem(id);
   save();
   emit('economy_buy', { id });
   return { ok: true, item: it };
@@ -548,7 +548,7 @@ export function buy(key) {
   else if (key === 'ammo') { price = MATCH.prices.ammo; label = tr('i_ammo', 'ذخيرة'); }
   else if (key === 'cover') { price = MATCH.prices.cover; label = tr('i_cover', 'حاجز'); }
   else return { ok: false, why: 'bad_key' };
-  if (M.money < price) return { ok: false, why: 'money' };
+  if (M.money < price) { toastMsg(tr('no_money_toast', 'الفلوس مش كفاية') + ' · ' + tr('need_more', 'ناقص') + ' ' + n(price - M.money)); return { ok: false, why: 'money' }; }
   if (key === 'med') {
     const P0 = CTX && CTX.P;
     if (!P0 || P0.dead || (P0.hp || 0) >= 100) { toastMsg(tr('no_need', 'مش محتاجه')); return { ok: false, why: 'full' }; }
@@ -784,6 +784,21 @@ function loadoutStrip() {
     '<span class="lo-it">' + arm + '</span></div>';
 }
 
+function cheapestPrice() {
+  let low = Infinity;
+  for (const id of MATCH.buyList) low = Math.min(low, weaponPrice(id));
+  for (const k of ['armor', 'medkit', 'ammo', 'cover']) low = Math.min(low, MATCH.prices[k]);
+  return low === Infinity ? 0 : low;
+}
+
+// أول ماتش للاعب: لو معاه أقل من أرخص حاجة، لازم يعرف ليه كل الأزرار مقفولة وإيه يعمل
+function poorLine() {
+  const low = cheapestPrice();
+  if (!low || M.money >= low) return '';
+  return '<div class="bpoor">' + tr('poor_line', 'معاك') + ' ' + moneyTxt(M.money) + ' · ' + tr('poor_hint', 'أرخص حاجة بـ') + ' ' +
+    moneyTxt(low) + ' — ' + tr('poor_how', 'اقتل حد أو خلّص عقد وارجع للشيت') + '</div>';
+}
+
 function buyBody() {
   const st = modesState();
   const team = M.money + 800 * ((st && st.players ? Math.max(0, st.players - 1) : 0) > 0 ? 1 : 0);
@@ -796,6 +811,7 @@ function buyBody() {
       ' → +' + moneyTxt(M.contract.money) + '</div>';
   }
   html += loadoutStrip();
+  html += poorLine();
   html += '<div class="bgrid">';
   for (const id of MATCH.buyList) {
     const w = WEAPONS[id] || { ar: id };
@@ -841,6 +857,7 @@ export function openBuy(reason) {
   M.buyUntil = Date.now() + MATCH.buySeconds * 1000;
   el2.classList.add('on');
   renderBuy();
+  renderBuyTimer();
   refreshChip();
   return true;
 }
@@ -914,6 +931,8 @@ function injectCss() {
 #eco-buy .bbar{height:5px;border-radius:4px;background:#ffffff1f;overflow:hidden;margin:8px 0}
 #eco-buy .bbar i{display:block;height:100%;background:#d8b45a;transition:width .2s linear}
 #eco-buy .bcon{background:#d8b45a1a;border:1px solid #d8b45a55;border-radius:10px;padding:6px 10px;font-size:12px;margin-bottom:8px}
+#eco-buy .bpoor{background:#e0a33a1f;border:1px solid #e0a33a66;border-radius:10px;padding:6px 10px;
+ font-size:12px;margin-bottom:8px;max-width:760px;margin-left:auto;margin-right:auto}
 #eco-buy .bload{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;font-size:12px}
 #eco-buy .bloadk{opacity:.6}
 #eco-buy .lo-it{background:#ffffff14;border:1px solid #ffffff26;border-radius:8px;padding:3px 8px;white-space:nowrap}
@@ -926,7 +945,7 @@ function injectCss() {
 @media (min-width:900px){
  #eco-buy{max-height:76%}
  #eco-buy .bgrid{grid-template-columns:1fr 1fr 1fr;max-width:980px}
- #eco-buy .bhead,#eco-buy .bbar,#eco-buy .bcon,#eco-buy .bload,#eco-buy .bsticky{max-width:980px}
+ #eco-buy .bhead,#eco-buy .bbar,#eco-buy .bcon,#eco-buy .bload,#eco-buy .bpoor,#eco-buy .bsticky{max-width:980px}
 }
 #eco-buy .bteam{font-size:12px;opacity:.65;text-align:center;margin-top:6px}
 #eco-buy .bfoot .bbtn.go{background:#d8b45a;color:#1a1a1a;border-color:#d8b45a}
@@ -936,7 +955,7 @@ function injectCss() {
 #eco-buy .bl .k{font-size:11px;opacity:.6}
 #eco-buy .bbtn{flex:0 0 auto;padding:6px 10px;border-radius:10px;background:#d8b45a;color:#1a1a1a;
  font-weight:700;font-size:12px;border:0}
-#eco-buy .bbtn.off{background:#ffffff1a;color:#ffffff66}
+#eco-buy .bbtn.off{background:#ffffff1a;color:#ffffff9e;border:1px solid #ffffff26}
 #eco-buy .bfoot{display:flex;gap:6px}
 #eco-buy .bfoot .bbtn{flex:1 1 0;background:#ffffff14;color:#f2eee2;border:1px solid #ffffff2e}
 #eco-sum{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:46;display:none;
@@ -959,7 +978,7 @@ function mkChip() {
   if (el.chip || typeof document === 'undefined') return el.chip;
   const b = document.createElement('div');
   b.id = 'eco-chip';
-  b.addEventListener('click', () => openPanel());
+  b.addEventListener('click', () => { if (M.on) { if (openBuy('chip')) return; } openPanel(); });
   document.body.appendChild(b);
   el.chip = b;
   return b;
@@ -1308,7 +1327,7 @@ export const __test = {
   recordMatch, live, resetLive: resetLiveImpl, tick, missionList, claimMission, dailyLogin, openBox,
   unlockItem, equipItem, owned, itemById, weaponClass,
   MATCH, M, startMatchEconomy, endMatchEconomy, buy, repeatLoadout, openBuy, hideBuy, weaponPrice, matchMoney,
-  loadoutStrip, buyBody, WEAP,
+  loadoutStrip, buyBody, cheapestPrice, WEAP,
 };
 
 /* ============================== تسجيل الوحدة ============================== */

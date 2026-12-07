@@ -342,5 +342,23 @@ ctx.boxes = []; ctx.scene = {};
 const cv2 = E.buy('cover');
 ok4(cv2.ok === true && E.matchMoney().money === 1600, 'cover charges 400 when it is placed');
 ok4(ctx.boxes.length === 1, 'the cover collision box is in the world');
+
+/* ---------- ريجريشن ٧: لاعب أول مرة وفلوسه خلصت ---------- */
+E.startMatchEconomy();
+E.__test.M.money = 0;
+const noMoney = E.buy('w:m416');
+ok4(noMoney.ok === false && noMoney.why === 'money', 'tapping a buy button with no money is refused');
+ok4(E.matchMoney().money === 0, 'a refused purchase never goes negative');
+E.__test.M.money = 1000;
+const body0 = E.__test.buyBody();
+ok4(body0.indexOf('bpoor') < 0, 'no low-money warning when the player can afford something');
+E.__test.M.money = 50;
+const body1 = E.__test.buyBody();
+ok4(body1.indexOf('bpoor') >= 0, 'low-money warning shows when nothing is affordable');
+ok4(E.__test.cheapestPrice() === 150, 'cheapest buyable thing is the 150 ammo box');
+/* شرا حاجة بالعملة: الحاجة بتتسجل قبل الخصم */
+E.__test.setProfile({ coins: 2000 });
+E.buyItem('wpn_sand');
+ok4(E.__test.owned('weapon').indexOf('wpn_sand') >= 0, 'bought item is owned before the coins are deducted');
 console.log(fail ? '\n' + fail + ' FAILED, ' + pass + ' passed' : '\nALL ECONOMY TESTS PASSED (' + pass + ' passed)');
 process.exit(fail ? 1 : 0);
