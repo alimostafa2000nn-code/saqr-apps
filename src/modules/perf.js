@@ -87,7 +87,10 @@ function build(ctx) {
     im.name = 'perf_inst';
     im.castShadow = g0.castShadow;
     im.receiveShadow = g0.receiveShadow;
-    im.frustumCulled = true;
+    /* دفعة مدموجة من كل المشهد: مواقعها منشرة على الخريطة، فقصّ الدفعة كوحدة
+       بكرتها الأصلية بيشيلها كلها. القص مابيفيدش هنا أصلاً. */
+    im.frustumCulled = false;
+    if (typeof im.computeBoundingSphere === 'function') { try { im.computeBoundingSphere(); } catch (e) { } }
 
     const mats = [];
     list.forEach((m, i) => {

@@ -149,6 +149,9 @@ function build(ctx) {
   }
   im.instanceMatrix.needsUpdate = true;
   if (im.instanceColor) im.instanceColor.needsUpdate = true;
+  /* كرة الـInstancedMesh بتتحسب من الجيومتري (حول الأصل) مش من مواقع النسخ —
+     فلو النسخ بعيدة عن الأصل الميش كله بيتشال بالـfrustum وهو موجود. */
+  if (typeof im.computeBoundingSphere === 'function') { try { im.computeBoundingSphere(); } catch (e) { } }
   root.add(im);
 
   // تسجيل التصادم + رصاص بيتوقف عليه

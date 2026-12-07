@@ -185,6 +185,10 @@ function palmInstances(ctx, trees) {
     mtx.compose(pos, q, scl); canopies.setMatrixAt(i, mtx);
   }
   trunks.instanceMatrix.needsUpdate = true; canopies.instanceMatrix.needsUpdate = true;
+  /* نفس فخ الـInstancedMesh: الكرة من الجيومتري حول الأصل — لازم تتحسب بعد المصفوفات */
+  for (const im of [trunks, canopies]) {
+    if (typeof im.computeBoundingSphere === 'function') { try { im.computeBoundingSphere(); } catch (e) { } }
+  }
   trunks.castShadow = true; trunks.receiveShadow = true;
   canopies.castShadow = true; canopies.receiveShadow = true;
   trunks.userData.kind = 'wood'; canopies.userData.kind = 'wood';

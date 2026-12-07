@@ -873,6 +873,8 @@ function build(ctx) {
     });
     im.instanceMatrix.needsUpdate = true;
     if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    /* الكرة من الجيومتري حول الأصل — تتحدث بعد ما المصفوفات تتكتب */
+    if (typeof im.computeBoundingSphere === 'function') { try { im.computeBoundingSphere(); } catch (e) { } }
     return im;
   };
   const imW = make(wallsArr, wallMat);

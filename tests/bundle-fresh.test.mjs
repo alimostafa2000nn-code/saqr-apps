@@ -24,5 +24,10 @@ if (fs.existsSync(info)) {
   const now = h.digest('hex');
   ok(srcSha === now, 'الباندل مبني من نفس src (src=' + now.slice(0, 12) + ' bundle=' + String(srcSha).slice(0, 12) + ')');
 }
+if (fail) {
+  console.log('');
+  console.log('ملاحظة: لو ده على فرع فيه تغييرات src ولسه متدمجش — ده متوقع، مش كسر.');
+  console.log('التست بيحمي إن الباندل مطابق للـsrc. اعملي:  sh build.sh  وبعدين شغّل السويت تاني.');
+}
 console.log((fail ? 'BUNDLE FRESH TESTS FAILED' : 'bundle fresh ok') + ` (${pass} passed, ${fail} failed)`);
 process.exit(fail ? 1 : 0);
