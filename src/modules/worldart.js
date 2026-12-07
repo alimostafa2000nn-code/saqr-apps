@@ -103,13 +103,17 @@ function bushGeo() {
 // يعني قرص أخضر مسطح. ده اللي كان بيبان شمسية فوق عمود. دلوقتي ٩ ورقات حقيقية.
 function palmFrondGeo() {
   const parts = [], SEG = 5;
-  for (let i = 0; i < 9; i++) {
-    const a = i / 9 * Math.PI * 2 + (i % 2 ? 0.17 : 0), pos = [], idx = [], uv = [];
+  // حلقتين: ١٢ ورقة طويلة برّه + ٨ قصيرة جوّه، عشان التاج يبقى ممتلئ مش مفرّق
+  const RINGS = [[12, 2.60, 0.40, 0.0, 5.0, 4.2], [8, 1.45, 0.34, 0.39, 6.4, 5.2]];
+  for (const [N, RAD, WID, PH, A1, A2] of RINGS) for (let i = 0; i < N; i++) {
+    const a = i / N * Math.PI * 2 + PH, pos = [], idx = [], uv = [];
     for (let k = 0; k <= SEG; k++) {
       const u = k / SEG;
-      const w = 0.17 * (1 - u * 0.9);
-      const r = u * 1.75;
-      const y = 0.62 + 0.5 * u - 1.5 * u * u;   // تطلع لفوق وتتقوس لتحت
+      const w = WID * (1 - u * 0.88);
+      const r = u * RAD;
+      // ٧٥٦: القوس القديم كان بيطلع ٠.٦٦ متر بس على ٣.٥ عرض — قرص تاني.
+      // دلوقتي بيطلع لـ١.٧ وبعدين يتقوس لـ٠.٩.
+      const y = A1 * u - A2 * u * u;
       const x = Math.cos(a) * r, z = Math.sin(a) * r;
       const px = -Math.sin(a) * w, pz = Math.cos(a) * w;
       pos.push(x - px, y, z - pz, x + px, y, z + pz);
@@ -349,7 +353,7 @@ function build() {
         if (roll < 0.16) {
           const hgt = rr(4.0, 6.8);
           put(S.sets.palmTrunk, x, hgt / 2, zz, rr(0, 6.28), 1, hgt, 1);
-          put(S.sets.palmFrond, x, hgt + 0.25, zz, rr(0, 6.28), rr(.85, 1.2), 1, rr(.85, 1.2));
+          put(S.sets.palmFrond, x, hgt + 0.25, zz, rr(0, 6.28), rr(2.0, 2.7), 1.5, rr(2.0, 2.7));
         } else if (roll < 0.30) put(S.sets.bush, x, 0.34, zz, rr(0, 6.28), rr(.7, 1.2), rr(.5, .9), rr(.7, 1.2));
         else if (roll < 0.40) put(S.sets.grassTuft, x, 0.3, zz, rr(0, 6.28), rr(.9, 1.6), rr(.8, 1.4), rr(.9, 1.6));
         else if (roll < 0.48) {
@@ -374,7 +378,7 @@ function build() {
         else if (roll < 0.62) {
           const hgt = rr(4.2, 6.4);
           put(S.sets.palmTrunk, x, hgt / 2, zz, rr(0, 6.28), 1, hgt, 1);
-          put(S.sets.palmFrond, x, hgt + 0.25, zz, rr(0, 6.28), rr(.85, 1.2), 1, rr(.85, 1.2));
+          put(S.sets.palmFrond, x, hgt + 0.25, zz, rr(0, 6.28), rr(2.0, 2.7), 1.5, rr(2.0, 2.7));
         }
         else if (roll < 0.80) put(S.sets.bush, x, 0.35, zz, rr(0, 6.28), rr(.7, 1.3), rr(.5, .9), rr(.7, 1.3));
         else put(S.sets.crate, x, 0.5, zz, rr(0, 6.28), rr(.8, 1.1), rr(.7, 1), rr(.8, 1.1));
@@ -420,7 +424,7 @@ function build() {
         if (roll < 0.30) {
           const hgt = rr(3.8, 6.6);
           put(S.sets.palmTrunk, x, hgt / 2, zz, rr(0, 6.28), 1, hgt, 1);
-          put(S.sets.palmFrond, x, hgt + 0.25, zz, rr(0, 6.28), rr(.85, 1.2), 1, rr(.85, 1.2));
+          put(S.sets.palmFrond, x, hgt + 0.25, zz, rr(0, 6.28), rr(2.0, 2.7), 1.5, rr(2.0, 2.7));
         } else if (roll < 0.60) put(S.sets.bush, x, 0.34, zz, rr(0, 6.28), rr(.7, 1.25), rr(.5, .95), rr(.7, 1.25));
         else if (roll < 0.82) put(S.sets.grassTuft, x, 0.3, zz, rr(0, 6.28), rr(.9, 1.7), rr(.8, 1.5), rr(.9, 1.7));
         else {
@@ -495,7 +499,7 @@ function build() {
           const hgt = rr(4.5, 7.2);
           const px = x + rr(-2.2, 2.2), pz = zz + rr(-2.2, 2.2);
           put(S.sets.palmTrunk, px, hgt / 2, pz, rr(0, 6.28), 1, hgt, 1);
-          put(S.sets.palmFrond, px, hgt + 0.25, pz, rr(0, 6.28), rr(.85, 1.2), 1, rr(.85, 1.2));
+          put(S.sets.palmFrond, px, hgt + 0.25, pz, rr(0, 6.28), rr(2.0, 2.7), 1.5, rr(2.0, 2.7));
         }
       } else if (roll < 0.97) {
         // حيطة مهدومة: ٢-٣ أجزاء قصيرة على الأرض

@@ -67,12 +67,20 @@ function rockCanvas(){
 // بقى تراب حوش: بقع ناعمة + حصى + شقوق، من غير أي خطوط مستقيمة.
 function tileCanvas(){
   const N=256,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d');
-  x.fillStyle='#c2a97e';x.fillRect(0,0,N,N);
+  x.fillStyle='#c6ad82';x.fillRect(0,0,N,N);
   for(let i=0;i<26;i++){
     const r=22+Math.random()*70,v=Math.random()*26-13;
     const gx=x.createRadialGradient(Math.random()*N,Math.random()*N,0,Math.random()*N,Math.random()*N,r);
     gx.addColorStop(0,'rgba('+(196+v)+','+(172+v)+','+(130+v)+',0.5)');
     gx.addColorStop(1,'rgba(0,0,0,0)');
+    x.fillStyle=gx;x.beginPath();x.arc(Math.random()*N,Math.random()*N,r,0,6.3);x.fill();
+  }
+  // ٧٥٧: بقع رمل أغمق كبيرة — الأرض كانت كريمي سادة من بعيد
+  for(let i=0;i<14;i++){
+    const r=28+Math.random()*60;
+    const gx=x.createRadialGradient(Math.random()*N,Math.random()*N,0,Math.random()*N,Math.random()*N,r);
+    gx.addColorStop(0,'rgba(150,124,86,0.20)');
+    gx.addColorStop(1,'rgba(150,124,86,0)');
     x.fillStyle=gx;x.beginPath();x.arc(Math.random()*N,Math.random()*N,r,0,6.3);x.fill();
   }
   for(let i=0;i<2200;i++){
