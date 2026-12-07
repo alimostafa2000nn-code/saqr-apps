@@ -372,6 +372,30 @@ export function repairArmor(kind) {
 }
 
 // حماية الخوذة من الهايلايت (424) — الضربة من فوق بتروح للخوذة
+// 217: شريط الدرع منفصل عن شريط الصحة — نسبة السترة اللي فاضلة
+export function armorPct() {
+  const v = INV.equip.vest;
+  if (!v || v.broken || !(v.max > 0)) return 0;
+  return Math.max(0, Math.min(1, v.dur / v.max));
+}
+export function armorText() {
+  const v = INV.equip.vest;
+  if (!v || v.broken) return 'مفيش درع';
+  return 'درع ' + Math.round(armorPct() * 100) + '٪';
+}
+// 495: فلتر اللقط بالنوع — بيوقف الالتقاط التلقائي لنوع معيّن
+export function toggleAuto(kind) {
+  if (!(kind in AUTO)) return false;
+  AUTO[kind] = !AUTO[kind];
+  saveLocal();
+  renderInv();
+  return AUTO[kind];
+}
+export function autoList() {
+  return [['ammo', 'ذخيرة'], ['med', 'علاج'], ['boost', 'طاقة'], ['gear', 'عتاد'], ['armor', 'درع']]
+    .map(([k, ar]) => ({ kind: k, ar, on: !!AUTO[k] }));
+}
+
 export function isHighLight(hitY, botY) { return hitY > botY + 1.45; }
 
 /* ============================ الشفاء والطاقة ============================ */
@@ -982,6 +1006,14 @@ const CSS = `
 #li-heal{position:absolute;left:50%;bottom:180px;transform:translateX(-50%);width:170px;display:none;text-align:center;font-size:12px}
 #li-heal .b{height:7px;border-radius:4px;background:#ffffff26;overflow:hidden;margin-top:4px}
 #li-heal .b i{display:block;height:100%;background:#69c56f}
+#li-filter{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0}
+#li-filter button{font:600 11px/1 inherit;padding:6px 8px;border-radius:8px;border:1px solid #ffffff26;background:#ffffff10;color:#cfd8e3}
+#li-filter button.on{background:#3d7fe0;border-color:#6fb1ff;color:#fff}
+#li-armor{position:absolute;left:14px;bottom:86px;width:120px;display:none;font:600 10px/1 inherit;color:#dfe7f2}
+#li-armor span{display:block;margin-bottom:3px;text-shadow:0 1px 2px #000}
+#li-armor .b{height:6px;border-radius:4px;background:#00000080;overflow:hidden}
+#li-armor .b i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#6fb1ff,#3d7fe0)}
+#li-armor.on{display:block}
 #li-bag{position:absolute;left:50%;top:20%;transform:translateX(-50%);width:min(70vw,330px);display:none;
   background:#080a0ef2;border:1px solid #ffffff2b;border-radius:14px;padding:10px;pointer-events:auto}
 #li-bag h5{margin:0 0 7px;font-size:14px}
@@ -1053,9 +1085,12 @@ function buildUI() {
   UI.eqt = el('div', '', inv); UI.eqt.id = 'li-eqt';       // 779: وقت لبس الدرع
   UI.eqt.innerHTML = '<span></span><div class="b"><i></i></div>';
   UI.eq = el('div', '', inv); UI.eq.id = 'li-eq';
+  UI.filter = el('div', '', inv); UI.filter.id = 'li-filter';
   UI.slots = el('div', '', inv); UI.slots.id = 'li-slots';
   UI.inv = inv;
 
+  UI.armor = el('div', '', root); UI.armor.id = 'li-armor';
+  UI.armor.innerHTML = '<span></span><div class="b"><i></i></div>';
   UI.bagEl = el('div', '', root); UI.bagEl.id = 'li-bag';
   UI.dmg = el('div', '', root); UI.dmg.id = 'li-dmg';
   UI.hit = el('div', '', root); UI.hit.id = 'li-hit';
@@ -1068,6 +1103,19 @@ function buildUI() {
 function toast(msg) {
   try { const h = get('hud'); if (h && h.toast) return h.toast(msg); } catch (e) {}
   try { if (S.ctx && S.ctx.toast) S.ctx.toast(msg); } catch (e) {}
+}
+
+// 217: الشريط بيتحدّث كل فريم من غير DOM جديد
+export function renderArmor() {
+  const el2 = UI.armor; if (!el2) return 0;
+  const v = INV.equip.vest;
+  const show = !!(v && !v.broken);
+  el2.classList.toggle('on', show);
+  if (!show) return 0;
+  const bar = el2.querySelector('.b i'), txt = el2.querySelector('span');
+  if (bar) bar.style.width = Math.round(armorPct() * 100) + '%';
+  if (txt) txt.textContent = armorText();
+  return 1;
 }
 
 export function toggleInv(force) {
@@ -1088,6 +1136,15 @@ function eqCell(label, txt, pct, broken) {
 
 export function renderInv() {
   if (!UI.inv || !UI.open) return;
+  // 495: فلتر اللقط — كل زر بيفتح/يقفل نوع
+  if (UI.filter) {
+    UI.filter.innerHTML = '';
+    for (const a of autoList()) {
+      const b = el('button', a.on ? 'on' : '', UI.filter); b.type = 'button';
+      b.textContent = a.ar;
+      b.addEventListener('click', e => { e.preventDefault(); toggleAuto(a.kind); });
+    }
+  }
   const cap = capacity(), u = used();
   const bar = UI.cap.querySelector('i'); if (bar) bar.style.width = Math.min(100, (u / Math.max(1, cap)) * 100) + '%';
   UI.cap.title = u + '/' + cap;
@@ -1401,6 +1458,7 @@ export function tick(dt, now) {
     if (gearClock > 0.5) { gearClock = 0; if (syncGearVisual()) INV.gearDirty = false; }
   }
 
+  renderArmor();
   autoPickup(now);
   watchBotDeaths();
   updateDrops(dt, now);
@@ -1458,7 +1516,7 @@ export function tick(dt, now) {
 export const api = {
   ITEMS, INV, CFG, AUTO, AUTO_USED_AMMO_ONLY,
   capacity, used, free, addItem, removeItem, count, setBackpack, equipArmor, absorb, repairArmor,
-  kgOf, weightUsed, weightCap, overweight, wouldOverflow, overflowTag, splitStack, tickEquip, levelColor, tickLabels, syncGearVisual, teamNeeds,
+  kgOf, weightUsed, weightCap, overweight, wouldOverflow, overflowTag, splitStack, armorPct, armorText, toggleAuto, autoList, renderArmor, tickEquip, levelColor, tickLabels, syncGearVisual, teamNeeds,
   callDrop, flareAt, medDropDue, makeMedDropContents, makeArmorDropContents,
   useItem, tickHeal, boostSpeed, canUse, itemLabel, buildingKind, rollItem,
   spawnMapLoot, addWorld, removeWorld, deathBag, airdropAt, dropSpot, makeDropContents,
