@@ -62,14 +62,19 @@ function smokeTex() {
   return SMOKE_TEX;
 }
 
-function fxSprite(pos, s0, s1, color, life, opacity, additive, rise) {
+// أوبجكت مش ٨ وسائط موضعية: بوليان في النص كان بيزحزح اللي بعده بصمت
+// (نفس فئة باج الترابيزة اللي ظهر في السلم). أي وسيط جديد بيبقى بالاسم.
+function fxSprite(pos, o) {
+  if (!o || typeof o !== 'object') return;
+  const s0 = o.s0, s1 = o.s1, color = o.color, life = o.life, opacity = o.opacity;
+  const additive = !!o.additive, rise = o.rise || 0;
   const m = new THREE.Sprite(new THREE.SpriteMaterial({
     map: smokeTex(), color, transparent: true, opacity, depthWrite: false,
     blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
   }));
   m.position.copy(pos); m.scale.setScalar(s0); m.renderOrder = 3;
   S.ctx.scene.add(m);
-  S.fx.push({ m, t: 0, life, r0: s0, r1: s1, opacity, kind: 'sprite', rise: rise || 0 });
+  S.fx.push({ m, t: 0, life, r0: s0, r1: s1, opacity, kind: 'sprite', rise });
 }
 
 /* ---------- الدخان (٦٣٤ / ٨٣٠ / ٨٩٢) ---------- */
@@ -81,7 +86,7 @@ function spawnSmoke(p) {
   S.info.smoked++;
   for (let i = 0; i < 16; i++) {
     const q = p.clone().add(new THREE.Vector3((Math.random() - .5) * t.r * 1.1, 0.5 + Math.random() * 1.8, (Math.random() - .5) * t.r * 1.1));
-    fxSprite(q, 1.4, 4.6 + Math.random() * 2.4, 0xdadfe2, t.life * 0.9, 0.62, false, 0.25);
+    fxSprite(q, { s0: 1.4, s1: 4.6 + Math.random() * 2.4, color: 0xdadfe2, life: t.life * 0.9, opacity: 0.62, additive: false, rise: 0.25 });
   }
   return cloud;
 }
@@ -117,15 +122,15 @@ function spawnFire(p) {
   S.fire.push({ x: p.x, z: p.z, r: t.r, until: performance.now() + t.life, tick: 0 });
   for (let i = 0; i < 10; i++) {
     const q = p.clone().add(new THREE.Vector3((Math.random() - .5) * t.r, 0.25, (Math.random() - .5) * t.r));
-    fxSprite(q, 1.0, 2.6, 0xff7a1f, t.life * 0.8, 0.8, true, 1.1);
+    fxSprite(q, { s0: 1.0, s1: 2.6, color: 0xff7a1f, life: t.life * 0.8, opacity: 0.8, additive: true, rise: 1.1 });
   }
 }
 
 /* ---------- الفلاش (٦٣٥ / ٨٠٩ / ٨٩٣) ---------- */
 function flashAt(p) {
   const t = TYPES.flash, now = performance.now();
-  fxSprite(p, 1.0, 7.0, 0xffffff, 260, 1, true, 0);
-  fxSprite(p, 0.8, 4.0, 0xfff2c0, 420, 0.85, true, 0);
+  fxSprite(p, { s0: 1.0, s1: 7.0, color: 0xffffff, life: 260, opacity: 1, additive: true, rise: 0 });
+  fxSprite(p, { s0: 0.8, s1: 4.0, color: 0xfff2c0, life: 420, opacity: 0.85, additive: true, rise: 0 });
   const bots = (S.ctx && S.ctx.bots) || [];
   for (const b of bots) {
     if (!b || !b.m || !b.m.visible) continue;
@@ -166,11 +171,11 @@ function explodeAt(p, spec) {
   S.info.boom++;
   const t = spec || TYPES.frag;
   try { play('explosions/explosion_1.ogg', { vol: 1, rate: 0.94 + Math.random() * 0.12 }); } catch (e) {}
-  fxSprite(p, 1.2, 6.0, 0xffe08a, 240, 1.0, true, 0);
-  fxSprite(p, 0.9, 5.0, 0xff7a1f, 480, 0.9, true, 0.5);
+  fxSprite(p, { s0: 1.2, s1: 6.0, color: 0xffe08a, life: 240, opacity: 1.0, additive: true, rise: 0 });
+  fxSprite(p, { s0: 0.9, s1: 5.0, color: 0xff7a1f, life: 480, opacity: 0.9, additive: true, rise: 0.5 });
   for (let i = 0; i < 6; i++) {
     const q = p.clone().add(new THREE.Vector3((Math.random() - .5) * 2.4, 0.4 + Math.random() * 1.2, (Math.random() - .5) * 2.4));
-    fxSprite(q, 0.8, 3.0 + Math.random() * 1.6, 0x8c8378, 900 + Math.random() * 500, 0.5, false, 0.8);
+    fxSprite(q, { s0: 0.8, s1: 3.0 + Math.random() * 1.6, color: 0x8c8378, life: 900 + Math.random() * 500, opacity: 0.5, additive: false, rise: 0.8 });
   }
   const bots = ctx.bots || [];
   for (const b of bots) {
