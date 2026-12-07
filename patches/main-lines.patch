@@ -1,0 +1,9 @@
+--- a/src/main.js
++++ b/src/main.js
+@@ -9,6 +9,9 @@
+ import {OutputPass} from 'three/examples/jsm/postprocessing/OutputPass.js';
+ import {initTouch} from './touch.js';
++import './modules/audiofx.js';
++import './modules/gfxlook.js';
++import './modules/audiodiag.js';
+ import {initAudio, resumeAudio, preload, sfx, WARM} from './audio.js';

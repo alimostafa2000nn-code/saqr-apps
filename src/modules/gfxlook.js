@@ -60,13 +60,22 @@ function ensureVignette() {
 
 // ---------- ١٤: الجبال ----------
 function buildMountains(scene) {
-  const R = 520, N = 96;
-  const pos = [], idx = [];
+  // ١٤: الجبال كانت بتتبني على ٥٢٠ متر ومع الضباب (density 0.0021) كانت بتتشبع بلون الضباب
+  // بنسبة ~٧٠٪ فمكانت بتظهر خالص. الحل: مسافة أقرب (٤٣٠) + الضباب مقفول على الميش
+  // واللون متخلّط يدويًا مع لون الضباب + تدرّج لوني من القاعدة للقمة (vertex colors)
+  // عشان تحس إنها بعيدة، من غير ما تختفي.
+  const R = 430, N = 128;
+  const pos = [], idx = [], col = [];
+  const fog = (scene.fog && scene.fog.color) ? scene.fog.color.clone() : new THREE.Color(0xe4cda4);
+  const far = fog.clone().lerp(new THREE.Color(0x6d6152), 0.62);   // بعيد: أقرب للضباب
+  const near = fog.clone().lerp(new THREE.Color(0x4a4238), 0.85);  // قاعدة الجبل: أغمق
   for (let i = 0; i <= N; i++) {
     const a = (i / N) * Math.PI * 2;
-    const h = 26 + 20 * Math.sin(a * 3.1) + 14 * Math.sin(a * 7.7 + 1.3) + 9 * Math.sin(a * 13.3 + 0.7);
+    const h = 34 + 26 * Math.sin(a * 3.1) + 17 * Math.sin(a * 7.7 + 1.3) + 11 * Math.sin(a * 13.3 + 0.7)
+      + 7 * Math.sin(a * 21.7 + 2.1);
     const x = Math.cos(a) * R, z = Math.sin(a) * R;
-    pos.push(x, -6, z, x, Math.max(8, h), z);
+    pos.push(x, -10, z, x, Math.max(18, h), z);
+    col.push(near.r, near.g, near.b, far.r, far.g, far.b);
   }
   for (let i = 0; i < N; i++) {
     const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
@@ -74,11 +83,10 @@ function buildMountains(scene) {
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.setIndex(idx);
   g.computeVertexNormals();
-  const fog = (scene.fog && scene.fog.color) ? scene.fog.color.clone() : new THREE.Color(0xe4cda4);
-  const col = fog.clone().lerp(new THREE.Color(0x8a7a66), 0.45);
-  const m = new THREE.MeshBasicMaterial({ color: col, fog: true, side: THREE.DoubleSide });
+  const m = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(g, m);
   mesh.name = 'gfx_mountains';
   mesh.frustumCulled = false;
