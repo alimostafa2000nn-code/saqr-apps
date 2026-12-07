@@ -244,10 +244,23 @@ export function damage(n) {
   hud();
 }
 
+/* ٧٦٠ (طلب علي ٣:٣١): زرار التزحلق في صندوق aux بتاع hud.js
+   (registerAction المصدَّر بيضيّع where، فبنستخدم نسخة الـDOM اللي فيها الوسيط الرابع) */
+const ICON_SLIDE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4.5a1.6 1.6 0 1 0 0-.001"/><path d="M11 9l3.5 1.6 2.5 3.4"/><path d="M11 9 8 12l3 1.6 1.5 3"/><path d="M3 20h12"/><path d="M15 20h6"/></svg>';
+export function hookSlideButton(hud) {
+  if (!hud || typeof hud.registerAction !== 'function') return false;
+  if (slideBtn && slideBtn.parentNode) return true;
+  try { slideBtn = hud.registerAction('slide', ICON_SLIDE, () => { slide(); }, 'aux'); } catch (e) { slideBtn = null; }
+  return !!slideBtn;
+}
+let slideBtn = null;
+
 register('player', {
-  init() {},
+  init() {
+    try { import('../ui/hud.js').then((m) => hookSlideButton(m)).catch(() => {}); } catch (e) {}
+  },
   update() { guardDead(performance.now()); },
-  heal, isDead, toggleProne,
+  heal, isDead, toggleProne, slide,
 });
 
 // للاختبارات من غير متصفح (tests/player.test.mjs)

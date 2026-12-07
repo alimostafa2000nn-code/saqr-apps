@@ -763,7 +763,41 @@ function ensureDriven(rig) {
   try { a.reset(); a.setEffectiveWeight(1); a.play(); if (!rig.cur) rig.cur = a === rig.actions.idle ? 'idle' : (a === rig.actions.aim ? 'aim' : rig.cur); } catch (e) {}
 }
 
+/* ٧٦٠ (طلب علي ٣:٣١): الانبطاح والتزحلق — الموديل كان بياخد وضع القعدة بس.
+   بنلف جذر الموديل حوالين محور x: ‎-١.٤٥ راديان = الجسم على بطنه (الرأس لقدام،
+   مش قعدة مقلوبة)، والتزحلق ميل خفيف لورا مع نزول. الدوران حوالين نقطة القدمين
+   فالارتفاع مش محتاج تعديل. */
+const POSE = { prone: -1.45, slide: 0.34, slideDrop: 0.12 };
+/* الكليب بيتحرّك على جذر الموديل، فلو كتبنا rotation.x في update() الميكسر بيمسحه
+   في نفس الفريم (اتقاس: rotX رجع ٠ واللاعب واقف). بنكتب الوضع في onBeforeRender
+   — بيتنادى بعد تحديث الميكسر وقبل الرسم بالظبط. */
+function poseApply(pm) {
+  const w = pm.userData.poseWant || 0;
+  const node = pm.userData.poseNode || (pm.children && pm.children[0]);
+  if (!node) return;
+  const base = pm.userData.poseX || 0;
+  node.rotation.x = base + w;
+}
+function posePlayer() {
+  const pm = (typeof window !== 'undefined' && window.__PMODEL) ? window.__PMODEL() : null;
+  const P = (typeof window !== 'undefined' && window.__PLAYER && window.__PLAYER.P) || null;
+  if (!pm || !P) return;
+  if (!pm.userData.poseSet) {
+    pm.userData.poseSet = 1;
+    // عقدة الـarmature (أول ولد) هي اللي بتتحرك عليها الكليبات — الجروب نفسه مش
+    // بيتأثر بالانيميشن، فالدوران عليها بيثبت (اتقاس: rotX فضل ‎-١.٤٥ والطول ٠.٦٦م)
+    const node = pm.children && pm.children[0];
+    pm.userData.poseNode = node || null;
+    pm.userData.poseX = (node && node.rotation.x) || 0;
+    pm.userData.poseWant = 0;
+  }
+  poseApply(pm);
+  try { window.__POSE = { n: ((window.__POSE && window.__POSE.n) || 0) + 1, want: pm.userData.poseWant, node: !!pm.userData.poseNode, rx: pm.userData.poseNode ? +pm.userData.poseNode.rotation.x.toFixed(2) : null }; } catch (e) {}
+  pm.userData.poseWant = P.prone ? POSE.prone : (P.slideT > 0 ? POSE.slide : 0);
+}
+
 export function update(dt) {
+  try { posePlayer(); } catch (e) {}
   if (!rigs.length) return;
   const step = safeStep(dt);
   for (let i = 0; i < rigs.length; i++) {
