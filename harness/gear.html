@@ -1,0 +1,49 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script type="importmap">{"imports":{
+  "three":"/node_modules/three/build/three.module.js",
+  "three/examples/jsm/":"/node_modules/three/examples/jsm/"
+}}</script>
+<style>html,body{margin:0;height:100%;background:#20262f;overflow:hidden}</style></head><body>
+<script type="module">
+import * as THREE from 'three';
+import * as chars from '/src/modules/character.js';
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x20262f);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x555555, 1.3));
+const dl = new THREE.DirectionalLight(0xffffff, 1.5); dl.position.set(4, 9, 6); scene.add(dl);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshLambertMaterial({ color: 0x39412f }));
+ground.rotation.x = -Math.PI / 2; scene.add(ground);
+const cam = new THREE.PerspectiveCamera(45, 1000/620, 0.05, 200);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(2); renderer.setSize(1000, 620);
+document.body.appendChild(renderer.domElement);
+const info = await chars.preload();
+const mk = (x, gear) => {
+  const m = chars.make(0, { height: 1.75 });
+  m.position.set(x, 0, 0);
+  scene.add(m);
+  if (gear) chars.attachGearVisual(m, gear);
+  return m;
+};
+const models = [
+  mk(-1.6, null),
+  mk(-0.5, { helmet: { lvl: 1 }, vest: { lvl: 1 }, backpack: 1 }),
+  mk(0.6, { helmet: { lvl: 2 }, vest: { lvl: 2 }, backpack: 2, pan: true }),
+  mk(1.7, { helmet: { lvl: 3 }, vest: { lvl: 3 }, backpack: 3, pan: true, ghillie: true }),
+];
+chars.update(0.016);
+window.__shot = (z, yaw) => {
+  cam.position.set(0, z < 6 ? 1.55 : 1.9, z);
+  cam.lookAt(0, 1.0, 0);
+  models.forEach(m => { m.rotation.y = yaw || 0; });
+  renderer.render(scene, cam);
+  return true;
+};
+window.__INFO = info;
+window.__MODELS = models;
+window.__THREE = THREE;
+window.__SHOT = window.__shot;
+window.__shot(4.2, 0.35);
+window.__READY = 1;
+</script></body></html>

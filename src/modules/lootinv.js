@@ -423,6 +423,8 @@ function mat(color) {
 const G_ITEM = new THREE.BoxGeometry(0.34, 0.22, 0.34);
 const G_LABEL = new THREE.PlaneGeometry(0.9, 0.24);
 const G_BEAM = new THREE.CylinderGeometry(0.035, 0.035, 0.95, 6, 1, true);   // 427: عمود ضوء
+const G_BAG = new THREE.BoxGeometry(0.62, 0.34, 0.46);                      // شنطة الموت
+const BAG_KINDS = { bag: 1, drop: 1, box: 1 };
 
 function labelTex(text, color) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 68;
@@ -458,6 +460,9 @@ const ARMOR_KINDS = { helmet: 1, vest: 1, backpack: 1, ghillie: 1, pan: 1, balli
 
 export function itemLabel(it) {
   const def = ITEMS[it.id];
+  if (it.kind === 'bag') return 'شنطة';
+  if (it.kind === 'drop') return 'صندوق رعاية';
+  if (it.kind === 'box') return 'صندوق';
   if (it.kind === 'ammo') return '+' + (it.n || 30) + ' ' + ((AMMO[it.id] || {}).ar || it.id);
   if (it.kind === 'weapon') return (WEAPONS[it.id] || {}).ar || it.id;
   if (def) return def.ar + ((it.n || 1) > 1 ? ' ×' + it.n : '');
@@ -475,8 +480,10 @@ export function addWorld(kind, id, x, z, opts) {
   // 427: العتاد لونه بيقول مستواه، وباين من مسافة
   const color = armor ? levelColor(kind, def && def.lvl) : (COLOR[kind] || 0x9a9a9a);
   const g = new THREE.Group();
-  const box = new THREE.Mesh(G_ITEM, mat(color));
-  box.position.y = 0.18; g.add(box);
+  const isBag = !!BAG_KINDS[kind];
+  const box = new THREE.Mesh(isBag ? G_BAG : G_ITEM, mat(color));
+  box.position.y = isBag ? 0.2 : 0.18;
+  g.add(box);
   if (armor) box.scale.set(1.25, 1.25, 1.25);
   let label = null;
   try {
@@ -493,6 +500,11 @@ export function addWorld(kind, id, x, z, opts) {
         new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.45, depthWrite: false, blending: THREE.AdditiveBlending }));
       beam.position.y = 0.55;
       g.add(beam);
+    } else if (isBag) {
+      label = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+      label.scale.set(1.5, 0.4, 1);
+      label.position.set(0, 0.78, 0);
+      g.add(label);
     } else {
       label = new THREE.Mesh(G_LABEL, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
       label.position.set(0, 0.52, 0); label.rotation.x = -0.55; g.add(label);
@@ -1090,7 +1102,7 @@ export function renderBag() {
   list.forEach((r, i) => {
     const row = el('div', 'row', UI.bagEl);
     const sp = el('span', '', row);
-    sp.textContent = r.kind === 'weapon' ? ((WEAPONS[r.id] || {}).ar || r.id) : (ITEMS[r.id] ? ITEMS[r.id].ar : r.id);
+    sp.textContent = itemLabel({ kind: r.kind, id: r.id, n: r.n });
     const b = el('b', '', row); b.textContent = 'خد';
     row.addEventListener('click', e => { e.preventDefault(); takeBagItem(i); });
   });
