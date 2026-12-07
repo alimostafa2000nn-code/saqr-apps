@@ -33,7 +33,7 @@ const CSS = `
 #ph-comp{left:50%;top:1.4vmin;transform:translateX(-50%);width:48vmin;height:6.2vmin;overflow:hidden;background:linear-gradient(90deg,#0000,#00000059 18%,#00000059 82%,#0000);border-color:#ffffff1f}
 #ph-comp canvas{display:block;width:100%;height:100%}
 #ph-hp{left:3vmin;bottom:34vmin;width:28vmin;height:3.2vmin;border-radius:6px;overflow:hidden;background:#00000077}
-#ph-hpfill{position:absolute;inset:0;width:100%;background:#f2f2f2cc;transition:width .12s linear}
+#ph-hpfill{position:absolute;inset:0;width:100%;background:#7CC24A;transition:width .12s linear}
 #ph-hptx{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 2vmin/1 'Cairo',system-ui;color:#111;text-shadow:0 1px 0 #fff8}
 #ph-ammo{right:3vmin;bottom:4vmin;min-width:19vmin;padding:.7vmin 1.1vmin 3vmin;text-align:center}
 #ph-mag{font:800 4.2vmin/1 'Cairo',system-ui;color:#fff;text-shadow:0 2px 4px #0009;direction:ltr;unicode-bidi:isolate;white-space:nowrap}
@@ -43,8 +43,8 @@ const CSS = `
 #ph .hud-icon{width:3.2vmin;height:3.2vmin;stroke:currentColor;fill:none;flex:none;opacity:.92;vertical-align:-.4vmin}
 #ph-ammo{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5vmin}
 #ph-hpicon{position:absolute;left:.8vmin;top:50%;transform:translateY(-50%);width:2.2vmin;height:2.2vmin;stroke:#111;fill:none;opacity:.9}
-#ph-kf{position:absolute;right:41vmin;top:2.4vmin;display:flex;flex-direction:column;gap:.5vmin;max-width:34vmin;align-items:flex-end}
-#ph-kf .row{background:#0a0a0ac4;border:1px solid #ffffff26;border-radius:6px;padding:.55vmin 1vmin;font:700 2.1vmin/1.15 'Cairo',system-ui;color:#fff;display:flex;align-items:center;gap:.7vmin;direction:ltr;white-space:nowrap;transition:opacity .3s linear}
+#ph-kf{position:absolute;left:39%;top:68%;width:22%;min-width:34vmin;display:flex;flex-direction:column;gap:.4vmin;align-items:stretch}
+#ph-kf .row{background:#000000b3;border:0;border-radius:4px;padding:.5vmin 1vmin;font:600 13px/1.2 'Cairo',system-ui;color:#fff;display:flex;align-items:center;gap:.6vmin;direction:ltr;white-space:nowrap;transition:opacity .3s linear;justify-content:center}
 #ph-kf .row.old{opacity:.45}
 #ph-kf .row b,#ph-kf .row .v{font-weight:800;max-width:14vmin;overflow:hidden;text-overflow:ellipsis}
 #ph-kf .row .a{color:#41d97a}
@@ -176,6 +176,15 @@ html.lefty #ph-fl{right:33vmin;left:auto}
 #sq-root #ph-hp{position:static!important;height:100%!important;width:100%!important;background:none!important;margin:0!important;padding:0!important}
 #sq-root #ph-hpfill{height:100%!important;width:100%!important;background:#57d75a!important;border-radius:3px!important}
 #sq-root #ph-hptx{display:none!important}
+/* ---- قسم damage feedback: الشاشة الحمرا + قوس اتجاه الإصابة + عدّاد القتلات ---- */
+#ph-dmg{position:fixed;inset:0;pointer-events:none;z-index:7;opacity:0;
+ background:radial-gradient(ellipse at center,#0000 40%,#6E1B1B99 76%,#6E1B1BE6 100%)}
+#ph-arc{position:fixed;left:50%;top:50%;width:0;height:0;pointer-events:none;z-index:7;opacity:0;transition:opacity .18s linear}
+#ph-arc .a{position:absolute;left:-45px;top:-90px;width:90px;height:90px;box-sizing:border-box;
+ border-radius:90px 90px 0 0;border-top:4px solid #c8342c;border-left:2px solid #c8342c88;border-right:2px solid #c8342c88;
+ filter:drop-shadow(0 0 6px #6E1B1Bcc)}
+#ph-kfcnt{position:absolute;left:61%;top:68%;margin-left:1.2vmin;font:800 26px/1 'Cairo',system-ui;color:#E0662A;
+ text-shadow:0 2px 6px #000a;pointer-events:none}
 `;
 
 function mk(tag, id, css) {
@@ -186,7 +195,7 @@ function mk(tag, id, css) {
 }
 
 import * as af from '../modules/audio_free.js';
-import { on, get } from '../shared.js';
+import { on, get, EV } from '../shared.js';
 import * as mm from '../modules/minimap.js';
 
 let _el = null;
@@ -217,6 +226,17 @@ export function initHud(opts) {
   const root = mk('div', 'ph');
   document.body.appendChild(root);
   el.root = root;
+
+  // damage feedback: نسمع EV.PLAYER_HIT مرة واحدة + نكشف دالة للتجربة/الرن
+  try {
+    if (!window.__PHHURT_BOUND) {
+      window.__PHHURT_BOUND = 1;
+      on(EV.PLAYER_HIT, d => { try { hudHurt(d && d.damage, d && d.from); } catch (e) {} });
+    }
+    window.__PHHURT = (n, from) => { hudHurt(n, from); return { total: HURT.total, lvl: HURT.lvl }; };
+    window.__PHHURTSTATS = () => ({ total: HURT.total, lvl: HURT.lvl, last: HURT.last, arcDeg: HURT.arcDeg,
+      vigOpacity: el.dmg ? (+el.dmg.style.opacity || 0) : 0, arcOpacity: el.arc ? (+el.arc.style.opacity || 0) : 0 });
+  } catch (e) {}
 
   // قرار ٨:١٦: بانل الأهداف/الترتيب بيتشال من الـDOM نهائيًا (مش CSS بس)
   const killModeHud = () => { try { const m = document.getElementById('modehud'); if (m) m.remove(); } catch (e) {} };
@@ -308,6 +328,11 @@ export function initHud(opts) {
   const kf = mk('div', 'ph-kf');
   root.appendChild(kf);
   el.kf = kf;
+
+  // قسم damage feedback — ملكي: الشاشة الحمرا + قوس الاتجاه + عدّاد القتلات
+  const dmgEl = mk('div', 'ph-dmg'); root.appendChild(dmgEl); el.dmg = dmgEl;
+  const arcEl = mk('div', 'ph-arc'); arcEl.innerHTML = '<i class="a"></i>'; root.appendChild(arcEl); el.arc = arcEl;
+  const kfc = mk('div'); kfc.id = 'ph-kfcnt'; kfc.textContent = ''; root.appendChild(kfc); el.kfcnt = kfc;
 
   // أعمدة الأزرار
   const slots = mk('div', 'ph-slots');
@@ -1013,6 +1038,68 @@ export function wireHudEvents() {
   if (typeof window !== 'undefined') window.__NOTE = notify; // للاختبار البصري
 }
 
+
+// ---- damage feedback: الشاشة الحمرا + قوس اتجاه الإصابة --------------------
+// المواصفات: vignette من عيلة #6E1B1B، شفافية بتزيد مع قرب الدم، بتختفي بعد
+// ~٢ث من آخر إصابة، وومضة أقوى أول ٠.١٤ث. القوس ~٩٠px من مركز الشاشة وبيتلاشى في ~١.٥ث.
+const VIG_FADE = 2000, ARC_FADE = 1500, ARC_R = 90;
+const HURT = { last: 0, lvl: 0, arcT: 0, arcDeg: 0, total: 0 };
+export const HURT_SPEC = { fadeMs: VIG_FADE, arcFadeMs: ARC_FADE, radiusPx: ARC_R, color: '#6E1B1B', arcColor: '#c8342c' };
+
+// زاوية اللي ضربك بالنسبة لاتجاه نظرك: ٠ = قدامك، +٩٠ = على يمينك، ١٨٠ = وراك.
+export function hudArcAngle(from, P, yaw) {
+  if (!from || !P) return null;
+  const dx = (+from.x || 0) - (+P.x || 0), dz = (+from.z || 0) - (+P.z || 0);
+  if (!isFinite(dx) || !isFinite(dz) || (dx === 0 && dz === 0)) return null;
+  const y = +yaw || 0;
+  const fx = -Math.sin(y), fz = -Math.cos(y);   // قدام الكاميرا
+  const rx = Math.cos(y), rz = -Math.sin(y);    // يمين الكاميرا
+  return Math.atan2(dx * rx + dz * rz, dx * fx + dz * fz) * 180 / Math.PI;
+}
+
+function camYaw() {
+  try { const c = window.__CAM; if (c && c.rotation) return c.rotation.y; } catch (e) {}
+  try { const P = (window.__PLAYER && window.__PLAYER.P) || lastP; if (P && P.yaw != null) return P.yaw; } catch (e) {}
+  return 0;
+}
+
+// بيتنادى من EV.PLAYER_HIT ومن أي حاجة عندها رقم ضرر (window.__PHHURT)
+export function hudHurt(damage, from) {
+  const n = Math.max(0, +damage || 0);
+  if (!n) return;
+  const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  HURT.last = now; HURT.total += n;
+  HURT.lvl = Math.max(0.30, Math.min(1, n / 30));
+  const src = from || (typeof window !== 'undefined' ? window.__PHHITFROM : null);
+  const P = (typeof window !== 'undefined' && window.__PLAYER && window.__PLAYER.P) || lastP;
+  const a = hudArcAngle(src, P, camYaw());
+  if (a != null) { HURT.arcT = now; HURT.arcDeg = a; }
+  tickHurt(now);
+}
+
+function tickHurt(now) {
+  if (el.dmg) {
+    const t = now - HURT.last;
+    let op = 0;
+    if (HURT.last && t < VIG_FADE) {
+      op = HURT.lvl * (1 - t / VIG_FADE) * (t < 140 ? 1.45 : 1);
+      if (op > 1) op = 1;
+    }
+    el.dmg.style.opacity = op.toFixed(3);
+  }
+  if (el.arc) {
+    const ta = now - HURT.arcT;
+    if (HURT.arcT && ta < ARC_FADE) {
+      el.arc.style.opacity = (0.9 * (1 - ta / ARC_FADE)).toFixed(3);
+      el.arc.style.transform = 'rotate(' + HURT.arcDeg.toFixed(1) + 'deg)';
+    } else if (el.arc.style.opacity !== '0') el.arc.style.opacity = '0';
+  }
+  if (el.kfcnt) {
+    const n = String(myKills);
+    if (el.kfcnt.textContent !== n) el.kfcnt.textContent = n;
+  }
+}
+
 export function updateHud(s) {
   if (!s || !el.hpFill) return;
   if (s.P) lastP = s.P;
@@ -1021,10 +1108,11 @@ export function updateHud(s) {
   let _scoped = false;
   try { _scoped = !!(window.__SC && window.__SC.isOpen && window.__SC.isOpen()); } catch (e) {}
   if (document.body && document.body.classList.contains('scoped') !== _scoped) document.body.classList.toggle('scoped', _scoped);
+  try { tickHurt(performance.now()); } catch (e) {}
   const hp = Math.max(0, Math.round(s.P.hp));
   el.hpFill.style.width = Math.min(100, hp) + '%';
   el.hpTx.textContent = ad(hp);
-  el.hpFill.style.background = hp > 60 ? '#f2f2f2cc' : hp > 25 ? '#e7c06acc' : '#d9583fdd';
+  el.hpFill.style.background = hp > 60 ? '#7CC24A' : hp > 25 ? '#d9a93f' : '#d9583fdd';
 
   const d = s.W && s.W.def;
   if (d) {
