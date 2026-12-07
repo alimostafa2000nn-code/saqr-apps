@@ -1652,49 +1652,77 @@ export function openModelPreview(itemId) {
     root.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(root);
     const size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
-    // الكادر: الجسم بيتقاس بالطول (واقف)، والسلاح بأطول بُعد (ممدود) وبزاوية ٣/٤
+    const halfH = Math.tan((cam.fov * Math.PI / 180) / 2);
+    const halfW = halfH * (cam.aspect || 1);
     if (kind === 'weapon') {
       // السلاح ممدود على Z (الماسورة على -Z) — كاميرا على المحور الأفقي = بروفايل جانبي،
-      // والمسافة محسوبة من الـbounding box عشان السلاح يملأ ~٧٠% من عرض الكادر دايمًا.
-      const halfH = Math.tan((cam.fov * Math.PI / 180) / 2);
-      const halfW = halfH * (cam.aspect || 1);
+      // والمسافة من الـbounding box عشان كل سلاح يملأ ~٧٠% من عرض الكادر بنفس الحجم.
       const L = Math.max(size.z, 0.1);
-      const distW = L / (1.4 * halfW);
-      cam.position.set(c.x + distW, c.y + size.y * 0.12, c.z);
+      cam.position.set(c.x + L / (1.4 * halfW), c.y + size.y * 0.12, c.z);
       cam.lookAt(c.x, c.y, c.z);
-      cam.updateProjectionMatrix();
-      PREV.kind = 'weapon';
-      PREV.obj = root;
-      PREV.spin = 0;
-      const tickW = () => {
-        if (!PREV.obj) return;
-        PREV.spin += 0.010;
-        PREV.obj.rotation.y = Math.sin(PREV.spin) * 0.22;   // ميل خفيف يوضّح العمق
-        renderer.render(scene, cam);
-        PREV.raf = requestAnimationFrame(tickW);
-      };
-      tickW();
-      return;
-    }
-    const span = size.y * 1.04;
-    const dist = (span / 2) / Math.tan((cam.fov * Math.PI / 180) / 2) * 1.10;
-    {
+    } else if (kind === 'object') {
+      // مركبة/مظلة: زاوية ٣/٤ والمسافة من أطول بُعد
+      const R = Math.max(size.x, size.y, size.z, 0.2);
+      const dist = R / (1.25 * Math.min(halfW, halfH));
+      cam.position.set(c.x + dist * 0.5, c.y + R * 0.5, c.z + dist * 0.8);
+      cam.lookAt(c.x, c.y, c.z);
+    } else {
+      const dist = (size.y * 1.04 / 2) / halfH * 1.10;
       cam.position.set(c.x, c.y + size.y * 0.04, c.z + dist);
       cam.lookAt(c.x, c.y + size.y * 0.02, c.z);
     }
     cam.updateProjectionMatrix();
-    try { console.log('[eco-preview]', JSON.stringify({ made: !!root, h: +size.y.toFixed(2), w: +size.x.toFixed(2), d: +size.z.toFixed(2), cam: cam.position.toArray().map(v => +v.toFixed(2)), dist: +dist.toFixed(2) })); } catch (e) {}
     PREV.obj = root;
+    PREV.spin = 0;
+    const amp = kind === 'weapon' ? 0.22 : kind === 'char' ? 0.55 : 0.35;
+    const step = kind === 'weapon' ? 0.010 : 0.012;
     const tick = () => {
       if (!PREV.obj) return;
-      PREV.spin += 0.012;
-      PREV.obj.rotation.y = Math.sin(PREV.spin) * 0.55;
+      PREV.spin += step;
+      PREV.obj.rotation.y = Math.sin(PREV.spin) * amp;
       renderer.render(scene, cam);
-      if (!PREV.dbg) { PREV.dbg = 1; try { console.log('[eco-preview] draw', JSON.stringify({ tri: renderer.info.render.triangles, calls: renderer.info.render.calls, w: renderer.domElement.width, h: renderer.domElement.height })); } catch (e) {} }
       PREV.raf = requestAnimationFrame(tick);
     };
     tick();
   };
+  // مظلة المعاينة: نفس شكل كانوبي descent.js (قبة + شريط أبيض + ٦ حبال) بلون السكن
+  const buildChute = color => {
+    const g = new THREE.Group();
+    const can = new THREE.Mesh(new THREE.SphereGeometry(4.2, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.44),
+      new THREE.MeshLambertMaterial({ color: new THREE.Color(color), side: THREE.DoubleSide, emissive: 0x221100, emissiveIntensity: 0.6 }));
+    g.add(can);
+    const stripe = new THREE.Mesh(new THREE.SphereGeometry(4.22, 16, 3, 0, Math.PI * 2, Math.PI * 0.10, Math.PI * 0.10),
+      new THREE.MeshLambertMaterial({ color: 0xf3f3f3, side: THREE.DoubleSide }));
+    g.add(stripe);
+    const lm = new THREE.LineBasicMaterial({ color: 0x333333 });
+    for (let i = 0; i < 6; i++) {
+      const a = i / 6 * Math.PI * 2;
+      g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(Math.cos(a) * 3.6, -0.4, Math.sin(a) * 3.6),
+        new THREE.Vector3(0, -4.6, 0)]), lm));
+    }
+    return g;
+  };
+  // المظلة: نفس شكل الكانوبي بتاع descent.js بلون السكن
+  if (it.type === 'chute') {
+    frame(buildChute(it.color || '#ff7a1a'), 'object');
+    return true;
+  }
+  // المركبات: ميش البيك أب الحقيقي من assets/veh بلون الدهان
+  if (it.type === 'vehicle') {
+    const vtint = new THREE.Color(it.color || '#c2a878');
+    new GLTFLoader().load('assets/veh/pickup.glb', gl => {
+      const g = gl.scene;
+      g.traverse(o => {
+        if (!o.isMesh || !o.material) return;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        const out = mats.map(m => { if (!m) return m; const c2 = m.clone(); c2.color = (m.color ? m.color.clone() : new THREE.Color(0xffffff)).lerp(vtint, 0.75); c2.needsUpdate = true; return c2; });
+        o.material = Array.isArray(o.material) ? out : out[0];
+      });
+      frame(g, 'object');
+    }, undefined, () => {});
+    return true;
+  }
   // الأسلحة: ميش حقيقي من assets/wpn + لون السكن. الأسلحة العامة (wpn_sand…) بتعرض رشاش أساسي.
   if (it.type === 'weapon') {
     const wid = it.weapon || 'm416';
