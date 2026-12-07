@@ -886,7 +886,7 @@ function step(dt){
     gun.position.y-=.09*Math.sin(k*Math.PI);gun.rotation.z+=.35*Math.sin(k*Math.PI)}
   const _sc=scopes.isOpen();
   if(gun)gun.visible=!_sc && !(VIEW==='tps' && !P.ads && !P.dead);
-  if(!_sc){cam.fov=FOVBASE-t*10;cam.updateProjectionMatrix();}
+  if(!_sc){let _fv=FOVBASE-t*10;try{const CB=CBAPI();if(CB&&CB.adsFov)_fv=CB.adsFov(FOVBASE,t)}catch(e){}cam.fov=_fv;cam.updateProjectionMatrix();}
   // ---- كاميرا الشخص الثالث (زي ببجي): الكاميرا ورا اللاعب، والتصويب بيرجّعها أول شخص ----
   const tpsOn = VIEW === 'tps' && !P.ads && !(function(){try{return scopes.isOpen()}catch(e){return false}})() && !P.dead;
   const pm = tpsOn ? ensurePlayerModel() : playerModel;
@@ -1221,6 +1221,8 @@ const FT=[];function ftPush(ms){try{FT.push(ms);if(FT.length>240)FT.shift();}cat
 /* سقف الإطارات (30/60/0=بدون سقف) — 566. يقلل الحرارة والبطارية على الموبايل. */
 let FPS_CAP=0;try{FPS_CAP=Math.max(0,+(localStorage.getItem('maydan_fps_cap')||0)||0)}catch(e){}
 let CAP_SKIPS=0;
+// ٨٢٢: شاشة اختيار الشخصية أو الإعدادات مفتوحة = الحركة والإدخال بيقفوا، الرسم بيكمل
+function uiPaused(){try{return !!((charselect.isCharSelectOpen&&charselect.isCharSelectOpen())||(settings.isSettingsOpen&&settings.isSettingsOpen()))}catch(e){return false}}
 function loop(n){
   // التسجيل في أول الحلقة مش في آخرها: أي استثناء جوه الفريم ما يوقفش اللوب للأبد.
   requestAnimationFrame(loop);
@@ -1228,7 +1230,7 @@ function loop(n){
   try{
     if(FPS_CAP>0 && (n-last) < (1000/FPS_CAP)-1.5){ CAP_SKIPS++; return; }
     const dt=Math.min(.05,(n-last)/1000);last=n;
-    try{ step(dt); updateAll(dt,n); }catch(e){ logErr(e,'step'); }
+    try{ if(uiPaused()){ updateAll(dt,n); } else { step(dt); updateAll(dt,n); } }catch(e){ logErr(e,'step'); }
     try{ if(n-HUD_T>100){HUD_T=n;updateHUD(); if(PERF_OV_OPEN && n-PERF_OV_T>500){PERF_OV_T=n;renderPerfOverlay();}} }catch(e){ logErr(e,'hud'); }
     try{ sunFollow(); renderFrame(); perfTick(); }catch(e){ logErr(e,'render'); }
     ftPush(performance.now()-n);

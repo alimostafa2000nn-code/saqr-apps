@@ -1,0 +1,18 @@
+import http from 'http'; import fs from 'fs'; import path from 'path';
+import puppeteer from 'puppeteer-core';
+const root=path.resolve('www');
+const types={'.html':'text/html','.js':'text/javascript','.json':'application/json','.css':'text/css','.png':'image/png','.glb':'model/gltf-binary','.woff2':'font/woff2'};
+const srv=http.createServer((q,r)=>{let u=decodeURIComponent(q.url.split('?')[0]);if(u==='/')u='/index.html';const f=path.join(root,u);fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);r.end('x');return}r.writeHead(200,{'content-type':types[path.extname(f)]||'application/octet-stream'});r.end(d)})});
+await new Promise(res=>srv.listen(8817,res));
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--window-size=900,500']});
+const p=await b.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(String(e).slice(0,100)));
+await p.goto('http://127.0.0.1:8817/index.html',{waitUntil:'load',timeout:40000});
+await p.waitForFunction('window.__MODES&&window.__DECALS&&window.__PLAYER',{timeout:40000});
+const out={};
+out.start=await p.evaluate(()=>{try{return (window.__MODES.start({mode:'classic',playerCount:4,countdown:0,host:true})||{}).phase}catch(e){return 'E '+e}});
+await new Promise(r=>setTimeout(r,1500));
+out.dec=await p.evaluate(()=>{try{const P=window.__PLAYER.P,D=window.__DECALS;const s0=JSON.parse(JSON.stringify(D.stats));const near=D.impact({x:P.x+2,y:1.4,z:P.z},{x:0,y:1,z:0},'concrete');const s1=JSON.parse(JSON.stringify(D.stats));const far=D.impact({x:P.x+900,y:1.4,z:P.z},{x:0,y:1,z:0},'concrete');const s2=JSON.parse(JSON.stringify(D.stats));return {s0,s1,s2,near:!!near,far:!!far,cnt:D.count(),cam:window.__CAM(),P:{x:+P.x.toFixed(1),z:+P.z.toFixed(1)}}}catch(e){return 'E '+e}});
+out.fonts=await p.evaluate(()=>{try{const t=document.querySelector('#ph-act .ab')||document.querySelector('#ph-slots .sl');const el=document.querySelector('#ph');return {btn:t&&t.textContent,btnFont:t&&getComputedStyle(t).fontFamily,phFont:el&&getComputedStyle(el).fontFamily,cairo:[...document.fonts].filter(f=>/Cairo/i.test(f.family)).map(f=>f.family+':'+f.weight+':'+f.status)}}catch(e){return 'E '+e}});
+out.errs=errs.slice(0,3);
+console.log(JSON.stringify(out));
+await b.close(); srv.close();
