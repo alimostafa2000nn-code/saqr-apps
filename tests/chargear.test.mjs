@@ -20,8 +20,10 @@ ok(list.every(v => v.skins.night.family === 'night'), 'السكن الليلي �
 ok(list.every(v => v.skins.city.family === 'urban'), 'سكن المدينة بيستخدم تكستشرات المدينة');
 ok(list.slice(0, 10).every(v => v.team === 'blue') && list.slice(10).every(v => v.team === 'red'), '١–١٠ أزرق و١١–٢٠ أحمر');
 ok(new Set(list.map(v => v.head)).size >= 6, '٦ أشكال غطا راس على الأقل');
+ok(new Set(list.map(v => v.id)).size === 20, '٢٠ id مختلفة');
 ok(new Set(list.map(v => v.gear)).size >= 4, '٤ أنواع عتاد على الأقل');
-ok(new Set(list.map(v => v.face)).size >= 4, '٤ أشكال لحية على الأقل');
+ok(list.every(v => v.cover && v.cover !== 'none'), 'كل الشخصيات وشها مغطّى');
+ok(new Set(list.map(v => v.cover)).size >= 3, '٣ أنواع تغطية وش مختلفة');
 
 // السكن الليلي لازم يبان أغمق بكتير من الصحراوي، والمدينة رمادي مش رملي
 {

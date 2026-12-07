@@ -112,29 +112,6 @@ function headgear(kind, p, out) {
       out.team.push(torus(0.104, 0.010, 0, HEAD_Y + 0.112, 0.004, team, Math.PI * 2, 20));
       break;
     }
-    case 'balaclava': {
-      // البالكلافا: قشرة على ميش الراس (character.js) + لفّة قماش عند العين + فتحة عدسة رفيعة
-      out.rest.push(cyl(0.090, 0.112, 0.095, 0, HEAD_Y - 0.115, 0.0, dark, 16));
-      out.rest.push(torus(0.100, 0.013, 0, HEAD_Y + 0.030, 0.004, dark2, Math.PI * 2, 18));
-      out.team.push(box(0.026, 0.014, 0.011, 0.080, HEAD_Y + 0.070, 0.078, team, 0, 0.5, 0));
-      break;
-    }
-    case 'halfmask': {
-      // النصّي: قشرة كاملة + نظارة كبيرة (عدسة عريضة) + جسر أنف
-      out.rest.push(cyl(0.090, 0.110, 0.065, 0, HEAD_Y - 0.118, 0.0, dark, 16));
-      out.rest.push(torus(0.099, 0.021, 0, HEAD_Y + 0.028, 0.004, LENS, Math.PI * 2, 18));
-      
-      out.team.push(box(0.024, 0.013, 0.011, 0.080, HEAD_Y + 0.018, 0.072, team, 0, 0.6, 0));
-      break;
-    }
-    case 'visor': {
-      // خوذة بنازل: نازل عريض على الوش + إطار معدني فوقه
-      out.rest.push(cyl(0.090, 0.112, 0.055, 0, HEAD_Y - 0.110, 0.0, dark, 16));
-      out.rest.push(torus(0.099, 0.024, 0, HEAD_Y + 0.026, 0.004, LENS, Math.PI * 2, 18));
-      out.rest.push(box(0.130, 0.030, 0.014, 0, HEAD_Y + 0.026, 0.146, LENS, -0.04));
-      out.team.push(box(0.040, 0.013, 0.012, 0.096, HEAD_Y + 0.062, 0.030, team, 0, 0.4, 0));
-      break;
-    }
     case 'shemagh': {
       // غطا راس + خدّين سايحين + طرحة ورا (+ لثام لو مطلوب)
       out.rest.push(sph(0.118, 0, HEAD_Y + 0.052, 0.0, cloth, 1.06, 0.86, 1.06, 18, 12));
@@ -164,9 +141,27 @@ function eyes(p, out) {
   }
 }
 
+const COVERED_HEAD = { balaclava: 1, halfmask: 1, visor: 1 };
+
+function faceCover(kind, p, out) {
+  // تغطية الوش: قشرة على ميش الراس (في character.js) + شريط عين + رقبة
+  if (!kind || kind === 'none') return;
+  const team = p.team;
+  out.rest.push(cyl(0.086, 0.104, 0.070, 0, HEAD_Y - 0.163, 0.0, p.dark, 16));
+  if (kind === 'balaclava') {
+    out.rest.push(torus(0.100, 0.013, 0, HEAD_Y + 0.030, 0.004, DARK2, Math.PI * 2, 18));
+    out.team.push(box(0.026, 0.014, 0.011, 0.080, HEAD_Y + 0.070, 0.078, team, 0, 0.5, 0));
+  } else if (kind === 'halfmask') {
+    out.rest.push(torus(0.099, 0.021, 0, HEAD_Y + 0.028, 0.004, LENS, Math.PI * 2, 18));
+    out.team.push(box(0.024, 0.013, 0.011, 0.080, HEAD_Y + 0.018, 0.072, team, 0, 0.6, 0));
+  } else if (kind === 'visor') {
+    out.rest.push(torus(0.101, 0.026, 0, HEAD_Y + 0.026, 0.004, LENS, Math.PI * 2, 18));
+    out.team.push(box(0.040, 0.013, 0.012, 0.096, HEAD_Y + 0.062, 0.030, team, 0, 0.4, 0));
+  }
+}
+
 function facehair(kind, p, out) {
   const hair = p.hair, skin = p.skin;
-  eyes(p, out);
   if (!kind || kind === 'clean') return;
   if (kind === 'stubble') {
     out.rest.push(beardArc(0.101, 0.013, HEAD_Y - 0.048, hair, Math.PI * 1.05, 0, 1.02, 1.02));
@@ -317,6 +312,8 @@ function piecesFor(spec, skin) {
   const p = paletteOf(spec, skin);
   const out = { rest: [], team: [] };
   headgear(spec.head || 'helmet', p, out);
+  faceCover(spec.cover || 'none', p, out);
+  if (!COVERED_HEAD[spec.head]) eyes(p, out);   // العيون جيومتري للوش المكشوف بس
   facehair(spec.face || 'clean', p, out);
   bodyGear(spec.gear || 'vest', p, out);
   armBand(p, out);

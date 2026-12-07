@@ -1,5 +1,5 @@
 diff --git a/src/modules/character.js b/src/modules/character.js
-index c618299..9b2ba16 100644
+index c618299..279ac68 100644
 --- a/src/modules/character.js
 +++ b/src/modules/character.js
 @@ -12,6 +12,7 @@ import * as THREE from 'three';
@@ -125,7 +125,7 @@ index c618299..9b2ba16 100644
  // ظل تلامس: بلوب ناعم تحت القدمين، مش معتمد على زاوية الشمس.
  let _blobTex = null;
  function blobTex() {
-@@ -348,19 +386,192 @@ function addBlob(root, s) {
+@@ -348,19 +386,193 @@ function addBlob(root, s) {
    root.userData.blob = m;
  }
  
@@ -148,12 +148,13 @@ index c618299..9b2ba16 100644
 +
 +function applyHeadFlags(sc, v) {
 +  const h = HEAD_HIDE[(v && v.head) || 'helmet'] || HEAD_HIDE.helmet;
++  const covered = !!(v && v.cover && v.cover !== 'none');
 +  sc.traverse(o => {
 +    if (!o.isMesh || !o.material) return;
 +    const key = (o.material.name || '').toLowerCase();
 +    if (key === 'mil_helmet' && h.helmet) o.visible = false;
-+    if (key === 'mil_mask' && h.mask) o.visible = false;
-+    if (key === 'mil_goggles' && h.goggles) o.visible = false;
++    if (key === 'mil_mask' && (h.mask || covered)) o.visible = false;
++    if (key === 'mil_goggles' && (h.goggles || covered)) o.visible = false;
 +  });
 +  return sc;
 +}
@@ -247,7 +248,7 @@ index c618299..9b2ba16 100644
 +}
 +
 +function addFaceShell(sc, v) {
-+  const cfg = v && FACE_SHELL[v.head];
++  const cfg = v && FACE_SHELL[v.cover];
 +  if (!cfg) return;
 +  let head = null;
 +  sc.traverse(o => { if (!head && o.isSkinnedMesh && o.material && (o.material.name || '').toLowerCase() === 'mil_head') head = o; });
