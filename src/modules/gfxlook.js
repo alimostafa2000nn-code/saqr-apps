@@ -32,10 +32,17 @@ const S = {
 // ---------- ٨: التدرّج اللوني ----------
 // قيمة واحدة للعبة كلها: تشبيع خفيف + تباين خفيف + دفء بسيط. بتتطبق على الكانفس نفسه
 // (فلتر CSS على الـcompositor) — مفيش أي باس رندر زيادة ومفيش أي تكلفة على الموبايل.
+// ٨ (بعد شكوى الطبقة المغسولة): التدرّج بقى **مقفول افتراضيًا**.
+// السبب: `filter` على كانفس WebGL بيجبر المتصفح يعمل طبقة تركيب (compositing layer) زيادة،
+// وعلى موبايلات كتير الطبقة دي بتتعامل مع ألوان الكانفس بشكل مختلف (مساحة لونية / ألفا)
+// فالصورة تطلع باهتة أو مغسولة — والمكسب من `saturate(1.07)` ميساويش المخاطرة.
+// الافتراضي: مفيش فلتر. اللي عايزه يشغّله بـ__LOOK.grade('mid') أو gradeOn(true).
+export const GRADE_ON = false;
 export function gradeFor(quality) {
-  if (quality === 'low') return 'saturate(1.04) contrast(1.02)';
-  if (quality === 'high') return 'saturate(1.10) contrast(1.06) brightness(1.01)';
-  return 'saturate(1.07) contrast(1.045) brightness(1.01)';
+  if (!GRADE_ON) return 'none';
+  if (quality === 'low') return 'saturate(1.03) contrast(1.015)';
+  if (quality === 'high') return 'saturate(1.06) contrast(1.03)';
+  return 'saturate(1.04) contrast(1.02)';
 }
 
 // ---------- ٢٢: الحافة الحمراء ----------
@@ -168,7 +175,8 @@ register('gfxlook', {
       if (R && R.domElement) {
         S.canvas = R.domElement;
         S.grade = gradeFor('mid');
-        S.canvas.style.filter = S.grade;
+        // متعمّد: مفيش فلتر على الكانفس إلا لو اتطلب صريح (شوف تعليق gradeFor)
+        if (S.grade && S.grade !== 'none') S.canvas.style.filter = S.grade;
       }
       ensureVignette();
       // ٢٢: الإصابة

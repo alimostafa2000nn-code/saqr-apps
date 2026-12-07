@@ -8,6 +8,9 @@ import {UnrealBloomPass} from 'three/examples/jsm/postprocessing/UnrealBloomPass
 import {SMAAPass} from 'three/examples/jsm/postprocessing/SMAAPass.js';
 import {OutputPass} from 'three/examples/jsm/postprocessing/OutputPass.js';
 import {initTouch} from './touch.js';
+import './modules/audiofx.js';
+import './modules/gfxlook.js';
+import './modules/audiodiag.js';
 import {initAudio, resumeAudio, preload, sfx, WARM, liveVoices} from './audio.js';
 import {WEAPONS, AMMO, LOOT, LOOT_T, ammoFor, epicPointsFor} from './data.js';
 import {t} from './strings.js';
