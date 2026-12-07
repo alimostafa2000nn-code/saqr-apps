@@ -354,11 +354,30 @@ for (const id of foeIds) M.reportKill('player', id, { head: false });
 const res = M.state().result || {};
 ok(!!res && res.scoreboard && res.scoreboard.length > 0, 'result: endMatch produced a scoreboard');
 ok(res.kills === foeIds.length, 'result: kills = every bot the player killed (' + foeIds.length + ')');
-ok(res.damage === 100, 'result: damage reaches S.result (what main.js reads)');
+ok(res.damage === 100 + foeIds.length * 100, 'result: damage = hits + a credited 100 for kills with no recorded hit');
 ok(res.headshots === 1, 'result: headshots reaches S.result');
 ok(res.accuracy === 50, 'result: accuracy = 2 hits / 4 shots');
 ok(res.duration >= 0 && typeof res.duration === 'number', 'result: duration is a number, not null');
-ok((res.scoreboard.find(r => r.human) || {}).damage === 100, 'result: the human scoreboard row carries damage too');
+ok((res.scoreboard.find(r => r.human) || {}).damage === 100 + foeIds.length * 100, 'result: the human scoreboard row carries damage too');
+
+
+/* ٣: ضرر القتل — سيناريو البوت ١٠٠ صحة و٣ طلقات ٤٠: الضرر ١٢٠ ومفيش زيادة عند القتل */
+M.start({ mode: 'classic', playerCount: 6, countdown: 0 });
+const be4 = (await import('../src/shared.js')).emit;
+const victim = M.scoreboard().find(r => !r.human).id;
+for (let i = 0; i < 3; i++) be4('hit', { by: 'player', damage: 40, head: false, target: victim });
+M.reportKill('player', victim, { head: false });
+const row4 = M.scoreboard().find(r => r.human) || {};
+ok(row4.damage === 120, 'kill damage: 3 hits of 40 on the same bot = 120, kill adds nothing extra');
+ok(row4.headshots === 0, 'kill damage: no headshot counted when none of the hits was a head');
+
+/* ٣: قتل من غير أي hit — لازم يتسجل ضرر مش صفر */
+M.start({ mode: 'classic', playerCount: 6, countdown: 0 });
+const v2 = M.scoreboard().find(r => !r.human).id;
+M.reportKill('player', v2, { head: true });
+const row5 = M.scoreboard().find(r => r.human) || {};
+ok(row5.damage > 0, 'kill damage: a kill with no hit event still records damage (not zero)');
+ok(row5.headshots === 1, 'kill damage: a head kill with no hit event counts as a headshot');
 
 console.log((fail === 0 ? 'ALL MODES TESTS PASSED' : 'MODES TESTS FAILED') + ' (' + pass + ' passed, ' + fail + ' failed)');
 if (fail) process.exit(1);

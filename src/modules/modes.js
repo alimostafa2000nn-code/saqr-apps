@@ -512,7 +512,7 @@ function create(ctx) {
     t: 0, elapsed: 0, timeLeft: 0, countdown: 0,
     teams: [], players: [], order: [], humanId: 'player',
     points: [], zone: null, waves: null, defend: null,
-    stats: { shots: 0, hits: 0, damage: 0, headshots: 0 },
+    stats: { shots: 0, hits: 0, damage: 0, headshots: 0, dmgBy: {} },
     result: null,
     records: loadStore(),
     seed: 1,
@@ -1119,6 +1119,7 @@ function create(ctx) {
     if (teamkill) emit('teamkill', { killer: k.id, victim: v.id });
     emit('kill', { killer: k ? k.id : null, victim: v.id, team: v.team, wave: !!v.wave, head: !!info.head });
 
+    creditKillDamage(k, v.id, info);
     if (v.human && ctx.audio && typeof ctx.audio.sfx === 'function') { try { ctx.audio.sfx.kill && ctx.audio.sfx.kill(); } catch (e) {} }
     checkEnd();
     renderHud(nowMs(), true);
@@ -1143,11 +1144,28 @@ function create(ctx) {
   }
 
   /* ٣: ضرر اللاعب وطلقا الرأس — بيتغذّوا من حدث 'hit' اللي main.js بيطلقه بضربة اللاعب */
-  function reportHit(damage, head) {
+  function reportHit(damage, head, target) {
     const d = Math.max(0, num(damage, 0));
     if (!d) return;
     S.stats.damage += d;
+    if (target != null) { const k = String(target); S.stats.dmgBy[k] = (S.stats.dmgBy[k] || 0) + d; }
     if (head) S.stats.headshots++;
+  }
+
+  /* ٣: الضرر لازم يتسجل حتى لو حدث hit مجاش — قتل مباشر/انفجار/سقوط.
+     لو مفيش ضرر متسجل على الضحية، بنحسب اللي جه مع القتل أو ضربة قاتلة كاملة. */
+  function creditKillDamage(killer, victimId, info) {
+    try {
+      const hum = player(S.humanId);
+      if (!killer || !hum || killer !== hum) return;
+      const key = victimId == null ? '' : String(victimId);
+      const rec = S.stats.dmgBy[key] || 0;
+      if (rec > 0) { if (info && info.head) S.stats.headshots++; return; }
+      const d = Math.max(0, num(info && info.damage, 0));
+      S.stats.damage += d > 0 ? d : 100;
+      S.stats.dmgBy[key] = d > 0 ? d : 100;
+      if (info && info.head) S.stats.headshots++;
+    } catch (e) {}
   }
 
   /* ---- نهاية المباراة ---- */
@@ -1326,7 +1344,7 @@ function create(ctx) {
     /* تنظيف حالة الأوضاع القديمة: من غير كده سطر HUD بتاع الوضع اللي فات بيفضل ظاهر */
     S.cash = null; S.extract = null; S.ladder = null; S.bomb = null; S.ctf = null;
     S.rounds = null; S.air = null; S.spectate = null; S.zoneT = 0; S.airdropT = 0;
-    S.stats.shots = 0; S.stats.hits = 0; S.stats.damage = 0; S.stats.headshots = 0;
+    S.stats.shots = 0; S.stats.hits = 0; S.stats.damage = 0; S.stats.headshots = 0; S.stats.dmgBy = {};
     S.result = null;
     zoneAcc = 0; captureAcc = 0;
     hudSig = '';
@@ -2796,7 +2814,7 @@ function create(ctx) {
     MODES, PRESETS, TIMES, TICKET_MAX,
     start, stop, rematch, finish, update,
     state, settings, preview, menu, hudText, scoreboard, recordOf, roster,
-    reportKill, reportDeath, reportRespawn, reportShot, reportHit,
+    reportKill, reportDeath, reportRespawn, reportShot, reportHit, creditKillDamage,
     setEntities: applyEntities, setMap, setConfig, setTime, setPlayerCount, setTeams,
     spawnPoint, canRespawn, outside, zone: () => S.zone, rulesLines,
     applyWeather, dropAirdrop, startRedZone, spectateTargets, endRound, picker, flow, flowState, flowStart,
@@ -2836,7 +2854,7 @@ export function init(ctx) {
   try {
     if (WIRED) throw 0;   // الاشتراك مرة واحدة بس: init بيتنادى أكتر من مرة وكل اشتراك بيضاعف الأرقام
     WIRED = true;
-    busOn('hit', (d) => { try { if (d && d.by === 'player' && d.damage > 0 && CUR) CUR.reportHit(d.damage, !!d.head); } catch (e) {} });
+    busOn('hit', (d) => { try { if (d && d.by === 'player' && d.damage > 0 && CUR) CUR.reportHit(d.damage, !!d.head, d.target); } catch (e) {} });
     busOn('shot', (d) => { try { if (CUR) CUR.reportShot(!!(d && d.hit)); } catch (e) {} });
   } catch (e) {}
   // الفريق والإحياء والشات: وحدة تانية على نفس المحرّك (بتشيل نفسها لو حاجة ناقصة)

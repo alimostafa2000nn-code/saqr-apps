@@ -1,0 +1,12 @@
+import { register as rl } from 'node:module';
+rl('./json-loader.mjs', import.meta.url);
+const sh = await import('../src/shared.js');
+const M = await import('../src/modules/modes.js');
+M.init({ on: sh.on, register: sh.register });
+M.start({ mode: 'classic', playerCount: 6, countdown: 0 });
+sh.emit('shot', { hit: true }); sh.emit('shot', { hit: false });
+sh.emit('hit', { by: 'player', damage: 30, head: false });
+sh.emit('hit', { by: 'player', damage: 70, head: true });
+const row = M.scoreboard().find(r => r.human);
+console.log('row', JSON.stringify(row));
+console.log('result', JSON.stringify(M.state().result));
