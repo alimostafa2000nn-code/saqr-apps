@@ -129,6 +129,10 @@ export function move(dt, env) {
   } else if (floorY < prevFloor - 0.35) {
     // الحرف: الأرض اختفت من تحتنا (نزلنا من السطح) — الجاذبية تشتغل
     P.grounded = 0; P.vy = 0;
+  } else if (target > P.y + 0.001) {
+    // طلوع درجة/سلم: صعود فوري. كان بياخد ١٩٪ من الفرق كل فريم، فاللاعب بيفضل
+    // درجتين ورا (١.١٩م في سلم منسوبه ٣.٦م) لأن الهدف بيطلع أسرع من اللحاق.
+    P.y = target;
   } else {
     P.y += (target - P.y) * Math.min(1, dt * 12);
     if (Math.abs(P.y - target) < .01) P.y = target;
