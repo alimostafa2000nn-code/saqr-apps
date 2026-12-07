@@ -189,6 +189,12 @@ function aim(){   /* ٢٠:٢٤: وضع التصويب ثابت على محور �
 }
 
 
+/* ٢١:١٨: العدسة المركّبة فعلاً على السلاح (بصيغة scopemap) أو null.
+   دي الحقيقة الوحيدة اللي فتح السكوب وإخفاء الموديل بيعتمدوا عليها. */
+function fittedOptic(id){
+  try{const a=(typeof get==='function')?get('attach'):null;const g=a&&a.get?a.get(id):null;const o=g&&g.optic;
+    if(!o)return null;const i=String(o).replace(/^scope_/,'');return (sm.has?sm.has(id,i):true)?i:null}catch(e){return null}
+}
 aim();cam.add(gun);
 /* ٢٠:١٦: وضع الورك (hip) ثابت ومضبوط بالعين — قبل كده كان مشتق من نقطتي المنظار
    في الموديل البدائي القديم، فكان بيلف السلاح بزاوية غلط بعد ما الموديلات اتغيّرت.
@@ -1210,8 +1216,10 @@ function step(dt){
   }catch(e){}
   if(W.reloading){const k=1-Math.max(0,(W.reloadEnd-now)/(W.reloadDur*1000||1));
     gun.position.y-=.09*Math.sin(k*Math.PI);gun.rotation.z+=.35*Math.sin(k*Math.PI)}
+  const _opt=fittedOptic(W.id);
   const _sc=scopes.isOpen();
-  if(gun)gun.visible=!_sc && !(VIEW==='tps' && !P.ads && !P.dead);
+  if(_sc&&!_opt)scopes.close();              // مفيش عدسة ⇒ مفيش سكوب، مهما اللي فتحه
+  if(gun)gun.visible=!(_sc&&!!_opt) && !(VIEW==='tps' && !P.ads && !P.dead);
   if(!_sc){let _fv=FOVBASE-t*10;try{const CB=CBAPI();if(CB&&CB.adsFov)_fv=CB.adsFov(FOVBASE,t)}catch(e){}cam.fov=_fv;cam.updateProjectionMatrix();}
   // ---- كاميرا الشخص الثالث (زي ببجي): الكاميرا ورا اللاعب، والتصويب بيرجّعها أول شخص ----
   const tpsOn = VIEW === 'tps' && !P.ads && !(function(){try{return scopes.isOpen()}catch(e){return false}})() && !P.dead;
@@ -1279,9 +1287,7 @@ function step(dt){
   if((P.ads?1:0)!==prevAds){prevAds=P.ads?1:0;sfx.ads(W.id,!!P.ads);
     /* ٢١:١٠: السكوب يفتح بس لما يكون فيه عدسة مركّبة فعلاً. قبل كده كان بيفتح على طول
        (adsScope بيرجّع أول عدسة بيدعمها السلاح) وده كان بيخفي الموديل حتى من غير عدسة. */
-    if(P.ads){let _fit=null;try{const _a=(typeof get==='function')?get('attach'):null;const _g=_a&&_a.get?_a.get(W.id):null;
-      const _o=_g&&_g.optic;if(_o){const _id=String(_o).replace(/^scope_/,'');_fit=(sm.has?sm.has(W.id,_id):true)?_id:null}}catch(e){}
-      if(_fit)scopes.open(_fit);else scopes.close()}else scopes.close()}
+    if(P.ads){const _fit=fittedOptic(W.id);if(_fit)scopes.open(_fit);else scopes.close()}else scopes.close()}
 }
 
 // ---------------- input ----------------
