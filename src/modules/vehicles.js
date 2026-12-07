@@ -371,7 +371,7 @@ function buildUI() {
     'pointer-events:auto;user-select:none;-webkit-user-select:none';
   const spd = document.createElement('div');
   spd.id = 'vehspd';
-  spd.style.cssText = 'position:absolute;left:10px;top:54px;display:none;color:#f6e6b8;font:700 14px Cairo,sans-serif;' +
+  spd.style.cssText = 'position:absolute;left:10px;top:104px;display:none;color:#f6e6b8;font:700 14px Cairo,sans-serif;' +
     'text-shadow:0 1px 3px #000;direction:rtl;text-align:right;line-height:1.55;padding:6px 10px;' +
     'border-radius:10px;background:#00000066;border:1px solid #d8b45a55;min-width:74px' +
     ';white-space:pre-line';
