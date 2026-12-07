@@ -307,6 +307,9 @@ async function startMatch(cfg){
     } catch (e) { _mstart('classic'); }
     /* ٠ بوتات = اللعبة تبدأ فاضية (علي ٤:٥٩). الرقم القديم (٨) كان بيحط بوتات لو اللوبي مبعتش حاجة. */
     if(!bots.length) spawnBotsNow(Math.max(0, (cfg.bots|0) || 0), (cfg.level || 1) - 1);
+    /* ساعة التدريب: أهداف + ترابيزة أسلحة */
+    if((mid||cfg.mode)==='training'){ try{ setupTraining(); }catch(e){ console.warn('training',e); } }
+    else { TRAIN.on=false; }
     applyMapScale(1 + bots.length);   // ٨٨٨: الحجم على حسب عدد اللاعبين الحقيقي
   }
   return {map:id,mode:mid,phase:modePhase()||null};
@@ -707,6 +710,93 @@ function pickup(){
 const PLAYER_SHOT = { from: 'player' };
 
 const CBAPI=()=>{try{return get('combat')}catch(e){return null}};
+/* ---------------- ساعة التدريب (علي ٥:٠٨) ----------------
+   أهداف تصويب على مسافات مختلفة + ترابيزة أسلحة + مفيش موت ومفيش مؤقت. */
+const TRAIN={on:false,targets:[]};
+function trainLabel(text,x,y,z){
+  try{
+    const c=document.createElement('canvas');c.width=256;c.height=64;
+    const g=c.getContext('2d');
+    g.fillStyle='rgba(0,0,0,.55)';g.fillRect(0,0,256,64);
+    g.font='700 34px Cairo,sans-serif';g.fillStyle='#ffd76a';g.textAlign='center';g.textBaseline='middle';
+    g.fillText(String(text||''),128,34);
+    const t=new THREE.CanvasTexture(c);t.needsUpdate=true;
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false}));
+    sp.scale.set(1.7,.42,1);sp.position.set(x,y,z);scene.add(sp);return sp;
+  }catch(e){return null}
+}
+function trainTarget(x,z,label){
+  const g=new THREE.Group();
+  const post=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,1.5,6),new THREE.MeshLambertMaterial({color:0x6b5230}));
+  post.position.y=.75;g.add(post);
+  const plate=new THREE.Mesh(new THREE.CircleGeometry(.55,20),new THREE.MeshLambertMaterial({color:0xd8b45a,side:THREE.DoubleSide}));
+  plate.position.y=1.55;g.add(plate);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.3,.06,8,20),new THREE.MeshLambertMaterial({color:0x8a3a2a}));
+  ring.position.set(0,1.55,.03);g.add(ring);
+  g.position.set(x,0,z);scene.add(g);
+  const t={g,plate,ring,hp:100,max:100,downAt:0,moving:false,baseX:x,baseZ:z,dir:1,label};
+  plate.userData.target=t;ring.userData.target=t;
+  TRAIN.targets.push(t);
+  trainLabel(label,x,2.5,z);
+  return t;
+}
+function setupTraining(){
+  TRAIN.on=true;
+  for(const t of TRAIN.targets){ try{scene.remove(t.g)}catch(e){} }
+  TRAIN.targets.length=0;
+  const sx=SPAWN[0]||0, sz=SPAWN[1]||0;
+  /* ٤ ثابتة على ١٠/٢٥/٥٠/١٠٠م + ٢ متحركة */
+  [[10,'١٠م'],[25,'٢٥م'],[50,'٥٠م'],[100,'١٠٠م']].forEach(([d,lb])=>trainTarget(sx+d,sz-d,lb));
+  const m1=trainTarget(sx-9,sz+7,'متحرك'); m1.moving=true;
+  const m2=trainTarget(sx-16,sz+13,'متحرك'); m2.moving=true;
+  /* ترابيزة الأسلحة على ٥م — كل الأسلحة ببلاش */
+  try{
+    const ids=Object.keys(WEAPONS);
+    const n=Math.min(19,ids.length);
+    const len=Math.max(6,n*0.75);
+    const table=new THREE.Mesh(new THREE.BoxGeometry(len,.14,1.3),new THREE.MeshLambertMaterial({color:0x7a5a34}));
+    table.position.set(sx,1.0,sz-5);scene.add(table);
+    for(const dx of [-len/2+0.6,len/2-0.6]){
+      const leg=new THREE.Mesh(new THREE.BoxGeometry(.14,1,1.1),new THREE.MeshLambertMaterial({color:0x5c4326}));
+      leg.position.set(sx+dx,.5,sz-5);scene.add(leg);
+    }
+    for(let i=0;i<n;i++){
+      const id=ids[i];
+      const x=sx-len/2+0.5+(len-1)*(n>1?i/(n-1):.5);
+      const it=addLoot('weapon',id,x,sz-5);
+      try{ it.m.position.y=1.32; }catch(e){}
+      trainLabel((WEAPONS[id]&&WEAPONS[id].ar)||id,x,1.95,sz-5);
+    }
+    trainLabel('الأسلحة — كلها ببلاش',sx,2.6,sz-5);
+  }catch(e){}
+  /* صندوق قنابل: العدّادات أصلًا مليانة في التدريب */
+  trainLabel('قنابل',sx+2,2.2,sz-4);
+  try{ logErr('training ready · targets='+TRAIN.targets.length,'train'); }catch(e){}
+  return TRAIN.targets.length;
+}
+try{ if(typeof window!=='undefined') window.__TRAIN={ state:TRAIN, hit:hitTrainTarget, setup:setupTraining, refresh:updateTraining }; }catch(e){}
+function updateTraining(now){
+  if(!TRAIN.on)return;
+  for(const t of TRAIN.targets){
+    if(t.downAt){
+      if(now-t.downAt>3000){ t.downAt=0;t.hp=t.max;t.g.rotation.x=0;t.g.position.y=0; }
+      continue;
+    }
+    if(t.moving){
+      const off=Math.sin(now/1400)*3.2;
+      t.g.position.x=t.baseX+off;
+    }
+  }
+}
+function hitTrainTarget(h){
+  const t=h&&h.object&&h.object.userData&&h.object.userData.target;
+  if(!t||t.downAt)return false;
+  t.hp-=25;
+  try{sfx.hit(true)}catch(e){}
+  if(t.hp<=0){ t.downAt=performance.now(); t.g.rotation.x=-Math.PI/2.1; t.g.position.y=.15; }
+  return true;
+}
+
 function shoot(){
   const now=performance.now();
   if(!W.def)return;
@@ -747,6 +837,11 @@ function shoot(){
       const dt=to.dot(base);if(dt>bestDot){bestDot=dt;best=m}}
     if(best){const to=best.position.clone().sub(origin).normalize();v.lerp(to,.15).normalize()}
     ray.set(origin,v);
+    /* أهداف التدريب: بتتضرب قبل البوتات (مفيش بوتات في التدريب أصلًا) */
+    if(TRAIN.on){
+      const ht=ray.intersectObjects(TRAIN.targets.map(t=>[t.plate,t.ring]).flat())[0];
+      if(ht){ hitTrainTarget(ht); nearest=Math.min(nearest,ht.distance); continue; }
+    }
     const h=ray.intersectObjects(live)[0];
     if(h){nearest=Math.min(nearest,h.distance);if(wh&&h.distance>=wh.distance)continue;const b=bots.find(b=>b.m===h.object);
       if(!b)continue;
@@ -989,6 +1084,7 @@ function step(dt){
   if(botApi){ try{ botApi.update(dt,{x:P.x,z:P.z,y:P.y,hp:P.hp,dead:!!P.dead,team:0,isPlayer:true}); }catch(e){}
     syncBots(); dressBots(); }
   try{modes.update(dt,now)}catch(e){}
+  try{updateTraining(now)}catch(e){}
   try{chars.update(dt)}catch(e){}
   const _ph=modePhase();
   if(_ph!==lastPhase){

@@ -444,6 +444,8 @@ SCREENS.main = () => {
      كان بيدخل اللاعب على طول من غير ما يختار وضع/فريق. المسار الصح: العب → الإعدادات → ابدأ. */
   const rQuick = h('div', 'row');
   rQuick.appendChild(btn(tr('menu_news'), 'gh', () => go('news')));
+  /* ساعة التدريب (علي ٥:٠٨) — دخول مباشر: مفيش لوبي ولا بوتات ولا مؤقت */
+  rQuick.appendChild(btn('تدريب', '', () => { try { startMatch({ map: 'map_training_ground', mode: 'training', bots: 0, level: 1 }); } catch (e) { console.warn('training', e); } }));
   box.appendChild(rQuick);
 
   const rTop = h('div', 'row');
