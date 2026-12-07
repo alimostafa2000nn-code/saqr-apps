@@ -254,7 +254,13 @@ function vibrate(ms) {
 try { readVib(); readFov(); } catch (e) {}
 try { on('settings_change', () => { readVib(); readFov(); }); } catch (e) {}
 
-function hurt(n){if(performance.now()<graceUntil)return; if(!modeLive())return; damagePlayer(n); try{vibrate(38)}catch(e){}}
+function hurt(n){
+  if(performance.now()<graceUntil)return; if(!modeLive())return;
+  // ٦٠/٤١٠/٤٢٣/٤٢٤/٤٢٦/٨٩٨: السترة والخوذة بيقللوا الضرر (كانوا أرقام في الشنطة وخلاص)
+  let dmg=n;
+  try{const li=get('lootinv');if(li&&li.absorb){const r=li.absorb('chest',n,{});if(r&&r.dmg!=null)dmg=r.dmg}}catch(e){}
+  damagePlayer(dmg); try{vibrate(38)}catch(e){}
+}
 
 /* ---- توصيل المنيو باللعبة: menu_start → تحميل الخريطة + بدء الوضع ---- */
 const MENU_MODE = {mode_classic:'classic', mode_arena:'arena', mode_control:'control',
@@ -598,6 +604,7 @@ function pickup(){
 // وبينزل مع اصطدام الرصاصة بس؛ لو اتبعت مع كل طلقة الصوت هيتضاعف والأثر هيتحسب مرتين.
 const PLAYER_SHOT = { from: 'player' };
 
+const CBAPI=()=>{try{return get('combat')}catch(e){return null}};
 function shoot(){
   const now=performance.now();
   if(!W.def)return;
@@ -615,10 +622,14 @@ function shoot(){
   try{if(!get('attach').isSuppressed())af.shot(W.id)}catch(e){}
   try{botMod.hearShot(P.x,P.z,1)}catch(e){}
   const pellets=d.pellets||1;
-  const spread=(P.ads?.0035:.018)*(P.crouch?.7:1);
+  // ٤٥/٤٦/٤٧/٨٨٦/٨٨٧: الانتشار من combat (جو/جري/قعدة/انبطاح/تسخين)
+  let spread=(P.ads?.0035:.018)*(P.crouch?.7:1);
+  try{const CB=CBAPI();if(CB&&CB.spreadFor){const mv=!!(keys&&(keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD||keys.ArrowUp||keys.ArrowLeft||keys.ArrowDown||keys.ArrowRight));spread=CB.spreadFor(W,P,{moving:mv,air:!P.grounded})}}catch(e){}
   const origin=cam.getWorldPosition(new THREE.Vector3());
   const base=cam.getWorldDirection(new THREE.Vector3());
   if(scopes.isOpen()){const zd=scopes.zeroing.dir({x:base.x,y:base.y,z:base.z});base.set(zd.x,zd.y,zd.z).normalize()}
+  // ٦٢: سقوط الرصاص للسنايبر على المسافة
+  try{const CB=CBAPI();if(CB&&CB.dropDir){const nd=CB.dropDir(W,base,400,0);if(nd)base.copy(nd)}}catch(e){}
   const live=bots.filter(b=>b.m.visible).map(b=>b.m);
   ray.set(origin,base);
   const wh=ray.intersectObjects(worldMeshes,false)[0];
@@ -638,12 +649,28 @@ function shoot(){
     if(h){nearest=Math.min(nearest,h.distance);if(wh&&h.distance>=wh.distance)continue;const b=bots.find(b=>b.m===h.object);
       if(!b)continue;
       if(performance.now()<(b.grace||0))continue;
-      const head=h.point.y>(b.m.position.y+1.35);const _dm=d.dmg*(head?(d.hs||2):1);b.hp-=_dm;sfx.hit(head);try{af.hit()}catch(e){};try{emit(EV.HIT,{target:'bot'+bots.indexOf(b),damage:_dm,by:'player',head:head})}catch(e){}
+      // ٥٩: مناطق الإصابة من combat (راس/صدر/بطن/دراع/رجل) بدل راس-أو-جسم
+      const CB=CBAPI();
+      let zone='chest';
+      try{if(CB&&CB.zoneOf)zone=CB.zoneOf(h.point,b)}catch(e){zone=(h.point.y>(b.m.position.y+1.35))?'head':'chest'}
+      const head=zone==='head';
+      let _dm=d.dmg*(head?(d.hs||2):(zone==='leg'?0.78:(zone==='arm'?0.82:1)));
+      // درع البوت (مستوى البوت، البوتات مش بتلبس عتاد حقيقي)
+      try{if(CB&&CB.botArmor){const ar=CB.botArmor(b);if(ar&&ar.red)_dm*=(1-ar.red)}}catch(e){}
+      _dm=Math.max(1,Math.round(_dm));
+      b.hp-=_dm;
+      sfx.hit(head);try{af.hit()}catch(e){};
+      try{emit(EV.HIT,{target:'bot'+bots.indexOf(b),damage:_dm,by:'player',head:head,zone:zone})}catch(e){}
+      // ٥٧/٥٨: رد الفعل + علامة الإصابة + رقم الضرر
+      try{if(CB&&CB.hitMarker)CB.hitMarker(b.hp<=0,_dm,h.point)}catch(e){}
+      try{if(CB&&CB.damageNumber)CB.damageNumber(_dm,h.point,head)}catch(e){}
+      try{if(CB&&CB.flinch)CB.flinch(b,v)}catch(e){}
       if(b.hp<=0){b.m.visible=false;sfx.kill();toast('إصابة قاتلة');try{pushKill('أنت',b.name||'بوت',head)}catch(e){}}}
   }
   if(wh&&wh.distance<nearest)sfx.bullet((wh.object.userData&&wh.object.userData.kind)||'concrete');
-  P.pitch=Math.min(1.4,P.pitch+(P.ads?.006:.012));
-  P.yaw+=(Math.random()-.5)*.003;
+  // ٤٦/٨٨٦: ارتداد من نمط السلاح (combat.PATTERNS) بدل رقم ثابت — والكاميرا بترجع تدريجيًا في combat.tick
+  try{const CB=CBAPI();if(CB&&CB.applyRecoil)CB.applyRecoil(W,P,now);else{P.pitch=Math.min(1.4,P.pitch+(P.ads?.006:.012));P.yaw+=(Math.random()-.5)*.003}}
+  catch(e){P.pitch=Math.min(1.4,P.pitch+(P.ads?.006:.012));P.yaw+=(Math.random()-.5)*.003}
   updateHUD();
 }
 
