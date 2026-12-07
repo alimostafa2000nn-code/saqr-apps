@@ -46,6 +46,7 @@ ok(!!I, '__INTER hook exists');
 let info = I.info();
 ok(info && info.buildings >= 3, 'اتبنى مجمعات: ' + (info && info.buildings));
 ok(info.windows >= info.buildings * 4, 'شبابيك فتحات: ' + info.windows + ' زجاج على ' + info.buildings + ' مبنى');
+ok(info.townDressed === 5, 'اتلبّس ٥ مباني من البلدة بواجهة: ' + info.townDressed);
 ok(info.variants && Object.keys(info.variants).length >= 3, 'أنواع مباني مختلفة: ' + JSON.stringify(info.variants));
 ok(info.doors === info.buildings * 2, 'بابين لكل مبنى (أمامي + خلفي): ' + info.doors);
 ok(info.breakables >= info.windows, 'عناصر بتتكسر: ' + info.breakables);
