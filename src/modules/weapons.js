@@ -240,11 +240,11 @@ function buildModeChip() {
     FM.css = true;
     const st = document.createElement('style');
     st.id = 'wpn-fm-css';
-    st.textContent = '#wpnfm{position:fixed;right:3vmin;bottom:12.4vmin;z-index:7;display:none;direction:rtl;' +
+    st.textContent = '#wpnfm{position:fixed;right:18.5vmin;bottom:45vmin;z-index:7;display:none;direction:rtl;' +
       'align-items:center;gap:.6vmin;padding:.9vmin 1.7vmin;border-radius:12px;background:#00000070;' +
       'border:1px solid #ffffff3a;color:#fff;font:700 1.9vmin/1 system-ui,sans-serif;touch-action:manipulation;' +
       'user-select:none;-webkit-user-select:none}#wpnfm.on{display:flex}#wpnfm b{color:#d8b45a}' +
-      '@media (orientation:portrait){#wpnfm{bottom:27vmin;right:2vmin}}';
+      '@media (orientation:portrait){#wpnfm{bottom:70.5vmin;right:39vmin}}';
     document.head.appendChild(st);
   }
   const d = document.createElement('div');
