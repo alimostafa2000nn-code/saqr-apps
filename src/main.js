@@ -39,6 +39,8 @@ import * as sm from './modules/scopemap.js';
 import './modules/surfacesfx.js';
 import './modules/decals.js';
 import './modules/impactfx.js';
+import './modules/audiofx.js';   // ٥٨٠: الوحيد اللي بينادي warmAll — من غيره READY فاضية = صمت تام
+import './modules/gfxlook.js';   // ٥٨٠: التدرّج اللوني والحافة الحمراء وظل العربيات وآثار الرمل والجبال
 import './modules/loadout.js';
 import './modules/grenades.js';
 import './modules/weaponsscreen.js';
