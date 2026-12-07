@@ -371,6 +371,8 @@ function piecesFor(spec, skin) {
 
 // بناء الجيومتري المدمج: مجموعتين (0 = عتاد، 1 = قطع الفريق)
 const SPECS = new Map();     // id التنويعة -> spec (عشان تغيير السكن يلاقي التنويعة من الموديل)
+// مادة العتاد: ألوان الفيرتكس (نفس اللي character.js بيستخدمها للعتاد)
+const SKIN_GEAR_MAT = new THREE.MeshLambertMaterial({ vertexColors: true, color: 0xffffff });
 
 export function build(spec, skin, boneIndex) {
   if (spec && spec.id) SPECS.set(spec.id, spec);
@@ -464,11 +466,11 @@ export function applySkin(root, skin, spec) {
   const old = [];
   root.traverse(o => { if (o.isMesh && o.userData && o.userData.gear) old.push(o); });
   for (const m of old) { if (m.parent) m.parent.remove(m); if (m.geometry) m.geometry.dispose(); }
-  let material = gearMat;
+  let material = SKIN_GEAR_MAT;
   if (built.teamGroup >= 0) {
-    const tm = gearMat.clone();
+    const tm = SKIN_GEAR_MAT.clone();
     tm.color = new THREE.Color(sp.team_color || '#1F6FE0');
-    material = [gearMat, tm];
+    material = [SKIN_GEAR_MAT, tm];
   }
   const mesh = new THREE.SkinnedMesh(built.geometry, material);
   mesh.bindMode = body.bindMode || 'attached';
