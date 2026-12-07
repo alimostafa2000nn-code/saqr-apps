@@ -47,8 +47,8 @@
    },
    "hscale": 1.03,
    "wscale": 1.0,
-   "head": "helmet",
-   "face": "beard",
+   "head": "balaclava",
+   "face": "clean",
    "gear": "pack",
    "skins": {
     "desert": {
@@ -246,7 +246,7 @@
    },
    "hscale": 0.99,
    "wscale": 0.97,
-   "head": "turban",
+   "head": "visor",
    "face": "mustache",
    "gear": "bandolier",
    "skins": {
@@ -445,8 +445,8 @@
    },
    "hscale": 1.0,
    "wscale": 1.02,
-   "head": "cap",
-   "face": "stubble",
+   "head": "halfmask",
+   "face": "clean",
    "gear": "belt",
    "skins": {
     "desert": {
@@ -644,7 +644,7 @@
    },
    "hscale": 1.02,
    "wscale": 0.98,
-   "head": "shemagh_litham",
+   "head": "visor",
    "face": "goatee",
    "gear": "chestrig",
    "skins": {
@@ -1042,8 +1042,8 @@
    },
    "hscale": 1.01,
    "wscale": 1.0,
-   "head": "beret",
-   "face": "beard",
+   "head": "balaclava",
+   "face": "clean",
    "gear": "pack",
    "skins": {
     "desert": {
@@ -1241,7 +1241,7 @@
    },
    "hscale": 1.05,
    "wscale": 1.1,
-   "head": "boonie",
+   "head": "visor",
    "face": "beard",
    "gear": "vest",
    "skins": {
@@ -1440,7 +1440,7 @@
    },
    "hscale": 0.98,
    "wscale": 0.95,
-   "head": "shemagh",
+   "head": "halfmask",
    "face": "clean",
    "gear": "bandolier",
    "skins": {
@@ -2037,8 +2037,8 @@
    },
    "hscale": 1.04,
    "wscale": 1.08,
-   "head": "helmet",
-   "face": "beard",
+   "head": "balaclava",
+   "face": "clean",
    "gear": "pack",
    "skins": {
     "desert": {
@@ -2236,8 +2236,8 @@
    },
    "hscale": 0.97,
    "wscale": 0.96,
-   "head": "shemagh_litham",
-   "face": "mustache",
+   "head": "halfmask",
+   "face": "clean",
    "gear": "belt",
    "skins": {
     "desert": {
@@ -2435,7 +2435,7 @@
    },
    "hscale": 1.01,
    "wscale": 1.0,
-   "head": "cap",
+   "head": "visor",
    "face": "clean",
    "gear": "bandolier",
    "skins": {
@@ -3032,8 +3032,8 @@
    },
    "hscale": 1.0,
    "wscale": 1.0,
-   "head": "boonie",
-   "face": "mustache",
+   "head": "balaclava",
+   "face": "clean",
    "gear": "pack",
    "skins": {
     "desert": {
@@ -3231,7 +3231,7 @@
    },
    "hscale": 1.05,
    "wscale": 1.09,
-   "head": "turban",
+   "head": "halfmask",
    "face": "clean",
    "gear": "belt",
    "skins": {
@@ -3430,7 +3430,7 @@
    },
    "hscale": 0.96,
    "wscale": 0.97,
-   "head": "shemagh",
+   "head": "visor",
    "face": "beard",
    "gear": "chestrig",
    "skins": {
@@ -3629,8 +3629,8 @@
    },
    "hscale": 1.02,
    "wscale": 1.02,
-   "head": "cap",
-   "face": "beard",
+   "head": "balaclava",
+   "face": "clean",
    "gear": "pack",
    "skins": {
     "desert": {
@@ -3828,8 +3828,8 @@
    },
    "hscale": 1.04,
    "wscale": 1.06,
-   "head": "helmet",
-   "face": "mustache",
+   "head": "halfmask",
+   "face": "clean",
    "gear": "bandolier",
    "skins": {
     "desert": {

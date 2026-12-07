@@ -1,5 +1,5 @@
 diff --git a/src/modules/character.js b/src/modules/character.js
-index c618299..9707e2d 100644
+index c618299..1a5994b 100644
 --- a/src/modules/character.js
 +++ b/src/modules/character.js
 @@ -12,6 +12,7 @@ import * as THREE from 'three';
@@ -107,7 +107,7 @@ index c618299..9707e2d 100644
  // ظل تلامس: بلوب ناعم تحت القدمين، مش معتمد على زاوية الشمس.
  let _blobTex = null;
  function blobTex() {
-@@ -348,19 +369,142 @@ function addBlob(root, s) {
+@@ -348,19 +369,145 @@ function addBlob(root, s) {
    root.userData.blob = m;
  }
  
@@ -123,6 +123,9 @@ index c618299..9707e2d 100644
 +  turban:         { helmet: true,  mask: true,  goggles: true  },
 +  shemagh:        { helmet: true,  mask: true,  goggles: true  },
 +  shemagh_litham: { helmet: true,  mask: true,  goggles: true  },
++  balaclava:      { helmet: true,  mask: true,  goggles: true  },
++  halfmask:       { helmet: true,  mask: true,  goggles: true  },
++  visor:          { helmet: false, mask: true,  goggles: true  },
 +};
 +
 +function applyHeadFlags(sc, v) {

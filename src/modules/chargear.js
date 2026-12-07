@@ -74,6 +74,7 @@ function beardArc(r, tube, y, hex, arc, ry, sx, sz) {
 // ---------- الراس ----------
 // مركز الراس عند y=1.615، صندوقه y 1.469..1.768، x ±0.108، z -0.10..0.155
 const HEAD_Y = 1.615;
+const LENS = '#0b0e12';   // عدسة غامقة لامعة
 
 function headgear(kind, p, out) {
   const cloth = p.cloth, cloth2 = p.cloth2, dark = p.dark, metal = p.metal, team = p.team;
@@ -108,6 +109,32 @@ function headgear(kind, p, out) {
       out.rest.push(torus(0.099, 0.026, 0.006, HEAD_Y + 0.132, 0.003, cloth, Math.PI * 2, 20, 0.03, -0.03));
       out.rest.push(box(0.155, 0.30, 0.016, 0.02, HEAD_Y - 0.15, -0.098, cloth, 0.12, 0, 0.05));
       out.team.push(torus(0.104, 0.010, 0, HEAD_Y + 0.112, 0.004, team, Math.PI * 2, 20));
+      break;
+    }
+    case 'balaclava': {
+      // بالكلافا: قناع قماش بيغطي الراس والرقبة كله + فتحة عين واحدة
+      out.rest.push(sph(0.113, 0, HEAD_Y + 0.004, 0.004, dark, 1.0, 1.10, 1.0, 20, 14));
+      out.rest.push(cyl(0.094, 0.118, 0.10, 0, HEAD_Y - 0.112, 0.0, dark, 16));
+      out.rest.push(box(0.128, 0.024, 0.014, 0, HEAD_Y + 0.030, 0.112, LENS, -0.02));
+      out.rest.push(box(0.132, 0.006, 0.016, 0, HEAD_Y + 0.046, 0.110, dark, -0.02));
+      out.team.push(box(0.030, 0.016, 0.012, 0.086, HEAD_Y + 0.075, 0.076, team, 0, 0.5, 0));
+      break;
+    }
+    case 'halfmask': {
+      // قناع نصّي: من تحت العين لتحت الدقن + شريط عين
+      out.rest.push(sph(0.104, 0, HEAD_Y - 0.042, 0.012, dark, 1.0, 0.74, 1.0, 18, 12));
+      out.rest.push(box(0.052, 0.080, 0.022, 0, HEAD_Y + 0.004, 0.120, dark, 0.10));
+      out.rest.push(box(0.162, 0.042, 0.020, 0, HEAD_Y + 0.046, 0.110, LENS, -0.05));
+      out.rest.push(cyl(0.096, 0.112, 0.07, 0, HEAD_Y - 0.118, 0.0, dark, 16));
+      out.team.push(box(0.026, 0.014, 0.012, 0.086, HEAD_Y + 0.018, 0.072, team, 0, 0.6, 0));
+      break;
+    }
+    case 'visor': {
+      // خوذة بنازل: نازل غامق لامع على العين + إطار معدني + دقن مستورة
+      out.rest.push(box(0.198, 0.072, 0.030, 0, HEAD_Y + 0.030, 0.116, LENS, -0.06));
+      out.rest.push(box(0.186, 0.020, 0.026, 0, HEAD_Y + 0.070, 0.106, metal));
+      out.rest.push(cyl(0.100, 0.116, 0.055, 0, HEAD_Y - 0.104, 0.0, dark, 16));
+      out.team.push(box(0.048, 0.016, 0.014, 0.104, HEAD_Y + 0.056, 0.030, team, 0, 0.4, 0));
       break;
     }
     case 'shemagh': {
@@ -174,10 +201,10 @@ function bodyGear(kind, p, out) {
       out.rest.push(box(0.25, 0.075, 0.09, 0, CHEST_Y + 0.20, -0.238, cloth));
       out.rest.push(cyl(0.052, 0.052, 0.25, 0, CHEST_Y + 0.275, -0.238, cloth, 10, 0, 0, Math.PI / 2));
       out.rest.push(box(0.09, 0.11, 0.055, 0.085, CHEST_Y - 0.11, -0.31, web));
-      out.rest.push(box(0.048, 0.25, 0.012, 0.108, CHEST_Y + 0.09, 0.152, web));
-      out.rest.push(box(0.048, 0.25, 0.012, -0.108, CHEST_Y + 0.09, 0.152, web));
-      out.rest.push(box(0.048, 0.045, 0.10, 0.108, CHEST_Y + 0.208, 0.105, web));
-      out.rest.push(box(0.048, 0.045, 0.10, -0.108, CHEST_Y + 0.208, 0.105, web));
+      out.rest.push(box(0.032, 0.25, 0.010, 0.108, CHEST_Y + 0.09, 0.152, web));
+      out.rest.push(box(0.032, 0.25, 0.010, -0.108, CHEST_Y + 0.09, 0.152, web));
+      out.rest.push(box(0.032, 0.045, 0.10, 0.108, CHEST_Y + 0.208, 0.105, web));
+      out.rest.push(box(0.032, 0.045, 0.10, -0.108, CHEST_Y + 0.208, 0.105, web));
       out.rest.push(box(0.075, 0.028, 0.012, 0, CHEST_Y - 0.03, 0.157, metal));
       break;
     }
@@ -206,11 +233,11 @@ function bodyGear(kind, p, out) {
       break;
     }
     case 'bandolier': {
-      out.rest.push(box(0.042, 0.52, 0.012, 0.0, CHEST_Y + 0.0, 0.150, web, 0, 0, 0.60));
-      out.rest.push(box(0.042, 0.52, 0.012, 0.0, CHEST_Y + 0.0, -0.150, web, 0, 0, 0.60));
+      out.rest.push(box(0.026, 0.52, 0.010, 0.0, CHEST_Y + 0.0, 0.150, web, 0, 0, 0.60));
+      out.rest.push(box(0.026, 0.52, 0.010, 0.0, CHEST_Y + 0.0, -0.150, web, 0, 0, 0.60));
       for (let i = 0; i < 4; i++) {
         const t = -0.15 + i * 0.10;
-        out.rest.push(box(0.045, 0.06, 0.035, t * 0.85, CHEST_Y + 0.02 + t * 0.60, 0.158, cloth2, 0, 0, 0.60));
+        out.rest.push(box(0.038, 0.052, 0.030, t * 0.85, CHEST_Y + 0.02 + t * 0.60, 0.156, cloth2, 0, 0, 0.60));
       }
       out.team.push(box(0.035, 0.075, 0.010, 0.10, CHEST_Y + 0.145, 0.095, team, 0, 0, 0.50));
       break;
@@ -225,12 +252,20 @@ function bodyGear(kind, p, out) {
 function armBand(p, out) {
   // شريط الفريق على الدراعين — بيتقرا من بعيد
   for (const s of [1, -1]) {
-    const g = new THREE.TorusGeometry(0.048, 0.010, 6, 16);
+    const g = new THREE.TorusGeometry(0.041, 0.0062, 6, 16);
     g.rotateY(Math.PI / 2);
-    place(colored(g, p.team), s * 0.262, 1.4595, 0.0);
+    place(colored(g, p.team), s * 0.238, 1.4595, 0.0);
     out.team.push(g);
-    // باتش كتف على عضلة الكتف
-    out.team.push(box(0.006, 0.045, 0.052, s * 0.222, 1.482, 0.028, p.team));
+    // باتش كتف صغير على عضلة الكتف
+    out.team.push(box(0.005, 0.034, 0.040, s * 0.214, 1.486, 0.026, p.team));
+  }
+}
+
+function gloves(p, out) {
+  // قفاز عسكري على الإيد — بيتحرك مع عظمة الكف
+  for (const s of [1, -1]) {
+    out.rest.push(box(0.070, 0.085, 0.062, s * 0.7735, 1.4560, 0.012, p.dark, 0, 0, 0));
+    out.rest.push(box(0.074, 0.030, 0.066, s * 0.7735, 1.4970, 0.012, p.leather, 0, 0, 0));
   }
 }
 
@@ -278,6 +313,7 @@ function piecesFor(spec, skin) {
   facehair(spec.face || 'clean', p, out);
   bodyGear(spec.gear || 'vest', p, out);
   armBand(p, out);
+  gloves(p, out);
   return out;
 }
 
@@ -290,9 +326,11 @@ export function build(spec, skin, boneIndex) {
   const hips = idx.hips === undefined ? 2 : idx.hips;
   const armL = idx.upperarm_l === undefined ? 9 : idx.upperarm_l;
   const armR = idx.upperarm_r === undefined ? 17 : idx.upperarm_r;
+  const handL = idx.hand_l === undefined ? armL : idx.hand_l;
+  const handR = idx.hand_r === undefined ? armR : idx.hand_r;
 
   // توزيع القطع على العظام: الراس/الرقبة على head، الجسم على spine1، الحزام على hips
-  const bucket = { head: [], spine: [], hips: [], armL: [], armR: [] };
+  const bucket = { head: [], spine: [], hips: [], armL: [], armR: [], handL: [], handR: [] };
   const splitY = (g, bone) => {
     const pos = g.attributes.position;
     let minY = Infinity, maxY = -Infinity;
@@ -314,7 +352,8 @@ export function build(spec, skin, boneIndex) {
       cx /= pos.count;
       let b = 'spine';
       // الأولوية للدراع: أي حاجة بعيدة عن محور الجسم بتروح على عظمة الدراع
-      if (Math.abs(cx) > 0.205) b = cx > 0 ? 'armL' : 'armR';
+      if (Math.abs(cx) > 0.62) b = cx > 0 ? 'handL' : 'handR';      // الكفوف على عظمة الكف
+      else if (Math.abs(cx) > 0.205) b = cx > 0 ? 'armL' : 'armR';
       else if (maxY > 1.42) b = 'head';
       else if (maxY < 1.12) b = 'hips';
       g.userData.__team = isTeam;
@@ -324,7 +363,7 @@ export function build(spec, skin, boneIndex) {
   route(parts.rest, false);
   route(parts.team, true);
 
-  const boneOf = { head, spine, hips, armL, armR };
+  const boneOf = { head, spine, hips, armL, armR, handL, handR };
   const geosRest = [], geosTeam = [];
   for (const name of Object.keys(bucket)) {
     for (const g of bucket[name]) {
