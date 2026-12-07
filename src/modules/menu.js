@@ -72,7 +72,7 @@ const EN = {
   team_you: 'You', team_next: 'Next', player_title: 'Your name and avatar', player_name: 'Name',
   player_avatar: 'Avatar', player_save: 'Save', player_name_empty: 'Type a name first',
   lobby_title: 'Lobby', lobby_my_team: 'My team', lobby_enemy_team: 'Enemy team',
-  lobby_ready: 'Ready', lobby_summary: '{mode} · {map} · {n} bots · level {lv}',
+  lobby_ready: 'Ready', lobby_start_modes: 'Start', lobby_summary: '{mode} · {map} · {n} bots · level {lv}',
   lobby_you: 'You', screen_loading: 'Loading', loading_tip: 'Tip',
   result_victory: 'You won', result_defeat: 'You lost', draw_title: 'Draw',
   result_rank: 'Rank', result_kills: 'Kills', result_damage: 'Damage', result_accuracy: 'Accuracy',
@@ -103,7 +103,7 @@ const FB = {
   team_you: 'أنت', team_next: 'التالي', player_title: 'اسمك وصورتك', player_name: 'الاسم',
   player_avatar: 'الصورة', player_save: 'حفظ', player_name_empty: 'اكتب اسم الأول',
   lobby_title: 'اللوبي', lobby_my_team: 'فريقي', lobby_enemy_team: 'الفريق الخصم',
-  lobby_ready: 'جاهز', lobby_summary: '{mode} · {map} · {n} بوت · مستوى {lv}',
+  lobby_ready: 'جاهز', lobby_start_modes: 'بدء', lobby_summary: '{mode} · {map} · {n} بوت · مستوى {lv}',
   lobby_you: 'أنت', tip_1: 'بص على الأركان قبل ما تعدّي الشارع.',
   tip_2: 'عمّر ورا ساتر، مش في النص.', tip_3: 'صوّب على الصدر وسيب الارتداد يطلع للراس.',
   tip_4: 'الصوت بيقولك هو فين قبل ما تشوفه.', result_empty: 'لسه مفيش مباراة', loading_tip: 'نصيحة',
@@ -782,12 +782,21 @@ SCREENS.lobby = () => {
   vc.appendChild(h('div', 'tip', tr('lobby_vote_note')));
   box.appendChild(vc);
 
-  box.appendChild(btn(tr('lobby_ready'), 'p', () => {
+  const readyNow = () => {
     S.cfg.map = voteMapId();
     saveCfg();
     vote = null;
     startMatch();
+  };
+  // زرار «بدء»: بيفتح تدفق الأوضاع (لوبي ← فريق/فصيل ← ٢٤ وضع ← طيارة) لو الوحدة موجودة،
+  // ولو مش موجودة بيرجع لنفس زرار «جاهز» عشان مايكسرش حاجة.
+  box.appendChild(btn(tr('lobby_start_modes'), 'p', () => {
+    const m = get('modes');
+    if (m && typeof m.flow === 'function') { m.flow(); return; }
+    if (window.__MODES && typeof window.__MODES.flow === 'function') { window.__MODES.flow(); return; }
+    readyNow();
   }));
+  box.appendChild(btn(tr('lobby_ready'), 'p', readyNow));
   el.body.appendChild(box);
   return box;
 };
