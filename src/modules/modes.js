@@ -2018,9 +2018,11 @@ function create(ctx) {
   /* علي ٨:٥٣: خريطتين بس في الشاشة — «الساحة» (٦٥×٦٥ مسوّرة) و«واو» (٢٠٠×٢٠٠، كانت اسمها ساحل). */
   const MAP_CHOICES = [
     { id: 'map_arena_yard', name: 'الساحة', img: 'assets/maps/minimap-arena.png', variant: 1 },
-    { id: 'map_classic_falcon', name: 'واو', img: 'assets/maps/minimap-coast.png', variant: 4 },
+    { id: 'map_classic_falcon', name: 'واو', img: 'assets/maps/minimap-waw.png', variant: 4 },
   ];
   /* الخريطة التالتة (وادي) — الكود موجود ومستخبي، مش بيتعرض في الشاشة */
+  /* المصغرة بتتقرا بالاسم من www/assets/maps/ — تبديل صورة = تبديل ملف، مفيش كود */
+  function mapThumb(mc) { return mc.img || ('assets/maps/minimap-' + String(mc.id).replace(/^map_/, '') + '.png'); }
   const MAP_HIDDEN = [
     { id: 'map_valley', name: 'وادي', img: 'assets/maps/minimap-valley.png', variant: 3 },
   ];
@@ -2568,7 +2570,7 @@ function create(ctx) {
           card.style.cssText = 'flex:0 0 auto;position:relative;border-radius:11px;border:2px solid ' + (on ? '#ffd93d' : '#ffffff26') +
             ';overflow:hidden;background:#111';
           const im = document.createElement('img');
-          im.src = mc.img; im.alt = ''; im.draggable = false;
+          im.src = mapThumb(mc); im.alt = ''; im.draggable = false;
           im.style.cssText = 'width:118px;height:118px;object-fit:cover;display:block';
           /* مصغرة الساحة لسه عند وكيل الخرايط: بنشيل الصورة المكسورة ونسيب الاسم واضح */
           im.addEventListener('error', () => {
@@ -2590,21 +2592,27 @@ function create(ctx) {
         const mids = document.createElement('div');
         mids.style.cssText = 'flex:1;display:flex;flex-direction:column;gap:' + (SHORT ? '6px' : '8px') + ';min-width:0;min-height:0';
         /* حجم الفريق: ١ / ٢ / ٤ لكل ناحية — أيقونات نقط مش كلام */
-        /* عدد اللاعبين ١–١٠ (١ = تدريب لوحده) */
-        const cntRow = document.createElement('div');
-        cntRow.style.cssText = 'display:flex;gap:4px';
+        /* عدد اللاعبين ١–١٠ — ٥ في سطرين عشان «١٠» ما تتقصّش */
+        const cntWrap = document.createElement('div');
+        cntWrap.style.cssText = 'display:flex;flex-direction:column;gap:4px';
         const curCount = clamp(num(FLOW.count, 2), 1, 10);
+        let cntRow = null;
         for (let n = 1; n <= 10; n++) {
+          if (n === 1 || n === 6) {
+            cntRow = document.createElement('div');
+            cntRow.style.cssText = 'display:flex;gap:4px';
+            cntWrap.appendChild(cntRow);
+          }
           const on = curCount === n;
           const chip = document.createElement('div');
           chip.setAttribute('data-count', String(n));
           chip.textContent = AD(n);
-          chip.style.cssText = 'flex:1 1 0;min-width:0;text-align:center;min-height:36px;line-height:36px;border-radius:8px;box-sizing:border-box;font:800 13px Cairo,sans-serif;border:1px solid ' +
+          chip.style.cssText = 'flex:1 1 0;min-width:0;text-align:center;min-height:30px;line-height:30px;border-radius:8px;box-sizing:border-box;font:800 13px Cairo,sans-serif;border:1px solid ' +
             (on ? '#ffd93d' : '#ffffff26') + ';background:' + (on ? '#ffd93d' : '#ffffff0d') + ';color:' + (on ? '#111' : '#e6e6e6');
           chip.addEventListener('pointerdown', () => { FLOW.count = n; paint(); });
           cntRow.appendChild(chip);
         }
-        mids.appendChild(cntRow);
+        mids.appendChild(cntWrap);
 
         /* الوقت: ١٥ / ٣٠ / ٤٥ — الافتراضي ٣٠ */
         const tRow = document.createElement('div');
