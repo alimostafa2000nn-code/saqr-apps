@@ -140,10 +140,10 @@ function perfTick(){
     PERF.sum+=now-PERF.t0;PERF.n++;
     if(PERF.n>=45){
       PERF.avg=PERF.sum/PERF.n;PERF.sum=0;PERF.n=0;
-      if(PERF.avg>34){
-        if(gtao&&gtao.enabled){gtao.enabled=false;PERF.stage=1;console.log('[perf] gtao off @',PERF.avg.toFixed(1),'ms')}
-        else if(bloom&&bloom.enabled){bloom.enabled=false;PERF.stage=2;console.log('[perf] bloom off @',PERF.avg.toFixed(1),'ms')}
-      }
+      /* الجودة بتتحدد في أول الماتش وتفضل ثابتة. التبديل أثناء اللعب بيعمل
+         حلقة: بطء → الجودة تقل → قفزة في عدد الباسات → تقطيع أوحش.
+         بنقيس ونسجّل بس — مفيش تغيير للباسات وسط الماتش. */
+      if(PERF.avg>34){ PERF.stage=PERF.stage||3; }
     }
   }
   PERF.t0=now;
@@ -1041,7 +1041,9 @@ function applyGfx(q){
   const sm=q==='high'?2048:1024;
   if(sun.shadow.mapSize.x!==sm){sun.shadow.mapSize.set(sm,sm);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
   POST=(q!=='low');
-  if(gtao)gtao.enabled=(q!=='low');
+  /* GTAO مقفول افتراضيًا: ١٥١١ نداء + ١.٥٧ مليون مثلث على المستوى الافتراضي.
+     ببجي موبايل مفيهاش GTAO. بيتشغّل يدويًا بـ__VP({gtao:true}) للتشخيص بس. */
+  if(gtao)gtao.enabled=false;
   if(bloom)bloom.enabled=false; // البلوم مقفول لحد ما يتحل موضوع شمس الـHDR
   if(smaa)smaa.enabled=(q!=='low');
   for(const m of worldMeshes){m.castShadow=(q!=='low');m.receiveShadow=(q!=='low')}
