@@ -185,7 +185,7 @@ async function setWeapon(id){
   if(!g){W.id=id;W.def=def;updateHUD();return 'noglb'}
   while(gun.children.length)gun.remove(gun.children[0]);
   g.traverse(o=>{if(o.isMesh){const n=(o.material&&o.material.name)||'';
-    o.material=new THREE.MeshPhongMaterial({color:WC[n]||0x3a3d40,specular:0x9aa3ab,shininess:38});o.frustumCulled=false}});
+    o.material=new THREE.MeshPhongMaterial({color:WC[n.indexOf('wpn_')===0?n:'wpn_'+n] || 0x6b6f73,specular:0x9aa3ab,shininess:38});o.frustumCulled=false}});
   gun.add(g);W.model=g;
   if(md.rear_sight_point)REAR=new THREE.Vector3().fromArray(md.rear_sight_point);
   if(md.front_sight_point)FRONT=new THREE.Vector3().fromArray(md.front_sight_point);
@@ -699,7 +699,7 @@ function putGunInHand(pm) {
       g.traverse(o => { if (o.isMesh) {
         o.castShadow = true; o.frustumCulled = false;
         const n = (o.material && o.material.name) || '';
-        o.material = new THREE.MeshPhongMaterial({ color: WC[n] || 0x3a3d40, specular: 0x9aa3ab, shininess: 38 });
+        o.material = new THREE.MeshPhongMaterial({ color: WC[n.indexOf('wpn_')===0?n:'wpn_'+n] || 0x6b6f73, specular: 0x9aa3ab, shininess: 38 });
       } });
       const bb = new THREE.Box3().setFromObject(g);
       const sz = new THREE.Vector3(); bb.getSize(sz);
@@ -743,7 +743,7 @@ function putGunInHandModel(pm, src) {
     g.traverse(o => { if (o.isMesh) {
       o.castShadow = true; o.frustumCulled = false;
       const n = (o.material && o.material.name) || '';
-      o.material = new THREE.MeshPhongMaterial({ color: WC[n] || 0x3a3d40, specular: 0x9aa3ab, shininess: 38 });
+      o.material = new THREE.MeshPhongMaterial({ color: WC[n.indexOf('wpn_')===0?n:'wpn_'+n] || 0x6b6f73, specular: 0x9aa3ab, shininess: 38 });
     } });
     const bb = new THREE.Box3().setFromObject(g);
     const sz = new THREE.Vector3(); bb.getSize(sz);
