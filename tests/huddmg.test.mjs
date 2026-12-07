@@ -59,3 +59,12 @@ test('EV.PLAYER_HIT متسمّع في hud + دالة __PHHURT مكشوفة', () 
   assert.ok(CSS_SRC.includes('window.__PHHURT ='), 'لازم __PHHURT للتجربة');
   assert.ok(CSS_SRC.includes('window.__PHHURTSTATS'), 'لازم __PHHURTSTATS');
 });
+test('الشاشة الحمرا: الحواف بس — التدرّج يبدأ من ٦٥٪ وشدة مخفّضة ٤٠٪', () => {
+  const m = CSS_SRC.match(/#ph-dmg\{[^}]*radial-gradient\(([^)]*)\)/);
+  assert.ok(m, 'مفيش تدرّج في #ph-dmg');
+  const g = m[1];
+  assert.ok(g.includes('#0000 65%'), 'النص لازم يفضل نضيف لحد ٦٥٪ من القطر: ' + g);
+  assert.ok(!/#0000 40%/.test(g), 'التدرّج القديم (٤٠٪) كان بيغطي الشاشة كلها');
+  assert.ok(g.includes('#6E1B1B5c'), 'الشدة اتهدّت ٤٠٪ (99 → 5c)');
+  assert.ok(g.includes('#6E1B1B8a'), 'أعلى شدة اتهدّت ٤٠٪ (e6 → 8a)');
+});

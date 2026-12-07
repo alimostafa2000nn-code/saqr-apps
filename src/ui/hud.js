@@ -178,7 +178,7 @@ html.lefty #ph-fl{right:33vmin;left:auto}
 #sq-root #ph-hptx{display:none!important}
 /* ---- قسم damage feedback: الشاشة الحمرا + قوس اتجاه الإصابة + عدّاد القتلات ---- */
 #ph-dmg{position:fixed;inset:0;pointer-events:none;z-index:7;opacity:0;
- background:radial-gradient(ellipse at center,#0000 40%,#6E1B1B99 76%,#6E1B1BE6 100%)}
+ background:radial-gradient(ellipse at center,#0000 65%,#6E1B1B5c 85%,#6E1B1B8a 100%)}
 #ph-arc{position:fixed;left:50%;top:50%;width:0;height:0;pointer-events:none;z-index:7;opacity:0;transition:opacity .18s linear}
 #ph-arc .a{position:absolute;left:-45px;top:-90px;width:90px;height:90px;box-sizing:border-box;
  border-radius:90px 90px 0 0;border-top:4px solid #c8342c;border-left:2px solid #c8342c88;border-right:2px solid #c8342c88;
