@@ -989,7 +989,10 @@ const CSS = `
 #li-root{position:fixed;inset:0;pointer-events:none;z-index:7;direction:rtl;
   font-family:'Cairo',system-ui,-apple-system,sans-serif;color:#fff}
 #li-root *{box-sizing:border-box}
-#li-near{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);width:min(64vw,330px);display:none}
+/* قائمة الغنيمة القريبة: جنب شمال فوق شريط الصحة — مش في النص.
+   كانت left:50% + translateX(-50%) فوق جسم اللاعب مباشرة وبتحجب الرؤية في وضع التصويب.
+   العرض ≤42vw/170px عشان مركزها يفضل بعيد عن مركز الشاشة >25% من العرض. */
+#li-near{position:absolute;left:3vmin;bottom:9vmin;transform:none;width:min(42vw,170px);display:none}
 #li-near .row{display:flex;align-items:center;justify-content:space-between;gap:8px;
   background:#0b0b0bd9;border:1px solid #ffffff33;border-radius:12px;padding:8px 12px;margin-bottom:5px;font-size:14px;
   pointer-events:auto}
@@ -1078,7 +1081,8 @@ html.lefty #li-armor{left:auto;right:3vmin}
 #li-wheel.on{display:block}
 #li-wheel .bd{position:fixed;inset:0;pointer-events:auto;background:#0000004d}
 #li-wheel .hub{position:absolute;left:50%;top:50%;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;
-  background:rgba(8,10,14,.55);border:1px solid #ffffff55;box-shadow:0 2px 10px #0006;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  /* مطوي: بدون دايرة خالص — الدايرة الفاضية كانت بتبان زي خرم في الشاشة */
+  background:none;border:0;box-shadow:none;display:flex;flex-direction:column;align-items:center;justify-content:center;
   gap:2px;text-align:center;font-size:11px;padding:6px}
 #li-wheel .hub b{font-size:12px;font-weight:800;color:#fff;text-shadow:0 1px 3px #000c;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #li-wheel .hub i{font-style:normal;font-size:9.5px;color:#e9e2cf;text-shadow:0 1px 2px #000b;line-height:1.25}
@@ -1101,7 +1105,8 @@ html.lefty #li-armor{left:auto;right:3vmin}
 #li-wheel.big{width:180px;height:180px;margin:-90px 0 0 -90px}
 #li-wheel .hub{box-sizing:border-box;width:44px;height:44px;margin:-22px 0 0 -22px;
   transition:width 160ms ease,height 160ms ease,margin 160ms ease;padding:2px;gap:0}
-#li-wheel.big .hub{box-sizing:border-box;width:84px;height:84px;margin:-42px 0 0 -42px;padding:6px;gap:2px}
+#li-wheel.big .hub{box-sizing:border-box;width:84px;height:84px;margin:-42px 0 0 -42px;padding:6px;gap:2px;
+  background:rgba(8,10,14,.55);border:1px solid #ffffff55;box-shadow:0 2px 10px #0006}
 #li-wheel .hub b,#li-wheel .hub i{display:none}
 #li-wheel.big .hub b{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #li-wheel.big .hub i{display:none}
