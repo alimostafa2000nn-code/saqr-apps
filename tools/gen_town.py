@@ -85,7 +85,7 @@ def build_town(src, seed, kind='classic'):
     arena = (kind == 'arena')
     HALF = 52 if arena else (72 if mini else 150)          # الساحة ١٠٤×١٠٤م
     CLUSTERS = 4 if arena else (3 if mini else 5)
-    COLS, ROWS = (3, 3) if arena else ((4, 2) if mini else (3, 4))
+    COLS, ROWS = (3, 2) if arena else ((4, 2) if mini else (3, 4))
     COL_P, ROW_P = (12.8, 11.8) if arena else (13.4, 13.0)
     HOUSE_W, HOUSE_D = 10.4, 8.4
     CR = 28 if arena else (52 if mini else 88)             # نصف قطر مراكز التجمعات
@@ -188,11 +188,11 @@ def build_town(src, seed, kind='classic'):
     # ---------- ٣) محلات على وش الساحة ----------
     rest = facades[:] + houses[used:]      # أي بيت مالقيش مكان في تجمع بيتحط في الحلقة
     leftover = []
-    shops = min(len(rest), 8 if not mini else 6)
+    shops = min(len(rest), 0 if arena else (8 if not mini else 6))
     for i in range(shops):
         b = rest[i]
         w, h, d = b['size']
-        w2, d2 = min(w, 13), min(d, 9.5)
+        w2, d2 = (min(w, HOUSE_W), min(d, HOUSE_D)) if arena else (min(w, 13), min(d, 9.5))
         for attempt in range(3):
             a = math.radians(-90 + i * (360 / max(1, shops)) + attempt * 11)
             r = (PLAZA[0] / 2) + 9 + attempt * 3
@@ -208,11 +208,14 @@ def build_town(src, seed, kind='classic'):
         nb['id'] = b.get('id', 'shop_%03d' % i)
         nb['floors'] = b.get('floors', 1)
         nb['roof'] = True
+        if arena:
+            nb['enterable'] = True
+            nb['zone'] = 'arena_plaza'
         new_b.append(nb)
     rest = rest[shops:] + leftover
 
     # ---------- ٤) حلقة بنايات حوالين البلدة ----------
-    rings = ([30, 40, 48] if arena else ([60, 68] if mini else [112, 128, 143]))
+    rings = ([] if arena else ([60, 68] if mini else [112, 128, 143]))
     ri = 0
     for r in rings:
         n = max(4, int(round(2 * math.pi * r / 15.5)))
@@ -235,8 +238,8 @@ def build_town(src, seed, kind='classic'):
             new_b.append(nb)
             ri += 1
 
-    # ---------- ٤ب) شريط مباني ملزوق في السور (الساحة) ----------
-    if arena:
+    # ---------- ٤ب) شريط مباني ملزوق في السور (اتشال — ٢٧ مبنى بس) ----------
+    if False:
         edge_slots = []
         step = 11.0
         span = HALF - 9
@@ -267,7 +270,7 @@ def build_town(src, seed, kind='classic'):
             ri += 1
 
     # ---------- ٥) أي مبنى فاضل: أي فجوة فاضية (العدد ما ينقصش) ----------
-    for b in rest[ri:]:
+    for b in ([] if arena else rest[ri:]):
         w, h, d = b['size']
         w2, d2 = (min(w, 11), min(d, 8.5)) if arena else (min(w, 14), min(d, 10))
         done = False
@@ -298,6 +301,28 @@ def build_town(src, seed, kind='classic'):
         cb['zone'] = 'arena_big'
         plan.add(0, 0, 26, 20, 0, 'big')
         new_b.append(cb)
+        # بيتين على الأقطار — يقفلوا الفجوة بين التجمعات (الإجمالي ٢٧)
+        diag_pool = (houses[used:] + rest)[:2]
+        for k2, (dx2, dz2) in enumerate(((-25.0, 25.0), (25.0, -25.0))):
+            if k2 >= len(diag_pool):
+                break
+            b2 = diag_pool[k2]
+            w2, h2, d2 = b2['size']
+            w2, d2 = min(w2, HOUSE_W), min(d2, HOUSE_D)
+            h2 = max(h2, 3.4)
+            ry2 = 45 if dx2 > 0 else 45
+            if plan.fits(dx2, dz2, w2, d2, ry2, pad=0.9):
+                plan.add(dx2, dz2, w2, d2, ry2, 'diag')
+                nb2 = box(dx2, dz2, w2, d2, ry2, h2, themes[1]['bmat'])
+                nb2['id'] = b2.get('id', 'diag_%d' % k2)
+                nb2['floors'] = b2.get('floors', 1)
+                nb2['roof'] = True
+                nb2['enterable'] = True
+                nb2['zone'] = 'arena_plaza'
+                nb2['cluster'] = -1
+                new_b.append(nb2)
+            else:
+                print('   !! بيت قطري مالقيش مكان', k2)
         # حشو الساحة حوالين البيت الكبير: غطا كثيف (صناديق/عربيات/حيطان قصيرة)
         fill = []
         for k in range(64):
@@ -315,6 +340,11 @@ def build_town(src, seed, kind='classic'):
                 w2, d2, h2, typ = rnd.choice([2.2, 3.0, 3.8, 4.6]), rnd.choice([1.0, 1.4, 1.8]), rnd.choice([0.9, 1.2, 1.6, 2.2]), rnd.choice(['sandbag', 'crate', 'concrete', 'barrel', 'stone'])
             fill.append((x, z, w2, d2, math.degrees(a) + 90, h2, typ))
         j['_arena_fill'] = fill
+
+    if arena:
+        # علي (٥:٢٣): ٢٧ مبنى بس — نسيب اللي بيدخله اللاعب (البيت الكبير + بيوت التجمعات)
+        # ونشيل المحلات/الحلقة/الشريط الملزوق في السور. الغطا والحيطان والنخل زي ما هم.
+        new_b = [b for b in new_b if b.get('enterable')]
 
     new_b.sort(key=lambda b: (0 if b.get('enterable') else 1,
                               math.hypot(b['position'][0], b['position'][2])))
@@ -583,8 +613,8 @@ def build_town(src, seed, kind='classic'):
     areas = [{'id': 'zone_market', 'name_ar': 'ساحة السوق', 'name_en': 'Market Square', 'kind': 'zone',
               'center': [0, 0], 'size': [PLAZA[0] + 8, PLAZA[1] + 8]}]
     # اسم كل منطقة على طابعها (نفس ترتيب THEMES) — المينيماب بيقرا الأسماء دي
-    ZNAMES = ([('البيت الكبير', 'Big House'), ('الشارع الرئيسي', 'Main Street'),
-               ('الساحة', 'The Square'), ('الحيطة العالية', 'High Wall')] if arena else
+    ZNAMES = ([('المصنع', 'Factory'), ('المدينة', 'Old Town'),
+               ('المزارع', 'Farms'), ('المحجر', 'Quarry')] if arena else
               [('المصنع', 'Factory'), ('المدينة', 'Old Town'), ('المزارع', 'Farms'),
                ('المحجر', 'Quarry'), ('الحارة', 'Village')])
     for k, (cx, cz, _) in enumerate(centers):
@@ -597,8 +627,10 @@ def build_town(src, seed, kind='classic'):
         areas.append({'id': 'zone_ridge', 'name_ar': 'جبل الوادي', 'name_en': 'Valley Ridge', 'kind': 'zone',
                       'center': [0, round((HALF + 14) * 0.85, 1)], 'size': [round(HALF * 1.5, 1), 34]})
     else:
-        # الساحة: مفيش منطقة "ساحة السوق" زيادة في النص — الأسماء الأربعة كفاية
+        # الساحة: مفيش "ساحة السوق" في النص، والبيت الكبير له اسمه على مكانه
         areas = [a for a in areas if a['id'] != 'zone_market']
+        areas.append({'id': 'zone_big_house', 'name_ar': 'البيت الكبير', 'name_en': 'Big House',
+                      'kind': 'zone', 'center': [0, 0], 'size': [30, 24]})
     j['areas'] = areas
 
     # ---------- ١٣) الأرض والحدود ----------
@@ -675,12 +707,14 @@ def build_town(src, seed, kind='classic'):
     j['meta']['clusters'] = CLUSTERS
     j['meta']['enterable_houses'] = sum(1 for b in j['buildings'] if b.get('enterable'))
     j['meta']['description_ar'] = (
-        '%s: البلدة متجمّعة في %s تجمع × %s بيت قريبين من بعض، شوارع ٣-٦ متر جوه التجمع '
+        '%s: %s مبنى بس، متجمّعين في %s تجمع قريبين من بعض، شوارع ٣-٦ متر جوه التجمع '
         'و١٥-٢٥ متر بينهم، وحواليهم حلقة بنايات ومحلات على الساحة، وجبل صخور بيقفل الأفق. '
-        'المساحة %s في %s متر ثابتة.' % (j['meta'].get('name_ar', ''), ad(CLUSTERS),
-                                          ad(COLS * ROWS), ad(2 * HALF), ad(2 * HALF)))
+        'المساحة %s في %s متر ثابتة.' % (j['meta'].get('name_ar', ''),
+                                          ad(sum(1 for b in j['buildings'] if b.get('enterable'))),
+                                          ad(CLUSTERS), ad(2 * HALF), ad(2 * HALF)))
     j['notes'] = [
-        'البيوت متجمّعة: %s تجمع × %s بيت، والحارة بين البيوت ٣-٥ متر.' % (ad(CLUSTERS), ad(COLS * ROWS)),
+        '%s مبنى، كلهم بيدخلهم اللاعب، متجمّعين في %s تجمع والحارة بين البيوت ٤-٨ متر.' % (
+            ad(sum(1 for b in j['buildings'] if b.get('enterable'))), ad(CLUSTERS)),
         'كل بيت في التجمعات ليه باب بيفتح، سلم للسطح، وشبابيك فتحات حقيقية.',
         'الساحة في النص: محلات وغطا ونخل، وشوارع بتوصل للتجمعات.',
         'حلقة بنايات حوالين البلدة + جبل صخور بره الحدود بيقفل الأفق — مفيش صحرا فاضية.',
