@@ -157,6 +157,60 @@ const MODES = {
     times: [5], time: 5, respawn: 'infinite', tickets: 0,
     zone: false, zoneDps: 0, scoreLimit: 0, win: 'score', record: true
   },
+  /* ---- أوضاع ٢٠٢٦ (مجموعة أوضاع اللعب) ---- */
+  /* 159/332/533: قناصة فقط */
+  sniper: {
+    id: 'sniper', key: 'mode_sniper', name: 'قناصة فقط', short: 'سكوب',
+    desc: 'كل اللاعبين بقناصة. المسافات والتمويه أهم من الرمي السريع.',
+    teamBased: true, teams: 2, teamsAllowed: [2, 3, 4],
+    times: [5, 10], time: 10, respawn: 'tickets', tickets: TICKET_MAX,
+    zone: false, zoneDps: 0, scoreLimit: 30, win: 'score', record: false,
+    weaponClass: ['sniper', 'dmr'], rounds: 0
+  },
+  /* 160/326: قريب فقط / سكاكين */
+  shotgun: {
+    id: 'shotgun', key: 'mode_shotgun', name: 'قريب فقط', short: 'شوزن',
+    desc: 'شوزن وسكاكين على خريطة صغيرة. أسرع وضع في اللعبة.',
+    teamBased: true, teams: 2, teamsAllowed: [2, 3, 4],
+    times: [3, 5], time: 5, respawn: 'infinite', tickets: 0,
+    zone: false, zoneDps: 0, scoreLimit: 25, win: 'score', record: false,
+    weaponClass: ['shotgun', 'melee'], rounds: 0
+  },
+  knife: {
+    id: 'knife', key: 'mode_knife', name: 'سكاكين فقط', short: 'سكاكين',
+    desc: 'مفيش رصاص خالص. قريب وسريع ومضحك.',
+    teamBased: true, teams: 2, teamsAllowed: [2, 3, 4],
+    times: [3], time: 3, respawn: 'infinite', tickets: 0,
+    zone: false, zoneDps: 0, scoreLimit: 20, win: 'score', record: false,
+    weaponClass: ['melee'], rounds: 0
+  },
+  /* 161/349: مسدسات فقط */
+  pistol: {
+    id: 'pistol', key: 'mode_pistol', name: 'مسدسات فقط', short: 'مسدس',
+    desc: 'كل اللاعبين بمسدسات. كل طلقة بتتحسب.',
+    teamBased: true, teams: 2, teamsAllowed: [2, 3, 4],
+    times: [5], time: 5, respawn: 'infinite', tickets: 0,
+    zone: false, zoneDps: 0, scoreLimit: 25, win: 'score', record: false,
+    weaponClass: ['pistol'], rounds: 0
+  },
+  /* 170/318: هاردكور */
+  hardcore: {
+    id: 'hardcore', key: 'mode_hardcore', name: 'هاردكور', short: 'هاردكور',
+    desc: 'ضرر مضاعف، بدون دروع، ومفيش كروس هير. الغلطة الواحدة بتموت.',
+    teamBased: true, teams: 2, teamsAllowed: [2, 3, 4],
+    times: [5, 10], time: 10, respawn: 'tickets', tickets: 20,
+    zone: false, zoneDps: 0, scoreLimit: 25, win: 'score', record: false,
+    hardcore: true, hud: false
+  },
+  /* 327: سباق الأسلحة */
+  gunGame: {
+    id: 'gunGame', key: 'mode_gun_game', name: 'سباق الأسلحة', short: 'جَن جيم',
+    desc: 'كل قتلة بترقّي سلاحك لواحد تاني، وآخر سلاح سكينة. أول واحد يخلص السلسلة بيكسب.',
+    teamBased: false, teams: 1, teamsAllowed: [1],
+    times: [10], time: 10, respawn: 'infinite', tickets: 0,
+    zone: false, zoneDps: 0, scoreLimit: 0, win: 'ladder', record: false,
+    ladder: 8
+  },
   /* تحدي ٣ دقايق */
   challenge: {
     id: 'challenge', key: 'mode_challenge_3', name: 'تحدي ٣ دقايق', short: 'تحدي',
@@ -167,7 +221,8 @@ const MODES = {
     zone: false, zoneDps: 0, scoreLimit: 0, win: 'score', record: true
   }
 };
-const MODE_ORDER = ['classic', 'control', 'tdm', 'arena', 'defend', 'solo', 'challenge', 'training'];
+const MODE_ORDER = ['classic', 'control', 'tdm', 'arena', 'sniper', 'shotgun', 'pistol', 'knife',
+  'hardcore', 'gunGame', 'defend', 'solo', 'challenge', 'training'];
 
 /* نصوص احتياطية (لو مفيش ctx.t) — نفس مفاتيح strings_ar.json */
 const FALLBACK = {
@@ -264,7 +319,23 @@ function normalize(cfg) {
     countdown: clamp(num(cfg.countdown, 3), 0, 10),
     humans: clamp(Math.round(num(cfg.humans, 1)), 1, 4),
     hud: cfg.hud !== false,
-    record: !!def.record
+    record: !!def.record,
+    /* ---- قواعد أوضاع اللعب (2026) ---- */
+    weaponClass: Array.isArray(cfg.weaponClass) ? cfg.weaponClass.slice()
+      : (Array.isArray(def.weaponClass) ? def.weaponClass.slice() : null),   // 159/160/161/326/332/533/349
+    hardcore: cfg.hardcore === undefined ? !!def.hardcore : !!cfg.hardcore,  // 170/318
+    noHud: cfg.hud === undefined ? (def.hud === false) : cfg.hud === false,   // 318
+    rounds: clamp(Math.round(num(cfg.rounds, def.rounds || 0)), 0, 9),        // 531/339
+    roundMinutes: Math.max(0, num(cfg.roundMinutes, def.roundMinutes || 0)),  // 532
+    ladder: clamp(Math.round(num(cfg.ladder, def.ladder || 0)), 0, 20),       // 327
+    weather: (cfg.weather === 'night' || cfg.weather === 'sandstorm') ? cfg.weather : null, // 167/168
+    redZone: cfg.redZone === undefined ? !!def.redZone : !!cfg.redZone,       // 154
+    airdrop: cfg.airdrop === undefined ? !!def.airdrop : !!cfg.airdrop,       // 155/156
+    lootLevel: (cfg.lootLevel === 'high' || cfg.lootLevel === 'low') ? cfg.lootLevel : null, // 534/319
+    botRamp: cfg.botRamp === undefined ? true : !!cfg.botRamp,                // 510
+    easyStart: cfg.easyStart === undefined ? true : !!cfg.easyStart,          // 290
+    firstKillBonus: cfg.firstKillBonus === undefined ? true : !!cfg.firstKillBonus, // 581
+    lastKillBonus: cfg.lastKillBonus === undefined ? true : !!cfg.lastKillBonus    // 582
   };
 }
 
@@ -1111,6 +1182,27 @@ function create(ctx) {
     }));
   }
 
+  /* ---- شاشة القوانين قبل الماتش (546) ---- */
+  function rulesLines(cfgIn) {
+    const c = cfgIn ? normalize(cfgIn) : S.cfg;
+    if (!c) return [];
+    const def = MODES[c.mode] || MODES.classic;
+    const L = [];
+    L.push({ k: 'rules_mode', v: def.name });
+    L.push({ k: 'rules_time', v: c.timeMinutes > 0 ? AD(c.timeMinutes) + ' دقيقة' : 'بلا وقت' });
+    if (c.rounds > 0) L.push({ k: 'rules_rounds', v: AD(c.rounds) + (c.roundMinutes ? ' × ' + AD(c.roundMinutes) + ' دقايق' : '') });
+    L.push({ k: 'rules_players', v: AD(c.playerCount) + ' · ' + AD(c.teamCount) + ' فريق' });
+    L.push({ k: 'rules_revive', v: c.respawn === 'none' ? 'مفيش رجوع' : c.respawn === 'infinite' ? 'رجوع فوري' : 'إحياء ' + AD(c.tickets) });
+    if (c.weaponClass) L.push({ k: 'rules_weapons', v: c.weaponClass.join(' · ') });
+    if (c.hardcore) L.push({ k: 'rules_hardcore', v: 'ضرر مضاعف · بدون دروع' });
+    if (c.noHud) L.push({ k: 'rules_nohud', v: 'بدون كروس هير' });
+    if (c.weather) L.push({ k: 'rules_weather', v: c.weather === 'night' ? 'ليل' : 'عاصفة رملية' });
+    if (c.lootLevel) L.push({ k: 'rules_loot', v: c.lootLevel === 'high' ? 'لوت عالي' : 'لوت منخفض' });
+    if (c.scoreLimit > 0) L.push({ k: 'rules_score', v: 'أول فريق يوصل ' + AD(c.scoreLimit) });
+    if (c.ladder > 0) L.push({ k: 'rules_ladder', v: AD(c.ladder) + ' أسلحة' });
+    return L;
+  }
+
   /* ---- قائمة الأوضاع للمنيو ---- */
   function menu() {
     return MODE_ORDER.map(id => {
@@ -1168,7 +1260,7 @@ function create(ctx) {
     state, settings, preview, menu, hudText, scoreboard, recordOf, roster,
     reportKill, reportDeath, reportRespawn, reportShot,
     setEntities: applyEntities, setMap, setConfig, setTime, setPlayerCount, setTeams,
-    spawnPoint, canRespawn, outside, zone: () => S.zone,
+    spawnPoint, canRespawn, outside, zone: () => S.zone, rulesLines,
     points: () => S.points, waves: () => S.waves,
     on, off, destroy,
     config: () => (S.cfg ? Object.assign({}, S.cfg) : null),
@@ -1218,6 +1310,7 @@ export function reportDeath(v, i) { return INST ? INST.reportDeath(v, i) : null;
 export function reportRespawn(id) { return INST ? INST.reportRespawn(id) : false; }
 export function reportShot(hit) { return INST ? INST.reportShot(hit) : null; }
 export function setEntities(list) { if (INST) INST.setEntities(list); }
+export function rulesLines(cfg) { return INST ? INST.rulesLines(cfg) : []; }
 export function setMap(json) { return INST ? INST.setMap(json) : null; }
 export function setConfig(patch) { return INST ? INST.setConfig(patch) : null; }
 export function setTime(m) { return INST ? INST.setTime(m) : null; }
