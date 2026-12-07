@@ -1375,6 +1375,7 @@ function create(ctx) {
        على وضع تاني. (مقصور على arena — باقي الأوضاع بتظبط FLOW.mode من زرار اللوبي،
        وتست modes.test بيتأكد إن الـflow بيفتح على classic.) */
     try { if (c.mode === 'arena') FLOW.mode = 'arena'; } catch (e) {}
+    try { FLOW.lobbySeconds = c.lobbySeconds; } catch (e) {}
     S.seed = (Date.now() & 0xffff) || 7;
     resetState();
     S.timeLeft = c.timeMinutes * 60000;
@@ -1436,6 +1437,7 @@ function create(ctx) {
        على وضع تاني. (مقصور على arena — باقي الأوضاع بتظبط FLOW.mode من زرار اللوبي،
        وتست modes.test بيتأكد إن الـflow بيفتح على classic.) */
     try { if (c.mode === 'arena') FLOW.mode = 'arena'; } catch (e) {}
+    try { FLOW.lobbySeconds = c.lobbySeconds; } catch (e) {}
     return settings();
   }
   function setTime(min) {
@@ -2016,7 +2018,12 @@ function create(ctx) {
   }
 
   function flowStart() {
-    const cfg = { mode: FLOW.mode, playerCount: Math.max(2, (flowState().roster || []).length || 8), countdown: 3, faction: FLOW.faction, botCount: num(FLOW.bots, 0), botSide: FLOW.botsSide, mapSize: FLOW.mapSize || 'auto' };
+    /* lobbySeconds/countdown كانوا بيضيعوا هنا: flowStart بتبني cfg جديد وتنده start(cfg)،
+       فاللي اللاعب/الهارنيس محدده (lobbySeconds:3) بيرجع للافتراضي ١٥. */
+    const prev = S.cfg || {};
+    const cfg = { mode: FLOW.mode, playerCount: Math.max(2, (flowState().roster || []).length || 8), countdown: 3, faction: FLOW.faction, botCount: num(FLOW.bots, 0), botSide: FLOW.botsSide, mapSize: FLOW.mapSize || 'auto',
+      lobbySeconds: num(FLOW.lobbySeconds, num(prev.lobbySeconds, 15)),
+      countdown: num(prev.countdown, 3) };
     let st = null;
     try { st = start(cfg); } catch (e) { st = null; }
     FLOW.started = true;
