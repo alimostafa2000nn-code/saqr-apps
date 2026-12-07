@@ -2528,7 +2528,8 @@ function create(ctx) {
     if (NAMES.box || typeof document === 'undefined') return NAMES.box;
     const d = document.createElement('div');
     d.id = 'modes-names';
-    d.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:9000;overflow:hidden';
+    // ٩٠٢: كان z-index 9000 — أسماء اللاعبين كانت بتترسم فوق الپانلات وفوق زرار النار
+    d.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:6;overflow:hidden';
     (document.body || document.documentElement).appendChild(d);
     NAMES.box = d;
     return d;
