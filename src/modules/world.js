@@ -6,6 +6,7 @@
 // المراحل الجاية: تحميل الخريطة، البروبس، الحشيش (نفس الملف).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 // ---- procedural textures (no image files, offline) ----
 function noiseCanvas(base,spots,alpha,size=256){   // ٢٥٦ بدل ١٢٨: التكستشر كان بيتبلط ٣٠٠ مرة على أرض ٩٠٠م وبيعمل حلقات في الرمل
@@ -246,6 +247,85 @@ function palmCrownGeo() {
   return merged;
 }
 
+/* ---- موديلات نخل حقيقية (GLB) بدل السعف الإجرائي ----
+   الشكل أحسن بكتير من الكورة، والتحميل async: اللعبة بتلعب بالسعف الإجرائي
+   ولو الموديل وصل بيتشال (visible=false) وبيتحط مكانه InstancedMesh.
+   لو التحميل فشل أو الملف مش موجود، السعف الإجرائي بيفضل زي ما هو (fallback). */
+const PALM_GLB = [
+  'assets/env/desert_batch1_plants_rocks/tree_palm.glb',      // ~٥م، تاج ٣م
+  'assets/env/desert_batch1_plants_rocks/tree_palmTall.glb'   // ~٧٫٥م، تاج ٥٫٧م
+];
+
+// بيفصل ميشات الموديل لجزئين: جذع + سعف، وبيرجّع جيومتري مطبَّع (قاعدته عند y=0 وطوله ١)
+function gltfPalmParts(gltf) {
+  const groups = new Map();
+  gltf.scene.updateMatrixWorld(true);
+  gltf.scene.traverse(o => {
+    if (!o.isMesh || !o.geometry) return;
+    const nm = ((o.material && o.material.name) || '').toLowerCase();
+    const key = /leaf|frond|green|palm/.test(nm) && !/bark|trunk|wood/.test(nm) ? 'leaf' : 'bark';
+    const g = o.geometry.clone();
+    g.applyMatrix4(o.matrixWorld);
+    for (const a of Object.keys(g.attributes)) if (a !== 'position' && a !== 'normal' && a !== 'uv') g.deleteAttribute(a);
+    if (!g.attributes.normal) g.computeVertexNormals();
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(g);
+  });
+  const parts = {};
+  const box = new THREE.Box3();
+  for (const [k, list] of groups) {
+    const g = list.length > 1 ? (mergeGeometries(list, false) || list[0]) : list[0];
+    for (const other of list) if (other !== g) other.dispose();
+    g.computeBoundingBox();
+    box.union(g.boundingBox);
+    parts[k] = g;
+  }
+  const H = Math.max(0.01, box.max.y - box.min.y);
+  for (const k in parts) {
+    const g = parts[k];
+    g.translate(0, -box.min.y, 0);
+    g.scale(1 / H, 1 / H, 1 / H);
+    g.computeBoundingBox(); g.computeBoundingSphere();
+  }
+  return parts;
+}
+
+// بيبني InstancedMesh من موديل GLB لنفس النخلات، بيرجّع الميشات اللي اتعملت
+function palmFromGltf(ctx, trees, gltf) {
+  const parts = gltfPalmParts(gltf);
+  // تاج تاني مدوّر ٦٠° ومصغّر ٠٫٨٥ عشان السعف يبقى أكثف (‎+١٦٨ tri للنخلة)
+  if (parts.leaf) {
+    const g2 = parts.leaf.clone();
+    g2.computeBoundingBox();
+    const c = g2.boundingBox.getCenter(new THREE.Vector3());
+    g2.translate(-c.x, -c.y, -c.z);
+    g2.rotateY(Math.PI / 3);
+    g2.scale(0.85, 0.9, 0.85);
+    g2.translate(c.x, c.y, c.z);
+    g2.computeBoundingBox(); g2.computeBoundingSphere();
+    parts.leaf2 = g2;
+  }
+  const leafMat = new THREE.MeshLambertMaterial({ color: 0x4f7a3a, side: THREE.DoubleSide });
+  const barkMat = new THREE.MeshLambertMaterial({ color: 0x7a5a3a });
+  const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), scl = new THREE.Vector3();
+  const made = [];
+  for (const k in parts) {
+    const im = new THREE.InstancedMesh(parts[k], k === 'leaf' || k === 'leaf2' ? leafMat : barkMat, trees.length);
+    for (let i = 0; i < trees.length; i++) {
+      const t = trees[i], h = t.height_m || 6;
+      pos.set(t.position[0], 0, t.position[2]); scl.set(h, h, h);
+      mtx.compose(pos, q, scl); im.setMatrixAt(i, mtx);
+    }
+    im.instanceMatrix.needsUpdate = true;
+    if (typeof im.computeBoundingSphere === 'function') { try { im.computeBoundingSphere(); } catch (e) { } }
+    im.castShadow = true; im.receiveShadow = true;
+    im.userData.kind = 'wood';
+    ctx.worldMeshes.push(im); ctx.scene.add(im);
+    made.push(im);
+  }
+  return made;
+}
+
 function palmInstances(ctx, trees) {
   if (!trees.length) return;
   const trunkGeo = new THREE.CylinderGeometry(.24, .34, 1, 8);
@@ -253,25 +333,47 @@ function palmInstances(ctx, trees) {
   const canopyGeo = palmCrownGeo();
   const trunkMat = new THREE.MeshLambertMaterial({ color: 0x7a5a3a });
   const canopyMat = new THREE.MeshLambertMaterial({ color: 0x4f7a3a, side: THREE.DoubleSide });
-  const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, trees.length);
-  const canopies = new THREE.InstancedMesh(canopyGeo, canopyMat, trees.length);
   const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), scl = new THREE.Vector3();
-  for (let i = 0; i < trees.length; i++) {
-    const t = trees[i], h = t.height_m || 6, r = (t.canopy_m || 2) * .6;
-    pos.set(t.position[0], 0, t.position[2]); scl.set(1, h, 1);
-    mtx.compose(pos, q, scl); trunks.setMatrixAt(i, mtx);
-    pos.set(t.position[0], h, t.position[2]); scl.set(r, r * 1.15, r);
-    mtx.compose(pos, q, scl); canopies.setMatrixAt(i, mtx);
-  }
-  trunks.instanceMatrix.needsUpdate = true; canopies.instanceMatrix.needsUpdate = true;
-  /* نفس فخ الـInstancedMesh: الكرة من الجيومتري حول الأصل — لازم تتحسب بعد المصفوفات */
-  for (const im of [trunks, canopies]) {
-    if (typeof im.computeBoundingSphere === 'function') { try { im.computeBoundingSphere(); } catch (e) { } }
-  }
-  trunks.castShadow = true; trunks.receiveShadow = true;
-  canopies.castShadow = true; canopies.receiveShadow = true;
-  trunks.userData.kind = 'wood'; canopies.userData.kind = 'wood';
-  ctx.worldMeshes.push(trunks, canopies); ctx.scene.add(trunks, canopies);
+  // مجموعتين بالتناوب: واحدة هتاخد tree_palm وواحدة tree_palmTall (شكل متنوّع)
+  const groups = [trees.filter((_, i) => i % 2 === 0), trees.filter((_, i) => i % 2 === 1)];
+  const fallback = groups.map(list => {
+    if (!list.length) return null;
+    const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, list.length);
+    const canopies = new THREE.InstancedMesh(canopyGeo, canopyMat, list.length);
+    for (let i = 0; i < list.length; i++) {
+      const t = list[i], h = t.height_m || 6, r = (t.canopy_m || 2) * .6;
+      pos.set(t.position[0], 0, t.position[2]); scl.set(1, h, 1);
+      mtx.compose(pos, q, scl); trunks.setMatrixAt(i, mtx);
+      pos.set(t.position[0], h, t.position[2]); scl.set(r, r * 1.15, r);
+      mtx.compose(pos, q, scl); canopies.setMatrixAt(i, mtx);
+    }
+    trunks.instanceMatrix.needsUpdate = true; canopies.instanceMatrix.needsUpdate = true;
+    /* نفس فخ الـInstancedMesh: الكرة من الجيومتري حول الأصل — لازم تتحسب بعد المصفوفات */
+    for (const im of [trunks, canopies]) {
+      if (typeof im.computeBoundingSphere === 'function') { try { im.computeBoundingSphere(); } catch (e) { } }
+    }
+    trunks.castShadow = true; trunks.receiveShadow = true;
+    canopies.castShadow = true; canopies.receiveShadow = true;
+    trunks.userData.kind = 'wood'; canopies.userData.kind = 'wood';
+    ctx.worldMeshes.push(trunks, canopies); ctx.scene.add(trunks, canopies);
+    return [trunks, canopies];
+  });
+  // التحميل في الخلفية — مفيش await، اللعبة ماشية بالسعف الإجرائي لحد ما يوصل
+  if (typeof GLTFLoader !== 'function') return;
+  const loader = new GLTFLoader();
+  PALM_GLB.forEach((file, k) => {
+    const list = groups[k];
+    if (!list || !list.length) return;
+    loader.load(file, gltf => {
+      try {
+        const made = palmFromGltf(ctx, list, gltf);
+        if (!made.length) return;
+        const fb = fallback[k];
+        if (fb) for (const im of fb) { im.visible = false; ctx.scene.remove(im); }
+        if (typeof window !== 'undefined') window.__PALM = (window.__PALM || 0) + 1;
+      } catch (e) { if (typeof console !== 'undefined') console.warn('palm glb', e && e.message); }
+    }, undefined, e => { if (typeof console !== 'undefined') console.warn('palm glb load failed', file, e && e.message); });
+  });
 }
 
 let _edgeFade = null;
@@ -426,172 +528,221 @@ export function arenaRing(j, halfOverride) {
 // وغطا خفيف في النص. المسطرة: كونتينر ٢٠ قدم = ٦٫٠٦م + شخصية ١٫٨م.
 // ===========================================================================
 export function buildArena55(j, s) {
-  const HW = 27.5, HD = 20;                      // ٥٥ × ٤٠ م
+  // «المستودع» — PUBG Mobile TDM: Warehouse. ٤٦ × ٧٨ م (النسبة ١:١٫٧)، تماثل مرآة تام
+  // قاعدتين ٢٠×٨ على الطرفين · مستودع مركزي ١٧×٢٠ · عشتين ٨×٦ في الأركان
+  const HW = 22.5, HD = 39;                      // ٤٥ × ٧٨ م
   j.__mapVariant = 1; j.__mapScale = s;
   j.walls = []; j.cover = []; j.trees = []; j.catwalk = []; j.buildings = []; j.loot_points = [];
-  j.bounds = { size_m: [HW * 2, HD * 2], min: [-HW, -HD], max: [HW, HD], hard_wall: true, ceiling_m: 30 };
-  // مهم: position[1] في ملف الخريطة = قاع الصندوق (addBox بيضيف h/2)، مش المركز
+  // bounds مربّعة ±٣٩ لأن `blocked()` في player.js بيقصّ مربّع (|x| و|z| > BND-1)
+  // — لو حطّينا max[0]=22.5 اللاعب مايقدرش يعدّي z=21.5 والساحة طولها ٧٨م.
+  // السور الصلب هو اللي بيحدّ اللاعب جوّه ٤٥×٧٨، والباقي أرض بره السور.
+  j.bounds = { size_m: [HD * 2, HD * 2], min: [-HD, -HD], max: [HD, HD], hard_wall: true, ceiling_m: 30 };
+  // position[1] = قاع الصندوق (addBox بيضيف h/2) — مش المركز
   const W = (x, z, w, h, d, mat, solid, r, y0) => j.walls.push({ id: 'ar_w' + j.walls.length, position: [+x.toFixed(2), +(y0 || 0).toFixed(2), +z.toFixed(2)], size: [w, h, d], rotation_y: r || 0, material: mat, solid: solid !== false });
   const SLAB = (x, y, z, w, t, d, mat, solid) => j.walls.push({ id: 'ar_s' + j.walls.length, position: [+x.toFixed(2), +y.toFixed(2), +z.toFixed(2)], size: [w, t, d], rotation_y: 0, material: mat, solid: solid === true });
   const C = (x, z, w, h, d, type, r, y0) => j.cover.push({ id: 'ar_c' + j.cover.length, position: [+x.toFixed(2), +(y0 || 0).toFixed(2), +z.toFixed(2)], size: [w, h, d], rotation_y: r || 0, type: type || 'crate' });
   const B = (id, x, z, w, h, d, mat, r, fl) => j.buildings.push({ id, position: [x, 0, z], size: [w, h, d], rotation_y: r || 0, floors: fl || 1, material: mat, roof: true, __cluster: 0 });
 
-  // ---------- الأرض: تراب فاتح + بقع عشب (مفيش خرسانة) ----------
+  // ---------- الأرض: تراب فاتح + بقع نجيل/تراب (متماثلة) ----------
   j.ground = [
+    { id: 'ground_outer', position: [0, -0.2, 0], size: [HD * 2 + 24, 0.3, HD * 2 + 24], rotation_y: 0, type: 'ground', material: 'sand' },
     { id: 'ground_main', position: [0, 0, 0], size: [HW * 2, 0.4, HD * 2], rotation_y: 0, type: 'ground', material: 'sand' },
-    { id: 'ar_patch1', position: [-11, 0.02, 5.5], size: [11, 0.06, 7], rotation_y: 14, type: 'ground', material: 'dirt_road' },
-    { id: 'ar_patch2', position: [13, 0.02, -7], size: [9, 0.06, 6], rotation_y: -22, type: 'ground', material: 'dirt_road' },
-    { id: 'ar_patch3', position: [2, 0.02, 13], size: [8, 0.06, 5], rotation_y: 8, type: 'ground', material: 'dirt_road' }
+    { id: 'ar_p1', position: [-9, 0.02, -7], size: [12, 0.06, 8], rotation_y: 12, type: 'ground', material: 'dirt_road' },
+    { id: 'ar_p2', position: [9, 0.02, 7], size: [12, 0.06, 8], rotation_y: 12, type: 'ground', material: 'dirt_road' },
+    { id: 'ar_p3', position: [-8, 0.02, 22], size: [10, 0.06, 7], rotation_y: -8, type: 'ground', material: 'dirt_road' },
+    { id: 'ar_p4', position: [8, 0.02, -22], size: [10, 0.06, 7], rotation_y: -8, type: 'ground', material: 'dirt_road' },
+    { id: 'ar_p5', position: [0, 0.02, -27], size: [16, 0.06, 5], rotation_y: 0, type: 'ground', material: 'dirt_road' },
+    { id: 'ar_p6', position: [0, 0.02, 27], size: [16, 0.06, 5], rotation_y: 0, type: 'ground', material: 'dirt_road' }
   ];
 
-  // ---------- السور ٤٫٥م: خرسانة/محارة + حديد مضلّع + شبك ----------
+  // ---------- السور ٤٫٥م ----------
   const PH = 4.5, T = 0.55;
-  // الجانبان الطويلان (شمال/جنوب): ٣ أجزاء — خرسانة / حديد مضلّع / خرسانة
   for (const sz of [-1, 1]) {
     W(-HW * 0.66, sz * HD, HW * 0.68, PH, T, 'concrete');
-    W(0, sz * HD, HW * 0.66, PH, T, 'metal');            // جزء حديد مضلّع
+    W(0, sz * HD, HW * 0.66, PH, T, 'metal');
     W(HW * 0.66, sz * HD, HW * 0.68, PH, T, 'concrete');
   }
-  // الجانبان القصيران (شرق/غرب)
   for (const sx of [-1, 1]) {
     W(sx * HW, -HD * 0.6, T, PH, HD * 0.8, 'concrete');
     W(sx * HW, HD * 0.6, T, PH, HD * 0.8, 'metal');
   }
-  // شبك معدني فوق السور (بصري) + بالات خشب مسنودة
   for (const sz of [-1, 1]) SLAB(0, PH, sz * HD, HW * 2, 0.9, 0.08, 'metal');
   for (const sx of [-1, 1]) SLAB(sx * HW, PH, 0, 0.08, 0.9, HD * 2, 'metal');
-  for (const [bx, bz] of [[-18, -HD + 0.8], [6, -HD + 0.8], [19, HD - 0.8], [-8, HD - 0.8]]) C(bx, bz, 1.2, 1.0, 1.2, 'crate');
 
-  // ---------- المباني الأربعة (لازقة في السور من ٣ جهات) ----------
-  // ١) هنجر حديد كبير ١٢×٨م، ٦م — ٤ حوائط + فتحة واسعة ٥م في الوش + سقف جمالون مبسّط
-  {
-    const cx = -HW + 7.2, cz = -HD + 5.2, w = 12, d = 8, h = 6;
-    W(cx, cz - d / 2, w, h, 0.35, 'metal');                       // ظهر
-    W(cx - w / 2, cz, 0.35, h, d, 'metal');                       // غرب
-    W(cx + w / 2, cz, 0.35, h, d, 'metal');                       // شرق
-    W(cx - (w / 2 - 1.6), cz + d / 2, w - 6.8, h, 0.35, 'metal'); // وش شمال الفتحة
-    W(cx + (w / 2 - 1.6), cz + d / 2, w - 6.8, h, 0.35, 'metal'); // وش جنوب الفتحة
-    // أرضية الهنجر: بلاط رمادي فاتح بدل التراب
-    j.ground.push({ id: 'ar_hangar_floor', position: [cx, 0.03, cz], size: [w - 0.5, 0.06, d - 0.5], rotation_y: 0, type: 'ground', material: 'paving' });
-    // سقف: تروس حديد بإطار أزرق (مادة metal لحد ما مفتاح الأزرق يوصل) + شرائط إضاءة
-    SLAB(cx, h, cz, w + 0.6, 0.18, d + 0.6, 'metal');             // غطا السقف
-    for (let i = 0; i < 5; i++) {
-      const tz = cz - d / 2 + 1.0 + i * (d - 2.0) / 4;
-      SLAB(cx, h - 0.55, tz, w - 0.3, 0.16, 0.16, 'metal');       // كمرة الترّس
-      SLAB(cx - w / 2 + 0.35, h - 0.55, tz, 0.16, 0.55, 0.16, 'metal');
-      SLAB(cx + w / 2 - 0.35, h - 0.55, tz, 0.16, 0.55, 0.16, 'metal');
-    }
-    for (let i = 0; i < 3; i++) SLAB(cx, h - 0.18, cz - 2.4 + i * 2.4, w - 2.0, 0.1, 0.45, 'white');  // شرائط إضاءة
-    j.catwalk.push({ position: [cx, 3.1, cz - d / 2 + 1.6], size: [w - 1.2, 0.2, 3.0], material: 'metal', solid: false, floor: true });
-    for (let i = 0; i < 7; i++) j.catwalk.push({ position: [cx + w / 2 - 1.4, (i + 1) * 0.42, cz - d / 2 + 1.6 + i * 0.5], size: [1.2, 0.14, 0.5], material: 'metal', solid: false, floor: true });
+  // ---------- قاعدتين ٢٠×٨ على الطرفين: مبنى مفتوح على الملعب + منضدة أسلحة ----------
+  const BASES = [];
+  for (const ze of [-1, 1]) {
+    const w = 20, d = 8, h = 3.8;
+    const cz = ze * (HD - d / 2);            // مركز القاعدة
+    const zBack = ze * (HD - 0.35), zFront = ze * (HD - d);
+    W(0, zBack, w, h, 0.45, 'concrete');                       // الضهر
+    W(-w / 2, cz, 0.45, h, d, 'concrete');                     // الجنبين
+    W(w / 2, cz, 0.45, h, d, 'concrete');
+    W(-(w / 2 - 2.5), zFront, (w - 10) / 2, h, 0.45, 'concrete');   // الوش: قطعتين ٥م بفتحة ١٠م
+    W(w / 2 - 2.5, zFront, (w - 10) / 2, h, 0.45, 'concrete');
+    SLAB(0, h, cz, w + 0.6, 0.22, d + 0.6, 'concrete');        // سقف
+    j.ground.push({ id: 'ar_base' + (ze > 0 ? 'b' : 'a'), position: [0, 0.03, cz], size: [w - 1.0, 0.06, d - 1.0], rotation_y: 0, type: 'ground', material: 'tile_grey' });
+    // منضدة أسلحة في النص
+    C(0, cz, 2.6, 0.9, 1.2, 'table'); j.cover[j.cover.length - 1].material = 'wood';
+    BASES.push({ ze, cz });
+    // عشة ٨×٦ جنب القاعدة بصناديق تطلعك على سطحها
+    const sx = ze > 0 ? -1 : 1, bx = sx * 14.5, bz = ze * (HD - 15);
+    const sw = 8, sd = 6, sh = 3.2;
+    W(bx, bz - ze * sd / 2, sw, sh, 0.3, 'sand');              // ضهر العشة (ناحية القاعدة)
+    W(bx - sw / 2, bz, 0.3, sh, sd, 'sand');
+    W(bx + sw / 2, bz, 0.3, sh, sd, 'sand');
+    SLAB(bx, sh, bz, sw + 0.4, 0.18, sd + 0.4, 'sand');
+    j.catwalk.push({ position: [bx, sh, bz], size: [sw, 0.1, sd], material: 'sand', solid: false, floor: true });
+    // ٣ صناديق درج على جنب العشة
+    for (let i = 0; i < 3; i++) { C(bx + (sx > 0 ? -1 : 1) * (sw / 2 + 0.7), bz + (i - 1) * 1.3, 1.2, 1.0 + i * 0.0, 1.2, 'crate', 0, i * 1.0); j.cover[j.cover.length - 1].material = 'wood'; }
   }
-  // ٢) شيد أخضر ٦×٢٫٥×٢٫٦ (بشباك) — ملزوق في السور الغربي
-  B('ar_shed_green', -HW + 3.2, 4.5, 6, 2.6, 2.5, 'metal', 90);
-  // ٣) شيد بيج ٨×٦ بباب خشب — الركن الجنوبي الشرقي
-  B('ar_shed_beige', HW - 4.4, -HD + 3.6, 8, 3.4, 6, 'sand', 0);
-  // ٤) هنجر رمادي-أخضر ملزوق في السور الشرقي
-  B('ar_hangar_grey', HW - 3.4, 8.5, 6, 3.8, 9, 'concrete', 0);
 
-  // ---------- ٦ كونتينرات ٦٫٠٦ × ٢٫٤٤ × ٢٫٥٩ (ارتفاع < ٢٫٦ عشان مايتعملش لها shell بيت) ----------
-  // الكونتينر حوائط رقيقة + سقف يمشي عليه (مش صندوق مصمت: `blocked()` في player.js
-  // بيتحقق ٢D من غير ارتفاع، فصندوق مصمت مستحيل يتطلع فوقه من السلم)
+  // ---------- المستودع المركزي ١٧×٢٠ — قلب الخريطة ----------
+  {
+    const w = 17, d = 20, h = 6.2;
+    for (const sx of [-1, 1]) {                                  // الجانبين الطويلين: ٣ قطع بفتحتين
+      for (const zc of [-8, 0, 8]) W(sx * w / 2, zc, 0.45, h, 4, 'concrete');
+    }
+    for (const sz of [-1, 1]) {                                  // الجانبين القصيرين: قطعتين بفتحة ٦م
+      W(-5.75, sz * d / 2, 5.5, h, 0.45, 'concrete');
+      W(5.75, sz * d / 2, 5.5, h, 0.45, 'concrete');
+    }
+    for (const cx of [-4, 4]) for (const cz of [-5, 5]) W(cx, cz, 0.4, h, 0.4, 'concrete');   // ٤ أعمدة
+    j.ground.push({ id: 'ar_wh_floor', position: [0, 0.03, 0], size: [w - 0.6, 0.06, d - 0.6], rotation_y: 0, type: 'ground', material: 'tile_grey' });
+    SLAB(0, h, 0, w + 0.7, 0.2, d + 0.7, 'metal');               // السقف
+    for (let i = 0; i < 6; i++) {                                // تروس بإطار أزرق
+      const tz = -d / 2 + 1.6 + i * (d - 3.2) / 5;
+      SLAB(0, h - 0.6, tz, w - 0.3, 0.16, 0.16, 'paint_blue');
+      SLAB(-w / 2 + 0.4, h - 0.6, tz, 0.16, 0.6, 0.16, 'paint_blue');
+      SLAB(w / 2 - 0.4, h - 0.6, tz, 0.16, 0.6, 0.16, 'paint_blue');
+    }
+    for (let i = 0; i < 4; i++) SLAB(0, h - 0.2, -6 + i * 4, w - 2.4, 0.1, 0.5, 'white');   // شرائط إضاءة
+    j.catwalk.push({ position: [0, 3.0, -d / 2 + 2.0], size: [w - 2.0, 0.2, 3.2], material: 'metal', solid: false, floor: true });
+    // السلاح القوي في النص كطعم
+    C(0, 0, 1.6, 1.0, 1.6, 'crate'); j.cover[j.cover.length - 1].material = 'wood';
+  }
+
+  // ---------- كونتينرات ٦٫٠٦ × ٢٫٤٤ × ٢٫٥٩ ----------
   const CONT = (id, x, z, mat, r) => {
     const w = 6.06, d = 2.44, h = 2.59, t = 0.12;
-    const rr = (r || 0) * Math.PI / 180, c = Math.cos(rr), s = Math.sin(rr);
-    const put = (lx, lz, ww, dd) => W(x + lx * c + lz * s, z - lx * s + lz * c, ww, h, dd, mat, true, r || 0);
+    const rr = (r || 0) * Math.PI / 180, c = Math.cos(rr), sn = Math.sin(rr);
+    const put = (lx, lz, ww, dd) => W(x + lx * c + lz * sn, z - lx * sn + lz * c, ww, h, dd, mat, true, r || 0);
     put(0, -d / 2, w, t); put(0, d / 2, w, t); put(-w / 2, 0, t, d); put(w / 2, 0, t, d);
-    SLAB(x, h, z, w, 0.12, d, mat);                                        // سقف
+    SLAB(x, h, z, w, 0.12, d, mat);
     j.catwalk.push({ position: [x, h, z], size: [w, 0.1, d], material: 'metal', solid: false, floor: true });
   };
-  // مجموعة L على الجنب الغربي: ٣ كونتينرات متلاصقة + واحد عمودي عليهم
-  CONT('ar_cont_g1', -13.0, -13.0, 'metal', 0);
-  CONT('ar_cont_g2', -13.0, -6.5, 'rock', 0);
-  CONT('ar_cont_y1', -13.0, 0.0, 'metal', 0);
-  CONT('ar_cont_r1', -8.2, 3.6, 'rock', 90);       // عمودي عليهم — شكل L
-  // زوج في الركن الشمالي الشرقي
-  CONT('ar_cont_d1', 21.0, 11.0, 'metal', 90);
-  CONT('ar_cont_d2', 21.0, 4.0, 'rock', 90);
-  // سلالم على جنب كونتينرين
-  for (let i = 0; i < 6; i++) j.catwalk.push({ position: [-15.9, (i + 1) * 0.44, -16.1 + i * 0.34], size: [0.9, 0.12, 0.34], material: 'metal', solid: false, floor: true });
+  CONT('ar_cont_a', -13.5, -13.0, 'metal', 0);
+  CONT('ar_cont_b', 13.5, 13.0, 'metal', 0);
+  CONT('ar_cont_c', -13.5, 13.0, 'concrete', 90);
+  CONT('ar_cont_d', 13.5, -13.0, 'concrete', 90);
 
-  // ---------- الغطا التاني في النص (ممرات ٣–٦م) ----------
-  // ٤ مجموعات غطا في النص — كل مجموعة ٢–٣ قطع بينها ٣–٦م (المرجع: ممرات ضيقة، مش أرض فاضية)
-  // مجموعة A: بلوك خرسانة + بالة + صندوق
-  C(-2.0, -2.0, 2.0, 1.2, 1.2, 'concrete');
-  C(-2.4, 0.2, 1.2, 1.0, 1.2, 'crate', 0, 0); j.cover[j.cover.length - 1].material = 'wood';
-  C(0.4, -1.6, 1.2, 1.0, 1.2, 'crate'); j.cover[j.cover.length - 1].material = 'sand';
-  // مجموعة B: ٢ بلوك + برميل
-  C(9.0, -4.0, 2.0, 1.2, 1.2, 'concrete');
-  C(11.4, -4.6, 2.0, 1.2, 1.2, 'concrete');
-  C(10.2, -6.6, 0.9, 1.0, 0.9, 'barrel');
-  // مجموعة C: بالات + صندوق + برميل
-  C(3.0, 9.0, 1.2, 1.0, 1.2, 'crate'); j.cover[j.cover.length - 1].material = 'wood';
-  C(4.4, 9.4, 1.2, 1.0, 1.2, 'crate'); j.cover[j.cover.length - 1].material = 'mud_brick';
-  C(6.0, 8.2, 0.9, 1.0, 0.9, 'barrel');
-  // حواجز خشب (٢×١م) — اللون الأزرق المتقشّر محتاج مفتاح MAT، دلوقتي metal
-  for (const [bx, bz, br] of [[-6.5, 5.0, 0], [6.0, -9.0, 30], [15.0, 3.0, 90], [-14.0, -11.0, 0], [1.0, 13.0, 20]]) {
-    W(bx, bz, 2.0, 1.0, 0.14, 'metal', true, br);
-  }
-  // بلوكات أسمنت بيچ مرصوصة (٠٫٤×٠٫٢×٠٫٢م) — كڤر منخفض
-  const stack = (sx, sz) => { for (let i = 0; i < 4; i++) C(sx + i * 0.42, sz, 0.4, 0.2, 0.2, 'concrete', 0, 0); for (let i = 0; i < 3; i++) C(sx + 0.21 + i * 0.42, sz, 0.4, 0.2, 0.2, 'concrete', 0, 0.2); };
-  stack(-11.5, 8.0); stack(12.0, 9.5); stack(-1.0, -6.0);
-  // مجموعة D: بلوك + عربية خشب + حاجز معدني
-  C(-8.0, -8.5, 2.0, 1.2, 1.2, 'concrete');
-  C(-6.2, -10.0, 2.5, 1.1, 1.5, 'crate', 25); j.cover[j.cover.length - 1].material = 'wood';
-  C(-4.6, -8.2, 3.0, 1.1, 0.5, 'crate'); j.cover[j.cover.length - 1].material = 'metal';
+  // ---------- عربيات القطار ٨٫٥م — علامة الخريطة ----------
+  const TRAIN = (x, z, r) => {
+    const L = 8.5, Wd = 2.7, H = 3.1, t = 0.18;
+    const rr = (r || 0) * Math.PI / 180, c = Math.cos(rr), sn = Math.sin(rr);
+    const put = (lx, lz, ww, hh, dd, y0) => W(x + lx * c + lz * sn, z - lx * sn + lz * c, ww, hh, dd, 'metal', true, r || 0, y0);
+    put(0, -Wd / 2, L, H, t, 0.5); put(0, Wd / 2, L, H, t, 0.5);
+    put(-L / 2, 0, t, H, Wd, 0.5); put(L / 2, 0, t, H, Wd, 0.5);
+    SLAB(x, H + 0.5, z, L + 0.2, 0.16, Wd + 0.2, 'metal');
+    put(0, -Wd / 2 + 0.4, 2.2, 0.55, 1.2, 0); put(0, Wd / 2 - 0.4, 2.2, 0.55, 1.2, 0);
+    j.catwalk.push({ position: [x, H + 0.5, z], size: [L, 0.1, Wd], material: 'metal', solid: false, floor: true });
+  };
+  TRAIN(-11.5, -21.5, 0);
+  TRAIN(11.5, 21.5, 0);
 
-  // ---------- بره السور: تلال + شجر (مش فراغ) ----------
-  j.trees = [];
-  for (let i = 0; i < 18; i++) {                        // أقرب وأطول عشان تبان فوق السور ٤٫٥م
-    const a = (i / 18) * Math.PI * 2 + 0.35;
-    j.trees.push({ id: 'ar_t' + i, type: i % 4 === 0 ? 'dry' : 'palm', position: [+(Math.cos(a) * (HW + 4.5)).toFixed(2), 0, +(Math.sin(a) * (HD + 4.5)).toFixed(2)], height_m: 8 + (i % 4), canopy_m: 4.0, trunk_m: 0.55 });
-  }
-  for (let i = 0; i < 12; i++) {                        // تلال: أعلى وأقرب عشان تتشال من فوق السور
-    const a = (i / 12) * Math.PI * 2 + 0.2;
-    SLAB(Math.cos(a) * (HW + 14), 3.0, Math.sin(a) * (HD + 12), 24, 7 + (i % 4), 16, 'rock', false);
-  }
+  // ---------- هيكلين L متجهين للنص ----------
+  const ELL = (x, z, sx, sz) => {
+    W(x, z, 6.0, 2.2, 0.4, 'concrete', true, 0);
+    W(x + sx * 3.0, z + sz * 2.0, 0.4, 2.2, 4.4, 'concrete', true, 0);
+  };
+  ELL(-6.5, -18.0, -1, 1);
+  ELL(6.5, 18.0, 1, -1);
 
-  // ---------- السبانات: ٨ في الأركان، ورا كونتينر/بلوك، ووشّهم للداخل ----------
-  // السبانات بتتحسب: ٨ نقاط بفراغ ≥٣٫٥م من كل صلب ومتباعدة ≥٥م، قريبة من السور
-  const solids = [];
-  for (const b of j.buildings) solids.push([b.position[0], b.position[2], b.size[0] / 2, b.size[2] / 2, (b.rotation_y || 0) * Math.PI / 180]);
-  for (const w of j.walls) if (w.solid !== false && w.size) solids.push([w.position[0], w.position[2], w.size[0] / 2, w.size[2] / 2, 0]);
-  for (const c of j.cover) if (c.size) solids.push([c.position[0], c.position[2], c.size[0] / 2, c.size[2] / 2, (c.rotation_y || 0) * Math.PI / 180]);
-  const freeAt = (x, z, pad) => {
-    for (const [sx, sz, hw2, hd2, rot] of solids) {
-      const c2 = Math.cos(rot), s2 = Math.sin(rot);
+  // ---------- الغطا ----------
+  const solids0 = [];
+  for (const b of j.buildings) solids0.push([b.position[0], b.position[2], b.size[0] / 2, b.size[2] / 2, (b.rotation_y || 0) * Math.PI / 180]);
+  for (const wl of j.walls) if (wl.solid !== false) solids0.push([wl.position[0], wl.position[2], wl.size[0] / 2, wl.size[2] / 2, (wl.rotation_y || 0) * Math.PI / 180]);
+  const hits = (x, z, w, d) => {
+    if (Math.abs(x) > HW - 2.2 || Math.abs(z) > HD - 2.2) return true;
+    const hw = w / 2, hd = d / 2;
+    for (const [sx, sz, shw, shd, rot] of solids0) {
+      const c = Math.cos(rot), sn = Math.sin(rot);
       const dx = x - sx, dz = z - sz;
-      const lx = Math.abs(dx * c2 - dz * s2) - hw2, lz = Math.abs(dx * s2 + dz * c2) - hd2;
-      if (Math.max(lx, lz) < pad) return false;
+      const lx = Math.abs(dx * c - dz * sn), lz = Math.abs(dx * sn + dz * c);
+      if (lx < hw + shw - 0.05 && lz < hd + shd - 0.05) return true;
     }
-    return Math.abs(x) < HW - 1.5 && Math.abs(z) < HD - 1.5;
+    for (const c of j.cover) if (Math.abs(x - c.position[0]) < hw + c.size[0] / 2 - 0.05 && Math.abs(z - c.position[2]) < hd + c.size[2] / 2 - 0.05) return true;
+    return false;
   };
-  const cands = [];
-  for (let z = -HD + 2.5; z <= HD - 2.5; z += 1.0) for (let x = -HW + 2.5; x <= HW - 2.5; x += 1.0) {
-    if (!freeAt(x, z, 3.5)) continue;
-    const edge = Math.min(HW - Math.abs(x), HD - Math.abs(z));
-    cands.push({ x: +x.toFixed(2), z: +z.toFixed(2), edge });
-  }
-  cands.sort((a, b) => a.edge - b.edge);
-  const picked = [];
-  for (const c2 of cands) {
-    if (picked.length >= 8) break;
-    if (picked.some(p => Math.hypot(p.x - c2.x, p.z - c2.z) < 5.0)) continue;
-    picked.push(c2);
-  }
-  const sp = (p2) => ({ position: [p2.x, 0, p2.z], rotation_y: +(Math.atan2(p2.x, p2.z) * 180 / Math.PI).toFixed(1) });
-  j.spawns = {
-    team_a: picked.slice(0, 4).map(sp),
-    team_b: picked.slice(4, 8).map(sp),
-    solo_drop_zones: []
+  const piece = (x, z, w, h, d, type, mat, r, y0) => {
+    if (hits(x, z, w, d)) return;
+    C(x, z, w, h, d, type, r || 0, y0 || 0);
+    if (mat) j.cover[j.cover.length - 1].material = mat;
   };
-  j.__spawnCands = cands.length;
+  // مجموعات متماثلة (كل عنصر وله نظير بالدوران ١٨٠° حول المركز)
+  const MIRROR = [
+    [4.0, -6.0, 'a'], [7.5, -3.0, 'b'], [10.5, 3.5, 'a'], [16.0, -2.0, 'c'],
+    [3.0, 12.5, 'b'], [9.0, 15.5, 'a'], [16.5, 9.0, 'd'], [18.5, -9.0, 'e'],
+    [3.0, -16.0, 'a'], [8.0, -9.0, 'd']
+  ];
+  const TPL = {
+    a: [[0, 0, 1.2, 1.0, 1.2, 'crate', 'wood'], [1.2, 0, 1.2, 1.0, 1.2, 'crate', 'sand']],
+    b: [[0, 0, 2.0, 1.2, 1.2, 'concrete', null], [2.0, 0, 1.2, 1.0, 1.2, 'crate', 'wood']],
+    c: [[0, 0, 2.5, 1.1, 1.5, 'crate', 'wood'], [2.5, 0, 1.2, 1.0, 1.2, 'crate', 'sand']],
+    d: [[0, 0, 0.9, 1.0, 0.9, 'barrel', null], [0.9, 0, 0.9, 1.0, 0.9, 'barrel', null]],
+    e: [[0, 0, 1.2, 1.0, 1.2, 'crate', 'mud_brick'], [0, 1.2, 1.2, 1.0, 1.2, 'crate', 'wood']]
+  };
+  for (const [cx, cz, t] of MIRROR) {
+    for (const it of TPL[t]) { piece(cx + it[0], cz + it[1], it[2], it[3], it[4], it[5], it[6]); piece(-(cx + it[0]), -(cz + it[1]), it[2], it[3], it[4], it[5], it[6]); }
+  }
+  // برج قنص: صناديق مرصوصة ٣ أدوار
+  const TOWER = (x, z) => {
+    for (let i = 0; i < 4; i++) { C(x + (i % 2) * 1.25, z + Math.floor(i / 2) * 1.25, 1.2, 1.2, 1.2, 'crate', 0, 0); j.cover[j.cover.length - 1].material = 'wood'; }
+    C(x + 0.6, z + 0.6, 1.2, 1.2, 1.2, 'crate', 0, 1.2); j.cover[j.cover.length - 1].material = 'wood';
+    C(x + 0.6, z + 0.6, 1.2, 1.2, 1.2, 'crate', 0, 2.4); j.cover[j.cover.length - 1].material = 'sand';
+  };
+  TOWER(-3.5, -24.5); TOWER(3.5, 24.5);
+  // حواجز خشب أزرق
+  for (const [bx, bz, br] of [[-17.0, -5.0, 0], [17.0, 5.0, 0], [-10.0, 6.5, 90], [10.0, -6.5, 90], [0, -29.5, 0], [0, 29.5, 0]]) {
+    W(bx, bz, 2.0, 1.0, 0.14, 'paint_blue', true, br);
+  }
+  // رصّ بلوكات أسمنت بيچ
+  const stack = (sx, sz) => {
+    const put = (x, z, y0) => { C(x, z, 0.4, 0.2, 0.2, 'block', 0, y0); j.cover[j.cover.length - 1].material = 'block_beige'; };
+    for (let i = 0; i < 4; i++) put(sx + i * 0.42, sz, 0);
+    for (let i = 0; i < 3; i++) put(sx + 0.21 + i * 0.42, sz, 0.2);
+  };
+  stack(-19.0, 1.0); stack(19.0, -1.0); stack(-1.0, -12.0); stack(1.0, 12.0);
+
+  // ---------- بره السور: تلال + نخل (متشالش) ----------
+  j.trees = [];
+  for (let i = 0; i < 20; i++) {
+    const a = (i / 20) * Math.PI * 2 + 0.3;
+    j.trees.push({ id: 'ar_t' + i, type: i % 4 === 0 ? 'dry' : 'palm', position: [+(Math.cos(a) * (HW + 5)).toFixed(2), 0, +(Math.sin(a) * (HD + 5)).toFixed(2)], height_m: 8 + (i % 4), canopy_m: 4.0, trunk_m: 0.55 });
+  }
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * Math.PI * 2 + 0.2;
+    SLAB(Math.cos(a) * (HW + 16), 3.0, Math.sin(a) * (HD + 14), 24, 7 + (i % 4), 16, 'rock', false);
+  }
+
+  // ---------- السبانات: ٤ جوه كل قاعدة، ووشّهم للنص ----------
+  const sp = (x, z, yr) => ({ position: [+x.toFixed(2), 0, +z.toFixed(2)], rotation_y: +yr.toFixed(1) });
+  const mkTeam = (ze) => [-3.6, -1.2, 1.2, 3.6].map(x => sp(x, ze * (HD - 3.6), ze < 0 ? 180 : 0));
+  j.spawns = { team_a: mkTeam(-1), team_b: mkTeam(1), solo_drop_zones: [] };
   for (const team of Object.values(j.spawns)) for (const o of (team || [])) {
-    const p = o.position, yr = o.rotation_y * Math.PI / 180;
+    const yr = o.rotation_y * Math.PI / 180;
     o.sight = [+(-Math.sin(yr)).toFixed(3), +(-Math.cos(yr)).toFixed(3)];
   }
-  j.loot_points = [[-20, 0, -4], [-6, 0, 10], [8, 0, -8], [18, 0, 0], [0, 0, -1]].map(([x, y, z]) => ({ position: [x, y, z], tier: 'common', kind: 'crate' }));
-  // أسطح المشي (السلالم وأسقف الكونتينرات) — من غيرها __FLOORS مايعرفش حاجة واللاعب مايطلعش
+  j.loot_points = [
+    { position: [0, 0.9, -(HD - 4)], tier: 'common', kind: 'crate' },
+    { position: [0, 0.9, (HD - 4)], tier: 'common', kind: 'crate' },
+    { position: [0, 1.0, 0], tier: 'rare', kind: 'crate' },
+    { position: [-13.5, 2.59, -13.0], tier: 'rare', kind: 'armor' },
+    { position: [13.5, 2.59, 13.0], tier: 'rare', kind: 'armor' },
+    { position: [-11.5, 3.6, -21.5], tier: 'common', kind: 'crate' },
+    { position: [11.5, 3.6, 21.5], tier: 'common', kind: 'crate' },
+    { position: [3.5, 3.6, 24.5], tier: 'rare', kind: 'crate' }
+  ];
   if (typeof window !== 'undefined') {
     window.__CATWALK = { floors: j.catwalk.filter(o => o.floor).map(o => ({ x: o.position[0], z: o.position[2], w: o.size[0], d: o.size[2], r: o.rotation_y || 0, y: o.position[1] })) };
   }
@@ -1782,7 +1933,7 @@ export function buildMapGeometry(ctx, j) {
   for (const o of j.cover) {
     if (Math.hypot(o.position[0] - sx, o.position[2] - sz) < 14) continue;
     // لون الغطا: لو العنصر له مادة بنستخدمها، وإلا اللون القديم — عشان الصندوق يبان مختلف عن البرميل
-    addBox(ctx, batch, o, o.material ? mcol(o.material) : 0x8a7a5a, true, 'default');
+    addBox(ctx, batch, o, o.material ? mcol(o.material) : 0x8a7a5a, true, o.material || 'default');
   }
   // دمج كل صناديق النوع الواحد في ميش واحد
   for (const [kind, geos] of batch.map) {

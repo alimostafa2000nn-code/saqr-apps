@@ -489,15 +489,15 @@ function townShell(ctx, out, b, idx) {
       const mid = (a0 + a1) / 2, span = (a1 - a0) + 2 * fw, cy = (wy0 + wy1) / 2, chh = wy1 - wy0;
       const zo = side * (half + 0.01);
       if (axis === 'z') {
-        push(a0 - fw / 2, cy, zo, fw, chh, fz, trim, 'frame', false, 0);
-        push(a1 + fw / 2, cy, zo, fw, chh, fz, trim, 'frame', false, 0);
-        push(mid, wy0 - fw / 2, zo, span, fw, fz, trim, 'frame', false, 0);
-        push(mid, wy1 + fw / 2, zo, span, fw, fz, trim, 'frame', false, 0);
+        push(a0 - fw / 2, cy, zo, fw, chh, fz, trim, 'metal', false, 0);
+        push(a1 + fw / 2, cy, zo, fw, chh, fz, trim, 'metal', false, 0);
+        push(mid, wy0 - fw / 2, zo, span, fw, fz, trim, 'metal', false, 0);
+        push(mid, wy1 + fw / 2, zo, span, fw, fz, trim, 'metal', false, 0);
       } else {
-        push(zo, cy, a0 - fw / 2, fz, chh, fw, trim, 'frame', false, 0);
-        push(zo, cy, a1 + fw / 2, fz, chh, fw, trim, 'frame', false, 0);
-        push(zo, wy0 - fw / 2, mid, fz, fw, span, trim, 'frame', false, 0);
-        push(zo, wy1 + fw / 2, mid, fz, fw, span, trim, 'frame', false, 0);
+        push(zo, cy, a0 - fw / 2, fz, chh, fw, trim, 'metal', false, 0);
+        push(zo, cy, a1 + fw / 2, fz, chh, fw, trim, 'metal', false, 0);
+        push(zo, wy0 - fw / 2, mid, fz, fw, span, trim, 'metal', false, 0);
+        push(zo, wy1 + fw / 2, mid, fz, fw, span, trim, 'metal', false, 0);
       }
     }
     return spans;
@@ -545,14 +545,14 @@ function townShell(ctx, out, b, idx) {
     const dw2 = 0.11, jz = T + 0.14;
     if (along) {
       const zo = sgn * (d / 2 - T / 2 + 0.01);
-      push(doorX - doorA - dw2 / 2, DH / 2, zo, dw2, DH, jz, trim, 'frame', false, 0);
-      push(doorX + doorA + dw2 / 2, DH / 2, zo, dw2, DH, jz, trim, 'frame', false, 0);
-      push(doorX, DH + dw2 / 2, zo, DW + 2 * dw2, dw2, jz, trim, 'frame', false, 0);
+      push(doorX - doorA - dw2 / 2, DH / 2, zo, dw2, DH, jz, trim, 'metal', false, 0);
+      push(doorX + doorA + dw2 / 2, DH / 2, zo, dw2, DH, jz, trim, 'metal', false, 0);
+      push(doorX, DH + dw2 / 2, zo, DW + 2 * dw2, dw2, jz, trim, 'metal', false, 0);
     } else {
       const zo = sgn * (w / 2 - T / 2 + 0.01);
-      push(zo, DH / 2, doorX - doorA - dw2 / 2, jz, DH, dw2, trim, 'frame', false, 0);
-      push(zo, DH / 2, doorX + doorA + dw2 / 2, jz, DH, dw2, trim, 'frame', false, 0);
-      push(zo, DH + dw2 / 2, doorX, jz, dw2, DW + 2 * dw2, trim, 'frame', false, 0);
+      push(zo, DH / 2, doorX - doorA - dw2 / 2, jz, DH, dw2, trim, 'metal', false, 0);
+      push(zo, DH / 2, doorX + doorA + dw2 / 2, jz, DH, dw2, trim, 'metal', false, 0);
+      push(zo, DH + dw2 / 2, doorX, jz, dw2, DW + 2 * dw2, trim, 'metal', false, 0);
     }
   }
   /* ---- الحيطة الخلفية: باب خلفي + شباكين على الجناب ---- */
@@ -653,7 +653,7 @@ function townShell(ctx, out, b, idx) {
   }
 
   /* ---- الأرضية ---- */
-  push(0, 0.07, 0, w - 0.06, 0.14, d - 0.06, floorCol, 'slab', false, 0.14);
+  push(0, 0.07, 0, w - 0.06, 0.14, d - 0.06, floorCol, 'concrete', false, 0.14);
 
   /* ---- سور صغير حوالين البيت (شكل مختلف) ---- */
   if (b.yard) {
@@ -682,7 +682,7 @@ function townShell(ctx, out, b, idx) {
   const plate = (y, hole) => {                     // أرضية دور بفتحة سلم
     const xL = -w / 2 + 0.45, xR = w / 2 - 0.45, zB = -d / 2 + 0.45, zF = d / 2 - 0.45;
     const seg = (x0, x1, z0, z1) => {
-      if (x1 - x0 > 0.2 && z1 - z0 > 0.2) push((x0 + x1) / 2, y - 0.09, (z0 + z1) / 2, x1 - x0, 0.18, z1 - z0, 0x9c8f78, 'slab', false, y);
+      if (x1 - x0 > 0.2 && z1 - z0 > 0.2) push((x0 + x1) / 2, y - 0.09, (z0 + z1) / 2, x1 - x0, 0.18, z1 - z0, 0x9c8f78, 'concrete', false, y);
     };
     seg(xL, xR, zB, hole.z0);
     seg(xL, xR, hole.z1, zF);
@@ -704,7 +704,7 @@ function townShell(ctx, out, b, idx) {
     for (let si = 0; si < steps; si++) {
       const yy = yPrev + rise * (si + 1);
       const lz = z0 - RUN * si;
-      push(sx2, yy - rise / 2, lz, stairW, rise, RUN, 0x8d8375, 'slab', false, yy);
+      push(sx2, yy - rise / 2, lz, stairW, rise, RUN, 0x8d8375, 'concrete', false, yy);
       stepList.push({ x: +(b.x + sx2 * c + lz * s).toFixed(2), z: +(b.z - sx2 * s + lz * c).toFixed(2), y: +yy.toFixed(2) });
     }
     (S.townStairSteps = S.townStairSteps || []).push({ cx: b.x, cz: b.z, h: h, steps: stepList });
@@ -730,22 +730,22 @@ function townShell(ctx, out, b, idx) {
     const rail = 0xbfb49b;
     if (sideAxis === 'x') {
       const face = s2 * (w / 2);
-      push(face + s2 * bl.depth / 2, y - 0.09, 0, bl.depth, 0.18, bl.half * 2, 0x9c8f78, 'slab', false, y);
+      push(face + s2 * bl.depth / 2, y - 0.09, 0, bl.depth, 0.18, bl.half * 2, 0x9c8f78, 'concrete', false, y);
       const rx = face + s2 * bl.depth;
       const segL = (bl.half - 0.5);
-      push(rx, y + 0.45, -(0.5 + segL / 2), 0.1, 0.9, segL, rail, 'frame', true, 0);
-      push(rx, y + 0.45, (0.5 + segL / 2), 0.1, 0.9, segL, rail, 'frame', true, 0);
-      push(face + s2 * bl.depth / 2, y + 0.45, -bl.half, bl.depth, 0.9, 0.1, rail, 'frame', true, 0);
-      push(face + s2 * bl.depth / 2, y + 0.45, bl.half, bl.depth, 0.9, 0.1, rail, 'frame', true, 0);
+      push(rx, y + 0.45, -(0.5 + segL / 2), 0.1, 0.9, segL, rail, 'metal', true, 0);
+      push(rx, y + 0.45, (0.5 + segL / 2), 0.1, 0.9, segL, rail, 'metal', true, 0);
+      push(face + s2 * bl.depth / 2, y + 0.45, -bl.half, bl.depth, 0.9, 0.1, rail, 'metal', true, 0);
+      push(face + s2 * bl.depth / 2, y + 0.45, bl.half, bl.depth, 0.9, 0.1, rail, 'metal', true, 0);
     } else {
       const face = s2 * (d / 2);
-      push(0, y - 0.09, face + s2 * bl.depth / 2, bl.half * 2, 0.18, bl.depth, 0x9c8f78, 'slab', false, y);
+      push(0, y - 0.09, face + s2 * bl.depth / 2, bl.half * 2, 0.18, bl.depth, 0x9c8f78, 'concrete', false, y);
       const rz = face + s2 * bl.depth;
       const segL = (bl.half - 0.5);
-      push(-(0.5 + segL / 2), y + 0.45, rz, segL, 0.9, 0.1, rail, 'frame', true, 0);
-      push((0.5 + segL / 2), y + 0.45, rz, segL, 0.9, 0.1, rail, 'frame', true, 0);
-      push(-bl.half, y + 0.45, face + s2 * bl.depth / 2, 0.1, 0.9, bl.depth, rail, 'frame', true, 0);
-      push(bl.half, y + 0.45, face + s2 * bl.depth / 2, 0.1, 0.9, bl.depth, rail, 'frame', true, 0);
+      push(-(0.5 + segL / 2), y + 0.45, rz, segL, 0.9, 0.1, rail, 'metal', true, 0);
+      push((0.5 + segL / 2), y + 0.45, rz, segL, 0.9, 0.1, rail, 'metal', true, 0);
+      push(-bl.half, y + 0.45, face + s2 * bl.depth / 2, 0.1, 0.9, bl.depth, rail, 'metal', true, 0);
+      push(bl.half, y + 0.45, face + s2 * bl.depth / 2, 0.1, 0.9, bl.depth, rail, 'metal', true, 0);
     }
     S.townBalconies = (S.townBalconies || 0) + 1;
   }
@@ -755,7 +755,7 @@ function townShell(ctx, out, b, idx) {
     const zB = -d / 2 - 0.06, zF = d / 2 + 0.06, xL = -w / 2 - 0.06, xR = w / 2 + 0.06;
     const piece = (x0, x1, z0, z1) => {
       if (x1 - x0 < 0.15 || z1 - z0 < 0.15) return;
-      push((x0 + x1) / 2, h - 0.15, (z0 + z1) / 2, x1 - x0, 0.3, z1 - z0, roofCol, 'slab', false, h);
+      push((x0 + x1) / 2, h - 0.15, (z0 + z1) / 2, x1 - x0, 0.3, z1 - z0, roofCol, 'concrete', false, h);
     };
     if (!hatch) piece(xL, xR, zB, zF);
     else {
@@ -764,19 +764,19 @@ function townShell(ctx, out, b, idx) {
       piece(xL, hatch.x0, hatch.z0, hatch.z1);
       piece(hatch.x1, xR, hatch.z0, hatch.z1);
       // إطار الفتحة (شكل) + درابزين
-      push((hatch.x0 + hatch.x1) / 2, h - 0.16, hatch.z0, hatch.x1 - hatch.x0 + 0.24, 0.34, 0.12, trim, 'frame', false, 0);
-      push((hatch.x0 + hatch.x1) / 2, h - 0.16, hatch.z1, hatch.x1 - hatch.x0 + 0.24, 0.34, 0.12, trim, 'frame', false, 0);
-      push(hatch.x0, h - 0.16, (hatch.z0 + hatch.z1) / 2, 0.12, 0.34, hatch.z1 - hatch.z0, trim, 'frame', false, 0);
-      push(hatch.x1, h - 0.16, (hatch.z0 + hatch.z1) / 2, 0.12, 0.34, hatch.z1 - hatch.z0, trim, 'frame', false, 0);
-      push(hatch.x0, h + 0.55, (hatch.z0 + hatch.z1) / 2, 0.08, 0.9, hatch.z1 - hatch.z0, 0x7d7f7a, 'frame', false);
-      push(hatch.x1, h + 0.55, (hatch.z0 + hatch.z1) / 2, 0.08, 0.9, hatch.z1 - hatch.z0, 0x7d7f7a, 'frame', false);
-      push((hatch.x0 + hatch.x1) / 2, h + 0.55, hatch.z0, hatch.x1 - hatch.x0, 0.9, 0.08, 0x7d7f7a, 'frame', false);
+      push((hatch.x0 + hatch.x1) / 2, h - 0.16, hatch.z0, hatch.x1 - hatch.x0 + 0.24, 0.34, 0.12, trim, 'metal', false, 0);
+      push((hatch.x0 + hatch.x1) / 2, h - 0.16, hatch.z1, hatch.x1 - hatch.x0 + 0.24, 0.34, 0.12, trim, 'metal', false, 0);
+      push(hatch.x0, h - 0.16, (hatch.z0 + hatch.z1) / 2, 0.12, 0.34, hatch.z1 - hatch.z0, trim, 'metal', false, 0);
+      push(hatch.x1, h - 0.16, (hatch.z0 + hatch.z1) / 2, 0.12, 0.34, hatch.z1 - hatch.z0, trim, 'metal', false, 0);
+      push(hatch.x0, h + 0.55, (hatch.z0 + hatch.z1) / 2, 0.08, 0.9, hatch.z1 - hatch.z0, 0x7d7f7a, 'metal', false);
+      push(hatch.x1, h + 0.55, (hatch.z0 + hatch.z1) / 2, 0.08, 0.9, hatch.z1 - hatch.z0, 0x7d7f7a, 'metal', false);
+      push((hatch.x0 + hatch.x1) / 2, h + 0.55, hatch.z0, hatch.x1 - hatch.x0, 0.9, 0.08, 0x7d7f7a, 'metal', false);
     }
     // سور السطح
-    push(0, h + 0.45, d / 2 - 0.15, w, 0.5, 0.3, shade(wallCol, 0.82), 'slab', false);
-    push(0, h + 0.45, -d / 2 + 0.15, w, 0.5, 0.3, shade(wallCol, 0.82), 'slab', false);
-    push(w / 2 - 0.15, h + 0.45, 0, 0.3, 0.5, d - 0.6, shade(wallCol, 0.82), 'slab', false);
-    push(-w / 2 + 0.15, h + 0.45, 0, 0.3, 0.5, d - 0.6, shade(wallCol, 0.82), 'slab', false);
+    push(0, h + 0.45, d / 2 - 0.15, w, 0.5, 0.3, shade(wallCol, 0.82), 'concrete', false);
+    push(0, h + 0.45, -d / 2 + 0.15, w, 0.5, 0.3, shade(wallCol, 0.82), 'concrete', false);
+    push(w / 2 - 0.15, h + 0.45, 0, 0.3, 0.5, d - 0.6, shade(wallCol, 0.82), 'concrete', false);
+    push(-w / 2 + 0.15, h + 0.45, 0, 0.3, 0.5, d - 0.6, shade(wallCol, 0.82), 'concrete', false);
   }
 
   /* ---- تفاصيل الواجهة: مظلة + لوحة + إطار باب ---- */
@@ -787,17 +787,17 @@ function townShell(ctx, out, b, idx) {
       push(doorX, DH + 0.62, lz2, DW + 1.0, 0.1, 1.05, awn, 'trim', false, 0);
       push(doorX, DH + 0.28, lz2 - sgn * 0.48, DW + 1.0, 0.52, 0.07, awn, 'trim', false, 0);
       push(doorX, DH + 1.28, sgn * (d / 2 + 0.1), DW * 0.78, 0.5, 0.08, 0x2a2a28, 'trim', false, 0);
-      push(doorX - (DW / 2 + 0.12), 1.2, sgn * (d / 2 + 0.04), 0.16, 2.5, 0.2, trim, 'frame', false, 0);
-      push(doorX + (DW / 2 + 0.12), 1.2, sgn * (d / 2 + 0.04), 0.16, 2.5, 0.2, trim, 'frame', false, 0);
-      push(doorX, DH + 0.08, sgn * (d / 2 + 0.04), DW + 0.4, 0.16, 0.2, trim, 'frame', false, 0);
+      push(doorX - (DW / 2 + 0.12), 1.2, sgn * (d / 2 + 0.04), 0.16, 2.5, 0.2, trim, 'metal', false, 0);
+      push(doorX + (DW / 2 + 0.12), 1.2, sgn * (d / 2 + 0.04), 0.16, 2.5, 0.2, trim, 'metal', false, 0);
+      push(doorX, DH + 0.08, sgn * (d / 2 + 0.04), DW + 0.4, 0.16, 0.2, trim, 'metal', false, 0);
     } else {
       const lx2 = sgn * (w / 2 + 0.5);
       push(lx2, DH + 0.62, doorX, 1.05, 0.1, DW + 1.0, awn, 'trim', false, 0);
       push(lx2 - sgn * 0.48, DH + 0.28, doorX, 0.07, 0.52, DW + 1.0, awn, 'trim', false, 0);
       push(sgn * (w / 2 + 0.1), DH + 1.28, doorX, 0.08, 0.5, DW * 0.78, 0x2a2a28, 'trim', false, 0);
-      push(sgn * (w / 2 + 0.04), 1.2, doorX - (DW / 2 + 0.12), 0.2, 2.5, 0.16, trim, 'frame', false, 0);
-      push(sgn * (w / 2 + 0.04), 1.2, doorX + (DW / 2 + 0.12), 0.2, 2.5, 0.16, trim, 'frame', false, 0);
-      push(sgn * (w / 2 + 0.04), DH + 0.08, doorX, 0.2, 0.16, DW + 0.4, trim, 'frame', false, 0);
+      push(sgn * (w / 2 + 0.04), 1.2, doorX - (DW / 2 + 0.12), 0.2, 2.5, 0.16, trim, 'metal', false, 0);
+      push(sgn * (w / 2 + 0.04), 1.2, doorX + (DW / 2 + 0.12), 0.2, 2.5, 0.16, trim, 'metal', false, 0);
+      push(sgn * (w / 2 + 0.04), DH + 0.08, doorX, 0.2, 0.16, DW + 0.4, trim, 'metal', false, 0);
     }
   }
   /* ---- تفاصيل عامة: بلاطة أساس + كورس + أركان + بروز السطح ---- */
