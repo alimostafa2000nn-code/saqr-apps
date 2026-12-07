@@ -786,7 +786,7 @@ export function buildArena55(j, s) {
   // كان بيطلع في ناحية واحدة بس → تماثل مكسور في ١٦ مكان)
   const mirrorNew = (n0c, n0w) => {
     const endC = j.cover.length, endW = j.walls.length;   // لازم نثبّت النهاية قبل الدفع، وإلا اللوب مبيخلصش
-    for (let i = n0c; i < endC; i++) { const o = j.cover[i]; if (hits(-o.position[0], -o.position[2], o.size[0], o.size[2])) continue; j.cover.push({ id: 'ar_c' + j.cover.length, position: [-o.position[0], o.position[1], -o.position[2]], size: o.size.slice(), rotation_y: o.rotation_y || 0, type: o.type, material: o.material }); }
+    for (let i = n0c; i < endC; i++) { const o = j.cover[i]; if (!(o.position[1] > 0) && hits(-o.position[0], -o.position[2], o.size[0], o.size[2])) continue; j.cover.push({ id: 'ar_c' + j.cover.length, position: [-o.position[0], o.position[1], -o.position[2]], size: o.size.slice(), rotation_y: o.rotation_y || 0, type: o.type, material: o.material }); }
     for (let i = n0w; i < endW; i++) { const o = j.walls[i]; j.walls.push({ id: 'ar_w' + j.walls.length, position: [-o.position[0], o.position[1], -o.position[2]], size: o.size.slice(), rotation_y: o.rotation_y || 0, material: o.material, solid: o.solid }); }
   };
   for (const [x, z, t] of LANE) {
@@ -842,8 +842,9 @@ export function buildArena55(j, s) {
     }
   }
   // عربيتين مقلوبين في النص — قبل الرصّ عشان الرصّ يوسّع لهم
-  det(() => CAR(-4.0, 20.0, 15));
-  det(() => CAR(4.6, 26.2, 0));
+  const carDet = (x, z, r) => { const n0 = j.cover.length, w0 = j.walls.length; CAR(x, z, r); if (j.cover.length > n0) { mirrorNew(n0, w0); return true; } return false; };
+  carDet(-4.0, 20.0, 15) || carDet(-5.6, 17.2, 0);
+  carDet(6.8, 18.4, 0) || carDet(7.2, 24.2, 20) || carDet(5.4, 15.2, 30);
   // شريط النص بين القواعد والمستودع — كان فاضي في اللقطة العلوية
   let ci = 0;
   for (const sx of [-7.4, -5.0, -2.6, 2.6, 5.0, 7.4]) {
@@ -910,11 +911,31 @@ export function buildArena55(j, s) {
         const dx = c.position[0] - o.position[0], dz = c.position[2] - o.position[2];
         const lx = Math.abs(dx * c2 - dz * s2), lz = Math.abs(dx * s2 + dz * c2);
         const ox = (o.size[0] / 2 + c.size[0] / 2) - lx, oz = (o.size[2] / 2 + c.size[2] / 2) - lz;
-        if (ox > 0.3 && oz > 0.3) { bad = true; break; }
+        if (ox > 0.25 && oz > 0.25) { bad = true; break; }
       }
       if (!bad) keep.push(c);
     }
     j.__coverPruned = j.cover.length - keep.length;
+    j.cover = keep;
+    j.cover.forEach((c, i) => { c.id = 'ar_c' + i; });
+  }
+  // ---------- ممر السبان: ٨٫٨م قُدّام كل سبان لازم يفضل فاضي ----------
+  // (الغطا اللي كان بيقفل الممر على ٦٫٦٧م بيتشال — ٨٫٦٧م زي الأصل)
+  {
+    const runs = [];
+    for (const [team, ze] of [['team_a', -1], ['team_b', 1]]) {
+      for (const sp2 of (j.spawns[team] || [])) runs.push([sp2.position[0], sp2.position[2], ze < 0 ? 1 : -1]);
+    }
+    const keep = [];
+    for (const c of j.cover) {
+      let bad = false;
+      for (const [sx, sz, dir] of runs) {
+        const ahead = (c.position[2] - sz) * dir;
+        if (ahead > -0.6 && ahead < 8.8 && Math.abs(c.position[0] - sx) < 0.4 + c.size[0] / 2) { bad = true; break; }
+      }
+      if (!bad) keep.push(c);
+    }
+    j.__spawnLanePruned = j.cover.length - keep.length;
     j.cover = keep;
     j.cover.forEach((c, i) => { c.id = 'ar_c' + i; });
   }
