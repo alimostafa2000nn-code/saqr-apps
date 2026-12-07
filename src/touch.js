@@ -17,6 +17,13 @@ function saveLayout(list){
   const o={};for(const b of list)o[b.id]={x:b.x,y:b.y,s:b.s};
   try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}
 }
+// الحساسية (بند ٢٢١) واليد الشمال (بند ٢٢٥) جايين من settings.js عن طريق window.__SENS وكلاس lefty
+// على <html>، عشان الملف ده مايستوردش settings.js (مافيش دورة استيراد).
+function sens(){
+  const s=(typeof window!=='undefined'&&window.__SENS)||{};
+  return {g:+s.g||1,s:+s.s||1};
+}
+function isLefty(){try{return document.documentElement.classList.contains('lefty')}catch(e){return false}}
 export function initTouch(P,keys,shoot,reload,onSwitch){
   if(!('ontouchstart' in window)&&!/Android|iPhone/i.test(navigator.userAgent)&&!location.search.includes('touch'))return;
   const root=document.createElement('div');root.id='tc';
@@ -34,18 +41,26 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
   root.appendChild(base);root.appendChild(knob);
 
   const els={};
+  // بند ٢٢٥: اليد الشمال بتعكس مكان كل زر (والعصا) على المحور الأفقي، والنص بيفضل مقروء.
   const place=(b,el)=>{
     const m=Math.min(innerWidth,innerHeight);
+    const x=isLefty()?1-b.x:b.x;
     el.style.width=el.style.height=(b.s*m)+'px';
-    el.style.left=(b.x*innerWidth-b.s*m/2)+'px';
+    el.style.left=(x*innerWidth-b.s*m/2)+'px';
     el.style.top=(b.y*innerHeight-b.s*m/2)+'px';
   };
+  const placeStick=()=>{
+    const l=isLefty();
+    base.style.left=l?'':'4vmin';base.style.right=l?'4vmin':'';
+    knob.style.left=l?'':'9vmin';knob.style.right=l?'9vmin':'';
+  };
+  placeStick();
   for(const b of layout){
     const el=document.createElement('div');
     el.textContent=b.t;
     el.dataset.id=b.id;
     el.style.cssText='position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;'+
-      'color:#fff;font:bold 4vmin sans-serif;user-select:none;text-shadow:0 1px 2px #0008;'+
+      'color:#fff;font:bold 4vmin sans-serif;user-select:none;text-shadow:0 1px 2px #0008;transition:transform .07s ease;'+
       'background:'+(b.act==='fire'?'#d9402088':'#ffffff20')+';border:2px solid '+(b.act==='fire'?'#ff6a4a99':'#ffffff55');
     root.appendChild(el);els[b.id]=el;place(b,el);
   }
@@ -73,6 +88,13 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
     else if(b.act==='swap'&&onSwitch)onSwitch();
   };
 
+  // بند ٢٣٢: رد فعل بصري على كل ضغطة (الزر بيصغر شوية وبيرجع).
+  const press=b=>{
+    const e=els[b.id];if(!e)return;
+    e.style.transform='scale(.9)';
+    clearTimeout(e._pt);
+    e._pt=setTimeout(()=>{e.style.transform=''},110);
+  };
   let mid=null,lid=null,mo,lp,fid=null,drag=null,cid=null,cp=null;
   root.addEventListener('touchstart',e=>{e.preventDefault();
     for(const t of e.changedTouches){
@@ -81,13 +103,14 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
         if(b){drag={b,t0:{x:t.clientX,y:t.clientY},orig:{x:b.x,y:b.y}};continue}
       }
       const b=hit(t);
-      if(b&&b.act==='cam'){cid=t.identifier;cp={x:t.clientX,y:t.clientY};continue}
-      if(b){if(b.act==='fire'){fid=t.identifier;P.firing=1;shoot();els[b.id].style.background='#ff4a2acc'}
+      if(b&&b.act==='cam'){press(b);cid=t.identifier;cp={x:t.clientX,y:t.clientY};continue}
+      if(b){press(b);if(b.act==='fire'){fid=t.identifier;P.firing=1;shoot();els[b.id].style.background='#ff4a2acc'}
         else doAct(b);continue}
       if(t.clientX<innerWidth*.42&&mid===null){mid=t.identifier;mo={x:t.clientX,y:t.clientY}}
       else if(lid===null){lid=t.identifier;lp={x:t.clientX,y:t.clientY}}
     }},{passive:false});
   root.addEventListener('touchmove',e=>{e.preventDefault();
+    const SS=sens();
     for(const t of e.changedTouches){
       if(drag){
         const b=drag.b;
@@ -100,11 +123,11 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
         keys.KeyD=dx>.3;keys.KeyA=dx<-.3;keys.KeyS=dy>.3;keys.KeyW=dy<-.3;
         const l=Math.min(1,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);
         knob.style.transform=`translate(${Math.cos(a)*l*30}px,${Math.sin(a)*l*30}px)`}
-      else if(t.identifier===cid){const k=P.ads?.0025:.005;
+      else if(t.identifier===cid){const k=P.ads?.0025*SS.s:.005*SS.g;
         P.yaw-=(t.clientX-cp.x)*k;
         P.pitch=Math.max(-1.4,Math.min(1.4,P.pitch-(t.clientY-cp.y)*k));
         cp={x:t.clientX,y:t.clientY}}
-      else if(t.identifier===lid){const k=P.ads?.0025:.005;
+      else if(t.identifier===lid){const k=P.ads?.0025*SS.s:.005*SS.g;
         P.yaw-=(t.clientX-lp.x)*k;
         P.pitch=Math.max(-1.4,Math.min(1.4,P.pitch-(t.clientY-lp.y)*k));
         lp={x:t.clientX,y:t.clientY}}
@@ -116,7 +139,34 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
     if(t.identifier===cid){cid=null;cp=null}
     if(t.identifier===fid){fid=null;P.firing=0;for(const b of layout)if(b.act==='fire')
       els[b.id].style.background='#d9402088'}}};
-  root.addEventListener('touchend',end);root.addEventListener('touchcancel',end);
+  // شبكة أمان (عطل «بتحرك خطوة وبعدين بتقف»): بعد كل نهاية لمسة بنشوف الإصبع اللي ماسك الحركة
+  // لسه موجود في اللمسات الشغالة ولا لأ. لو مش موجود (touchcancel بإصبع تاني، أو الـWebView قطع
+  // الحدث) بنصفّر الحركة بدل ما mid يفضل ماسك للأبد والجزء الشمال من الشاشة يبقى ميت والضرب شغال.
+  const endSafe=e=>{
+    end(e);
+    const live=e.touches||[];
+    let hasMid=false,hasLid=false,hasCid=false,hasFid=false;
+    for(const t of live){
+      if(t.identifier===mid)hasMid=true;
+      if(t.identifier===lid)hasLid=true;
+      if(t.identifier===cid)hasCid=true;
+      if(t.identifier===fid)hasFid=true;
+    }
+    if(mid!==null&&!hasMid){mid=null;keys.KeyW=keys.KeyA=keys.KeyS=keys.KeyD=0;knob.style.transform=''}
+    if(lid!==null&&!hasLid)lid=null;
+    if(cid!==null&&!hasCid){cid=null;cp=null}
+    if(fid!==null&&!hasFid){fid=null;P.firing=0}
+  };
+  // لو التطبيق خرج من الشاشة أو الصفحة اتخفت والإصبع لسه مرفوع: نصفّر كل حاجة
+  const clearAll=()=>{
+    mid=null;lid=null;cid=null;fid=null;cp=null;lp=null;drag=null;
+    keys.KeyW=keys.KeyA=keys.KeyS=keys.KeyD=0;
+    P.firing=0;
+    knob.style.transform='';
+  };
+  addEventListener('blur',clearAll);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)clearAll()});
+  root.addEventListener('touchend',endSafe);root.addEventListener('touchcancel',endSafe);
 
   const setEdit=on=>{
     editing=!!on;
@@ -131,5 +181,6 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
   window.__LAYOUT={toggle:()=>setEdit(!editing),set:setEdit,isEditing:()=>editing};
 
   addEventListener('resize',()=>{for(const b of layout)place(b,els[b.id])});
+  addEventListener('saqr:layout',()=>{placeStick();for(const b of layout)place(b,els[b.id])});
   window.__BTN=()=>({editing,layout:layout.map(b=>({id:b.id,x:+b.x.toFixed(3),y:+b.y.toFixed(3),s:b.s}))});
 }
