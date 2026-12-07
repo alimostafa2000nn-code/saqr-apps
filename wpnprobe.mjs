@@ -14,6 +14,6 @@ console.log('DBG', await pg.evaluate(()=>JSON.stringify(__T.dbg())));
 console.log('GUN', await pg.evaluate(()=>{const g=__T.W.model;const b=new (window.THREE_BOX||Object)();return g?JSON.stringify({children:g.children.length,name:g.name}):'none';}));
 await pg.evaluate(()=>{const cv=document.querySelector('canvas');for(const ch of document.body.children){if(ch!==cv)ch.style.display='none';}__T.step(3,1/60);});
 await sleep(250);
-await pg.screenshot({path:'/downloads/weapon_hip_now.png'});
+await pg.screenshot({path:'/downloads/weapon_hip_070.png'});
 console.log('SHOT');
 await b.close();srv.close();
