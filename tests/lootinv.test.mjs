@@ -10,7 +10,7 @@ const ok = (c, m) => { c ? (pass++, console.log('PASS', m)) : (fail++, console.l
 const { INV, ITEMS, CFG, capacity, used, free, addItem, removeItem, count, setBackpack,
   equipArmor, absorb, repairArmor, useItem, tickHeal, boostSpeed, canUse, buildingKind,
   makeDropContents, dropSpot, levelColor, itemLabel, syncGearVisual, weightUsed, addWorld,
-  medDropDue, makeMedDropContents, makeArmorDropContents, flareAt, callDrop, teamNeeds, itemParts, wouldOverflow, overflowTag, takeBagItem, takeAllBag, openBag, isFull, capText, weightCap, overweight, kgOf, splitStack, tickEquip } = LI;
+  medDropDue, makeMedDropContents, makeArmorDropContents, flareAt, callDrop, teamNeeds, itemParts, wouldOverflow, overflowTag, armorPct, armorText, toggleAuto, autoList, takeBagItem, takeAllBag, openBag, isFull, capText, weightCap, overweight, kgOf, splitStack, tickEquip } = LI;
 
 /* ---- السعة ومستويات الشنطة (129، 140، 413، 645) ---- */
 LI.resetMatch();
@@ -292,6 +292,47 @@ CFG.packWeight[0] = saveP0;
 ok(itemParts({ kind:'ammo', id:'5.56', n:30 }).name === 'عيار 5.56', 'العيار لاتيني: ' + itemParts({ kind:'ammo', id:'5.56', n:30 }).name);
 ok(itemParts({ kind:'ammo', id:'9mm', n:30 }).name.indexOf('٩') < 0, 'مفيش أرقام عربية في العيار: ' + itemParts({ kind:'ammo', id:'9mm', n:30 }).name);
 ok(itemParts({ kind:'weapon', id:'m416', n:1 }).name === 'M416', 'السلاح بحروف كبيرة: ' + itemParts({ kind:'weapon', id:'m416', n:1 }).name);
+
+
+/* ---- 217: شريط الدرع منفصل ---- */
+LI.resetMatch();
+ok(armorPct() === 0 && armorText() === 'مفيش درع', 'من غير درع: صفر');
+equipArmor('vest', 'vest2', { instant: true });
+ok(armorPct() > 0.9, 'درع جديد = ١٠٠٪: ' + armorPct().toFixed(2));
+INV.equip.vest.dur = INV.equip.vest.max * 0.4;
+ok(Math.abs(armorPct() - 0.4) < 0.02, 'نص تالف = ٤٠٪: ' + armorPct().toFixed(2));
+INV.equip.vest.broken = true;
+ok(armorPct() === 0 && armorText() === 'مفيش درع', 'درع مكسور: الشريط بيختفي');
+
+/* ---- 494/495: فلتر اللقط ---- */
+LI.resetMatch();
+ok(autoList().length === 6, 'ستة أزرار في الفلتر (خمسة أنواع + ذخيرتي بس)');
+const before495 = LI.AUTO.med;
+ok(toggleAuto('med') === !before495, 'الزر بيقلب النوع');
+ok(LI.AUTO.med === !before495, 'الحالة اتغيّرت فعلاً');
+toggleAuto('med');
+ok(LI.AUTO.med === before495, 'والزر بيرجّعها زي ما كانت');
+ok(toggleAuto('مش_نوع') === false, 'نوع مش موجود: مفيش تغيير');
+
+
+/* ---- 194: تنبيه لحظة ما الزميل يتسقط ---- */
+const team1 = [{ name:'أنا', me:true, hp:100 }, { name:'خالد', hp:100 }, { name:'سيف', hp:100 }];
+const prev0 = { 'خالد':'up', 'سيف':'up' };
+ok(LI.teamDownedEvents(team1, prev0).length === 0, 'كل الفريق سليم: مفيش تنبيه');
+const team2 = [{ name:'أنا', me:true, hp:100 }, { name:'خالد', hp:0, downed:true }, { name:'سيف', hp:100 }];
+const ev1 = LI.teamDownedEvents(team2, prev0);
+ok(ev1.length === 1 && ev1[0].name === 'خالد' && ev1[0].kind === 'downed', 'خالد اتسقط: تنبيه واحد');
+ok(LI.teamDownedEvents(team2, { 'خالد':'downed', 'سيف':'up' }).length === 0, 'مش بيتكرر كل فريم');
+const team3 = [{ name:'أنا', me:true }, { name:'خالد', hp:0, dead:true }];
+ok(LI.teamDownedEvents(team3, { 'خالد':'downed' })[0].kind === 'dead', 'من سقوط لموت: تنبيه موت');
+ok(LI.teamDownedEvents([{ name:'أنا', me:true }], {}).length === 0, 'مفيش تنبيه على نفسك');
+
+
+const owned0 = LI.AUTO_USED_AMMO_ONLY.on;
+ok(LI.toggleAuto('ammoOwned') === !owned0, '«ذخيرتي بس» بيقلب');
+ok(LI.AUTO_USED_AMMO_ONLY.on === !owned0, 'الحالة اتغيّرت');
+LI.toggleAuto('ammoOwned');
+ok(LI.AUTO_USED_AMMO_ONLY.on === owned0, 'ورجع زي ما كان');
 
 console.log('\n' + (fail ? 'FAILED ' + fail + ' / ' : 'ALL LOOTINV TESTS PASSED (') + (pass + fail) + (fail ? '' : ' passed)'));
 process.exit(fail ? 1 : 0);
