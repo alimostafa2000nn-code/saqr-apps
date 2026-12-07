@@ -251,7 +251,7 @@ function buildHud() {
     // شريط الفريق (175/185)
     // ٣: پانل واحد — الأسماء فوق والأزرار تحت في نفس الكونتينر (كانوا كونتينرين متراكبين ٢٤px).
     // max-height بـvmin عشان ما يوصلش لعصا الحركة على أي ارتفاع شاشة (عصا الحركة bottom:6vmin + 26vmin).
-    const squad = el('div', 'position:absolute;left:8px;top:92px;width:120px;max-height:148px;overflow-y:auto;display:flex;flex-direction:column;gap:3px;font-size:11px;text-shadow:0 1px 3px #000;pointer-events:none');
+    const squad = el('div', 'position:absolute;left:8px;top:92px;width:120px;max-height:148px;overflow-y:auto;display:flex;flex-direction:column;gap:2px;font-size:10px;text-shadow:0 1px 3px #000;pointer-events:none');
     squad.id = 'sq-squad';
     const rows = el('div', 'display:flex;flex-direction:column;gap:3px;min-width:0');
     rows.id = 'sq-rows';
@@ -266,7 +266,7 @@ function buildHud() {
     bleedTxt.id = 'sq-bleedtxt';
     bleed.appendChild(bleedTxt); bleed.appendChild(bleedBar);
     // أزرار الفريق (178/180/184/187/198/750)
-    const bar = el('div', 'width:100%;display:grid;gap:3px;pointer-events:auto;margin-top:3px');
+    const bar = el('div', 'width:100%;display:grid;gap:3px;pointer-events:auto;margin-top:0');
     bar.id = 'sq-btns';
     // شات
     const chat = el('div', 'position:absolute;left:8px;bottom:8px;width:min(52vw,260px);font-size:12px;display:flex;flex-direction:column;gap:2px');
@@ -282,7 +282,7 @@ function buildHud() {
       }
     } catch (e) {}
     // شريط الصحة بقى سطر جوّه الپانل نفسه (قرار ٢) — صفر تقاطع مع العصا
-    const hpSlot = el('div', 'width:100%;margin-top:2px;position:sticky;bottom:0;background:#0b0f14;padding:2px 0 0'); hpSlot.id = 'sq-hp';
+    const hpSlot = el('div', 'width:100%;margin-top:1px;position:sticky;bottom:0;background:#0b0f14;padding:1px 0 0'); hpSlot.id = 'sq-hp';
     squad.appendChild(hpSlot);
     let hpTry = 0;
     const hpMove = setInterval(() => {
@@ -290,8 +290,8 @@ function buildHud() {
       const hpEl = document.getElementById('ph-hp');
       if (hpEl && hpEl.parentNode !== hpSlot) {
         hpSlot.appendChild(hpEl);
-        hpEl.style.cssText = 'position:relative;left:0;right:auto;bottom:0;top:auto;width:100%;height:7px;border-radius:4px;overflow:hidden;background:#00000077;margin:0';
-        const tx = document.getElementById('ph-hptx'); if (tx) tx.style.font = '700 9px/1 Cairo,system-ui';
+        hpEl.style.cssText = 'position:relative;left:0;right:auto;bottom:0;top:auto;width:100%;height:14px;border-radius:4px;overflow:hidden;background:#00000077;margin:0';
+        const tx = document.getElementById('ph-hptx'); if (tx) tx.style.font = '700 9px/14px Cairo,system-ui';
         clearInterval(hpMove);
       } else if (hpEl || hpTry > 60) clearInterval(hpMove);
     }, 100);
@@ -304,7 +304,7 @@ function buildHud() {
 }
 function mkBtn(key, label, onTap, opts) {
   if (!hud) return null;
-  const b = el('div', 'padding:2px 4px;border-radius:10px;background:#000000a8;border:1px solid #ffffff45;font-size:10.5px;line-height:1.2;text-align:center;user-select:none;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis', label);
+  const b = el('div', 'padding:2px 4px;border-radius:10px;background:#00000099;border:1px solid #ffffff38;font-size:10px;line-height:1.2;text-align:center;user-select:none;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis', label);
   b.dataset.k = key;
   b.style.display = (opts && opts.hidden) ? 'none' : 'block';
   const fire = (ev) => { if (ev && ev.preventDefault) ev.preventDefault(); onTap(); };
