@@ -45,17 +45,65 @@ export function setEcho(v) { if (!initAudio() || !ECHO) return false; ECHO.in.ga
 export function getEcho() { return ECHO ? ECHO.in.gain.value : 0; }
 export function setEchoTime(s) { if (!ECHO) return false; ECHO.delay.delayTime.value = Math.max(0.02, Math.min(0.69, s)); return true; }
 
+// ---------- التحميل والتسخين ----------
+// قاعدة (المدير، ١١:٠٦): play() ممنوع تعمل fetch وقت التشغيل. الملف لازم يكون متحمّل قبل الماتش،
+// والناقص يتسجل في __MISSING_AUDIO ويسكت — الصوت الناقص أرحم من تجميد.
+export const READY = new Map();      // الاسم -> AudioBuffer جاهز (ساعة التشغيل بتقرا منه بس)
+const MISSING = [];
+function noteMissing(p) {
+  if (MISSING.indexOf(p) >= 0) return;
+  MISSING.push(p);
+  try { (window.__MISSING_AUDIO = window.__MISSING_AUDIO || []).push(p); } catch (e) { /* ignore */ }
+}
+export function missing() { return MISSING.slice(); }
+export function isReady(p) { return READY.has(p); }
+export function readyCount() { return READY.size; }
+
 function load(p) {
   if (!ctx) return Promise.resolve(null);
   if (cache.has(p)) return cache.get(p);
   const pr = fetch(BASE + p)
     .then(r => (r.ok ? r.arrayBuffer() : Promise.reject(0)))
     .then(b => new Promise((res, rej) => ctx.decodeAudioData(b, res, rej)))
+    .then(buf => { if (buf) READY.set(p, buf); return buf; })
     .catch(() => null);
   cache.set(p, pr);
   return pr;
 }
 export function preload(list) { if (!initAudio()) return; for (const p of list) load(p); }
+
+// التسخين: بيفك ضغط كل الأصوات على دفعات (concurrency) عشان مفيش تجميد في أول طلقة.
+export const WARM_STAT = { total: 0, done: 0, ok: 0, failed: 0, bytes: 0, ms: 0, finished: false };
+export function warmAll(list, { concurrency = 4, onProgress } = {}) {
+  if (!initAudio()) return Promise.resolve(WARM_STAT);
+  const now = () => (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+  const t0 = now();
+  const files = (list || []).filter(Boolean);
+  WARM_STAT.total = files.length; WARM_STAT.done = 0; WARM_STAT.ok = 0; WARM_STAT.failed = 0;
+  WARM_STAT.bytes = 0; WARM_STAT.ms = 0; WARM_STAT.finished = false;
+  let i = 0;
+  const worker = () => new Promise(res => {
+    const next = () => {
+      if (i >= files.length) return res();
+      const p = files[i++];
+      load(p).then(buf => {
+        WARM_STAT.done++;
+        if (buf) { WARM_STAT.ok++; WARM_STAT.bytes += buf.length * 4 * (buf.numberOfChannels || 1); }
+        else WARM_STAT.failed++;
+        if (onProgress) { try { onProgress(WARM_STAT); } catch (e) { /* ignore */ } }
+        next();
+      });
+    };
+    next();
+  });
+  const n = Math.max(1, Math.min(concurrency | 0 || 4, files.length || 1));
+  return Promise.all(Array.from({ length: n }, worker)).then(() => {
+    WARM_STAT.ms = Math.round(now() - t0);
+    WARM_STAT.finished = true;
+    try { window.__AUDIO_WARM = WARM_STAT; } catch (e) { /* ignore */ }
+    return WARM_STAT;
+  });
+}
 
 function noiseBuffer() {
   if (NOISE || !ctx) return NOISE;
@@ -68,9 +116,15 @@ function noiseBuffer() {
 
 // play: نفس السلوك القديم + بان/فلاتر/تأخير/صدى/قناة.
 export function play(p, { vol = 1, rate = 1, pan = 0, delay = 0, bus = 'fx', lp = 0, echo = 0, attack = 0 } = {}) {
-  if (!ctx || muted) return;
-  load(p).then(buf => {
-    if (!buf || muted || !ctx) return;
+  if (!ctx || muted) return false;
+  const buf = READY.get(p);
+  if (!buf) {
+    // ممنوع fetch وقت التشغيل. لو الملف في قايمة التسخين فهو في الطريق (لسه بيتفك) —
+    // مش ناقص، فمش بنسجله؛ لو مش في القايمة خالص ده ملف ناقص فعلًا وبيتسجل.
+    if (!WARMED.has(p)) noteMissing(p);
+    return false;
+  }
+  {
     const t0 = ctx.currentTime + Math.max(0, delay);
     const s = ctx.createBufferSource(); s.buffer = buf;
     s.playbackRate.value = rate;
@@ -92,7 +146,8 @@ export function play(p, { vol = 1, rate = 1, pan = 0, delay = 0, bus = 'fx', lp 
     out.connect(b);
     if (echo > 0 && ECHO) { const sg = ctx.createGain(); sg.gain.value = echo; out.connect(sg); sg.connect(ECHO.in); }
     s.start(t0);
-  });
+  }
+  return true;
 }
 
 // ---------- أصوات متولّدة ----------
@@ -347,6 +402,267 @@ export const sfx = {
 };
 const SURF = { sand: 'sand', dirt: 'dirt', mud_brick: 'concrete', concrete: 'concrete', stone: 'gravel',
   rock: 'gravel', metal: 'metal', wood: 'wood', paving: 'asphalt', asphalt: 'asphalt' };
+
+
+// كل الأصوات اللي ممكن تتعزف في ماتش — ٢٥٣ ملف (٢.٦ ميجا على القرص، ~٢٦ ميجا بعد فك الضغط).
+// audiofx بينادي warmAll(WARM_ALL) في init، قبل أول ماتش.
+export const WARM_ALL = [
+  'explosions/explosion_1.ogg',
+  'footsteps/asphalt_run.ogg',
+  'footsteps/asphalt_stop.ogg',
+  'footsteps/asphalt_walk.ogg',
+  'footsteps/concrete_run.ogg',
+  'footsteps/concrete_stop.ogg',
+  'footsteps/concrete_walk.ogg',
+  'footsteps/gravel_run.ogg',
+  'footsteps/gravel_stop.ogg',
+  'footsteps/gravel_walk.ogg',
+  'footsteps/metal_run.ogg',
+  'footsteps/metal_stop.ogg',
+  'footsteps/metal_walk.ogg',
+  'footsteps/sand_run.ogg',
+  'footsteps/sand_stop.ogg',
+  'footsteps/sand_walk.ogg',
+  'footsteps/step_asphalt_1.ogg',
+  'footsteps/step_asphalt_2.ogg',
+  'footsteps/step_asphalt_3.ogg',
+  'footsteps/step_concrete_1.ogg',
+  'footsteps/step_concrete_2.ogg',
+  'footsteps/step_concrete_3.ogg',
+  'footsteps/step_concrete_run_1.ogg',
+  'footsteps/step_concrete_run_2.ogg',
+  'footsteps/step_concrete_run_3.ogg',
+  'footsteps/step_concrete_walk_1.ogg',
+  'footsteps/step_concrete_walk_2.ogg',
+  'footsteps/step_concrete_walk_3.ogg',
+  'footsteps/step_dirt_run_1.ogg',
+  'footsteps/step_dirt_run_2.ogg',
+  'footsteps/step_dirt_run_3.ogg',
+  'footsteps/step_dirt_walk_1.ogg',
+  'footsteps/step_dirt_walk_2.ogg',
+  'footsteps/step_dirt_walk_3.ogg',
+  'footsteps/step_grass.ogg',
+  'footsteps/step_grass_run_1.ogg',
+  'footsteps/step_grass_run_2.ogg',
+  'footsteps/step_grass_run_3.ogg',
+  'footsteps/step_grass_walk_1.ogg',
+  'footsteps/step_grass_walk_2.ogg',
+  'footsteps/step_grass_walk_3.ogg',
+  'footsteps/step_gravel_1.ogg',
+  'footsteps/step_gravel_2.ogg',
+  'footsteps/step_gravel_3.ogg',
+  'footsteps/step_metal.ogg',
+  'footsteps/step_metal_1.ogg',
+  'footsteps/step_metal_2.ogg',
+  'footsteps/step_metal_3.ogg',
+  'footsteps/step_metal_run_1.ogg',
+  'footsteps/step_metal_run_2.ogg',
+  'footsteps/step_metal_run_3.ogg',
+  'footsteps/step_metal_walk_1.ogg',
+  'footsteps/step_metal_walk_2.ogg',
+  'footsteps/step_metal_walk_3.ogg',
+  'footsteps/step_sand.ogg',
+  'footsteps/step_sand_1.ogg',
+  'footsteps/step_sand_2.ogg',
+  'footsteps/step_sand_3.ogg',
+  'footsteps/step_sand_run_1.ogg',
+  'footsteps/step_sand_run_2.ogg',
+  'footsteps/step_sand_run_3.ogg',
+  'footsteps/step_sand_walk_1.ogg',
+  'footsteps/step_sand_walk_2.ogg',
+  'footsteps/step_sand_walk_3.ogg',
+  'footsteps/step_tallgrass_run_1.ogg',
+  'footsteps/step_tallgrass_run_2.ogg',
+  'footsteps/step_tallgrass_run_3.ogg',
+  'footsteps/step_tallgrass_walk_1.ogg',
+  'footsteps/step_tallgrass_walk_2.ogg',
+  'footsteps/step_tallgrass_walk_3.ogg',
+  'footsteps/step_wood.ogg',
+  'footsteps/step_wood_1.ogg',
+  'footsteps/step_wood_2.ogg',
+  'footsteps/step_wood_3.ogg',
+  'footsteps/step_wood_run_1.ogg',
+  'footsteps/step_wood_run_2.ogg',
+  'footsteps/step_wood_run_3.ogg',
+  'footsteps/step_wood_walk_1.ogg',
+  'footsteps/step_wood_walk_2.ogg',
+  'footsteps/step_wood_walk_3.ogg',
+  'footsteps/water_run.ogg',
+  'footsteps/water_stop.ogg',
+  'footsteps/water_walk.ogg',
+  'footsteps/wood_run.ogg',
+  'footsteps/wood_stop.ogg',
+  'footsteps/wood_walk.ogg',
+  'handling/bolt_catch.ogg',
+  'handling/charge_rifle.ogg',
+  'handling/charge_sniper.ogg',
+  'handling/dry_fire.ogg',
+  'handling/equip_pistol.ogg',
+  'handling/equip_rifle.ogg',
+  'handling/firemode_switch.ogg',
+  'handling/hmg_reload_full.ogg',
+  'handling/lmg_ads_in.ogg',
+  'handling/lmg_ads_out.ogg',
+  'handling/lmg_reload_full.ogg',
+  'handling/lmg_reload_quick.ogg',
+  'handling/lmg_swap.ogg',
+  'handling/mag_in_rifle.ogg',
+  'handling/mag_out_rifle.ogg',
+  'handling/pistol_ads_in.ogg',
+  'handling/pistol_ads_out.ogg',
+  'handling/pistol_bolt.ogg',
+  'handling/pistol_mag_in.ogg',
+  'handling/pistol_mag_out.ogg',
+  'handling/pistol_mag_slap.ogg',
+  'handling/pistol_reload_full.ogg',
+  'handling/pistol_reload_quick.ogg',
+  'handling/pistol_swap.ogg',
+  'handling/rifle_ads_in.ogg',
+  'handling/rifle_ads_out.ogg',
+  'handling/rifle_bolt.ogg',
+  'handling/rifle_mag_in.ogg',
+  'handling/rifle_mag_out.ogg',
+  'handling/rifle_mag_slap.ogg',
+  'handling/rifle_reload_full.ogg',
+  'handling/rifle_reload_quick.ogg',
+  'handling/rifle_swap.ogg',
+  'handling/scope_click.ogg',
+  'handling/scope_in.ogg',
+  'handling/scope_out.ogg',
+  'handling/shotgun_ads_in.ogg',
+  'handling/shotgun_ads_out.ogg',
+  'handling/shotgun_bolt.ogg',
+  'handling/shotgun_mag_in.ogg',
+  'handling/shotgun_mag_out.ogg',
+  'handling/shotgun_mag_slap.ogg',
+  'handling/shotgun_reload_full.ogg',
+  'handling/shotgun_reload_quick.ogg',
+  'handling/shotgun_swap.ogg',
+  'handling/smg_ads_in.ogg',
+  'handling/smg_ads_out.ogg',
+  'handling/smg_bolt.ogg',
+  'handling/smg_mag_in.ogg',
+  'handling/smg_mag_out.ogg',
+  'handling/smg_mag_slap.ogg',
+  'handling/smg_reload_full.ogg',
+  'handling/smg_reload_quick.ogg',
+  'handling/smg_swap.ogg',
+  'handling/sniper_ads_in.ogg',
+  'handling/sniper_ads_out.ogg',
+  'handling/sniper_bolt.ogg',
+  'handling/sniper_mag_in.ogg',
+  'handling/sniper_mag_out.ogg',
+  'handling/sniper_mag_slap.ogg',
+  'handling/sniper_reload_full.ogg',
+  'handling/sniper_reload_quick.ogg',
+  'handling/sniper_swap.ogg',
+  'handling/swap_in.ogg',
+  'handling/swap_out.ogg',
+  'handling/tact_reload_chamber.ogg',
+  'handling/tact_reload_mag_in.ogg',
+  'handling/tact_reload_mag_out.ogg',
+  'hitmarkers/hit_body.ogg',
+  'hitmarkers/hit_headshot.ogg',
+  'hitmarkers/kill_confirm.ogg',
+  'hitmarkers/revive.ogg',
+  'impacts/body_fall.ogg',
+  'impacts/bullet_body_1.ogg',
+  'impacts/bullet_body_2.ogg',
+  'impacts/bullet_concrete.ogg',
+  'impacts/bullet_dirt.ogg',
+  'impacts/bullet_metal.ogg',
+  'impacts/bullet_sand.ogg',
+  'impacts/bullet_wood.ogg',
+  'impacts/hit_arm.ogg',
+  'impacts/hit_leg.ogg',
+  'impacts/impact_glass.ogg',
+  'impacts/impact_ground.ogg',
+  'impacts/impact_metal.ogg',
+  'impacts/impact_wall.ogg',
+  'impacts/impact_wood.ogg',
+  'loot/crate_close.ogg',
+  'loot/crate_open.ogg',
+  'suppressed/shot_suppressed_pistol.ogg',
+  'suppressed/shot_suppressed_rifle.ogg',
+  'ui/death_cue.ogg',
+  'ui/team_ping.ogg',
+  'ui/ui_back.ogg',
+  'ui/ui_click.ogg',
+  'ui/ui_confirm.ogg',
+  'ui/ui_deny.ogg',
+  'ui/ui_menu_close.ogg',
+  'ui/ui_menu_open.ogg',
+  'ui/ui_slider.ogg',
+  'ui/ui_tab.ogg',
+  'weapons/akm.ogg',
+  'weapons/akm_supp.ogg',
+  'weapons/aug.ogg',
+  'weapons/aug_supp.ogg',
+  'weapons/awm.ogg',
+  'weapons/awm_supp.ogg',
+  'weapons/beryl.ogg',
+  'weapons/beryl_supp.ogg',
+  'weapons/bizon.ogg',
+  'weapons/bizon_supp.ogg',
+  'weapons/crowbar.ogg',
+  'weapons/deagle.ogg',
+  'weapons/deagle_supp.ogg',
+  'weapons/dp28.ogg',
+  'weapons/dp28_supp.ogg',
+  'weapons/groza.ogg',
+  'weapons/groza_supp.ogg',
+  'weapons/kar98.ogg',
+  'weapons/kar98_supp.ogg',
+  'weapons/m16a4.ogg',
+  'weapons/m16a4_supp.ogg',
+  'weapons/m24.ogg',
+  'weapons/m249.ogg',
+  'weapons/m249_supp.ogg',
+  'weapons/m24_supp.ogg',
+  'weapons/m416.ogg',
+  'weapons/m416_supp.ogg',
+  'weapons/machete.ogg',
+  'weapons/mg3.ogg',
+  'weapons/mg3_supp.ogg',
+  'weapons/mini14.ogg',
+  'weapons/mini14_supp.ogg',
+  'weapons/mk14.ogg',
+  'weapons/mk14_supp.ogg',
+  'weapons/mosin.ogg',
+  'weapons/mosin_supp.ogg',
+  'weapons/mp5k.ogg',
+  'weapons/mp5k_supp.ogg',
+  'weapons/p18c.ogg',
+  'weapons/p18c_supp.ogg',
+  'weapons/p1911.ogg',
+  'weapons/p1911_supp.ogg',
+  'weapons/p92.ogg',
+  'weapons/p92_supp.ogg',
+  'weapons/pan.ogg',
+  'weapons/qbu.ogg',
+  'weapons/qbu_supp.ogg',
+  'weapons/r45.ogg',
+  'weapons/r45_supp.ogg',
+  'weapons/s12k.ogg',
+  'weapons/s1897.ogg',
+  'weapons/s686.ogg',
+  'weapons/scarl.ogg',
+  'weapons/scarl_supp.ogg',
+  'weapons/sks.ogg',
+  'weapons/sks_supp.ogg',
+  'weapons/slr.ogg',
+  'weapons/slr_supp.ogg',
+  'weapons/tommy.ogg',
+  'weapons/tommy_supp.ogg',
+  'weapons/ump45.ogg',
+  'weapons/ump45_supp.ogg',
+  'weapons/uzi.ogg',
+  'weapons/uzi_supp.ogg',
+  'weapons/vector.ogg',
+  'weapons/vector_supp.ogg'
+];
+
+const WARMED = new Set(WARM_ALL);
 
 // preload the sounds the first minute of play needs
 export const WARM = ['ui/ui_click.ogg', 'ui/ui_confirm.ogg', 'hitmarkers/hit_body.ogg',

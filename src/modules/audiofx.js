@@ -257,6 +257,11 @@ register('audiofx', {
     S.botPrev.clear(); S.vehPrev.clear(); S.lastCallout.clear();
     S.warnedStage = -1; S.chuteArmed = false;
     readSettings();
+    // ٥٦٩ (تسخين الشيدر — للصوت): كل الأصوات بتتفك في init قبل أول ماتش، على دفعات.
+    // بعد كده play() مش بتعمل fetch خالص؛ الناقص بيتسجل في __MISSING_AUDIO ويسكت.
+    try {
+      if (A.warmAll) A.warmAll(A.WARM_ALL || [], { concurrency: 4 });
+    } catch (e) { /* ignore */ }
     // ٢٤٠: طيارة عند بداية الماتش
     on(EV.MATCH_START, () => {
       if (S.t - S.planeAt < 5) return;
@@ -338,6 +343,13 @@ window.__AUDIOFX = {
     callouts: S.stats.callouts, engines: S.stats.engines,
     botVoice: S.botVoice, echo: A.getEcho(), buses: { fx: A.busVolume('fx'), ui: A.busVolume('ui'), voice: A.busVolume('voice'), amb: A.busVolume('amb') },
     ctx: !!A.getCtx(),
+    warm: (typeof A.WARM_STAT !== 'undefined') ? {
+      total: A.WARM_STAT.total, done: A.WARM_STAT.done, ok: A.WARM_STAT.ok,
+      failed: A.WARM_STAT.failed, mb: +(A.WARM_STAT.bytes / 1048576).toFixed(1),
+      ms: A.WARM_STAT.ms, finished: A.WARM_STAT.finished,
+    } : null,
+    ready: A.readyCount ? A.readyCount() : 0,
+    missing: A.missing ? A.missing() : [],
   }),
   spatial: (sx, sz, px, pz, yaw) => spatial(sx, sz, px, pz, yaw),
   gainFor, lpFor, delayFor, openness,
