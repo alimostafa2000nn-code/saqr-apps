@@ -525,15 +525,15 @@ const BAG_KINDS = { bag: 1, drop: 1, box: 1 };
 function labelTex(text, color) {
   // ٧٩١: اللافتة كانت شيب أسود صغير عايم — علي شافها «صندوق أسود». في ببجي النص
   // بيبقى على الأرض جنب الحاجة من غير خلفية. فشلنا الخلفية خلاص: نص أبيض + حد غامق.
-  const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+  const c = document.createElement('canvas'); c.width = 512; c.height = 80;
   const x = c.getContext('2d');
-  x.clearRect(0, 0, 256, 64);
-  x.font = '700 34px system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.clearRect(0, 0, 512, 80);
+  x.font = '700 40px system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
   x.direction = 'rtl';
-  x.lineWidth = 6; x.strokeStyle = 'rgba(6,8,12,.85)'; x.lineJoin = 'round';
-  x.strokeText(text, 128, 33, 244);
+  x.lineWidth = 4; x.strokeStyle = 'rgba(6,8,12,.9)'; x.lineJoin = 'round';
+  x.strokeText(text, 256, 41, 492);
   x.fillStyle = '#' + (color | 0).toString(16).padStart(6, '0');
-  x.fillText(text, 128, 33, 244);
+  x.fillText(text, 256, 41, 492);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
@@ -602,7 +602,7 @@ export function addWorld(kind, id, x, z, opts) {
     if (armor) {
       // لافتة بتلف على الكاميرا (Sprite) عشان تبان من أي زاوية
       label = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
-      label.scale.set(1.05, 0.26, 1);
+      label.scale.set(1.7, 0.27, 1);
       // ارتفاع متبادل عشان لافتات العتاد اللي جنب بعض ما تتراكبش من بعيد
       label.position.set(0, (S.loot || []).length % 2 ? 0.72 : 0.5, 0);
       g.add(label);
@@ -613,7 +613,7 @@ export function addWorld(kind, id, x, z, opts) {
       g.add(beam);
     } else if (isBag) {
       label = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
-      label.scale.set(1.05, 0.26, 1);
+      label.scale.set(1.7, 0.27, 1);
       label.position.set(0, 0.52, 0);
       g.add(label);
     } else {
