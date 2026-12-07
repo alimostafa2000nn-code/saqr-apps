@@ -1079,6 +1079,19 @@ window.__AF=af;
 window.__GFX=()=>GFX;window.__GFXSET=(q)=>{applyGfx(q);return GFX};window.__SC=scopes;window.__DMG=damagePlayer;window.__HURT=hurt;window.__PLAYER={P,toggleCrouch,toggleProne,jump};
 window.__HURT=(n)=>hurt(n);
 window.__KF=(a,b,h)=>pushKill(a,b,h);
+// كائنات البوتات الحقيقية (مش نسخ) + ضرر مباشر — الفرق محتاجاها للتحقق الحي
+window.__BOTSOBJ=()=>bots;
+window.__HURT_BOT=(id,dmg)=>{try{
+  let b=null;
+  if(typeof id==='number') b=bots[id];
+  else if(typeof id==='string'&&id.indexOf('bot')===0) b=bots[parseInt(id.slice(3),10)];
+  else b=bots.find(x=>x.name===id||x.id===id);
+  if(!b) return null;
+  const d=Math.max(0,Number(dmg)||0);
+  b.hp-=d; b._dmg=(b._dmg||0)+d;
+  if(b.hp<=0&&b.m){b.m.visible=false;try{const M=get('modes');if(M&&M.reportKill)M.reportKill('P','bot'+bots.indexOf(b),{damage:Math.round(b._dmg||d),head:false})}catch(e){}}
+  return {name:b.name,hp:b.hp,dead:b.hp<=0};
+}catch(e){return String(e)}};
 window.__END=()=>{try{emit('end')}catch(e){return String(e)};return 1};
 window.__FOV=()=>FOVBASE;
 window.__CAMFOV=()=>cam.fov;
@@ -1301,6 +1314,7 @@ const FT=[];function ftPush(ms){try{FT.push(ms);if(FT.length>240)FT.shift();}cat
 /* سقف الإطارات (30/60/0=بدون سقف) — 566. يقلل الحرارة والبطارية على الموبايل. */
 let FPS_CAP=0;try{FPS_CAP=Math.max(0,+(localStorage.getItem('maydan_fps_cap')||0)||0)}catch(e){}
 let CAP_SKIPS=0;
+let ACC=0; const FIXED=1/60;   // م Accumulator الخطوات الثابتة
 // ٨٢٢: شاشة اختيار الشخصية أو الإعدادات مفتوحة = الحركة والإدخال بيقفوا، الرسم بيكمل
 function uiPaused(){try{return !!((charselect.isCharSelectOpen&&charselect.isCharSelectOpen())||(settings.isSettingsOpen&&settings.isSettingsOpen()))}catch(e){return false}}
 window.__PAUSED=()=>uiPaused();
@@ -1310,8 +1324,19 @@ function loop(n){
   window.__FRAMES++;
   try{
     if(FPS_CAP>0 && (n-last) < (1000/FPS_CAP)-1.5){ CAP_SKIPS++; return; }
-    const dt=Math.min(.05,(n-last)/1000);last=n;
-    try{ if(uiPaused()){ updateAll(dt,n); } else { step(dt); updateAll(dt,n); } }catch(e){ logErr(e,'step'); }
+    // ١٣١٠: خطوات ثابتة (accumulator) بدل قص الـdt لـ0.05.
+    // القص كان بيخلّي وقت اللعبة يمشي ٣٢ مرة أبطأ من الحقيقي على 0.6 فريم/ثانية،
+    // وفي نفس الوقت تمرير dt كبير للفيزياء بيعمل tunnelling (اللاعب بيعدّي الحيطة).
+    const real=Math.min(0.5,(n-last)/1000);last=n;
+    let dt=real;
+    if(!uiPaused()){
+      ACC+=real;
+      let steps=0;
+      while(ACC>=FIXED && steps<8){ try{ step(FIXED); }catch(e){ logErr(e,'step'); break; } ACC-=FIXED; steps++; }
+      if(steps>=8) ACC=0;                 // فريم أطول من ٨ خطوات: نرمي الباقي بدل حلقة طويلة
+      dt=FIXED*Math.max(1,steps);
+    }
+    try{ updateAll(dt,n); }catch(e){ logErr(e,'step'); }
     try{ if(n-HUD_T>100){HUD_T=n;updateHUD(); if(PERF_OV_OPEN && n-PERF_OV_T>500){PERF_OV_T=n;renderPerfOverlay();}} }catch(e){ logErr(e,'hud'); }
     try{ sunFollow(); renderFrame(); perfTick(); }catch(e){ logErr(e,'render'); }
     ftPush(performance.now()-n);

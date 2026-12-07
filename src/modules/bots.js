@@ -1048,7 +1048,8 @@ function think(b, now) {
 
   if (b.veh) {
     setState(b, 'vehicle', now);
-    const farEnough = !b.visNow || b.visDist > 18;
+    // الراكب في كرسي (vehSeat>=1) بيفضل في العربية لحد ٤٠م — السواق بيفضل على ١٨
+    const farEnough = !b.visNow || b.visDist > ((b.veh && b.vehSeat >= 1) ? 40 : 18);
     const wp = b.wp;
     const atDest = wp ? Math.hypot(wp.x - b.x, wp.z - b.z) < 12 : true;
     if (!farEnough || atDest || now - b.vehT > 16000 || (b.vehStuck || 0) > 6) {
