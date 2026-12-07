@@ -49,19 +49,130 @@ const SPEC = {
     file: 'motorcycle.glb', ar: 'موتوسيكل', paint: 0x2b2f33,
     max: 20, acc: 12.0, brake: 20, turn: 2.60, r: 0.62,
     eye: [0.0, 1.28, 0.05], camD: 5.4, camH: 2.3, box: [0.71, 2.35], h: 1.17, wr: 0.34,
-    hp: 1025, cls: 'light', climb: 0.80, seats: 2,
+    hp: 1025, cls: 'light', climb: 0.80, seats: 2, bike: true,
+  },
+  uaz_open: {
+    proc: 'uaz_open', ar: 'يواز مفتوح', paint: 0x6b6f4a,
+    max: 15, acc: 8.5, brake: 17, turn: 1.60, r: 1.10,
+    eye: [-0.38, 1.45, -0.40], camD: 7.0, camH: 2.9, box: [2.0, 4.1], h: 1.90, wr: 0.42,
+    hp: 1600, cls: 'light', climb: 0.50, seats: 6,
+  },
+  uaz_closed: {
+    proc: 'uaz_closed', ar: 'يواز مقفول', paint: 0x707a55,
+    max: 14, acc: 8.0, brake: 17, turn: 1.55, r: 1.12,
+    eye: [-0.38, 1.55, -0.40], camD: 7.1, camH: 3.0, box: [2.0, 4.1], h: 2.20, wr: 0.42,
+    hp: 1750, cls: 'light', climb: 0.48, seats: 6,
+  },
+  sidecar: {
+    proc: 'sidecar', ar: 'موتوسيكل بالسايدكار', paint: 0x4a5a3a,
+    max: 17, acc: 10.0, brake: 18, turn: 2.20, r: 0.80,
+    eye: [0.0, 1.30, 0.05], camD: 5.8, camH: 2.4, box: [1.9, 2.4], h: 1.45, wr: 0.34,
+    hp: 1150, cls: 'light', climb: 0.75, seats: 3, bike: true,
+  },
+  dacia: {
+    proc: 'dacia', ar: 'داتشيا', paint: 0xb9b2a4,
+    max: 19, acc: 10.5, brake: 19, turn: 1.85, r: 1.05,
+    eye: [-0.36, 1.20, -0.20], camD: 6.4, camH: 2.6, box: [1.75, 4.20], h: 1.50, wr: 0.31,
+    hp: 1250, cls: 'light', climb: 0.55, seats: 5,
+  },
+  mirado: {
+    proc: 'mirado', ar: 'ميرادو', paint: 0x8e2f2a,
+    max: 22, acc: 12.5, brake: 20, turn: 2.00, r: 1.10,
+    eye: [-0.36, 1.05, -0.25], camD: 6.6, camH: 2.5, box: [1.90, 4.65], h: 1.25, wr: 0.33,
+    hp: 1350, cls: 'light', climb: 0.50, seats: 2,
+  },
+  motorbike: {
+    proc: 'motorbike', ar: 'موتوسيكل', paint: 0x2f3338,
+    max: 20, acc: 12.0, brake: 20, turn: 2.60, r: 0.62,
+    eye: [0.0, 1.28, 0.05], camD: 5.4, camH: 2.3, box: [0.75, 2.30], h: 1.22, wr: 0.34,
+    hp: 1025, cls: 'light', climb: 0.80, seats: 2, bike: true,
+  },
+  van: {
+    proc: 'van', ar: 'ڤان', paint: 0xa8a9a2,
+    max: 13, acc: 7.0, brake: 16, turn: 1.40, r: 1.25,
+    eye: [-0.40, 1.80, -1.60], camD: 7.4, camH: 3.1, box: [2.10, 5.20], h: 2.55, wr: 0.36,
+    hp: 2000, cls: 'heavy', climb: 0.38, seats: 7,
+  },
+  scooter: {
+    proc: 'scooter', ar: 'سكوتر', paint: 0xa8b0b8,
+    max: 16, acc: 10.0, brake: 18, turn: 2.60, r: 0.62,
+    eye: [0.0, 1.24, 0.02], camD: 5.0, camH: 2.2, box: [0.70, 1.85], h: 1.20, wr: 0.22,
+    hp: 700, cls: 'light', climb: 0.80, seats: 2, bike: true,
+  },
+  rony: {
+    proc: 'rony', ar: 'روني', paint: 0xc9a227,
+    max: 12, acc: 6.5, brake: 15, turn: 1.60, r: 1.00,
+    eye: [0.0, 1.55, -0.35], camD: 6.2, camH: 2.7, box: [1.35, 2.70], h: 2.00, wr: 0.28,
+    hp: 900, cls: 'light', climb: 0.45, seats: 4,
+  },
+  tukshai: {
+    proc: 'tukshai', ar: 'توكساي', paint: 0x3f7a4a,
+    max: 12, acc: 6.8, brake: 15, turn: 1.65, r: 1.05,
+    eye: [0.0, 1.50, -0.35], camD: 6.3, camH: 2.7, box: [1.40, 2.60], h: 1.80, wr: 0.30,
+    hp: 950, cls: 'light', climb: 0.45, seats: 4,
+  },
+  snowmobile: {
+    proc: 'snowmobile', ar: 'عربة تلج', paint: 0xb03a2e,
+    max: 17, acc: 11.0, brake: 18, turn: 2.30, r: 0.90,
+    eye: [0.0, 1.15, -0.35], camD: 5.6, camH: 2.4, box: [1.10, 3.00], h: 1.20, wr: 0.20,
+    hp: 900, cls: 'light', climb: 0.70, seats: 2,
+  },
+  aquarail: {
+    proc: 'aquarail', ar: 'أكواريل', paint: 0x2f6f9a,
+    max: 19, acc: 11.0, brake: 16, turn: 2.20, r: 0.95,
+    eye: [0.0, 1.15, 0.05], camD: 5.8, camH: 2.4, box: [1.15, 2.90], h: 1.00, wr: 0.12,
+    hp: 800, cls: 'light', climb: 0.30, seats: 2, swim: true,
+  },
+  boat: {
+    proc: 'boat', ar: 'قارب PG-117', paint: 0x6d7a49,
+    max: 18, acc: 9.0, brake: 12, turn: 1.30, r: 1.40,
+    eye: [0.0, 1.45, -0.60], camD: 7.4, camH: 3.0, box: [2.00, 6.00], h: 1.10, wr: 0.14,
+    hp: 1400, cls: 'light', climb: 0.25, seats: 5, swim: true,
+  },
+  motorglider: {
+    proc: 'motorglider', ar: 'طيارة شراعية', paint: 0xd8d4c8,
+    max: 26, acc: 9.0, brake: 12, turn: 1.10, r: 1.60,
+    eye: [0.0, 1.55, -2.60], camD: 8.5, camH: 3.4, box: [11.2, 6.20], h: 2.10, wr: 0.18,
+    hp: 600, cls: 'light', climb: 0.95, seats: 2,
+  },
+  glider: {
+    proc: 'glider', ar: 'طائرة شراعية', paint: 0xc8c4b8,
+    max: 22, acc: 7.0, brake: 10, turn: 1.00, r: 1.50,
+    eye: [0.0, 1.45, -2.20], camD: 8.0, camH: 3.2, box: [9.8, 5.40], h: 2.00, wr: 0.16,
+    hp: 500, cls: 'light', climb: 0.95, seats: 1,
+  },
+  amphibious: {
+    proc: 'amphibious', ar: 'برمائية', paint: 0x3f4a3a,
+    max: 13, acc: 7.0, brake: 16, turn: 1.45, r: 1.20,
+    eye: [-0.38, 1.70, -0.60], camD: 7.4, camH: 3.1, box: [2.40, 5.60], h: 2.30, wr: 0.40,
+    hp: 2600, cls: 'armored', climb: 0.40, seats: 4, swim: true,
   },
 };
 
 /* ---------- أماكن مقترحة ----------
    yaw: 0 = واقفة على -Z. الكود بيتحقق من كل مكان ضد ctx.boxes، ولو مش فاضي
    بيدوّر على أقرب مكان فاضي حواليه — مش بيحط عربية جوّه مبنى ولا في نص طريق. */
+/* القارب (675) والأكواريل (674) والطيارة الشراعية (676) والطائرة الشراعية (447)
+   مش محطوطين في العالم: الخريطة صحراء ومفيش ميّة ولا فيزيك طيران. الموديلات
+   موجودة في PROC وجاهزة — سطر واحد يرجعهم لما يبقى فيه ميّة/طيران. */
 const SPOTS = [
   { type: 'pickup', x: -94, z: -6, yaw: -90 * RAD },
   { type: 'buggy', x: -4, z: -6, yaw: 90 * RAD },
   { type: 'lighttruck', x: 56, z: 8, yaw: -90 * RAD },
   { type: 'armored', x: -58, z: -6, yaw: 90 * RAD },
   { type: 'motorcycle', x: -99, z: 8, yaw: -90 * RAD },
+  { type: 'uaz_open', x: -120, z: 22, yaw: 0 },
+  { type: 'uaz_closed', x: -112, z: 30, yaw: 90 * RAD },
+  { type: 'sidecar', x: -104, z: 40, yaw: 0 },
+  { type: 'dacia', x: -96, z: 30, yaw: 90 * RAD },
+  { type: 'mirado', x: -88, z: 22, yaw: 0 },
+  { type: 'van', x: -80, z: 34, yaw: 90 * RAD },
+  { type: 'motorbike', x: -72, z: 26, yaw: 0 },
+  { type: 'scooter', x: -64, z: 20, yaw: 0 },
+  { type: 'rony', x: -56, z: 28, yaw: 90 * RAD },
+  { type: 'tukshai', x: -48, z: 20, yaw: 0 },
+  { type: 'snowmobile', x: -40, z: 28, yaw: 90 * RAD },
+  { type: 'amphibious', x: 40, z: 34, yaw: 90 * RAD },
 ];
 
 const V = {
@@ -253,7 +364,7 @@ function buildUI() {
   root.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:7;font-family:Cairo,sans-serif;direction:rtl';
   const btn = document.createElement('div');
   btn.id = 'vehbtn';
-  btn.style.cssText = 'position:absolute;left:50%;top:62%;transform:translate(-50%,-50%);display:none;' +
+  btn.style.cssText = 'position:absolute;right:6vmin;bottom:48vmin;display:none;' +
     'min-width:24vmin;padding:2vmin 4.5vmin;border-radius:3vmin;text-align:center;color:#fff;' +
     'font:700 4.4vmin Cairo,sans-serif;background:#d8b45ae0;border:2px solid #fff8;text-shadow:0 1px 3px #0008;' +
     'pointer-events:auto;user-select:none;-webkit-user-select:none';
@@ -442,6 +553,275 @@ function addVehicle(spec, s, root, built) {
   return v;
 }
 
+/* ---------- موديلات إجرائية (662 · 663 · 665 · 666 · 667 · 668) ----------
+   نفس أسلوب الموديلات الخمسة: بودي + زجاج + عجل باسم wheel_*، فـbuildModel بيدمجهم
+   بنفس الطريقة. المقاسات حقيقية بالسنتمتر (اللاعب ١.٨ م). مفيش مكتبات ولا نت. */
+function pBox(g, w, h, d, x, y, z, color, glass) {
+  const mat = glass
+    ? new THREE.MeshLambertMaterial({ color, transparent: true, opacity: 0.5 })
+    : new THREE.MeshLambertMaterial({ color });
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  m.position.set(x, y, z);
+  g.add(m);
+  return m;
+}
+function pWheel(g, name, x, y, z, r, w) {
+  const grp = new THREE.Group();
+  grp.name = name;
+  grp.position.set(x, y, z);
+  const tyre = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 14), new THREE.MeshLambertMaterial({ color: 0x1b1b1b }));
+  tyre.rotation.z = Math.PI / 2;
+  grp.add(tyre);
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.45, r * 0.45, w + 0.02, 10), new THREE.MeshLambertMaterial({ color: 0x8d8d8d }));
+  hub.rotation.z = Math.PI / 2;
+  grp.add(hub);
+  g.add(grp);
+  return grp;
+}
+function pWheels4(g, halfW, frontZ, rearZ, r, w) {
+  pWheel(g, 'wheel_fl', -halfW, r, frontZ, r, w);
+  pWheel(g, 'wheel_fr', halfW, r, frontZ, r, w);
+  pWheel(g, 'wheel_rl', -halfW, r, rearZ, r, w);
+  pWheel(g, 'wheel_rr', halfW, r, rearZ, r, w);
+}
+function pLights(g, halfW, y, frontZ, rearZ) {
+  pBox(g, 0.30, 0.14, 0.08, -halfW + 0.22, y, frontZ, 0xfff2c0);
+  pBox(g, 0.30, 0.14, 0.08, halfW - 0.22, y, frontZ, 0xfff2c0);
+  pBox(g, 0.26, 0.12, 0.08, -halfW + 0.22, y, rearZ, 0xc0392b);
+  pBox(g, 0.26, 0.12, 0.08, halfW - 0.22, y, rearZ, 0xc0392b);
+}
+const PROC = {
+  /* 662 يواز مفتوح: ٤×٤ صندوقي بصندوق مفتوح */
+  uaz_open(spec) {
+    const g = new THREE.Group(), P = spec.paint, r = 0.42;
+    pBox(g, 1.84, 0.60, 3.90, 0, 0.76, 0, P);
+    pBox(g, 1.68, 0.62, 1.60, 0, 1.37, -0.85, P);
+    pBox(g, 1.56, 0.36, 1.50, 0, 1.42, -0.85, 0x223040, true);
+    pBox(g, 1.84, 0.10, 1.15, 0, 1.10, 1.35, P);
+    pBox(g, 0.10, 0.52, 1.15, -0.87, 1.36, 1.35, P);
+    pBox(g, 0.10, 0.52, 1.15, 0.87, 1.36, 1.35, P);
+    pBox(g, 1.84, 0.52, 0.10, 0, 1.36, 1.93, P);
+    pLights(g, 0.92, 0.86, -1.96, 1.96);
+    pWheels4(g, 0.86, -1.32, 1.32, r, 0.30);
+    return g;
+  },
+  /* 663 يواز مقفول: نفس الجسم بس مسقّف بشبابيك */
+  uaz_closed(spec) {
+    const g = new THREE.Group(), P = spec.paint, r = 0.42;
+    pBox(g, 1.84, 0.60, 3.90, 0, 0.76, 0, P);
+    pBox(g, 1.72, 1.10, 3.30, 0, 1.62, 0.10, P);
+    pBox(g, 1.60, 0.42, 1.30, 0, 1.72, -0.85, 0x223040, true);
+    pBox(g, 1.60, 0.36, 1.00, 0, 1.72, 1.15, 0x223040, true);
+    pBox(g, 0.06, 0.34, 1.90, -0.87, 1.72, 0.15, 0x223040, true);
+    pBox(g, 0.06, 0.34, 1.90, 0.87, 1.72, 0.15, 0x223040, true);
+    pLights(g, 0.92, 0.86, -1.96, 1.96);
+    pWheels4(g, 0.86, -1.32, 1.32, r, 0.30);
+    return g;
+  },
+  /* 665 موتوسيكل بالسايدكار */
+  sidecar(spec) {
+    const g = new THREE.Group(), P = spec.paint, r = 0.34;
+    pBox(g, 0.30, 0.34, 1.70, 0, 0.72, 0, P);
+    pBox(g, 0.26, 0.30, 0.55, 0, 0.86, 0.55, 0x22262b);
+    pBox(g, 0.40, 0.16, 0.50, 0, 1.02, -0.10, 0x2b2f33);
+    pBox(g, 0.06, 0.60, 0.06, 0, 1.10, -0.85);
+    pBox(g, 0.44, 0.06, 0.06, 0, 1.38, -0.85, 0x22262b);
+    pBox(g, 0.80, 0.52, 1.30, 0.95, 0.62, 0.20, P);
+    pBox(g, 0.74, 0.30, 0.60, 0.95, 0.92, -0.10, 0x223040, true);
+    pWheel(g, 'wheel_front', 0, r, -0.95, r, 0.14);
+    pWheel(g, 'wheel_rear', 0, r, 0.85, r, 0.16);
+    pWheel(g, 'wheel_rl', 1.25, r, 0.20, r, 0.14);
+    pLights(g, 0.16, 0.94, -1.02, 0.95);
+    return g;
+  },
+  /* 666 داتشيا: سيدان ٤.٢ م */
+  dacia(spec) {
+    const g = new THREE.Group(), P = spec.paint, r = 0.31;
+    pBox(g, 1.66, 0.56, 4.10, 0, 0.68, 0, P);
+    pBox(g, 1.52, 0.50, 2.10, 0, 1.20, -0.10, P);
+    pBox(g, 1.42, 0.40, 2.00, 0, 1.22, -0.10, 0x1d2530, true);
+    pBox(g, 1.30, 0.14, 1.10, 0, 1.44, 0.05, P);
+    pLights(g, 0.83, 0.74, -2.06, 2.06);
+    pWheels4(g, 0.78, -1.32, 1.34, r, 0.22);
+    return g;
+  },
+  /* 667 ميرادو: كوبيه منخفضة */
+  mirado(spec) {
+    const g = new THREE.Group(), P = spec.paint, r = 0.33;
+    pBox(g, 1.84, 0.48, 4.60, 0, 0.62, 0, P);
+    pBox(g, 1.66, 0.40, 2.00, 0, 1.05, 0.10, P);
+    pBox(g, 1.54, 0.30, 1.90, 0, 1.06, 0.10, 0x14181f, true);
+    pBox(g, 1.60, 0.10, 1.20, 0, 0.86, -1.70, P);
+    pLights(g, 0.92, 0.70, -2.31, 2.31);
+    pWheels4(g, 0.86, -1.50, 1.52, r, 0.24);
+    return g;
+  },
+  /* 671 موتوسيكل لوحده: من غير سايدكار */
+  motorbike(spec) {
+    const g = new THREE.Group(), P = spec.paint, r = 0.34;
+    pBox(g, 0.22, 0.26, 1.30, 0, 0.74, 0, P);
+    pBox(g, 0.34, 0.30, 0.52, 0, 0.92, -0.10, P);
+    pBox(g, 0.30, 0.12, 0.55, 0, 1.02, 0.42, 0x1a1a1e);
+    pBox(g, 0.16, 0.10, 0.30, 0, 1.12, 0.62, 0x1a1a1e);
+    pBox(g, 0.06, 0.46, 0.06, -0.09, 0.94, -0.62, 0x2b2b31);
+    pBox(g, 0.06, 0.46, 0.06, 0.09, 0.94, -0.62, 0x2b2b31);
+    pBox(g, 0.52, 0.05, 0.05, 0, 1.18, -0.60, 0x1a1a1e);
+    pBox(g, 0.16, 0.16, 0.10, 0, 1.06, -0.70, 0xfff2c0);
+    pBox(g, 0.10, 0.10, 0.60, 0.14, 0.60, 0.30, 0x9a9a9a);
+    pBox(g, 0.28, 0.06, 0.34, 0, 0.62, 0.30, 0x1a1a1e);
+    pWheel(g, 'wheel_front', 0, r, -0.80, r, 0.13);
+    pWheel(g, 'wheel_rear', 0, r, 0.78, r, 0.15);
+    return g;
+  },
+  /* 671 سكوتر: إطار مفتوح من غير شنطة، عجل صغير */
+  scooter(spec) {
+    const g = new THREE.Group(), P = spec.paint, r = 0.22;
+    pBox(g, 0.34, 0.16, 1.30, 0, 0.42, 0.05, P);
+    pBox(g, 0.30, 0.50, 0.10, 0, 0.78, -0.55, P);
+    pBox(g, 0.26, 0.22, 0.34, 0, 0.90, 0.10, 0x1a1a1e);
+    pBox(g, 0.16, 0.10, 0.10, 0, 1.02, -0.62, 0xfff2c0);
+    pBox(g, 0.46, 0.04, 0.04, 0, 1.06, -0.58, 0x2b2b31);
+    pBox(g, 0.26, 0.16, 0.30, 0, 0.66, 0.52, P);
+    pWheel(g, 'wheel_front', 0, r, -0.72, r, 0.09);
+    pWheel(g, 'wheel_rear', 0, r, 0.62, r, 0.10);
+    return g;
+  },
+  /* 670 روني: توك توك بثلاث عجل */
+  rony(spec) {
+    const g = new THREE.Group(), P = spec.paint, r = 0.28;
+    pBox(g, 1.28, 0.50, 1.60, 0, 0.66, 0.55, P);
+    pBox(g, 1.24, 1.05, 1.10, 0, 1.30, -0.55, P);
+    pBox(g, 1.10, 0.50, 0.10, 0, 1.42, -1.08, 0x223040, true);
+    pBox(g, 0.06, 0.46, 1.00, -0.62, 1.42, -0.55, 0x223040, true);
+    pBox(g, 0.06, 0.46, 1.00, 0.62, 1.42, -0.55, 0x223040, true);
+    pBox(g, 1.20, 0.10, 1.20, 0, 1.90, -0.45, P);
+    pBox(g, 0.30, 0.16, 0.08, -0.40, 0.82, -1.12, 0xfff2c0);
+    pBox(g, 0.30, 0.16, 0.08, 0.40, 0.82, -1.12, 0xfff2c0);
+    pWheel(g, 'wheel_front', 0, r, -1.05, r, 0.12);
+    pWheel(g, 'wheel_rl', -0.55, r, 0.85, r, 0.13);
+    pWheel(g, 'wheel_rr', 0.55, r, 0.85, r, 0.13);
+    return g;
+  },
+  /* 672 توكساي: توك توك مفتوح الجوانب */
+  tukshai(spec) {
+    const g = new THREE.Group(), P = spec.paint, r = 0.30;
+    pBox(g, 1.36, 0.34, 2.10, 0, 0.58, 0.10, P);
+    pBox(g, 1.36, 0.60, 1.00, 0, 0.95, 0.70, P);
+    pBox(g, 1.30, 0.10, 1.05, 0, 1.20, 0.70, 0x1a1a1e);
+    pBox(g, 1.24, 0.90, 0.10, 0, 1.15, -0.92, P);
+    pBox(g, 1.30, 0.10, 1.30, 0, 1.66, -0.35, P);
+    pBox(g, 0.06, 0.70, 1.20, -0.64, 1.28, -0.30, 0x2b2b31);
+    pBox(g, 0.06, 0.70, 1.20, 0.64, 1.28, -0.30, 0x2b2b31);
+    pBox(g, 0.26, 0.18, 0.08, 0, 0.90, -0.98, 0xfff2c0);
+    pWheel(g, 'wheel_front', 0, r, -1.00, r, 0.12);
+    pWheel(g, 'wheel_rl', -0.60, r, 0.85, r, 0.13);
+    pWheel(g, 'wheel_rr', 0.60, r, 0.85, r, 0.13);
+    return g;
+  },
+  /* 673 عربة تلج: جنازير ورا وتزحلق قدام */
+  snowmobile(spec) {
+    const g = new THREE.Group(), P = spec.paint, r = 0.20;
+    pBox(g, 0.98, 0.44, 1.90, 0, 0.56, 0.10, P);
+    pBox(g, 0.86, 0.34, 0.80, 0, 0.88, -0.45, P);
+    pBox(g, 0.78, 0.26, 0.10, 0, 0.94, -0.82, 0x223040, true);
+    pBox(g, 0.72, 0.14, 0.75, 0, 0.80, 0.35, 0x1a1a1e);
+    pBox(g, 0.90, 0.30, 1.05, 0, 0.24, 0.55, 0x141418);
+    pBox(g, 0.50, 0.04, 0.04, 0, 0.98, -0.95, 0x2b2b31);
+    pBox(g, 0.24, 0.14, 0.08, 0, 0.86, -0.96, 0xfff2c0);
+    pBox(g, 0.14, 0.06, 0.90, -0.32, 0.06, -0.95, 0x9a9a9a);
+    pBox(g, 0.14, 0.06, 0.90, 0.32, 0.06, -0.95, 0x9a9a9a);
+    pWheel(g, 'wheel_front', 0, r, -0.95, r, 0.06);
+    pWheel(g, 'wheel_rear', 0, r, 0.55, r, 0.06);
+    return g;
+  },
+  /* 674 أكواريل: جيت سكي */
+  aquarail(spec) {
+    const g = new THREE.Group(), P = spec.paint, r = 0.12;
+    pBox(g, 1.10, 0.40, 2.70, 0, 0.34, 0, P);
+    pBox(g, 0.70, 0.16, 2.30, 0, 0.56, 0.10, P);
+    pBox(g, 0.60, 0.16, 0.70, 0, 0.70, 0.45, 0x1a1a1e);
+    pBox(g, 0.62, 0.30, 0.10, 0, 0.70, -0.95, 0x223040, true);
+    pBox(g, 0.50, 0.04, 0.04, 0, 0.86, -1.00, 0x2b2b31);
+    pBox(g, 0.18, 0.12, 0.08, 0, 0.72, -1.06, 0xfff2c0);
+    pWheel(g, 'wheel_front', 0, r, -0.90, r, 0.05);
+    pWheel(g, 'wheel_rear', 0, r, 0.85, r, 0.05);
+    return g;
+  },
+  /* 675 قارب بي جي 117: بدن سريع */
+  boat(spec) {
+    const g = new THREE.Group(), P = spec.paint, r = 0.14;
+    pBox(g, 1.90, 0.46, 5.60, 0, 0.42, 0, P);
+    pBox(g, 1.60, 0.30, 1.40, 0, 0.74, -0.60, P);
+    pBox(g, 1.40, 0.26, 0.10, 0, 0.86, -1.28, 0x223040, true);
+    pBox(g, 0.70, 0.26, 0.70, 0, 0.74, 1.70, 0x1a1a1e);
+    pBox(g, 0.30, 0.30, 0.50, 0, 0.60, 2.70, 0x2b2b31);
+    pBox(g, 1.94, 0.10, 5.20, 0, 0.20, 0, 0x1a1a1e);
+    pBox(g, 0.24, 0.14, 0.08, -0.70, 0.66, -2.80, 0xfff2c0);
+    pBox(g, 0.24, 0.14, 0.08, 0.70, 0.66, -2.80, 0xfff2c0);
+    pWheel(g, 'wheel_front', 0, r, -2.20, r, 0.05);
+    pWheel(g, 'wheel_rear', 0, r, 2.20, r, 0.05);
+    return g;
+  },
+  /* 676 طيارة شراعية بمحرك */
+  motorglider(spec) {
+    const g = new THREE.Group(), P = spec.paint, r = 0.18;
+    pBox(g, 0.70, 0.66, 6.20, 0, 1.30, 0, P);
+    pBox(g, 0.62, 0.42, 0.90, 0, 1.42, -2.95, 0x223040, true);
+    pBox(g, 11.00, 0.10, 1.10, 0, 1.55, 0.30, P);
+    pBox(g, 0.14, 0.10, 2.20, -5.40, 1.55, 0.30, P);
+    pBox(g, 0.14, 0.10, 2.20, 5.40, 1.55, 0.30, P);
+    pBox(g, 2.40, 0.08, 0.60, 0, 1.45, 3.00, P);
+    pBox(g, 0.10, 0.90, 0.60, 0, 1.75, 3.05, P);
+    pBox(g, 0.24, 0.24, 0.16, 0, 1.30, -3.30, 0x2b2b31);
+    pBox(g, 0.10, 1.60, 0.10, 0, 1.30, -3.36, 0x1a1a1e);
+    pBox(g, 0.10, 0.10, 0.50, 0, 0.62, -1.60, 0x9a9a9a);
+    pBox(g, 0.10, 0.10, 0.50, 0, 0.62, 1.30, 0x9a9a9a);
+    pWheel(g, 'wheel_front', 0, r, -1.60, r, 0.08);
+    pWheel(g, 'wheel_rear', 0, r, 1.30, r, 0.08);
+    return g;
+  },
+  /* 447 طائرة شراعية: من غير محرك */
+  glider(spec) {
+    const g = new THREE.Group(), P = spec.paint, r = 0.16;
+    pBox(g, 0.60, 0.56, 5.40, 0, 1.20, 0, P);
+    pBox(g, 0.54, 0.36, 0.80, 0, 1.30, -2.55, 0x223040, true);
+    pBox(g, 9.60, 0.08, 0.90, 0, 1.44, 0.20, P);
+    pBox(g, 0.12, 0.08, 1.90, -4.70, 1.44, 0.20, P);
+    pBox(g, 0.12, 0.08, 1.90, 4.70, 1.44, 0.20, P);
+    pBox(g, 2.00, 0.07, 0.50, 0, 1.34, 2.60, P);
+    pBox(g, 0.08, 0.80, 0.50, 0, 1.60, 2.65, P);
+    pBox(g, 0.10, 0.10, 0.50, 0, 0.58, -1.40, 0x9a9a9a);
+    pWheel(g, 'wheel_front', 0, r, -1.40, r, 0.07);
+    pWheel(g, 'wheel_rear', 0, r, 1.20, r, 0.07);
+    return g;
+  },
+  /* 450 مركبة برمائية مصفحة */
+  amphibious(spec) {
+    const g = new THREE.Group(), P = spec.paint, r = 0.40;
+    pBox(g, 2.30, 0.80, 5.40, 0, 0.92, 0, P);
+    pBox(g, 2.10, 0.80, 2.60, 0, 1.62, -0.60, P);
+    pBox(g, 1.90, 0.40, 0.12, 0, 1.70, -1.90, 0x223040, true);
+    pBox(g, 2.10, 0.10, 2.40, 0, 2.06, -0.60, P);
+    pBox(g, 0.60, 0.50, 0.80, 0, 2.20, 0.30, 0x2b2b31);
+    pBox(g, 2.30, 0.16, 1.60, 0, 1.32, 1.80, P);
+    pLights(g, 1.15, 1.00, -2.72, 2.72);
+    pWheels4(g, 1.06, -1.70, 1.70, r, 0.30);
+    return g;
+  },
+  /* 668 ڤان: صندوقي ٥.٢ م */
+  van(spec) {
+    const g = new THREE.Group(), P = spec.paint, r = 0.36;
+    pBox(g, 1.98, 0.66, 5.10, 0, 0.78, 0, P);
+    pBox(g, 1.92, 1.50, 4.10, 0, 1.84, 0.35, P);
+    pBox(g, 1.80, 0.50, 0.14, 0, 1.86, -1.72, 0x223040, true);
+    pBox(g, 0.06, 0.40, 1.30, -0.97, 1.86, -0.70, 0x223040, true);
+    pBox(g, 0.06, 0.40, 1.30, 0.97, 1.86, -0.70, 0x223040, true);
+    pLights(g, 0.99, 0.88, -2.56, 2.56);
+    pWheels4(g, 0.92, -1.55, 1.60, r, 0.26);
+    return g;
+  },
+};
+
 /* ---------- التحميل ---------- */
 function loadAll() {
   if (V.loading) return V.loading;
@@ -452,12 +832,16 @@ function loadAll() {
       const spec = SPEC[s.type];
       if (!spec) continue;
       Object.assign(spec, DRIVE[s.type] || {});
-      try {
-        const man = await fetch(ASSET + 'manifests/' + s.type + '.manifest.json').then((r) => (r.ok ? r.json() : null));
-        if (man) applyManifest(spec, man);
-      } catch (e) { }
       let src = null;
-      try { src = await one(spec.file); } catch (e) { src = null; }
+      if (spec.proc && PROC[spec.proc]) {
+        try { src = PROC[spec.proc](spec); } catch (e) { src = null; V.err = (V.err ? V.err + '; ' : '') + 'proc ' + spec.proc; }
+      } else {
+        try {
+          const man = await fetch(ASSET + 'manifests/' + s.type + '.manifest.json').then((r) => (r.ok ? r.json() : null));
+          if (man) applyManifest(spec, man);
+        } catch (e) { }
+        try { src = await one(spec.file); } catch (e) { src = null; }
+      }
       if (!src) { V.err = (V.err ? V.err + '; ' : '') + 'no ' + spec.file; continue; }
       let built = null;
       try { built = buildModel(src, spec); } catch (e) { built = null; V.err = (V.err ? V.err + '; ' : '') + 'merge ' + spec.file; }
@@ -754,8 +1138,16 @@ function driveVehicle(v, dt, th, st) {
   v.yaw += yawRate * dt;
   if (pull) v.yaw += pull * 0.30 * dt * clamp(Math.abs(v.speed) / 8, 0, 1);
 
-  v.x += -Math.sin(v.yaw) * v.speed * dt;
-  v.z += -Math.cos(v.yaw) * v.speed * dt;
+  /* انزلاق جانبي: على الرمل القبضة الجانبية أقل، فالعربية بتزحلق لبرّه في المنحنى */
+  const latNeed = Math.abs(yawRate * v.speed);
+  const latMax = (spec.glat || 8) * (v.surf < 0.9 ? 0.55 : 1);
+  if (latNeed > latMax && Math.abs(v.speed) > 3 && !v.air) {
+    v.slip = (v.slip || 0) - Math.sign(yawRate) * (latNeed - latMax) * dt * 0.9;
+  }
+  v.slip = (v.slip || 0) * Math.max(0, 1 - dt * (v.surf < 0.9 ? 1.6 : 3.0));
+  v.slip = clamp(v.slip || 0, -6, 6);
+  v.x += -Math.sin(v.yaw) * v.speed * dt - Math.cos(v.yaw) * v.slip * dt;
+  v.z += -Math.cos(v.yaw) * v.speed * dt + Math.sin(v.yaw) * v.slip * dt;
   collide(v);
 
   /* 109: طيران بسيط — جاذبية وقفزة، وبتبطّأ شوية وانت في الهوا */
@@ -780,9 +1172,13 @@ function driveVehicle(v, dt, th, st) {
   v.mesh.position.set(v.x, v.y, v.z);
   v.mesh.rotation.set(0, v.yaw, v.flipped ? Math.sign(v.roll) * 1.45 : -v.steer * 0.06 * spdK * dir + v.roll);
 
+  /* wheelspin: على الرمل وانت بتعجّل، العجل بيلف أسرع من العربية */
+  const spinK = (thr > 0 && v.surf < 0.9 && !v.air)
+    ? 1 + 1.5 * clamp((spec.max * 0.6 - Math.abs(v.speed)) / Math.max(1, spec.max * 0.6), 0, 1)
+    : 1;
   for (const w of v.wheels) {
     const front = /fl|fr|front/.test(w.name || '');
-    w.userData.spin = (w.userData.spin || 0) + (v.speed * dt) / (v.spec.wr || 0.4);
+    w.userData.spin = (w.userData.spin || 0) + (v.speed * spinK * dt) / (v.spec.wr || 0.4);
     w.rotation.set(w.userData.spin, front ? v.steer * 0.9 : 0, 0, 'YXZ');
   }
 
@@ -1273,11 +1669,44 @@ function botStep(dt) {
 }
 
 /* ---------- الكاميرا ---------- */
+/* دركسيون من جوه الكابينة (viewmodel): بيتعلّق في الكاميرا نفسها زي موديل السلاح،
+   فبيتحرك معاها وبيبين بس لما تكون سايق وفي وضع FPS وجوّه عربية مش موتوسيكل. */
+function ensureWheel(cam) {
+  if (!V.wheelGrp) {
+    const outer = new THREE.Group();
+    outer.name = 'veh_wheel_vm';
+    const inner = new THREE.Group();
+    const dark = new THREE.MeshLambertMaterial({ color: 0x33333a, emissive: 0x121216 });
+    inner.add(new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.024, 8, 20), dark));
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.05, 10), new THREE.MeshLambertMaterial({ color: 0x5a5a64, emissive: 0x141418 }));
+    hub.rotation.x = Math.PI / 2;
+    inner.add(hub);
+    for (let i = 0; i < 3; i++) {
+      const sp = new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.026, 0.02), new THREE.MeshLambertMaterial({ color: 0x44444e, emissive: 0x111114 }));
+      sp.rotation.z = (i * Math.PI) / 3;
+      inner.add(sp);
+    }
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.034, 0.30, 8), new THREE.MeshLambertMaterial({ color: 0x3a3a44, emissive: 0x101014 }));
+    col.rotation.x = Math.PI / 2;
+    col.position.set(0, -0.01, -0.18);
+    inner.add(col);
+    outer.add(inner);
+    outer.position.set(0, -0.20, -0.44);
+    outer.rotation.x = -0.30;
+    outer.visible = false;
+    V.wheelGrp = outer;
+    V.wheelSpin = inner;
+  }
+  if (V.wheelGrp.parent !== cam) cam.add(V.wheelGrp);
+  return V.wheelGrp;
+}
 const _ray = new THREE.Raycaster();
 const _a = new THREE.Vector3(), _b = new THREE.Vector3();
 function driveCam(dt) {
   const v = V.driving, cam = V.ctx.camera;
-  if (!v || !cam) return;
+  if (!v || !cam) { if (V.wheelGrp) V.wheelGrp.visible = false; return; }
+  const wm3d = ensureWheel(cam);
+  wm3d.visible = false;
   const P = V.ctx.P;
   const yaw = v.yaw + V.look;
   const sd = seats(v)[V.seat] || null;
@@ -1288,6 +1717,17 @@ function driveCam(dt) {
     cam.position.set(v.x + ex, v.y + eye[1] - 0.05, v.z + ez);
     cam.rotation.set(clamp(P.pitch, -1.2, 1.2), yaw, 0, 'YXZ');
     V.cam.ok = false;
+    /* طارة الدركسيون قدام السواق في العربية بس، وبتلف مع الدريكسيون */
+    if (V.seat === 0 && !v.spec.bike) {
+      wm3d.visible = true;
+      /* حجم الدركسيون نسبة من عرض الشاشة (٣٥٪) على أي مقاس — بورتريه أو لاندسكيب */
+      const tanV = Math.tan(((cam.fov || 70) * Math.PI / 180) / 2);
+      const aspect = cam.aspect || 1.6;
+      const sc = clamp((0.35 * tanV * aspect * 0.44) / 0.18, 0.10, 1.15);
+      wm3d.scale.setScalar(sc);
+      wm3d.position.set(0, -0.30 + 0.10 * sc, -0.44);
+      V.wheelSpin.rotation.z = -v.steer * 2.4;
+    }
   } else {
     const dist = v.spec.camD;
     const cy0 = v.spec.camH + clamp(P.pitch, -1, 1) * 2.2;
@@ -1456,7 +1896,7 @@ const MOD = {
 register('vehicles', MOD);
 
 /* هوك اختبار (مش بيتنادى في اللعب): يخلي الفيزيكس والتصادم قابلين للاختبار من غير متصفح */
-export const __test = { V, SPEC, addVehicle, buildModel, driveVehicle, collide, botStep, placeAll, applyManifest,
+export const __test = { V, SPEC, PROC, ensureWheel, driveCam, repaintVehicle, paintOfPlayer, addVehicle, buildModel, driveVehicle, collide, botStep, placeAll, applyManifest,
   seats, freeSeat, enter, exitVehicle, switchSeat, hurtVehicle, explodeVehicle, boomAt, rightSelf,
   puncture, stepTracks, publishFloors, playerOn, stepBoxes, mantle, placeCans, stepCans, surfAt, seatWorld, nearest,
   parkedCarMesh };

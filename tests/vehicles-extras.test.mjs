@@ -125,6 +125,65 @@ ok(boxes.indexOf(truck.box) >= 0, 'نزل → الصندوق رجع');
 
 /* ---------- بنزين (102) ---------- */
 ok(bike.fuelMax === 100 && bike.fuel > 90, 'خزان بنزين كامل: ' + bike.fuel.toFixed(1));
+/* ---------- الموديلات الإجرائية الستة (662 · 663 · 665 · 666 · 667 · 668) ---------- */
+for (const [type, want] of [['uaz_open', [2.0, 4.1]], ['uaz_closed', [2.0, 4.1]], ['sidecar', [1.45, 2.5]], ['dacia', [1.75, 4.2]], ['mirado', [1.9, 4.65]], ['van', [2.1, 5.2]], ['motorbike', [0.75, 2.3]], ['scooter', [0.70, 1.85]], ['rony', [1.35, 2.70]], ['tukshai', [1.40, 2.60]], ['snowmobile', [1.10, 3.00]], ['aquarail', [1.15, 2.90]], ['boat', [2.00, 6.00]], ['motorglider', [11.3, 6.6]], ['glider', [9.8, 5.6]], ['amphibious', [2.40, 5.60]]]) {
+  const spec = T.SPEC[type];
+  ok(!!spec && !!spec.proc, 'مواصفات ' + type + ' موجودة');
+  const g = T.PROC[spec.proc](spec);
+  const names = [];
+  g.traverse((o) => { if (/^wheel_/.test(o.name)) names.push(o.name); });
+  ok(names.length >= (['motorbike','scooter','snowmobile','aquarail','boat','motorglider','glider'].includes(type) ? 2 : 3), type + ': عجل باسم wheel_* (' + names.length + ')');
+  const bb = new THREE.Box3().setFromObject(g);
+  const sz = bb.getSize(new THREE.Vector3());
+  ok(Math.abs(sz.x - want[0]) < 0.6 && Math.abs(sz.z - want[1]) < 0.6, type + ': مقاس ' + sz.x.toFixed(2) + ' × ' + sz.z.toFixed(2) + ' م');
+  ok(bb.min.y > -0.05, type + ': واقفة على الأرض (' + bb.min.y.toFixed(2) + ')');
+}
+/* ---------- الدركسيون من جوه الكابينة ---------- */
+{
+  const cam = new THREE.PerspectiveCamera(70, 1.6, 0.05, 600);
+  const car = { x: 0, z: 0, y: 0, yaw: 0, speed: 0, steer: 0.3, spec: T.SPEC.pickup, seats: [] };
+  const prevView = globalThis.window.__VIEW;
+  globalThis.window.__VIEW = { get: () => 'fps' };
+  T.V.driving = car; T.V.seat = 0;
+  T.driveCam(0.016);
+  const w = T.V.wheelGrp;
+  ok(!!w && w.name === 'veh_wheel_vm', 'الدركسيون اتعمل');
+  ok(w.visible === true, 'الدركسيون باين في العربية من جوه');
+  ok(Math.abs(T.V.wheelSpin.rotation.z + 0.3 * 2.4) < 0.001, 'الدركسيون بيلف مع الدريكسيون');
+  const bike = { x: 0, z: 0, y: 0, yaw: 0, speed: 0, steer: 0, spec: T.SPEC.motorbike, seats: [] };
+  T.V.driving = bike; T.V.seat = 0;
+  T.driveCam(0.016);
+  ok(w.visible === false, 'مفيش دركسيون على الموتوسيكل');
+  globalThis.window.__VIEW = { get: () => 'tps' };
+  T.driveCam(0.016);
+  ok(w.visible === false, 'الدركسيون بيختفي في وضع TPS');
+  T.V.driving = null; T.driveCam(0.016);
+  ok(w.visible === false, 'الدركسيون بيختفي لما تنزل');
+  if (prevView) globalThis.window.__VIEW = prevView;
+}
+/* ---------- 552: لون اللون على عربية اللاعب بس ---------- */
+{
+  const mk = () => {
+    const spec = T.SPEC.uaz_open;
+    const src = T.PROC.uaz_open(spec);
+    const built = T.buildModel(src, spec);
+    return T.addVehicle(spec, { x: 0, z: 0, yaw: 0 }, built.root, built);
+  };
+  const a = mk(), b = mk();
+  const bodyCol = (v) => { let g = null; v.mesh.traverse((o) => { if (o.isMesh && o.name === 'veh_body') g = o.geometry.attributes.color; }); return g ? [g.getX(0), g.getY(0), g.getZ(0)] : null; };
+  const b0 = bodyCol(b);
+  ok(T.repaintVehicle(a, 0xff0000) === true, 'إعادة الصبغ رجعت true');
+  const a1 = bodyCol(a);
+  ok(a1 && a1[0] > 0.8 && a1[1] < 0.2, 'العربية اللي ساكنها اتغيّر لونها: ' + JSON.stringify(a1));
+  const b1 = bodyCol(b);
+  ok(JSON.stringify(b0) === JSON.stringify(b1), 'عربية تانية من نفس النوع ما اتغيرتش');
+  globalThis.window.__ECO = { vehiclePaint: () => 0x123456 };
+  ok(T.paintOfPlayer() === 0x123456, 'لون اللاعب بيتقري من __ECO.vehiclePaint');
+  globalThis.window.__ECO = { vehiclePaint: () => null };
+  ok(T.paintOfPlayer() === null, 'لو مفيش لون مخصص مفيش صبغ');
+  delete globalThis.window.__ECO;
+  ok(T.paintOfPlayer() === null, 'لو __ECO مش موجود مفيش كراش');
+}
 T.V.list.length = 0;
 console.log(fail ? '\n' + fail + ' FAILED' : '\nALL VEHICLE EXTRAS PASSED', '(' + pass + ' passed)');
 process.exit(fail ? 1 : 0);

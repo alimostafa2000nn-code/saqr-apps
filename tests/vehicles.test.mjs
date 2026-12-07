@@ -52,6 +52,8 @@ const man = JSON.parse(fs.readFileSync(A + 'manifests/pickup.manifest.json', 'ut
 T.applyManifest(T.SPEC.pickup, man);
 const gltf = await parse('pickup');
 const built = T.buildModel(gltf.scene, T.SPEC.pickup);
+/* السيارات الإجرائية بتتحمّل من غير ملفات، فبتسبق اللي في الاختبار — بنعزل العربية بتاعتنا */
+T.V.list.length = 0;
 const v = T.addVehicle(T.SPEC.pickup, { x: 0, z: 0, yaw: 0 }, built.root, built);
 scene.add(built.root);
 ctx.boxes.push(v.box);
