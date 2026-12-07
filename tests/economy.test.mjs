@@ -193,6 +193,60 @@ ok2(cs.ok === true && hook.profile().coins === 100, 'season tier pays its coins'
 ok2(E.claimSeason(2).ok === false, 'season tier claimed once');
 ok2(E.claimSeason(19).ok === false, 'cannot claim an unreached tier');
 
+/* ---------- الدفعة ٣: اقتصاد وسط الماتش ---------- */
+const ok3 = (c, m) => { c ? (pass++, console.log('PASS', m)) : (fail++, console.log('FAIL', m)); };
+const { W: WEAP } = await import('../src/modules/weapons.js');
+ctx.P = { x: 0, z: 0, hp: 100, dead: 0, yaw: 0 };
+E.startMatchEconomy();
+ok3(E.matchMoney().money === 800, 'match starts with 800');
+ok3(E.weaponPrice('m416') === 800 && E.weaponPrice('p92') === 200, 'weapon prices by tier');
+ok3(E.buy('w:m416').ok === true, 'buy an M416');
+ok3(E.matchMoney().money === 0, 'price deducted');
+ok3(WEAP.slots.indexOf('m416') >= 0, 'weapon actually given to the player');
+ok3(E.buy('armor').ok === false, 'cannot buy without money');
+E.__test.M.money = 2000;
+ok3(E.buy('armor').ok === true && E.matchMoney().armor === 50, 'armor bought');
+ctx.P.hp = 60;
+emit('player_hit', { damage: 40, hp: 20 });
+ok3(ctx.P.hp === 80 && E.matchMoney().armor === 30, 'armor absorbs half the damage');
+const hp0 = ctx.P.hp;
+ok3(E.buy('med').ok === true && ctx.P.hp === Math.min(100, hp0 + 50), 'medkit heals');
+const beforeSell = E.matchMoney().money;
+const sold = E.buy('sell');
+ok3(sold.ok === true && E.matchMoney().money > beforeSell, 'selling gear returns money');
+E.__test.M.money = 5000;
+E.buy('w:ump45');
+E.__test.M.money = 5000;
+const rep = E.repeatLoadout();
+ok3(rep.ok === true && rep.count > 0, 'last loadout repeats the purchase');
+E.__test.M.money = 8900;
+E.buy('w:m416');
+ok3(E.matchMoney().money <= 9000, 'money is capped');
+const beforeDeath = E.matchMoney().money;
+emit('player_death', {});
+ok3(E.matchMoney().money === beforeDeath - 200, 'death costs money');
+E.__test.M.money = 1000;
+const cBefore = E.matchMoney().money;
+E.__test.M.contract = { id: 'c_kill3', m: 'kills', goal: 1, money: 400, name: 'اقتل ١' };
+E.__test.M.contractProg = 0;
+E.resetLive();
+bots.length = 0;
+bots.push({ alive: true, hp: 100, m: { visible: true } });
+emit('hit', { target: 'bot0', damage: 40, head: false, by: 'player' });
+E.tickLive(0.016, performance.now());
+bots[0].m.visible = false;
+E.tickLive(0.016, performance.now());
+ok3(E.matchMoney().money === cBefore + 300 + 400 && E.matchMoney().contract === null, 'kill pays 300 and the contract pays 400');
+E.endMatchEconomy(true);
+ok3(E.matchMoney().money >= 0 && !E.__test.M.on, 'match economy closes at the end');
+
+/* ---------- الحفظ بيرجّع الإنجازات والأسلحة (كانت بتضيع في الدمج) ---------- */
+const keepAch = { a_first_blood: 111, a_h_life3: 222 };
+const keepWpn = { m416: { kills: 12, level: 2 } };
+E.__test.setProfile({ ach: keepAch, weapons: keepWpn, unlocks: { weapon: ['wpn_sand'], outfit: [], helmet: [], vehicle: [], frame: [], title: [], emote: [] } });
+ok(hook.profile().ach.a_first_blood === 111, 'achievements survive the profile merge');
+ok(hook.profile().weapons.m416.kills === 12, 'weapon counters survive the profile merge');
+ok(hook.profile().unlocks.weapon.indexOf('wpn_sand') >= 0, 'unlocks survive the profile merge');
 
 console.log(fail ? '\n' + fail + ' FAILED, ' + pass + ' passed' : '\nALL ECONOMY TESTS PASSED (' + pass + ' passed)');
 process.exit(fail ? 1 : 0);

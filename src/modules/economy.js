@@ -4,6 +4,8 @@
 import { register, EV, on, emit, AD, clamp, hash } from '../shared.js';
 import { WEAPONS } from '../data.js';
 import * as modesMod from './modes.js';
+import { W as WEAP, takeWeapon, giveAmmo } from './weapons.js';
+import * as THREE from 'three';
 import STR from '../../www/assets/i18n/strings_economy.json';
 import CAT from '../../www/assets/economy/catalog.json';
 
@@ -80,12 +82,12 @@ function blank() {
 
 function merge(base, got) {
   if (!got || typeof got !== 'object') return base;
-  for (const k in base) {
-    if (!(k in got)) continue;
-    const b = base[k], g = got[k];
+  for (const k of Object.keys(got)) {
+    const g = got[k], b = base[k];
+    if (b === undefined) { base[k] = g; continue; }          // مفاتيح مفتوحة (إنجازات، أسلحة، مقتنيات)
     if (b && typeof b === 'object' && !Array.isArray(b) && g && typeof g === 'object' && !Array.isArray(g)) base[k] = merge(b, g);
     else if (Array.isArray(b) && Array.isArray(g)) base[k] = g;
-    else if (typeof b === typeof g || (typeof b === 'number' && typeof g === 'number')) base[k] = g;
+    else if (typeof b === typeof g) base[k] = g;
   }
   return base;
 }
@@ -472,6 +474,144 @@ export function recordMatch(res, live) {
   return summary;
 }
 
+/* ============================== اقتصاد الماتش (428-446) ============================== */
+export const MATCH = {
+  start: 800, cap: 9000, buySeconds: 15,
+  kill: 300, head: 50, death: -200, survival: 100, survivalEvery: 60,
+  winBonus: 500, lossBonus: 200,
+  prices: { armor: 500, medkit: 300, ammo: 150, cover: 400 },
+  armorHp: 50, heal: 50, ammoBox: 60, sellRate: 0.5,
+  loot: { common: 60, rare: 150, epic: 350 },
+  buyList: ['m416', 'ump45', 'm24', 'm249', 's686', 'p92'],
+};
+
+export const CONTRACTS = [
+  { id: 'c_kill3', m: 'kills', goal: 3, money: 400, name: 'اقتل ٣ في الجولة' },
+  { id: 'c_dmg300', m: 'damage', goal: 300, money: 300, name: 'اعمل ٣٠٠ ضرر' },
+  { id: 'c_hs2', m: 'headshots', goal: 2, money: 500, name: '٢ هيدشوت' },
+];
+
+const M = {
+  on: false, money: 0, armor: 0, buyUntil: 0, spent: 0, earned: 0,
+  lastBuy: [], contract: null, contractProg: 0, survAcc: 0, lootSeen: new Map(),
+};
+
+export function weaponPrice(id) {
+  const w = WEAPONS[id];
+  const tier = w ? w.tier : 1;
+  return [200, 500, 800, 1200][clamp(tier | 0, 0, 3)];
+}
+export function matchMoney() { return { money: M.money, armor: M.armor, cap: MATCH.cap, contract: M.contract ? { id: M.contract.id, name: M.contract.name, prog: M.contractProg, goal: M.contract.goal, money: M.contract.money } : null }; }
+
+function matchAdd(n0) {
+  const before = M.money;
+  M.money = clamp(M.money + n0, 0, MATCH.cap);
+  if (M.money > before) M.earned += M.money - before;
+  return M.money - before;
+}
+
+export function startMatchEconomy() {
+  M.on = true; M.money = MATCH.start; M.armor = 0; M.spent = 0; M.earned = 0;
+  M.lastBuy = []; M.contractProg = 0; M.survAcc = 0; M.lootSeen.clear();
+  M.contract = CONTRACTS[Math.floor(Math.random() * CONTRACTS.length)];
+  openBuy('start');
+}
+export function endMatchEconomy(win) {
+  if (!M.on) return;
+  matchAdd(win ? MATCH.winBonus : MATCH.lossBonus);
+  M.on = false;
+  M.buyUntil = 0;
+  hideBuy();
+}
+function contractTick(metric, amount) {
+  if (!M.on || !M.contract || M.contract.m !== metric) return;
+  M.contractProg = Math.min(M.contract.goal, M.contractProg + (amount || 1));
+  if (M.contractProg >= M.contract.goal) {
+    matchAdd(M.contract.money);
+    toastMsg(tr('contract_done', 'العقد خلص') + ': +' + n(M.contract.money));
+    M.contract = null; M.contractProg = 0;
+    renderBuy();
+  }
+}
+
+export function buy(key) {
+  if (!M.on) return { ok: false, why: 'no_match' };
+  if (key === 'sell') return sellGear();
+  let price = 0, label = '';
+  if (key.indexOf('w:') === 0) { const id = key.slice(2); price = weaponPrice(id); label = (WEAPONS[id] || { ar: id }).ar; }
+  else if (key === 'armor') { price = MATCH.prices.armor; label = tr('i_armor', 'درع'); }
+  else if (key === 'med') { price = MATCH.prices.medkit; label = tr('i_med', 'إسعاف'); }
+  else if (key === 'ammo') { price = MATCH.prices.ammo; label = tr('i_ammo', 'ذخيرة'); }
+  else if (key === 'cover') { price = MATCH.prices.cover; label = tr('i_cover', 'حاجز'); }
+  else return { ok: false, why: 'bad_key' };
+  if (M.money < price) return { ok: false, why: 'money' };
+
+  // تطبيق الحاجة
+  if (key.indexOf('w:') === 0) {
+    try { takeWeapon(key.slice(2)); } catch (e) { return { ok: false, why: 'weapon' }; }
+  } else if (key === 'armor') {
+    M.armor = MATCH.armorHp;
+  } else if (key === 'med') {
+    const P0 = CTX && CTX.P; if (P0) P0.hp = Math.min(100, (P0.hp || 0) + MATCH.heal);
+  } else if (key === 'ammo') {
+    const tp = (WEAP.def && WEAP.def.ammo) || '5.56';
+    try { giveAmmo(tp, MATCH.ammoBox); } catch (e) {}
+  } else if (key === 'cover') {
+    deployCover();
+  }
+  matchAdd(-price);
+  M.spent += price;
+  M.lastBuy = M.lastBuy.concat([key]).slice(-4);
+  emit('economy_buy_match', { key, price });
+  renderBuy(); refreshChip();
+  toastMsg(label + ' · -' + n(price));
+  return { ok: true, price };
+}
+
+function sellGear() {
+  const id = WEAP.slots ? WEAP.slots[WEAP.slot] : null;
+  if (!id) return { ok: false, why: 'empty' };
+  const back = Math.floor(weaponPrice(id) * MATCH.sellRate);
+  matchAdd(back);
+  const other = WEAP.slots[1 - WEAP.slot];
+  WEAP.slots[WEAP.slot] = null;
+  if (other) { try { return { ok: true, price: back }; } catch (e) {} }
+  try { takeWeapon('p92'); } catch (e) {}
+  renderBuy(); refreshChip();
+  toastMsg(tr('sold', 'اتبيع') + ': +' + n(back));
+  return { ok: true, price: back };
+}
+
+export function repeatLoadout() {
+  if (!M.on || !M.lastBuy.length) return { ok: false, why: 'empty' };
+  const list = M.lastBuy.slice();
+  M.lastBuy = [];
+  let done = 0;
+  for (const k of list) { const r = buy(k); if (r.ok) done++; }
+  return { ok: done > 0, count: done };
+}
+
+function deployCover() {
+  const ctx = CTX;
+  if (!ctx) return;
+  const P0 = ctx.P || { x: 0, z: 0, yaw: 0 };
+  const d = 2.4;
+  const x = (P0.x || 0) + Math.sin(P0.yaw || 0) * d, z = (P0.z || 0) + Math.cos(P0.yaw || 0) * d;
+  const box = { x, z, w: 2.2, d: 0.5, r: (P0.yaw || 0), h: 1.1, k: 'sand' };
+  if (Array.isArray(ctx.boxes)) ctx.boxes.push(box);   // التصادم: شبكة spatial بتتبني تاني لما المصفوفة تتغير
+  try {
+    if (ctx.scene && ctx.scene.add) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.1, 0.5), new THREE.MeshPhongMaterial({ color: 0x9a8a63 }));
+      m.position.set(x, 0.55, z); m.rotation.y = P0.yaw || 0;
+      m.castShadow = true; m.receiveShadow = true;
+      m.userData.kind = 'sand';
+      ctx.scene.add(m);
+      if (Array.isArray(ctx.worldMeshes)) ctx.worldMeshes.push(m);
+    }
+  } catch (e) {}
+  emit('economy_cover', { x, z });
+}
+
 /* ============================== متابعة المباراة ============================== */
 const live = {
   on: false, kills: 0, deaths: 0, damage: 0, hits: 0, shots: 0, headshots: 0,
@@ -487,6 +627,8 @@ function resetLiveImpl() {
 function startLive(map, mode) {
   resetLiveImpl();
   live.on = true; live.t0 = Date.now(); live.map = map || ''; live.mode = mode || '';
+  startMatchEconomy();
+  refreshChip();
 }
 
 let CTX = null;
@@ -520,10 +662,43 @@ function tick(dt, now) {
         live.kills += 1;
         const wid = (W && W.id) || 'unknown';
         live.weaponKills[wid] = (live.weaponKills[wid] || 0) + 1;
+        if (M.on) { matchAdd(MATCH.kill); contractTick('kills', 1); refreshChip(); }
         emit('economy_kill', { kills: live.kills, weapon: wid });
       }
     }
     prevAlive[i] = a;
+  }
+
+  // اقتصاد الماتش: بقاء، لوت، وقت الشرا
+  if (M.on) {
+    const P0 = ctx.P;
+    if (P0 && !P0.dead) {
+      M.survAcc += dt || 0;
+      if (M.survAcc >= MATCH.survivalEvery) { M.survAcc = 0; matchAdd(MATCH.survival); refreshChip(); }
+    }
+    // قيمة اللوت بالندرة: اللي بيتشال وانت جنبه بيتحول فلوس
+    const seen = new Map();
+    const arr = ctx.loot || [];
+    for (let i = 0; i < arr.length; i++) {
+      const it = arr[i]; if (!it || !it.m || !it.m.position) continue;
+      seen.set(it, { x: it.m.position.x, z: it.m.position.z, tier: it.tier || 'common' });
+    }
+    if (M.lootSeen.size) {
+      for (const [it, info] of M.lootSeen) {
+        if (seen.has(it)) continue;
+        if (!P0) break;
+        const dd = Math.hypot((P0.x || 0) - info.x, (P0.z || 0) - info.z);
+        if (dd < 4.5) {
+          const v = MATCH.loot[info.tier] || MATCH.loot.common;
+          matchAdd(v);
+          toastMsg(tr('loot_value', 'قيمة اللوت') + ': +' + n(v));
+          refreshChip();
+        }
+      }
+    }
+    M.lootSeen = seen;
+    if (M.buyUntil && now > M.buyUntil) { M.buyUntil = 0; hideBuy(); }
+    if (M.buyUntil) renderBuyTimer();
   }
 
   const st = modesState();
@@ -538,11 +713,87 @@ function tick(dt, now) {
         flawless: live.flawless, map: live.map, mode: st.mode || live.mode,
         duration: Math.round((Date.now() - live.t0) / 1000),
       };
+      endMatchEconomy(!!(st.result && !st.result.draw && st.result.winner === 0));
       const sum = recordMatch(st.result, L);
       showSummary(sum);
       resetLiveImpl();
     }
   }
+}
+
+/* ============================== شاشة الشرا ============================== */
+let buyEl = null;
+
+function buyRow(key, label, price, sub) {
+  const can = M.money >= price;
+  return '<div class="brow"><div class="bl"><div>' + label + '</div>' + (sub ? '<div class="k">' + sub + '</div>' : '') + '</div>' +
+    '<button class="bbtn' + (can ? '' : ' off') + '" data-buy="' + key + '">' + moneyTxt(price) + '</button></div>';
+}
+
+function buyBody() {
+  const st = modesState();
+  const team = M.money + 800 * ((st && st.players ? Math.max(0, st.players - 1) : 0) > 0 ? 1 : 0);
+  let html = '<div class="bhead"><div class="ttl">' + tr('buy_title', 'اشترِ قبل ما تنزل') + '</div>' +
+    '<div class="bmon">' + moneyTxt(M.money) + (M.armor > 0 ? ' · 🛡 ' + n(M.armor) : '') + '</div></div>' +
+    '<div class="bbar"><i style="width:100%"></i></div>';
+  if (M.contract) {
+    html += '<div class="bcon">' + tr('contract', 'عقد') + ': ' + M.contract.name + ' · ' + n(M.contractProg) + '/' + n(M.contract.goal) +
+      ' → +' + moneyTxt(M.contract.money) + '</div>';
+  }
+  html += '<div class="bgrid">';
+  for (const id of MATCH.buyList) {
+    const w = WEAPONS[id] || { ar: id };
+    html += buyRow('w:' + id, w.ar, weaponPrice(id), tr('grade', 'درجة') + ' ' + n((w.tier || 0) + 1));
+  }
+  html += buyRow('armor', tr('i_armor', 'درع'), MATCH.prices.armor, '+' + n(MATCH.armorHp) + ' حماية');
+  html += buyRow('med', tr('i_med', 'إسعاف'), MATCH.prices.medkit, '+' + n(MATCH.heal) + ' صحة');
+  html += buyRow('ammo', tr('i_ammo', 'ذخيرة'), MATCH.prices.ammo, '+' + n(MATCH.ammoBox) + ' طلقة');
+  html += buyRow('cover', tr('i_cover', 'حاجز'), MATCH.prices.cover, tr('i_cover_sub', 'بيتحط قدامك'));
+  html += '</div>';
+  html += '<div class="bfoot"><button class="bbtn" data-buy="sell">' + tr('sell', 'بيع اللي في إيدك') + '</button>' +
+    '<button class="bbtn" data-last="1">' + tr('last_loadout', 'آخر تشكيلة') + '</button>' +
+    '<button class="bbtn" data-closebuy="1">' + tr('done', 'خلصت') + '</button></div>' +
+    '<div class="k" style="text-align:center;margin-top:6px">' + tr('team_money', 'فلوس الفريق') + ': ' + moneyTxt(team) + '</div>';
+  return html;
+}
+
+function ensureBuy() {
+  if (typeof document === 'undefined') return null;
+  if (buyEl) return buyEl;
+  injectCss();
+  const d = document.createElement('div');
+  d.id = 'eco-buy';
+  d.addEventListener('click', e => {
+    const t = e.target; if (!t || !t.dataset) return;
+    if (t.dataset.buy) { buy(t.dataset.buy); }
+    else if (t.dataset.last) { repeatLoadout(); }
+    else if (t.dataset.closebuy) { M.buyUntil = 0; hideBuy(); }
+  });
+  for (const ev of ['touchstart', 'mousedown', 'pointerdown']) d.addEventListener(ev, e => e.stopPropagation(), { passive: true });
+  document.body.appendChild(d);
+  buyEl = d;
+  return d;
+}
+
+export function openBuy(reason) {
+  if (!M.on) return false;
+  const el2 = ensureBuy();
+  if (!el2) return false;
+  M.buyUntil = Date.now() + MATCH.buySeconds * 1000;
+  el2.classList.add('on');
+  renderBuy();
+  refreshChip();
+  return true;
+}
+export function hideBuy() { if (buyEl) buyEl.classList.remove('on'); refreshChip(); }
+export function renderBuy() { const b = ensureBuy(); if (b && b.classList.contains('on')) b.innerHTML = buyBody(); }
+function renderBuyTimer() {
+  const b = buyEl; if (!b) return;
+  const left = Math.max(0, M.buyUntil - Date.now()) / 1000;
+  const bar = b.querySelector('.bbar i');
+  if (bar) bar.style.width = Math.round((left / MATCH.buySeconds) * 100) + '%';
+  const mon = b.querySelector('.bmon');
+  if (mon) mon.innerHTML = moneyTxt(M.money) + (M.armor > 0 ? ' · 🛡 ' + n(M.armor) : '') + ' · ' + n(left) + 'ث';
 }
 
 /* ============================== واجهة ============================== */
@@ -583,7 +834,36 @@ function injectCss() {
 #eco-panel .miss{opacity:.55;font-size:12px}
 #eco-panel .item{display:flex;align-items:center;gap:10px;min-width:0}
 #eco-panel .btn{flex:0 0 auto}
-#eco-panel .sw{width:26px;height:26px;border-radius:8px;border:1px solid #ffffff40}
+#eco-panel .ico{width:26px;height:26px;flex:0 0 auto;opacity:.95}
+#eco-buy .mico,.mico{width:15px;height:15px;vertical-align:-2px;flex:0 0 auto}
+.mval{font-weight:700}
+#eco-panel .ach{border-color:#ffffff1f}
+#eco-panel .ach.on{border-color:#d8b45a;background:#d8b45a14}
+#eco-panel .ach.on .nm{color:#f3d98d}
+#eco-panel .ach .nm{font-weight:700}
+#eco-panel .tag{padding:2px 8px;border-radius:10px;font-size:12px}
+#eco-panel .tag.on{background:#2f6b3a;color:#c9f5cf}
+#eco-panel .tag.off{background:#ffffff14;color:#ffffff77}
+#eco-buy{position:fixed;left:0;right:0;bottom:0;z-index:44;display:none;flex-direction:column;
+ background:#0b0d10f2;border-top:1px solid #d8b45a66;padding:10px 12px 14px;color:#f2eee2;
+ font-family:'Cairo',sans-serif;direction:rtl;max-height:62%;overflow-y:auto}
+#eco-buy.on{display:flex}
+#eco-buy .bhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#eco-buy .ttl{font-size:16px;font-weight:700}
+#eco-buy .bmon{font-size:15px;color:#d8b45a;font-weight:700}
+#eco-buy .bbar{height:5px;border-radius:4px;background:#ffffff1f;overflow:hidden;margin:8px 0}
+#eco-buy .bbar i{display:block;height:100%;background:#d8b45a;transition:width .2s linear}
+#eco-buy .bcon{background:#d8b45a1a;border:1px solid #d8b45a55;border-radius:10px;padding:6px 10px;font-size:12px;margin-bottom:8px}
+#eco-buy .bgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#eco-buy .brow{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#ffffff0d;
+ border:1px solid #ffffff1f;border-radius:12px;padding:7px 10px}
+#eco-buy .bl{font-size:14px;min-width:0}
+#eco-buy .bl .k{font-size:11px;opacity:.6}
+#eco-buy .bbtn{flex:0 0 auto;padding:6px 10px;border-radius:10px;background:#d8b45a;color:#1a1a1a;
+ font-weight:700;font-size:12px;border:0}
+#eco-buy .bbtn.off{background:#ffffff1a;color:#ffffff66}
+#eco-buy .bfoot{display:flex;gap:6px;margin-top:10px}
+#eco-buy .bfoot .bbtn{flex:1 1 0;background:#ffffff14;color:#f2eee2;border:1px solid #ffffff2e}
 #eco-sum{position:fixed;left:50%;top:72px;transform:translateX(-50%);z-index:46;display:none;
  background:#0b0b0beb;border:1px solid #d8b45a88;border-radius:16px;padding:12px 16px;color:#fff;
  font-family:'Cairo',sans-serif;direction:rtl;min-width:220px;text-align:center}
@@ -606,12 +886,33 @@ function mkChip() {
 }
 
 function chipText() {
+  if (M.on) return '<span class="lv">' + moneyTxt(M.money) + '</span>' + (M.armor > 0 ? '<span>·</span><span>🛡 ' + n(M.armor) + '</span>' : '');
   return '<span class="lv">' + tr('chip_level', 'مستوى') + ' ' + n(P.level) + '</span><span>·</span><span>' + n(P.coins) + ' 🪙</span>';
 }
 function refreshChip() {
   const c = mkChip();
   if (c) c.innerHTML = chipText();
 }
+
+const ICON = {
+  weapon: '<path d="M2 10.5h14l2-2h4v3h-4l-2 2H2z"/><path d="M7 13h3v4.5H7z"/>',
+  outfit: '<path d="M9 3h6l4 3-2 3.5-2-1V21H9V8.5L7 9.5 5 6z"/>',
+  helmet: '<path d="M12 3.5c4.4 0 8 3.6 8 8V15h-3.2v-3.5a4.8 4.8 0 0 0-9.6 0V15H4v-3.5c0-4.4 3.6-8 8-8z"/><path d="M4.5 16.5h15V19h-15z"/>',
+  vehicle: '<path d="M2.5 12.5 5 7h14l2.5 5.5v4.5h-2.4a2.4 2.4 0 0 0-4.8 0H9.7a2.4 2.4 0 0 0-4.8 0H2.5z"/>',
+  frame: '<path d="M3 3h18v18H3zm2.5 2.5v13h13v-13z"/>',
+  title: '<path d="M4 3h16v7l-4.5 3.5L20 17v4H4v-4l4.5-3.5L4 10z"/>',
+  emote: '<path d="M7.5 13.5V5.2a1.7 1.7 0 0 1 3.4 0v6.3h.9V4a1.7 1.7 0 0 1 3.4 0v7.5h.9V6a1.7 1.7 0 0 1 3.4 0v9.2A6.3 6.3 0 0 1 13.2 21h-1A6.3 6.3 0 0 1 6 14.7v-1.2z"/>',
+};
+function iconOf(type, color) {
+  const d = ICON[type] || ICON.frame;
+  return '<svg class="ico" viewBox="0 0 24 24" fill="' + (color || '#cfc7b4') + '" aria-hidden="true">' + d + '</svg>';
+}
+
+function coinIco() {
+  return '<svg class="mico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="#d8b45a" stroke-width="2"/>' +
+    '<path d="M9 9.5h6M9 12h6M12 9.5v6" stroke="#d8b45a" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>';
+}
+function moneyTxt(v) { return '<span class="mval">' + n(v) + '</span>' + coinIco(); }
 
 function statLine(k, v) { return '<div><div class="k">' + k + '</div><div class="v">' + v + '</div></div>'; }
 
@@ -670,7 +971,7 @@ function tabShop() {
     const has = owned(it);
     const can = P.coins >= it.price;
     return '<div class="card"><div class="row"><div class="item">' +
-      '<span class="sw" style="background:' + (it.color || '#888') + '"></span>' +
+      iconOf(it.type, it.color) +
       '<div><div>' + it.name + (it.seasonal ? ' <span class="k">(' + tr('seasonal', 'موسمي') + ')</span>' : '') + '</div>' +
       '<div class="k">' + tr('r_' + it.rarity, it.rarity) + ' · ' + tr('t_' + it.type, it.type) + '</div></div></div>' +
       (has ? '<span class="done">' + tr('owned', 'عندك') + '</span>'
@@ -690,9 +991,9 @@ function tabAch() {
   const list = ACH.map(a => {
     const has = !!P.ach[a.id];
     const hidden = a.hidden && !has;
-    return '<div class="card"><div class="row"><div>' +
+    return '<div class="card ach' + (has ? ' on' : '') + '"><div class="row"><div class="nm">' +
       (hidden ? tr('hidden_name', '؟؟؟') : a.name) + '</div>' +
-      (has ? '<span class="done">' + tr('unlocked', 'اتفتحت') + '</span>' : '<span class="miss">' + tr('locked', 'مقفولة') + '</span>') +
+      '<span class="tag ' + (has ? 'on' : 'off') + '">' + (has ? '✓ ' + tr('unlocked', 'اتفتحت') : tr('locked', 'مقفولة')) + '</span>' +
       '</div><div class="k" style="margin-top:4px">' +
       (hidden ? tr('hidden_desc', 'إنجاز مخفي، اعمله وهو بيتفتح') : a.desc) + ' · ' + n(a.coins) + ' 🪙</div></div>';
   }).join('');
@@ -759,7 +1060,7 @@ function tabItems() {
         if (!it) return '';
         const on = P.equip[tp] === id;
         return '<div class="row" style="margin-top:8px"><div class="item">' +
-          '<span class="sw" style="background:' + (it.color || '#888') + '"></span><span>' + it.name + '</span></div>' +
+          iconOf(it.type, it.color) + '<span>' + it.name + '</span></div>' +
           (on ? '<span class="done">' + tr('equipped', 'مِركّب') + '</span>'
             : '<button class="btn" data-equip="' + id + '">' + tr('equip', 'ركّب') + '</button>') + '</div>';
       }).join('') + '</div>';
@@ -840,7 +1141,7 @@ function onPanelClick(e) {
   if (t.dataset.tab) { el.tab = t.dataset.tab; renderPanel(); return; }
   if (t.dataset.claim) {
     const r = claimMission(t.dataset.claim);
-    if (r && r.ok) toastMsg(tr('claimed_toast', 'استلمت') + ' ' + n(r.coins) + ' 🪙');
+    if (r && r.ok) toastMsg(tr('claimed_toast', 'استلمت') + ' ' + n(r.coins));
     renderPanel(); refreshChip(); return;
   }
   if (t.dataset.buy) {
@@ -855,7 +1156,7 @@ function onPanelClick(e) {
   }
   if (t.dataset.season) {
     const r = claimSeason(+t.dataset.season);
-    if (r.ok) toastMsg(tr('claimed_toast', 'استلمت') + ' ' + n(r.coins) + ' 🪙');
+    if (r.ok) toastMsg(tr('claimed_toast', 'استلمت') + ' ' + n(r.coins));
     renderPanel(); refreshChip(); return;
   }
   if (t.dataset.equip) {
@@ -871,8 +1172,8 @@ function toastMsg(msg) {
   if (!t) {
     t = document.createElement('div');
     t.id = 'eco-toast';
-    t.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:47;background:#0b0b0beb;' +
-      'border:1px solid #ffffff40;border-radius:14px;padding:8px 16px;color:#fff;font:600 14px Cairo,sans-serif;direction:rtl;display:none';
+    t.style.cssText = 'position:fixed;left:50%;top:118px;transform:translateX(-50%);z-index:47;background:#0b0b0beb;' +
+      'border:1px solid #ffffff40;border-radius:14px;padding:8px 16px;color:#fff;font:600 14px Cairo,sans-serif;direction:rtl;display:none;z-index:48';
     document.body.appendChild(t);
   }
   t.textContent = msg;
@@ -912,6 +1213,7 @@ export const __test = {
   reset() { P = blank(); save(); refreshChip(); return P; },
   recordMatch, live, resetLive: resetLiveImpl, tick, missionList, claimMission, dailyLogin, openBox,
   unlockItem, equipItem, owned, itemById, weaponClass,
+  MATCH, M, startMatchEconomy, endMatchEconomy, buy, repeatLoadout, openBuy, hideBuy, weaponPrice, matchMoney,
 };
 
 /* ============================== تسجيل الوحدة ============================== */
@@ -923,12 +1225,13 @@ register('economy', {
     ensureMissions();
     const d = dailyLogin();
     if (typeof document !== 'undefined') { injectCss(); refreshChip(); }
-    if (d.newDay) setTimeout(() => toastMsg(tr('daily_toast', 'مكافأة اليوم') + ': ' + n(d.coins) + ' 🪙 (يوم ' + n(d.streak) + ')'), 1200);
+    if (d.newDay) setTimeout(() => toastMsg(tr('daily_toast', 'مكافأة اليوم') + ': ' + n(d.coins) + ' (يوم ' + n(d.streak) + ')'), 1200);
     try {
       const g = (typeof globalThis !== 'undefined') ? globalThis : null;
       if (g) g.__ECO = {
         profile: () => JSON.parse(JSON.stringify(P)),
         open: openPanel, close: closePanel, summary: showSummary,
+        buy, repeatLoadout, openBuy, hideBuy, money: matchMoney, startMatchEconomy, endMatchEconomy,
         missions: missionList, claim: claimMission,
         recordMatch, tick, resetLive,
         state: () => ({
@@ -958,7 +1261,24 @@ on(EV.HIT, d => {
   live.damage += dmg;
   live.hits += 1;
   if (d.head) live.headshots += 1;
+  if (M.on) { contractTick('damage', dmg); if (d.head) { contractTick('headshots', 1); matchAdd(MATCH.head); } }
   const m = /^bot(\d+)$/.exec(String(d.target || ''));
   if (m) live.hitAt[+m[1]] = (typeof performance !== 'undefined' ? performance.now() : Date.now());
 });
-on(EV.PLAYER_DEATH, () => { live.deaths += 1; live.flawless = false; });
+on(EV.PLAYER_HIT, d => {
+  if (!M.on || M.armor <= 0) return;
+  const dmg = Number(d && d.damage) || 0;
+  const absorb = Math.min(M.armor, Math.ceil(dmg * 0.5));
+  if (absorb <= 0) return;
+  M.armor -= absorb;
+  const P0 = CTX && CTX.P;
+  if (P0) P0.hp = Math.min(100, (P0.hp || 0) + absorb);
+  refreshChip();
+});
+on(EV.PLAYER_DEATH, () => {
+  live.deaths += 1; live.flawless = false;
+  if (M.on) { matchAdd(MATCH.death); refreshChip(); }
+});
+on(EV.MATCH_START, d => {
+  if (d && d.respawn && M.on) openBuy('respawn');
+});

@@ -98,5 +98,20 @@
   "no_coins": "العملة مش كفاية",
   "r_common": "شائع",
   "r_rare": "نادر",
-  "r_epic": "ملحمي"
+  "r_epic": "ملحمي",
+  "grade": "درجة",
+  "i_armor": "درع",
+  "i_med": "إسعاف",
+  "i_ammo": "ذخيرة",
+  "i_cover": "حاجز",
+  "i_cover_sub": "بيتحط قدامك",
+  "sell": "بيع اللي في إيدك",
+  "last_loadout": "آخر تشكيلة",
+  "done": "خلصت",
+  "team_money": "فلوس الفريق",
+  "buy_title": "اشترِ قبل ما تنزل",
+  "contract": "عقد",
+  "contract_done": "العقد خلص",
+  "sold": "اتبيع",
+  "loot_value": "قيمة اللوت"
 }
