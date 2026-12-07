@@ -269,6 +269,17 @@ function bodyGear(kind, p, out) {
   }
 }
 
+function legGear(p, out) {
+  // واقي ركبة + بوت غامق: دول بيعملوا فرق في السيلويت من ٥م أكتر من أي تفصيلة صغيرة.
+  const boot = shadeHex(p.leather || '#4a3c30', 0.62);
+  const knee = shadeHex(p.dark || '#3a342b', 0.95);
+  for (const sgn of [1, -1]) {
+    out.rest.push(box(0.088, 0.145, 0.155, sgn * 0.095, 0.075, 0.012, boot));
+    out.rest.push(box(0.098, 0.045, 0.20, sgn * 0.095, 0.028, 0.045, shadeHex(boot, 0.7)));
+    out.rest.push(box(0.105, 0.115, 0.075, sgn * 0.098, 0.50, 0.075, knee));
+  }
+}
+
 function armBand(p, out) {
   // شريط الفريق على الدراعين — بيتقرا من بعيد
   for (const s of [1, -1]) {
@@ -336,6 +347,7 @@ function piecesFor(spec, skin) {
   bodyGear(spec.gear || 'vest', p, out);
   armBand(p, out);
   gloves(p, out);
+  legGear(p, out);
   return out;
 }
 
@@ -352,7 +364,7 @@ export function build(spec, skin, boneIndex) {
   const handR = idx.hand_r === undefined ? armR : idx.hand_r;
 
   // توزيع القطع على العظام: الراس/الرقبة على head، الجسم على spine1، الحزام على hips
-  const bucket = { head: [], spine: [], hips: [], armL: [], armR: [], handL: [], handR: [] };
+  const bucket = { head: [], spine: [], hips: [], armL: [], armR: [], handL: [], handR: [], shinL: [], shinR: [], footL: [], footR: [] };
   const splitY = (g, bone) => {
     const pos = g.attributes.position;
     let minY = Infinity, maxY = -Infinity;
@@ -377,6 +389,8 @@ export function build(spec, skin, boneIndex) {
       if (Math.abs(cx) > 0.62) b = cx > 0 ? 'handL' : 'handR';      // الكفوف على عظمة الكف
       else if (Math.abs(cx) > 0.205) b = cx > 0 ? 'armL' : 'armR';
       else if (maxY > 1.42) b = 'head';
+      else if (maxY < 0.16) b = cx > 0 ? 'footR' : 'footL';     // البوت
+      else if (maxY < 0.66) b = cx > 0 ? 'shinR' : 'shinL';     // واقي الركبة
       else if (maxY < 1.12) b = 'hips';
       g.userData.__team = isTeam;
       bucket[b].push(g);
@@ -385,7 +399,11 @@ export function build(spec, skin, boneIndex) {
   route(parts.rest, false);
   route(parts.team, true);
 
-  const boneOf = { head, spine, hips, armL, armR, handL, handR };
+  const boneOf = { head, spine, hips, armL, armR, handL, handR,
+    shinL: idx.shin_l === undefined ? hips : idx.shin_l,
+    shinR: idx.shin_r === undefined ? hips : idx.shin_r,
+    footL: idx.foot_l === undefined ? hips : idx.foot_l,
+    footR: idx.foot_r === undefined ? hips : idx.foot_r };
   const geosRest = [], geosTeam = [];
   for (const name of Object.keys(bucket)) {
     for (const g of bucket[name]) {
