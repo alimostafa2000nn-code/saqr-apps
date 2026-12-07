@@ -302,7 +302,8 @@ async function startMatch(cfg){
       if(ph0!=='live'&&ph0!=='countdown') _mstart(mid);
       if((modes.state()||{}).phase!=='live'&&(modes.state()||{}).phase!=='countdown') _mstart('classic');
     } catch (e) { _mstart('classic'); }
-    if(!bots.length) spawnBotsNow(cfg.bots || 8, (cfg.level || 1) - 1);
+    /* ٠ بوتات = اللعبة تبدأ فاضية (علي ٤:٥٩). الرقم القديم (٨) كان بيحط بوتات لو اللوبي مبعتش حاجة. */
+    if(!bots.length) spawnBotsNow(Math.max(0, (cfg.bots|0) || 0), (cfg.level || 1) - 1);
     applyMapScale(1 + bots.length);   // ٨٨٨: الحجم على حسب عدد اللاعبين الحقيقي
   }
   return {map:id,mode:mid,phase:modePhase()||null};
@@ -530,7 +531,7 @@ function spawnBotsNow(n,level,enemyShare){
   const plan=botTeamPlan();
   const k=botApi.spawn(Math.min(n|0, botCap()), Math.max(0,Math.min(4,(level|0))), {enemyShare:(enemyShare==null?.7:enemyShare), nameTags:true, teams:plan.teams, teamColors:plan.teamColors, look:plan.look});
   syncBots(); dressBots();
-  if(!k){ try{logErr('spawnBotsNow returned 0 (cap='+botCap()+', asked='+(n|0)+')','bots')}catch(e){} }
+  if(!k && (n|0)>0){ try{logErr('spawnBotsNow returned 0 (cap='+botCap()+', asked='+(n|0)+')','bots')}catch(e){} }   // asked=0 مش خطأ، ده الوضع الافتراضي
   return k;
 }
 let DIFF_LEVEL=1;

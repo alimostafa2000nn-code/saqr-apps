@@ -102,7 +102,7 @@ const BOT_NAMES = ['فهد', 'صقر', 'نمر', 'ذئب', 'أسد', 'سيف', '
 /* سقف البوتات: ٢٠ (قرار علي النهائي ٣:٣٤ — من ٢ لـ٢٠ لاعب، الغالب ٦–١٥).
    التوليد الفعلي محدود كمان بـbotCap() في main.js وmaxBots في bots.js — الاتنين مش ملفي. */
 const MAX_BOTS = 20;
-const MIN_BOTS = 2;                       // السلايدر: ٢–٢٠
+const MIN_BOTS = 0;                       // ٠ = مفيش بوتات (الافتراضي الجديد، علي ٤:٥٩)
 /* ألوان السكواد: كل زميل لون ثابت وواضح (زي ببجي) */
 const SQ_COLORS = ['#d8b45a', '#6ea8fe', '#69db7c', '#ffa94d'];
 const ENEMY_COLOR = '#ff4b3e';        // لون اسم العدو (٤:١١)
@@ -1920,7 +1920,7 @@ function create(ctx) {
      كل الشاشات جوّه الملف ده (مفيش لمس menu.js)، وخطوة الطيارة بتنادي descent لو موجود. */
   const FLOW = { open: false, step: 1, mode: 'arena', faction: 'green', started: false, last: null,
     // الساحة افتراضي (٣:٥٢) — والعدد من تعريف الوضع نفسه عشان ميتكررش رقم في مكانين
-    bots: (MODES['arena'] && MODES['arena'].bots) || 7, botsSide: 'both',
+    bots: 0, botsSide: 'both',        /* الافتراضي صفر بوتات — اللعب مع الجماعة (علي ٤:٥٩) */
     /* عدد الفرق: ٢ = السلوك القديم، ٣/٤ = فرق حقيقية بألوانها (طلب علي ٤:٤٠) */
     teams: 2 };
   /* ترجمة مفاتيح القوانين — الشاشة كانت بتعرض rules_mode بالحرف */
@@ -2222,7 +2222,7 @@ function create(ctx) {
           t2.textContent = def.short;
           t2.style.cssText = 'font-size:11px;opacity:.7';
           b.appendChild(t1); b.appendChild(t2);
-          b.addEventListener('pointerdown', () => { FLOW.mode = id; const dm = MODES[id] && MODES[id].bots; if (dm != null) FLOW.bots = dm; paint(); });
+          b.addEventListener('pointerdown', () => { FLOW.mode = id; paint(); });   /* مبنغيرش عدد البوتات مع تغيير الوضع — الافتراضي صفر */
           grid.appendChild(b);
         }
         panel.appendChild(grid);
@@ -2275,7 +2275,7 @@ function create(ctx) {
             d.addEventListener('pointerdown', fn);
             return d;
           };
-          const minus = mk('−', () => { FLOW.bots = Math.max(MIN_BOTS, num(FLOW.bots, 0) - 1); paint(); });   // ٢–٢٠ (قرار ٣:٤٨)
+          const minus = mk('−', () => { FLOW.bots = Math.max(MIN_BOTS, num(FLOW.bots, 0) - 1); paint(); });   // ٠–٢٠
           const plus = mk('+', () => { FLOW.bots = Math.min(MAX_BOTS, num(FLOW.bots, 0) + 1); paint(); });
           const side = document.createElement('div');
           side.textContent = FLOW.botsSide === 'me' ? 'معايا' : FLOW.botsSide === 'both' ? 'الاتنين' : 'ضدي';
