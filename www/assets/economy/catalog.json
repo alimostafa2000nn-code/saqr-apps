@@ -1,133 +1,1441 @@
 {
-  "v": 1,
-  "_note": "كتالوج المقتنيات الشكلية لوحدة الاقتصاد. كل حاجة شكل بس، مفيش أي رقم في اللعب.",
-  "items": [
-    {
-      "id": "wpn_sand",
-      "type": "weapon",
-      "name": "سلاح رملي",
-      "color": "#c8a76a",
-      "rarity": "common",
-      "price": 150
-    },
-    {
-      "id": "wpn_olive",
-      "type": "weapon",
-      "name": "سلاح زيتوني",
-      "color": "#6d7a45",
-      "rarity": "common",
-      "price": 150
-    },
-    {
-      "id": "wpn_night",
-      "type": "weapon",
-      "name": "سلاح ليلي",
-      "color": "#2f3540",
-      "rarity": "rare",
-      "price": 400
-    },
-    {
-      "id": "wpn_gold",
-      "type": "weapon",
-      "name": "سلاح ذهبي",
-      "color": "#d4af37",
-      "rarity": "epic",
-      "price": 900
-    },
-    {
-      "id": "out_sand",
-      "type": "outfit",
-      "name": "لبس صحراوي",
-      "color": "#b99a63",
-      "rarity": "common",
-      "price": 200
-    },
-    {
-      "id": "out_night",
-      "type": "outfit",
-      "name": "لبس ليلي",
-      "color": "#333a44",
-      "rarity": "rare",
-      "price": 450
-    },
-    {
-      "id": "out_red",
-      "type": "outfit",
-      "name": "لبس أحمر",
-      "color": "#8e2b2b",
-      "rarity": "rare",
-      "price": 450
-    },
-    {
-      "id": "hel_net",
-      "type": "helmet",
-      "name": "خوذة بشبكة",
-      "color": "#5a6b3f",
-      "rarity": "rare",
-      "price": 380
-    },
-    {
-      "id": "veh_sand",
-      "type": "vehicle",
-      "name": "دهان رمال",
-      "color": "#c2a878",
-      "rarity": "common",
-      "price": 250
-    },
-    {
-      "id": "frm_bronze",
-      "type": "frame",
-      "name": "إطار نحاسي",
-      "color": "#b87333",
-      "rarity": "common",
-      "price": 120
-    },
-    {
-      "id": "frm_gold",
-      "type": "frame",
-      "name": "إطار ذهبي",
-      "color": "#d4af37",
-      "rarity": "epic",
-      "price": 800
-    },
-    {
-      "id": "ttl_marksman",
-      "type": "title",
-      "name": "قناص",
-      "rarity": "rare",
-      "price": 350
-    },
-    {
-      "id": "ttl_ghost",
-      "type": "title",
-      "name": "شبح",
-      "rarity": "epic",
-      "price": 700
-    },
-    {
-      "id": "emt_wave",
-      "type": "emote",
-      "name": "إشارة سلام",
-      "rarity": "common",
-      "price": 100
-    },
-    {
-      "id": "wpn_season_desert",
-      "type": "weapon",
-      "name": "سلاح موسم الصحرا",
-      "color": "#c9a227",
-      "rarity": "epic",
-      "price": 1100,
-      "seasonal": true
-    },
-    {
-      "id": "out_season_desert",
-      "type": "outfit",
-      "name": "لبس موسم الصحرا",
-      "color": "#a8863f",
-      "rarity": "rare",
-      "price": 600,
-      "seasonal": true
-    }
-  ]
+ "v": 1,
+ "_note": "كتالوج المقتنيات الشكلية لوحدة الاقتصاد. كل حاجة شكل بس، مفيش أي رقم في اللعب.",
+ "items": [
+  {
+   "id": "wpn_sand",
+   "type": "weapon",
+   "name": "سلاح رملي",
+   "color": "#c8a76a",
+   "rarity": "common",
+   "price": 150
+  },
+  {
+   "id": "wpn_olive",
+   "type": "weapon",
+   "name": "سلاح زيتوني",
+   "color": "#6d7a45",
+   "rarity": "common",
+   "price": 150
+  },
+  {
+   "id": "wpn_night",
+   "type": "weapon",
+   "name": "سلاح ليلي",
+   "color": "#2f3540",
+   "rarity": "rare",
+   "price": 400
+  },
+  {
+   "id": "wpn_gold",
+   "type": "weapon",
+   "name": "سلاح ذهبي",
+   "color": "#d4af37",
+   "rarity": "epic",
+   "price": 900
+  },
+  {
+   "id": "out_sand",
+   "type": "outfit",
+   "name": "لبس صحراوي",
+   "color": "#b99a63",
+   "rarity": "common",
+   "price": 200
+  },
+  {
+   "id": "out_night",
+   "type": "outfit",
+   "name": "لبس ليلي",
+   "color": "#333a44",
+   "rarity": "rare",
+   "price": 450
+  },
+  {
+   "id": "out_red",
+   "type": "outfit",
+   "name": "لبس أحمر",
+   "color": "#8e2b2b",
+   "rarity": "rare",
+   "price": 450
+  },
+  {
+   "id": "hel_net",
+   "type": "helmet",
+   "name": "خوذة بشبكة",
+   "color": "#5a6b3f",
+   "rarity": "rare",
+   "price": 380
+  },
+  {
+   "id": "veh_sand",
+   "type": "vehicle",
+   "name": "دهان رمال",
+   "color": "#c2a878",
+   "rarity": "common",
+   "price": 250
+  },
+  {
+   "id": "frm_bronze",
+   "type": "frame",
+   "name": "إطار نحاسي",
+   "color": "#b87333",
+   "rarity": "common",
+   "price": 120
+  },
+  {
+   "id": "frm_gold",
+   "type": "frame",
+   "name": "إطار ذهبي",
+   "color": "#d4af37",
+   "rarity": "epic",
+   "price": 800
+  },
+  {
+   "id": "ttl_marksman",
+   "type": "title",
+   "name": "قناص",
+   "rarity": "rare",
+   "price": 350
+  },
+  {
+   "id": "ttl_ghost",
+   "type": "title",
+   "name": "شبح",
+   "rarity": "epic",
+   "price": 700
+  },
+  {
+   "id": "emt_wave",
+   "type": "emote",
+   "name": "إشارة سلام",
+   "rarity": "common",
+   "price": 100
+  },
+  {
+   "id": "wpn_season_desert",
+   "type": "weapon",
+   "name": "سلاح موسم الصحرا",
+   "color": "#c9a227",
+   "rarity": "epic",
+   "price": 1100,
+   "seasonal": true
+  },
+  {
+   "id": "out_season_desert",
+   "type": "outfit",
+   "name": "لبس موسم الصحرا",
+   "color": "#a8863f",
+   "rarity": "rare",
+   "price": 600,
+   "seasonal": true
+  },
+  {
+   "id": "sk_m416_0",
+   "type": "weapon",
+   "weapon": "m416",
+   "name": "M416 · رملي",
+   "color": "#c8a76a",
+   "rarity": "common",
+   "price": 150,
+   "challenge": {
+    "kills": 10
+   }
+  },
+  {
+   "id": "sk_m416_1",
+   "type": "weapon",
+   "weapon": "m416",
+   "name": "M416 · ليلي",
+   "color": "#2f3540",
+   "rarity": "rare",
+   "price": 400,
+   "challenge": {
+    "kills": 25
+   }
+  },
+  {
+   "id": "sk_m416_2",
+   "type": "weapon",
+   "weapon": "m416",
+   "name": "M416 · ذهبي",
+   "color": "#d4af37",
+   "rarity": "epic",
+   "price": 900,
+   "challenge": {
+    "kills": 50
+   }
+  },
+  {
+   "id": "sk_m416_3",
+   "type": "weapon",
+   "weapon": "m416",
+   "name": "M416 · زيتوني",
+   "color": "#6d7a45",
+   "rarity": "common",
+   "price": 150,
+   "challenge": {
+    "kills": 15
+   }
+  },
+  {
+   "id": "sk_m16a4_4",
+   "type": "weapon",
+   "weapon": "m16a4",
+   "name": "M16A4 · رملي",
+   "color": "#c8a76a",
+   "rarity": "common",
+   "price": 150,
+   "challenge": {
+    "kills": 10
+   }
+  },
+  {
+   "id": "sk_m16a4_5",
+   "type": "weapon",
+   "weapon": "m16a4",
+   "name": "M16A4 · ليلي",
+   "color": "#2f3540",
+   "rarity": "rare",
+   "price": 400,
+   "challenge": {
+    "kills": 25
+   }
+  },
+  {
+   "id": "sk_m16a4_6",
+   "type": "weapon",
+   "weapon": "m16a4",
+   "name": "M16A4 · ذهبي",
+   "color": "#d4af37",
+   "rarity": "epic",
+   "price": 900,
+   "challenge": {
+    "kills": 50
+   }
+  },
+  {
+   "id": "sk_m16a4_7",
+   "type": "weapon",
+   "weapon": "m16a4",
+   "name": "M16A4 · أزرق",
+   "color": "#2b4a72",
+   "rarity": "rare",
+   "price": 400,
+   "challenge": {
+    "kills": 35
+   }
+  },
+  {
+   "id": "sk_scar_l_8",
+   "type": "weapon",
+   "weapon": "scar_l",
+   "name": "SCAR-L · رملي",
+   "color": "#c8a76a",
+   "rarity": "common",
+   "price": 150,
+   "challenge": {
+    "kills": 10
+   }
+  },
+  {
+   "id": "sk_scar_l_9",
+   "type": "weapon",
+   "weapon": "scar_l",
+   "name": "SCAR-L · ليلي",
+   "color": "#2f3540",
+   "rarity": "rare",
+   "price": 400,
+   "challenge": {
+    "kills": 25
+   }
+  },
+  {
+   "id": "sk_scar_l_10",
+   "type": "weapon",
+   "weapon": "scar_l",
+   "name": "SCAR-L · ذهبي",
+   "color": "#d4af37",
+   "rarity": "epic",
+   "price": 900,
+   "challenge": {
+    "kills": 50
+   }
+  },
+  {
+   "id": "sk_scar_l_11",
+   "type": "weapon",
+   "weapon": "scar_l",
+   "name": "SCAR-L · رمادي",
+   "color": "#6b7076",
+   "rarity": "common",
+   "price": 150,
+   "challenge": {
+    "kills": 15
+   }
+  },
+  {
+   "id": "sk_qbz_12",
+   "type": "weapon",
+   "weapon": "qbz",
+   "name": "QBZ · رملي",
+   "color": "#c8a76a",
+   "rarity": "common",
+   "price": 150,
+   "challenge": {
+    "kills": 10
+   }
+  },
+  {
+   "id": "sk_qbz_13",
+   "type": "weapon",
+   "weapon": "qbz",
+   "name": "QBZ · ليلي",
+   "color": "#2f3540",
+   "rarity": "rare",
+   "price": 400,
+   "challenge": {
+    "kills": 25
+   }
+  },
+  {
+   "id": "sk_qbz_14",
+   "type": "weapon",
+   "weapon": "qbz",
+   "name": "QBZ · ذهبي",
+   "color": "#d4af37",
+   "rarity": "epic",
+   "price": 900,
+   "challenge": {
+    "kills": 50
+   }
+  },
+  {
+   "id": "sk_qbz_15",
+   "type": "weapon",
+   "weapon": "qbz",
+   "name": "QBZ · أخضر غامق",
+   "color": "#3d5a3d",
+   "rarity": "rare",
+   "price": 400,
+   "challenge": {
+    "kills": 35
+   }
+  },
+  {
+   "id": "sk_aug_16",
+   "type": "weapon",
+   "weapon": "aug",
+   "name": "AUG · رملي",
+   "color": "#c8a76a",
+   "rarity": "common",
+   "price": 150,
+   "challenge": {
+    "kills": 10
+   }
+  },
+  {
+   "id": "sk_aug_17",
+   "type": "weapon",
+   "weapon": "aug",
+   "name": "AUG · ليلي",
+   "color": "#2f3540",
+   "rarity": "rare",
+   "price": 400,
+   "challenge": {
+    "kills": 25
+   }
+  },
+  {
+   "id": "sk_aug_18",
+   "type": "weapon",
+   "weapon": "aug",
+   "name": "AUG · ذهبي",
+   "color": "#d4af37",
+   "rarity": "epic",
+   "price": 900,
+   "challenge": {
+    "kills": 50
+   }
+  },
+  {
+   "id": "sk_aug_19",
+   "type": "weapon",
+   "weapon": "aug",
+   "name": "AUG · كروم",
+   "color": "#c9ced6",
+   "rarity": "epic",
+   "price": 900,
+   "challenge": {
+    "kills": 60
+   }
+  },
+  {
+   "id": "sk_m762_20",
+   "type": "weapon",
+   "weapon": "m762",
+   "name": "Beryl M762 · رملي",
+   "color": "#c8a76a",
+   "rarity": "common",
+   "price": 150,
+   "challenge": {
+    "kills": 10
+   }
+  },
+  {
+   "id": "sk_m762_21",
+   "type": "weapon",
+   "weapon": "m762",
+   "name": "Beryl M762 · ليلي",
+   "color": "#2f3540",
+   "rarity": "rare",
+   "price": 400,
+   "challenge": {
+    "kills": 25
+   }
+  },
+  {
+   "id": "sk_m762_22",
+   "type": "weapon",
+   "weapon": "m762",
+   "name": "Beryl M762 · ذهبي",
+   "color": "#d4af37",
+   "rarity": "epic",
+   "price": 900,
+   "challenge": {
+    "kills": 50
+   }
+  },
+  {
+   "id": "sk_m762_23",
+   "type": "weapon",
+   "weapon": "m762",
+   "name": "Beryl M762 · أحمر",
+   "color": "#a83a3a",
+   "rarity": "epic",
+   "price": 900,
+   "challenge": {
+    "kills": 60
+   }
+  },
+  {
+   "id": "sk_groza_24",
+   "type": "weapon",
+   "weapon": "groza",
+   "name": "Groza · رملي",
+   "color": "#c8a76a",
+   "rarity": "common",
+   "price": 150,
+   "challenge": {
+    "kills": 10
+   }
+  },
+  {
+   "id": "sk_groza_25",
+   "type": "weapon",
+   "weapon": "groza",
+   "name": "Groza · ليلي",
+   "color": "#2f3540",
+   "rarity": "rare",
+   "price": 400,
+   "challenge": {
+    "kills": 25
+   }
+  },
+  {
+   "id": "sk_groza_26",
+   "type": "weapon",
+   "weapon": "groza",
+   "name": "Groza · ذهبي",
+   "color": "#d4af37",
+   "rarity": "epic",
+   "price": 900,
+   "challenge": {
+    "kills": 50
+   }
+  },
+  {
+   "id": "sk_groza_27",
+   "type": "weapon",
+   "weapon": "groza",
+   "name": "Groza · برونزي",
+   "color": "#a9714b",
+   "rarity": "rare",
+   "price": 400,
+   "challenge": {
+    "kills": 35
+   }
+  },
+  {
+   "id": "sk_ump45_28",
+   "type": "weapon",
+   "weapon": "ump45",
+   "name": "UMP45 · رملي",
+   "color": "#c8a76a",
+   "rarity": "common",
+   "price": 150,
+   "challenge": {
+    "kills": 10
+   }
+  },
+  {
+   "id": "sk_ump45_29",
+   "type": "weapon",
+   "weapon": "ump45",
+   "name": "UMP45 · ليلي",
+   "color": "#2f3540",
+   "rarity": "rare",
+   "price": 400,
+   "challenge": {
+    "kills": 25
+   }
+  },
+  {
+   "id": "sk_ump45_30",
+   "type": "weapon",
+   "weapon": "ump45",
+   "name": "UMP45 · ذهبي",
+   "color": "#d4af37",
+   "rarity": "epic",
+   "price": 900,
+   "challenge": {
+    "kills": 50
+   }
+  },
+  {
+   "id": "sk_ump45_31",
+   "type": "weapon",
+   "weapon": "ump45",
+   "name": "UMP45 · أبيض جليدي",
+   "color": "#dfe6ec",
+   "rarity": "rare",
+   "price": 400,
+   "challenge": {
+    "kills": 35
+   }
+  },
+  {
+   "id": "sk_uzi_32",
+   "type": "weapon",
+   "weapon": "uzi",
+   "name": "UZI · رملي",
+   "color": "#c8a76a",
+   "rarity": "common",
+   "price": 150,
+   "challenge": {
+    "kills": 10
+   }
+  },
+  {
+   "id": "sk_uzi_33",
+   "type": "weapon",
+   "weapon": "uzi",
+   "name": "UZI · ليلي",
+   "color": "#2f3540",
+   "rarity": "rare",
+   "price": 400,
+   "challenge": {
+    "kills": 25
+   }
+  },
+  {
+   "id": "sk_uzi_34",
+   "type": "weapon",
+   "weapon": "uzi",
+   "name": "UZI · ذهبي",
+   "color": "#d4af37",
+   "rarity": "epic",
+   "price": 900,
+   "challenge": {
+    "kills": 50
+   }
+  },
+  {
+   "id": "sk_uzi_35",
+   "type": "weapon",
+   "weapon": "uzi",
+   "name": "UZI · زيتوني",
+   "color": "#6d7a45",
+   "rarity": "common",
+   "price": 150,
+   "challenge": {
+    "kills": 15
+   }
+  },
+  {
+   "id": "sk_vector_36",
+   "type": "weapon",
+   "weapon": "vector",
+   "name": "Vector · رملي",
+   "color": "#c8a76a",
+   "rarity": "common",
+   "price": 150,
+   "challenge": {
+    "kills": 10
+   }
+  },
+  {
+   "id": "sk_vector_37",
+   "type": "weapon",
+   "weapon": "vector",
+   "name": "Vector · ليلي",
+   "color": "#2f3540",
+   "rarity": "rare",
+   "price": 400,
+   "challenge": {
+    "kills": 25
+   }
+  },
+  {
+   "id": "sk_vector_38",
+   "type": "weapon",
+   "weapon": "vector",
+   "name": "Vector · ذهبي",
+   "color": "#d4af37",
+   "rarity": "epic",
+   "price": 900,
+   "challenge": {
+    "kills": 50
+   }
+  },
+  {
+   "id": "sk_vector_39",
+   "type": "weapon",
+   "weapon": "vector",
+   "name": "Vector · أزرق",
+   "color": "#2b4a72",
+   "rarity": "rare",
+   "price": 400,
+   "challenge": {
+    "kills": 35
+   }
+  },
+  {
+   "id": "sk_pp19_40",
+   "type": "weapon",
+   "weapon": "pp19",
+   "name": "PP-19 Bizon · رملي",
+   "color": "#c8a76a",
+   "rarity": "common",
+   "price": 150,
+   "challenge": {
+    "kills": 10
+   }
+  },
+  {
+   "id": "sk_pp19_41",
+   "type": "weapon",
+   "weapon": "pp19",
+   "name": "PP-19 Bizon · ليلي",
+   "color": "#2f3540",
+   "rarity": "rare",
+   "price": 400,
+   "challenge": {
+    "kills": 25
+   }
+  },
+  {
+   "id": "sk_pp19_42",
+   "type": "weapon",
+   "weapon": "pp19",
+   "name": "PP-19 Bizon · ذهبي",
+   "color": "#d4af37",
+   "rarity": "epic",
+   "price": 900,
+   "challenge": {
+    "kills": 50
+   }
+  },
+  {
+   "id": "sk_pp19_43",
+   "type": "weapon",
+   "weapon": "pp19",
+   "name": "PP-19 Bizon · رمادي",
+   "color": "#6b7076",
+   "rarity": "common",
+   "price": 150,
+   "challenge": {
+    "kills": 15
+   }
+  },
+  {
+   "id": "sk_tommy_44",
+   "type": "weapon",
+   "weapon": "tommy",
+   "name": "Tommy Gun · رملي",
+   "color": "#c8a76a",
+   "rarity": "common",
+   "price": 150,
+   "challenge": {
+    "kills": 10
+   }
+  },
+  {
+   "id": "sk_tommy_45",
+   "type": "weapon",
+   "weapon": "tommy",
+   "name": "Tommy Gun · ليلي",
+   "color": "#2f3540",
+   "rarity": "rare",
+   "price": 400,
+   "challenge": {
+    "kills": 25
+   }
+  },
+  {
+   "id": "sk_tommy_46",
+   "type": "weapon",
+   "weapon": "tommy",
+   "name": "Tommy Gun · ذهبي",
+   "color": "#d4af37",
+   "rarity": "epic",
+   "price": 900,
+   "challenge": {
+    "kills": 50
+   }
+  },
+  {
+   "id": "sk_tommy_47",
+   "type": "weapon",
+   "weapon": "tommy",
+   "name": "Tommy Gun · أخضر غامق",
+   "color": "#3d5a3d",
+   "rarity": "rare",
+   "price": 400,
+   "challenge": {
+    "kills": 35
+   }
+  },
+  {
+   "id": "sk_m249_48",
+   "type": "weapon",
+   "weapon": "m249",
+   "name": "M249 · رملي",
+   "color": "#c8a76a",
+   "rarity": "common",
+   "price": 150,
+   "challenge": {
+    "kills": 10
+   }
+  },
+  {
+   "id": "sk_m249_49",
+   "type": "weapon",
+   "weapon": "m249",
+   "name": "M249 · ليلي",
+   "color": "#2f3540",
+   "rarity": "rare",
+   "price": 400,
+   "challenge": {
+    "kills": 25
+   }
+  },
+  {
+   "id": "sk_m249_50",
+   "type": "weapon",
+   "weapon": "m249",
+   "name": "M249 · ذهبي",
+   "color": "#d4af37",
+   "rarity": "epic",
+   "price": 900,
+   "challenge": {
+    "kills": 50
+   }
+  },
+  {
+   "id": "sk_m249_51",
+   "type": "weapon",
+   "weapon": "m249",
+   "name": "M249 · كروم",
+   "color": "#c9ced6",
+   "rarity": "epic",
+   "price": 900,
+   "challenge": {
+    "kills": 60
+   }
+  },
+  {
+   "id": "sk_dp28_52",
+   "type": "weapon",
+   "weapon": "dp28",
+   "name": "DP-28 · رملي",
+   "color": "#c8a76a",
+   "rarity": "common",
+   "price": 150,
+   "challenge": {
+    "kills": 10
+   }
+  },
+  {
+   "id": "sk_dp28_53",
+   "type": "weapon",
+   "weapon": "dp28",
+   "name": "DP-28 · ليلي",
+   "color": "#2f3540",
+   "rarity": "rare",
+   "price": 400,
+   "challenge": {
+    "kills": 25
+   }
+  },
+  {
+   "id": "sk_dp28_54",
+   "type": "weapon",
+   "weapon": "dp28",
+   "name": "DP-28 · ذهبي",
+   "color": "#d4af37",
+   "rarity": "epic",
+   "price": 900,
+   "challenge": {
+    "kills": 50
+   }
+  },
+  {
+   "id": "sk_dp28_55",
+   "type": "weapon",
+   "weapon": "dp28",
+   "name": "DP-28 · أحمر",
+   "color": "#a83a3a",
+   "rarity": "epic",
+   "price": 900,
+   "challenge": {
+    "kills": 60
+   }
+  },
+  {
+   "id": "sk_sks_56",
+   "type": "weapon",
+   "weapon": "sks",
+   "name": "SKS · رملي",
+   "color": "#c8a76a",
+   "rarity": "common",
+   "price": 150,
+   "challenge": {
+    "kills": 10
+   }
+  },
+  {
+   "id": "sk_sks_57",
+   "type": "weapon",
+   "weapon": "sks",
+   "name": "SKS · ليلي",
+   "color": "#2f3540",
+   "rarity": "rare",
+   "price": 400,
+   "challenge": {
+    "kills": 25
+   }
+  },
+  {
+   "id": "sk_sks_58",
+   "type": "weapon",
+   "weapon": "sks",
+   "name": "SKS · ذهبي",
+   "color": "#d4af37",
+   "rarity": "epic",
+   "price": 900,
+   "challenge": {
+    "kills": 50
+   }
+  },
+  {
+   "id": "sk_sks_59",
+   "type": "weapon",
+   "weapon": "sks",
+   "name": "SKS · برونزي",
+   "color": "#a9714b",
+   "rarity": "rare",
+   "price": 400,
+   "challenge": {
+    "kills": 35
+   }
+  },
+  {
+   "id": "sk_mini14_60",
+   "type": "weapon",
+   "weapon": "mini14",
+   "name": "Mini 14 · رملي",
+   "color": "#c8a76a",
+   "rarity": "common",
+   "price": 150,
+   "challenge": {
+    "kills": 10
+   }
+  },
+  {
+   "id": "sk_mini14_61",
+   "type": "weapon",
+   "weapon": "mini14",
+   "name": "Mini 14 · ليلي",
+   "color": "#2f3540",
+   "rarity": "rare",
+   "price": 400,
+   "challenge": {
+    "kills": 25
+   }
+  },
+  {
+   "id": "sk_mini14_62",
+   "type": "weapon",
+   "weapon": "mini14",
+   "name": "Mini 14 · ذهبي",
+   "color": "#d4af37",
+   "rarity": "epic",
+   "price": 900,
+   "challenge": {
+    "kills": 50
+   }
+  },
+  {
+   "id": "sk_mini14_63",
+   "type": "weapon",
+   "weapon": "mini14",
+   "name": "Mini 14 · أبيض جليدي",
+   "color": "#dfe6ec",
+   "rarity": "rare",
+   "price": 400,
+   "challenge": {
+    "kills": 35
+   }
+  },
+  {
+   "id": "sk_mk14_64",
+   "type": "weapon",
+   "weapon": "mk14",
+   "name": "Mk14 · رملي",
+   "color": "#c8a76a",
+   "rarity": "common",
+   "price": 150,
+   "challenge": {
+    "kills": 10
+   }
+  },
+  {
+   "id": "sk_mk14_65",
+   "type": "weapon",
+   "weapon": "mk14",
+   "name": "Mk14 · ليلي",
+   "color": "#2f3540",
+   "rarity": "rare",
+   "price": 400,
+   "challenge": {
+    "kills": 25
+   }
+  },
+  {
+   "id": "sk_mk14_66",
+   "type": "weapon",
+   "weapon": "mk14",
+   "name": "Mk14 · ذهبي",
+   "color": "#d4af37",
+   "rarity": "epic",
+   "price": 900,
+   "challenge": {
+    "kills": 50
+   }
+  },
+  {
+   "id": "sk_mk14_67",
+   "type": "weapon",
+   "weapon": "mk14",
+   "name": "Mk14 · زيتوني",
+   "color": "#6d7a45",
+   "rarity": "common",
+   "price": 150,
+   "challenge": {
+    "kills": 15
+   }
+  },
+  {
+   "id": "sk_kar98k_68",
+   "type": "weapon",
+   "weapon": "kar98k",
+   "name": "Kar98k · رملي",
+   "color": "#c8a76a",
+   "rarity": "common",
+   "price": 150,
+   "challenge": {
+    "kills": 10
+   }
+  },
+  {
+   "id": "sk_kar98k_69",
+   "type": "weapon",
+   "weapon": "kar98k",
+   "name": "Kar98k · ليلي",
+   "color": "#2f3540",
+   "rarity": "rare",
+   "price": 400,
+   "challenge": {
+    "kills": 25
+   }
+  },
+  {
+   "id": "sk_kar98k_70",
+   "type": "weapon",
+   "weapon": "kar98k",
+   "name": "Kar98k · ذهبي",
+   "color": "#d4af37",
+   "rarity": "epic",
+   "price": 900,
+   "challenge": {
+    "kills": 50
+   }
+  },
+  {
+   "id": "sk_kar98k_71",
+   "type": "weapon",
+   "weapon": "kar98k",
+   "name": "Kar98k · أزرق",
+   "color": "#2b4a72",
+   "rarity": "rare",
+   "price": 400,
+   "challenge": {
+    "kills": 35
+   }
+  },
+  {
+   "id": "sk_m24_72",
+   "type": "weapon",
+   "weapon": "m24",
+   "name": "M24 · رملي",
+   "color": "#c8a76a",
+   "rarity": "common",
+   "price": 150,
+   "challenge": {
+    "kills": 10
+   }
+  },
+  {
+   "id": "sk_m24_73",
+   "type": "weapon",
+   "weapon": "m24",
+   "name": "M24 · ليلي",
+   "color": "#2f3540",
+   "rarity": "rare",
+   "price": 400,
+   "challenge": {
+    "kills": 25
+   }
+  },
+  {
+   "id": "sk_m24_74",
+   "type": "weapon",
+   "weapon": "m24",
+   "name": "M24 · ذهبي",
+   "color": "#d4af37",
+   "rarity": "epic",
+   "price": 900,
+   "challenge": {
+    "kills": 50
+   }
+  },
+  {
+   "id": "sk_m24_75",
+   "type": "weapon",
+   "weapon": "m24",
+   "name": "M24 · رمادي",
+   "color": "#6b7076",
+   "rarity": "common",
+   "price": 150,
+   "challenge": {
+    "kills": 15
+   }
+  },
+  {
+   "id": "sk_awm_76",
+   "type": "weapon",
+   "weapon": "awm",
+   "name": "AWM · رملي",
+   "color": "#c8a76a",
+   "rarity": "common",
+   "price": 150,
+   "challenge": {
+    "kills": 10
+   }
+  },
+  {
+   "id": "sk_awm_77",
+   "type": "weapon",
+   "weapon": "awm",
+   "name": "AWM · ليلي",
+   "color": "#2f3540",
+   "rarity": "rare",
+   "price": 400,
+   "challenge": {
+    "kills": 25
+   }
+  },
+  {
+   "id": "sk_awm_78",
+   "type": "weapon",
+   "weapon": "awm",
+   "name": "AWM · ذهبي",
+   "color": "#d4af37",
+   "rarity": "epic",
+   "price": 900,
+   "challenge": {
+    "kills": 50
+   }
+  },
+  {
+   "id": "sk_awm_79",
+   "type": "weapon",
+   "weapon": "awm",
+   "name": "AWM · أخضر غامق",
+   "color": "#3d5a3d",
+   "rarity": "rare",
+   "price": 400,
+   "challenge": {
+    "kills": 35
+   }
+  },
+  {
+   "id": "sk_s686_80",
+   "type": "weapon",
+   "weapon": "s686",
+   "name": "S686 · رملي",
+   "color": "#c8a76a",
+   "rarity": "common",
+   "price": 150,
+   "challenge": {
+    "kills": 10
+   }
+  },
+  {
+   "id": "sk_s686_81",
+   "type": "weapon",
+   "weapon": "s686",
+   "name": "S686 · ليلي",
+   "color": "#2f3540",
+   "rarity": "rare",
+   "price": 400,
+   "challenge": {
+    "kills": 25
+   }
+  },
+  {
+   "id": "sk_s686_82",
+   "type": "weapon",
+   "weapon": "s686",
+   "name": "S686 · ذهبي",
+   "color": "#d4af37",
+   "rarity": "epic",
+   "price": 900,
+   "challenge": {
+    "kills": 50
+   }
+  },
+  {
+   "id": "sk_s686_83",
+   "type": "weapon",
+   "weapon": "s686",
+   "name": "S686 · كروم",
+   "color": "#c9ced6",
+   "rarity": "epic",
+   "price": 900,
+   "challenge": {
+    "kills": 60
+   }
+  },
+  {
+   "id": "sk_sawed_off_84",
+   "type": "weapon",
+   "weapon": "sawed_off",
+   "name": "Sawed-off · رملي",
+   "color": "#c8a76a",
+   "rarity": "common",
+   "price": 150,
+   "challenge": {
+    "kills": 10
+   }
+  },
+  {
+   "id": "sk_sawed_off_85",
+   "type": "weapon",
+   "weapon": "sawed_off",
+   "name": "Sawed-off · ليلي",
+   "color": "#2f3540",
+   "rarity": "rare",
+   "price": 400,
+   "challenge": {
+    "kills": 25
+   }
+  },
+  {
+   "id": "sk_sawed_off_86",
+   "type": "weapon",
+   "weapon": "sawed_off",
+   "name": "Sawed-off · ذهبي",
+   "color": "#d4af37",
+   "rarity": "epic",
+   "price": 900,
+   "challenge": {
+    "kills": 50
+   }
+  },
+  {
+   "id": "sk_sawed_off_87",
+   "type": "weapon",
+   "weapon": "sawed_off",
+   "name": "Sawed-off · أحمر",
+   "color": "#a83a3a",
+   "rarity": "epic",
+   "price": 900,
+   "challenge": {
+    "kills": 60
+   }
+  },
+  {
+   "id": "sk_p92_88",
+   "type": "weapon",
+   "weapon": "p92",
+   "name": "P92 · رملي",
+   "color": "#c8a76a",
+   "rarity": "common",
+   "price": 150,
+   "challenge": {
+    "kills": 10
+   }
+  },
+  {
+   "id": "sk_p92_89",
+   "type": "weapon",
+   "weapon": "p92",
+   "name": "P92 · ليلي",
+   "color": "#2f3540",
+   "rarity": "rare",
+   "price": 400,
+   "challenge": {
+    "kills": 25
+   }
+  },
+  {
+   "id": "sk_p92_90",
+   "type": "weapon",
+   "weapon": "p92",
+   "name": "P92 · ذهبي",
+   "color": "#d4af37",
+   "rarity": "epic",
+   "price": 900,
+   "challenge": {
+    "kills": 50
+   }
+  },
+  {
+   "id": "sk_p92_91",
+   "type": "weapon",
+   "weapon": "p92",
+   "name": "P92 · برونزي",
+   "color": "#a9714b",
+   "rarity": "rare",
+   "price": 400,
+   "challenge": {
+    "kills": 35
+   }
+  },
+  {
+   "id": "sk_p1911_92",
+   "type": "weapon",
+   "weapon": "p1911",
+   "name": "P1911 · رملي",
+   "color": "#c8a76a",
+   "rarity": "common",
+   "price": 150,
+   "challenge": {
+    "kills": 10
+   }
+  },
+  {
+   "id": "sk_p1911_93",
+   "type": "weapon",
+   "weapon": "p1911",
+   "name": "P1911 · ليلي",
+   "color": "#2f3540",
+   "rarity": "rare",
+   "price": 400,
+   "challenge": {
+    "kills": 25
+   }
+  },
+  {
+   "id": "sk_p1911_94",
+   "type": "weapon",
+   "weapon": "p1911",
+   "name": "P1911 · ذهبي",
+   "color": "#d4af37",
+   "rarity": "epic",
+   "price": 900,
+   "challenge": {
+    "kills": 50
+   }
+  },
+  {
+   "id": "sk_p1911_95",
+   "type": "weapon",
+   "weapon": "p1911",
+   "name": "P1911 · أبيض جليدي",
+   "color": "#dfe6ec",
+   "rarity": "rare",
+   "price": 400,
+   "challenge": {
+    "kills": 35
+   }
+  },
+  {
+   "id": "sk_deagle_96",
+   "type": "weapon",
+   "weapon": "deagle",
+   "name": "Deagle · رملي",
+   "color": "#c8a76a",
+   "rarity": "common",
+   "price": 150,
+   "challenge": {
+    "kills": 10
+   }
+  },
+  {
+   "id": "sk_deagle_97",
+   "type": "weapon",
+   "weapon": "deagle",
+   "name": "Deagle · ليلي",
+   "color": "#2f3540",
+   "rarity": "rare",
+   "price": 400,
+   "challenge": {
+    "kills": 25
+   }
+  },
+  {
+   "id": "sk_deagle_98",
+   "type": "weapon",
+   "weapon": "deagle",
+   "name": "Deagle · ذهبي",
+   "color": "#d4af37",
+   "rarity": "epic",
+   "price": 900,
+   "challenge": {
+    "kills": 50
+   }
+  },
+  {
+   "id": "sk_deagle_99",
+   "type": "weapon",
+   "weapon": "deagle",
+   "name": "Deagle · زيتوني",
+   "color": "#6d7a45",
+   "rarity": "common",
+   "price": 150,
+   "challenge": {
+    "kills": 15
+   }
+  },
+  {
+   "id": "sk_r1895_100",
+   "type": "weapon",
+   "weapon": "r1895",
+   "name": "R1895 · رملي",
+   "color": "#c8a76a",
+   "rarity": "common",
+   "price": 150,
+   "challenge": {
+    "kills": 10
+   }
+  },
+  {
+   "id": "sk_r1895_101",
+   "type": "weapon",
+   "weapon": "r1895",
+   "name": "R1895 · ليلي",
+   "color": "#2f3540",
+   "rarity": "rare",
+   "price": 400,
+   "challenge": {
+    "kills": 25
+   }
+  },
+  {
+   "id": "sk_r1895_102",
+   "type": "weapon",
+   "weapon": "r1895",
+   "name": "R1895 · ذهبي",
+   "color": "#d4af37",
+   "rarity": "epic",
+   "price": 900,
+   "challenge": {
+    "kills": 50
+   }
+  },
+  {
+   "id": "sk_r1895_103",
+   "type": "weapon",
+   "weapon": "r1895",
+   "name": "R1895 · أزرق",
+   "color": "#2b4a72",
+   "rarity": "rare",
+   "price": 400,
+   "challenge": {
+    "kills": 35
+   }
+  },
+  {
+   "id": "sk_m416_104",
+   "type": "weapon",
+   "weapon": "m416",
+   "name": "M416 · ناري",
+   "color": "#c2571f",
+   "rarity": "epic",
+   "price": 1100,
+   "challenge": {
+    "kills": 75
+   }
+  },
+  {
+   "id": "sk_awm_105",
+   "type": "weapon",
+   "weapon": "awm",
+   "name": "AWM · صحراوي ذهبي",
+   "color": "#c9a227",
+   "rarity": "epic",
+   "price": 1100,
+   "challenge": {
+    "kills": 75
+   }
+  },
+  {
+   "id": "sk_m24_106",
+   "type": "weapon",
+   "weapon": "m24",
+   "name": "M24 · ليلي أزرق",
+   "color": "#22405f",
+   "rarity": "epic",
+   "price": 1100,
+   "challenge": {
+    "kills": 75
+   }
+  },
+  {
+   "id": "sk_m249_107",
+   "type": "weapon",
+   "weapon": "m249",
+   "name": "M249 · فولاذي",
+   "color": "#5b6670",
+   "rarity": "epic",
+   "price": 1100,
+   "challenge": {
+    "kills": 75
+   }
+  },
+  {
+   "id": "sk_kar98k_108",
+   "type": "weapon",
+   "weapon": "kar98k",
+   "name": "Kar98k · خشبي",
+   "color": "#8a5a34",
+   "rarity": "epic",
+   "price": 1100,
+   "challenge": {
+    "kills": 75
+   }
+  }
+ ]
 }

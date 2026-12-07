@@ -384,5 +384,32 @@ const pay2 = (E.startMatchEconomy(), E.__test.M.money = 1000, E.endMatchEconomy(
 ok4(pay2.bonus === 250, 'third place still pays more than a plain loss');
 const pay3 = (E.startMatchEconomy(), E.__test.M.money = 9000, E.endMatchEconomy(false, 1));
 ok4(pay3.coins === 60, 'coin conversion is capped');
+
+/* ---------- ريجريشن ٩: سكنات التحديات (٢٨١ + ٥٤٨) والكتالوج (٣٣٥) ---------- */
+const allWeaponSkins = E.__test.ITEMS.filter(i => i.type === 'weapon');
+ok4(allWeaponSkins.length >= 114, 'catalog has 114+ weapon skins');
+ok4(E.shopToday().every(i => !i.challenge), 'challenge skins never show up in the shop');
+E.__test.setProfile({});
+const sumSkin = E.recordMatch({ winner: 0, scoreboard: [{ human: true }], duration: 200 },
+  { kills: 12, deaths: 1, weaponKills: { m416: 12 }, duration: 200 });
+ok4(sumSkin.skins.length === 1, 'crossing 10 kills with a weapon unlocks its first skin');
+ok4(sumSkin.skins[0].weapon === 'm416', 'the unlocked skin belongs to that weapon');
+ok4(E.__test.owned('weapon').indexOf(sumSkin.skins[0].id) >= 0, 'the unlocked skin is owned');
+const chs = E.weaponChallenges();
+ok4(chs.length === 1 && chs[0].kills === 12, 'weapon challenges track kills per weapon');
+ok4(chs[0].next && chs[0].next.kills === 15, 'the next skin is the 15-kill one');
+const sumSkin2 = E.recordMatch({ winner: 0, scoreboard: [{ human: true }], duration: 200 },
+  { kills: 2, deaths: 1, weaponKills: { m416: 2 }, duration: 200 });
+ok4(sumSkin2.skins.length === 0, 'replaying below the next threshold unlocks nothing new');
+const sumSkin3 = E.recordMatch({ winner: 0, scoreboard: [{ human: true }], duration: 200 },
+  { kills: 1, deaths: 0, weaponKills: { m416: 1 }, duration: 200 });
+ok4(sumSkin3.skins.length === 1, 'crossing the 15-kill mark unlocks the next skin');
+
+/* ---------- ريجريشن ١٠: قتلات عدّت الحد قبل الميزة ماتتعملش تضيع ---------- */
+E.__test.setProfile({ weapons: { m416: { kills: 34, level: 4 } } });
+const ch2 = E.weaponChallenges();
+ok4(ch2[0].skins.filter(x => x.owned).length === 3, 'kills that passed a threshold earlier still grant the skin');
+ok4(ch2[0].next && ch2[0].next.kills === 50, 'the next skin is the first one not yet earned');
+ok4(ch2[0].next.kills > ch2[0].kills, 'the next skin threshold is always ahead of the current kills');
 console.log(fail ? '\n' + fail + ' FAILED, ' + pass + ' passed' : '\nALL ECONOMY TESTS PASSED (' + pass + ' passed)');
 process.exit(fail ? 1 : 0);
