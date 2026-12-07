@@ -25,16 +25,29 @@ const seed=await p.evaluate(()=>{
   return {added, slots, n:slots.length};
 });
 const meas=async()=>await p.evaluate(()=>{ const w=document.getElementById('li-wheel'); if(!w) return {err:'none'};
-  const rb=w.getBoundingClientRect(); const hub=w.querySelector('.hub'); const hb=hub?hub.getBoundingClientRect():null;
-  const sls=[...w.querySelectorAll('.sl')].map(e=>{const q=e.getBoundingClientRect();return {w:Math.round(q.width),h:Math.round(q.height),
-    d:Math.round(Math.hypot(q.left+q.width/2-(rb.left+rb.width/2), q.top+q.height/2-(rb.top+rb.height/2)))};});
+  const rb=w.getBoundingClientRect(); const hub=w.querySelector('.hub'); if(!hub) return {err:'no hub'};
+  const hb=hub.getBoundingClientRect(); const cx=hb.left+hb.width/2, cy=hb.top+hb.height/2, r=hb.width/2;
+  const slots=[...w.querySelectorAll('.sl')].map(e=>{ const q=e.getBoundingClientRect();
+    const dx=Math.max(q.left-cx,0,cx-q.right), dy=Math.max(q.top-cy,0,cy-q.bottom);
+    const dist=Math.hypot(dx,dy);
+    return { t:(e.querySelector('b')||{}).textContent||'', w:Math.round(q.width), h:Math.round(q.height),
+      dist:+dist.toFixed(1), overlap:+(r-dist).toFixed(1),   // >0 = تداخل
+      gapL:+(q.left-(cx-r)).toFixed(1), gapR:+((cx+r)-q.right).toFixed(1),
+      gapT:+(q.top-(cy-r)).toFixed(1), gapB:+((cy+r)-q.bottom).toFixed(1) }; });
+  const hubText=(hub.querySelector('b')||{}).textContent||'';
   return {big:w.classList.contains('big'), w:Math.round(rb.width), pct:+(rb.width/innerWidth*100).toFixed(1),
-    hub:hb?Math.round(hb.width):null, slots:sls.length, slot0:sls[0], clearance: sls.length&&hb ? Math.round(sls[0].d-sls[0].h/2-hb.width/2) : null}; });
+    hub:Math.round(hb.width), hubR:+r.toFixed(1), hubText, slots}; });
+// اخفي كل طبقات الواجهة ما عدا الكانفس والعجلة — المتجر/الأرموري بترندر فوق العجلة
+const hid=await p.evaluate(()=>{ let n=0;
+  for(const el of document.body.children){ if(el.id==='li-wheel') continue;
+    if(el.querySelector && el.querySelector('canvas')) continue;
+    el.style.visibility='hidden'; n++; }
+  return n; });
 let big=null, small=null, shotB=false, shotS=false;
 const openRes=await p.evaluate(()=>{ try{ window.__LI.wheelOpen(true); return {ok:true}; }catch(e){ return {err:String(e).slice(0,120)}; } });
 if(openRes.ok){ await new Promise(r=>setTimeout(r,400)); big=await meas();
   if(big && big.w>0){ await p.screenshot({path:'/downloads/wheel-big-412x915.png'}); shotB=true; }
   await new Promise(r=>setTimeout(r,2400)); small=await meas();
   if(small && small.w>0){ await p.screenshot({path:'/downloads/wheel-small-412x915.png'}); shotS=true; } }
-console.log(JSON.stringify({seed,openRes,big,small,shotB,shotS,errs:errs.slice(0,3)}));
+console.log(JSON.stringify({seed,hid,openRes,big,small,shotB,shotS,errs:errs.slice(0,3)}));
 }finally{ try{await b.close();}catch(e){} try{srv.close();}catch(e){} }

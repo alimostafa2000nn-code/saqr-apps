@@ -1103,17 +1103,21 @@ html.lefty #li-armor{left:auto;right:3vmin}
   transition:width 160ms ease,height 160ms ease,margin 160ms ease;padding:2px;gap:0}
 #li-wheel.big .hub{box-sizing:border-box;width:84px;height:84px;margin:-42px 0 0 -42px;padding:6px;gap:2px}
 #li-wheel .hub b,#li-wheel .hub i{display:none}
-#li-wheel.big .hub b,#li-wheel.big .hub i{display:block}
-#li-wheel .sl{box-sizing:border-box;width:28px;height:28px;min-width:0;padding:0;border-radius:50%;font-size:13px;font-weight:800;
-  display:flex;align-items:center;justify-content:center;
-  transition:width 160ms ease,height 160ms ease,border-radius 160ms ease,padding 160ms ease}
-#li-wheel.big .sl{width:auto;height:auto;min-width:52px;padding:3px 6px;border-radius:10px;font-size:10.5px;
-  display:block}
+#li-wheel.big .hub b{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#li-wheel.big .hub i{display:none}
+/* السلوت دايرة مضغوطة: حرف + بادج الكمية. الاسم الكامل في الـhub مش في السلوت —
+   مستطيل ٩٥px بسطرين كان بيخرم دايرة الـhub من الزوايا. */
+#li-wheel .sl{box-sizing:border-box;width:34px;height:34px;min-width:0;padding:0;border-radius:50%;font-size:14px;font-weight:800;
+  display:flex;align-items:center;justify-content:center;position:absolute;
+  transition:width 160ms ease,height 160ms ease}
+#li-wheel.big .sl{width:44px;height:44px;font-size:15px}
 #li-wheel .sl .ic{display:block;line-height:1}
-#li-wheel .sl b,#li-wheel .sl i{display:none}
-#li-wheel.big .sl .ic{display:none}
-#li-wheel.big .sl b,#li-wheel.big .sl i{display:block}
+#li-wheel .sl b{display:none}
+#li-wheel .sl i.q{display:block;position:absolute;right:-4px;bottom:-4px;min-width:16px;height:16px;line-height:16px;
+  border-radius:8px;background:#0b0e13;border:1px solid #ffffff40;font-size:9.5px;font-style:normal;font-weight:700;
+  text-align:center;padding:0 3px;color:#fff}
 #li-wheel .sl.no .ic{color:#ffd27a}
+#li-wheel .sl.no i.q{color:#ffd27a;border-color:#ffd27a66}
 #li-dmg{position:absolute;inset:0;overflow:hidden}
 #li-dmg .d{position:absolute;font-weight:800;font-size:15px;color:#ffd75e;text-shadow:0 1px 3px #000;
   animation:liUp .75s ease-out forwards}
@@ -1510,11 +1514,16 @@ export function renderWheel() {
   W.slots.forEach((s, i) => {
     const a = ((n === 1 ? 90 : i * 360 / n)) * Math.PI / 180;   // ٧٦٠: سلوت واحد على يمين المركز — فوق كان بيقع تحت بانر الدايرة
     const d = el('div', 'sl' + (s.ok ? '' : ' no'), w);
-    d.style.left = (50 + Math.sin(a) * 37) + '%';
-    d.style.top = (50 - Math.cos(a) * 37) + '%';
+    /* ٣٩٪: على ١٨٠ = ٧٠px عن المركز (hub r=٤٢ + سلوت r=٢٣ = ٦٥ → فاصل ٥)
+       وعلى ١٠٨ = ٤٢px (hub r=٢٢ + سلوت r=١٨ = ٤٠ → فاصل ٢) */
+    d.style.left = (50 + Math.sin(a) * 42) + '%';
+    d.style.top = (50 - Math.cos(a) * 42) + '%';
     const ic = el('span', 'ic', d); ic.textContent = (s.name || '?').slice(0, 1);   // مطوي: حرف واحد
     const b = el('b', '', d); b.textContent = s.name;
-    const q = el('i', '', d); q.textContent = s.ok ? ('×' + s.n) : (s.why || '×0');
+    /* البادج = الكمية دايمًا. سبب عدم الاستخدام في title بس —
+       كان بيتطبع تحت كل سلوت، ولو السبب واحد (صحتك مليانة) بيبان ٣ مرات كأنه غلط */
+    const q = el('i', 'q', d); q.textContent = '×' + s.n;
+    if (!s.ok) { d.title = s.why || ''; }
     d.addEventListener('pointerdown', e => {
       if (!W.sticky) return;
       e.preventDefault(); e.stopPropagation(); wheelUse(i);
