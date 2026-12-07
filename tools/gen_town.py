@@ -593,8 +593,12 @@ def build_town(src, seed, kind='classic'):
         areas.append({'id': 'zone_q%d_%s' % (k, th['name']), 'name_ar': na, 'name_en': ne, 'kind': 'zone',
                       'center': [round(cx, 1), round(cz, 1)],
                       'size': [th['gsize'][0] + 8, th['gsize'][1] + 8]})
-    areas.append({'id': 'zone_ridge', 'name_ar': 'جبل الوادي', 'name_en': 'Valley Ridge', 'kind': 'zone',
-                  'center': [0, round((HALF + 14) * 0.85, 1)], 'size': [round(HALF * 1.5, 1), 34]})
+    if not arena:
+        areas.append({'id': 'zone_ridge', 'name_ar': 'جبل الوادي', 'name_en': 'Valley Ridge', 'kind': 'zone',
+                      'center': [0, round((HALF + 14) * 0.85, 1)], 'size': [round(HALF * 1.5, 1), 34]})
+    else:
+        # الساحة: مفيش منطقة "ساحة السوق" زيادة في النص — الأسماء الأربعة كفاية
+        areas = [a for a in areas if a['id'] != 'zone_market']
     j['areas'] = areas
 
     # ---------- ١٣) الأرض والحدود ----------
@@ -609,7 +613,7 @@ def build_town(src, seed, kind='classic'):
                        'size': [th['gsize'][0], 0.4, th['gsize'][1]], 'rotation_y': round(ry, 1),
                        'type': 'ground', 'material': th['ground']})
     # طريق دائري بين المناطق: ٤ شرايح مش مربع كبير (عشان ألوان المناطق تبان)
-    rr = CR + 24
+    rr = (HALF - 5) if arena else (CR + 24)
     for k in range(4):
         a = k * 90
         rad = math.radians(a)
@@ -618,6 +622,30 @@ def build_town(src, seed, kind='classic'):
                        'size': [2 * rr + 9, 0.4, 9], 'rotation_y': round(a, 1),
                        'type': 'ground', 'material': 'dirt_road'})
     if arena:
+        # بقع أرض بألوان مختلفة (مش رمل واحد) + مسارات ترابية بين المباني
+        rndg = random.Random(4242)
+        GMATS = ['dirt_road', 'stone', 'rock', 'sand', 'paving', 'concrete']
+        for i in range(22):
+            sw = round(rndg.uniform(9, 19), 1)
+            sd = round(rndg.uniform(8, 17), 1)
+            lim = HALF - max(sw, sd) / 2 - 2.5
+            px = rndg.uniform(-lim, lim)
+            pz = rndg.uniform(-lim, lim)
+            ground.append({'id': 'ground_patch_%02d' % i, 'material': GMATS[i % len(GMATS)],
+                           'size': [sw, 0.4, sd],
+                           'position': [round(px, 1), round(0.022 + i * 0.003, 3), round(pz, 1)],
+                           'rotation_y': round(rndg.uniform(0, 90), 1), 'type': 'ground'})
+        for i, (cx, cz, _) in enumerate(centers):
+            L = math.hypot(cx, cz)
+            ang = math.degrees(math.atan2(cz, cx))
+            ground.append({'id': 'ground_path_c%d' % i, 'material': 'dirt_road',
+                           'size': [round(L, 1), 0.4, 3.4],
+                           'position': [round(cx / 2, 1), 0.02, round(cz / 2, 1)],
+                           'rotation_y': round(ang, 1), 'type': 'ground'})
+        ground.append({'id': 'ground_path_plaza', 'material': 'stone',
+                       'size': [30, 0.4, 3.0], 'position': [0, 0.021, 14], 'rotation_y': 0, 'type': 'ground'})
+        ground.append({'id': 'ground_path_plaza2', 'material': 'stone',
+                       'size': [30, 0.4, 3.0], 'position': [0, 0.021, -14], 'rotation_y': 0, 'type': 'ground'})
         # حدود صلبة: سور صخري عالي حوالين الساحة — اللاعب مش بيطلع برّه
         pwr = []
         for (px, pz, pw2, pd2, pry) in [(0, HALF - 1.2, 2 * HALF, 1.6, 0), (0, -HALF + 1.2, 2 * HALF, 1.6, 0),

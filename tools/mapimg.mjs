@@ -1,0 +1,13 @@
+import http from 'http'; import fs from 'fs'; import path from 'path'; import puppeteer from 'puppeteer-core';
+const root = path.resolve('www');
+const MIME={'.js':'application/javascript','.json':'application/json','.png':'image/png','.html':'text/html'};
+const srv = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u === '/') u = '/mapimg.html'; fs.readFile(path.join(root, u), (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': MIME[path.extname(u)]||'application/octet-stream' }); r.end(d); }); });
+await new Promise(r => srv.listen(8901, r));
+const map = process.argv[2] || 'map_arena_saqr';
+const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox','--disable-dev-shm-usage'] });
+const p = await b.newPage(); await p.setViewport({ width: 1400, height: 1400 });
+await p.goto('http://127.0.0.1:8901/mapimg.html?map=' + map, { waitUntil: 'load' });
+await p.waitForFunction('document.title==="ready"', { timeout: 25000 });
+await p.screenshot({ path: '/downloads/mapimg-' + map + '.png' });
+console.log('ok', map);
+await b.close(); srv.close();

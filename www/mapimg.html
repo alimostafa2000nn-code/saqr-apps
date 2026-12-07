@@ -1,0 +1,125 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#0d0f0e}canvas{display:block}</style></head>
+<body><canvas id="c" width="1400" height="1400"></canvas>
+<script>
+const q = new URLSearchParams(location.search);
+fetch('/assets/maps/' + (q.get('map') || 'map_arena_saqr') + '.json').then(r => r.json()).then(j => {
+  const cv = document.getElementById('c'), x = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  const PAD = 96;                       // هامش للشبكة والحروف
+  const bmin = j.bounds.min, bmax = j.bounds.max;
+  const spanX = bmax[0] - bmin[0], spanZ = bmax[1] - bmin[1];
+  const S = Math.min((W - 2 * PAD) / spanX, (H - 2 * PAD) / spanZ);
+  const CX = W / 2, CZ = H / 2;
+  const X = v => CX + v * S, Z = v => CZ + v * S;
+  const GC = { sand: '#c9b184', dirt_road: '#a8875a', stone: '#9a9483', rock: '#7d7669',
+               paving: '#b3ada0', concrete: '#a8a49b', mud_brick: '#a07a58', metal: '#8f9498', wood: '#9a7a55' };
+  const BC = { concrete: '#4a4b4e', metal: '#3f4a52', mud_brick: '#6b4a35', rock: '#57534b', stone: '#5d5a52', wood: '#5f4630' };
+  // ١) الأرض الأساسية (مقصوصة على حدود الخريطة)
+  x.save();
+  x.beginPath(); x.rect(X(bmin[0]), Z(bmin[1]), spanX * S, spanZ * S); x.clip();
+  x.fillStyle = GC[j.ground[0].material] || '#c9b184';
+  x.fillRect(X(bmin[0]), Z(bmin[1]), spanX * S, spanZ * S);
+  // ٢) بقع الأرض والطرق (الأحدث فوق)
+  for (const g of j.ground) {
+    if (g.id === 'ground_main') continue;
+    x.save(); x.translate(X(g.position[0]), Z(g.position[2])); x.rotate(-(g.rotation_y || 0) * Math.PI / 180);
+    x.fillStyle = GC[g.material] || '#a8875a';
+    x.globalAlpha = g.id.indexOf('patch') === 0 ? 0.75 : 1;
+    x.fillRect(-g.size[0] * S / 2, -g.size[2] * S / 2, g.size[0] * S, g.size[2] * S);
+    x.restore(); x.globalAlpha = 1;
+  }
+  x.restore();   // نهاية قص الأرض
+  // ٣) النخل
+  for (const t of j.trees) {
+    x.fillStyle = '#4b7a3a'; x.beginPath();
+    x.arc(X(t.position[0]), Z(t.position[2]), Math.max(2.2, (t.canopy_m || 4) * S * 0.42), 0, 6.3); x.fill();
+  }
+  // ٤) الغطا
+  for (const c of j.cover) {
+    x.save(); x.translate(X(c.position[0]), Z(c.position[2])); x.rotate(-(c.rotation_y || 0) * Math.PI / 180);
+    x.fillStyle = '#6f6a5e';
+    x.fillRect(-c.size[0] * S / 2, -c.size[2] * S / 2, c.size[0] * S, c.size[2] * S); x.restore();
+  }
+  // ٥) الحيطان
+  for (const w of j.walls) {
+    x.save(); x.translate(X(w.position[0]), Z(w.position[2])); x.rotate(-(w.rotation_y || 0) * Math.PI / 180);
+    x.fillStyle = (w.id || '').indexOf('arena_wall') === 0 ? '#2b2620' : '#7a6a58';
+    x.fillRect(-w.size[0] * S / 2, -w.size[2] * S / 2, w.size[0] * S, w.size[2] * S); x.restore();
+  }
+  // ٦) المباني: ظل + سطح + إطار
+  const rect = (o, fill, stroke) => {
+    x.save(); x.translate(X(o.position[0]), Z(o.position[2])); x.rotate(-(o.rotation_y || 0) * Math.PI / 180);
+    const w = o.size[0] * S, d = o.size[2] * S;
+    if (fill) { x.fillStyle = fill; x.fillRect(-w / 2, -d / 2, w, d); }
+    if (stroke) { x.strokeStyle = stroke; x.lineWidth = 1.6; x.strokeRect(-w / 2, -d / 2, w, d); }
+    x.restore();
+  };
+  for (const b of j.buildings) {
+    x.save(); x.translate(X(b.position[0]) + 3, Z(b.position[2]) + 3); x.rotate(-(b.rotation_y || 0) * Math.PI / 180);
+    x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(-b.size[0] * S / 2, -b.size[2] * S / 2, b.size[0] * S, b.size[2] * S); x.restore();
+  }
+  for (const b of j.buildings) {
+    const fill = b.enterable ? '#8a6a45' : (BC[b.material] || '#4a4b4e');
+    rect(b, fill, b.enterable ? '#2f2317' : '#2a2a2a');
+  }
+  // ٧ب) تغطية اللي برّه الحدود (مفيش أرض فاضية برّه)
+  {
+    const bx0 = X(bmin[0]), bz0 = Z(bmin[1]), bw2 = spanX * S, bh2 = spanZ * S;
+    x.fillStyle = '#0d100c';
+    x.fillRect(0, 0, W, bz0);
+    x.fillRect(0, bz0 + bh2, W, H - (bz0 + bh2));
+    x.fillRect(0, bz0, bx0, bh2);
+    x.fillRect(bx0 + bw2, bz0, W - (bx0 + bw2), bh2);
+  }
+  // ٧) الشبكة والحروف (A-H أفقي، J-P رأسي)
+  const COLS = 8, ROWS = 7;
+  const ALPHA = 'ABCDEFGH', ROMAN = 'JKLMNOP';
+  x.strokeStyle = 'rgba(255,255,255,.22)'; x.lineWidth = 1;
+  x.font = 'bold 17px system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  for (let i = 0; i <= COLS; i++) {
+    const px = PAD + (W - 2 * PAD) * i / COLS;
+    x.beginPath(); x.moveTo(px, PAD); x.lineTo(px, H - PAD); x.stroke();
+    if (i < COLS) { x.fillStyle = 'rgba(255,255,255,.65)'; x.fillText(ALPHA[i], px + (W - 2 * PAD) / COLS / 2, PAD - 20); }
+  }
+  for (let k = 0; k <= ROWS; k++) {
+    const py = PAD + (H - 2 * PAD) * k / ROWS;
+    x.beginPath(); x.moveTo(PAD, py); x.lineTo(W - PAD, py); x.stroke();
+    if (k < ROWS) { x.fillStyle = 'rgba(255,255,255,.65)'; x.fillText(ROMAN[k], PAD - 26, py + (H - 2 * PAD) / ROWS / 2); }
+  }
+  // ٨) الحدود
+  x.strokeStyle = '#e8d9a8'; x.lineWidth = 3;
+  x.strokeRect(X(bmin[0]), Z(bmin[1]), spanX * S, spanZ * S);
+  // ٩) أسماء المناطق
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  for (const a of (j.areas || [])) {
+    const inside = a.center[0] > bmin[0] && a.center[0] < bmax[0] && a.center[1] > bmin[1] && a.center[1] < bmax[1];
+    if (!inside) continue;
+    const cx2 = X(a.center[0]), cz2 = Z(a.center[1]);
+    x.font = 'bold 20px system-ui,sans-serif';
+    const tw = x.measureText(a.name_ar).width;
+    x.fillStyle = 'rgba(12,12,10,.72)';
+    const pad = 7;
+    x.beginPath();
+    const bx = cx2 - tw / 2 - pad, by = cz2 - 15, bw = tw + pad * 2, bh = 30, rr2 = 6;
+    x.moveTo(bx + rr2, by); x.arcTo(bx + bw, by, bx + bw, by + bh, rr2); x.arcTo(bx + bw, by + bh, bx, by + bh, rr2);
+    x.arcTo(bx, by + bh, bx, by, rr2); x.arcTo(bx, by, bx + bw, by, rr2); x.closePath(); x.fill();
+    x.fillStyle = '#fff8e6'; x.fillText(a.name_ar, cx2, cz2);
+  }
+  // ١٠) العنوان + المفتاح
+  x.textAlign = 'left'; x.textBaseline = 'top'; try { x.direction = 'ltr'; } catch (e) {}
+  x.font = 'bold 26px system-ui,sans-serif'; x.fillStyle = '#f3e6c4'; x.textAlign = 'center';
+  x.fillText((j.meta.name_ar || j.meta.map_id) + '  ·  ' + Math.round(spanX) + '×' + Math.round(spanZ) + ' م', W / 2, 34);
+  x.textAlign = 'left';
+  const leg = [['#8a6a45', 'بيت يدخله اللاعب'], ['#4a4b4e', 'مبنى'], ['#6f6a5e', 'غطا'], ['#4b7a3a', 'نخل'],
+               ['#a8875a', 'طريق ترابي'], ['#c9b184', 'رمل'], ['#2b2620', 'السور']];
+  x.font = '15px system-ui,sans-serif';
+  leg.forEach((l, i) => {
+    const lx0 = W - 190;
+    const ly = H - 26 - (leg.length - i) * 22;
+    x.fillStyle = 'rgba(10,10,8,.6)'; x.fillRect(lx0 - 6, ly - 3, 172, 20);
+    x.fillStyle = l[0]; x.fillRect(lx0, ly, 16, 14);
+    x.fillStyle = '#e6dcc4'; x.fillText(l[1], lx0 + 24, ly);
+  });
+  document.title = 'ready';
+});
+</script></body></html>

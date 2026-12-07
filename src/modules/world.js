@@ -500,7 +500,8 @@ export function buildMapGeometry(ctx, j) {
     });
     const m = new THREE.Mesh(geo, mat);
     m.rotation.x = -Math.PI / 2;
-    m.position.set(g.position[0], 0.02, g.position[2]);
+    // y من الخريطة لو محدد (بقع أرض فوق بعض بمستويات مختلفة عشان مفيش z-fighting)
+    m.position.set(g.position[0], (typeof g.position[1] === 'number' && g.position[1] > 0) ? g.position[1] : 0.02, g.position[2]);
     m.receiveShadow = true; m.userData.kind = g.material || 'sand'; m.userData.ground = true;
     ctx.worldMeshes.push(m);
     ctx.scene.add(m);
