@@ -1,0 +1,11 @@
+import {shouldPlace} from '../src/modules/decals.js';
+let pass = 0, fail = 0;
+const ok = (c, m) => { if (c) { pass++; console.log('PASS', m); } else { fail++; console.log('FAIL', m); } };
+const cam = { position: { x: 0, y: 0, z: 0, distanceTo(p) { return Math.hypot(p.x, p.y, p.z); } } };
+ok(shouldPlace({ x: 3, y: 0, z: 0 }, cam) === true, 'كاميرا حية والحيطة على 3 متر → بيتحط');
+ok(shouldPlace({ x: 200, y: 0, z: 0 }, cam) === false, 'نقطة على 200 متر → بتترمي');
+ok(shouldPlace({ x: 3, y: 0, z: 0 }, null) === true, 'مفيش كاميرا → بيتحط (مش بيترمي)');
+ok(shouldPlace({ x: 3, y: 0, z: 0 }, {}) === true, 'كاميرا بدون position → بيتحط');
+ok(shouldPlace(null, cam) === false, 'مفيش نقطة → مفيش أثر');
+console.log(fail ? '\n' + fail + ' FAILED' : '\nALL DECALS TESTS PASSED', '(' + pass + ' passed)');
+process.exit(fail ? 1 : 0);

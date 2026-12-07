@@ -128,6 +128,8 @@ function makeTexture(kind) {
 // ---------------------------------------------------------------- الحالة
 const layers = {};        // { hard: {mesh, max, n, i}, soft: {...} }
 let scene = null;
+let camRef = null;   // الكاميرا الحية اللي بترسم (مش game.camera)
+let _origin = null;  // أصل الطلقة اللي جاي في الحدث — أدق من أي كاميرا
 let ready = false;
 const _v = new THREE.Vector3(), _n = new THREE.Vector3(), _q = new THREE.Quaternion();
 const _roll = new THREE.Quaternion(), _pos = new THREE.Vector3(), _scl = new THREE.Vector3();
@@ -179,13 +181,21 @@ function ensure() {
 
 // ---------------------------------------------------------------- وضع أثر
 // point: نقطة الاصطدام، normal: اتجاه السطح (مش لازم يكون متطبع)، kind: userData.kind
+// قرار المكان لوحده، من غير تكتشر ولا رندر: عشان يتست مباشرة.
+// مفيش كاميرا → بنحط الأثر. الرفض الصامت هو اللي خلّى باج «مفيش أثر رصاص» يعيش.
+export function shouldPlace(point, cam) {
+  if (!point) return false;
+  if (!cam || !cam.position) return true;
+  return _v.copy(point).distanceTo(cam.position) <= MAX_DIST;
+}
+
 export function impact(point, normal, kind) {
   if (!point || !normal) return null;
   if (!ensure()) return null;
-  if (game && game.camera) {
-    const d = _v.copy(point).distanceTo(game.camera.position);
-    if (d > MAX_DIST) { stats.skipped++; return null; }
-  }
+  // المسافة بتتقاس من الكاميرا اللي بترسم فعلاً. قبل كده كانت بتتقاس من game.camera،
+  // وده مش الكاميرا الشغالة في البيلد، فكل إصابة كانت بتترفض كإنها أبعد من 70 متر
+  // (مفيش أثر رصاص بيظهر في اللعبة خالص). لو مفيش كاميرا، منرفضش — بنحط الأثر.
+  if (!shouldPlace(point, _origin || camRef)) { stats.skipped++; return null; }
   const cls = surfaceClass(kind);
   const L = layers[cls];
   const k = String(kind || '').toLowerCase();
@@ -267,12 +277,14 @@ let unhook = null;
 register('decals', {
   init(ctx) {
     scene = (ctx && ctx.scene) || (game && game.scene) || null;
+    camRef = (ctx && ctx.camera) || (game && game.camera) || null;
     ready = false;
     stats.impacts = 0; stats.skipped = 0;
     if (unhook) { try { unhook(); } catch (e) {} unhook = null; }
     unhook = on(EV.SHOT, d => {
       const h = d && d.hit;
       if (!h || !h.point) return;
+      _origin = (d && d.origin) || null;   // المسافة بتتقاس من أصل الطلقة نفسه
       let nrm = null;
       try {
         if (h.face && h.face.normal) {
@@ -292,7 +304,7 @@ register('decals', {
 });
 
 if (typeof window !== 'undefined') {
-  window.__DECALS = { count, clear, impact, stats, drawCalls, surfaceClass, slot };
+  window.__DECALS = { count, clear, impact, stats, drawCalls, surfaceClass, slot, shouldPlace };
 }
 
 export default { impact, clear, count };

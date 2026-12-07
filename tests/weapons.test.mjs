@@ -43,7 +43,7 @@ ATT.init(ctx);
 
 /* ---------- ١) الأسلحة الجديدة اتسجلت ---------- */
 const NEW = Object.keys(Wm.EXTRA);
-ok(NEW.length === 18, '١٨ سلاح جديد: ' + NEW.length);
+ok(NEW.length === 21, '٢١ سلاح جديد: ' + NEW.length);
 ok(NEW.every(id => WEAPONS[id] && WEAPONS[id].dmg > 0 && WEAPONS[id].rpm > 0), 'كل سلاح جديد ليه ضرر ومعدل نار');
 ok(NEW.every(id => Wm.MANIFEST_ALIAS[id] && WEAPONS[id].weight >= 0), 'كل سلاح جديد ليه موديل مانح ووزن');
 
@@ -214,6 +214,8 @@ ok(ATTmod.isLocked('m416', 'laser') === false, 'بعد شيل الاقتصاد: 
   const sc = new THREE.Scene();
   ATT.init({ P, W, scene: sc, camera: cam, bots: [], boxes: [] });
   const wid = W.id || 'm416';
+  const L0 = ATT.light();
+  ok(!!L0 && L0.visible === true && L0.intensity === 0, 'الضوء متسخّن من أول تحميل: ظاهر بشدة 0 (مفيش recompile)');
   globalThis.__ECO = { weaponLevel: () => 6 };
   ok(ATT.set(wid, 'light', 'flashlight') === true, 'الكشاف بيركب على السلاح');
   const L1 = ATT.light();
@@ -221,11 +223,34 @@ ok(ATTmod.isLocked('m416', 'laser') === false, 'بعد شيل الاقتصاد: 
   ok(L1.spots === 1, 'SpotLight واحد بس في المشهد: ' + L1.spots);
   ok(ATT.effects(wid).light === true, 'effects بتقول الكشاف شغال');
   ATT.set(wid, 'light', null);
-  ok(ATT.light().visible === false, 'لما نشيل الملحق الضوء بيطفي');
+  const L2 = ATT.light(); ok(L2 && L2.on === false && L2.intensity === 0, 'لما نشيل الملحق الضوء بيطفي (شدة 0) → ' + JSON.stringify(L2));
+  ok(ATT.light().visible === true, 'بعد الإطفاء الضوء لسه في المشهد (تسخين)');
   ATT.set(wid, 'light', 'flashlight'); ATT.set(wid, 'light', null); ATT.set(wid, 'light', 'flashlight');
   ok(ATT.light().spots === 1, 'بعد تركيب وشيل ٣ مرات لسه SpotLight واحد: ' + ATT.light().spots);
   ATT.set(wid, 'light', null);
   delete globalThis.__ECO;
+}
+
+/* ---------- ٨٩٥: وقت طلوع السلاح من الشنطة ---------- */
+{
+  const {drawTime} = await import('../src/modules/weapons.js');
+  ok(drawTime('m416') > drawTime('p18c'), 'البندقية بتطلع أبطأ من المسدس');
+  ok(drawTime('awm') > drawTime('m416'), 'القناصة أبطأ من البندقية');
+  ok(drawTime('nope') > 0, 'سلاح مش معروف ليه وقت افتراضي');
+}
+
+/* ---------- بنادق ببجي الناقصة: AKM / ACE32 / QBU ---------- */
+{
+  const {WEAPONS} = await import('../src/data.js');
+  const {registerWeapons, drawTime} = await import('../src/modules/weapons.js');
+  try { registerWeapons(); } catch (e) {}
+  ok(!!WEAPONS.akm && WEAPONS.akm.dmg === 47 && WEAPONS.akm.ammo === '7.62', 'AKM اتضاف بأرقامه');
+  ok(!!WEAPONS.ace32 && WEAPONS.ace32.cat === 'ar' && WEAPONS.ace32.draw === 0.52, 'ACE32 بندقية بطلوع أسرع (0.52)');
+  ok(drawTime('ace32') < drawTime('m416'), 'ACE32 بيطلع أسرع من البندقية العادية');
+  ok(!!WEAPONS.qbu && WEAPONS.qbu.placeholderMesh === true, 'QBU معلّم placeholderMesh');
+  ok(WEAPONS.qbu.rpm > WEAPONS.sks.rpm, 'QBU أسرع من SKS: ' + WEAPONS.qbu.rpm + ' > ' + WEAPONS.sks.rpm);
+  ok(WEAPONS.qbu.dmg < WEAPONS.sks.dmg, 'QBU أقل ضرر من SKS: ' + WEAPONS.qbu.dmg + ' < ' + WEAPONS.sks.dmg);
+  ok(WEAPONS.qbu.ammo === '5.56' && WEAPONS.sks.ammo === '7.62', 'QBU ذخيرة 5.56 وSKS 7.62 (مش نسخة)');
 }
 
 console.log(fail ? '\n' + fail + ' FAILED' : '\nALL WEAPON TESTS PASSED', '(' + pass + ' passed)');
