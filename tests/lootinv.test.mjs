@@ -10,7 +10,7 @@ const ok = (c, m) => { c ? (pass++, console.log('PASS', m)) : (fail++, console.l
 const { INV, ITEMS, CFG, capacity, used, free, addItem, removeItem, count, setBackpack,
   equipArmor, absorb, repairArmor, useItem, tickHeal, boostSpeed, canUse, buildingKind,
   makeDropContents, dropSpot, levelColor, itemLabel, syncGearVisual, weightUsed, addWorld,
-  medDropDue, makeMedDropContents, makeArmorDropContents, flareAt, callDrop, teamNeeds, itemParts, takeBagItem, takeAllBag, openBag, isFull, capText, weightCap, overweight, kgOf, splitStack, tickEquip } = LI;
+  medDropDue, makeMedDropContents, makeArmorDropContents, flareAt, callDrop, teamNeeds, itemParts, wouldOverflow, overflowTag, takeBagItem, takeAllBag, openBag, isFull, capText, weightCap, overweight, kgOf, splitStack, tickEquip } = LI;
 
 /* ---- السعة ومستويات الشنطة (129، 140، 413، 645) ---- */
 LI.resetMatch();
@@ -128,12 +128,12 @@ ok(used() > 0 && used() < 6, '٦٠ طلقة بتاخد ' + used().toFixed(2) + '
 /* ---- 145: حدود الوزن بالكيلو ---- */
 LI.resetMatch();
 ok(weightUsed() === 0, 'أول الماتش الوزن صفر');
-ok(weightCap() === CFG.weightCap, 'سقف الوزن من غير شنطة: ' + weightCap() + ' كجم');
+ok(weightCap() === 9, 'سقف الوزن من غير شنطة = ٩ كجم: ' + weightCap());
 setBackpack(3);
-ok(weightCap() === CFG.weightCap + 14, 'شنطة ٣ بتزود السقف لـ' + weightCap() + ' كجم');
+ok(weightCap() === 26, 'شنطة ٣ سقفها ٢٦ كجم: ' + weightCap());
 LI.resetMatch(); setBackpack(3);
 addItem('5.56', 180);
-ok(Math.abs(weightUsed() - 2.16) < 0.01, '١٨٠ طلقة = ' + weightUsed().toFixed(2) + ' كجم');
+ok(Math.abs(weightUsed() - 1.8) < 0.01, '١٨٠ طلقة = ' + weightUsed().toFixed(2) + ' كجم (٠.٠١ للرصاصة)');
 const capW = weightCap();
 let took = 0;
 for (let i = 0; i < 40; i++) took += addItem('5.56', 180);   // لغاية السقف
@@ -143,12 +143,12 @@ ok(took < 40 * 180, 'السقف بيمنع زيادة (' + took + ' طلقة ب�
 ok(addItem('vest3', 1) === 1, 'الدرع التقيل بيتلبس عادي مش بيتزنق في الوزن');
 // القسري بيتعدى سقف الوزن (سقف ضيّق مؤقت عشان الخانات متبقاش هي اللي بتمنع)
 LI.resetMatch();
-const savedCap = CFG.weightCap;
-CFG.weightCap = 1;
+const savedCap = CFG.packWeight[0];
+CFG.packWeight[0] = 1;
 ok(addItem('medkit', 2) === 0, 'سقف الوزن بيرفض الشنطة التقيلة (٣.٢ كجم > ١)');
 ok(addItem('medkit', 2, { force: true }) === 2, 'القسري بيتعدى سقف الوزن');
 ok(overweight() === true, 'overweight() بتقر الوزن الزيادة');
-CFG.weightCap = savedCap;
+CFG.packWeight[0] = savedCap;
 
 /* ---- 765: تقسيم الذخيرة ---- */
 LI.resetMatch(); setBackpack(3);
@@ -266,6 +266,26 @@ LI.resetMatch();
 addItem('5.56', 30);
 const ct = LI.capText();
 ok(/^[٠-٩.]+\/[٠-٩]+$/.test(ct), 'سطر السعة مقرّب وبأرقام عربية: ' + ct);
+
+
+/* ---- 145: الأرقام الجديدة (قرار 12:31) والعلامة قبل الأخذ ---- */
+LI.resetMatch();
+ok(weightCap() === 9, 'من غير شنطة: ٩ كجم');
+setBackpack(1); ok(weightCap() === 12, 'شنطة ١: ١٢ كجم');
+setBackpack(2); ok(weightCap() === 18, 'شنطة ٢: ١٨ كجم');
+setBackpack(3); ok(weightCap() === 26, 'شنطة ٣: ٢٦ كجم');
+ok(Math.abs(kgOf('5.56', 100) - 1) < 1e-9, '١٠٠ رصاصة = ١ كجم بالظبط');
+LI.resetMatch();
+ok(wouldOverflow('medkit', 1) === false, 'شنطة فاضية: مفيش تعدية');
+ok(overflowTag('5.56', 30) === '', 'الذخيرة الخفيفة مابتتعلمش');
+// الواقع الحالي: الخانات بتتملي قبل الوزن (أقصى وزن ممكن ٣.٢ كجم في ٨ خانات) —
+// فبنجرّب العلامة بسقف ضيّق مؤقت عشان نتأكد إنها بتظهر وبتقول ليه
+const saveP0 = CFG.packWeight[0];
+CFG.packWeight[0] = 1;
+addItem('medkit', 1, { force: true });
+ok(wouldOverflow('medkit', 1) === true, 'لما السقف يتقفل، العنصر التقيل بيتعلّم قبل الأخذ');
+ok(overflowTag('medkit', 1).indexOf('السقف') > 0, 'العلامة بتقول ليه: ' + overflowTag('medkit', 1));
+CFG.packWeight[0] = saveP0;
 
 console.log('\n' + (fail ? 'FAILED ' + fail + ' / ' : 'ALL LOOTINV TESTS PASSED (') + (pass + fail) + (fail ? '' : ' passed)'));
 process.exit(fail ? 1 : 0);
