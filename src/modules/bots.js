@@ -689,6 +689,30 @@ function placeBot(b, ox, oz, rMin, rMax, tries) {
   return false;
 }
 
+/* ٧٦٠: توزيع البوتات على الخريطة — قطاعات متساوية حوالين المركز.
+   كل بوت في قطاعه، مسافة عشوائية ١٥-٤٠٪ من نصف القطر، حد أدنى ١٠٠م من الحرف
+   و٨٠م بين أي بوتين. الحلقة حوالين اللاعب بقت وضع تدريب بس (spawnRing صريح). */
+const SPREAD_EDGE = 100, SPREAD_MIN = 80;
+function sectorSpawn(i, n, bounds, taken) {
+  const B = (typeof bounds === 'number' && isFinite(bounds) && bounds > 0) ? bounds : 450;
+  const R = Math.max(1, B - SPREAD_EDGE);
+  const k = Math.max(1, n | 0);
+  const seg = TAU / k;
+  const list = Array.isArray(taken) ? taken : [];
+  let best = null, bestD = -1;
+  for (let t = 0; t < 160; t++) {
+    const a = (i % k) * seg + rnd() * seg * 0.6;
+    const r = R * (0.15 + rnd() * 0.35);
+    let x = Math.sin(a) * r, z = Math.cos(a) * r;
+    x = clamp(x, -R, R); z = clamp(z, -R, R);
+    let d = Infinity;
+    for (const o of list) { if (!o) continue; d = Math.min(d, Math.hypot(o.x - x, o.z - z)); }
+    if (d >= SPREAD_MIN) return { x, z, d: Math.round(d) };
+    if (d > bestD) { bestD = d; best = { x, z, d: Math.round(d) }; }
+  }
+  return best || { x: 0, z: 0, d: 0 };
+}
+
 // مستوى برقم أو باسم: 3 / 'صعب' / 'pro' / 'bot_level_4'
 function levelIndex(l) {
   if (typeof l === 'string') {
@@ -742,7 +766,8 @@ function spawnBots(n, level, opts) {
     const b = makeBot(1, S.level, STYLE_KEYS[Math.floor(rnd() * STYLE_KEYS.length)], pick());
     const sp = S.cfg.useMapSpawns ? teamSpawn(1, i) : null;
     if (sp) { b.x = b.lastX = sp.x; b.z = b.lastZ = sp.z; syncMesh(b); placeBot(b, sp.x, sp.z, 0, 6); }
-    else placeBot(b, pp.x, pp.z, ring[0], ring[1]);
+    else if (S.cfg.spawnRing) placeBot(b, pp.x, pp.z, ring[0], ring[1]);
+    else { const sp2 = sectorSpawn(i, ne, S.bounds, S.bots); b.x = b.lastX = sp2.x; b.z = b.lastZ = sp2.z; }
     b.yaw = Math.atan2(pp.x - b.x, pp.z - b.z);
     syncMesh(b);
     b.thinkAt = clk() + (i % 3) * 37;
@@ -1789,7 +1814,7 @@ export function stats() {
 }
 // للاختبارات من غير متصفح (tests/bots.test.mjs)
 export const __test = {
-  loadoutFor, wpnRange, wpnDmg, wpnBurst, zoneInfo, chooseCover, perceive,
+  loadoutFor, wpnRange, wpnDmg, wpnBurst, zoneInfo, chooseCover, perceive, sectorSpawn, SPREAD_EDGE, SPREAD_MIN,
   state: () => S,
 };
 
