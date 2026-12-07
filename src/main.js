@@ -1002,6 +1002,8 @@ initTouch(P,keys,shoot,reload,switchSlot);
 let last=performance.now();
 register('scopes',{init(ctx){scopes.init({camera:ctx.camera,weapon:ctx.W,opticBase:'assets/'})},update(dt){scopes.update(dt)}});
 Object.assign(game,{scene,camera:cam,renderer:R,sun,sky,P,W,keys,boxes,worldMeshes,bots,loot,ray,audio:null,strings:null});
+/* ctx.grenadeAt للوحدات: no-op لحد ما grenades.js يصدّر throwAt */
+try{game.grenadeAt=(x,z,team)=>{const g=get('grenades');return !!(g&&typeof g.throwAt==='function'&&g.throwAt(x,z,team));}}catch(e){}
 initAll(game);
 modes.init({
   register:(n,m)=>register(n,m), t,
