@@ -1653,12 +1653,32 @@ export function openModelPreview(itemId) {
     const box = new THREE.Box3().setFromObject(root);
     const size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
     // الكادر: الجسم بيتقاس بالطول (واقف)، والسلاح بأطول بُعد (ممدود) وبزاوية ٣/٤
-    const span = kind === 'weapon' ? Math.max(size.x, size.y, size.z) : size.y * 1.04;
-    const dist = (span / 2) / Math.tan((cam.fov * Math.PI / 180) / 2) * (kind === 'weapon' ? 1.35 : 1.10);
     if (kind === 'weapon') {
-      cam.position.set(c.x + span * 0.42, c.y + span * 0.5, c.z + dist * 0.8);
+      // السلاح ممدود على Z (الماسورة على -Z) — كاميرا على المحور الأفقي = بروفايل جانبي،
+      // والمسافة محسوبة من الـbounding box عشان السلاح يملأ ~٧٠% من عرض الكادر دايمًا.
+      const halfH = Math.tan((cam.fov * Math.PI / 180) / 2);
+      const halfW = halfH * (cam.aspect || 1);
+      const L = Math.max(size.z, 0.1);
+      const distW = L / (1.4 * halfW);
+      cam.position.set(c.x + distW, c.y + size.y * 0.12, c.z);
       cam.lookAt(c.x, c.y, c.z);
-    } else {
+      cam.updateProjectionMatrix();
+      PREV.kind = 'weapon';
+      PREV.obj = root;
+      PREV.spin = 0;
+      const tickW = () => {
+        if (!PREV.obj) return;
+        PREV.spin += 0.010;
+        PREV.obj.rotation.y = Math.sin(PREV.spin) * 0.22;   // ميل خفيف يوضّح العمق
+        renderer.render(scene, cam);
+        PREV.raf = requestAnimationFrame(tickW);
+      };
+      tickW();
+      return;
+    }
+    const span = size.y * 1.04;
+    const dist = (span / 2) / Math.tan((cam.fov * Math.PI / 180) / 2) * 1.10;
+    {
       cam.position.set(c.x, c.y + size.y * 0.04, c.z + dist);
       cam.lookAt(c.x, c.y + size.y * 0.02, c.z);
     }
