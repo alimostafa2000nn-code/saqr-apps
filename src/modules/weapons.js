@@ -1,6 +1,9 @@
 // weapons.js — حالة السلاح: خانتين، مخزن لكل سلاح، تعمير، معدل نار، تبديل.
 // مبتعرفش حاجة عن المشهد أو الكاميرا: بترجّع الأحداث، وmain.js بيرسم الموديل.
 import { register, EV, emit, on, get } from '../shared.js';
+import { build as buildWpnMesh } from './wpnmesh.js';
+// شكل السلاح (ميش إجرائي) — مستخدم من البوتات ولوحة السلاح، ومنشور للتصوير
+ export const meshFor = buildWpnMesh;
 import { WEAPONS, SPEC, LOOT_T } from '../data.js';
 import STR from '../../www/assets/i18n/strings_weapons.json';
 import { t } from '../strings.js';
@@ -103,8 +106,8 @@ export const EXTRA = {
 
 // موديل السلاح الجديد = ميش سلاح موجود في المانيفست (مفيش أصول 3D جديدة)
 export const MANIFEST_ALIAS = {
-  famas:'aug', g36c:'qbz', p90:'pp19', mp5k:'smg', s12k:'shotgun', s1897:'shotgun',
-  o12:'sawed_off', dbs:'s686', mosin:'kar98k', win94:'sks', vss:'mk14', slr:'sks',
+  famas:'aug', g36c:'qbz', p90:'groza', mp5k:'smg', s12k:'shotgun', s1897:'shotgun',
+  o12:'sawed_off', dbs:'s686', mosin:'kar98k', win94:'m24', vss:'mk14', slr:'sks',
   mk47:'akm', mg3:'m249', lynx:'awm', p18c:'p92', skorpion:'pistol', r45:'r1895',
 };
 
