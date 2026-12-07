@@ -24,7 +24,7 @@ const LS_LANG = 'maydan_lang';
 const DEF = { gfx: 'mid', fps: false, crosshair: true,
   sound: { on: true, fx: true, steps: true, ambient: true, volume: .85 }, lang: 'ar',
   vib: { on: true, fire: true, strength: 2 }, fov: 70,
-  sens: { g: 1, s: 1 }, lefty: false, hud: true, prone: false };
+  sens: { g: 1, s: 1 }, lefty: false, hud: true, prone: true };   // قرار ١٠:٢٩ — زرار الانبطاح ظاهر افتراضيًا زي ببجي
 
 // نصوص إنجليزي للشاشة. ملف النصوص في الريبو عربي بس، فلحد ما strings_en.json يوصل
 // الشاشة دي بتترجم نفسها.

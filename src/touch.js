@@ -114,7 +114,7 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
   // ===== شريط تعديل الأزرار: حجم + شفافية + إعادة ضبط =====
   let sel=null;
   const bar=document.createElement('div');
-  bar.style.cssText='position:absolute;left:50%;transform:translateX(-50%);bottom:1.6vmin;display:none;'+
+  bar.style.cssText='position:absolute;left:0.6vw;bottom:0.6vh;display:none;'+
     'align-items:center;gap:1.6vmin;padding:1.4vmin 2vmin;border-radius:3vmin;background:#0b1220e6;'+
     'border:1px solid #ffffff3a;z-index:62;direction:rtl;font:bold 3.2vmin Cairo,system-ui,sans-serif;color:#fff';
   const nm=document.createElement('span'); nm.textContent='اختار زر'; nm.style.minWidth='14vmin';

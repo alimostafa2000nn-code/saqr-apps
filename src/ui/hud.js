@@ -214,7 +214,7 @@ export function setProneButton(on) {
   if (!_el) return null;
   if (on && !_el._proneBtn) {
     const b = _el.registerAction('prone', 'انبطاح', () => { try { if (_el._hooks && _el._hooks.onProne) _el._hooks.onProne(); } catch (e) {} });
-    if (b) { b.style.top = '38.8vmin'; _el._proneBtn = b; }
+    if (b) { b.style.top = '-9.7vmin'; _el._proneBtn = b; }   // ١٠:٣٢ — كان ٣٨٫٨vmin فكان بيتحسب تحت الشاشة (y≈435 على 412)
     return b;
   }
   if (!on && _el._proneBtn) { _el.removeAction('prone'); _el._proneBtn = null; }
@@ -1153,7 +1153,8 @@ try { if (typeof document !== 'undefined') wireHudEvents(); } catch (e) { consol
 try {
   if (typeof localStorage !== 'undefined') {
     const raw = localStorage.getItem('maydan_settings_v1');
-    if (raw) { const j = JSON.parse(raw); if (j && j.prone === true) setTimeout(() => setProneButton(true), 900); }
+    const j = raw ? JSON.parse(raw) : {};
+    if (!j || j.prone !== false) setTimeout(() => setProneButton(true), 900);
   }
 } catch (e) {}
 try { on('settings_change', d => { if (d && d.key === 'prone') setProneButton(!!d.val); }); } catch (e) {}
