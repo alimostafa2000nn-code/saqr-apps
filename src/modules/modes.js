@@ -2089,6 +2089,13 @@ function create(ctx) {
     }
     const paint = () => {
       panel.textContent = '';
+      /* ٩٠٣: الپانل كان خلفية مصمتة #0d0f14 على z-index 99999، واللوبي الـ3D على 99998 —
+         يعني الشخصيات كانت بتترسم تحت پانل معتم ومحدش شايفها. في خطوة اللوبي بس بنسيب
+         النص فوق معتم والوسط شفاف عشان الشخصيات تبان، والخطوتين التانيتين مصمتين عادي. */
+      panel.style.background = FLOW.step === 1
+        ? 'linear-gradient(180deg,#0d0f14 0%,#0d0f14 26%,rgba(13,15,20,.82) 36%,rgba(13,15,20,.15) 48%,rgba(13,15,20,0) 58%,rgba(13,15,20,0) 84%,rgba(13,15,20,.92) 100%)'
+        : '#0d0f14';
+      panel.style.backdropFilter = FLOW.step === 1 ? 'none' : 'blur(6px)';
       const head = document.createElement('div');
       head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;font-size:17px;font-weight:700';
       const title = document.createElement('div');
