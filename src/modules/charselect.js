@@ -28,7 +28,7 @@ const SKINS = ['desert', 'olive', 'night', 'city'];
 const VARIANTS_URL = 'assets/chars/variants.json';
 // عدد الشخصيات المعروضة: ٢٠ (كل التنويعات اللي في character.js). لو الأصول كبرت بعدين
 // غيّر الرقم ده وبس — الشاشة بتاخد أول SHOW تنويع من variants.json.
-const SHOW = 20;
+const SHOW = 8;   // علي (٨:٠٩): «عايز ٨ شخصيات يعني بس»
 
 // نصوص الشاشة: العربي من strings_ar.json لو موجود، وإلا الافتراضي اللي هنا.
 const EN = {

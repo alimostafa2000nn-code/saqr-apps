@@ -211,6 +211,55 @@ function facehair(kind, p, out) {
 }
 
 // ---------- الجسم ----------
+// بلاطة منحنية من بانلات: كل بانل بوكس رفيع ملفوف حوالين محور الجسم، فبيدّي
+// تقويسة حقيقية بحواف وعمق. القوس الأسطواني اللي كان قبلها كان بيتقري كلوح كرتون
+// مسطح من قدام (علي ٨:٠٥: «صناديق بنية مركّبة على الجسم»).
+// درع الصدر: سطح منحني واحد بزوايا مدورة (مش بلوكات). بيلف حوالين الضلوع
+// ويضيق عند الأطراف، فبيتقري بلاطة درع حقيقية مش صناديق مركّبة (علي ٨:١٣).
+function curvedShell(hx, hz, h, halfAngle, y, hex, segs, back) {
+  const n = segs || 18, m = 7;
+  const g = new THREE.BufferGeometry();
+  const verts = [], cols = [], idx = [];
+  const c = new THREE.Color(hex);
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    const a = -halfAngle + 2 * halfAngle * t;
+    const e = Math.min(1, Math.min(t, 1 - t) / 0.16);        // ٠ عند الطرف
+    const hh = h * (0.42 + 0.58 * Math.sqrt(Math.max(e, 0)));
+    for (let j = 0; j <= m; j++) {
+      const v = j / m - 0.5;
+      const bulge = 1 + 0.055 * Math.cos(v * Math.PI);
+      verts.push(Math.sin(a) * hx * bulge, y + hh * v * 2, (back ? -1 : 1) * Math.cos(a) * hz * bulge);
+      cols.push(c.r, c.g, c.b);
+    }
+  }
+  for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
+    const a0 = i * (m + 1) + j, b0 = a0 + 1, a1 = a0 + (m + 1), b1 = a1 + 1;
+    if (back) idx.push(a0, a1, b0, b0, a1, b1);
+    else idx.push(a0, b0, a1, b0, b1, a1);
+  }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+function curvedPlate(hx, hz, h, halfAngle, y, thick, hex, segs, back) {
+  const out = [];
+  const n = segs || 6;
+  const step = (2 * halfAngle) / n;
+  for (let i = 0; i < n; i++) {
+    const a = -halfAngle + step * (i + 0.5);
+    const g = new THREE.BoxGeometry(Math.max(2 * hx * Math.sin(step / 2) * 1.08, 0.02), h, thick);
+    if (back) { g.rotateY(Math.PI + a); g.translate(Math.sin(a) * hx, y, -Math.cos(a) * hz); }
+    else { g.rotateY(a); g.translate(Math.sin(a) * hx, y, Math.cos(a) * hz); }
+    colored(g, hex);
+    out.push(g);
+  }
+  return out;
+}
+
 const CHEST_Y = 1.235;   // كان ١٫٣٠ — الدرع والحمالة كانوا طالعين على الرقبة (علي ٥:٣٠)
 const HIP_Y = 1.03;
 
@@ -225,11 +274,13 @@ function bodyGear(kind, p, out) {
   // بلاطة أضيق وبحواف مدورة: البلاطة العريضة كانت بتتقري كرتونة
   // بلاطة الصدر: كانت بوكس مستوي ٠٫٠٣٦ عمق فبتتقري كلوح كرتون ملزوق على الصدر
   // (علي). بقت قوس أسطواني بيلف حوالين الضلوع + قوس تاني جواه للتقفيلة.
-  out.rest.push(arc(0.134, 0.206, -0.92, 1.84, 0, CHEST_Y + 0.055, 0.0, plate, 0.86));
-  out.rest.push(arc(0.128, 0.196, -0.80, 1.60, 0, CHEST_Y + 0.052, 0.0, shadeHex(plate, 1.07), 0.90));
+  out.rest.push(curvedShell(0.200, 0.163, 0.118, 0.92, CHEST_Y + 0.050, plate, 20));
+  out.rest.push(curvedShell(0.188, 0.152, 0.062, 0.80, CHEST_Y + 0.098, shadeHex(plate, 1.12), 16));
+  // حمالات الكتف: بتمشي على الكتف نفسه من البلاطة القدّام للورا
+  for (const sd of [1, -1]) out.rest.push(box(0.075, 0.030, 0.275, sd * 0.088, 1.443, -0.005, strap));
   out.rest.push(sph(0.118, 0, CHEST_Y + 0.062, 0.100, shadeHex(plate, 1.10), 0.96, 0.97, 0.34, 16, 12));
   out.rest.push(sph(0.108, 0, CHEST_Y + 0.008, 0.104, shadeHex(plate, 0.90), 0.94, 0.62, 0.30, 16, 10));
-  out.rest.push(box(0.212, 0.215, 0.040, 0, CHEST_Y + 0.055, -0.126, shadeHex(plate, 0.92)));
+  out.rest.push(curvedShell(0.196, 0.158, 0.115, 0.88, CHEST_Y + 0.048, shadeHex(plate, 0.94), 20, true));
   out.rest.push(sph(0.120, 0, CHEST_Y + 0.055, -0.098, shadeHex(plate, 0.92), 0.94, 0.96, 0.36, 14, 10));
   for (const sd of [1, -1]) {
     // الحمالة الجانبية كانت بوكس ٢٧×٢٦ سم غامق -> بتتقري كلوح أسود بارز من الجناب
@@ -311,6 +362,22 @@ function buildShape(kind, p, out) {
   }
 }
 
+// اتجربت واتشالت: الأسطوانة على الفخذ والساق طلعت بره الرجل في وضعية idle.
+function legShape(p, out) {
+  // البنطلون في الميش كيس واسع مالوش شكل رجل. الأسطوانات المستدقة دي بتحدد
+  // فخذ + سمانة + ركبة، فالرجل بتتقري رجل من ٥ متر.
+  const cloth = shadeHex(p.cloth || '#6b7250', 0.60);
+  for (const sd of [1, -1]) {
+    const th = new THREE.CylinderGeometry(0.098, 0.112, 0.36, 12, 1, false);
+    th.translate(sd * 0.100, 0.845, 0.006);
+    out.rest.push(colored(th, cloth));
+    const sh = new THREE.CylinderGeometry(0.070, 0.092, 0.40, 12, 1, false);
+    sh.translate(sd * 0.100, 0.440, 0.010);
+    out.rest.push(colored(sh, shadeHex(cloth, 1.05)));
+    out.rest.push(sph(0.076, sd * 0.100, 0.648, 0.020, shadeHex(cloth, 0.92), 1.0, 0.9, 1.0, 12, 10));
+  }
+}
+
 function legGear(p, out) {
   // واقي ركبة + بوت غامق: دول بيعملوا فرق في السيلويت من ٥م أكتر من أي تفصيلة صغيرة.
   // الألوان كانت بتطلع سودة تقريبًا فالبوت وواقي الركبة بيتقروا كمكعبات سودة
@@ -337,12 +404,91 @@ function armBand(p, out) {
   }
 }
 
+// اتجربت واتشالت: الأسطوانة المربوطة بعظمة العضد بتلف مع العظمة صح، بس في وضعية
+// idle (الدراع متقاطع قدام) بتطلع أفقية بره الجسم — أسوأ من اللوح المسطح.
+function armSleeve(p, out) {
+  // الدراع في الميش لوح مسطح (كم من كم بولي واحد)، فأول ما يتشاف من قريب
+  // بيبان كرتونة. الكم الأسطواني ده بيدّي عضد + ساعد + كف بشكل دراع حقيقي،
+  // ومربوط بعظمة العضد/الساعد فبيلف معاهم زي أي قطعة تانية.
+  const cloth = shadeHex(p.cloth || '#6b7250', 0.52);   // نفس درجة الجاكيت الغامق
+  for (const s of [1, -1]) {
+    const up = new THREE.CylinderGeometry(0.062, 0.072, 0.20, 14, 1, false);
+    up.rotateZ(Math.PI / 2); up.translate(s * 0.290, 1.356, -0.022);
+    out.rest.push(colored(up, cloth));
+    const fo = new THREE.CylinderGeometry(0.048, 0.060, 0.22, 14, 1, false);
+    fo.rotateZ(Math.PI / 2); fo.translate(s * 0.510, 1.372, 0.004);
+    out.rest.push(colored(fo, shadeHex(cloth, 1.07)));
+    // كوع: كورة صغيرة بتقفل الفاصل بين العضد والساعد
+    out.rest.push(sph(0.054, s * 0.398, 1.362, -0.010, shadeHex(cloth, 0.86), 1.0, 1.0, 1.0, 12, 10));
+  }
+}
+
 function gloves(p, out) {
   // قفاز عسكري على الإيد — بيتحرك مع عظمة الكف
   for (const s of [1, -1]) {
     out.rest.push(box(0.070, 0.085, 0.062, s * 0.7735, 1.4560, 0.012, p.dark, 0, 0, 0));
     out.rest.push(box(0.074, 0.030, 0.066, s * 0.7735, 1.4970, 0.012, p.leather, 0, 0, 0));
   }
+}
+
+// ---------- لزق القطع على السطح الفعلي للجسم ----------
+// الأرقام دي **مقاسة من ميش الجسم نفسه** (مقاطع كل ٤ سم في وضعية الرست)، مش
+// مخمّنة. القطع كانت مكتوبة بأرقام على وضعية T قديمة: القفاز كان على y=1.456
+// والكف الفعلي عند y=1.36 وz=+0.095 — فكان بيطير بره الإيد بـ١٠ سم.
+const SURF = [
+  // y,    نصف العرض,  سطح الصدر z,  سطح الضهر z
+  [0.55, 0.14, 0.120, -0.090],
+  [0.70, 0.21, 0.125, -0.090],
+  [0.84, 0.21, 0.175, -0.135],
+  [1.00, 0.20, 0.160, -0.115],
+  [1.10, 0.19, 0.150, -0.150],
+  [1.24, 0.19, 0.140, -0.160],
+  [1.32, 0.21, 0.150, -0.200],
+  [1.44, 0.16, 0.110, -0.170],
+];
+const ARM = [
+  // |x|,  مركز y,  مركز z,  نصف القطر
+  [0.22, 1.350, -0.020, 0.090],
+  [0.34, 1.350, -0.020, 0.080],
+  [0.45, 1.380, 0.000, 0.065],
+  [0.60, 1.380, 0.010, 0.060],
+  [0.72, 1.375, 0.060, 0.050],
+  [0.80, 1.360, 0.095, 0.045],
+  [0.90, 1.350, 0.100, 0.040],
+];
+
+function lerpTable(t, v, i0, i1) {
+  if (v <= t[0][0]) return t[0];
+  if (v >= t[t.length - 1][0]) return t[t.length - 1];
+  for (let i = 0; i < t.length - 1; i++) {
+    const a = t[i], b = t[i + 1];
+    if (v >= a[0] && v <= b[0]) {
+      const k = (v - a[0]) / Math.max(b[0] - a[0], 1e-6);
+      return [v, a[i0] + (b[i0] - a[i0]) * k, a[i1] + (b[i1] - a[i1]) * k];
+    }
+  }
+  return t[t.length - 1];
+}
+const surfAt = y => { const r = lerpTable(SURF, y, 2, 3); return { zf: r[1], zb: r[2] }; };
+const armAt = x => { const r = lerpTable(ARM, x, 1, 2); return { yc: r[1], zc: r[2] }; };
+
+// بتحرّك القطعة (مش بتغيّر حجمها) لحد ما تلمس السطح: قطعة على الصدر تترحّك
+// لورا/لقدام لحد ما وشها يلمس الصدر، وقطعة على الدراع تتوسّط على محور الدراع.
+function snapPiece(g) {
+  g.computeBoundingBox();
+  const bb = g.boundingBox;
+  if (!bb) return;
+  const cx = (bb.max.x + bb.min.x) / 2, cy = (bb.max.y + bb.min.y) / 2, cz = (bb.max.z + bb.min.z) / 2;
+  const hy = (bb.max.y - bb.min.y) / 2, hz = (bb.max.z - bb.min.z) / 2;
+  const ax = Math.abs(cx);
+  if (ax > 0.22 && hy < 0.12 && hz < 0.12) {          // على الدراع: توسيط على محور العظمة
+    const a = armAt(ax);
+    g.translate(0, a.yc - cy, a.zc - cz);
+    return;
+  }
+  // قطع الجسم (صدر/ضهر/رجل) بتتساب بأرقامها: جرّبت أزحها على السطح المقاس
+  // فطلع الدرع لوح مسطح والشنطة سيلندر على الرقبة — الأرقام المكتوبة أدق من
+  // زحزحة عامة. اللي بيتصلح هنا هو قطع الدراع بس، لأنها كانت أسوأ حاجة.
 }
 
 // ---------- التجميع ----------
@@ -401,7 +547,8 @@ function piecesFor(spec, skin) {
 const IDENTITY4 = new THREE.Matrix4();
 const SPECS = new Map();     // id التنويعة -> spec (عشان تغيير السكن يلاقي التنويعة من الموديل)
 // مادة العتاد: ألوان الفيرتكس (نفس اللي character.js بيستخدمها للعتاد)
-const SKIN_GEAR_MAT = new THREE.MeshLambertMaterial({ vertexColors: true, color: 0xffffff });
+// DoubleSide: بلاطة الدرع سطح منحني مفتوح من غير سماكة، فمحتاجة تتشاف من الوشين
+const SKIN_GEAR_MAT = new THREE.MeshLambertMaterial({ vertexColors: true, color: 0xffffff, side: THREE.DoubleSide });
 
 // مواضع العظام في وضعية الرست (مساحة الموديل). لو موجودة، كل قطعة عتاد بتتربط
 // بأقرب عظمة ليها فعلاً بدل تخمين بالارتفاع — التخمين كان بيربط قطع ببعيد عنها
@@ -421,10 +568,17 @@ const BUCKET_OF = {
 
 // أقرب عظمة لمركز القطعة (بمسافة على المحورين + وزن أقل للمحور Y عشان قطعة
 // على الكتف تروح للدراع مش للرقبة)
-function nearestBone(cx, cy, cz) {
+// عظام الدراع/الإيد: القطع اللي على الصدر أو الجناب متتربطش بيها أبدًا.
+// كانت أقرب عظمة لقطعة على جنب الصدر تطلع عظمة الدراع، فأول ما الدراع يتني
+// في وضعية التصويب القطعة بتلف معاه وتطير بره الجسم (الصناديق العايمة).
+const ARM_BUCKETS = { armL: 1, armR: 1, foreL: 1, foreR: 1, handL: 1, handR: 1 };
+
+function nearestBone(cx, cy, cz, allowArms) {
   let best = null, bd = Infinity;
   for (const name in BONE_POS) {
-    if (!BUCKET_OF[name]) continue;
+    const bk = BUCKET_OF[name];
+    if (!bk) continue;
+    if (!allowArms && ARM_BUCKETS[bk]) continue;
     const p = BONE_POS[name];
     const dx = cx - p[0], dy = cy - p[1], dz = cz - p[2];
     const d = dx * dx + dy * dy + dz * dz;
@@ -468,7 +622,8 @@ export function build(spec, skin, boneIndex) {
       }
       cx /= pos.count; cy /= pos.count; cz /= pos.count;
       if (BONE_POS) {
-        const nb = nearestBone(cx, cy, cz);
+        // ٠٫٢٢ هو نص عرض الصدر تقريبًا: أقل من كده القطعة على الجسم، أكثر منه على الدراع
+        const nb = nearestBone(cx, cy, cz, Math.abs(cx) > 0.22);
         if (nb && BUCKET_OF[nb]) {
           g.userData.__team = isTeam;
           bucket[BUCKET_OF[nb]].push(g);
@@ -502,6 +657,7 @@ export function build(spec, skin, boneIndex) {
   const geosRest = [], geosTeam = [];
   for (const name of Object.keys(bucket)) {
     for (const g of bucket[name]) {
+      try { snapPiece(g); } catch (e) {}
       const t = tidy(g);
       skinAttrs(t, boneOf[name]);
       (g.userData.__team ? geosTeam : geosRest).push(t);

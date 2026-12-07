@@ -438,7 +438,8 @@ function dressBot(b) {
   let g = null;
   // طقم الفريق: b.color لو المودز حطّه، وإلا ترتيب ثابت على ٤ ألوان
   const _teamCol = b.color || ['green', 'red', 'blue', 'yellow'][((b.team | 0) % 4 + 4) % 4];
-  try { g = chars.make(botVariantIndex(b), { height: 1.75, teamColor: _teamCol }); } catch (e) { g = null; }
+  const _enemy = (b.team | 0) === 1;          // فريق ١ = عدو (نفس تقسيمة teamColor)
+  try { g = chars.make(botVariantIndex(b), { height: 1.75, teamColor: _teamCol, enemy: _enemy }); } catch (e) { g = null; }
   if (!g) return null;
   g.position.set(0, -STAND_Y, 0);             // رجلين الموديل على الأرض (الكبسولة مركزها STAND_Y)
   g.traverse(o => {

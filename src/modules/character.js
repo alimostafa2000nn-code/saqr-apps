@@ -812,6 +812,64 @@ export function attachGearVisual(root, gear) {
 
 // لون الفريق وقت اللعب (البوتات بتتبدّل فرقها) — بيغطي شريط الجسم وقطع العتاد
 // كان بيغطي شريط الجسم بس، فكان شريط الدراع في العتاد بيفضل بلون التنويعة.
+// صبغة العدو: لمعة حمرا خفيفة على الجسم كله — نفس فكرة ببجي (الخصم بيتقري
+// أحمر من غير ما يبقى فاقع). مش صارخة: ٠٫٣٥ شدة.
+// درجة لون الجسم النهائية على الميش المركّب نفسه.
+// ليه دي موجودة: التلوين في paintVariant بيتم على مشهد التنويعة قبل أي كلون،
+// ولما التنويعة بتبقى طقم فريق (teamVariant) بتتولد من غير تدرجات، فالجسم
+// كان بيرجع أبيض ويفضل غامق جدًا مهما اتغيّر في variants.json.
+function toneBody(root, v, skinId) {
+  if (!root) return 0;
+  const sk = skinOf(v, skinId);
+  const t = (sk && sk.tint) || {};
+  let n = 0;
+  root.traverse(o => {
+    if (!o.isMesh || !o.material) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    const out = mats.map(m => {
+      if (!m) return m;
+      const k = (m.name || '').toLowerCase();
+      const tt = t[k];
+      if (!Array.isArray(tt) || !m.color) return m;
+      const c = m.clone();
+      c.color = new THREE.Color(tt[0], tt[1], tt[2]);
+      // الكلون بيفقد onBeforeCompile بتاع الريم (الـuserData بيتنسخ فالحراسة بتمنعه)
+      if (c.userData) c.userData.__rim = false;
+      try { addRim(c); } catch (e) {}
+      c.needsUpdate = true;
+      n++;
+      return c;
+    });
+    o.material = Array.isArray(o.material) ? out : out[0];
+  });
+  return n;
+}
+
+export function setEnemy(root, on, strength) {
+  if (!root) return false;
+  const k = strength === undefined ? 0.24 : strength;
+  root.traverse(o => {
+    if (!o.isMesh || !o.material) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    const out = mats.map(m => {
+      if (!m) return m;
+      if (/team/i.test(m.name || '')) return m;
+      if (on ? m.userData.__enemy === k : !m.userData.__enemy) return m;
+      const c = m.clone();
+      c.userData.__enemy = on ? k : 0;
+      if (on) { c.emissive = new THREE.Color(0x8a1a12); c.emissiveIntensity = k; }
+      else { c.emissive = new THREE.Color(0x000000); c.emissiveIntensity = 1; }
+      if (c.userData) c.userData.__rim = false;
+      try { addRim(c); } catch (e) {}
+      c.needsUpdate = true;
+      return c;
+    });
+    o.material = Array.isArray(o.material) ? out : out[0];
+  });
+  root.userData.enemy = !!on;
+  return true;
+}
+
 export function setTeam(root, hex) {
   if (!root) return;
   const col = new THREE.Color(hex);
@@ -923,29 +981,48 @@ export function make(index, opts) {
   const w = (v && v.wscale) || 1;
   root.scale.set(s * w, s, s * w);
   if (!vScene) applyVariant(root, v);
+  try { toneBody(root, v, skinId); } catch (e) { console.warn('[character] tone', e); }
   fixNormals(root);
   // نسب الجسم: راس أصغر شوية + صدر أعرض (بون سكيل، مش تعديل ميش) — الفرق بين
   // دمية كرتونية وجندي. الأنيميشن بيلف العظام بس، مش بيغيّر مقاساتها، فمفيش كليب بيتكسر.
+  // نسب الجسم على العظام نفسها (مش سكيل عام على الموديل كله): الراس أصغر،
+  // الكتفين أعرض، الدراعات والرجلين أطول. سكيل العظمة بيمتد لأولادها، فطول
+  // عظمة الفخذ بيطوّل الرجل كلها، وطول عضد الدراع بيطوّل الدراع كلها.
   try {
     const hb = root.getObjectByName('head');
-    if (hb) hb.scale.setScalar(0.93);
+    if (hb) hb.scale.setScalar(0.90);
     const cb = root.getObjectByName('chest');
-    if (cb) cb.scale.set(1.05, 1.0, 1.03);
-    // الأذرع كانت رفيعة أوي جنب الجسم (علي: «الأذرع رفيعة أوي مقارنة بالجسم»).
-    // سكيل على المحورين العموديين على عظمة الدراع (الدراع ماشي في X) فبيتخن من
-    // غير ما يطول، والسكيننج بيلف حوالين نفس العظمة.
+    if (cb) cb.scale.set(1.14, 1.0, 1.05);          // كتفين أعرض
     for (const n of ['upperarm_l', 'upperarm_r']) {
-      const b = root.getObjectByName(n); if (b) b.scale.set(1, 1.17, 1.17);
+      const b = root.getObjectByName(n); if (b) b.scale.set(1.08, 1.16, 1.16);
     }
     for (const n of ['forearm_l', 'forearm_r']) {
-      const b = root.getObjectByName(n); if (b) b.scale.set(1, 1.13, 1.13);
+      const b = root.getObjectByName(n); if (b) b.scale.set(1.07, 1.10, 1.10);
     }
+    for (const n of ['thigh_l', 'thigh_r']) {
+      const b = root.getObjectByName(n); if (b) b.scale.set(1, 1.09, 1);
+    }
+    for (const n of ['shin_l', 'shin_r']) {
+      const b = root.getObjectByName(n); if (b) b.scale.set(1, 1.07, 1);
+    }
+    // الطول اللي زاد من تطويل الرجلين والدراعات بيترجع لطوله المطلوب، عشان
+    // الشخصية تفضل ١٫٧٥ مش ١٫٩. القدمان عند y≈0 فالسكيل حوالين الأصل مش بيرفعها.
+    root.updateMatrixWorld(true);
+    const _v = new THREE.Vector3();
+    const fy = Math.min(
+      (root.getObjectByName('foot_l') || root).getWorldPosition(_v).y,
+      (root.getObjectByName('foot_r') || root).getWorldPosition(_v).y);
+    const hy2 = (root.getObjectByName('head') || root).getWorldPosition(_v).y;
+    const est = Math.max(hy2 - fy + 0.135, 0.5);
+    const k = (o.height || 1.75) / est;
+    if (isFinite(k) && k > 0.5 && k < 2) root.scale.multiplyScalar(k);
   } catch (e) {}
   if (o.yaw !== undefined) root.rotation.y = o.yaw;
   root.userData.variant = v ? v.id : null;
   root.userData.skin = skinId;
   root.userData.bodyH = +(h0 * s).toFixed(3);
   try { attachGear(root, v, skinId); } catch (e) { console.warn('[character] gear', e); }
+  if (o.enemy) { try { setEnemy(root, true, o.enemyStrength); } catch (e) {} }
   // دمج الـ11 مادة اتجرب وطلع بيكسر الـskinning (البوت بيظهر كابسولة) — مرجوع لحد ما نلاقي طريقة آمنة
   // الدمج اتجرب: بينزل 88 skinned mesh لـ8 وdraw calls 297→206، بس التشوه بيطلع blob من قريب. متوقف لحد ما يتظبط
   // try { mergeSkinned(root); } catch (e) {}
@@ -1147,7 +1224,7 @@ function emoteUI() {
    في lootinv.js:289 كان بيرجع undefined والعتاد ماكانش بيبان على الموديل. */
 export const MOD = {
   init() { try { emoteUI(); } catch (e) { console.warn('[character] emoteUI', e); } return true; },
-  make, update, forget, modelId, modelById, modelSkin, modelList, attachGearVisual, healMaplessParts, TINT,
+  make, update, forget, modelId, modelById, modelSkin, modelList, attachGearVisual, TINT,
   playEmote, stopEmote, emotes, emoteLabel
 };
 try { register('character', MOD); } catch (e) {}

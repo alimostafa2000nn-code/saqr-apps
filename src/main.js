@@ -1652,7 +1652,7 @@ const BOOT={map:null,wpn:null,err:null};
     ]);
     window.__CHARS=_ch; dressBots();
     if(_ch && _ch.timeout) console.warn('[boot] موديلات الشخصيات اتأخرت — اللعبة هتفتح من غيرها');
-  }catch(e){}
+  }catch(e){ window.__CHARSERR=String((e&&e.message)||e); console.warn('[chars] preload failed',e); }
   {const _lo=(typeof get==='function')?get('loadout'):null;const _lw=(_lo&&_lo.weapon)?_lo.weapon():'m416';
    W.slots[0]=_lw;W.mags[0]=(WEAPONS[_lw]||WEAPONS.m416).mag;}
   await equip(0,true);
