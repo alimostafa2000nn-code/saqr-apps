@@ -16,6 +16,8 @@
 //   أو دالة بنفس اسم الشاشة، بننده عليها بعد كل رسم. لو مش موجودة، الشاشة بتشتغل بالرسم الداخلي.
 import { register, get, on, emit, EV, AD, clamp } from '../shared.js';
 import { t } from '../strings.js';
+// نصوص الواجهة الخاصة بالوحدة (مش في strings_ar.json عشان مايتعارضش مع الفرق التانية)
+import UX from '../../www/assets/i18n/strings_uiux.json';
 
 const LS_PLAYER = 'maydan_player_v1';
 const LS_CFG = 'maydan_match_cfg_v1';
@@ -110,7 +112,9 @@ const FB = {
 let lang = 'ar';
 function tr(k, vars) {
   let s;
-  if (lang === 'en') s = EN[k] != null ? EN[k] : (FB[k] != null ? FB[k] : k);
+  const ux = (UX[lang] || {})[k] != null ? UX[lang][k] : (UX.ar && UX.ar[k] != null ? UX.ar[k] : null);
+  if (ux != null) s = ux;
+  else if (lang === 'en') s = EN[k] != null ? EN[k] : (FB[k] != null ? FB[k] : k);
   else { const v = t(k); s = v && v !== k ? v : (FB[k] != null ? FB[k] : k); }
   if (vars) for (const v in vars) s = s.split('{' + v + '}').join(String(vars[v]));
   return s;
@@ -288,6 +292,8 @@ const CSS = `
 #mm .prev .av{width:64px;height:64px;font-size:30px}
 #mm .prev b{font-size:18px}
 #mm .foot{font-size:11px;opacity:.4;text-align:center;flex:none;padding-top:6px}
+#mm .newsrow{display:flex;gap:8px;font-size:13.5px;line-height:1.65;align-items:flex-start}
+#mm .newsrow b{color:#d8b45a;flex:none}
 `;
 
 function injectCss() {
@@ -433,7 +439,15 @@ SCREENS.main = () => {
     go('team');
   }));
 
-  // زر المشاركة جنب آخر مباراة، مش مخبّي في الإعدادات
+  // دخول سريع (بند ٥٩٢) + الجديد في النسخة (بند ٥٨٩): صف واحد بعد زر اللعب على طول
+  const rQuick = h('div', 'row');
+  rQuick.appendChild(btn(tr('menu_quick'), '', () => {
+    if (!S.player.name) { go('player', true); return; }
+    startMatch();
+  }));
+  rQuick.appendChild(btn(tr('menu_news'), 'gh', () => go('news')));
+  box.appendChild(rQuick);
+
   const rTop = h('div', 'row');
   rTop.appendChild(btn(tr('menu_last_match'), '', () => go('results')));
   rTop.appendChild(btn(tr('menu_share'), 'gh', () => shareApp()));
@@ -448,6 +462,30 @@ SCREENS.main = () => {
   ct.appendChild(btn(tr('contact_whatsapp'), 'gh', () => openContact('whatsapp')));
   ct.appendChild(btn(tr('contact_gmail'), 'gh', () => openContact('gmail')));
   box.appendChild(ct);
+  el.body.appendChild(box);
+  return box;
+};
+
+// بند ٥٨٩: شاشة «الجديد في النسخة» — اللاعب بيعرف إن فيه شغل حصل من غير ما يسأل.
+function newsList() {
+  const pack = UX[lang] || {};
+  return pack.news_items || (UX.ar && UX.ar.news_items) || [];
+}
+
+SCREENS.news = () => {
+  header(false);
+  const box = h('div', 'mid');
+  box.appendChild(h('div', 'ttl', tr('menu_news')));
+  box.appendChild(h('div', 'sub', tr('news_sub')));
+  const card = h('div', 'card');
+  newsList().forEach(txt => {
+    const row = h('div', 'newsrow');
+    row.appendChild(h('b', null, '•'));
+    row.appendChild(h('span', null, txt));
+    card.appendChild(row);
+  });
+  box.appendChild(card);
+  box.appendChild(btn(tr('menu_back'), '', () => back()));
   el.body.appendChild(box);
   return box;
 };
@@ -653,13 +691,44 @@ function roster() {
   return rosterCache.data;
 }
 
+// ---------- تصويت اللوبي (٥٧٩ الخريطة + ٥٨٠ الوضع) ----------
+// مفيش سيرفر: أصوات البوتات بتتحسب مرة واحدة أول ما تدخل اللوبي، وصوتك بيتضاف عليها.
+const VOTE_MODES = ['mode_classic', 'mode_arena', 'mode_control'];
+let vote = null;
+function vTally(k, n) {
+  const a = new Array(k).fill(0);
+  for (let i = 0; i < n; i++) a[Math.floor(Math.random() * k)]++;
+  return a;
+}
+function vWinner(counts, mine) {
+  let best = 0, bestN = -1;
+  counts.forEach((n, i) => { const v = n + (mine === i ? 1 : 0); if (v > bestN) { bestN = v; best = i; } });
+  return best;
+}
+function voteInit() {
+  if (vote) return vote;
+  const n = Math.max(1, S.cfg.bots);
+  vote = { modes: VOTE_MODES.slice(), mBot: vTally(VOTE_MODES.length, n), myM: 0, maps: [], pBot: [], myP: 0 };
+  voteMaps();
+  return vote;
+}
+function voteMaps() {
+  const mo = vote.modes[vWinner(vote.mBot, vote.myM)];
+  vote.maps = MAPS.filter(m => m.mode === mo).map(m => m.id).slice(0, 3);
+  vote.pBot = vTally(vote.maps.length, Math.max(1, S.cfg.bots));
+  if (vote.myP >= vote.maps.length) vote.myP = 0;
+}
+function voteMapId() { return vote.maps[vWinner(vote.pBot, vote.myP)] || S.cfg.map; }
+function voteModeId() { return vote.modes[vWinner(vote.mBot, vote.myM)]; }
+
 SCREENS.lobby = () => {
   header(false);
+  voteInit();
   const box = h('div', 'mid');
   box.appendChild(h('div', 'ttl', tr('lobby_title')));
   box.appendChild(h('div', 'sub', tr('lobby_summary', {
-    mode: modeName((MAPS.find(m => m.id === S.cfg.map) || MAPS[0]).mode),
-    map: mapName(S.cfg.map), n: AD(S.cfg.bots), lv: AD(S.cfg.level + 1),
+    mode: modeName(voteModeId()),
+    map: mapName(voteMapId()), n: AD(S.cfg.bots), lv: AD(S.cfg.level + 1),
   })));
 
   const r = roster();
@@ -694,7 +763,31 @@ SCREENS.lobby = () => {
   row.appendChild(side(tr('lobby_enemy_team'), r.theirs, S.cfg.team === 'red' ? '#3fae6b' : '#d94040', false));
   box.appendChild(row);
 
-  box.appendChild(btn(tr('lobby_ready'), 'p', () => startMatch()));
+  // بطاقة التصويت: الوضع أولاً، وبعدين خرايطة
+  const vc = h('div', 'card');
+  vc.appendChild(h('div', 'lbl', tr('lobby_vote')));
+  const re = () => { el.body.innerHTML = ''; el.body.appendChild(SCREENS.lobby()); };
+  const voteRow = (items, counts, mine, pick) => {
+    const w = h('div', 'chips');
+    items.forEach((label, i) => {
+      const n = counts[i] + (mine === i ? 1 : 0);
+      const c = h('div', 'chip' + (mine === i ? ' on' : ''), label + ' ' + AD(n));
+      c.addEventListener('click', () => { pick(i); re(); });
+      w.appendChild(c);
+    });
+    return w;
+  };
+  vc.appendChild(voteRow(vote.modes.map(modeName), vote.mBot, vote.myM, i => { vote.myM = i; voteMaps(); }));
+  vc.appendChild(voteRow(vote.maps.map(mapName), vote.pBot, vote.myP, i => { vote.myP = i; }));
+  vc.appendChild(h('div', 'tip', tr('lobby_vote_note')));
+  box.appendChild(vc);
+
+  box.appendChild(btn(tr('lobby_ready'), 'p', () => {
+    S.cfg.map = voteMapId();
+    saveCfg();
+    vote = null;
+    startMatch();
+  }));
   el.body.appendChild(box);
   return box;
 };
@@ -817,6 +910,7 @@ export function show(name) {
 let _autoIv = null;
 function go(name, reset) {
   if (_autoIv) { clearInterval(_autoIv); _autoIv = null; }
+  if (name !== 'lobby') vote = null;
   if (reset) stack.length = 0;
   stack.push(S.screen);
   show(name);
@@ -951,6 +1045,9 @@ export function close() {
   el.root.classList.remove('on');
   el.on = false;
 }
+
+// للاختبارات (من غير متصفح)
+export const __voteTest = { winner: vWinner, tally: vTally, init: voteInit, maps: voteMaps, mapId: voteMapId, modeId: voteModeId, get vote() { return vote; } };
 
 const API = { open, close, show, startMatch, showLoading, hideLoading, showResults, lastMatch, cfg, player, setCfg, setPlayer, isOpen, screens: SCREENS };
 

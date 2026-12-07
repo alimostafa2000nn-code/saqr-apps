@@ -1,0 +1,52 @@
+{
+  "ar": {
+    "tab_gfx": "الجرافيك",
+    "tab_sound": "الصوت",
+    "tab_ctrl": "التحكم",
+    "tab_acct": "الحساب",
+    "settings_sens_g": "حساسية التصويب",
+    "settings_sens_s": "حساسية السكوب",
+    "sens_note": "كل ما الرقم يعلى، الشاشة بتلف أسرع بنفس السحبة.",
+    "settings_lefty": "يد شمال",
+    "settings_hud": "واجهة اللعب",
+    "settings_hud_note": "اقفلها لو عايز شاشة نضيفة وأصعب.",
+    "menu_quick": "دخول سريع",
+    "menu_news": "الجديد في النسخة",
+    "lobby_vote": "تصويت الفريق",
+    "lobby_vote_note": "صوتك مع أصوات البوتات، واللي ياخد أكتر صوت هو اللي بيتلعب.",
+    "news_sub": "آخر اللي اتغير في اللعبة.",
+    "news_items": [
+      "إعدادات بتبويبات: جرافيك، صوت، تحكم، حساب.",
+      "حساسية تصويب وحساسية سكوب بسلايدر، ووضع اليد الشمال.",
+      "خيار واجهة اللعب: تقدر تقفل المؤشرات ولوحات الشاشة.",
+      "اللوبي فيه تصويت على الوضع والخريطة.",
+      "دخول سريع من الشاشة الرئيسية على آخر إعداد لعبت بيه.",
+      "خريطة صغيرة وبوصلة وسجل قتل وساحة تدريب."
+    ]
+  },
+  "en": {
+    "tab_gfx": "Graphics",
+    "tab_sound": "Sound",
+    "tab_ctrl": "Controls",
+    "tab_acct": "Account",
+    "settings_sens_g": "Aim sensitivity",
+    "settings_sens_s": "Scoped sensitivity",
+    "sens_note": "Higher means the view turns faster for the same drag.",
+    "settings_lefty": "Left-handed layout",
+    "settings_hud": "Game HUD",
+    "settings_hud_note": "Turn it off for a cleaner, harder screen.",
+    "menu_quick": "Quick play",
+    "menu_news": "What is new",
+    "lobby_vote": "Team vote",
+    "lobby_vote_note": "Your vote plus the bots votes. The option with most votes is the one played.",
+    "news_sub": "The latest changes in the game.",
+    "news_items": [
+      "Settings split into tabs: graphics, sound, controls, account.",
+      "Aim and scoped sensitivity sliders, and a left-handed layout.",
+      "A game HUD switch: hide the crosshair and the screen panels.",
+      "The lobby now votes on the mode and the map.",
+      "Quick play from the main screen with your last setup.",
+      "Mini map, compass, kill feed and a training range."
+    ]
+  }
+}

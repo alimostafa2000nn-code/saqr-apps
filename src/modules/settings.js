@@ -14,6 +14,8 @@
 import { register, on, emit, AD } from '../shared.js';
 import { t } from '../strings.js';
 import { setMuted, sfx } from '../audio.js';
+// نصوص الواجهة الخاصة بالوحدة (بند ١١٤: نصوص كل فريق في ملفه، مش في strings_ar.json)
+import UX from '../../www/assets/i18n/strings_uiux.json';
 
 const LS = 'maydan_settings_v1';
 const LS_GFX = 'maydan_gfx';
@@ -21,7 +23,8 @@ const LS_LANG = 'maydan_lang';
 
 const DEF = { gfx: 'mid', fps: false, crosshair: true,
   sound: { on: true, fx: true, steps: true, ambient: true }, lang: 'ar',
-  vib: { on: true, fire: true, strength: 2 }, fov: 70 };
+  vib: { on: true, fire: true, strength: 2 }, fov: 70,
+  sens: { g: 1, s: 1 }, lefty: false, hud: true };
 
 // نصوص إنجليزي للشاشة. ملف النصوص في الريبو عربي بس، فلحد ما strings_en.json يوصل
 // الشاشة دي بتترجم نفسها.
@@ -59,6 +62,8 @@ const el = { root: null, body: null, toast: null, fps: null, open: false };
 let fpsAcc = 0, fpsN = 0, toastT = 0, resetT = 0;
 
 function tr(k) {
+  const ux = (UX[lang] || {})[k] != null ? UX[lang][k] : (UX.ar && UX.ar[k] != null ? UX.ar[k] : null);
+  if (ux != null) return ux;
   if (lang === 'en') return EN[k] || FB[k] || k;
   const v = t(k);
   return v && v !== k ? v : (FB[k] || k);
@@ -90,6 +95,12 @@ function read() {
         }
         if (j.lang === 'ar' || j.lang === 'en') d.lang = j.lang;
         if (j.fov >= 60 && j.fov <= 100) d.fov = j.fov | 0;
+        if (j.sens && typeof j.sens === 'object') {
+          if (j.sens.g >= .4 && j.sens.g <= 2) d.sens.g = Math.round(j.sens.g * 10) / 10;
+          if (j.sens.s >= .4 && j.sens.s <= 2) d.sens.s = Math.round(j.sens.s * 10) / 10;
+        }
+        if (typeof j.lefty === 'boolean') d.lefty = j.lefty;
+        if (typeof j.hud === 'boolean') d.hud = j.hud;
       }
     } else {
       // أول تشغيل بعد النسخة القديمة: نحترم اللي كان محفوظ قبل كده
@@ -167,23 +178,41 @@ function applyLang() {
   } catch (e) {}
 }
 
+// الحساسية واليد الشمال والواجهة بتخص الشاشة كلها، فبتتطبق على <html> و<body>
+// وبتتنشر في window.__SENS عشان touch.js يقراها وقت السحب (من غير استيراد بين الملفين).
+function applyLayout() {
+  try {
+    document.documentElement.classList.toggle('lefty', !!S.lefty);
+    document.body.classList.toggle('nohud', !S.hud);
+  } catch (e) {}
+  try { window.__SENS = { g: S.sens.g, s: S.sens.s }; } catch (e) {}
+  try {
+    window.dispatchEvent(new CustomEvent('saqr:layout', {
+      detail: { lefty: !!S.lefty, hud: !!S.hud, sens: clone(S.sens) },
+    }));
+  } catch (e) {}
+}
+
 function applyAll() {
   applyGfx(S.gfx);
   applySound();
   applyCrosshair();
   applyFps();
   applyLang();
+  applyLayout();
 }
 
 // ---------- الشاشة ----------
 
 const CSS = `
-#mset{position:fixed;inset:0;z-index:45;display:none;align-items:center;justify-content:center;
- background:#000000c8;backdrop-filter:blur(3px);font-family:system-ui,sans-serif;padding:10px}
+#mset{position:fixed;inset:0;z-index:45;display:none;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;
+ background:#000000c8;backdrop-filter:blur(3px);font-family:system-ui,sans-serif;padding:10px;overflow-x:hidden;overflow-y:auto}
 #mset.on{display:flex}
-#mset .sheet{width:min(94vw,520px);max-height:94vh;display:flex;flex-direction:column;
+#mset .sheet{flex:0 0 auto;width:min(94vw,520px);max-width:94vw;min-width:0;max-height:min(86vh,calc(100vh - 124px));margin:auto;overflow-x:hidden;display:flex;flex-direction:column;
  background:linear-gradient(#14161c,#0c0e12);border:1px solid #ffffff24;border-radius:20px;color:#f2eee2;
  box-shadow:0 18px 50px #000a;overflow:hidden}
+@media (max-height:720px){#mset .sheet{max-height:calc(100vh - 168px)}}
+#mset>#lo-entry{flex:0 0 auto;width:min(94vw,520px)!important;max-width:94vw;margin:0 auto!important}
 #mset .hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;
  border-bottom:1px solid #ffffff1a}
 #mset .hd b{font-size:19px;font-weight:700}
@@ -213,6 +242,11 @@ const CSS = `
 #mset .tst{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);background:#1e8f5a;
  color:#fff;font-size:14px;padding:7px 16px;border-radius:12px;opacity:0;transition:opacity .2s;pointer-events:none}
 #mset .tst.on{opacity:1}
+#mset .tabs{display:flex;gap:6px;padding:2px 0 4px;flex:none}
+#mset .tab{flex:1;text-align:center;padding:10px 4px;border-radius:12px;background:#ffffff0d;
+ border:1px solid #ffffff1e;font-size:13.5px;color:#cfc9ba}
+#mset .tab.on{background:#d8b45a2e;border-color:#d8b45a;color:#ffe9b0;font-weight:700}
+#mset .tab:active{transform:scale(.97)}
 `;
 
 function injectCss() {
@@ -250,84 +284,123 @@ function toggleRow(label, val, onPick) {
   return r;
 }
 
+// تبويبات الإعدادات (بند ٢٢٤): جرافيك / صوت / تحكم / حساب. القايمة الطويلة كانت بتضيّع اللاعب.
+const TABS = ['gfx', 'sound', 'ctrl', 'acct'];
+const TAB_KEY = { gfx: 'tab_gfx', sound: 'tab_sound', ctrl: 'tab_ctrl', acct: 'tab_acct' };
+let tab = 'gfx';
+
+function tabBar() {
+  const w = h('div', 'tabs');
+  TABS.forEach(k => {
+    const b = h('div', 'tab' + (k === tab ? ' on' : ''), tr(TAB_KEY[k]));
+    b.dataset.tab = k;
+    b.addEventListener('click', () => { tab = k; renderBody(); });
+    w.appendChild(b);
+  });
+  return w;
+}
+
+// صف سلايدر واحد (الحساسية / مجال الرؤية)
+function sliderRow(label, val, min, max, step, onPick) {
+  const r = h('div', 'row');
+  r.appendChild(h('span', null, label));
+  const rng = document.createElement('input');
+  rng.type = 'range';
+  rng.min = String(min); rng.max = String(max); rng.step = String(step);
+  rng.value = String(val);
+  const out = h('b', 'fovv', String(val));
+  rng.addEventListener('input', () => { out.textContent = rng.value; });
+  rng.addEventListener('change', () => onPick(+rng.value));
+  r.appendChild(rng); r.appendChild(out);
+  return r;
+}
+
 function renderBody() {
   const b = el.body;
   b.innerHTML = '';
+  b.appendChild(tabBar());
 
-  const g = h('div', 'sec');
-  g.appendChild(h('div', 'lbl', tr('settings_graphics')));
-  g.appendChild(chips([['high', tr('quality_high')], ['mid', tr('quality_medium')], ['low', tr('quality_low')]],
-    S.gfx, v => setSetting('gfx', v)));
-  g.appendChild(h('div', 'note', tr('gfx_note')));
-  g.appendChild(toggleRow(tr('settings_show_fps'), S.fps, v => setSetting('fps', v)));
-  g.appendChild(toggleRow(tr('settings_crosshair'), S.crosshair, v => setSetting('crosshair', v)));
-  {
-    const fr = h('div', 'row');
-    fr.appendChild(h('span', null, tr('settings_fov')));
-    const rng = document.createElement('input');
-    rng.type = 'range'; rng.min = '60'; rng.max = '100'; rng.step = '5'; rng.value = String(S.fov);
-    const out = h('b', 'fovv', String(S.fov));
-    rng.addEventListener('input', () => { out.textContent = rng.value; });
-    rng.addEventListener('change', () => setSetting('fov', +rng.value));
-    fr.appendChild(rng);
-    fr.appendChild(out);
-    g.appendChild(fr);
+  if (tab === 'gfx') {
+    const g = h('div', 'sec');
+    g.appendChild(h('div', 'lbl', tr('settings_graphics')));
+    g.appendChild(chips([['high', tr('quality_high')], ['mid', tr('quality_medium')], ['low', tr('quality_low')]],
+      S.gfx, v => setSetting('gfx', v)));
+    g.appendChild(h('div', 'note', tr('gfx_note')));
+    g.appendChild(toggleRow(tr('settings_show_fps'), S.fps, v => setSetting('fps', v)));
+    g.appendChild(toggleRow(tr('settings_crosshair'), S.crosshair, v => setSetting('crosshair', v)));
+    g.appendChild(toggleRow(tr('settings_hud'), S.hud, v => setSetting('hud', v)));
+    g.appendChild(h('div', 'note', tr('settings_hud_note')));
+    g.appendChild(sliderRow(tr('settings_fov'), S.fov, 60, 100, 5, v => setSetting('fov', v)));
+    b.appendChild(g);
   }
-  b.appendChild(g);
 
-  // أماكن الأزرار: كان فيه ⚙ عايم فوق اللعب جنب الميني ماب — بقى صف هنا
-  const ly = h('div', 'sec');
-  {
-    const lr = h('div', 'row');
-    lr.appendChild(h('span', null, tr('settings_layout')));
-    const lb = h('button', 'chip', tr('layout_edit'));
-    lb.style.flex = 'none';
-    const go = e => { if (e) { e.preventDefault(); e.stopPropagation(); } closeSettings(); try { if (window.__LAYOUT) window.__LAYOUT.toggle(); } catch (er) {} };
-    lb.addEventListener('click', go);
-    lb.addEventListener('touchstart', go, { passive: false });
-    lr.appendChild(lb);
-    ly.appendChild(lr);
+  if (tab === 'sound') {
+    const s = h('div', 'sec');
+    s.appendChild(h('div', 'lbl', tr('settings_sound')));
+    s.appendChild(toggleRow(tr('settings_sound_master'), S.sound.on, v => setSetting('sound.on', v)));
+    s.appendChild(toggleRow(tr('settings_sound_fx'), S.sound.fx, v => setSetting('sound.fx', v)));
+    s.appendChild(toggleRow(tr('settings_sound_footsteps'), S.sound.steps, v => setSetting('sound.steps', v)));
+    s.appendChild(toggleRow(tr('settings_sound_ambient'), S.sound.ambient, v => setSetting('sound.ambient', v)));
+    b.appendChild(s);
+
+    const vb = h('div', 'sec');
+    vb.appendChild(h('div', 'lbl', tr('settings_vibration')));
+    vb.appendChild(toggleRow(tr('settings_vib_hit'), S.vib.on, v => setSetting('vib.on', v)));
+    vb.appendChild(toggleRow(tr('settings_vib_fire'), S.vib.fire, v => setSetting('vib.fire', v)));
+    vb.appendChild(chips([['1', tr('vib_low')], ['2', tr('vib_mid')], ['3', tr('vib_high')]],
+      String(S.vib.strength), v => setSetting('vib.strength', +v)));
+    b.appendChild(vb);
   }
-  ly.appendChild(h('div', 'note', tr('layout_note')));
-  b.appendChild(ly);
 
-  const s = h('div', 'sec');
-  s.appendChild(h('div', 'lbl', tr('settings_sound')));
-  s.appendChild(toggleRow(tr('settings_sound_master'), S.sound.on, v => setSetting('sound.on', v)));
-  s.appendChild(toggleRow(tr('settings_sound_fx'), S.sound.fx, v => setSetting('sound.fx', v)));
-  s.appendChild(toggleRow(tr('settings_sound_footsteps'), S.sound.steps, v => setSetting('sound.steps', v)));
-  s.appendChild(toggleRow(tr('settings_sound_ambient'), S.sound.ambient, v => setSetting('sound.ambient', v)));
-  b.appendChild(s);
+  if (tab === 'ctrl') {
+    const c = h('div', 'sec');
+    c.appendChild(h('div', 'lbl', tr('tab_ctrl')));
+    c.appendChild(sliderRow(tr('settings_sens_g'), S.sens.g, .4, 2, .1, v => setSetting('sens.g', v)));
+    c.appendChild(sliderRow(tr('settings_sens_s'), S.sens.s, .4, 2, .1, v => setSetting('sens.s', v)));
+    c.appendChild(h('div', 'note', tr('sens_note')));
+    c.appendChild(toggleRow(tr('settings_lefty'), S.lefty, v => setSetting('lefty', v)));
+    b.appendChild(c);
 
-  const vb = h('div', 'sec');
-  vb.appendChild(h('div', 'lbl', tr('settings_vibration')));
-  vb.appendChild(toggleRow(tr('settings_vib_hit'), S.vib.on, v => setSetting('vib.on', v)));
-  vb.appendChild(toggleRow(tr('settings_vib_fire'), S.vib.fire, v => setSetting('vib.fire', v)));
-  vb.appendChild(chips([['1', tr('vib_low')], ['2', tr('vib_mid')], ['3', tr('vib_high')]],
-    String(S.vib.strength), v => setSetting('vib.strength', +v)));
-  b.appendChild(vb);
-
-  const l = h('div', 'sec');
-  l.appendChild(h('div', 'lbl', tr('settings_language')));
-  l.appendChild(chips([['ar', tr('lang_arabic')], ['en', tr('lang_english')]], S.lang, v => setSetting('lang', v)));
-  b.appendChild(l);
-
-  const r = h('div', 'sec');
-  const rb = h('div', 'rst', resetT ? tr('reset_confirm') : tr('settings_reset'));
-  if (resetT) rb.classList.add('arm');
-  rb.addEventListener('click', () => {
-    const now = performance.now();
-    if (resetT && now < resetT) {
-      resetT = 0;
-      resetSettings();
-    } else {
-      resetT = now + 3500;
-      rb.classList.add('arm');
-      rb.textContent = tr('reset_confirm');
+    // أماكن الأزرار: كان فيه ⚙ عايم فوق اللعب جنب الميني ماب — بقى صف هنا
+    const ly = h('div', 'sec');
+    {
+      const lr = h('div', 'row');
+      lr.appendChild(h('span', null, tr('settings_layout')));
+      const lb = h('button', 'chip', tr('layout_edit'));
+      lb.style.flex = 'none';
+      const go = e => { if (e) { e.preventDefault(); e.stopPropagation(); } closeSettings(); try { if (window.__LAYOUT) window.__LAYOUT.toggle(); } catch (er) {} };
+      lb.addEventListener('click', go);
+      lb.addEventListener('touchstart', go, { passive: false });
+      lr.appendChild(lb);
+      ly.appendChild(lr);
     }
-  });
-  r.appendChild(rb);
-  b.appendChild(r);
+    ly.appendChild(h('div', 'note', tr('layout_note')));
+    b.appendChild(ly);
+  }
+
+  if (tab === 'acct') {
+    const l = h('div', 'sec');
+    l.appendChild(h('div', 'lbl', tr('settings_language')));
+    l.appendChild(chips([['ar', tr('lang_arabic')], ['en', tr('lang_english')]], S.lang, v => setSetting('lang', v)));
+    b.appendChild(l);
+
+    const r = h('div', 'sec');
+    const rb = h('div', 'rst', resetT ? tr('reset_confirm') : tr('settings_reset'));
+    if (resetT) rb.classList.add('arm');
+    rb.addEventListener('click', () => {
+      const now = performance.now();
+      if (resetT && now < resetT) {
+        resetT = 0;
+        resetSettings();
+      } else {
+        resetT = now + 3500;
+        rb.classList.add('arm');
+        rb.textContent = tr('reset_confirm');
+      }
+    });
+    r.appendChild(rb);
+    b.appendChild(r);
+  }
 }
 
 function build() {
@@ -373,6 +446,12 @@ export function setSetting(key, val) {
     const n = Math.round(+val);
     if (!(n >= 1 && n <= 3)) return;
     S.vib.strength = n;
+  } else if (key === 'sens.g' || key === 'sens.s') {
+    const n = Math.round(+val * 10) / 10;
+    if (!(n >= .4 && n <= 2)) return;
+    S.sens[key.slice(5)] = n;
+  } else if (key === 'lefty' || key === 'hud') {
+    S[key] = !!val;
   } else return;
 
   save();
