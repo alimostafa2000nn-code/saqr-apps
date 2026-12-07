@@ -86,6 +86,19 @@ const ctx3 = { maxPlayers: 8 };
 W.applyMapScale(ctx3);
 ok(ctx3.mapScale === W.mapScaleFor(8), 'ctx.mapScale مطابق للدالة');
 
+/* ---------- مفاتيح خامات PBR المتفق عليها ---------- */
+for (const k of ['concrete_floor','brick_wall','metal','container_blue','plaster_orange','wood','dirt','sand'])
+  ok(typeof W.MAT[k] === 'number', 'MAT فيه مفتاح ' + k);
+const setOf = k => String(W.PBR_FOR[k].set || '').replace(/_1K$/, '');
+ok(setOf('concrete_floor') === 'Concrete034', 'concrete_floor → Concrete034');
+ok(setOf('brick_wall') === 'Bricks113A', 'brick_wall → Bricks113A');
+ok(setOf('metal') === 'Metal032' && setOf('container_blue') === 'Metal032', 'metal وcontainer_blue على Metal032');
+ok(setOf('plaster_orange') === 'Plaster001', 'plaster_orange → Plaster001');
+ok(setOf('wood') === 'Wood066', 'wood → Wood066');
+ok(setOf('dirt') === 'Ground054' && setOf('sand') === 'Ground054', 'dirt وsand على Ground054');
+ok(W.pbrEnabled() === false && W.pbrMaterial('brick_wall') === null, 'من غير manifest الماتيريال مابيتغيّرش');
+ok(W.mcol('brick_wall') === W.MAT.brick_wall && W.mcol('nope') === W.MAT.default, 'mcol بيرجع لون المفتاح أو الافتراضي');
+
 console.log('');
 console.log(fail === 0 ? 'ALL WORLD TESTS PASSED (' + pass + ' passed)' : 'WORLD TESTS FAILED (' + pass + ' passed, ' + fail + ' failed)');
 if (fail) process.exitCode = 1;

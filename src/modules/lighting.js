@@ -19,7 +19,12 @@ import { sandGround } from './grounddetail.js';
 
 // معامل التعريض: main.js بيحطه لما سماء HDRI تشتغل (بيئة HDRI بتحسب إضاءة زيادة)
 function expoK() {
-  try { return (typeof window !== 'undefined' && window.__EXPO_K) ? window.__EXPO_K : 1; } catch (e) { return 1; }
+  // ٧٨٥: main.js بيحط __EXPO_K=0.72 لما HDRI السما يتحمل — يعني المشهد أغمق ٢٨٪.
+  // مع الظل والهيمي الهادي كان بيطلع زي المغرب. أرضية ٠٫٨٨ بدل ما نلمس main.js.
+  try {
+    const k = (typeof window !== 'undefined' && window.__EXPO_K) ? window.__EXPO_K : 1;
+    return Math.max(0.88, k);
+  } catch (e) { return 1; }
 }
 
 // ---------- ١. مستويات الجودة ----------
@@ -27,7 +32,8 @@ function expoK() {
 const PRESETS = {
   // ٧٨٠: الظل اتقفل على low — وperf بينزّل low لوحده لما الـfps يقل، فالظل كان بيختفي في اللعب
   // الحقيقي بعد ثواني (ده اللي علي بيشوفه). الظل أهم من أي حاجة تانية، فبقى شغال على low بـ512.
-  low:  { shadow: 1, shadowSize: 512,  tex: 256,  aniso: 1, pbr: false, dust: 0,   exposure: 1.00, nScale: 0.0, cloud: 0.0 },
+  // ٧٨٤: low كان أغمق وأضباب أكتر من mid — المشهد بيبان زي المغرب. نفس تعريض mid وضباب أقل.
+  low:  { shadow: 1, shadowSize: 512,  tex: 256,  aniso: 1, pbr: false, dust: 120, exposure: 1.05, nScale: 0.0, cloud: 0.0 },
   mid:  { shadow: 1, shadowSize: 1024, tex: 512,  aniso: 2, pbr: false, dust: 180, exposure: 1.05, nScale: 1.0, cloud: 0.90 },
   high: { shadow: 1, shadowSize: 2048, tex: 1024, aniso: 4, pbr: true,  dust: 420, exposure: 1.10, nScale: 1.0, cloud: 0.95 },
 };
@@ -782,7 +788,7 @@ function applyQuality(q) {
 
 // كثافة الضباب بتيجي من جدول وقت اليوم (مش من قيمة ثابتة). الجودة الواطية بتزوّد شوية
 // عشان تخفي ظهور الأجسام البعيد.
-function fogQ() { return (S.quality === 'low' ? 1.15 : 1) * 2.2; }   // ٧٧٩: الضباب كان تقيل (0.0071) فبياكل تفاصيل البعيد   // ٧٦٠: عمق أعمق — البعيد ياخد لون الأفق   // ٧٤٢: عمق جوي أقوى — الساحة ١٠٤م محتاجة ضباب يقرّب البعيد
+function fogQ() { return (S.quality === 'low' ? 1.0 : 1) * 2.2; }   // ٧٨٤: low مكانش ياخد ضباب أكتر من mid   // ٧٧٩: الضباب كان تقيل (0.0071) فبياكل تفاصيل البعيد   // ٧٦٠: عمق أعمق — البعيد ياخد لون الأفق   // ٧٤٢: عمق جوي أقوى — الساحة ١٠٤م محتاجة ضباب يقرّب البعيد
 
 // ---------- ١١. وقت اليوم ----------
 function applyTOD(h) {

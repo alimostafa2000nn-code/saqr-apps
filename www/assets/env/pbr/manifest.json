@@ -1,0 +1,6 @@
+{
+  "sets": ["Concrete034", "Bricks113A", "Ground054", "Metal032"],
+  "note": "sets الموجودة في الريبو دلوقتي. أي set ناقص بيتبلّغ في pbrMissing() وبيتسيب بلونه القديم.",
+  "files": ["<Set>_1K_Color.jpg", "<Set>_1K_NormalGL.jpg", "<Set>_1K_Roughness.jpg"],
+  "path": "assets/env/pbr/<Set>/"
+}

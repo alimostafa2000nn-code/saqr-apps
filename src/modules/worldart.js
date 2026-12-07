@@ -929,6 +929,17 @@ async function buildDecals(j, B) {
   if (gravel) {
     const cx = (4 % cols) * cell, cy = Math.floor(4 / cols) * cell;
     x.drawImage(gravel, cx, cy, cell, cell);
+    // ٧٨٣: الزلط كان مربع كامل بلون مختلف = استيكر ملزوق على الرمل. بنقنّع الخلية بقناع دائري متلاشي.
+    x.save();
+    const rg = x.createRadialGradient(cx + cell / 2, cy + cell / 2, cell * 0.08, cx + cell / 2, cy + cell / 2, cell * 0.47);
+    rg.addColorStop(0, 'rgba(0,0,0,1)');
+    rg.addColorStop(0.55, 'rgba(0,0,0,0.82)');
+    rg.addColorStop(0.85, 'rgba(0,0,0,0.25)');
+    rg.addColorStop(1, 'rgba(0,0,0,0)');
+    x.globalCompositeOperation = 'destination-in';
+    x.fillStyle = rg; x.fillRect(cx, cy, cell, cell);
+    x.globalCompositeOperation = 'source-over';
+    x.restore();
     cells.push({ i: 4, u0: cx / cv.width, v0: 1 - (cy + cell) / cv.height, u1: (cx + cell) / cv.width, v1: 1 - cy / cv.height });
   }
   if (!cells.length) return 0;
