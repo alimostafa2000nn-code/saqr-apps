@@ -3,6 +3,10 @@ package com.saqr.maydan;
 import android.app.Activity;
 import android.os.Bundle;
 import android.webkit.WebView;
+import android.webkit.WebChromeClient;
+import android.webkit.PermissionRequest;
+import android.Manifest;
+import android.content.pm.PackageManager;
 import android.webkit.WebViewClient;
 import android.webkit.WebSettings;
 import android.webkit.WebResourceRequest;
@@ -17,6 +21,10 @@ import java.io.InputStream;
 
 public class MainActivity extends Activity {
   private WebView wv;
+  private NetPump pump = new NetPump();
+  private PermissionRequest pendingAudio;
+
+  public NetPump pump() { return pump; }
 
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
@@ -32,6 +40,25 @@ public class MainActivity extends Activity {
     s.setCacheMode(WebSettings.LOAD_NO_CACHE);
     s.setTextZoom(100);
     wv.addJavascriptInterface(new Bridge(this), "Android");
+    // الميكروفون جوّه الصفحة: WebView بيرفض getUserMedia افتراضيًا لحد ما
+    // التطبيق يسمح بنفسه. من غير البلوك ده، زرار «تكلم» بيفضل ساكت.
+    wv.setWebChromeClient(new WebChromeClient() {
+      @Override public void onPermissionRequest(final PermissionRequest req) {
+        runOnUiThread(new Runnable() { public void run() {
+          try {
+            boolean audio = false;
+            for (String r : req.getResources()) if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r)) audio = true;
+            if (!audio) { req.deny(); return; }
+            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+              req.grant(new String[]{ PermissionRequest.RESOURCE_AUDIO_CAPTURE });
+            } else {
+              pendingAudio = req;
+              requestPermissions(new String[]{ Manifest.permission.RECORD_AUDIO }, 71);
+            }
+          } catch (Throwable t) { try { req.deny(); } catch (Throwable t2) {} }
+        }});
+      }
+    });
     wv.setBackgroundColor(Color.BLACK);
     wv.setWebViewClient(new WebViewClient() {
       @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
@@ -44,6 +71,7 @@ public class MainActivity extends Activity {
     setContentView(wv);
     wv.loadUrl("https://appassets.local/index.html");
     immersive();
+    askMic();
   }
 
   private WebResourceResponse serve(Uri u) {
@@ -90,6 +118,30 @@ public class MainActivity extends Activity {
         | View.SYSTEM_UI_FLAG_FULLSCREEN
         | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
   }
+
+  /** طلب إذن الميكروفون — مرة واحدة، وبعدها النظام بيفضل فاكره. */
+  public void askMic() {
+    try {
+      if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+        requestPermissions(new String[]{ Manifest.permission.RECORD_AUDIO }, 71);
+      }
+    } catch (Throwable t) { }
+  }
+
+  @Override public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+    super.onRequestPermissionsResult(code, perms, res);
+    if (code != 71) return;
+    boolean ok = res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED;
+    if (pendingAudio != null) {
+      try {
+        if (ok) pendingAudio.grant(new String[]{ PermissionRequest.RESOURCE_AUDIO_CAPTURE });
+        else pendingAudio.deny();
+      } catch (Throwable t) { }
+      pendingAudio = null;
+    }
+  }
+
+  @Override protected void onDestroy() { try { pump.stop(); } catch (Throwable t) { } super.onDestroy(); }
 
   @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) immersive(); }
   @Override public void onBackPressed() { }

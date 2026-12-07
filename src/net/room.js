@@ -1,0 +1,304 @@
+/* =============================================================================
+   room.js — غرفة اللعب: host بيربط الكل، واللاعبين بيبعتوا حالتهم
+
+   الغرفة مبتعرفش حاجة عن Three.js ولا عن الواجهة. بتاخد ناقل (bridge) وبتطلع
+   أحداث. الاختبارات بتشغّلها على سوكت TCP حقيقي (tests/net-room.test.mjs).
+
+   القرارات المهمة:
+   • الهوست سلطة واحدة على قايمة اللاعبين والأرقام. مفيش تصويت ومفيش تعارض.
+   • مفيش إنترنت ومفيش DNS: العنوان IP محلي + بورت.
+   • حالة اللاعب ١٥ مرة/ثانية (٦٦ مللي) — أخف من ٣٠ ومش محسوسة على موبايل.
+   • الصوت بيتبعت على نفس الوصلة (base64) والهوست بيعيد بثّه للباقي.
+   • أي رسالة تالفة أو جاية من غير hello بتتجاهل — الغرفة مبتقعش.
+   ============================================================================= */
+
+import { encode, makeDecoder, packState, unpackState, cleanName, PROTO } from './wire.js';
+
+export const TICK_STATE = 1 / 15;
+
+/* البريدجات بتسلّم السطر من غير '\n' (TCP بيفصل السطور بنفسه، والـloop بيبعته كامل).
+   الفك محتاج نهاية سطر، فبنضيفها لو مش موجودة. */
+function feed(d) {
+  const s = String(d == null ? '' : d);
+  return s.endsWith('\n') ? s : s + '\n';
+}
+export const TICK_SNAP = 1 / 15;
+export const SERVER_VERSION = '1.0';
+
+const noop = () => {};
+
+/* ------------------------------------------------------------------ */
+/* HOST                                                                */
+/* ------------------------------------------------------------------ */
+export function createHost(opts) {
+  const o = opts || {};
+  const bridge = o.bridge;
+  const max = Math.max(2, Math.min(20, o.max | 0 || 10));
+  const map = String(o.map || 'map_classic_falcon');
+  const onEvent = o.onEvent || noop;
+  const players = new Map();          // id -> player
+  const decoders = new Map();         // connId -> decoder
+  let port = 0, up = false, tSnap = 0, seq = 0;
+
+  // الهوست نفسه لاعب رقم ٠
+  players.set(0, {
+    id: 0, name: cleanName(o.name || 'المضيف'), char: o.char | 0, team: 0,
+    x: 0, y: 0, z: 0, yaw: 0, pitch: 0, anim: 'idle', hp: 100, dead: false,
+  });
+
+  const wirePlayers = () => [...players.values()].map(p => ({
+    id: p.id, n: p.name, c: p.char, tm: p.team,
+  }));
+
+  function sendWelcome(id) {
+    bridge.sendTo(id, encode({
+      t: 'welcome', id, room: String(o.room || ''), max, map, srv: SERVER_VERSION,
+      pl: wirePlayers(),
+    }));
+  }
+
+  function drop(id) {
+    if (!players.has(id)) return;
+    const p = players.get(id);
+    players.delete(id);
+    decoders.delete(id);
+    bridge.send(encode({ t: 'leave', id }));
+    onEvent({ type: 'leave', id, name: p.name, count: players.size });
+  }
+
+  bridge.onEvent(ev => {
+    if (!ev) return;
+    if (ev.ev === 'open') {
+      decoders.set(ev.id, makeDecoder());
+      onEvent({ type: 'open', id: ev.id });
+      return;
+    }
+    if (ev.ev === 'close') { drop(ev.id); return; }
+    if (ev.ev === 'err') { onEvent({ type: 'err', code: String(ev.m || ev.err || 'net') }); return; }
+    if (ev.ev !== 'msg') return;
+    const dec = decoders.get(ev.id);
+    if (!dec) return;
+    const msgs = dec(feed(ev.data));
+    for (const m of msgs) handle(ev.id, m);
+  });
+
+  function handle(conn, m) {
+    switch (m.t) {
+      case 'hello': {
+        if (players.size >= max) {
+          bridge.sendTo(conn, encode({ t: 'err', c: 'full' }));
+          return;
+        }
+        const p = {
+          id: conn, name: cleanName(m.n), char: Math.max(0, Math.min(63, m.c | 0)),
+          team: m.tm | 0, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, anim: 'idle', hp: 100, dead: false,
+        };
+        players.set(conn, p);
+        sendWelcome(conn);
+        bridge.send(encode({ t: 'join', p: { id: p.id, n: p.name, c: p.char, tm: p.team } }));
+        onEvent({ type: 'join', id: conn, name: p.name, count: players.size });
+        break;
+      }
+      case 'st': {
+        const p = players.get(conn);
+        if (!p) return;
+        p.x = +m.x || 0; p.y = +m.y || 0; p.z = +m.z || 0;
+        p.yaw = +m.yw || 0; p.pitch = +m.pt || 0;
+        p.anim = String(m.a || 'idle').slice(0, 12);
+        p.hp = Math.max(0, Math.min(1000, +m.hp || 0));
+        p.dead = !!m.dd;
+        break;
+      }
+      case 'fire': {
+        if (!players.has(conn)) return;
+        bridge.send(encode({ t: 'fire', id: conn, w: String(m.w || '').slice(0, 24), o: m.o, d: m.d }));
+        onEvent({ type: 'fire', id: conn, w: m.w, o: m.o, d: m.d });
+        break;
+      }
+      case 'hit': {
+        const to = m.to | 0;
+        if (to === 0) onEvent({ type: 'hit', from: conn, dm: +m.dm || 0, hd: !!m.hd });
+        else if (players.has(to)) bridge.sendTo(to, encode({ t: 'hit', from: conn, dm: +m.dm || 0, hd: !!m.hd }));
+        break;
+      }
+      case 'v': {
+        if (!players.has(conn)) return;
+        const msg = encode({ t: 'v', id: conn, q: m.q | 0, b: String(m.b || '') });
+        for (const id of players.keys()) if (id !== conn) bridge.sendTo(id, msg);
+        onEvent({ type: 'voice', id: conn, q: m.q | 0, b: String(m.b || '') });
+        break;
+      }
+      case 'chat': {
+        if (!players.has(conn)) return;
+        const text = String(m.m || '').slice(0, 120);
+        bridge.send(encode({ t: 'chat', id: conn, m: text }));
+        onEvent({ type: 'chat', id: conn, m: text });
+        break;
+      }
+      case 'bye': drop(conn); break;
+      case 'ping': bridge.sendTo(conn, encode({ t: 'pong' })); break;
+      default: break;
+    }
+  }
+
+  return {
+    role: 'host',
+    max,
+    get port() { return port; },
+    get up() { return up; },
+    players: () => [...players.values()].map(p => ({ ...p })),
+    count: () => players.size,
+    async start(p) {
+      const r = await bridge.startHost(p | 0 || 7777);
+      if (r && r.port) { port = r.port; up = true; }
+      return r;
+    },
+    setLocal(st) {
+      const me = players.get(0);
+      if (!me || !st) return;
+      me.x = +st.x || 0; me.y = +st.y || 0; me.z = +st.z || 0;
+      me.yaw = +st.yaw || 0; me.pitch = +st.pitch || 0;
+      me.anim = String(st.anim || 'idle').slice(0, 12);
+      me.hp = +st.hp || 0; me.dead = !!st.dead;
+    },
+    update(dt) {
+      if (!up) return;
+      tSnap += dt;
+      if (tSnap < TICK_SNAP) return;
+      tSnap = 0;
+      const arr = [...players.values()].map(packState);
+      bridge.send(encode({ t: 'snap', p: arr }));
+    },
+    /* صوت الهوست نفسه */
+    sendVoice(bytes) {
+      if (!up || !bytes) return;
+      const msg = encode({ t: 'v', id: 0, q: seq++ & 0xff, b: bytes });
+      bridge.send(msg);
+    },
+    /* هيت من الهوست على لاعب */
+    sendHit(to, dmg, head) {
+      if (!up) return;
+      bridge.sendTo(to | 0, encode({ t: 'hit', from: 0, dm: Math.max(0, dmg | 0), hd: !!head }));
+    },
+    sendFire(w, o, d) {
+      if (!up) return;
+      bridge.send(encode({ t: 'fire', id: 0, w: w, o: o, d: d }));
+    },
+    close() { up = false; try { bridge.close(); } catch (e) {} },
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* CLIENT                                                              */
+/* ------------------------------------------------------------------ */
+export function createClient(opts) {
+  const o = opts || {};
+  const bridge = o.bridge;
+  const onEvent = o.onEvent || noop;
+  const players = new Map();
+  const dec = makeDecoder();
+  let myId = -1, tState = 0, joined = false, local = null, seq = 0, helloT = 0, hellos = 0, profile = null;
+
+  bridge.onEvent(ev => {
+    if (!ev) return;
+    if (ev.ev === 'open') { joined = true; return; }
+    if (ev.ev === 'close') { joined = false; onEvent({ type: 'closed' }); return; }
+    if (ev.ev === 'err') { onEvent({ type: 'err', code: String(ev.m || ev.err || 'net') }); return; }
+    if (ev.ev !== 'msg') return;
+    for (const m of dec(feed(ev.data))) handle(m);
+  });
+
+  function hello() {
+    helloT = 0; hellos++;
+    bridge.send(encode({
+      t: 'hello', n: cleanName(profile && profile.name), c: (profile && profile.char) | 0,
+      tm: (profile && profile.team) | 0,
+    }));
+  }
+
+  function handle(m) {
+    switch (m.t) {
+      case 'welcome': {
+        myId = m.id | 0; hellos = 99;
+        players.clear();
+        for (const p of (m.pl || [])) players.set(p.id | 0, { id: p.id | 0, name: cleanName(p.n), char: p.c | 0, team: p.tm | 0, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, anim: 'idle', hp: 100, dead: false });
+        onEvent({ type: 'welcome', id: myId, max: m.max | 0, map: m.map, room: m.room, count: players.size });
+        break;
+      }
+      case 'join': {
+        const p = m.p || {};
+        players.set(p.id | 0, { id: p.id | 0, name: cleanName(p.n), char: p.c | 0, team: p.tm | 0, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, anim: 'idle', hp: 100, dead: false });
+        onEvent({ type: 'join', id: p.id | 0, name: cleanName(p.n), count: players.size });
+        break;
+      }
+      case 'leave': {
+        const id = m.id | 0;
+        players.delete(id);
+        onEvent({ type: 'leave', id, count: players.size });
+        break;
+      }
+      case 'snap': {
+        for (const a of (m.p || [])) {
+          const s = unpackState(a);
+          const p = players.get(s.id);
+          if (!p) { players.set(s.id, { name: 'لاعب', char: 0, team: 0, ...s }); continue; }
+          p.x = s.x; p.y = s.y; p.z = s.z; p.yaw = s.yaw; p.pitch = s.pitch;
+          p.anim = s.anim; p.hp = s.hp; p.dead = s.dead;
+        }
+        onEvent({ type: 'snap', count: players.size });
+        break;
+      }
+      case 'fire': onEvent({ type: 'fire', id: m.id | 0, w: m.w, o: m.o, d: m.d }); break;
+      case 'hit': onEvent({ type: 'hit', from: m.from | 0, dm: +m.dm || 0, hd: !!m.hd }); break;
+      case 'v': onEvent({ type: 'voice', id: m.id | 0, q: m.q | 0, b: String(m.b || '') }); break;
+      case 'chat': onEvent({ type: 'chat', id: m.id | 0, m: String(m.m || '') }); break;
+      case 'err': onEvent({ type: 'err', code: String(m.c || 'net') }); break;
+      case 'pong': onEvent({ type: 'pong' }); break;
+      default: break;
+    }
+  }
+
+  return {
+    role: 'client',
+    get id() { return myId; },
+    get connected() { return joined; },
+    players: () => [...players.values()].map(p => ({ ...p })),
+    count: () => players.size,
+    async connect(ip, port, prof) {
+      profile = prof || {};
+      const r = await bridge.join(ip, port | 0);
+      if (!r || r.err) return r || { err: 'connect' };
+      hello();
+      return { ok: true };
+    },
+    setLocal(st) { local = st; },
+    update(dt) {
+      // hello كل نص ثانية لحد ما الهوست يرد (لو دخلت قبل ما الغرفة تفتح)
+      if (joined && myId < 0) { helloT += dt; if (helloT > 0.5 && hellos < 40) hello(); }
+      if (!joined || !local) return;
+      tState += dt;
+      if (tState < TICK_STATE) return;
+      tState = 0;
+      bridge.send(encode({
+        t: 'st', x: local.x, y: local.y, z: local.z, yw: local.yaw, pt: local.pitch,
+        a: local.anim, hp: local.hp, dd: local.dead ? 1 : 0,
+      }));
+    },
+    sendVoice(bytes) {
+      if (!joined || !bytes) return;
+      bridge.send(encode({ t: 'v', q: seq++ & 0xff, b: bytes }));
+    },
+    sendHit(to, dmg, head) {
+      if (!joined) return;
+      bridge.send(encode({ t: 'hit', to: to | 0, dm: Math.max(0, dmg | 0), hd: !!head }));
+    },
+    sendFire(w, o, d) {
+      if (!joined) return;
+      bridge.send(encode({ t: 'fire', w: w, o: o, d: d }));
+    },
+    sendChat(text) { if (joined) bridge.send(encode({ t: 'chat', m: String(text || '').slice(0, 120) })); },
+    close() { joined = false; try { bridge.send(encode({ t: 'bye' })); } catch (e) {} try { bridge.close(); } catch (e) {} },
+  };
+}
+
+export { PROTO };

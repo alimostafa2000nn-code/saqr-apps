@@ -55,6 +55,7 @@ import './modules/deathscreen.js';
 import './modules/descent.js';
 import './modules/economy.js';
 import './modules/squad.js';
+import './modules/netplay.js';   // اللعب الجماعي على الشبكة المحلية + الميكروفون
 import './modules/audiodiag.js';   // زرار «اختبار الصوت» + سطر التشخيص (فريق الصوت)
 
 import './modules/loadingscreen.js';

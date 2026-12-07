@@ -21,6 +21,63 @@ public class Bridge {
 
   @android.webkit.JavascriptInterface public boolean ready() { return true; }
 
+  // ---------- الشبكة المحلية (لعب جماعي على هوت سبوت، من غير نت) ----------
+  private NetPump pump() {
+    try { return ((MainActivity) act).pump(); } catch (Throwable t) { return null; }
+  }
+
+  /** فتح غرفة. بيرجّع البورت اللي اشتغل فعلاً، أو -1. */
+  @android.webkit.JavascriptInterface public int netHost(int port) {
+    NetPump p = pump();
+    return p == null ? -1 : p.host(port);
+  }
+
+  /** الدخول على غرفة بعنوان IP محلي. */
+  @android.webkit.JavascriptInterface public boolean netJoin(String ip, int port) {
+    NetPump p = pump();
+    return p != null && p.join(ip, port);
+  }
+
+  @android.webkit.JavascriptInterface public void netSend(String line) {
+    NetPump p = pump();
+    if (p != null) p.sendAll(line);
+  }
+
+  @android.webkit.JavascriptInterface public void netSendTo(int id, String line) {
+    NetPump p = pump();
+    if (p != null) p.sendTo(id, line);
+  }
+
+  /** الأحداث المتراكمة (JSON array) — الصفحة بتناديها كل فريم. */
+  @android.webkit.JavascriptInterface public String netRecv() {
+    NetPump p = pump();
+    return p == null ? "" : p.recv();
+  }
+
+  @android.webkit.JavascriptInterface public void netStop() {
+    NetPump p = pump();
+    if (p != null) p.stop();
+  }
+
+  /** عنوان الجهاز على الهوت سبوت / الواي فاي. */
+  @android.webkit.JavascriptInterface public String netIp() {
+    NetPump p = pump();
+    return p == null ? "" : p.localIp();
+  }
+
+  /** هل إذن الميكروفون متاح؟ الصفحة بتسأل قبل ما تفتح المايك. */
+  @android.webkit.JavascriptInterface public boolean micGranted() {
+    try {
+      return act.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+          == PackageManager.PERMISSION_GRANTED;
+    } catch (Throwable t) { return false; }
+  }
+
+  /** طلب إذن الميكروفون (شاشة أندرويد). */
+  @android.webkit.JavascriptInterface public void micAsk() {
+    try { ((MainActivity) act).askMic(); } catch (Throwable t) { }
+  }
+
   // ---------- مشاركة ملف اللعبة ----------
   @android.webkit.JavascriptInterface public void share() {
     act.runOnUiThread(new Runnable() { public void run() {

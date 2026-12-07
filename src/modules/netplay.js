@@ -1,0 +1,723 @@
+/* =============================================================================
+   netplay.js — اللعب الجماعي والميكروفون في «ميدان صقر»
+
+   الفكرة: اللعبة كلها شغالة أوفلاين. اللعب الجماعي بيشتغل على شبكة محلية
+   (هوت سبوت من الموبايل أو نفس الواي فاي) — مفيش إنترنت ومفيش سيرفر برّه.
+   الجهاز اللي بيعمل «استضافة» بيبقى هو السيرفر (Java بيفتح البورت)، والباقي
+   بيدخلوا بعنوان IP.
+
+   اللي الملف ده بيعمله:
+     • لوحة الاستضافة/الدخول + قايمة اللاعبين + عنوان الجهاز.
+     • رسم اللاعبين التانيين بموديلات الشخصيات + أسماء فوق راسهم.
+     • مزامنة الحركة ١٥ مرة/ثانية مع تنعيم بين الباكدجات.
+     • الطلقات والإصابات بين اللاعبين (اللي بيضرب بيحسب، اللي بيتضرب بيستقبل).
+     • الميكروفون: زرار «تكلم» بالضغط، صوت ADPCM على نفس الوصلة.
+     • البوتات بتتقفل في الماتش الجماعي وترجع تلقائي لما تخرج (زي ببجي).
+
+   الملف مستقل: لو حاجة ناقصة (شخصيات/مشهد/ناقل) بيكمّل من غيرها ومبيكسرش اللعبة.
+   ============================================================================= */
+
+import * as THREE from 'three';
+import { register, get, on, emit, EV, AD } from '../shared.js';
+import * as chars from './character.js';
+import { damage as damagePlayer } from './player.js';
+import { WEAPONS } from '../data.js';
+import { createHost, createClient } from '../net/room.js';
+import { autoBridge, loopBridge, hasNative } from '../net/bridge.js';
+import { createMic, createEar } from '../net/voice.js';
+import { b64enc } from '../net/wire.js';
+import * as af from './audio_free.js';
+import { toast as hudToast } from './hud.js';
+
+const LS_KEY = 'maydan_net_v1';
+const MAX_HARD = 20;
+const DEF_PORT = 7777;
+
+const S = {
+  ready: false, role: null, room: null, bridge: null,
+  ip: '', port: DEF_PORT, myId: -1, max: 10, count: 1,
+  remotes: new Map(),          // id -> {g, tag, tgt:{x,y,z,yaw}, anim, name, hp, dead, last}
+  mic: null, ear: null, talking: false, micReady: false, micErr: '', openMic: false,
+  anim: 'idle', px: 0, pz: 0, speed: 0,
+  ui: {}, log: [], lastBadge: '', voiceIn: 0, voiceOut: 0, hits: 0, kills: 0,
+  autoDone: false, botsBefore: null, roomName: 'maydan', joinedAt: 0,
+  fps: 0, netQ: 0,
+};
+
+function cfg() {
+  try {
+    const o = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
+    return { name: String(o.name || 'لاعب'), port: +(o.port || DEF_PORT), max: +(o.max || 10) };
+  } catch (e) { return { name: 'لاعب', port: DEF_PORT, max: 10 }; }
+}
+function saveCfg(p) {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(Object.assign(cfg(), p || {}))); } catch (e) {}
+}
+
+/* ================================================================== */
+/* واجهة اللعب الجماعي                                                 */
+/* ================================================================== */
+function el(tag, css, text) {
+  const d = document.createElement(tag);
+  if (css) d.style.cssText = css;
+  if (text != null) d.textContent = text;
+  return d;
+}
+
+function buildUI() {
+  if (S.ui.root) return;
+  const root = el('div');
+  root.id = 'netui';
+  root.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:7;font-family:"Cairo",sans-serif;direction:rtl';
+
+  /* ---- زرار فتح اللوحة (فوق يمين، جنب الميني ماب) ---- */
+  const btn = el('div', 'position:fixed;right:10px;top:52px;width:40px;height:40px;border-radius:50%;' +
+    'background:#0009;border:1px solid #fff5;color:#fff;display:flex;align-items:center;justify-content:center;' +
+    'font-size:19px;pointer-events:auto;z-index:8', '👥');
+  btn.id = 'netbtn';
+  btn.addEventListener('click', () => togglePanel());
+
+  /* ---- شريط الحالة وقت اللعب ---- */
+  const badge = el('div', 'position:fixed;left:50%;transform:translateX(-50%);top:6px;padding:3px 12px;' +
+    'border-radius:12px;background:#000000a8;border:1px solid #ffffff33;color:#fff;font-size:13px;' +
+    'pointer-events:none;display:none;z-index:7;white-space:nowrap');
+  badge.id = 'netbadge';
+
+  /* ---- لوحة الاستضافة/الدخول ---- */
+  const panel = el('div', 'position:fixed;inset:0;display:none;align-items:center;justify-content:center;' +
+    'background:#000000cc;pointer-events:auto;z-index:9');
+  panel.id = 'netpanel';
+  const card = el('div', 'width:min(86vw,430px);max-height:86vh;overflow:auto;background:#12161bee;border:1px solid #ffffff2e;' +
+    'border-radius:18px;padding:16px;color:#fff;display:flex;flex-direction:column;gap:10px');
+  const title = el('div', 'font-size:19px;font-weight:700;text-align:center', 'لعب جماعي — شبكة محلية');
+  const sub = el('div', 'font-size:12px;opacity:.7;text-align:center;line-height:1.6',
+    'واحد يعمل هوت سبوت (أو الكل على نفس الواي فاي)، واحد يستضيف، والباقي يدخلوا بعنوان IP');
+
+  const row = el('div', 'display:flex;gap:8px');
+  const bHost = el('div', 'flex:1;text-align:center;padding:12px;border-radius:14px;background:#0a84ff;font-weight:700;cursor:pointer', 'استضافة');
+  const bJoin = el('div', 'flex:1;text-align:center;padding:12px;border-radius:14px;background:#ffffff1a;border:1px solid #ffffff44;font-weight:700;cursor:pointer', 'دخول');
+  row.appendChild(bHost); row.appendChild(bJoin);
+
+  const hostBox = el('div', 'display:none;flex-direction:column;gap:8px;background:#0a84ff22;border:1px solid #0a84ff66;' +
+    'border-radius:14px;padding:12px');
+  const hostAddr = el('div', 'font-size:22px;font-weight:700;text-align:center;letter-spacing:1px;direction:ltr', '—');
+  const hostHint = el('div', 'font-size:12px;opacity:.85;text-align:center;line-height:1.6', '');
+  const copyBtn = el('div', 'text-align:center;padding:8px;border-radius:10px;background:#ffffff22;cursor:pointer;font-size:13px', 'انسخ العنوان');
+  hostBox.appendChild(hostAddr); hostBox.appendChild(hostHint); hostBox.appendChild(copyBtn);
+
+  const joinBox = el('div', 'display:none;flex-direction:column;gap:8px');
+  const ipIn = el('input', 'padding:12px;border-radius:12px;border:1px solid #ffffff40;background:#ffffff12;color:#fff;' +
+    'font-size:17px;direction:ltr;text-align:center;outline:none');
+  ipIn.placeholder = '192.168.43.1';
+  ipIn.inputMode = 'decimal';
+  const portIn = el('input', 'padding:10px;border-radius:12px;border:1px solid #ffffff30;background:#ffffff10;color:#fff;' +
+    'font-size:15px;direction:ltr;text-align:center;outline:none');
+  portIn.placeholder = String(DEF_PORT);
+  portIn.value = String(cfg().port);
+  portIn.inputMode = 'numeric';
+  const bGo = el('div', 'text-align:center;padding:12px;border-radius:14px;background:#34c759;font-weight:700;cursor:pointer', 'اتصل');
+  joinBox.appendChild(ipIn); joinBox.appendChild(portIn); joinBox.appendChild(bGo);
+
+  const status = el('div', 'font-size:13px;text-align:center;min-height:18px;opacity:.9', '');
+  const list = el('div', 'display:flex;flex-direction:column;gap:6px');
+  const closeB = el('div', 'text-align:center;padding:11px;border-radius:14px;background:#ffffff1c;border:1px solid #ffffff33;cursor:pointer', 'اقفل');
+
+  card.appendChild(title); card.appendChild(sub); card.appendChild(row);
+  card.appendChild(hostBox); card.appendChild(joinBox); card.appendChild(status);
+  card.appendChild(list); card.appendChild(closeB);
+  panel.appendChild(card);
+
+  /* ---- زرار «تكلم» (PTT) ---- */
+  const ptt = el('div', 'position:fixed;left:2vmin;bottom:34vmin;width:15vmin;height:15vmin;border-radius:50%;' +
+    'background:#ffffff1c;border:2px solid #ffffff55;color:#fff;display:none;align-items:center;justify-content:center;' +
+    'font-size:3.4vmin;font-weight:700;pointer-events:auto;z-index:7;user-select:none;touch-action:none', 'تكلم');
+  ptt.id = 'ptt';
+
+  root.appendChild(btn); root.appendChild(badge); root.appendChild(panel); root.appendChild(ptt);
+  document.body.appendChild(root);
+
+  S.ui = { root, btn, badge, panel, hostBox, hostAddr, hostHint, copyBtn, joinBox, ipIn, portIn, bGo, status, list, ptt };
+
+  bHost.addEventListener('click', () => hostRoom());
+  bJoin.addEventListener('click', () => {
+    const on = S.ui.joinBox.style.display === 'flex';
+    S.ui.joinBox.style.display = on ? 'none' : 'flex';
+    S.ui.hostBox.style.display = 'none';
+    if (!on) { try { S.ui.ipIn.focus(); } catch (e) {} }
+  });
+  bGo.addEventListener('click', () => joinRoom(S.ui.ipIn.value.trim(), +(S.ui.portIn.value || DEF_PORT)));
+  copyBtn.addEventListener('click', () => {
+    const t = S.ip ? S.ip + ':' + S.port : '';
+    try {
+      if (navigator.clipboard && t) navigator.clipboard.writeText(t);
+      else { const ta = el('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+      toast('اتنسخ: ' + t);
+    } catch (e) { toast(t); }
+  });
+  closeB.addEventListener('click', () => togglePanel(false));
+
+  /* PTT: ضغط مستمر */
+  const down = e => { e.preventDefault(); e.stopPropagation(); pttDown(); };
+  const up = e => { e.preventDefault(); e.stopPropagation(); pttUp(); };
+  ptt.addEventListener('pointerdown', down);
+  ptt.addEventListener('pointerup', up);
+  ptt.addEventListener('pointercancel', up);
+  ptt.addEventListener('pointerleave', up);
+  ptt.addEventListener('contextmenu', e => e.preventDefault());
+}
+
+function toast(m) {
+  try { hudToast(m); return; } catch (e) {}
+  try { const h = get('hud'); if (h && h.toast) return h.toast(m); } catch (e) {}
+}
+
+function togglePanel(on) {
+  const p = S.ui.panel;
+  if (!p) return;
+  const show = on == null ? p.style.display !== 'flex' : !!on;
+  p.style.display = show ? 'flex' : 'none';
+  if (show) { renderList(); setStatus(''); }
+}
+
+function setStatus(msg, bad) {
+  if (!S.ui.status) return;
+  S.ui.status.textContent = msg || '';
+  S.ui.status.style.color = bad ? '#ff7a6a' : '#ffffff';
+}
+
+function renderList() {
+  const L = S.ui.list;
+  if (!L) return;
+  L.textContent = '';
+  if (!S.room) return;
+  const ps = S.room.players ? S.room.players() : [];
+  const head = el('div', 'font-size:13px;opacity:.75;margin-top:4px',
+    'اللاعبين: ' + AD(ps.length) + ' من ' + AD(S.max));
+  L.appendChild(head);
+  for (const p of ps) {
+    const mine = (S.role === 'host' && p.id === 0) || (S.role === 'client' && p.id === S.myId);
+    const r = el('div', 'display:flex;justify-content:space-between;padding:8px 12px;border-radius:10px;' +
+      'background:#ffffff10;font-size:14px');
+    r.appendChild(el('span', '', (mine ? 'أنت — ' : '') + (p.name || 'لاعب')));
+    r.appendChild(el('span', 'opacity:.6', mine ? '🎙️' : ''));
+    L.appendChild(r);
+  }
+}
+
+function updateBadge() {
+  const b = S.ui.badge;
+  if (!b) return;
+  if (!S.room) { b.style.display = 'none'; S.lastBadge = ''; return; }
+  b.style.display = 'block';
+  const mic = S.talking ? '🔴 يتكلم' : (S.micReady ? '🎙️ جاهز' : '🎙️ مقفول');
+  const txt = (S.role === 'host' ? '🟢 غرفة ' : '🔵 ') + AD(S.count) + '/' + AD(S.max) + ' · ' + mic;
+  if (txt !== S.lastBadge) { b.textContent = txt; S.lastBadge = txt; }
+}
+
+/* ================================================================== */
+/* الاستضافة والدخول                                                   */
+/* ================================================================== */
+async function hostRoom(opts) {
+  const o = opts || {};
+  if (S.room) return { err: 'busy' };
+  buildUI();
+  const useLoop = !!o.loop || (!hasNative() && typeof BroadcastChannel !== 'undefined');
+  const bridge = useLoop ? loopBridge('host', o.room || S.roomName) : autoBridge('host', { room: o.room });
+  if (!bridge) { setStatus('مفيش ناقل اتصال على الجهاز ده', true); return { err: 'no-bridge' }; }
+  const room = createHost({
+    bridge, max: Math.min(MAX_HARD, cfg().max | 0 || 10), name: cfg().name,
+    char: charIndex(), room: o.room || S.roomName, map: o.map || currentMap(), onEvent: onRoomEvent,
+  });
+  const r = await room.start(o.port || cfg().port || DEF_PORT);
+  if (!r || r.err || !r.port) {
+    setStatus('مش قادر أفتح البورت. جرّب رقم تاني.', true);
+    try { bridge.close(); } catch (e) {}
+    return { err: (r && r.err) || 'listen' };
+  }
+  S.room = room; S.role = 'host'; S.bridge = bridge; S.port = r.port; S.myId = 0;
+  S.max = room.max; S.count = room.count(); S.joinedAt = Date.now();
+  S.ip = (bridge.ip && bridge.ip()) || '127.0.0.1';
+  startOwnLoop();
+  showHostBox();
+  enterMatch();
+  return { ok: true, port: S.port, ip: S.ip };
+}
+
+async function joinRoom(ip, port, opts) {
+  const o = opts || {};
+  if (S.room) return { err: 'busy' };
+  buildUI();
+  if (!ip) { setStatus('اكتب عنوان الجهاز اللي بيعمل استضافة (زي 192.168.43.1)', true); return { err: 'no-ip' }; }
+  const useLoop = !!o.loop || (!hasNative() && typeof BroadcastChannel !== 'undefined');
+  const bridge = useLoop ? loopBridge('client', o.room || S.roomName) : autoBridge('client', { room: o.room });
+  if (!bridge) { setStatus('مفيش ناقل اتصال على الجهاز ده', true); return { err: 'no-bridge' }; }
+  const room = createClient({ bridge, onEvent: onRoomEvent });
+  S.room = room; S.role = 'client'; S.bridge = bridge; S.port = port | 0 || DEF_PORT;
+  S.joinedAt = Date.now();
+  setStatus('بجرّب أتصل بـ ' + ip + ':' + S.port + ' …');
+  const r = await room.connect(ip, S.port, { name: cfg().name, char: charIndex(), team: 0 });
+  if (!r || r.err) {
+    setStatus('مش لاقي الجهاز. اتأكد إنكم على نفس الهوت سبوت والرقم صح.', true);
+    S.room = null; S.role = null; S.bridge = null;
+    try { bridge.close(); } catch (e) {}
+    return { err: (r && r.err) || 'connect' };
+  }
+  saveCfg({ port: S.port });
+  startOwnLoop();
+  enterMatch();
+  return { ok: true };
+}
+
+function showHostBox() {
+  const u = S.ui;
+  if (!u.hostAddr) return;
+  u.hostBox.style.display = 'flex';
+  u.joinBox.style.display = 'none';
+  u.hostAddr.textContent = S.ip + ':' + S.port;
+  const loop = S.bridge && S.bridge.kind === 'loop';
+  u.hostHint.textContent = loop
+    ? 'وضع التجربة على المتصفح (نفس الجهاز). على الموبايل هيظهر عنوان الهوت سبوت زي 192.168.43.1'
+    : 'خلي أصحابك يعملوا دخول بالعنوان ده — نفس الهوت سبوت أو نفس الواي فاي، من غير نت.';
+}
+
+function leaveRoom(silent) {
+  try { if (S.room) S.room.close(); } catch (e) {}
+  try { if (S.bridge) S.bridge.close(); } catch (e) {}
+  S.room = null; S.role = null; S.bridge = null; S.myId = -1; S.count = 1; S.ip = '';
+  for (const id of [...S.remotes.keys()]) dropAvatar(id);
+  S.remotes.clear();
+  S.talking = false;
+  try { if (S.mic) S.mic.setTalking(false); } catch (e) {}
+  if (S.ui.ptt) S.ui.ptt.style.display = 'none';
+  updateBadge(); renderList();
+  restoreBots();
+  if (!silent) toast('خرجت من الغرفة');
+}
+
+/* البوتات: بتتقفل في الماتش الجماعي وترجع زي ما كانت لما تخرج */
+function killBots() {
+  try {
+    if (S.botsBefore != null) return;
+    const T = window.__T;
+    const n = (T && T.bots && T.bots.length) ? T.bots.length : 0;
+    S.botsBefore = n;
+    if (T && T.setBots) T.setBots(0, 0);
+  } catch (e) {}
+}
+function restoreBots() {
+  try {
+    const T = window.__T;
+    if (S.botsBefore == null || !T || !T.setBots) return;
+    const n = S.botsBefore; S.botsBefore = null;
+    if (n > 0) T.setBots(n, 0);
+  } catch (e) {}
+}
+
+function enterMatch() {
+  killBots();
+  S.count = S.room ? S.room.count() : 1;
+  if (S.ui.ptt) S.ui.ptt.style.display = 'flex';
+  if (S.ui.panel) S.ui.panel.style.display = 'none';
+  updateBadge(); renderList();
+  // مزامنة الخريطة: العميل ياخد خريطة الهوست
+  try {
+    const map = S.room && S.room.map;
+    if (map && window.__T && window.__T.loadMap && map !== currentMap()) {
+      window.__T.loadMap(map).then(() => {}).catch(() => {});
+    }
+  } catch (e) {}
+  ensureMicLazy();
+}
+
+function currentMap() {
+  try { const m = get('modes'); const st = m && m.state && m.state(); return (st && st.map) || 'map_classic_falcon'; }
+  catch (e) { return 'map_classic_falcon'; }
+}
+
+function charIndex() {
+  try { return Math.max(0, Math.min(63, (get('charselect').selectedIndex() | 0))); } catch (e) { return 0; }
+}
+
+function onRoomEvent(ev) {
+  if (!ev) return;
+  switch (ev.type) {
+    case 'welcome':
+      S.myId = ev.id | 0; S.max = ev.max || S.max;
+      S.count = (S.room && S.room.count()) || 1;
+      setStatus('اتصلت. مستني باقي اللاعبين.');
+      enterMatch();
+      break;
+    case 'join':
+      S.count = ev.count || S.count;
+      setStatus('دخل ' + (ev.name || 'لاعب') + ' (' + AD(S.count) + ')');
+      renderList(); updateBadge();
+      break;
+    case 'leave':
+      S.count = ev.count || 1;
+      dropAvatar(ev.id | 0);
+      renderList(); updateBadge();
+      break;
+    case 'open': case 'snap': case 'pong': break;
+    case 'closed':
+      toast('الاتصال اتقطع');
+      leaveRoom(true);
+      break;
+    case 'err':
+      if (ev.code === 'full') { setStatus('الغرفة كاملة (' + AD(S.max) + ')', true); toast('الغرفة كاملة'); leaveRoom(true); }
+      else if (ev.code === 'listen') setStatus('مش قادر أفتح البورت', true);
+      else setStatus('خطأ في الشبكة: ' + ev.code, true);
+      break;
+    case 'fire': remoteFire(ev); break;
+    case 'hit': if (ev.from !== S.myId) applyIncomingHit(ev); break;
+    case 'voice':
+      if (ev.id !== S.myId) {
+        try { S.voiceIn++; if (S.ear) S.ear.play(ev.id | 0, ev.b); } catch (e) {}
+      }
+      break;
+    case 'chat': toast((nameOf(ev.id)) + ': ' + ev.m); break;
+    default: break;
+  }
+}
+
+function nameOf(id) {
+  try {
+    const ps = S.room && S.room.players ? S.room.players() : [];
+    const p = ps.find(x => x.id === id);
+    return p ? p.name : 'لاعب';
+  } catch (e) { return 'لاعب'; }
+}
+
+/* ================================================================== */
+/* اللاعبين التانيين: موديل + اسم + تنعيم                              */
+/* ================================================================== */
+function makeTag(name) {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 64;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, 256, 64);
+  g.font = 'bold 30px Cairo, sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = 'rgba(0,0,0,.55)';
+  const w = Math.min(240, g.measureText(name).width + 26);
+  g.fillRect((256 - w) / 2, 12, w, 40);
+  g.fillStyle = '#ffffff';
+  g.fillText(name, 128, 33);
+  const tex = new THREE.CanvasTexture(c);
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+  const sp = new THREE.Sprite(mat);
+  sp.scale.set(1.7, 0.42, 1);
+  return sp;
+}
+
+function ensureAvatar(p) {
+  const ctx = S.ctx;
+  if (!ctx || !ctx.scene) return null;
+  let r = S.remotes.get(p.id);
+  if (r && r.g) return r;
+  if (!chars.ready || !chars.ready()) return null;
+  let g = null;
+  S.avTried = (S.avTried || 0) + 1;
+  try { g = chars.make(p.char | 0, { height: 1.75 }); } catch (e) { S.makeErr = String((e && e.message) || e); g = null; }
+  if (!g) { if (!S.makeErr) S.makeErr = 'make-null'; return null; }
+  try { chars.forget(g); } catch (e) {}          // إحنا اللي بنحرّكه ونختار الكليب
+  g.position.set(p.x || 0, (p.y || 1.7) - 1.7, p.z || 0);
+  ctx.scene.add(g);
+  const tag = makeTag(p.name || 'لاعب');
+  ctx.scene.add(tag);
+  r = { g, tag, tgt: { x: p.x || 0, y: p.y || 1.7, z: p.z || 0, yaw: p.yaw || 0 }, anim: 'idle', dead: false, hp: 100, name: p.name };
+  S.remotes.set(p.id, r);
+  return r;
+}
+
+function dropAvatar(id) {
+  const r = S.remotes.get(id);
+  if (!r) return;
+  try { if (r.g && r.g.parent) r.g.parent.remove(r.g); } catch (e) {}
+  try { if (r.tag && r.tag.parent) r.tag.parent.remove(r.tag); } catch (e) {}
+  try { if (r.tag && r.tag.material) { r.tag.material.map && r.tag.material.map.dispose(); r.tag.material.dispose(); } } catch (e) {}
+  S.remotes.delete(id);
+}
+
+function animFor(p, speed) {
+  if (p.dead) return 'death';
+  if (p.crouch) return speed > 0.4 ? 'crouch_walk' : 'crouch_idle';
+  if (p.ads) return 'aim';
+  if (speed > 3.4) return 'run';
+  if (speed > 0.4) return 'walk';
+  return 'aim';       // واقف وماسك سلاح زي اللاعب نفسه
+}
+
+function updateAvatars(dt) {
+  const ctx = S.ctx;
+  if (!ctx) return;
+  const ps = (S.room && S.room.players) ? S.room.players() : [];
+  const seen = new Set();
+  for (const p of ps) {
+    if (p.id === S.myId || (S.role === 'host' && p.id === 0)) continue;
+    seen.add(p.id);
+    const r = ensureAvatar(p);
+    if (!r || !r.g) continue;
+    const k = 1 - Math.exp(-12 * dt);
+    const prevX = r.g.position.x, prevZ = r.g.position.z;
+    r.tgt.x = p.x; r.tgt.y = p.y; r.tgt.z = p.z; r.tgt.yaw = p.yaw;
+    r.g.position.x += (r.tgt.x - r.g.position.x) * k;
+    r.g.position.z += (r.tgt.z - r.g.position.z) * k;
+    r.g.position.y += ((r.tgt.y - 1.7) - r.g.position.y) * k;
+    // دوران ناعم
+    let dy = (r.tgt.yaw + Math.PI) - r.g.rotation.y;
+    while (dy > Math.PI) dy -= Math.PI * 2;
+    while (dy < -Math.PI) dy += Math.PI * 2;
+    r.g.rotation.y += dy * Math.min(1, dt * 10);
+    const spd = Math.hypot(r.g.position.x - prevX, r.g.position.z - prevZ) / Math.max(dt, 1e-3);
+    const want = animFor(p, spd);
+    const rig = r.g.userData && r.g.userData.rig;
+    if (rig) {
+      if (rig.actions[want] && rig.cur !== want) { try { r.g.userData.play(want, 0.15); } catch (e) {} }
+      try { rig.mixer.update(dt); } catch (e) {}
+    }
+    r.dead = !!p.dead;
+    r.hp = p.hp;
+    // الاسم فوق الراس
+    if (r.tag) {
+      const d2 = Math.hypot(r.g.position.x - ctx.P.x, r.g.position.z - ctx.P.z);
+      r.tag.visible = d2 < 45;
+      r.tag.position.set(r.g.position.x, r.g.position.y + 2.05, r.g.position.z);
+    }
+    // قريب أوي: نخفي الموديل لو بعيد جدًا (أداء)
+    const far = Math.hypot(r.g.position.x - ctx.P.x, r.g.position.z - ctx.P.z) > 140;
+    r.g.visible = !far;
+  }
+  for (const id of [...S.remotes.keys()]) if (!seen.has(id)) dropAvatar(id);
+}
+
+/* ================================================================== */
+/* الطلقات والإصابات                                                    */
+/* ================================================================== */
+const _ray = new THREE.Raycaster();
+const _v0 = new THREE.Vector3(), _v1 = new THREE.Vector3();
+
+function onLocalShot(d) {
+  if (!S.room || !d) return;
+  try {
+    const o = d.origin, dir = d.dir;
+    if (!o || !dir) return;
+    // بعت الطلقة للباقي (شكل الرصاصة وصوتها عندهم)
+    S.room.sendFire(d.weapon || '', [r2(o.x), r2(o.y), r2(o.z)], [r3(dir.x), r3(dir.y), r3(dir.z)]);
+    // إصابة لاعب؟
+    const groups = [];
+    for (const r of S.remotes.values()) if (r.g && !r.dead) groups.push(r.g);
+    if (!groups.length) return;
+    _v0.set(o.x, o.y, o.z); _v1.set(dir.x, dir.y, dir.z).normalize();
+    _ray.set(_v0, _v1);
+    _ray.far = 400;
+    const hits = _ray.intersectObjects(groups, true);
+    if (!hits.length) return;
+    const h = hits[0];
+    let who = null;
+    for (const [id, r] of S.remotes) {
+      let p = h.object;
+      while (p) { if (p === r.g) { who = id; break; } p = p.parent; }
+      if (who != null) break;
+    }
+    if (who == null) return;
+    if (d.hit && d.hit.distance && d.hit.distance < h.distance) return;   // الحيطة أقرب
+    const w = WEAPONS[d.weapon] || { dmg: 30 };
+    const feetY = (S.remotes.get(who).g.position.y) + 1.7;
+    const head = h.point.y > feetY - 0.25;
+    const dmg = Math.max(1, Math.round(w.dmg * (head ? (w.hs || 2) : 1)));
+    S.room.sendHit(who, dmg, head);
+    S.hits++;
+    try { const hh = get('hud'); if (hh && hh.hitmarker) hh.hitmarker(); } catch (e) {}
+    try { af.hit(); } catch (e) {}
+  } catch (e) { /* الطلقة مبتكسرش اللعبة */ }
+}
+
+const r2 = v => Math.round((+v || 0) * 100) / 100;
+const r3 = v => Math.round((+v || 0) * 1000) / 1000;
+
+function remoteFire(ev) {
+  if (!ev || !ev.o || !ev.d) return;
+  try {
+    const o = new THREE.Vector3(ev.o[0], ev.o[1], ev.o[2]);
+    const d = new THREE.Vector3(ev.d[0], ev.d[1], ev.d[2]).normalize();
+    const ctx = S.ctx;
+    const near = ctx ? Math.hypot(o.x - ctx.P.x, o.z - ctx.P.z) < 70 : true;
+    if (near) {
+      try { emit(EV.SHOT, { origin: o, dir: d, weapon: ev.w, hit: null, remote: true }); } catch (e) {}
+      try { af.shot(ev.w || 'm416'); } catch (e) {}
+    }
+  } catch (e) {}
+}
+
+function applyIncomingHit(ev) {
+  const dmg = Math.max(0, Math.min(200, ev.dm | 0));
+  if (!dmg) return;
+  try { damagePlayer(dmg); } catch (e) {}
+  try { if (S.ctx && S.ctx.P && S.ctx.P.hp <= 0) S.kills++; } catch (e) {}
+}
+
+/* ================================================================== */
+/* الميكروفون                                                          */
+/* ================================================================== */
+function ensureMicLazy() {
+  if (S.mic) return S.mic;
+  S.ear = createEar();
+  S.mic = createMic({
+    onFrame: bytes => {
+      if (!S.room) return;
+      try {
+        S.room.sendVoice(b64enc(bytes));
+        S.voiceOut++;
+      } catch (e) {}
+    },
+    onLevel: l => { S.level = l; },
+    onState: st => {
+      S.micErr = st === 'on' ? '' : st;
+      if (st === 'on') { S.micReady = true; toast('الميكروفون شغال'); }
+      if (st === 'denied') toast('محتاج إذن الميكروفون');
+      if (st === 'unsupported') toast('الجهاز مش بيدعم الميكروفون هنا');
+    },
+  });
+  return S.mic;
+}
+
+async function pttDown() {
+  if (!S.room) return;
+  ensureMicLazy();
+  if (!S.mic.running) {
+    const r = await S.mic.start();
+    if (!r || !r.ok) { S.micReady = false; return; }
+  }
+  S.micReady = true;
+  S.mic.setTalking(true);
+  S.talking = true;
+  try { if (S.ui.ptt) S.ui.ptt.style.background = '#d94020aa'; } catch (e) {}
+  updateBadge();
+}
+function pttUp() {
+  S.talking = false;
+  try { if (S.mic) S.mic.setTalking(false); } catch (e) {}
+  try { if (S.ui.ptt) S.ui.ptt.style.background = '#ffffff1c'; } catch (e) {}
+  updateBadge();
+}
+
+/* ================================================================== */
+/* الوحدة                                                              */
+/* ================================================================== */
+function localState() {
+  const P = S.ctx && S.ctx.P;
+  if (!P) return null;
+  const spd = Math.hypot(P.x - S.px, P.z - S.pz) / 0.016;
+  S.px = P.x; S.pz = P.z;
+  const a = animFor({ dead: P.dead, crouch: P.crouch, ads: P.ads }, Math.min(spd, 12));
+  return { x: P.x, y: P.y, z: P.z, yaw: P.yaw, pitch: P.pitch, anim: a, hp: P.hp, dead: !!P.dead };
+}
+
+let _ownLoop = 0;
+/* لوب خاص بالغرفة: بيشتغل من نفس النسخة اللي فتحت الغرفة، مش معتمد على
+   updateAll. اتأكدنا إن الغرفة بتتقدّم حتى لو الوحدة اتسجلت متأخر. */
+function startOwnLoop() {
+  if (_ownLoop) return;
+  _ownLoop = setInterval(() => { try { update(1 / 30); } catch (e) { S.lastErr = String((e && e.message) || e); } }, 33);
+}
+
+let _lastTick = 0;
+function update(dt) {
+  if (!S.room) return;
+  const t = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  if (t - _lastTick < 6) return;          // نفس الفريم: متشتغلش مرتين
+  _lastTick = t;
+  S.upd = (S.upd || 0) + 1;
+  try {
+    const st = localState();
+    if (st) S.room.setLocal(st);
+    S.room.update(dt);
+    updateAvatars(dt);
+    S.count = S.room.count ? S.room.count() : S.count;
+    updateBadge();
+    // الميكروفون المفتوح (اختياري): يبعت طول ما فيه اتصال
+    if (S.openMic && S.mic && !S.mic.running) { /* يتفتح من اللوحة */ }
+  } catch (e) { S.lastErr = String((e && e.message) || e); }
+}
+
+function init(ctx) {
+  S.ctx = ctx || {};
+  try {
+    buildUI();
+    on(EV.SHOT, onLocalShot);
+    // اختصارات: V مشغولة بالإيد — بنستخدم F للتكلم بالضغط على الكيبورد (للتجربة على المتصفح)
+    try {
+      addEventListener('keydown', e => { if (e.code === 'KeyT' && S.room && !S.talking) pttDown(); });
+      addEventListener('keyup', e => { if (e.code === 'KeyT' && S.talking) pttUp(); });
+    } catch (e) {}
+    S.ready = true;
+    // لوب خاص بالوحدة: مش معتمد على updateAll عشان اللعب الجماعي يشتغل
+    // حتى لو وحدة تانية وقعت في نص الفريم.
+    try {
+      const self = () => {
+        try { update(1 / 60); } catch (e) { S.lastErr = String((e && e.message) || e); }
+        requestAnimationFrame(self);
+      };
+      requestAnimationFrame(self);
+    } catch (e) {}
+    autoFromQuery();
+  } catch (e) { console.warn('[netplay] init', e); }
+}
+
+/* وضع التجربة: ?net=loop&role=host  /  ?net=loop&role=client&room=xxx */
+function autoFromQuery() {
+  let q = null;
+  try { q = new URLSearchParams(location.search); } catch (e) { q = null; }
+  if (!q || !q.get('net')) return;
+  const room = q.get('room') || 'demo';
+  const role = q.get('role') || 'host';
+  const go = () => {
+    if (S.autoDone) return;
+    S.autoDone = true;
+    if (role === 'host') hostRoom({ loop: true, room });
+    else joinRoom(q.get('ip') || '127.0.0.1', +(q.get('port') || DEF_PORT), { loop: true, room });
+  };
+  // نستنى الشخصيات واللعبة تخلص تحميل
+  let tries = 0;
+  const iv = setInterval(() => {
+    tries++;
+    const ok = (() => { try { return window.__BOOT && window.__BOOT().map; } catch (e) { return false; } })();
+    if (ok || tries > 120) { clearInterval(iv); go(); }
+  }, 250);
+}
+
+register('netplay', {
+  init,
+  update,
+});
+
+/* واجهة للاختبار الآلي وللتشخيص */
+try {
+  window.__NET = {
+    host: (o) => hostRoom(o || {}),
+    join: (ip, port, o) => joinRoom(ip, port, o || {}),
+    leave: () => leaveRoom(),
+    state: () => ({
+      role: S.role, myId: S.myId, count: S.count, max: S.max, ip: S.ip, port: S.port,
+      talking: S.talking, micReady: S.micReady, micErr: S.micErr, voiceIn: S.voiceIn,
+      voiceOut: S.voiceOut, hits: S.hits, level: S.level || 0, bridge: S.bridge && S.bridge.kind,
+      players: S.room && S.room.players ? S.room.players() : [],
+      remotes: [...S.remotes.keys()],
+    }),
+    remotes: () => [...S.remotes.entries()].map(([id, r]) => ({
+      id, x: +(r.g ? r.g.position.x : 0).toFixed(2), z: +(r.g ? r.g.position.z : 0).toFixed(2),
+      visible: !!(r.g && r.g.visible), anim: r.g && r.g.userData && r.g.userData.rig ? r.g.userData.rig.cur : null,
+      name: r.name,
+    })),
+    talk: (on) => (on ? pttDown() : pttUp()),
+    earPeek: (b64) => (S.ear ? S.ear.peek(b64) : 0),
+    debug: () => ({
+      charsReady: (() => { try { return !!chars.ready(); } catch (e) { return 'e'; } })(),
+      hasCtx: !!S.ctx, hasScene: !!(S.ctx && S.ctx.scene), sceneKids: S.ctx && S.ctx.scene ? S.ctx.scene.children.length : -1,
+      room: !!S.room, role: S.role, myId: S.myId, nPlayers: S.room && S.room.players ? S.room.players().length : -1,
+      lastErr: S.lastErr || '', upd: S.upd || 0, avTried: S.avTried || 0, makeErr: S.makeErr || '',
+    }),
+    ui: () => S.ui,
+    panel: (on) => togglePanel(on),
+  };
+} catch (e) {}
