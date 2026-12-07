@@ -1074,7 +1074,7 @@ html.lefty #li-armor{left:auto;right:3vmin}
   #li-btn{bottom:2vmin}
   #li-med{bottom:15vmin}
 }
-#li-wheel{position:absolute;left:50%;top:55%;width:300px;height:300px;margin:-150px 0 0 -150px;display:none;pointer-events:none}
+#li-wheel{position:fixed;left:50%;top:55%;width:300px;height:300px;margin:-150px 0 0 -150px;display:none;pointer-events:none;z-index:30}
 #li-wheel.on{display:block}
 #li-wheel .bd{position:fixed;inset:0;pointer-events:auto;background:#0000004d}
 #li-wheel .hub{position:absolute;left:50%;top:50%;width:116px;height:116px;margin:-58px 0 0 -58px;border-radius:50%;
@@ -1082,7 +1082,7 @@ html.lefty #li-armor{left:auto;right:3vmin}
   gap:2px;text-align:center;font-size:11px;padding:6px}
 #li-wheel .hub b{font-size:12px;font-weight:800;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #li-wheel .hub i{font-style:normal;font-size:9.5px;opacity:.72;line-height:1.25}
-#li-wheel .sl{position:absolute;transform:translate(-50%,-50%);min-width:76px;padding:6px 9px;border-radius:12px;
+#li-wheel .sl{position:absolute;transform:translate(-50%,-50%);min-width:76px;padding:6px 9px;border-radius:12px;pointer-events:auto;
   background:#11151bf2;border:1px solid #ffffff26;text-align:center;white-space:nowrap;font-size:11.5px}
 #li-wheel .sl b{display:block;font-size:12px;font-weight:800}
 #li-wheel .sl i{font-style:normal;font-size:10px;opacity:.7}
@@ -1229,7 +1229,7 @@ function buildUI() {
   // 214: زرار الدوا وعجلة الأدوية
   UI.med = el('div', '', root); UI.med.id = 'li-med';
   UI.med.innerHTML = '<span>+</span><i class="cap">دوا</i>';
-  UI.wheel = el('div', '', root); UI.wheel.id = 'li-wheel';
+  UI.wheel = el('div', '', document.body); UI.wheel.id = 'li-wheel';   // ٧٦٠: طبقة فوق الـHUD — شريحة العجلة كانت بتغيب تحت عناصر hud
   wireMedButton();
   mountHudActions();
   return root;
