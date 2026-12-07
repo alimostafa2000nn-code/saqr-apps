@@ -272,7 +272,8 @@ function buildSets() {
     newSet('carBody', new THREE.BoxGeometry(1.95, 0.8, 4.3), 0x6d5a4a, { kind: 'metal' });
   newSet('carCabin', new THREE.BoxGeometry(1.75, 0.62, 2.0), 0x3a3632, { kind: 'metal' });
   newSet('door', new THREE.PlaneGeometry(1.05, 2.15), 0x8b6b4a, { kind: 'wood', cast: false, tex: 'wood' });
-  newSet('window', new THREE.PlaneGeometry(0.95, 1.0), 0x3d4753, { kind: 'metal', cast: false });
+  // ٨٢٧: زجاج داكن أزرق #2A3A4A بدل الرمادي المسطح
+  newSet('window', new THREE.PlaneGeometry(0.95, 1.0), 0x2A3A4A, { kind: 'metal', cast: false });
   newSet('stairs', new THREE.BoxGeometry(1.7, 0.2, 0.36), 0xa89880, { kind: 'stone', cast: false });
   newSet('fence', new THREE.BoxGeometry(2.2, 0.95, 0.09), 0xa98457, { kind: 'wood', cast: false, tex: 'wood' });
   newSet('silo', new THREE.CylinderGeometry(2.1, 2.1, 1, 10), 0x9aa0a4, { kind: 'metal' });
@@ -1120,7 +1121,7 @@ function buildGroundOverlay(j, B) {
       const t = Math.max(0, Math.min(1, ((x - rd[0]) * dx + (z - rd[1]) * dz) / (L * L)));
       const px = rd[0] + dx * t, pz = rd[1] + dz * t;
       const d = Math.hypot(x - px, z - pz) + (rnd() - 0.5) * 0.8;
-      if (d < 4.2) { const k = 1 - d / 4.2; lum += 0.06 * k; r = r * (1 - k) + 0.86 * k; g = g * (1 - k) + 0.68 * k; bl = bl * (1 - k) + 0.44 * k; }
+      if (d < 5.0) { const k = 1 - d / 5.0; lum += 0.05 * k; r = r * (1 - k) + 0.545 * k; g = g * (1 - k) + 0.451 * k; bl = bl * (1 - k) + 0.333 * k; }
     }
     // زلط/غبار حوالين المباني
     for (const b of blds) {
