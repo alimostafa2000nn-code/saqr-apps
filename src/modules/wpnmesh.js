@@ -14,7 +14,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { register } from '../shared.js';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 const MAT = {
   metal: new THREE.MeshLambertMaterial({ color: 0x2b2c30 }),
@@ -410,14 +409,39 @@ const WSTYLE = {
   wpn_sleeve:          [0x39412f, 0.05, 0.90],
 };
 let _ENV = null, _ENV_TRIED = false;
+// بيئة بسيطة مولّدة (سما/أرض) بدل أي أصل خارجي أو موديول examples — عشان الملف يفضل شغال في نود
+function _envTex() {
+  const W = 64, H = 32, data = new Uint8Array(W * H * 4);
+  for (let y = 0; y < H; y++) {
+    const t = y / (H - 1);                       // ٠ = فوق
+    const sky = t < 0.5;
+    const r = sky ? 190 + t * 50 : 150 - (t - 0.5) * 90;
+    const g = sky ? 205 + t * 40 : 140 - (t - 0.5) * 80;
+    const b = sky ? 225 + t * 25 : 120 - (t - 0.5) * 70;
+    for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4;
+      data[i] = Math.max(0, Math.min(255, r));
+      data[i + 1] = Math.max(0, Math.min(255, g));
+      data[i + 2] = Math.max(0, Math.min(255, b));
+      data[i + 3] = 255;
+    }
+  }
+  const tex = new THREE.DataTexture(data, W, H, THREE.RGBAFormat);
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
 export function gunEnv(renderer) {
   if (_ENV_TRIED) return _ENV;
   _ENV_TRIED = true;
   try {
+    if (!renderer || typeof THREE.PMREMGenerator !== 'function') return (_ENV = null);
     const pm = new THREE.PMREMGenerator(renderer);
     pm.compileEquirectangularShader();
-    _ENV = pm.fromScene(new RoomEnvironment(), 0.04).texture;
-    pm.dispose();
+    const src = _envTex();
+    _ENV = pm.fromEquirectangular(src).texture;
+    pm.dispose(); src.dispose();
   } catch (e) { _ENV = null; }
   return _ENV;
 }
