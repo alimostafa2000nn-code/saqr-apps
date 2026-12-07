@@ -1199,9 +1199,14 @@ function create(ctx) {
         }
       }
     }
+    /* كل قتلة بتبلّغ نظام الأسلحة: في سباق الأسلحة الدرجة بتزيد والسلاح بيتغيّر فوراً
+       consumed by: weapons.js (setWeapon داخل applyLadderWeapon) + netplay.js (يغيّر سلاح اللاعب البعيد) */
     if (k && !teamkill && S.ladder) ladderAdvance();
     if (teamkill) emit('teamkill', { killer: k.id, victim: v.id });
-    emit('kill', { killer: k ? k.id : null, victim: v.id, team: v.team, wave: !!v.wave, head: !!info.head });
+    /* العدّادات بتطلع مع الحدث — netplay.js بيبعتها للشبكة والـHUD بيرسمها
+       consumed by: netplay.js + hud.js */
+    emit('kill', { killer: k ? k.id : null, victim: v.id, team: v.team, wave: !!v.wave, head: !!info.head,
+      kills: k ? k.kills : 0, deaths: v.deaths });
 
     creditKillDamage(k, v.id, info);
     if (v.human && ctx.audio && typeof ctx.audio.sfx === 'function') { try { ctx.audio.sfx.kill && ctx.audio.sfx.kill(); } catch (e) {} }
@@ -1285,6 +1290,42 @@ function create(ctx) {
     return rows;
   }
 
+  /* ---- الفايز بالقتلات ----
+     طلب علي: «آخر الوقت: اللي عنده أكتر قتلات هو الفايز، وفريقه هو الفريق اللي كسب».
+     consumed by: checkEnd (قرار الفايز) + endMatch (mvp في شاشة النتيجة) */
+  function topKiller() {
+    const rows = S.players.filter(p => !p.wave);
+    if (!rows.length) return null;
+    let best = rows[0];
+    for (const p of rows) {
+      if (p.kills > best.kills || (p.kills === best.kills && p.deaths < best.deaths)) best = p;
+    }
+    const tied = rows.filter(p => p.kills === best.kills && p.kills > 0);
+    return { id: best.id, name: best.name, team: best.team, kills: best.kills, deaths: best.deaths,
+      tie: tied.length > 1 };
+  }
+
+  /* ---- عدّادات اللاعبين البعيدين في اللعب الجماعي ----
+     netplay.js بيقرا عدّاد كل جهاز ويبعته للغرفة، وبيقوله هنا عشان يظهر
+     في الـscoreboard وشاشة النتيجة زي أي لاعب تاني.
+     consumed by: netplay.js (رسالة 'ks' من src/net/room.js) */
+  function netStats(id, st) {
+    if (id == null) return null;
+    st = st || {};
+    let p = player(id);
+    if (!p) {
+      p = { id, team: st.team === 1 ? 1 : 0, name: String(st.name || 'لاعب').slice(0, 16), human: true,
+        kills: 0, deaths: 0, score: 0, teamkills: 0, alive: true, respawnAt: 0, x: 0, z: 0, net: true };
+      S.players.push(p);
+      if (Array.isArray(S.order)) S.order.push(id);
+    }
+    p.kills = Math.max(0, st.kills | 0);
+    p.deaths = Math.max(0, st.deaths | 0);
+    if (st.name) p.name = String(st.name).slice(0, 16);
+    if (st.team === 0 || st.team === 1) p.team = st.team;
+    return { id: p.id, kills: p.kills, deaths: p.deaths };
+  }
+
   function recordOf(modeId) {
     const r = S.records[modeId];
     return (r && typeof r === 'object') ? r : { bestKills: 0, bestScore: 0, matches: 0 };
@@ -1298,6 +1339,7 @@ function create(ctx) {
     const wt = draw ? null : team(winnerTeam);
     const board = scoreboard();
     const me = player(S.humanId);
+    const tk = topKiller();
     const textMap = {
       time: tr('time_up'), score: 'الوصول لنهاية النقاط', tickets: 'خلصت نقاط الإحياء',
       elimination: 'آخر واحد في الميدان', waves: 'كل الموجات اتخلصت', point_lost: 'النقطة وقعت',
@@ -1318,7 +1360,12 @@ function create(ctx) {
       headshots: S.stats.headshots,
       accuracy: S.stats.shots ? Math.round(S.stats.hits / S.stats.shots * 100) : 0,
       score: me ? me.score : 0,
-      mode: S.mode
+      mode: S.mode,
+      /* «جاب كام / مات كام» لكل لاعب — شاشة النتيجة بتقراها من هنا
+         consumed by: main.js (شاشة النتيجة) + hud/scoreboard */
+      mvp: tk ? { id: tk.id, name: tk.name, team: tk.team, kills: tk.kills, deaths: tk.deaths } : null,
+      topKills: tk ? tk.kills : 0,
+      counters: board.map(r => ({ id: r.id, name: r.name, team: r.team, kills: r.kills, deaths: r.deaths }))
     };
     // الأرقام القياسية (سولو / تحدي)
     if (S.cfg.record) {
@@ -1358,16 +1405,12 @@ function create(ctx) {
         return endMatch(l.tie ? -1 : l.team.id, 'time');
       }
       if (mode === 'defend') return endMatch(-1, 'time');
-      const l = leaderByScore();
-      if (mode === 'solo' || mode === 'challenge') {
-        // FFA: الأعلى قتل
-        const board = scoreboard();
-        if (!board.length) return endMatch(-1, 'time');
-        const top = board[0];
-        const tied = board.filter(r => r.kills === top.kills);
-        return endMatch(tied.length > 1 ? -1 : top.team, 'time');
-      }
-      return endMatch(l.tie ? -1 : l.team.id, 'time');
+      /* آخر الوقت: القتلات هي الحكم — اللي عنده أكتر قتلات فريقه يكسب (طلب علي).
+         consumed by: endMatch (winnerTeam) */
+      const tk = topKiller();
+      if (!tk) return endMatch(-1, 'time');
+      if (tk.tie) return endMatch(-1, 'time');
+      return endMatch(tk.team, 'time');
     }
 
     if (mode === 'classic') {
@@ -2972,9 +3015,16 @@ function create(ctx) {
   function applyLadderWeapon() {
     const st = ladderState();
     if (!st) return null;
+    /* السلاح لازم يوصل لنظام الأسلحة نفسه مش للاعب بس.
+       consumed by: weapons.js (setWeapon → takeWeapon). الترتيب: ctx.player → registry → window.__T (main.js) */
     try {
       const c = S.ctx || {};
       if (c.player && typeof c.player.setWeapon === 'function') c.player.setWeapon(st.weapon);
+    } catch (e) {}
+    try {
+      const R = (typeof window !== 'undefined') ? window.__REG : null;
+      const W = R && typeof R.get === 'function' ? R.get('weapons') : null;
+      if (W && typeof W.setWeapon === 'function') W.setWeapon(st.weapon);
     } catch (e) {}
     try {
       const T = (typeof window !== 'undefined') ? window.__T : null;
@@ -3533,7 +3583,7 @@ function create(ctx) {
     version: '1.0',
     MODES, PRESETS, TIMES, TICKET_MAX,
     start, stop, rematch, finish, update,
-    state, settings, preview, menu, hudText, scoreboard, recordOf, roster,
+    state, settings, preview, menu, hudText, scoreboard, recordOf, roster, topKiller, netStats,
     reportKill, reportDeath, reportRespawn, reportShot, reportHit, creditKillDamage,
     setEntities: applyEntities, setMap, setConfig, setTime, setPlayerCount, setTeams,
     spawnPoint, canRespawn, outside, zone: () => S.zone, rulesLines,
@@ -3603,6 +3653,8 @@ export function roster() { return INST ? INST.roster() : []; }
 export function settings() { return INST ? INST.settings() : null; }
 export function preview(cfg) { return INST ? INST.preview(cfg) : null; }
 export function scoreboard() { return INST ? INST.scoreboard() : []; }
+export function topKiller() { return INST ? INST.topKiller() : null; }
+export function netStats(id, st) { return INST ? INST.netStats(id, st) : null; }
 export function reportKill(a, b, i) { return INST ? INST.reportKill(a, b, i) : null; }
 export function reportDeath(v, i) { return INST ? INST.reportDeath(v, i) : null; }
 export function reportRespawn(id) { return INST ? INST.reportRespawn(id) : false; }
@@ -3621,6 +3673,6 @@ export { MODES, PRESETS, TIMES };
 
 export default {
   init, update, start, stop, state, hudText, menu, settings, preview, scoreboard, roster,
-  reportKill, reportDeath, reportRespawn, reportShot, setEntities, setMap, setConfig,
+  reportKill, reportDeath, reportRespawn, reportShot, setEntities, setMap, setConfig, topKiller, netStats,
   setTime, spawnPoint, canRespawn, on, off, zone, MODES, PRESETS, TIMES
 };

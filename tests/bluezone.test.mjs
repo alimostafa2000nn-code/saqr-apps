@@ -1,4 +1,4 @@
-// اختبار ٧٦٠: المنطقة الزرقاء — سهلة بالقصد (طلب علي ٤:٣٣ + توجيه ماين «ضحك زي ميمز، مش قاتلة»)
+// اختبار ٧٦٠: المنطقة الزرقاء — بتقتل (طلب علي ٨:٤٨: «في ببجي الدايرة بتقتل»)
 import * as THREE from 'three';
 import { register as registerLoader } from 'node:module';
 registerLoader('./json-loader.mjs', import.meta.url);
@@ -37,12 +37,17 @@ ok('بعد ٥ دقايق بتفضل ٠.١٨ (مش بتقفل لصفر)', Math.ab
 
 // ---- الضرر خفيف: اللاعب عنده وقت يرجع ----
 const dps = ZONE.dps;
-ok('ضرر المرحلة الأولى ١ في الثانية', dps[0] === 1, dps[0]);
-ok('أقصى ضرر ≤ ٣ في الثانية', Math.max(...dps) <= 3, Math.max(...dps));
+ok('ضرر المرحلة الأولى ٢ في الثانية', dps[0] === 2, dps[0]);
+ok('أقصى ضرر ≥ ٢٥ في الثانية (الدايرة بتقتل)', Math.max(...dps) >= 25, Math.max(...dps));
 const surviveS = 100 / Math.max(...dps);
-ok('واقف بره الدايرة يعيش أكتر من ٤٠ ثانية (' + surviveS.toFixed(0) + ' ثانية)', surviveS > 40, surviveS);
-ok('حتى بأول مرحلة يعيش دقيقة كاملة', 100 / dps[0] >= 100, 100 / dps[0]);
-ok('الضرر بيكبر مع المراحل', dps[0] < dps[1] && dps[1] < dps[2], dps);
+ok('أقصى ضرر يقتل في أقل من ٥ ثواني (' + surviveS.toFixed(1) + ' ثانية)', surviveS < 5, surviveS);
+ok('أول مرحلة بتديك وقت تتحرك (أكتر من ٣٠ ثانية)', 100 / dps[0] > 30, 100 / dps[0]);
+ok('الضرر بيكبر مع المراحل', dps[0] < dps[1] && dps[1] < dps[2] && dps[2] < dps[3], dps);
+/* الضرر بيزيد جوه المرحلة نفسها مع الوقت */
+const early = zoneAt(ZONE.startS + 5, HALF).dps, late = zoneAt(ZONE.startS + 35, HALF).dps;
+ok('الضرر بيزيد مع الوقت جوه المرحلة (' + early + ' → ' + late + ')', late > early, [early, late]);
+/* واللي بره الدايرة في المرحلة الأخيرة بيموت فعلاً: ٣٠ ضرر/ث × ٤ ثواني = ١٢٠ */
+ok('٤ ثواني بره في المرحلة الأخيرة = موت', zoneDamageStep({ active: true, dps: dps[3] }, 4, true) >= 100, zoneDamageStep({ active: true, dps: dps[3] }, 4, true));
 
 // ---- بره / جوّه ----
 const z = { active: true, cx: 0, cz: 0, r: 50, dps: 1 };

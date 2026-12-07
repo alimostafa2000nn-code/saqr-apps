@@ -138,6 +138,7 @@ export function createHost(opts) {
           id: conn, name: cleanName(m.n), char: Math.max(0, Math.min(63, m.c | 0)),
           team, mode: normMode(m.v), picks: cleanPicks(m.k, conn),
           x: 0, y: 0, z: 0, yaw: 0, pitch: 0, anim: 'idle', hp: 100, dead: false,
+          kills: 0, deaths: 0, by: -1,        // عدّادات القتل/الموت (بتوصل من رسالة 'ks')
         };
         players.set(conn, p);
         sendWelcome(conn);
@@ -165,6 +166,19 @@ export function createHost(opts) {
         const to = m.to | 0;
         if (to === 0) onEvent({ type: 'hit', from: conn, dm: +m.dm || 0, hd: !!m.hd });
         else if (players.has(to)) bridge.sendTo(to, encode({ t: 'hit', from: conn, dm: +m.dm || 0, hd: !!m.hd }));
+        break;
+      }
+      /* عدّادات اللاعب: قتلات/موت — الهوست بيحتفظ بيها ويوزّعها على الكل.
+         consumed by: netplay.js (onEvent type 'stats') → modes.netStats */
+      case 'ks': {
+        const p = players.get(conn);
+        if (!p) return;
+        p.kills = Math.max(0, Math.min(9999, m.k | 0));
+        p.deaths = Math.max(0, Math.min(9999, m.d | 0));
+        if (m.by != null) p.by = m.by | 0;
+        const msg = encode({ t: 'ks', id: conn, k: p.kills, d: p.deaths, by: p.by, n: p.name, tm: p.team });
+        for (const [id] of players) { if (id === 0) continue; bridge.sendTo(id, msg); }
+        onEvent({ type: 'stats', id: conn, kills: p.kills, deaths: p.deaths, by: p.by, name: p.name, team: p.team });
         break;
       }
       case 'pref': {
@@ -270,6 +284,18 @@ export function createHost(opts) {
       if (!up) return;
       bridge.send(encode({ t: 'fire', id: 0, w: w, o: o, d: d }));
     },
+    /* عدّادات الهوست نفسه — consumed by: netplay.js (modees.netStats) */
+    sendStats(kills, deaths, by) {
+      if (!up) return;
+      const me = players.get(0);
+      if (!me) return;
+      me.kills = Math.max(0, Math.min(9999, kills | 0));
+      me.deaths = Math.max(0, Math.min(9999, deaths | 0));
+      if (by != null && by >= 0) me.by = by | 0;
+      const msg = encode({ t: 'ks', id: 0, k: me.kills, d: me.deaths, by: me.by, n: me.name, tm: me.team });
+      for (const [id] of players) { if (id === 0) continue; bridge.sendTo(id, msg); }
+      onEvent({ type: 'stats', id: 0, kills: me.kills, deaths: me.deaths, by: me.by, name: me.name, team: me.team });
+    },
     close() { up = false; try { bridge.close(); } catch (e) {} },
   };
 }
@@ -349,6 +375,8 @@ export function createClient(opts) {
         onEvent({ type: 'team', id, team: p ? p.team : 0 });
         break;
       }
+      case 'ks': onEvent({ type: 'stats', id: m.id | 0, kills: m.k | 0, deaths: m.d | 0,
+        by: (m.by == null ? -1 : m.by | 0), name: String(m.n || ''), team: (m.tm | 0) === 1 ? 1 : 0 }); break;
       case 'chat': onEvent({ type: 'chat', id: m.id | 0, m: String(m.m || '') }); break;
       case 'err': onEvent({ type: 'err', code: String(m.c || 'net') }); break;
       case 'pong': onEvent({ type: 'pong' }); break;
@@ -412,6 +440,12 @@ export function createClient(opts) {
       bridge.send(encode({ t: 'fire', w: w, o: o, d: d }));
     },
     sendChat(text) { if (joined) bridge.send(encode({ t: 'chat', m: String(text || '').slice(0, 120) })); },
+    /* عدّاداتي — consumed by: netplay.js (modes.netStats) */
+    sendStats(kills, deaths, by) {
+      if (!joined) return;
+      bridge.send(encode({ t: 'ks', k: Math.max(0, Math.min(9999, kills | 0)),
+        d: Math.max(0, Math.min(9999, deaths | 0)), by: (by == null || by < 0) ? undefined : (by | 0) }));
+    },
     close() { joined = false; try { bridge.send(encode({ t: 'bye' })); } catch (e) {} try { bridge.close(); } catch (e) {} },
   };
 }
