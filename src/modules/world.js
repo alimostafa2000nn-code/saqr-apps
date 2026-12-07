@@ -109,15 +109,16 @@ export const MAT = {
 // tile = حجم البلاطة بالمتر (من إرشاد علي): grass 8 · concrete 4 · wood 2 · metal 2 · ground 6 · rock 3
 export const PBR_FOR = {
   // ٨٢٣: المباني كانت بترجع لخامة كانفس فاتحة → أبيض كرتون. دلوقتي خرسانة حقيقية
-  default:        { file: 'concrete', tile: 4, tint: 0xd8d4c8, rough: 1.0, metal: 0.00 },
+  default:        { file: 'concrete', tile: 4, tint: 0xd8d4c8, rough: 1.0, metal: 0.00, rep: 2 },
   sand:           { file: 'ground',   tile: 6, tint: 0xffffff, rough: 1.0, metal: 0.00 },
-  concrete:       { file: 'concrete', tile: 4, tint: 0xffffff, rough: 1.0, metal: 0.00 },
+  concrete:       { file: 'concrete', tile: 4, tint: 0xffffff, rough: 1.0, metal: 0.00, rep: 2 },
   metal:          { file: 'metal',    tile: 2, tint: 0xffffff, rough: 1.0, metal: 1.00, metalMap: true },
   wood:           { file: 'wood',     tile: 2, tint: 0xffffff, rough: 1.0, metal: 0.00 },
   tile_grey:      { file: 'concrete', tile: 4, tint: 0xffffff, rough: 1.0, metal: 0.00 },
   rock:           { file: 'rock',     tile: 3, tint: 0xffffff, rough: 1.0, metal: 0.00 },
-  mud_brick:      { file: 'concrete', tile: 4, tint: 0xd8cdbd, rough: 1.0, metal: 0.00 },
-  block_beige:    { file: 'concrete', tile: 4, tint: 0xd6cdb8, rough: 1.0, metal: 0.00 },
+  mud_brick:      { file: 'concrete', tile: 4, tint: 0xd8cdbd, rough: 1.0, metal: 0.00, rep: 2 },
+  block_beige:    { file: 'concrete', tile: 4, tint: 0xd6cdb8, rough: 1.0, metal: 0.00, rep: 2 },
+  stone:          { file: 'rock',     tile: 3, tint: 0xc9c4b6, rough: 1.0, metal: 0.00, rep: 2 },
   dirt_road:      { file: 'ground',   tile: 6, tint: 0xffffff, rough: 1.0, metal: 0.00 },
   paint_blue:     { file: 'metal',    tile: 2, tint: 0x5a6470, rough: 1.0, metal: 1.00, metalMap: true },
   paint_orange:   { file: 'metal',    tile: 2, tint: 0xc07a4a, rough: 1.0, metal: 1.00, metalMap: true },
