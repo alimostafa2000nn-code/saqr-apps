@@ -253,5 +253,18 @@ ok(ATTmod.isLocked('m416', 'laser') === false, 'بعد شيل الاقتصاد: 
   ok(WEAPONS.qbu.ammo === '5.56' && WEAPONS.sks.ammo === '7.62', 'QBU ذخيرة 5.56 وSKS 7.62 (مش نسخة)');
 }
 
+/* ---------- ٦٤: أنماط الإطلاق لكل سلاح ---------- */
+{
+  const {WEAPONS} = await import('../src/data.js');
+  const {modesOf, registerWeapons} = await import('../src/modules/weapons.js');
+  try { registerWeapons(); } catch (e) {}
+  const m416 = modesOf('m416');
+  ok(!!m416 && m416.join() === 'auto,single', 'M416 عنده فردي/آلي: ' + m416);
+  ok(modesOf('akm').join() === 'auto,single', 'AKM عنده فردي/آلي');
+  ok(modesOf('sks') === null, 'SKS فردي أصلاً → مفيش تشيب أنماط');
+  ok(modesOf('famas').join() === 'auto,burst3', 'FAMAS محتفظ بأنماطه المكتوبة (رشقة ٣)');
+  ok(modesOf('mk47').join() === 'burst2,single', 'Mk47 محتفظ بأنماطه (رشقة ٢)');
+}
+
 console.log(fail ? '\n' + fail + ' FAILED' : '\nALL WEAPON TESTS PASSED', '(' + pass + ' passed)');
 process.exit(fail ? 1 : 0);

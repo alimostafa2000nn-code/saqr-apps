@@ -192,7 +192,12 @@ function fmSave() { try { localStorage.setItem(LS, JSON.stringify({ v: 1, fm: FM
 
 export function modesOf(id) {
   const w = WEAPONS[id || W.id] || {};
-  return (w.modes && w.modes.length) ? w.modes : null;
+  if (w.modes && w.modes.length) return w.modes;
+  // ٦٤: اللي مالوش أنماط مكتوبة بياخدها من حقيقته مش من قايمة ناقصة:
+  // السلاح اللي بيضرب آلي لازم اللاعب يقدر يحوّله فردي، واللي فردي أصلاً
+  // مايبقاش عنده تشيب أنماط فاضي (نمط واحد مش «أنماط»).
+  if (w.auto === true) return ['auto', 'single'];
+  return null;
 }
 export function modeOf(id) {
   const m = modesOf(id);
