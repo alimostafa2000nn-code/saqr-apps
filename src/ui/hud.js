@@ -59,6 +59,7 @@ const CSS = `
 #ph .ab .cap2{position:absolute;bottom:-.6vmin;left:-.6vmin;font:700 1.5vmin/1 'Cairo',system-ui;color:#fff;background:#000000b0;border-radius:6px;padding:.1vmin .6vmin}
 #ph-fl{position:absolute;left:33vmin;bottom:8vmin;width:12vmin;height:12vmin;border-radius:50%;background:#d9402088;border:2px solid #ff6a4a99;display:flex;align-items:center;justify-content:center;font:700 2.6vmin/1 'Cairo',system-ui;color:#fff;text-shadow:0 1px 2px #0008;pointer-events:auto;touch-action:none;user-select:none}
 #ph-fl.on{background:#ff4a2acc}
+html:not(.lefty) #ph-fl{display:none!important}
 #ph-eye{position:absolute;right:31vmin;top:2vmin;width:8vmin;height:8vmin;border-radius:50%;background:#00000066;border:1px solid #ffffff3a;display:flex;align-items:center;justify-content:center;color:#fff;pointer-events:auto;touch-action:none}
 #ph-eye svg{width:4.6vmin;height:4.6vmin;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #ph-eye.tp{border-color:${COPPER};color:${COPPER}}

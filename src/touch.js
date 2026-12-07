@@ -2,12 +2,12 @@
 // Button positions/sizes are per-device and saved in localStorage.
 const KEY='maydan_btns_v2';
 const DEF=[
-  {id:'fire',  t:'نار',   x:.709, y:.85,  s:.27, act:'fire'},
+  {id:'fire',  t:'نار',   x:.690, y:.85,  s:.27, act:'fire'},
   {id:'ads',   t:'تصويب', x:.53,  y:.91,  s:.13, act:'ads'},
   // ١+٢: «نظر» اتشال (كان تكرار لزرار الكاميرا #ph-eye)، و«بدّل»/«تعمير» بقوا مثبتين
   // بإزاحة vmin ثابتة من الركن اليمين-تحت — مش نِسَب من الارتفاع (كانوا بيقعوا جوّه پانل الفريق).
-  {id:'reload',t:'تعمير', br:[26,33], x:.75, y:.50, s:.09, act:'reload'},
-  {id:'swap',  t:'بدّل',  br:[26,23], x:.75, y:.38, s:.09, act:'swap'},
+  {id:'reload',t:'تعمير', br:[65,30], x:.75, y:.50, s:.09, act:'reload'},
+  {id:'swap',  t:'بدّل',  br:[54.5,30], x:.75, y:.38, s:.09, act:'swap'},
 ];
 function loadLayout(){
   let saved={};

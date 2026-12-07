@@ -251,7 +251,7 @@ function buildHud() {
     // شريط الفريق (175/185)
     // ٣: پانل واحد — الأسماء فوق والأزرار تحت في نفس الكونتينر (كانوا كونتينرين متراكبين ٢٤px).
     // max-height بـvmin عشان ما يوصلش لعصا الحركة على أي ارتفاع شاشة (عصا الحركة bottom:6vmin + 26vmin).
-    const squad = el('div', 'position:absolute;left:8px;top:23vmin;width:100px;max-height:43vmin;overflow-y:auto;display:flex;flex-direction:column;gap:3px;font-size:11px;text-shadow:0 1px 3px #000;pointer-events:none');
+    const squad = el('div', 'position:absolute;left:8px;top:92px;width:100px;max-height:42vmin;overflow-y:auto;display:flex;flex-direction:column;gap:3px;font-size:11px;text-shadow:0 1px 3px #000;pointer-events:none');
     squad.id = 'sq-squad';
     const rows = el('div', 'display:flex;flex-direction:column;gap:3px;min-width:0');
     rows.id = 'sq-rows';
@@ -266,12 +266,26 @@ function buildHud() {
     bleedTxt.id = 'sq-bleedtxt';
     bleed.appendChild(bleedTxt); bleed.appendChild(bleedBar);
     // أزرار الفريق (178/180/184/187/198/750)
-    const bar = el('div', 'width:100%;display:grid;grid-template-columns:1fr 1fr;gap:4px;pointer-events:auto;margin-top:3px;max-height:64px;overflow-y:auto');
+    const bar = el('div', 'width:100%;display:grid;grid-template-columns:1fr 1fr;gap:4px;pointer-events:auto;margin-top:3px;max-height:60px;overflow-y:auto');
     bar.id = 'sq-btns';
     // شات
     const chat = el('div', 'position:absolute;left:8px;bottom:8px;width:min(52vw,260px);font-size:12px;display:flex;flex-direction:column;gap:2px');
     chat.id = 'sq-chat';
     squad.appendChild(bar);
+    // شريط الصحة بقى سطر جوّه الپانل نفسه (قرار ٢) — صفر تقاطع مع العصا
+    const hpSlot = el('div', 'width:100%;margin-top:2px'); hpSlot.id = 'sq-hp';
+    squad.appendChild(hpSlot);
+    let hpTry = 0;
+    const hpMove = setInterval(() => {
+      hpTry++;
+      const hpEl = document.getElementById('ph-hp');
+      if (hpEl && hpEl.parentNode !== hpSlot) {
+        hpSlot.appendChild(hpEl);
+        hpEl.style.cssText = 'position:relative;left:0;right:auto;bottom:0;top:auto;width:100%;height:7px;border-radius:4px;overflow:hidden;background:#00000077;margin:0';
+        const tx = document.getElementById('ph-hptx'); if (tx) tx.style.font = '700 9px/1 Cairo,system-ui';
+        clearInterval(hpMove);
+      } else if (hpEl || hpTry > 60) clearInterval(hpMove);
+    }, 100);
     wrap.appendChild(squad); wrap.appendChild(bleed); wrap.appendChild(chat);
     (document.body || document.documentElement).appendChild(wrap);
     hud = { root: wrap, squad, rows, bleed, bleedFill, bleedTxt, bar, chat, btns: {}, pings: [] };
@@ -762,9 +776,10 @@ function renderHud() {
       const col = x.dead ? '#888' : x.down ? '#ffa94d' : (x.hp < 35 ? '#ff6b6b' : '#69db7c');
       const role = i === 0 ? T('sq_class_' + S.cfg.cls) : T(ROLES[(i - 1) % ROLES.length]);
       const row = el('div', 'display:flex;gap:6px;align-items:center;background:#00000066;border-radius:8px;padding:2px 7px;min-width:0;white-space:nowrap;overflow:hidden');
-      row.appendChild(el('span', 'color:' + col + ';flex:0 0 auto', x.dead ? '☠' : x.down ? '✚' : '●'));
-      row.appendChild(el('span', 'flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', x.name));
-      row.appendChild(el('span', 'opacity:.65;font-size:11px;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis', role));
+      // النقطة دايرة CSS مش جليف — ●/✚/☠ بيطلعوا مربع فاضي على خطوط الأندرويد القديمة
+      row.appendChild(el('span', 'flex:0 0 auto;width:7px;height:7px;border-radius:50%;background:' + col + ';display:inline-block'));
+      row.appendChild(el('span', 'flex:1 1 auto;min-width:30px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', x.name || '—'));
+      row.appendChild(el('span', 'opacity:.65;font-size:10px;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', role));
       row.appendChild(el('span', 'opacity:.8;flex:0 0 auto', x.dead ? T('sq_dead') : x.down ? T('sq_down') : AD(Math.round(x.hp || 0))));
       hud.rows.appendChild(row);
     });
