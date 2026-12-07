@@ -809,12 +809,16 @@ export function buildArena55(j, s) {
     for (const y of [0.45, 0.95]) DC(x + 0.13, z, 0.1, 0.1, len, 'crate', 'wood', 0, y);
   };
   const CAR = (x, z, r) => {                              // عربية مقلوبة: جسم + كابينة
+    // الحارس بيقيس على المحاور، فالبيت الملفوف لازم يتحسب بصندوقه المحيط
+    const rr = (r || 0) * Math.PI / 180, ca = Math.abs(Math.cos(rr)), sa = Math.abs(Math.sin(rr));
+    const b1w = 4.2 * ca + 1.9 * sa, b1d = 4.2 * sa + 1.9 * ca;
+    const b2w = 2.0 * ca + 1.7 * sa, b2d = 2.0 * sa + 1.7 * ca;
+    if (hits(x, z, b1w, b1d) || hits(x - 0.6, z, b2w, b2d)) return;
     DC(x, z, 4.2, 1.35, 1.9, 'crate', 'metal', r, 0.35);
     DC(x - 0.6, z, 2.0, 0.95, 1.7, 'crate', 'metal', r, 1.7);
   };
   det(() => FENCE(-20.6, -20.5, 5.0));
   det(() => FENCE(12.5, 24.0, 5.0));
-  det(() => CAR(-17.0, -30.2, 25));
   det(() => { for (const [bx, bz] of [[-13.2, 8.0], [-14.1, 8.9], [-12.3, 9.0]]) DC(bx, bz, 0.9, 1.0, 0.9, 'barrel', 'metal'); });
   det(() => { for (const [bx, bz] of [[-11.0, -30.0], [-11.0, -28.8], [-12.2, -29.4]]) DC(bx, bz, 0.9, 1.0, 0.9, 'barrel', 'metal'); });
   det(() => { DC(-16.0, -2.5, 1.2, 1.0, 1.2, 'crate', 'wood'); DC(-16.0, -2.5, 1.2, 1.0, 1.2, 'crate', 'sand', 0, 1.0); DC(-14.8, -2.5, 1.2, 1.0, 1.2, 'crate', 'wood'); });
@@ -836,6 +840,28 @@ export function buildArena55(j, s) {
       const ty = t[0] === 'pallet' ? 'crate' : t[0] === 'rock' ? 'concrete' : t[0] === 'tire' ? 'crate' : t[0];
       det(() => piece(sx + jx, z + jz, t[1], t[2], t[1], ty, mat));
     }
+  }
+  // عربيتين مقلوبين في النص — قبل الرصّ عشان الرصّ يوسّع لهم
+  det(() => CAR(-4.0, 20.0, 15));
+  det(() => CAR(4.6, 26.2, 0));
+  // شريط النص بين القواعد والمستودع — كان فاضي في اللقطة العلوية
+  let ci = 0;
+  for (const sx of [-7.4, -5.0, -2.6, 2.6, 5.0, 7.4]) {
+    for (let z = 12.5; z <= 29.5; z += 2.9) {
+      ci++;
+      if (ci % 5 === 0) continue;                                    // سطر فاضي كل ٥ — ممر مش مسدود
+      if (Math.abs(sx) < 4.4 && Math.abs(z) > 19) continue;           // ممر السبانات يفضل فاضي (كان بيقفل على ٦٫٦٧م)
+      const t = SC[(ci * 5) % SC.length];
+      const mat = t[0] === 'barrel' || t[0] === 'tire' ? 'metal' : t[0] === 'rock' ? 'rock' : 'wood';
+      const ty = t[0] === 'pallet' ? 'crate' : t[0] === 'rock' ? 'concrete' : t[0] === 'tire' ? 'crate' : t[0];
+      const jx = ((ci * 29) % 7) / 10 - 0.3, jz = ((ci * 41) % 7) / 10 - 0.3;
+      det(() => piece(sx + jx, z + jz, t[1], t[2], t[1], ty, mat));
+    }
+  }
+  det(() => FENCE(1.5, 26.0, 4.2));
+  // عربية مقلوبة تانية في النص + رصّ صناديق فوق بعض (تنويع في الارتفاع)
+  for (const [sx, sz] of [[-5.0, 19.6], [5.0, 24.0], [-7.4, 14.2], [2.6, 13.6]]) {
+    det(() => { piece(sx, sz, 1.2, 1.0, 1.2, 'crate', 'wood'); piece(sx, sz, 1.2, 1.0, 1.2, 'crate', 'sand', 0, 1.0); });
   }
   // فتحات تهوية على حيطة المستودع الطويلة (تفاصيل على الوش المسطّح)
   det(() => { for (const wz of [-7, -3, 3, 7]) W(-8.24, wz, 0.06, 0.9, 1.6, 'metal', false, 0, 4.4); });
