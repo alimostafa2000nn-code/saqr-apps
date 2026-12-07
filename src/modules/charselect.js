@@ -22,6 +22,8 @@ import { register, on, emit, AD } from '../shared.js';
 import { t } from '../strings.js';
 
 const LS = 'maydan_char_v1';
+const LS_SKINS = 'maydan_skins_v1';
+const SKINS = ['desert', 'night', 'city'];
 const VARIANTS_URL = 'assets/chars/variants.json';
 // عدد الشخصيات المعروضة: ٢٠ (كل التنويعات اللي في character.js). لو الأصول كبرت بعدين
 // غيّر الرقم ده وبس — الشاشة بتاخد أول SHOW تنويع من variants.json.
@@ -37,6 +39,7 @@ const FB = {
   screen_characters: 'الشخصيات', char_all_open: 'كل الشخصيات مفتوحة',
   char_pick: 'اختار شخصيتك', char_saved: 'اتحفظ', char_done: 'تم',
   char_hint: 'اسمك بيبان لفريقك بس.', char_none: 'شخصية',
+  skin_desert: 'صحراوي', skin_night: 'ليلي', skin_city: 'مدينة', skin_row: 'السكن',
 };
 
 // أسماء الشخصيات بالترتيب (تتستخدم لو variants.json مالوش أسماء)
@@ -124,6 +127,10 @@ const CSS = `
  font-size:17px;font-weight:800;background:linear-gradient(160deg,#e2be63,#c08f2c);border:1px solid #ffe9a8;
  color:#221a06;box-shadow:0 8px 22px #d8b45a33}
 #mcs .ft .b:active{transform:scale(.99)}
+#mcs .ft .skins{display:flex;gap:8px}
+#mcs .ft .skins .sk{flex:1;text-align:center;font-size:13px;font-weight:700;padding:9px 0;border-radius:12px;
+ background:#ffffff0e;border:1px solid #ffffff22;opacity:.72}
+#mcs .ft .skins .sk.on{background:#d8b45a22;border-color:#d8b45a;opacity:1}
 #mcs .tst{position:absolute;left:50%;bottom:86px;transform:translateX(-50%);background:#0d1116ee;
  border:1px solid #d8b45a66;color:#ffe9b0;font-size:13px;font-weight:700;padding:8px 16px;border-radius:12px;
  opacity:0;transition:opacity .18s;pointer-events:none;white-space:nowrap}
@@ -154,10 +161,52 @@ function tintOf(v) {
   return o;
 }
 
+// السكن المختار لكل شخصية — محفوظ مع اختيار الشخصية
+function skinOf(v, skin) {
+  const s = (v && v.skins) || null;
+  if (s && skin && s[skin]) return skin;
+  if (s && s.desert) return 'desert';
+  return 'desert';
+}
+function paletteOf(v, skin) {
+  const s = (v && v.skins && v.skins[skin]) || {};
+  const c = s.colors || {};
+  return {
+    cloth: c.cloth || '#c3b184', cloth2: c.cloth2 || '#a89772', web: c.web || '#7d7259',
+    leather: c.leather || '#5b4a38', skin: c.skin || '#8d6a4f', hair: c.hair || '#241d17',
+    dark: c.dark || '#3a342b', team: (v && v.team_color) || '#1F6FE0',
+  };
+}
+
 function nameOf(v, i) {
   const cand = [v && v.name, v && v.ar, v && v.label];
   for (const c of cand) if (typeof c === 'string' && c.trim()) return c.trim();
   return NAMES[i % NAMES.length];
+}
+
+function skinFor(c) {
+  let m = {};
+  try { m = JSON.parse(localStorage.getItem(LS_SKINS) || '{}') || {}; } catch (e) { m = {}; }
+  return skinOf(c && c.spec, m[c && c.id]);
+}
+
+function setSkin(skin) {
+  const c = C.list[C.sel];
+  if (!c) return;
+  let m = {};
+  try { m = JSON.parse(localStorage.getItem(LS_SKINS) || '{}') || {}; } catch (e) { m = {}; }
+  m[c.id] = skin;
+  try { localStorage.setItem(LS_SKINS, JSON.stringify(m)); } catch (e) {}
+  renderGrid();
+  toast(tr('char_saved'));
+  emit('charselect_change', { index: C.sel, id: c.id, name: c.name, skin });
+}
+
+function markSkins() {
+  if (!el.root) return;
+  const cur = skinFor(C.list[C.sel]);
+  const btns = el.root.querySelectorAll('.skins .sk');
+  for (let i = 0; i < btns.length; i++) btns[i].classList.toggle('on', btns[i].dataset.skin === cur);
 }
 
 function buildList(raw) {
@@ -170,11 +219,12 @@ function buildList(raw) {
       id: (v.id != null ? String(v.id) : 'v' + i),
       name: nameOf(v, i),
       tint: tintOf(v),
+      spec: v,
     });
   }
   if (!out.length) {
     for (let i = 0; i < FALLBACK_TINTS.length && i < SHOW; i++) {
-      out.push({ index: i, id: FALLBACK_TINTS[i].id, name: NAMES[i % NAMES.length], tint: FALLBACK_TINTS[i] });
+      out.push({ index: i, id: FALLBACK_TINTS[i].id, name: NAMES[i % NAMES.length], tint: FALLBACK_TINTS[i], spec: null });
     }
   }
   return out;
@@ -234,29 +284,91 @@ function load() {
 }
 
 // ---------- الواجهة ----------
-function avatarSvg(tint) {
-  const t0 = tint || {};
-  const shemagh = t0.shemagh || '#b9a882';
-  const jacket = t0.jacket || '#3f4a3a';
-  const pants = t0.pants || '#2f362c';
-  const litham = t0.litham || '#232a22';
-  return '' +
-    '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">' +
-      '<defs>' +
-        '<linearGradient id="g1" x1="0" y1="0" x2="0" y2="1">' +
-          '<stop offset="0" stop-color="#2b3440"/><stop offset="1" stop-color="#141a20"/>' +
-        '</linearGradient>' +
-      '</defs>' +
-      '<rect width="100" height="100" fill="url(#g1)"/>' +
-      '<path d="M50 60c14 0 24 8 27 20l3 20H20l3-20c3-12 13-20 27-20z" fill="' + jacket + '"/>' +
-      '<path d="M50 62l9 38H41z" fill="' + pants + '" opacity=".85"/>' +
-      '<path d="M50 22c9 0 16 6 16 15 0 6-2 11-5 15l-4 6h-14l-4-6c-3-4-5-9-5-15 0-9 7-15 16-15z" fill="#c9a27a"/>' +
-      '<path d="M50 12c12 0 21 8 21 19 0 4-1 7-2 9l-4-7c-3-5-9-8-15-8s-12 3-15 8l-4 7c-1-2-2-5-2-9 0-11 9-19 21-19z" fill="' + shemagh + '"/>' +
-      '<path d="M31 30c-2 8-1 15 2 21l-6 3c-4-8-5-17-2-25z" fill="' + shemagh + '" opacity=".92"/>' +
-      '<path d="M69 30c2 8 1 15-2 21l6 3c4-8 5-17 2-25z" fill="' + shemagh + '" opacity=".92"/>' +
-      '<path d="M38 47c4 2 8 3 12 3s8-1 12-3l1 6c-4 3-8 4-13 4s-9-1-13-4z" fill="' + litham + '"/>' +
-      '<path d="M43 38h5v3h-5zm9 0h5v3h-5z" fill="#2b2016" opacity=".85"/>' +
-    '</svg>';
+function avatarSvg(spec, skin) {
+  const v = spec || {};
+  const p = paletteOf(v, skinOf(v, skin));
+  const head = v.head || 'helmet';
+  const face = v.face || 'clean';
+  const gear = v.gear || 'vest';
+  const w = Math.max(0.88, Math.min(1.18, v.wscale || 1));
+  const hs = Math.max(0.94, Math.min(1.07, v.hscale || 1));
+  const tw = 24 * w;
+  let s = '';
+  s += '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">';
+  s += '<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3440"/><stop offset="1" stop-color="#141a20"/></linearGradient></defs>';
+  s += '<rect width="100" height="100" fill="url(#bg)"/>';
+  s += '<g transform="translate(50,100) scale(' + hs.toFixed(3) + ') translate(-50,-100)">';
+  // جسم
+  s += '<path d="M50,58 c' + (-tw) + ',0 ' + (-tw - 5) + ',9 ' + (-tw - 7) + ',42 L' + (50 + tw + 7) + ',100 c' + (-2) + ',-33 ' + (-7) + ',-42 ' + (-tw - 7) + ',-42 z" fill="' + p.cloth + '"/>';
+  s += '<rect x="46" y="50" width="8" height="10" fill="' + p.skin + '"/>';
+  // راس
+  s += '<ellipse cx="50" cy="42" rx="12.4" ry="14.2" fill="' + p.skin + '"/>';
+  // عتاد الصدر
+  if (gear === 'vest') s += '<rect x="' + (50 - tw * 0.62) + '" y="61" width="' + (tw * 1.24) + '" height="17" rx="3" fill="' + p.cloth2 + '"/>';
+  if (gear === 'chestrig') {
+    s += '<rect x="' + (50 - tw * 0.9) + '" y="64" width="' + (tw * 1.8) + '" height="4" fill="' + p.web + '"/>';
+    s += '<rect x="' + (50 - tw * 0.9) + '" y="71" width="' + (tw * 1.8) + '" height="4" fill="' + p.web + '"/>';
+    s += '<rect x="42" y="65" width="6" height="9" rx="1" fill="' + p.cloth2 + '"/><rect x="52" y="65" width="6" height="9" rx="1" fill="' + p.cloth2 + '"/>';
+  }
+  if (gear === 'pack') {
+    s += '<rect x="' + (50 - tw - 8) + '" y="60" width="6" height="26" rx="2" fill="' + p.cloth2 + '"/>';
+    s += '<rect x="' + (50 + tw + 2) + '" y="60" width="6" height="26" rx="2" fill="' + p.cloth2 + '"/>';
+    s += '<rect x="43" y="60" width="4" height="16" fill="' + p.web + '"/><rect x="53" y="60" width="4" height="16" fill="' + p.web + '"/>';
+  }
+  if (gear === 'bandolier') {
+    s += '<path d="M38,59 L64,84" stroke="' + p.web + '" stroke-width="4"/>';
+    s += '<rect x="44" y="66" width="5" height="5" fill="' + p.cloth2 + '"/><rect x="50" y="71" width="5" height="5" fill="' + p.cloth2 + '"/><rect x="56" y="76" width="5" height="5" fill="' + p.cloth2 + '"/>';
+  }
+  if (gear === 'satchel') {
+    s += '<path d="M40,58 L58,82" stroke="' + p.web + '" stroke-width="3"/>';
+    s += '<rect x="' + (50 + tw - 2) + '" y="80" width="12" height="10" rx="2" fill="' + p.leather + '"/>';
+  }
+  if (gear === 'belt') {
+    s += '<rect x="' + (50 - tw * 0.92) + '" y="80" width="' + (tw * 1.84) + '" height="5" fill="' + p.leather + '"/>';
+    s += '<rect x="42" y="85" width="7" height="7" rx="1" fill="' + p.cloth2 + '"/><rect x="52" y="85" width="7" height="7" rx="1" fill="' + p.cloth2 + '"/>';
+  }
+  // لون الفريق: شريط على الصدر وباتش كتف
+  s += '<rect x="' + (50 - tw * 0.55) + '" y="59" width="' + (tw * 1.1) + '" height="3" fill="' + p.team + '"/>';
+  s += '<rect x="' + (50 + tw - 1) + '" y="62" width="5" height="7" rx="1" fill="' + p.team + '"/>';
+  // غطا الراس
+  if (head === 'helmet' || head === 'helmet_bare') {
+    s += '<path d="M36.5,41 a13.5,15 0 0 1 27,0 l0.8,4 l-28.6,0 z" fill="' + p.cloth2 + '"/>';
+    s += '<rect x="35" y="44" width="30" height="2.6" rx="1" fill="' + p.dark + '"/>';
+    if (head === 'helmet') s += '<rect x="39" y="37" width="22" height="6" rx="2" fill="' + p.dark + '"/>';
+  } else if (head === 'cap') {
+    s += '<path d="M37.5,40 a12.5,13 0 0 1 25,0 z" fill="' + p.cloth + '"/>';
+    s += '<rect x="44" y="39" width="22" height="3.4" rx="1.7" fill="' + p.cloth2 + '"/>';
+  } else if (head === 'boonie') {
+    s += '<path d="M38.5,39 a11.5,12.5 0 0 1 23,0 z" fill="' + p.cloth + '"/>';
+    s += '<ellipse cx="50" cy="39.5" rx="21" ry="4" fill="' + p.cloth2 + '"/>';
+  } else if (head === 'beret') {
+    s += '<ellipse cx="52" cy="33.5" rx="15" ry="6.4" fill="' + p.cloth + '" transform="rotate(-9 52 33.5)"/>';
+    s += '<rect x="56" y="29" width="4" height="3" fill="' + p.team + '"/>';
+  } else if (head === 'turban') {
+    s += '<ellipse cx="50" cy="35" rx="15" ry="7" fill="' + p.cloth + '"/>';
+    s += '<ellipse cx="50" cy="30" rx="13.5" ry="6" fill="' + p.cloth2 + '"/>';
+    s += '<ellipse cx="50" cy="26" rx="11" ry="5" fill="' + p.cloth + '"/>';
+    s += '<path d="M64,34 l6,14 l-5,1 l-5,-13 z" fill="' + p.cloth + '"/>';
+  } else if (head === 'shemagh' || head === 'shemagh_litham') {
+    s += '<path d="M50,24 c11,0 16,7 16,15 l0,5 c-3,2 -5,-1 -6,-3 l-20,0 c-1,2 -3,5 -6,3 l0,-5 c0,-8 5,-15 16,-15 z" fill="' + p.cloth + '"/>';
+    s += '<path d="M34,37 l-6,16 l6,2 l5,-14 z" fill="' + p.cloth + '" opacity=".92"/>';
+    s += '<path d="M66,37 l6,16 l-6,2 l-5,-14 z" fill="' + p.cloth + '" opacity=".92"/>';
+    s += '<ellipse cx="50" cy="27" rx="13" ry="5.5" fill="' + p.cloth2 + '"/>';
+    if (head === 'shemagh_litham') s += '<rect x="40" y="43" width="20" height="10" rx="3" fill="' + p.dark + '"/>';
+  }
+  // دقن
+  if (face === 'mustache') s += '<rect x="44" y="47" width="12" height="3" rx="1.5" fill="' + p.hair + '"/>';
+  if (face === 'goatee') {
+    s += '<rect x="44" y="47" width="12" height="3" rx="1.5" fill="' + p.hair + '"/>';
+    s += '<ellipse cx="50" cy="54" rx="5" ry="5.4" fill="' + p.hair + '"/>';
+  }
+  if (face === 'beard') {
+    s += '<path d="M38,43 c0,13 5,19 12,19 s12,-6 12,-19 c0,0 -3,7 -12,7 s-12,-7 -12,-7 z" fill="' + p.hair + '"/>';
+    s += '<rect x="44" y="47" width="12" height="3" rx="1.5" fill="' + p.hair + '"/>';
+  }
+  if (face === 'stubble') s += '<path d="M39,45 c0,10 5,15 11,15 s11,-5 11,-15" fill="none" stroke="' + p.hair + '" stroke-width="2.4" opacity=".5"/>';
+  s += '</g></svg>';
+  return s;
 }
 
 function renderGrid() {
@@ -270,13 +382,14 @@ function renderGrid() {
     const ok = h('span', 'ok', '✓');
     d.appendChild(ok);
     const av = h('div', 'av');
-    av.innerHTML = avatarSvg(c.tint);
+    av.innerHTML = avatarSvg(c.spec, skinFor(c));
     d.appendChild(av);
     d.appendChild(h('div', 'nm', c.name));
     d.addEventListener('click', () => setCharacter(i));
     g.appendChild(d);
   });
   if (el.cnt) el.cnt.textContent = '· ' + AD(C.list.length);
+  markSkins();
 }
 
 function toast(msg) {
@@ -304,6 +417,14 @@ function build() {
   const grid = h('div', 'grid');
   const ft = h('div', 'ft');
   ft.appendChild(h('div', 'tip', tr('char_hint')));
+  const chips = h('div', 'skins');
+  for (const k of SKINS) {
+    const c = h('div', 'sk', tr('skin_' + k));
+    c.dataset.skin = k;
+    c.addEventListener('click', () => setSkin(k));
+    chips.appendChild(c);
+  }
+  ft.appendChild(chips);
   const b = h('div', 'b', tr('char_done'));
   b.addEventListener('click', closeCharSelect);
   ft.appendChild(b);
@@ -319,6 +440,9 @@ function build() {
 export function characters() { return C.list.map(c => ({ index: c.index, id: c.id, name: c.name, tint: c.tint })); }
 
 export function selectedIndex() { return C.sel; }
+
+// السكن المختار للشخصية الحالية (بيتمرر لـcharacter.make)
+export function selectedSkin() { return skinFor(C.list[C.sel]); }
 
 export function selected() {
   const c = C.list[C.sel] || C.list[0] || null;
@@ -341,6 +465,7 @@ export function setCharacter(who) {
     const cards = el.grid.children;
     for (let k = 0; k < cards.length; k++) cards[k].classList.toggle('on', k === i);
   }
+  markSkins();
   emit('charselect_change', { index: i, id: c.id, name: c.name });
   if (el.root && el.open) toast(tr('char_saved'));
   return selected();

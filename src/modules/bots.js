@@ -291,7 +291,13 @@ const BOT_MODEL_NEAR = 45, BOT_MODEL_FAR = 65;
 const BOT_CAPSULE_TEAM_TINT = false;
 const BOT_FAMILY_COLOR = [0x9d8864, 0x6e7551, 0x63655e];   // desert / olive / urban
 
-function botFamily(b) { return (b.id * 7 + b.team * 2) % BOT_FAMILIES.length; }
+function botFamily(b) {
+  // لون الكبسولة = متوسط لون الزي اللي البوت لابسه فعلًا. بقى مربوط بسكن التنويعة
+  // نفسها بدل مجموعة التكستشر القديمة (اللي اتلغت في خط الجسم الواحد).
+  let sk = 'desert';
+  try { const v = chars.variants()[botVariantIndex(b)]; if (v && v.default_skin) sk = v.default_skin; } catch (e) {}
+  return sk === 'night' ? 2 : sk === 'city' ? 1 : 0;
+}
 
 function botVariantIndex(b) {
   // توزيع ثابت (نفس البوت = نفس الشكل) ومخلوط: السكواد مش ٨ نسخ متطابقة،
@@ -315,6 +321,8 @@ function applyTeamBand(g, team) {
     });
     o.material = Array.isArray(o.material) ? out : out[0];
   });
+  // قطع العتاد (شريط الدراع/باتش الكتف) ليها مادة الفريق لوحدها
+  try { if (chars.setTeam) chars.setTeam(g, teamColor(team)); } catch (e) {}
 }
 
 function findHand(g) {
@@ -454,7 +462,7 @@ function makeBot(team, level, style, name) {
   const lvl = clamp(level === undefined ? S.level : level, 0, DIFF.length - 1);
   const d = DIFF[lvl];
   const bid = S.uid + 1;   // نفس الرقم اللي b.id هياخده تحت
-  const col = BOT_CAPSULE_TEAM_TINT ? teamColor(team) : BOT_FAMILY_COLOR[(bid * 7 + team * 2) % BOT_FAMILIES.length];
+  const col = BOT_CAPSULE_TEAM_TINT ? teamColor(team) : BOT_FAMILY_COLOR[botFamily({ id: bid, team })];
   const m = new THREE.Mesh(CAPSULE, new THREE.MeshLambertMaterial({ color: col }));
   m.castShadow = true;
   m.receiveShadow = true;

@@ -663,13 +663,17 @@ function ensurePlayerModel() {
   if (playerModel && idx === playerModelIdx) return playerModel;
   try {
     if (playerModel && playerModel.parent) playerModel.parent.remove(playerModel);
-    const g = chars.make(idx, { height: 1.75 });
+    let skin = null;
+    try { skin = charselect.selectedSkin ? charselect.selectedSkin() : null; } catch (e) { skin = null; }
+    const g = chars.make(idx, { height: 1.75, skin });
     if (g) {
       // تصحيح المقاس: لو الموديل طلع مش ١.٧٥م بالظبط (اختلاف bind pose) نظبطه بالـ bounding box
       try {
         const bb = new THREE.Box3().setFromObject(g);
         const h = bb.max.y - bb.min.y;
-        if (h > 0.2 && Math.abs(h - 1.75) > 0.08) g.scale.multiplyScalar(1.75 / h);
+        // لو character.js حسب طول الجسم (userData.bodyH) الـbbox بيشمل العتاد (عمامة/شنطة ضهر)
+        // فمش بنصحح عليه — وإلا العمامة كانت هتصغّر الجسم كله.
+        if (!g.userData.bodyH && h > 0.2 && Math.abs(h - 1.75) > 0.08) g.scale.multiplyScalar(1.75 / h);
         const bb2 = new THREE.Box3().setFromObject(g);
         g.userData.baseY = bb2.min.y; // لو الأرجل مش على 0
       } catch (e) {}

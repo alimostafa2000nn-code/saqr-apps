@@ -1,0 +1,343 @@
+// src/modules/chargear.js — عتاد الشخصية الإجرائي (هيدجير/لحية/حقايب/سترات)
+// ---------------------------------------------------------------------------
+// الميش الواحد للجندي (Rocketbox) فيه خوذة وقناع ونظارة وكيسة سكينة. العشرين شخصية
+// كانت بتفرق في التكستشر بس، فكانت بتتقري كأربع أشكال. الموديول ده بيضيف قطع هندسية
+// حقيقية فوق نفس الـrig (بنفس العظام، من غير أي إعادة تارجت):
+//   راس: خوذة/كاب/برنيطة/بونيه/عمامة/شماغ/شماغ بلثام/بدون
+//   دقن: نضيف/خفيف/شنب/لحية صغيرة/لحية كاملة
+//   عتاد: جاكيت واقي/حمالة صدر/شنطة ضهر/شنطة جنب/حزام خرطوش/حزام
+//   شريط الفريق على الكتف والدراع
+//
+// كل قطعة بتتبني في مساحة الموديل (نفس محاور الـbind pose، الطول ١.٨م) وبتتعلّق
+// بعظمة واحدة بوزن ١.٠ — يعني حركة صلبة مع العظمة، والأنيميشن بيمشي زي ما هو.
+// كل القطع بتتدمج في SkinnedMesh واحد (درا كول واحد للعتاد + واحد لقطع الفريق).
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+
+// ---------- مساعدات بناء ----------
+const _m = new THREE.Matrix4();
+const _q = new THREE.Quaternion();
+const _e = new THREE.Euler();
+const _v = new THREE.Vector3();
+
+function colored(geo, hex) {
+  const c = new THREE.Color(hex);
+  const n = geo.attributes.position.count;
+  const arr = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { arr[i * 3] = c.r; arr[i * 3 + 1] = c.g; arr[i * 3 + 2] = c.b; }
+  geo.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+  if (!geo.attributes.uv) geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
+  return geo;
+}
+
+function place(geo, x, y, z, rx, ry, rz, sx, sy, sz) {
+  _e.set(rx || 0, ry || 0, rz || 0);
+  _q.setFromEuler(_e);
+  _m.compose(_v.set(x || 0, y || 0, z || 0), _q, new THREE.Vector3(sx === undefined ? 1 : sx, sy === undefined ? 1 : sy, sz === undefined ? 1 : sz));
+  geo.applyMatrix4(_m);
+  return geo;
+}
+
+function box(w, h, d, x, y, z, hex, rx, ry, rz) {
+  return place(colored(new THREE.BoxGeometry(w, h, d, 1, 1, 1), hex), x, y, z, rx, ry, rz);
+}
+
+function cyl(rt, rb, h, x, y, z, hex, seg, rx, ry, rz, sx, sy, sz) {
+  return place(colored(new THREE.CylinderGeometry(rt, rb, h, seg || 14, 1, false), hex), x, y, z, rx, ry, rz, sx, sy, sz);
+}
+
+function sph(r, x, y, z, hex, sx, sy, sz, ws, hs) {
+  return place(colored(new THREE.SphereGeometry(r, ws || 16, hs || 12), hex), x, y, z, 0, 0, 0, sx, sy, sz);
+}
+
+function ring(ri, ro, x, y, z, hex, seg) {
+  const g = new THREE.RingGeometry(ri, ro, seg || 24, 1);
+  g.rotateX(-Math.PI / 2);
+  return place(colored(g, hex), x, y, z);
+}
+
+function torus(r, tube, x, y, z, hex, arc, seg, rx, rz) {
+  const g = new THREE.TorusGeometry(r, tube, 8, seg || 20, arc === undefined ? Math.PI * 2 : arc);
+  g.rotateX(-Math.PI / 2);
+  return place(colored(g, hex), x, y, z, rx || 0, 0, rz || 0);
+}
+
+// قوس لحية: حلقة ناقصة من ناحية الرقبة
+function beardArc(r, tube, y, hex, arc, ry, sx, sz) {
+  const g = new THREE.TorusGeometry(r, tube, 7, 18, arc);
+  g.rotateX(-Math.PI / 2);
+  // فتحة القوس تبقى ورا (ناحية الرقبة)
+  g.rotateY(Math.PI / 2 + (Math.PI - arc) / 2);
+  return place(colored(g, hex), 0, y, 0.012, 0, ry || 0, 0, sx || 1, 1, sz || 1);
+}
+
+// ---------- الراس ----------
+// مركز الراس عند y=1.615، صندوقه y 1.469..1.768، x ±0.108، z -0.10..0.155
+const HEAD_Y = 1.615;
+
+function headgear(kind, p, out) {
+  const cloth = p.cloth, cloth2 = p.cloth2, dark = p.dark, metal = p.metal, team = p.team;
+  switch (kind) {
+    case 'cap': {
+      out.rest.push(cyl(0.104, 0.112, 0.075, 0, HEAD_Y + 0.098, 0.004, cloth, 16));
+      out.rest.push(sph(0.104, 0, HEAD_Y + 0.128, 0.004, cloth, 1, 0.55, 1, 16, 10));
+      out.rest.push(box(0.175, 0.012, 0.085, 0, HEAD_Y + 0.066, 0.115, cloth2, -0.10));
+      out.team.push(cyl(0.106, 0.106, 0.018, 0, HEAD_Y + 0.07, 0.004, team, 16));
+      break;
+    }
+    case 'boonie': {
+      out.rest.push(cyl(0.098, 0.115, 0.095, 0, HEAD_Y + 0.105, 0.004, cloth, 16));
+      out.rest.push(sph(0.098, 0, HEAD_Y + 0.148, 0.004, cloth, 1, 0.5, 1, 16, 10));
+      out.rest.push(ring(0.112, 0.196, 0, HEAD_Y + 0.062, 0.004, cloth2, 24));
+      out.rest.push(box(0.10, 0.006, 0.10, 0, HEAD_Y + 0.062, 0.10, cloth2));
+      out.team.push(cyl(0.101, 0.101, 0.016, 0, HEAD_Y + 0.078, 0.004, team, 16));
+      break;
+    }
+    case 'beret': {
+      out.rest.push(sph(0.118, 0.012, HEAD_Y + 0.112, 0.0, cloth, 1.18, 0.42, 1.16, 18, 12));
+      out.rest.push(cyl(0.104, 0.108, 0.03, 0.006, HEAD_Y + 0.088, 0.004, cloth2, 16));
+      out.team.push(box(0.03, 0.026, 0.012, 0.055, HEAD_Y + 0.108, 0.098, team));
+      out.rest.push(box(0.012, 0.012, 0.006, 0.055, HEAD_Y + 0.108, 0.106, metal));
+      break;
+    }
+    case 'turban': {
+      // قبة قماش + لفّات غير منتظمة (مش حلقات متساوية) + طرحة على الكتف
+      out.rest.push(sph(0.117, 0, HEAD_Y + 0.098, -0.004, cloth, 1.03, 0.95, 1.02, 18, 12));
+      out.rest.push(torus(0.114, 0.034, 0.007, HEAD_Y + 0.055, 0.004, cloth, Math.PI * 2, 20, 0.06, 0.03));
+      out.rest.push(torus(0.109, 0.031, -0.007, HEAD_Y + 0.095, 0.002, cloth2, Math.PI * 2, 20, -0.05, 0.04));
+      out.rest.push(torus(0.099, 0.026, 0.006, HEAD_Y + 0.132, 0.003, cloth, Math.PI * 2, 20, 0.03, -0.03));
+      out.rest.push(box(0.155, 0.30, 0.016, 0.02, HEAD_Y - 0.15, -0.098, cloth, 0.12, 0, 0.05));
+      out.team.push(torus(0.104, 0.010, 0, HEAD_Y + 0.112, 0.004, team, Math.PI * 2, 20));
+      break;
+    }
+    case 'shemagh': {
+      // غطا راس + خدّين سايحين + طرحة ورا (+ لثام لو مطلوب)
+      out.rest.push(sph(0.118, 0, HEAD_Y + 0.052, 0.0, cloth, 1.06, 0.86, 1.06, 18, 12));
+      out.rest.push(sph(0.108, 0, HEAD_Y + 0.10, -0.01, cloth2, 1.02, 0.55, 1.0, 16, 10));
+      out.rest.push(box(0.095, 0.26, 0.022, 0.098, HEAD_Y - 0.09, 0.028, cloth, 0, 0.12, 0.10));
+      out.rest.push(box(0.095, 0.26, 0.022, -0.098, HEAD_Y - 0.09, 0.028, cloth, 0, -0.12, -0.10));
+      out.rest.push(box(0.21, 0.28, 0.02, 0, HEAD_Y - 0.10, -0.088, cloth2, -0.06, 0, 0));
+      out.rest.push(torus(0.112, 0.014, 0, HEAD_Y + 0.086, 0.004, dark, Math.PI * 2, 18));
+      out.team.push(box(0.05, 0.02, 0.014, 0.10, HEAD_Y + 0.06, 0.075, team, 0, 0.5, 0));
+      if (p.litham) {
+        out.rest.push(box(0.175, 0.105, 0.022, 0, HEAD_Y - 0.048, 0.112, dark, 0.06));
+        out.rest.push(box(0.185, 0.02, 0.024, 0, HEAD_Y + 0.006, 0.106, dark, 0.02));
+      }
+      break;
+    }
+    case 'helmet':
+    default:
+      break; // الخوذة نفسها من ميش الجسم — بنخفي/نوري البريميتيف بتاعها
+  }
+}
+
+function facehair(kind, p, out) {
+  const hair = p.hair, skin = p.skin;
+  if (!kind || kind === 'clean') return;
+  if (kind === 'stubble') {
+    out.rest.push(beardArc(0.101, 0.013, HEAD_Y - 0.048, hair, Math.PI * 1.05, 0, 1.02, 1.02));
+    out.rest.push(box(0.052, 0.010, 0.012, 0, HEAD_Y - 0.006, 0.132, hair, 0.1));
+    return;
+  }
+  if (kind === 'mustache') {
+    out.rest.push(box(0.058, 0.013, 0.014, 0, HEAD_Y - 0.004, 0.133, hair, 0.06));
+    out.rest.push(box(0.016, 0.026, 0.012, 0.030, HEAD_Y - 0.020, 0.128, hair, 0, 0, 0.2));
+    out.rest.push(box(0.016, 0.026, 0.012, -0.030, HEAD_Y - 0.020, 0.128, hair, 0, 0, -0.2));
+    return;
+  }
+  if (kind === 'goatee') {
+    out.rest.push(box(0.058, 0.013, 0.014, 0, HEAD_Y - 0.004, 0.133, hair, 0.06));
+    out.rest.push(sph(0.040, 0, HEAD_Y - 0.068, 0.104, hair, 1.0, 1.25, 0.55, 12, 10));
+    return;
+  }
+  // beard كامل: قوسين + دقن + شنب
+  out.rest.push(beardArc(0.104, 0.020, HEAD_Y - 0.040, hair, Math.PI * 1.12, 0, 1.03, 1.03));
+  out.rest.push(beardArc(0.098, 0.020, HEAD_Y - 0.078, hair, Math.PI * 0.95, 0, 1.02, 1.0));
+  out.rest.push(sph(0.046, 0, HEAD_Y - 0.086, 0.092, hair, 1.05, 1.5, 0.7, 12, 10));
+  out.rest.push(box(0.060, 0.014, 0.015, 0, HEAD_Y - 0.004, 0.133, hair, 0.06));
+  // جوانب على الخدّين
+  out.rest.push(box(0.014, 0.075, 0.05, 0.093, HEAD_Y - 0.020, 0.070, hair, 0, 0, 0.08));
+  out.rest.push(box(0.014, 0.075, 0.05, -0.093, HEAD_Y - 0.020, 0.070, hair, 0, 0, -0.08));
+}
+
+// ---------- الجسم ----------
+const CHEST_Y = 1.30;
+const HIP_Y = 1.03;
+
+function bodyGear(kind, p, out) {
+  const cloth = p.cloth, cloth2 = p.cloth2, web = p.web, leather = p.leather, metal = p.metal, team = p.team;
+  switch (kind) {
+    case 'pack': {
+      // شنطة ضهر كبيرة + حمالات رقيقة على الصدر
+      out.rest.push(box(0.29, 0.33, 0.13, 0, CHEST_Y + 0.02, -0.245, cloth2));
+      out.rest.push(sph(0.145, 0, CHEST_Y + 0.10, -0.245, cloth2, 1.0, 0.85, 0.45, 14, 10));
+      out.rest.push(box(0.25, 0.075, 0.09, 0, CHEST_Y + 0.20, -0.238, cloth));
+      out.rest.push(cyl(0.052, 0.052, 0.25, 0, CHEST_Y + 0.275, -0.238, cloth, 10, 0, 0, Math.PI / 2));
+      out.rest.push(box(0.09, 0.11, 0.055, 0.085, CHEST_Y - 0.11, -0.31, web));
+      out.rest.push(box(0.048, 0.25, 0.012, 0.108, CHEST_Y + 0.09, 0.152, web));
+      out.rest.push(box(0.048, 0.25, 0.012, -0.108, CHEST_Y + 0.09, 0.152, web));
+      out.rest.push(box(0.048, 0.045, 0.10, 0.108, CHEST_Y + 0.208, 0.105, web));
+      out.rest.push(box(0.048, 0.045, 0.10, -0.108, CHEST_Y + 0.208, 0.105, web));
+      out.rest.push(box(0.075, 0.028, 0.012, 0, CHEST_Y - 0.03, 0.157, metal));
+      break;
+    }
+    case 'satchel': {
+      out.rest.push(box(0.18, 0.14, 0.075, 0.185, HIP_Y + 0.02, 0.02, leather));
+      out.rest.push(box(0.185, 0.045, 0.08, 0.185, HIP_Y + 0.085, 0.02, cloth2));
+      out.rest.push(box(0.032, 0.055, 0.012, 0.185, HIP_Y + 0.02, 0.06, metal));
+      out.rest.push(box(0.040, 0.52, 0.012, 0.01, CHEST_Y + 0.02, 0.152, web, 0, 0, 0.50));
+      out.rest.push(box(0.040, 0.30, 0.012, 0.01, CHEST_Y + 0.02, -0.152, web, 0, 0, 0.50));
+      break;
+    }
+    case 'belt': {
+      out.rest.push(cyl(0.170, 0.174, 0.05, 0, HIP_Y, 0.0, leather, 18, 0, 0, 0, 1.0, 1.0, 0.86));
+      out.rest.push(box(0.05, 0.042, 0.014, 0, HIP_Y, 0.148, metal));
+      out.rest.push(box(0.075, 0.09, 0.045, 0.098, HIP_Y - 0.025, 0.135, cloth2, 0.08));
+      out.rest.push(box(0.075, 0.09, 0.045, -0.098, HIP_Y - 0.025, 0.135, cloth2, 0.08));
+      out.rest.push(box(0.055, 0.08, 0.04, 0.165, HIP_Y - 0.02, -0.03, leather, 0, 0.35, 0));
+      break;
+    }
+    case 'chestrig': {
+      out.rest.push(cyl(0.198, 0.205, 0.034, 0, CHEST_Y - 0.03, 0.0, web, 20, 0, 0, 0, 1.0, 1.0, 0.80));
+      out.rest.push(cyl(0.202, 0.209, 0.034, 0, CHEST_Y + 0.075, 0.0, web, 20, 0, 0, 0, 1.0, 1.0, 0.80));
+      out.rest.push(box(0.08, 0.095, 0.045, 0.072, CHEST_Y + 0.025, 0.152, cloth2));
+      out.rest.push(box(0.08, 0.095, 0.045, -0.072, CHEST_Y + 0.025, 0.152, cloth2));
+      out.team.push(box(0.045, 0.022, 0.010, 0.072, CHEST_Y + 0.09, 0.168, team));
+      break;
+    }
+    case 'bandolier': {
+      out.rest.push(box(0.042, 0.52, 0.012, 0.0, CHEST_Y + 0.0, 0.150, web, 0, 0, 0.60));
+      out.rest.push(box(0.042, 0.52, 0.012, 0.0, CHEST_Y + 0.0, -0.150, web, 0, 0, 0.60));
+      for (let i = 0; i < 4; i++) {
+        const t = -0.15 + i * 0.10;
+        out.rest.push(box(0.045, 0.06, 0.035, t * 0.85, CHEST_Y + 0.02 + t * 0.60, 0.158, cloth2, 0, 0, 0.60));
+      }
+      out.team.push(box(0.035, 0.075, 0.010, 0.10, CHEST_Y + 0.145, 0.095, team, 0, 0, 0.50));
+      break;
+    }
+    case 'vest':
+    case 'none':
+    default:
+      break; // الجاكيت الواقي موجود على ميش الجسم
+  }
+}
+
+function armBand(p, out) {
+  // شريط الفريق على الدراعين — بيتقرا من بعيد
+  for (const s of [1, -1]) {
+    const g = new THREE.TorusGeometry(0.048, 0.010, 6, 16);
+    g.rotateY(Math.PI / 2);
+    place(colored(g, p.team), s * 0.262, 1.4595, 0.0);
+    out.team.push(g);
+    // باتش كتف على عضلة الكتف
+    out.team.push(box(0.006, 0.045, 0.052, s * 0.222, 1.482, 0.028, p.team));
+  }
+}
+
+// ---------- التجميع ----------
+function skinAttrs(geo, boneIndex) {
+  const n = geo.attributes.position.count;
+  const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) { si[i * 4] = boneIndex; sw[i * 4] = 1; }
+  geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));
+  geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+  return geo;
+}
+
+function tidy(geo) {
+  // نوحّد السمات: كل القطع لازم يكون عندها نفس المجموعة بالظبط
+  for (const k of Object.keys(geo.attributes)) {
+    if (!['position', 'normal', 'uv', 'color', 'skinIndex', 'skinWeight'].includes(k)) geo.deleteAttribute(k);
+  }
+  if (!geo.attributes.uv) geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 2), 2));
+  if (!geo.index) return geo.toNonIndexed ? geo : geo;
+  return geo;
+}
+
+export function paletteOf(spec, skin) {
+  const s = (spec && spec.skins && spec.skins[skin]) || (spec && spec.skins && spec.skins.desert) || {};
+  const c = s.colors || {};
+  return {
+    cloth: c.cloth || '#a99772',
+    cloth2: c.cloth2 || '#8a7a5c',
+    web: c.web || '#5d5647',
+    leather: c.leather || '#4a3c30',
+    metal: c.metal || '#8a8a86',
+    skin: c.skin || '#8d6a4f',
+    hair: c.hair || '#241d17',
+    dark: c.dark || '#2b2822',
+    team: (spec && spec.team_color) || '#1F6FE0',
+  };
+}
+
+// يرجّع { rest:[geo], team:[geo] } في مساحة الموديل
+function piecesFor(spec, skin) {
+  const p = paletteOf(spec, skin);
+  const out = { rest: [], team: [] };
+  headgear(spec.head || 'helmet', p, out);
+  facehair(spec.face || 'clean', p, out);
+  bodyGear(spec.gear || 'vest', p, out);
+  armBand(p, out);
+  return out;
+}
+
+// بناء الجيومتري المدمج: مجموعتين (0 = عتاد، 1 = قطع الفريق)
+export function build(spec, skin, boneIndex) {
+  const idx = boneIndex || {};
+  const parts = piecesFor(spec, skin);
+  const head = idx.head === undefined ? 7 : idx.head;
+  const spine = idx.spine1 === undefined ? 3 : idx.spine1;
+  const hips = idx.hips === undefined ? 2 : idx.hips;
+  const armL = idx.upperarm_l === undefined ? 9 : idx.upperarm_l;
+  const armR = idx.upperarm_r === undefined ? 17 : idx.upperarm_r;
+
+  // توزيع القطع على العظام: الراس/الرقبة على head، الجسم على spine1، الحزام على hips
+  const bucket = { head: [], spine: [], hips: [], armL: [], armR: [] };
+  const splitY = (g, bone) => {
+    const pos = g.attributes.position;
+    let minY = Infinity, maxY = -Infinity;
+    for (let i = 0; i < pos.count; i++) { const y = pos.getY(i); if (y < minY) minY = y; if (y > maxY) maxY = y; }
+    if (bone === 'head') return maxY > 1.42;
+    if (bone === 'hips') return maxY < 1.12 && minY < 1.12;
+    return false;
+  };
+  const route = (list, isTeam) => {
+    for (const g of list) {
+      const pos = g.attributes.position;
+      let cx = 0, maxY = -Infinity, minY = Infinity;
+      for (let i = 0; i < pos.count; i++) {
+        cx += pos.getX(i);
+        const y = pos.getY(i);
+        if (y > maxY) maxY = y;
+        if (y < minY) minY = y;
+      }
+      cx /= pos.count;
+      let b = 'spine';
+      // الأولوية للدراع: أي حاجة بعيدة عن محور الجسم بتروح على عظمة الدراع
+      if (Math.abs(cx) > 0.205) b = cx > 0 ? 'armL' : 'armR';
+      else if (maxY > 1.42) b = 'head';
+      else if (maxY < 1.12) b = 'hips';
+      g.userData.__team = isTeam;
+      bucket[b].push(g);
+    }
+  };
+  route(parts.rest, false);
+  route(parts.team, true);
+
+  const boneOf = { head, spine, hips, armL, armR };
+  const geosRest = [], geosTeam = [];
+  for (const name of Object.keys(bucket)) {
+    for (const g of bucket[name]) {
+      const t = tidy(g);
+      skinAttrs(t, boneOf[name]);
+      (g.userData.__team ? geosTeam : geosRest).push(t);
+    }
+  }
+  const merge = list => (list.length ? mergeGeometries(list, false) : null);
+  const a = merge(geosRest), b = merge(geosTeam);
+  if (!a && !b) return null;
+  if (!a) return { geometry: b, teamGroup: 0 };
+  if (!b) return { geometry: a, teamGroup: -1 };
+  const both = mergeGeometries([a, b], true);   // مجموعتين: 0 عتاد، 1 فريق
+  return { geometry: both, teamGroup: 1 };
+}

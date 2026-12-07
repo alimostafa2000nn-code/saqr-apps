@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as skeletonClone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import * as chargear from './chargear.js';
 
 const DIR = 'assets/chars/';
 // الميش الوحيد للجندي (٨ بريميتيف، فيه شريط الفريق) + الكليبات من ملف الأنيميشن.
@@ -27,6 +28,7 @@ const TINT_KEYS = ['shemagh', 'jacket', 'pants', 'litham'];
 
 let base = null;          // THREE.Group الأصلي (كليب سورس)
 let clips = [];           // كليبات الأنيميشن
+let BONE_INDEX = {};      // اسم العظمة -> ترتيبها في السكلتون (للعتاد)
 const varScenes = new Map(); // id -> THREE.Group (تنويعة مستقلة)
 // ألوان الملابس اللي مش في variants.json — قيم ثابتة من نفس عائلة ألوان الجيش
 const VAR_FALLBACK = { white: '#E9E9E9', iris: '#4A3626', pupil: '#0A0A0A',
@@ -35,9 +37,21 @@ const VAR_FALLBACK = { white: '#E9E9E9', iris: '#4A3626', pupil: '#0A0A0A',
   pouch: '#9C9C82', cap: '#8E9478', beard: '#2A2118', team: '#1F6FE0' };
 // تلوين التنويعة: عوامل baseColorFactor في ملفات الـGLB وصلت صفر تقريبًا فالموديل بيطلع أسود.
 // بنرمي الألوان من variants.json على المواد بنفس الاسم (التكستشرات فاتحة = تفاصيل بس).
-function paintVariant(sc, v) {
+// السكن (صحراوي/ليلي/مدينة): كل سكن بيغيّر تلوين المواد على نفس الجسم + تكستشرات العائلة.
+function skinOf(v, skinId) {
+  if (!v) return { family: 'desert', tint: {}, colors: {} };
+  const s = v.skins || null;
+  if (s && skinId && s[skinId]) return s[skinId];
+  if (s && s.desert) return s.desert;
+  return { family: v.family, tint: v.tint, colors: v.colors || {} };
+}
+export function skinIds(v) { return v && v.skins ? Object.keys(v.skins) : ['desert']; }
+
+export function paintVariant(sc, v, skinId) {
   if (!sc || !v) return sc;
-  const cols = v.colors || {};
+  const sk = skinOf(v, skinId);
+  const cols = sk.colors || {};
+  const tintAll = sk.tint || {};
   sc.traverse(o => {
     if (!o.isMesh || !o.material) return;
     const mats = Array.isArray(o.material) ? o.material : [o.material];
@@ -45,15 +59,15 @@ function paintVariant(sc, v) {
       const key = (m.name || '').toLowerCase();
       if (key === 'mil_team') { const c = m.clone(); c.color = new THREE.Color(v.team_color || '#1F6FE0'); c.needsUpdate = true; return c; }
       if (key === 'skin' || key === 'face') return m;
-      if (key.startsWith('mil_')) {                 // albedo lives in the texture; tint carries the family factor
-        const t = v.tint && v.tint[key];
+      if (key.startsWith('mil_')) {                 // albedo lives in the texture; tint carries the skin factor
+        const t = tintAll[key];
         if (!Array.isArray(t)) return m;
         const c = m.clone(); c.color = new THREE.Color(t[0], t[1], t[2]); c.needsUpdate = true; return c;
       }
       let hex = cols[key] || VAR_FALLBACK[key];
       if (!hex && key === 'team' && v.team_color) hex = v.team_color;
       if (!hex) hex = '#9A9A82';
-      const tint = v.tint && v.tint[key];
+      const tint = tintAll[key];
       if (Array.isArray(tint)) {
         const base = new THREE.Color(hex);
         hex = base.multiply(new THREE.Color(tint[0], tint[1], tint[2])).getHexString();
@@ -101,6 +115,9 @@ export function preload() {
     baseHeight = measure(base);
     // البوت نفسه (الكابسولة) هي اللي بترمي الظل، فالجلد ما يرميش ظل تاني (توفير draw calls)
     base.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
+    let sk0 = null;
+    base.traverse(o => { if (!sk0 && o.isSkinnedMesh && o.skeleton) sk0 = o.skeleton; });
+    if (sk0) sk0.bones.forEach((b, i) => { if (b && b.name) BONE_INDEX[b.name] = i; });
     variantsList = (json && json.variants) || [];
     let built = 0;
     try { built = buildVariants(); } catch (e) { console.warn('[character] buildVariants', e); }
@@ -140,7 +157,8 @@ function familyTexture(dir, file) {
 const FAM_SLOT = { mil_body: 'mil_body_base.jpg', mil_helmet: 'mil_helmet_base.jpg', mil_equip: 'mil_equip_base.jpg' };
 
 function swapFamilyTextures(sc, v) {
-  const dir = familyOf(v);
+  const dir = FAM_DIR[skinOf(v).family];
+  if (dir === undefined) return sc;
   if (!dir) return sc;                   // desert = تكستشرات الميش نفسه
   sc.traverse(o => {
     if (!o.isMesh || !o.material) return;
@@ -169,7 +187,9 @@ function buildVariants() {
     sc.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
     paintVariant(sc, v);
     swapFamilyTextures(sc, v);
+    applyHeadFlags(sc, v);
     fixNormals(sc);
+    sc.userData.bodyH = baseHeight;   // طول الجسم لوحده (من غير العتاد اللي بيتعلق بعدين)
     varScenes.set(v.id, sc);
     n++;
   }
@@ -348,19 +368,120 @@ function addBlob(root, s) {
   root.userData.blob = m;
 }
 
+// ---------- غطا الراس: بريميتيفات ميش الجسم ----------
+// الخوذة والقناع والنظارة كل واحد بريميتيف لوحده، فبنقدر نخفي اللي مش من طقم الشخصية.
+// قبل كده العشرين كانوا كلهم بنفس الخوذة ونفس القناع الأسود، وده أكبر سبب إن الشكل متكرر.
+const HEAD_HIDE = {
+  helmet:         { helmet: false, mask: false, goggles: false },
+  helmet_bare:    { helmet: false, mask: true,  goggles: true  },
+  cap:            { helmet: true,  mask: true,  goggles: true  },
+  boonie:         { helmet: true,  mask: true,  goggles: true  },
+  beret:          { helmet: true,  mask: true,  goggles: true  },
+  turban:         { helmet: true,  mask: true,  goggles: true  },
+  shemagh:        { helmet: true,  mask: true,  goggles: true  },
+  shemagh_litham: { helmet: true,  mask: true,  goggles: true  },
+};
+
+function applyHeadFlags(sc, v) {
+  const h = HEAD_HIDE[(v && v.head) || 'helmet'] || HEAD_HIDE.helmet;
+  sc.traverse(o => {
+    if (!o.isMesh || !o.material) return;
+    const key = (o.material.name || '').toLowerCase();
+    if (key === 'mil_helmet' && h.helmet) o.visible = false;
+    if (key === 'mil_mask' && h.mask) o.visible = false;
+    if (key === 'mil_goggles' && h.goggles) o.visible = false;
+  });
+  return sc;
+}
+
+// ---------- العتاد الإضافي ----------
+// جيومتري واحد لكل (تنويعة، سكن) بيتشارك بين كل نسخ الشخصية، وبيتعلّق على الـrig
+// كـSkinnedMesh واحد بأوزان صلبة (كل رأس ليه عظمة واحدة بوزن ١). الأنيميشن بيمشي
+// على العتاد زي الجسم بالحرف، من غير أي إعادة تارجت، والدرا كول +٢ للشخصية.
+const gearCache = new Map();
+const gearMat = new THREE.MeshLambertMaterial({ vertexColors: true, color: 0xffffff });
+let gearBuilt = 0;
+
+function gearFor(v, skinId) {
+  const key = v.id + '|' + skinId;
+  if (gearCache.has(key)) return gearCache.get(key);
+  let g = null;
+  try { g = chargear.build(v, skinId, BONE_INDEX); } catch (e) { g = null; console.warn('[character] gear build', e); }
+  gearCache.set(key, g);
+  if (g) gearBuilt++;
+  return g;
+}
+
+export function gearStats() { return { built: gearBuilt, cached: gearCache.size }; }
+
+function attachGear(root, v, skinId) {
+  if (!v) return null;
+  const built = gearFor(v, skinId);
+  if (!built || !built.geometry) return null;
+  let body = null;
+  root.traverse(o => { if (!body && o.isSkinnedMesh && o.skeleton && o.geometry && o.geometry.attributes.skinWeight) body = o; });
+  if (!body || !body.skeleton) return null;
+  let material = gearMat;
+  if (built.teamGroup >= 0) {
+    const tm = gearMat.clone();
+    tm.color = new THREE.Color(v.team_color || '#1F6FE0');
+    material = [gearMat, tm];
+  }
+  const mesh = new THREE.SkinnedMesh(built.geometry, material);
+  mesh.bindMode = body.bindMode || 'attached';
+  try { mesh.bind(body.skeleton, body.bindMatrix); } catch (e) {}
+  mesh.frustumCulled = false;
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  mesh.userData.gear = true;
+  mesh.userData.gearTeam = built.teamGroup >= 0;
+  (body.parent || root).add(mesh);
+  return mesh;
+}
+
+// لون الفريق وقت اللعب (البوتات بتتبدّل فرقها) — بيغطي شريط الجسم وقطع العتاد
+// كان بيغطي شريط الجسم بس، فكان شريط الدراع في العتاد بيفضل بلون التنويعة.
+export function setTeam(root, hex) {
+  if (!root) return;
+  const col = new THREE.Color(hex);
+  root.traverse(o => {
+    if (!o.isMesh || !o.material) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    if (o.userData && o.userData.gearTeam) {
+      for (const m of mats) if (m && m.color) { m.color.copy(col); m.needsUpdate = true; }
+      return;
+    }
+    const out = mats.map(m => {
+      if (!m || !/team/i.test(m.name || '')) return m;
+      const c = m.clone();
+      c.color = col.clone();
+      c.needsUpdate = true;
+      return c;
+    });
+    o.material = Array.isArray(o.material) ? out : out[0];
+  });
+}
+
 export function make(index, opts) {
   const o = opts || {};
   if (!base) return null;
   const v = variantsList.length ? variantsList[((index | 0) % variantsList.length + variantsList.length) % variantsList.length] : null;
+  const skinId = (o.skin && v && v.skins && v.skins[o.skin]) ? o.skin : ((v && v.default_skin) || 'desert');
   const vScene = (v && varScenes.get(v.id)) || null;
   const root = skeletonClone(vScene || base);
-  const h0 = vScene ? (v.height || measure(vScene)) : baseHeight;
-  const s = (o.height || 1.75) / h0;
-  root.scale.setScalar(s);
+  const h0 = (vScene && vScene.userData.bodyH) || baseHeight;
+  // الطول = المطلوب × فرق طول الشخصية (hscale)، والعرض لوحده (wscale) = بنية الجسم.
+  // الاتنين في variants.json، فالفرق بين شخصية وتانية بيتشاف واقفين جانب بعض.
+  const s = ((o.height || 1.75) / h0) * ((v && v.hscale) || 1);
+  const w = (v && v.wscale) || 1;
+  root.scale.set(s * w, s, s * w);
   if (!vScene) applyVariant(root, v);
   fixNormals(root);
   if (o.yaw !== undefined) root.rotation.y = o.yaw;
   root.userData.variant = v ? v.id : null;
+  root.userData.skin = skinId;
+  root.userData.bodyH = +(h0 * s).toFixed(3);
+  try { attachGear(root, v, skinId); } catch (e) { console.warn('[character] gear', e); }
   // دمج الـ11 مادة اتجرب وطلع بيكسر الـskinning (البوت بيظهر كابسولة) — مرجوع لحد ما نلاقي طريقة آمنة
   // الدمج اتجرب: بينزل 88 skinned mesh لـ8 وdraw calls 297→206، بس التشوه بيطلع blob من قريب. متوقف لحد ما يتظبط
   // try { mergeSkinned(root); } catch (e) {}

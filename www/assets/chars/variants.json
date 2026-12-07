@@ -1,484 +1,3985 @@
 {
-  "variants": [
-    {
-      "id": "char_01",
-      "file": "humanoid/variants/char_01.glb",
-      "team": "blue",
-      "family": "desert",
-      "tint": {
-        "mil_body": [
-          1.0,
-          0.88,
-          0.66
-        ],
-        "mil_helmet": [
-          1.0,
-          0.9,
-          0.7
-        ],
-        "mil_equip": [
-          0.96,
-          0.86,
-          0.68
-        ]
-      },
-      "team_color": "#1F6FE0"
+ "version": 2,
+ "variants": [
+  {
+   "id": "char_01",
+   "name": "صقر",
+   "team": "blue",
+   "team_color": "#1F6FE0",
+   "default_skin": "desert",
+   "family": "desert",
+   "tint": {
+    "mil_body": [
+     1.0,
+     0.88,
+     0.66
+    ],
+    "mil_helmet": [
+     1.0,
+     0.9,
+     0.7
+    ],
+    "mil_equip": [
+     0.96,
+     0.86,
+     0.68
+    ],
+    "mil_mask": [
+     0.3,
+     0.28,
+     0.26
+    ],
+    "mil_goggles": [
+     0.55,
+     0.55,
+     0.52
+    ],
+    "mil_knife": [
+     0.7,
+     0.7,
+     0.68
+    ],
+    "mil_head": [
+     1.0,
+     0.96,
+     0.92
+    ]
+   },
+   "hscale": 1.03,
+   "wscale": 1.0,
+   "head": "helmet",
+   "face": "beard",
+   "gear": "pack",
+   "skins": {
+    "desert": {
+     "family": "desert",
+     "tint": {
+      "mil_body": [
+       1.0,
+       0.88,
+       0.66
+      ],
+      "mil_helmet": [
+       1.0,
+       0.9,
+       0.7
+      ],
+      "mil_equip": [
+       0.96,
+       0.86,
+       0.68
+      ],
+      "mil_mask": [
+       0.3,
+       0.28,
+       0.26
+      ],
+      "mil_goggles": [
+       0.55,
+       0.55,
+       0.52
+      ],
+      "mil_knife": [
+       0.7,
+       0.7,
+       0.68
+      ],
+      "mil_head": [
+       1.0,
+       0.96,
+       0.92
+      ]
+     },
+     "colors": {
+      "cloth": "#bfa57c",
+      "cloth2": "#a38b6a",
+      "web": "#766854",
+      "leather": "#5b4a38",
+      "metal": "#8b8a84",
+      "hair": "#241d17",
+      "dark": "#3a342b"
+     }
     },
-    {
-      "id": "char_02",
-      "file": "humanoid/variants/char_02.glb",
-      "team": "blue",
-      "family": "desert",
-      "tint": {
-        "mil_body": [
-          1.0,
-          0.88,
-          0.66
-        ],
-        "mil_helmet": [
-          1.0,
-          0.9,
-          0.7
-        ],
-        "mil_equip": [
-          0.96,
-          0.86,
-          0.68
-        ]
-      },
-      "team_color": "#1F6FE0"
+    "night": {
+     "family": "black",
+     "tint": {
+      "mil_body": [
+       0.4,
+       0.43,
+       0.47
+      ],
+      "mil_helmet": [
+       0.34,
+       0.36,
+       0.4
+      ],
+      "mil_equip": [
+       0.32,
+       0.34,
+       0.37
+      ],
+      "mil_mask": [
+       0.18,
+       0.18,
+       0.19
+      ],
+      "mil_goggles": [
+       0.22,
+       0.26,
+       0.3
+      ],
+      "mil_knife": [
+       0.5,
+       0.5,
+       0.52
+      ],
+      "mil_head": [
+       0.82,
+       0.787,
+       0.754
+      ]
+     },
+     "colors": {
+      "cloth": "#353b3d",
+      "cloth2": "#282e2f",
+      "web": "#1e2223",
+      "leather": "#1f1d1b",
+      "metal": "#6b6d6c",
+      "hair": "#15120f",
+      "dark": "#15161a"
+     }
     },
-    {
-      "id": "char_03",
-      "file": "humanoid/variants/char_03.glb",
-      "team": "blue",
-      "family": "desert",
-      "tint": {
-        "mil_body": [
-          1.0,
-          0.88,
-          0.66
-        ],
-        "mil_helmet": [
-          1.0,
-          0.9,
-          0.7
-        ],
-        "mil_equip": [
-          0.96,
-          0.86,
-          0.68
-        ]
-      },
-      "team_color": "#1F6FE0"
-    },
-    {
-      "id": "char_04",
-      "file": "humanoid/variants/char_04.glb",
-      "team": "blue",
-      "family": "desert",
-      "tint": {
-        "mil_body": [
-          1.0,
-          0.88,
-          0.66
-        ],
-        "mil_helmet": [
-          1.0,
-          0.9,
-          0.7
-        ],
-        "mil_equip": [
-          0.96,
-          0.86,
-          0.68
-        ]
-      },
-      "team_color": "#1F6FE0"
-    },
-    {
-      "id": "char_05",
-      "file": "humanoid/variants/char_05.glb",
-      "team": "blue",
-      "family": "desert",
-      "tint": {
-        "mil_body": [
-          1.0,
-          0.88,
-          0.66
-        ],
-        "mil_helmet": [
-          1.0,
-          0.9,
-          0.7
-        ],
-        "mil_equip": [
-          0.96,
-          0.86,
-          0.68
-        ]
-      },
-      "team_color": "#1F6FE0"
-    },
-    {
-      "id": "char_06",
-      "file": "humanoid/variants/char_06.glb",
-      "team": "blue",
-      "family": "olive",
-      "tint": {
-        "mil_body": [
-          0.78,
-          0.92,
-          0.62
-        ],
-        "mil_helmet": [
-          0.8,
-          0.9,
-          0.66
-        ],
-        "mil_equip": [
-          0.8,
-          0.88,
-          0.66
-        ]
-      },
-      "team_color": "#1F6FE0"
-    },
-    {
-      "id": "char_07",
-      "file": "humanoid/variants/char_07.glb",
-      "team": "blue",
-      "family": "olive",
-      "tint": {
-        "mil_body": [
-          0.78,
-          0.92,
-          0.62
-        ],
-        "mil_helmet": [
-          0.8,
-          0.9,
-          0.66
-        ],
-        "mil_equip": [
-          0.8,
-          0.88,
-          0.66
-        ]
-      },
-      "team_color": "#1F6FE0"
-    },
-    {
-      "id": "char_08",
-      "file": "humanoid/variants/char_08.glb",
-      "team": "blue",
-      "family": "olive",
-      "tint": {
-        "mil_body": [
-          0.78,
-          0.92,
-          0.62
-        ],
-        "mil_helmet": [
-          0.8,
-          0.9,
-          0.66
-        ],
-        "mil_equip": [
-          0.8,
-          0.88,
-          0.66
-        ]
-      },
-      "team_color": "#1F6FE0"
-    },
-    {
-      "id": "char_09",
-      "file": "humanoid/variants/char_09.glb",
-      "team": "blue",
-      "family": "olive",
-      "tint": {
-        "mil_body": [
-          0.78,
-          0.92,
-          0.62
-        ],
-        "mil_helmet": [
-          0.8,
-          0.9,
-          0.66
-        ],
-        "mil_equip": [
-          0.8,
-          0.88,
-          0.66
-        ]
-      },
-      "team_color": "#1F6FE0"
-    },
-    {
-      "id": "char_10",
-      "file": "humanoid/variants/char_10.glb",
-      "team": "blue",
-      "family": "olive",
-      "tint": {
-        "mil_body": [
-          0.78,
-          0.92,
-          0.62
-        ],
-        "mil_helmet": [
-          0.8,
-          0.9,
-          0.66
-        ],
-        "mil_equip": [
-          0.8,
-          0.88,
-          0.66
-        ]
-      },
-      "team_color": "#1F6FE0"
-    },
-    {
-      "id": "char_11",
-      "file": "humanoid/variants/char_11.glb",
-      "team": "red",
-      "family": "urban",
-      "tint": {
-        "mil_body": [
-          1.0,
-          1.0,
-          1.0
-        ],
-        "mil_helmet": [
-          0.98,
-          0.99,
-          1.02
-        ],
-        "mil_equip": [
-          0.98,
-          0.98,
-          1.0
-        ]
-      },
-      "team_color": "#D03028"
-    },
-    {
-      "id": "char_12",
-      "file": "humanoid/variants/char_12.glb",
-      "team": "red",
-      "family": "urban",
-      "tint": {
-        "mil_body": [
-          1.0,
-          1.0,
-          1.0
-        ],
-        "mil_helmet": [
-          0.98,
-          0.99,
-          1.02
-        ],
-        "mil_equip": [
-          0.98,
-          0.98,
-          1.0
-        ]
-      },
-      "team_color": "#D03028"
-    },
-    {
-      "id": "char_13",
-      "file": "humanoid/variants/char_13.glb",
-      "team": "red",
-      "family": "urban",
-      "tint": {
-        "mil_body": [
-          1.0,
-          1.0,
-          1.0
-        ],
-        "mil_helmet": [
-          0.98,
-          0.99,
-          1.02
-        ],
-        "mil_equip": [
-          0.98,
-          0.98,
-          1.0
-        ]
-      },
-      "team_color": "#D03028"
-    },
-    {
-      "id": "char_14",
-      "file": "humanoid/variants/char_14.glb",
-      "team": "red",
-      "family": "urban",
-      "tint": {
-        "mil_body": [
-          1.0,
-          1.0,
-          1.0
-        ],
-        "mil_helmet": [
-          0.98,
-          0.99,
-          1.02
-        ],
-        "mil_equip": [
-          0.98,
-          0.98,
-          1.0
-        ]
-      },
-      "team_color": "#D03028"
-    },
-    {
-      "id": "char_15",
-      "file": "humanoid/variants/char_15.glb",
-      "team": "red",
-      "family": "urban",
-      "tint": {
-        "mil_body": [
-          1.0,
-          1.0,
-          1.0
-        ],
-        "mil_helmet": [
-          0.98,
-          0.99,
-          1.02
-        ],
-        "mil_equip": [
-          0.98,
-          0.98,
-          1.0
-        ]
-      },
-      "team_color": "#D03028"
-    },
-    {
-      "id": "char_16",
-      "file": "humanoid/variants/char_16.glb",
-      "team": "red",
-      "family": "black",
-      "tint": {
-        "mil_body": [
-          0.4,
-          0.41,
-          0.42
-        ],
-        "mil_helmet": [
-          0.38,
-          0.39,
-          0.4
-        ],
-        "mil_equip": [
-          0.36,
-          0.37,
-          0.38
-        ]
-      },
-      "team_color": "#D03028"
-    },
-    {
-      "id": "char_17",
-      "file": "humanoid/variants/char_17.glb",
-      "team": "red",
-      "family": "black",
-      "tint": {
-        "mil_body": [
-          0.4,
-          0.41,
-          0.42
-        ],
-        "mil_helmet": [
-          0.38,
-          0.39,
-          0.4
-        ],
-        "mil_equip": [
-          0.36,
-          0.37,
-          0.38
-        ]
-      },
-      "team_color": "#D03028"
-    },
-    {
-      "id": "char_18",
-      "file": "humanoid/variants/char_18.glb",
-      "team": "red",
-      "family": "black",
-      "tint": {
-        "mil_body": [
-          0.4,
-          0.41,
-          0.42
-        ],
-        "mil_helmet": [
-          0.38,
-          0.39,
-          0.4
-        ],
-        "mil_equip": [
-          0.36,
-          0.37,
-          0.38
-        ]
-      },
-      "team_color": "#D03028"
-    },
-    {
-      "id": "char_19",
-      "file": "humanoid/variants/char_19.glb",
-      "team": "red",
-      "family": "black",
-      "tint": {
-        "mil_body": [
-          0.4,
-          0.41,
-          0.42
-        ],
-        "mil_helmet": [
-          0.38,
-          0.39,
-          0.4
-        ],
-        "mil_equip": [
-          0.36,
-          0.37,
-          0.38
-        ]
-      },
-      "team_color": "#D03028"
-    },
-    {
-      "id": "char_20",
-      "file": "humanoid/variants/char_20.glb",
-      "team": "red",
-      "family": "black",
-      "tint": {
-        "mil_body": [
-          0.4,
-          0.41,
-          0.42
-        ],
-        "mil_helmet": [
-          0.38,
-          0.39,
-          0.4
-        ],
-        "mil_equip": [
-          0.36,
-          0.37,
-          0.38
-        ]
-      },
-      "team_color": "#D03028"
+    "city": {
+     "family": "urban",
+     "tint": {
+      "mil_body": [
+       0.88,
+       0.9,
+       0.9
+      ],
+      "mil_helmet": [
+       0.84,
+       0.86,
+       0.86
+      ],
+      "mil_equip": [
+       0.82,
+       0.84,
+       0.84
+      ],
+      "mil_mask": [
+       0.24,
+       0.24,
+       0.25
+      ],
+      "mil_goggles": [
+       0.4,
+       0.42,
+       0.44
+      ],
+      "mil_knife": [
+       0.62,
+       0.62,
+       0.62
+      ],
+      "mil_head": [
+       1.0,
+       0.96,
+       0.92
+      ]
+     },
+     "colors": {
+      "cloth": "#858884",
+      "cloth2": "#707269",
+      "web": "#494c47",
+      "leather": "#3d3b35",
+      "metal": "#7e807e",
+      "hair": "#1d1a17",
+      "dark": "#2a2c2b"
+     }
     }
-  ]
+   }
+  },
+  {
+   "id": "char_02",
+   "name": "نمر",
+   "team": "blue",
+   "team_color": "#1F6FE0",
+   "default_skin": "desert",
+   "family": "desert",
+   "tint": {
+    "mil_body": [
+     1.0,
+     0.88,
+     0.66
+    ],
+    "mil_helmet": [
+     1.0,
+     0.9,
+     0.7
+    ],
+    "mil_equip": [
+     0.96,
+     0.86,
+     0.68
+    ],
+    "mil_mask": [
+     0.3,
+     0.28,
+     0.26
+    ],
+    "mil_goggles": [
+     0.55,
+     0.55,
+     0.52
+    ],
+    "mil_knife": [
+     0.7,
+     0.7,
+     0.68
+    ],
+    "mil_head": [
+     1.12,
+     1.075,
+     1.03
+    ]
+   },
+   "hscale": 0.99,
+   "wscale": 0.97,
+   "head": "turban",
+   "face": "mustache",
+   "gear": "bandolier",
+   "skins": {
+    "desert": {
+     "family": "desert",
+     "tint": {
+      "mil_body": [
+       1.0,
+       0.88,
+       0.66
+      ],
+      "mil_helmet": [
+       1.0,
+       0.9,
+       0.7
+      ],
+      "mil_equip": [
+       0.96,
+       0.86,
+       0.68
+      ],
+      "mil_mask": [
+       0.3,
+       0.28,
+       0.26
+      ],
+      "mil_goggles": [
+       0.55,
+       0.55,
+       0.52
+      ],
+      "mil_knife": [
+       0.7,
+       0.7,
+       0.68
+      ],
+      "mil_head": [
+       1.12,
+       1.075,
+       1.03
+      ]
+     },
+     "colors": {
+      "cloth": "#c1aa80",
+      "cloth2": "#a6906e",
+      "web": "#796c56",
+      "leather": "#5b4a38",
+      "metal": "#8b8a84",
+      "hair": "#241d17",
+      "dark": "#3a342b"
+     }
+    },
+    "night": {
+     "family": "black",
+     "tint": {
+      "mil_body": [
+       0.4,
+       0.43,
+       0.47
+      ],
+      "mil_helmet": [
+       0.34,
+       0.36,
+       0.4
+      ],
+      "mil_equip": [
+       0.32,
+       0.34,
+       0.37
+      ],
+      "mil_mask": [
+       0.18,
+       0.18,
+       0.19
+      ],
+      "mil_goggles": [
+       0.22,
+       0.26,
+       0.3
+      ],
+      "mil_knife": [
+       0.5,
+       0.5,
+       0.52
+      ],
+      "mil_head": [
+       0.918,
+       0.882,
+       0.845
+      ]
+     },
+     "colors": {
+      "cloth": "#383e41",
+      "cloth2": "#2b3033",
+      "web": "#212527",
+      "leather": "#1f1d1b",
+      "metal": "#6b6d6c",
+      "hair": "#15120f",
+      "dark": "#15161a"
+     }
+    },
+    "city": {
+     "family": "urban",
+     "tint": {
+      "mil_body": [
+       0.88,
+       0.9,
+       0.9
+      ],
+      "mil_helmet": [
+       0.84,
+       0.86,
+       0.86
+      ],
+      "mil_equip": [
+       0.82,
+       0.84,
+       0.84
+      ],
+      "mil_mask": [
+       0.24,
+       0.24,
+       0.25
+      ],
+      "mil_goggles": [
+       0.4,
+       0.42,
+       0.44
+      ],
+      "mil_knife": [
+       0.62,
+       0.62,
+       0.62
+      ],
+      "mil_head": [
+       1.12,
+       1.075,
+       1.03
+      ]
+     },
+     "colors": {
+      "cloth": "#888b87",
+      "cloth2": "#73756c",
+      "web": "#4c4f4a",
+      "leather": "#3d3b35",
+      "metal": "#7e807e",
+      "hair": "#1d1a17",
+      "dark": "#2a2c2b"
+     }
+    }
+   }
+  },
+  {
+   "id": "char_03",
+   "name": "فهد",
+   "team": "blue",
+   "team_color": "#1F6FE0",
+   "default_skin": "desert",
+   "family": "desert",
+   "tint": {
+    "mil_body": [
+     1.0,
+     0.88,
+     0.66
+    ],
+    "mil_helmet": [
+     1.0,
+     0.9,
+     0.7
+    ],
+    "mil_equip": [
+     0.96,
+     0.86,
+     0.68
+    ],
+    "mil_mask": [
+     0.3,
+     0.28,
+     0.26
+    ],
+    "mil_goggles": [
+     0.55,
+     0.55,
+     0.52
+    ],
+    "mil_knife": [
+     0.7,
+     0.7,
+     0.68
+    ],
+    "mil_head": [
+     0.92,
+     0.883,
+     0.846
+    ]
+   },
+   "hscale": 1.0,
+   "wscale": 1.02,
+   "head": "cap",
+   "face": "stubble",
+   "gear": "belt",
+   "skins": {
+    "desert": {
+     "family": "desert",
+     "tint": {
+      "mil_body": [
+       1.0,
+       0.88,
+       0.66
+      ],
+      "mil_helmet": [
+       1.0,
+       0.9,
+       0.7
+      ],
+      "mil_equip": [
+       0.96,
+       0.86,
+       0.68
+      ],
+      "mil_mask": [
+       0.3,
+       0.28,
+       0.26
+      ],
+      "mil_goggles": [
+       0.55,
+       0.55,
+       0.52
+      ],
+      "mil_knife": [
+       0.7,
+       0.7,
+       0.68
+      ],
+      "mil_head": [
+       0.92,
+       0.883,
+       0.846
+      ]
+     },
+     "colors": {
+      "cloth": "#c3af84",
+      "cloth2": "#a89572",
+      "web": "#7d7159",
+      "leather": "#5b4a38",
+      "metal": "#8b8a84",
+      "hair": "#241d17",
+      "dark": "#3a342b"
+     }
+    },
+    "night": {
+     "family": "black",
+     "tint": {
+      "mil_body": [
+       0.4,
+       0.43,
+       0.47
+      ],
+      "mil_helmet": [
+       0.34,
+       0.36,
+       0.4
+      ],
+      "mil_equip": [
+       0.32,
+       0.34,
+       0.37
+      ],
+      "mil_mask": [
+       0.18,
+       0.18,
+       0.19
+      ],
+      "mil_goggles": [
+       0.22,
+       0.26,
+       0.3
+      ],
+      "mil_knife": [
+       0.5,
+       0.5,
+       0.52
+      ],
+      "mil_head": [
+       0.754,
+       0.724,
+       0.694
+      ]
+     },
+     "colors": {
+      "cloth": "#3b4044",
+      "cloth2": "#2e3336",
+      "web": "#24282a",
+      "leather": "#1f1d1b",
+      "metal": "#6b6d6c",
+      "hair": "#15120f",
+      "dark": "#15161a"
+     }
+    },
+    "city": {
+     "family": "urban",
+     "tint": {
+      "mil_body": [
+       0.88,
+       0.9,
+       0.9
+      ],
+      "mil_helmet": [
+       0.84,
+       0.86,
+       0.86
+      ],
+      "mil_equip": [
+       0.82,
+       0.84,
+       0.84
+      ],
+      "mil_mask": [
+       0.24,
+       0.24,
+       0.25
+      ],
+      "mil_goggles": [
+       0.4,
+       0.42,
+       0.44
+      ],
+      "mil_knife": [
+       0.62,
+       0.62,
+       0.62
+      ],
+      "mil_head": [
+       0.92,
+       0.883,
+       0.846
+      ]
+     },
+     "colors": {
+      "cloth": "#8b8e8a",
+      "cloth2": "#75786f",
+      "web": "#4f524d",
+      "leather": "#3d3b35",
+      "metal": "#7e807e",
+      "hair": "#1d1a17",
+      "dark": "#2a2c2b"
+     }
+    }
+   }
+  },
+  {
+   "id": "char_04",
+   "name": "ذئب",
+   "team": "blue",
+   "team_color": "#1F6FE0",
+   "default_skin": "desert",
+   "family": "desert",
+   "tint": {
+    "mil_body": [
+     1.0,
+     0.88,
+     0.66
+    ],
+    "mil_helmet": [
+     1.0,
+     0.9,
+     0.7
+    ],
+    "mil_equip": [
+     0.96,
+     0.86,
+     0.68
+    ],
+    "mil_mask": [
+     0.3,
+     0.28,
+     0.26
+    ],
+    "mil_goggles": [
+     0.55,
+     0.55,
+     0.52
+    ],
+    "mil_knife": [
+     0.7,
+     0.7,
+     0.68
+    ],
+    "mil_head": [
+     1.05,
+     1.008,
+     0.966
+    ]
+   },
+   "hscale": 1.02,
+   "wscale": 0.98,
+   "head": "shemagh_litham",
+   "face": "goatee",
+   "gear": "chestrig",
+   "skins": {
+    "desert": {
+     "family": "desert",
+     "tint": {
+      "mil_body": [
+       1.0,
+       0.88,
+       0.66
+      ],
+      "mil_helmet": [
+       1.0,
+       0.9,
+       0.7
+      ],
+      "mil_equip": [
+       0.96,
+       0.86,
+       0.68
+      ],
+      "mil_mask": [
+       0.3,
+       0.28,
+       0.26
+      ],
+      "mil_goggles": [
+       0.55,
+       0.55,
+       0.52
+      ],
+      "mil_knife": [
+       0.7,
+       0.7,
+       0.68
+      ],
+      "mil_head": [
+       1.05,
+       1.008,
+       0.966
+      ]
+     },
+     "colors": {
+      "cloth": "#c5b488",
+      "cloth2": "#aa9a76",
+      "web": "#81755c",
+      "leather": "#5b4a38",
+      "metal": "#8b8a84",
+      "hair": "#241d17",
+      "dark": "#3a342b"
+     }
+    },
+    "night": {
+     "family": "black",
+     "tint": {
+      "mil_body": [
+       0.4,
+       0.43,
+       0.47
+      ],
+      "mil_helmet": [
+       0.34,
+       0.36,
+       0.4
+      ],
+      "mil_equip": [
+       0.32,
+       0.34,
+       0.37
+      ],
+      "mil_mask": [
+       0.18,
+       0.18,
+       0.19
+      ],
+      "mil_goggles": [
+       0.22,
+       0.26,
+       0.3
+      ],
+      "mil_knife": [
+       0.5,
+       0.5,
+       0.52
+      ],
+      "mil_head": [
+       0.861,
+       0.827,
+       0.792
+      ]
+     },
+     "colors": {
+      "cloth": "#3e4347",
+      "cloth2": "#313639",
+      "web": "#272b2d",
+      "leather": "#1f1d1b",
+      "metal": "#6b6d6c",
+      "hair": "#15120f",
+      "dark": "#15161a"
+     }
+    },
+    "city": {
+     "family": "urban",
+     "tint": {
+      "mil_body": [
+       0.88,
+       0.9,
+       0.9
+      ],
+      "mil_helmet": [
+       0.84,
+       0.86,
+       0.86
+      ],
+      "mil_equip": [
+       0.82,
+       0.84,
+       0.84
+      ],
+      "mil_mask": [
+       0.24,
+       0.24,
+       0.25
+      ],
+      "mil_goggles": [
+       0.4,
+       0.42,
+       0.44
+      ],
+      "mil_knife": [
+       0.62,
+       0.62,
+       0.62
+      ],
+      "mil_head": [
+       1.05,
+       1.008,
+       0.966
+      ]
+     },
+     "colors": {
+      "cloth": "#8e918d",
+      "cloth2": "#787b72",
+      "web": "#525550",
+      "leather": "#3d3b35",
+      "metal": "#7e807e",
+      "hair": "#1d1a17",
+      "dark": "#2a2c2b"
+     }
+    }
+   }
+  },
+  {
+   "id": "char_05",
+   "name": "عقرب",
+   "team": "blue",
+   "team_color": "#1F6FE0",
+   "default_skin": "desert",
+   "family": "desert",
+   "tint": {
+    "mil_body": [
+     1.0,
+     0.88,
+     0.66
+    ],
+    "mil_helmet": [
+     1.0,
+     0.9,
+     0.7
+    ],
+    "mil_equip": [
+     0.96,
+     0.86,
+     0.68
+    ],
+    "mil_mask": [
+     0.3,
+     0.28,
+     0.26
+    ],
+    "mil_goggles": [
+     0.55,
+     0.55,
+     0.52
+    ],
+    "mil_knife": [
+     0.7,
+     0.7,
+     0.68
+    ],
+    "mil_head": [
+     0.86,
+     0.826,
+     0.791
+    ]
+   },
+   "hscale": 0.96,
+   "wscale": 1.06,
+   "head": "helmet_bare",
+   "face": "clean",
+   "gear": "satchel",
+   "skins": {
+    "desert": {
+     "family": "desert",
+     "tint": {
+      "mil_body": [
+       1.0,
+       0.88,
+       0.66
+      ],
+      "mil_helmet": [
+       1.0,
+       0.9,
+       0.7
+      ],
+      "mil_equip": [
+       0.96,
+       0.86,
+       0.68
+      ],
+      "mil_mask": [
+       0.3,
+       0.28,
+       0.26
+      ],
+      "mil_goggles": [
+       0.55,
+       0.55,
+       0.52
+      ],
+      "mil_knife": [
+       0.7,
+       0.7,
+       0.68
+      ],
+      "mil_head": [
+       0.86,
+       0.826,
+       0.791
+      ]
+     },
+     "colors": {
+      "cloth": "#c7b88c",
+      "cloth2": "#ad9e7a",
+      "web": "#847a5e",
+      "leather": "#5b4a38",
+      "metal": "#8b8a84",
+      "hair": "#241d17",
+      "dark": "#3a342b"
+     }
+    },
+    "night": {
+     "family": "black",
+     "tint": {
+      "mil_body": [
+       0.4,
+       0.43,
+       0.47
+      ],
+      "mil_helmet": [
+       0.34,
+       0.36,
+       0.4
+      ],
+      "mil_equip": [
+       0.32,
+       0.34,
+       0.37
+      ],
+      "mil_mask": [
+       0.18,
+       0.18,
+       0.19
+      ],
+      "mil_goggles": [
+       0.22,
+       0.26,
+       0.3
+      ],
+      "mil_knife": [
+       0.5,
+       0.5,
+       0.52
+      ],
+      "mil_head": [
+       0.705,
+       0.677,
+       0.649
+      ]
+     },
+     "colors": {
+      "cloth": "#41464b",
+      "cloth2": "#34393d",
+      "web": "#2a2e31",
+      "leather": "#1f1d1b",
+      "metal": "#6b6d6c",
+      "hair": "#15120f",
+      "dark": "#15161a"
+     }
+    },
+    "city": {
+     "family": "urban",
+     "tint": {
+      "mil_body": [
+       0.88,
+       0.9,
+       0.9
+      ],
+      "mil_helmet": [
+       0.84,
+       0.86,
+       0.86
+      ],
+      "mil_equip": [
+       0.82,
+       0.84,
+       0.84
+      ],
+      "mil_mask": [
+       0.24,
+       0.24,
+       0.25
+      ],
+      "mil_goggles": [
+       0.4,
+       0.42,
+       0.44
+      ],
+      "mil_knife": [
+       0.62,
+       0.62,
+       0.62
+      ],
+      "mil_head": [
+       0.86,
+       0.826,
+       0.791
+      ]
+     },
+     "colors": {
+      "cloth": "#919490",
+      "cloth2": "#7b7e75",
+      "web": "#555853",
+      "leather": "#3d3b35",
+      "metal": "#7e807e",
+      "hair": "#1d1a17",
+      "dark": "#2a2c2b"
+     }
+    }
+   }
+  },
+  {
+   "id": "char_06",
+   "name": "صاعقة",
+   "team": "blue",
+   "team_color": "#1F6FE0",
+   "default_skin": "desert",
+   "family": "desert",
+   "tint": {
+    "mil_body": [
+     1.0,
+     0.88,
+     0.66
+    ],
+    "mil_helmet": [
+     1.0,
+     0.9,
+     0.7
+    ],
+    "mil_equip": [
+     0.96,
+     0.86,
+     0.68
+    ],
+    "mil_mask": [
+     0.3,
+     0.28,
+     0.26
+    ],
+    "mil_goggles": [
+     0.55,
+     0.55,
+     0.52
+    ],
+    "mil_knife": [
+     0.7,
+     0.7,
+     0.68
+    ],
+    "mil_head": [
+     1.08,
+     1.037,
+     0.994
+    ]
+   },
+   "hscale": 1.01,
+   "wscale": 1.0,
+   "head": "beret",
+   "face": "beard",
+   "gear": "pack",
+   "skins": {
+    "desert": {
+     "family": "desert",
+     "tint": {
+      "mil_body": [
+       1.0,
+       0.88,
+       0.66
+      ],
+      "mil_helmet": [
+       1.0,
+       0.9,
+       0.7
+      ],
+      "mil_equip": [
+       0.96,
+       0.86,
+       0.68
+      ],
+      "mil_mask": [
+       0.3,
+       0.28,
+       0.26
+      ],
+      "mil_goggles": [
+       0.55,
+       0.55,
+       0.52
+      ],
+      "mil_knife": [
+       0.7,
+       0.7,
+       0.68
+      ],
+      "mil_head": [
+       1.08,
+       1.037,
+       0.994
+      ]
+     },
+     "colors": {
+      "cloth": "#bfb17c",
+      "cloth2": "#a3966a",
+      "web": "#766e54",
+      "leather": "#5b4a38",
+      "metal": "#8b8a84",
+      "hair": "#241d17",
+      "dark": "#3a342b"
+     }
+    },
+    "night": {
+     "family": "black",
+     "tint": {
+      "mil_body": [
+       0.4,
+       0.43,
+       0.47
+      ],
+      "mil_helmet": [
+       0.34,
+       0.36,
+       0.4
+      ],
+      "mil_equip": [
+       0.32,
+       0.34,
+       0.37
+      ],
+      "mil_mask": [
+       0.18,
+       0.18,
+       0.19
+      ],
+      "mil_goggles": [
+       0.22,
+       0.26,
+       0.3
+      ],
+      "mil_knife": [
+       0.5,
+       0.5,
+       0.52
+      ],
+      "mil_head": [
+       0.886,
+       0.85,
+       0.815
+      ]
+     },
+     "colors": {
+      "cloth": "#35393d",
+      "cloth2": "#282c2f",
+      "web": "#1e2123",
+      "leather": "#1f1d1b",
+      "metal": "#6b6d6c",
+      "hair": "#15120f",
+      "dark": "#15161a"
+     }
+    },
+    "city": {
+     "family": "urban",
+     "tint": {
+      "mil_body": [
+       0.88,
+       0.9,
+       0.9
+      ],
+      "mil_helmet": [
+       0.84,
+       0.86,
+       0.86
+      ],
+      "mil_equip": [
+       0.82,
+       0.84,
+       0.84
+      ],
+      "mil_mask": [
+       0.24,
+       0.24,
+       0.25
+      ],
+      "mil_goggles": [
+       0.4,
+       0.42,
+       0.44
+      ],
+      "mil_knife": [
+       0.62,
+       0.62,
+       0.62
+      ],
+      "mil_head": [
+       1.08,
+       1.037,
+       0.994
+      ]
+     },
+     "colors": {
+      "cloth": "#858884",
+      "cloth2": "#6e7269",
+      "web": "#494c47",
+      "leather": "#3d3b35",
+      "metal": "#7e807e",
+      "hair": "#1d1a17",
+      "dark": "#2a2c2b"
+     }
+    }
+   }
+  },
+  {
+   "id": "char_07",
+   "name": "جبل",
+   "team": "blue",
+   "team_color": "#1F6FE0",
+   "default_skin": "desert",
+   "family": "desert",
+   "tint": {
+    "mil_body": [
+     1.0,
+     0.88,
+     0.66
+    ],
+    "mil_helmet": [
+     1.0,
+     0.9,
+     0.7
+    ],
+    "mil_equip": [
+     0.96,
+     0.86,
+     0.68
+    ],
+    "mil_mask": [
+     0.3,
+     0.28,
+     0.26
+    ],
+    "mil_goggles": [
+     0.55,
+     0.55,
+     0.52
+    ],
+    "mil_knife": [
+     0.7,
+     0.7,
+     0.68
+    ],
+    "mil_head": [
+     0.95,
+     0.912,
+     0.874
+    ]
+   },
+   "hscale": 1.05,
+   "wscale": 1.1,
+   "head": "boonie",
+   "face": "beard",
+   "gear": "vest",
+   "skins": {
+    "desert": {
+     "family": "desert",
+     "tint": {
+      "mil_body": [
+       1.0,
+       0.88,
+       0.66
+      ],
+      "mil_helmet": [
+       1.0,
+       0.9,
+       0.7
+      ],
+      "mil_equip": [
+       0.96,
+       0.86,
+       0.68
+      ],
+      "mil_mask": [
+       0.3,
+       0.28,
+       0.26
+      ],
+      "mil_goggles": [
+       0.55,
+       0.55,
+       0.52
+      ],
+      "mil_knife": [
+       0.7,
+       0.7,
+       0.68
+      ],
+      "mil_head": [
+       0.95,
+       0.912,
+       0.874
+      ]
+     },
+     "colors": {
+      "cloth": "#c1b580",
+      "cloth2": "#a69a6e",
+      "web": "#797356",
+      "leather": "#5b4a38",
+      "metal": "#8b8a84",
+      "hair": "#241d17",
+      "dark": "#3a342b"
+     }
+    },
+    "night": {
+     "family": "black",
+     "tint": {
+      "mil_body": [
+       0.4,
+       0.43,
+       0.47
+      ],
+      "mil_helmet": [
+       0.34,
+       0.36,
+       0.4
+      ],
+      "mil_equip": [
+       0.32,
+       0.34,
+       0.37
+      ],
+      "mil_mask": [
+       0.18,
+       0.18,
+       0.19
+      ],
+      "mil_goggles": [
+       0.22,
+       0.26,
+       0.3
+      ],
+      "mil_knife": [
+       0.5,
+       0.5,
+       0.52
+      ],
+      "mil_head": [
+       0.779,
+       0.748,
+       0.717
+      ]
+     },
+     "colors": {
+      "cloth": "#383c41",
+      "cloth2": "#2b2f33",
+      "web": "#212427",
+      "leather": "#1f1d1b",
+      "metal": "#6b6d6c",
+      "hair": "#15120f",
+      "dark": "#15161a"
+     }
+    },
+    "city": {
+     "family": "urban",
+     "tint": {
+      "mil_body": [
+       0.88,
+       0.9,
+       0.9
+      ],
+      "mil_helmet": [
+       0.84,
+       0.86,
+       0.86
+      ],
+      "mil_equip": [
+       0.82,
+       0.84,
+       0.84
+      ],
+      "mil_mask": [
+       0.24,
+       0.24,
+       0.25
+      ],
+      "mil_goggles": [
+       0.4,
+       0.42,
+       0.44
+      ],
+      "mil_knife": [
+       0.62,
+       0.62,
+       0.62
+      ],
+      "mil_head": [
+       0.95,
+       0.912,
+       0.874
+      ]
+     },
+     "colors": {
+      "cloth": "#878b87",
+      "cloth2": "#71756c",
+      "web": "#4b4f4a",
+      "leather": "#3d3b35",
+      "metal": "#7e807e",
+      "hair": "#1d1a17",
+      "dark": "#2a2c2b"
+     }
+    }
+   }
+  },
+  {
+   "id": "char_08",
+   "name": "شبح",
+   "team": "blue",
+   "team_color": "#1F6FE0",
+   "default_skin": "desert",
+   "family": "desert",
+   "tint": {
+    "mil_body": [
+     1.0,
+     0.88,
+     0.66
+    ],
+    "mil_helmet": [
+     1.0,
+     0.9,
+     0.7
+    ],
+    "mil_equip": [
+     0.96,
+     0.86,
+     0.68
+    ],
+    "mil_mask": [
+     0.3,
+     0.28,
+     0.26
+    ],
+    "mil_goggles": [
+     0.55,
+     0.55,
+     0.52
+    ],
+    "mil_knife": [
+     0.7,
+     0.7,
+     0.68
+    ],
+    "mil_head": [
+     1.0,
+     0.96,
+     0.92
+    ]
+   },
+   "hscale": 0.98,
+   "wscale": 0.95,
+   "head": "shemagh",
+   "face": "clean",
+   "gear": "bandolier",
+   "skins": {
+    "desert": {
+     "family": "desert",
+     "tint": {
+      "mil_body": [
+       1.0,
+       0.88,
+       0.66
+      ],
+      "mil_helmet": [
+       1.0,
+       0.9,
+       0.7
+      ],
+      "mil_equip": [
+       0.96,
+       0.86,
+       0.68
+      ],
+      "mil_mask": [
+       0.3,
+       0.28,
+       0.26
+      ],
+      "mil_goggles": [
+       0.55,
+       0.55,
+       0.52
+      ],
+      "mil_knife": [
+       0.7,
+       0.7,
+       0.68
+      ],
+      "mil_head": [
+       1.0,
+       0.96,
+       0.92
+      ]
+     },
+     "colors": {
+      "cloth": "#c3aa84",
+      "cloth2": "#a89172",
+      "web": "#7d6e59",
+      "leather": "#5b4a38",
+      "metal": "#8b8a84",
+      "hair": "#241d17",
+      "dark": "#3a342b"
+     }
+    },
+    "night": {
+     "family": "black",
+     "tint": {
+      "mil_body": [
+       0.4,
+       0.43,
+       0.47
+      ],
+      "mil_helmet": [
+       0.34,
+       0.36,
+       0.4
+      ],
+      "mil_equip": [
+       0.32,
+       0.34,
+       0.37
+      ],
+      "mil_mask": [
+       0.18,
+       0.18,
+       0.19
+      ],
+      "mil_goggles": [
+       0.22,
+       0.26,
+       0.3
+      ],
+      "mil_knife": [
+       0.5,
+       0.5,
+       0.52
+      ],
+      "mil_head": [
+       0.82,
+       0.787,
+       0.754
+      ]
+     },
+     "colors": {
+      "cloth": "#3b4144",
+      "cloth2": "#2e3436",
+      "web": "#24292a",
+      "leather": "#1f1d1b",
+      "metal": "#6b6d6c",
+      "hair": "#15120f",
+      "dark": "#15161a"
+     }
+    },
+    "city": {
+     "family": "urban",
+     "tint": {
+      "mil_body": [
+       0.88,
+       0.9,
+       0.9
+      ],
+      "mil_helmet": [
+       0.84,
+       0.86,
+       0.86
+      ],
+      "mil_equip": [
+       0.82,
+       0.84,
+       0.84
+      ],
+      "mil_mask": [
+       0.24,
+       0.24,
+       0.25
+      ],
+      "mil_goggles": [
+       0.4,
+       0.42,
+       0.44
+      ],
+      "mil_knife": [
+       0.62,
+       0.62,
+       0.62
+      ],
+      "mil_head": [
+       1.0,
+       0.96,
+       0.92
+      ]
+     },
+     "colors": {
+      "cloth": "#8b8e8a",
+      "cloth2": "#76786f",
+      "web": "#50524d",
+      "leather": "#3d3b35",
+      "metal": "#7e807e",
+      "hair": "#1d1a17",
+      "dark": "#2a2c2b"
+     }
+    }
+   }
+  },
+  {
+   "id": "char_09",
+   "name": "نسر",
+   "team": "blue",
+   "team_color": "#1F6FE0",
+   "default_skin": "desert",
+   "family": "desert",
+   "tint": {
+    "mil_body": [
+     1.0,
+     0.88,
+     0.66
+    ],
+    "mil_helmet": [
+     1.0,
+     0.9,
+     0.7
+    ],
+    "mil_equip": [
+     0.96,
+     0.86,
+     0.68
+    ],
+    "mil_mask": [
+     0.3,
+     0.28,
+     0.26
+    ],
+    "mil_goggles": [
+     0.55,
+     0.55,
+     0.52
+    ],
+    "mil_knife": [
+     0.7,
+     0.7,
+     0.68
+    ],
+    "mil_head": [
+     1.1,
+     1.056,
+     1.012
+    ]
+   },
+   "hscale": 1.02,
+   "wscale": 1.0,
+   "head": "cap",
+   "face": "mustache",
+   "gear": "chestrig",
+   "skins": {
+    "desert": {
+     "family": "desert",
+     "tint": {
+      "mil_body": [
+       1.0,
+       0.88,
+       0.66
+      ],
+      "mil_helmet": [
+       1.0,
+       0.9,
+       0.7
+      ],
+      "mil_equip": [
+       0.96,
+       0.86,
+       0.68
+      ],
+      "mil_mask": [
+       0.3,
+       0.28,
+       0.26
+      ],
+      "mil_goggles": [
+       0.55,
+       0.55,
+       0.52
+      ],
+      "mil_knife": [
+       0.7,
+       0.7,
+       0.68
+      ],
+      "mil_head": [
+       1.1,
+       1.056,
+       1.012
+      ]
+     },
+     "colors": {
+      "cloth": "#c5af88",
+      "cloth2": "#aa9676",
+      "web": "#81735c",
+      "leather": "#5b4a38",
+      "metal": "#8b8a84",
+      "hair": "#241d17",
+      "dark": "#3a342b"
+     }
+    },
+    "night": {
+     "family": "black",
+     "tint": {
+      "mil_body": [
+       0.4,
+       0.43,
+       0.47
+      ],
+      "mil_helmet": [
+       0.34,
+       0.36,
+       0.4
+      ],
+      "mil_equip": [
+       0.32,
+       0.34,
+       0.37
+      ],
+      "mil_mask": [
+       0.18,
+       0.18,
+       0.19
+      ],
+      "mil_goggles": [
+       0.22,
+       0.26,
+       0.3
+      ],
+      "mil_knife": [
+       0.5,
+       0.5,
+       0.52
+      ],
+      "mil_head": [
+       0.902,
+       0.866,
+       0.83
+      ]
+     },
+     "colors": {
+      "cloth": "#3e4447",
+      "cloth2": "#313739",
+      "web": "#272c2d",
+      "leather": "#1f1d1b",
+      "metal": "#6b6d6c",
+      "hair": "#15120f",
+      "dark": "#15161a"
+     }
+    },
+    "city": {
+     "family": "urban",
+     "tint": {
+      "mil_body": [
+       0.88,
+       0.9,
+       0.9
+      ],
+      "mil_helmet": [
+       0.84,
+       0.86,
+       0.86
+      ],
+      "mil_equip": [
+       0.82,
+       0.84,
+       0.84
+      ],
+      "mil_mask": [
+       0.24,
+       0.24,
+       0.25
+      ],
+      "mil_goggles": [
+       0.4,
+       0.42,
+       0.44
+      ],
+      "mil_knife": [
+       0.62,
+       0.62,
+       0.62
+      ],
+      "mil_head": [
+       1.1,
+       1.056,
+       1.012
+      ]
+     },
+     "colors": {
+      "cloth": "#8e918d",
+      "cloth2": "#797b72",
+      "web": "#525550",
+      "leather": "#3d3b35",
+      "metal": "#7e807e",
+      "hair": "#1d1a17",
+      "dark": "#2a2c2b"
+     }
+    }
+   }
+  },
+  {
+   "id": "char_10",
+   "name": "فارس",
+   "team": "blue",
+   "team_color": "#1F6FE0",
+   "default_skin": "desert",
+   "family": "desert",
+   "tint": {
+    "mil_body": [
+     1.0,
+     0.88,
+     0.66
+    ],
+    "mil_helmet": [
+     1.0,
+     0.9,
+     0.7
+    ],
+    "mil_equip": [
+     0.96,
+     0.86,
+     0.68
+    ],
+    "mil_mask": [
+     0.3,
+     0.28,
+     0.26
+    ],
+    "mil_goggles": [
+     0.55,
+     0.55,
+     0.52
+    ],
+    "mil_knife": [
+     0.7,
+     0.7,
+     0.68
+    ],
+    "mil_head": [
+     0.9,
+     0.864,
+     0.828
+    ]
+   },
+   "hscale": 1.0,
+   "wscale": 1.03,
+   "head": "turban",
+   "face": "beard",
+   "gear": "satchel",
+   "skins": {
+    "desert": {
+     "family": "desert",
+     "tint": {
+      "mil_body": [
+       1.0,
+       0.88,
+       0.66
+      ],
+      "mil_helmet": [
+       1.0,
+       0.9,
+       0.7
+      ],
+      "mil_equip": [
+       0.96,
+       0.86,
+       0.68
+      ],
+      "mil_mask": [
+       0.3,
+       0.28,
+       0.26
+      ],
+      "mil_goggles": [
+       0.55,
+       0.55,
+       0.52
+      ],
+      "mil_knife": [
+       0.7,
+       0.7,
+       0.68
+      ],
+      "mil_head": [
+       0.9,
+       0.864,
+       0.828
+      ]
+     },
+     "colors": {
+      "cloth": "#c7b48c",
+      "cloth2": "#ad9b7a",
+      "web": "#84775e",
+      "leather": "#5b4a38",
+      "metal": "#8b8a84",
+      "hair": "#241d17",
+      "dark": "#3a342b"
+     }
+    },
+    "night": {
+     "family": "black",
+     "tint": {
+      "mil_body": [
+       0.4,
+       0.43,
+       0.47
+      ],
+      "mil_helmet": [
+       0.34,
+       0.36,
+       0.4
+      ],
+      "mil_equip": [
+       0.32,
+       0.34,
+       0.37
+      ],
+      "mil_mask": [
+       0.18,
+       0.18,
+       0.19
+      ],
+      "mil_goggles": [
+       0.22,
+       0.26,
+       0.3
+      ],
+      "mil_knife": [
+       0.5,
+       0.5,
+       0.52
+      ],
+      "mil_head": [
+       0.738,
+       0.708,
+       0.679
+      ]
+     },
+     "colors": {
+      "cloth": "#41474b",
+      "cloth2": "#343a3d",
+      "web": "#2a2f31",
+      "leather": "#1f1d1b",
+      "metal": "#6b6d6c",
+      "hair": "#15120f",
+      "dark": "#15161a"
+     }
+    },
+    "city": {
+     "family": "urban",
+     "tint": {
+      "mil_body": [
+       0.88,
+       0.9,
+       0.9
+      ],
+      "mil_helmet": [
+       0.84,
+       0.86,
+       0.86
+      ],
+      "mil_equip": [
+       0.82,
+       0.84,
+       0.84
+      ],
+      "mil_mask": [
+       0.24,
+       0.24,
+       0.25
+      ],
+      "mil_goggles": [
+       0.4,
+       0.42,
+       0.44
+      ],
+      "mil_knife": [
+       0.62,
+       0.62,
+       0.62
+      ],
+      "mil_head": [
+       0.9,
+       0.864,
+       0.828
+      ]
+     },
+     "colors": {
+      "cloth": "#919490",
+      "cloth2": "#7c7e75",
+      "web": "#555853",
+      "leather": "#3d3b35",
+      "metal": "#7e807e",
+      "hair": "#1d1a17",
+      "dark": "#2a2c2b"
+     }
+    }
+   }
+  },
+  {
+   "id": "char_11",
+   "name": "بركان",
+   "team": "red",
+   "team_color": "#D03028",
+   "default_skin": "desert",
+   "family": "desert",
+   "tint": {
+    "mil_body": [
+     1.0,
+     0.88,
+     0.66
+    ],
+    "mil_helmet": [
+     1.0,
+     0.9,
+     0.7
+    ],
+    "mil_equip": [
+     0.96,
+     0.86,
+     0.68
+    ],
+    "mil_mask": [
+     0.3,
+     0.28,
+     0.26
+    ],
+    "mil_goggles": [
+     0.55,
+     0.55,
+     0.52
+    ],
+    "mil_knife": [
+     0.7,
+     0.7,
+     0.68
+    ],
+    "mil_head": [
+     1.0,
+     0.96,
+     0.92
+    ]
+   },
+   "hscale": 1.04,
+   "wscale": 1.08,
+   "head": "helmet",
+   "face": "beard",
+   "gear": "pack",
+   "skins": {
+    "desert": {
+     "family": "desert",
+     "tint": {
+      "mil_body": [
+       1.0,
+       0.88,
+       0.66
+      ],
+      "mil_helmet": [
+       1.0,
+       0.9,
+       0.7
+      ],
+      "mil_equip": [
+       0.96,
+       0.86,
+       0.68
+      ],
+      "mil_mask": [
+       0.3,
+       0.28,
+       0.26
+      ],
+      "mil_goggles": [
+       0.55,
+       0.55,
+       0.52
+      ],
+      "mil_knife": [
+       0.7,
+       0.7,
+       0.68
+      ],
+      "mil_head": [
+       1.0,
+       0.96,
+       0.92
+      ]
+     },
+     "colors": {
+      "cloth": "#bfac7c",
+      "cloth2": "#a3916a",
+      "web": "#766b54",
+      "leather": "#5b4a38",
+      "metal": "#8b8a84",
+      "hair": "#241d17",
+      "dark": "#3a342b"
+     }
+    },
+    "night": {
+     "family": "black",
+     "tint": {
+      "mil_body": [
+       0.4,
+       0.43,
+       0.47
+      ],
+      "mil_helmet": [
+       0.34,
+       0.36,
+       0.4
+      ],
+      "mil_equip": [
+       0.32,
+       0.34,
+       0.37
+      ],
+      "mil_mask": [
+       0.18,
+       0.18,
+       0.19
+      ],
+      "mil_goggles": [
+       0.22,
+       0.26,
+       0.3
+      ],
+      "mil_knife": [
+       0.5,
+       0.5,
+       0.52
+      ],
+      "mil_head": [
+       0.82,
+       0.787,
+       0.754
+      ]
+     },
+     "colors": {
+      "cloth": "#353a3d",
+      "cloth2": "#282d2f",
+      "web": "#1e2223",
+      "leather": "#1f1d1b",
+      "metal": "#6b6d6c",
+      "hair": "#15120f",
+      "dark": "#15161a"
+     }
+    },
+    "city": {
+     "family": "urban",
+     "tint": {
+      "mil_body": [
+       0.88,
+       0.9,
+       0.9
+      ],
+      "mil_helmet": [
+       0.84,
+       0.86,
+       0.86
+      ],
+      "mil_equip": [
+       0.82,
+       0.84,
+       0.84
+      ],
+      "mil_mask": [
+       0.24,
+       0.24,
+       0.25
+      ],
+      "mil_goggles": [
+       0.4,
+       0.42,
+       0.44
+      ],
+      "mil_knife": [
+       0.62,
+       0.62,
+       0.62
+      ],
+      "mil_head": [
+       1.0,
+       0.96,
+       0.92
+      ]
+     },
+     "colors": {
+      "cloth": "#858884",
+      "cloth2": "#6f7269",
+      "web": "#494c47",
+      "leather": "#3d3b35",
+      "metal": "#7e807e",
+      "hair": "#1d1a17",
+      "dark": "#2a2c2b"
+     }
+    }
+   }
+  },
+  {
+   "id": "char_12",
+   "name": "صياد",
+   "team": "red",
+   "team_color": "#D03028",
+   "default_skin": "desert",
+   "family": "desert",
+   "tint": {
+    "mil_body": [
+     1.0,
+     0.88,
+     0.66
+    ],
+    "mil_helmet": [
+     1.0,
+     0.9,
+     0.7
+    ],
+    "mil_equip": [
+     0.96,
+     0.86,
+     0.68
+    ],
+    "mil_mask": [
+     0.3,
+     0.28,
+     0.26
+    ],
+    "mil_goggles": [
+     0.55,
+     0.55,
+     0.52
+    ],
+    "mil_knife": [
+     0.7,
+     0.7,
+     0.68
+    ],
+    "mil_head": [
+     1.12,
+     1.075,
+     1.03
+    ]
+   },
+   "hscale": 0.97,
+   "wscale": 0.96,
+   "head": "shemagh_litham",
+   "face": "mustache",
+   "gear": "belt",
+   "skins": {
+    "desert": {
+     "family": "desert",
+     "tint": {
+      "mil_body": [
+       1.0,
+       0.88,
+       0.66
+      ],
+      "mil_helmet": [
+       1.0,
+       0.9,
+       0.7
+      ],
+      "mil_equip": [
+       0.96,
+       0.86,
+       0.68
+      ],
+      "mil_mask": [
+       0.3,
+       0.28,
+       0.26
+      ],
+      "mil_goggles": [
+       0.55,
+       0.55,
+       0.52
+      ],
+      "mil_knife": [
+       0.7,
+       0.7,
+       0.68
+      ],
+      "mil_head": [
+       1.12,
+       1.075,
+       1.03
+      ]
+     },
+     "colors": {
+      "cloth": "#c1b180",
+      "cloth2": "#a6966e",
+      "web": "#797056",
+      "leather": "#5b4a38",
+      "metal": "#8b8a84",
+      "hair": "#241d17",
+      "dark": "#3a342b"
+     }
+    },
+    "night": {
+     "family": "black",
+     "tint": {
+      "mil_body": [
+       0.4,
+       0.43,
+       0.47
+      ],
+      "mil_helmet": [
+       0.34,
+       0.36,
+       0.4
+      ],
+      "mil_equip": [
+       0.32,
+       0.34,
+       0.37
+      ],
+      "mil_mask": [
+       0.18,
+       0.18,
+       0.19
+      ],
+      "mil_goggles": [
+       0.22,
+       0.26,
+       0.3
+      ],
+      "mil_knife": [
+       0.5,
+       0.5,
+       0.52
+      ],
+      "mil_head": [
+       0.918,
+       0.882,
+       0.845
+      ]
+     },
+     "colors": {
+      "cloth": "#383d41",
+      "cloth2": "#2b3033",
+      "web": "#212527",
+      "leather": "#1f1d1b",
+      "metal": "#6b6d6c",
+      "hair": "#15120f",
+      "dark": "#15161a"
+     }
+    },
+    "city": {
+     "family": "urban",
+     "tint": {
+      "mil_body": [
+       0.88,
+       0.9,
+       0.9
+      ],
+      "mil_helmet": [
+       0.84,
+       0.86,
+       0.86
+      ],
+      "mil_equip": [
+       0.82,
+       0.84,
+       0.84
+      ],
+      "mil_mask": [
+       0.24,
+       0.24,
+       0.25
+      ],
+      "mil_goggles": [
+       0.4,
+       0.42,
+       0.44
+      ],
+      "mil_knife": [
+       0.62,
+       0.62,
+       0.62
+      ],
+      "mil_head": [
+       1.12,
+       1.075,
+       1.03
+      ]
+     },
+     "colors": {
+      "cloth": "#888b87",
+      "cloth2": "#72756c",
+      "web": "#4c4f4a",
+      "leather": "#3d3b35",
+      "metal": "#7e807e",
+      "hair": "#1d1a17",
+      "dark": "#2a2c2b"
+     }
+    }
+   }
+  },
+  {
+   "id": "char_13",
+   "name": "رعد",
+   "team": "red",
+   "team_color": "#D03028",
+   "default_skin": "desert",
+   "family": "desert",
+   "tint": {
+    "mil_body": [
+     1.0,
+     0.88,
+     0.66
+    ],
+    "mil_helmet": [
+     1.0,
+     0.9,
+     0.7
+    ],
+    "mil_equip": [
+     0.96,
+     0.86,
+     0.68
+    ],
+    "mil_mask": [
+     0.3,
+     0.28,
+     0.26
+    ],
+    "mil_goggles": [
+     0.55,
+     0.55,
+     0.52
+    ],
+    "mil_knife": [
+     0.7,
+     0.7,
+     0.68
+    ],
+    "mil_head": [
+     0.92,
+     0.883,
+     0.846
+    ]
+   },
+   "hscale": 1.01,
+   "wscale": 1.0,
+   "head": "cap",
+   "face": "clean",
+   "gear": "bandolier",
+   "skins": {
+    "desert": {
+     "family": "desert",
+     "tint": {
+      "mil_body": [
+       1.0,
+       0.88,
+       0.66
+      ],
+      "mil_helmet": [
+       1.0,
+       0.9,
+       0.7
+      ],
+      "mil_equip": [
+       0.96,
+       0.86,
+       0.68
+      ],
+      "mil_mask": [
+       0.3,
+       0.28,
+       0.26
+      ],
+      "mil_goggles": [
+       0.55,
+       0.55,
+       0.52
+      ],
+      "mil_knife": [
+       0.7,
+       0.7,
+       0.68
+      ],
+      "mil_head": [
+       0.92,
+       0.883,
+       0.846
+      ]
+     },
+     "colors": {
+      "cloth": "#c3b684",
+      "cloth2": "#a89b72",
+      "web": "#7d7559",
+      "leather": "#5b4a38",
+      "metal": "#8b8a84",
+      "hair": "#241d17",
+      "dark": "#3a342b"
+     }
+    },
+    "night": {
+     "family": "black",
+     "tint": {
+      "mil_body": [
+       0.4,
+       0.43,
+       0.47
+      ],
+      "mil_helmet": [
+       0.34,
+       0.36,
+       0.4
+      ],
+      "mil_equip": [
+       0.32,
+       0.34,
+       0.37
+      ],
+      "mil_mask": [
+       0.18,
+       0.18,
+       0.19
+      ],
+      "mil_goggles": [
+       0.22,
+       0.26,
+       0.3
+      ],
+      "mil_knife": [
+       0.5,
+       0.5,
+       0.52
+      ],
+      "mil_head": [
+       0.754,
+       0.724,
+       0.694
+      ]
+     },
+     "colors": {
+      "cloth": "#3b3f44",
+      "cloth2": "#2e3236",
+      "web": "#24282a",
+      "leather": "#1f1d1b",
+      "metal": "#6b6d6c",
+      "hair": "#15120f",
+      "dark": "#15161a"
+     }
+    },
+    "city": {
+     "family": "urban",
+     "tint": {
+      "mil_body": [
+       0.88,
+       0.9,
+       0.9
+      ],
+      "mil_helmet": [
+       0.84,
+       0.86,
+       0.86
+      ],
+      "mil_equip": [
+       0.82,
+       0.84,
+       0.84
+      ],
+      "mil_mask": [
+       0.24,
+       0.24,
+       0.25
+      ],
+      "mil_goggles": [
+       0.4,
+       0.42,
+       0.44
+      ],
+      "mil_knife": [
+       0.62,
+       0.62,
+       0.62
+      ],
+      "mil_head": [
+       0.92,
+       0.883,
+       0.846
+      ]
+     },
+     "colors": {
+      "cloth": "#8b8e8a",
+      "cloth2": "#74786f",
+      "web": "#4f524d",
+      "leather": "#3d3b35",
+      "metal": "#7e807e",
+      "hair": "#1d1a17",
+      "dark": "#2a2c2b"
+     }
+    }
+   }
+  },
+  {
+   "id": "char_14",
+   "name": "خنجر",
+   "team": "red",
+   "team_color": "#D03028",
+   "default_skin": "desert",
+   "family": "desert",
+   "tint": {
+    "mil_body": [
+     1.0,
+     0.88,
+     0.66
+    ],
+    "mil_helmet": [
+     1.0,
+     0.9,
+     0.7
+    ],
+    "mil_equip": [
+     0.96,
+     0.86,
+     0.68
+    ],
+    "mil_mask": [
+     0.3,
+     0.28,
+     0.26
+    ],
+    "mil_goggles": [
+     0.55,
+     0.55,
+     0.52
+    ],
+    "mil_knife": [
+     0.7,
+     0.7,
+     0.68
+    ],
+    "mil_head": [
+     1.05,
+     1.008,
+     0.966
+    ]
+   },
+   "hscale": 0.99,
+   "wscale": 1.04,
+   "head": "beret",
+   "face": "goatee",
+   "gear": "chestrig",
+   "skins": {
+    "desert": {
+     "family": "desert",
+     "tint": {
+      "mil_body": [
+       1.0,
+       0.88,
+       0.66
+      ],
+      "mil_helmet": [
+       1.0,
+       0.9,
+       0.7
+      ],
+      "mil_equip": [
+       0.96,
+       0.86,
+       0.68
+      ],
+      "mil_mask": [
+       0.3,
+       0.28,
+       0.26
+      ],
+      "mil_goggles": [
+       0.55,
+       0.55,
+       0.52
+      ],
+      "mil_knife": [
+       0.7,
+       0.7,
+       0.68
+      ],
+      "mil_head": [
+       1.05,
+       1.008,
+       0.966
+      ]
+     },
+     "colors": {
+      "cloth": "#c5ba88",
+      "cloth2": "#aa9f76",
+      "web": "#81795c",
+      "leather": "#5b4a38",
+      "metal": "#8b8a84",
+      "hair": "#241d17",
+      "dark": "#3a342b"
+     }
+    },
+    "night": {
+     "family": "black",
+     "tint": {
+      "mil_body": [
+       0.4,
+       0.43,
+       0.47
+      ],
+      "mil_helmet": [
+       0.34,
+       0.36,
+       0.4
+      ],
+      "mil_equip": [
+       0.32,
+       0.34,
+       0.37
+      ],
+      "mil_mask": [
+       0.18,
+       0.18,
+       0.19
+      ],
+      "mil_goggles": [
+       0.22,
+       0.26,
+       0.3
+      ],
+      "mil_knife": [
+       0.5,
+       0.5,
+       0.52
+      ],
+      "mil_head": [
+       0.861,
+       0.827,
+       0.792
+      ]
+     },
+     "colors": {
+      "cloth": "#3e4247",
+      "cloth2": "#313539",
+      "web": "#272a2d",
+      "leather": "#1f1d1b",
+      "metal": "#6b6d6c",
+      "hair": "#15120f",
+      "dark": "#15161a"
+     }
+    },
+    "city": {
+     "family": "urban",
+     "tint": {
+      "mil_body": [
+       0.88,
+       0.9,
+       0.9
+      ],
+      "mil_helmet": [
+       0.84,
+       0.86,
+       0.86
+      ],
+      "mil_equip": [
+       0.82,
+       0.84,
+       0.84
+      ],
+      "mil_mask": [
+       0.24,
+       0.24,
+       0.25
+      ],
+      "mil_goggles": [
+       0.4,
+       0.42,
+       0.44
+      ],
+      "mil_knife": [
+       0.62,
+       0.62,
+       0.62
+      ],
+      "mil_head": [
+       1.05,
+       1.008,
+       0.966
+      ]
+     },
+     "colors": {
+      "cloth": "#8e918d",
+      "cloth2": "#777b72",
+      "web": "#515550",
+      "leather": "#3d3b35",
+      "metal": "#7e807e",
+      "hair": "#1d1a17",
+      "dark": "#2a2c2b"
+     }
+    }
+   }
+  },
+  {
+   "id": "char_15",
+   "name": "ظل",
+   "team": "red",
+   "team_color": "#D03028",
+   "default_skin": "desert",
+   "family": "desert",
+   "tint": {
+    "mil_body": [
+     1.0,
+     0.88,
+     0.66
+    ],
+    "mil_helmet": [
+     1.0,
+     0.9,
+     0.7
+    ],
+    "mil_equip": [
+     0.96,
+     0.86,
+     0.68
+    ],
+    "mil_mask": [
+     0.3,
+     0.28,
+     0.26
+    ],
+    "mil_goggles": [
+     0.55,
+     0.55,
+     0.52
+    ],
+    "mil_knife": [
+     0.7,
+     0.7,
+     0.68
+    ],
+    "mil_head": [
+     0.86,
+     0.826,
+     0.791
+    ]
+   },
+   "hscale": 1.03,
+   "wscale": 0.98,
+   "head": "helmet_bare",
+   "face": "stubble",
+   "gear": "satchel",
+   "skins": {
+    "desert": {
+     "family": "desert",
+     "tint": {
+      "mil_body": [
+       1.0,
+       0.88,
+       0.66
+      ],
+      "mil_helmet": [
+       1.0,
+       0.9,
+       0.7
+      ],
+      "mil_equip": [
+       0.96,
+       0.86,
+       0.68
+      ],
+      "mil_mask": [
+       0.3,
+       0.28,
+       0.26
+      ],
+      "mil_goggles": [
+       0.55,
+       0.55,
+       0.52
+      ],
+      "mil_knife": [
+       0.7,
+       0.7,
+       0.68
+      ],
+      "mil_head": [
+       0.86,
+       0.826,
+       0.791
+      ]
+     },
+     "colors": {
+      "cloth": "#c7b08c",
+      "cloth2": "#ad977a",
+      "web": "#84745e",
+      "leather": "#5b4a38",
+      "metal": "#8b8a84",
+      "hair": "#241d17",
+      "dark": "#3a342b"
+     }
+    },
+    "night": {
+     "family": "black",
+     "tint": {
+      "mil_body": [
+       0.4,
+       0.43,
+       0.47
+      ],
+      "mil_helmet": [
+       0.34,
+       0.36,
+       0.4
+      ],
+      "mil_equip": [
+       0.32,
+       0.34,
+       0.37
+      ],
+      "mil_mask": [
+       0.18,
+       0.18,
+       0.19
+      ],
+      "mil_goggles": [
+       0.22,
+       0.26,
+       0.3
+      ],
+      "mil_knife": [
+       0.5,
+       0.5,
+       0.52
+      ],
+      "mil_head": [
+       0.705,
+       0.677,
+       0.649
+      ]
+     },
+     "colors": {
+      "cloth": "#41474b",
+      "cloth2": "#343a3d",
+      "web": "#2a2f31",
+      "leather": "#1f1d1b",
+      "metal": "#6b6d6c",
+      "hair": "#15120f",
+      "dark": "#15161a"
+     }
+    },
+    "city": {
+     "family": "urban",
+     "tint": {
+      "mil_body": [
+       0.88,
+       0.9,
+       0.9
+      ],
+      "mil_helmet": [
+       0.84,
+       0.86,
+       0.86
+      ],
+      "mil_equip": [
+       0.82,
+       0.84,
+       0.84
+      ],
+      "mil_mask": [
+       0.24,
+       0.24,
+       0.25
+      ],
+      "mil_goggles": [
+       0.4,
+       0.42,
+       0.44
+      ],
+      "mil_knife": [
+       0.62,
+       0.62,
+       0.62
+      ],
+      "mil_head": [
+       0.86,
+       0.826,
+       0.791
+      ]
+     },
+     "colors": {
+      "cloth": "#929490",
+      "cloth2": "#7c7e75",
+      "web": "#565853",
+      "leather": "#3d3b35",
+      "metal": "#7e807e",
+      "hair": "#1d1a17",
+      "dark": "#2a2c2b"
+     }
+    }
+   }
+  },
+  {
+   "id": "char_16",
+   "name": "سهم",
+   "team": "red",
+   "team_color": "#D03028",
+   "default_skin": "desert",
+   "family": "desert",
+   "tint": {
+    "mil_body": [
+     1.0,
+     0.88,
+     0.66
+    ],
+    "mil_helmet": [
+     1.0,
+     0.9,
+     0.7
+    ],
+    "mil_equip": [
+     0.96,
+     0.86,
+     0.68
+    ],
+    "mil_mask": [
+     0.3,
+     0.28,
+     0.26
+    ],
+    "mil_goggles": [
+     0.55,
+     0.55,
+     0.52
+    ],
+    "mil_knife": [
+     0.7,
+     0.7,
+     0.68
+    ],
+    "mil_head": [
+     1.08,
+     1.037,
+     0.994
+    ]
+   },
+   "hscale": 1.0,
+   "wscale": 1.0,
+   "head": "boonie",
+   "face": "mustache",
+   "gear": "pack",
+   "skins": {
+    "desert": {
+     "family": "desert",
+     "tint": {
+      "mil_body": [
+       1.0,
+       0.88,
+       0.66
+      ],
+      "mil_helmet": [
+       1.0,
+       0.9,
+       0.7
+      ],
+      "mil_equip": [
+       0.96,
+       0.86,
+       0.68
+      ],
+      "mil_mask": [
+       0.3,
+       0.28,
+       0.26
+      ],
+      "mil_goggles": [
+       0.55,
+       0.55,
+       0.52
+      ],
+      "mil_knife": [
+       0.7,
+       0.7,
+       0.68
+      ],
+      "mil_head": [
+       1.08,
+       1.037,
+       0.994
+      ]
+     },
+     "colors": {
+      "cloth": "#bfa77c",
+      "cloth2": "#a38d6a",
+      "web": "#766954",
+      "leather": "#5b4a38",
+      "metal": "#8b8a84",
+      "hair": "#241d17",
+      "dark": "#3a342b"
+     }
+    },
+    "night": {
+     "family": "black",
+     "tint": {
+      "mil_body": [
+       0.4,
+       0.43,
+       0.47
+      ],
+      "mil_helmet": [
+       0.34,
+       0.36,
+       0.4
+      ],
+      "mil_equip": [
+       0.32,
+       0.34,
+       0.37
+      ],
+      "mil_mask": [
+       0.18,
+       0.18,
+       0.19
+      ],
+      "mil_goggles": [
+       0.22,
+       0.26,
+       0.3
+      ],
+      "mil_knife": [
+       0.5,
+       0.5,
+       0.52
+      ],
+      "mil_head": [
+       0.886,
+       0.85,
+       0.815
+      ]
+     },
+     "colors": {
+      "cloth": "#353a3d",
+      "cloth2": "#282d2f",
+      "web": "#1e2223",
+      "leather": "#1f1d1b",
+      "metal": "#6b6d6c",
+      "hair": "#15120f",
+      "dark": "#15161a"
+     }
+    },
+    "city": {
+     "family": "urban",
+     "tint": {
+      "mil_body": [
+       0.88,
+       0.9,
+       0.9
+      ],
+      "mil_helmet": [
+       0.84,
+       0.86,
+       0.86
+      ],
+      "mil_equip": [
+       0.82,
+       0.84,
+       0.84
+      ],
+      "mil_mask": [
+       0.24,
+       0.24,
+       0.25
+      ],
+      "mil_goggles": [
+       0.4,
+       0.42,
+       0.44
+      ],
+      "mil_knife": [
+       0.62,
+       0.62,
+       0.62
+      ],
+      "mil_head": [
+       1.08,
+       1.037,
+       0.994
+      ]
+     },
+     "colors": {
+      "cloth": "#858884",
+      "cloth2": "#6f7269",
+      "web": "#494c47",
+      "leather": "#3d3b35",
+      "metal": "#7e807e",
+      "hair": "#1d1a17",
+      "dark": "#2a2c2b"
+     }
+    }
+   }
+  },
+  {
+   "id": "char_17",
+   "name": "حجر",
+   "team": "red",
+   "team_color": "#D03028",
+   "default_skin": "desert",
+   "family": "desert",
+   "tint": {
+    "mil_body": [
+     1.0,
+     0.88,
+     0.66
+    ],
+    "mil_helmet": [
+     1.0,
+     0.9,
+     0.7
+    ],
+    "mil_equip": [
+     0.96,
+     0.86,
+     0.68
+    ],
+    "mil_mask": [
+     0.3,
+     0.28,
+     0.26
+    ],
+    "mil_goggles": [
+     0.55,
+     0.55,
+     0.52
+    ],
+    "mil_knife": [
+     0.7,
+     0.7,
+     0.68
+    ],
+    "mil_head": [
+     0.95,
+     0.912,
+     0.874
+    ]
+   },
+   "hscale": 1.05,
+   "wscale": 1.09,
+   "head": "turban",
+   "face": "clean",
+   "gear": "belt",
+   "skins": {
+    "desert": {
+     "family": "desert",
+     "tint": {
+      "mil_body": [
+       1.0,
+       0.88,
+       0.66
+      ],
+      "mil_helmet": [
+       1.0,
+       0.9,
+       0.7
+      ],
+      "mil_equip": [
+       0.96,
+       0.86,
+       0.68
+      ],
+      "mil_mask": [
+       0.3,
+       0.28,
+       0.26
+      ],
+      "mil_goggles": [
+       0.55,
+       0.55,
+       0.52
+      ],
+      "mil_knife": [
+       0.7,
+       0.7,
+       0.68
+      ],
+      "mil_head": [
+       0.95,
+       0.912,
+       0.874
+      ]
+     },
+     "colors": {
+      "cloth": "#c1ac80",
+      "cloth2": "#a6926e",
+      "web": "#796d56",
+      "leather": "#5b4a38",
+      "metal": "#8b8a84",
+      "hair": "#241d17",
+      "dark": "#3a342b"
+     }
+    },
+    "night": {
+     "family": "black",
+     "tint": {
+      "mil_body": [
+       0.4,
+       0.43,
+       0.47
+      ],
+      "mil_helmet": [
+       0.34,
+       0.36,
+       0.4
+      ],
+      "mil_equip": [
+       0.32,
+       0.34,
+       0.37
+      ],
+      "mil_mask": [
+       0.18,
+       0.18,
+       0.19
+      ],
+      "mil_goggles": [
+       0.22,
+       0.26,
+       0.3
+      ],
+      "mil_knife": [
+       0.5,
+       0.5,
+       0.52
+      ],
+      "mil_head": [
+       0.779,
+       0.748,
+       0.717
+      ]
+     },
+     "colors": {
+      "cloth": "#383d41",
+      "cloth2": "#2b3033",
+      "web": "#212527",
+      "leather": "#1f1d1b",
+      "metal": "#6b6d6c",
+      "hair": "#15120f",
+      "dark": "#15161a"
+     }
+    },
+    "city": {
+     "family": "urban",
+     "tint": {
+      "mil_body": [
+       0.88,
+       0.9,
+       0.9
+      ],
+      "mil_helmet": [
+       0.84,
+       0.86,
+       0.86
+      ],
+      "mil_equip": [
+       0.82,
+       0.84,
+       0.84
+      ],
+      "mil_mask": [
+       0.24,
+       0.24,
+       0.25
+      ],
+      "mil_goggles": [
+       0.4,
+       0.42,
+       0.44
+      ],
+      "mil_knife": [
+       0.62,
+       0.62,
+       0.62
+      ],
+      "mil_head": [
+       0.95,
+       0.912,
+       0.874
+      ]
+     },
+     "colors": {
+      "cloth": "#888b87",
+      "cloth2": "#72756c",
+      "web": "#4c4f4a",
+      "leather": "#3d3b35",
+      "metal": "#7e807e",
+      "hair": "#1d1a17",
+      "dark": "#2a2c2b"
+     }
+    }
+   }
+  },
+  {
+   "id": "char_18",
+   "name": "نجم",
+   "team": "red",
+   "team_color": "#D03028",
+   "default_skin": "desert",
+   "family": "desert",
+   "tint": {
+    "mil_body": [
+     1.0,
+     0.88,
+     0.66
+    ],
+    "mil_helmet": [
+     1.0,
+     0.9,
+     0.7
+    ],
+    "mil_equip": [
+     0.96,
+     0.86,
+     0.68
+    ],
+    "mil_mask": [
+     0.3,
+     0.28,
+     0.26
+    ],
+    "mil_goggles": [
+     0.55,
+     0.55,
+     0.52
+    ],
+    "mil_knife": [
+     0.7,
+     0.7,
+     0.68
+    ],
+    "mil_head": [
+     1.0,
+     0.96,
+     0.92
+    ]
+   },
+   "hscale": 0.96,
+   "wscale": 0.97,
+   "head": "shemagh",
+   "face": "beard",
+   "gear": "chestrig",
+   "skins": {
+    "desert": {
+     "family": "desert",
+     "tint": {
+      "mil_body": [
+       1.0,
+       0.88,
+       0.66
+      ],
+      "mil_helmet": [
+       1.0,
+       0.9,
+       0.7
+      ],
+      "mil_equip": [
+       0.96,
+       0.86,
+       0.68
+      ],
+      "mil_mask": [
+       0.3,
+       0.28,
+       0.26
+      ],
+      "mil_goggles": [
+       0.55,
+       0.55,
+       0.52
+      ],
+      "mil_knife": [
+       0.7,
+       0.7,
+       0.68
+      ],
+      "mil_head": [
+       1.0,
+       0.96,
+       0.92
+      ]
+     },
+     "colors": {
+      "cloth": "#c3b184",
+      "cloth2": "#a89772",
+      "web": "#7d7259",
+      "leather": "#5b4a38",
+      "metal": "#8b8a84",
+      "hair": "#241d17",
+      "dark": "#3a342b"
+     }
+    },
+    "night": {
+     "family": "black",
+     "tint": {
+      "mil_body": [
+       0.4,
+       0.43,
+       0.47
+      ],
+      "mil_helmet": [
+       0.34,
+       0.36,
+       0.4
+      ],
+      "mil_equip": [
+       0.32,
+       0.34,
+       0.37
+      ],
+      "mil_mask": [
+       0.18,
+       0.18,
+       0.19
+      ],
+      "mil_goggles": [
+       0.22,
+       0.26,
+       0.3
+      ],
+      "mil_knife": [
+       0.5,
+       0.5,
+       0.52
+      ],
+      "mil_head": [
+       0.82,
+       0.787,
+       0.754
+      ]
+     },
+     "colors": {
+      "cloth": "#3b4044",
+      "cloth2": "#2e3336",
+      "web": "#24282a",
+      "leather": "#1f1d1b",
+      "metal": "#6b6d6c",
+      "hair": "#15120f",
+      "dark": "#15161a"
+     }
+    },
+    "city": {
+     "family": "urban",
+     "tint": {
+      "mil_body": [
+       0.88,
+       0.9,
+       0.9
+      ],
+      "mil_helmet": [
+       0.84,
+       0.86,
+       0.86
+      ],
+      "mil_equip": [
+       0.82,
+       0.84,
+       0.84
+      ],
+      "mil_mask": [
+       0.24,
+       0.24,
+       0.25
+      ],
+      "mil_goggles": [
+       0.4,
+       0.42,
+       0.44
+      ],
+      "mil_knife": [
+       0.62,
+       0.62,
+       0.62
+      ],
+      "mil_head": [
+       1.0,
+       0.96,
+       0.92
+      ]
+     },
+     "colors": {
+      "cloth": "#8b8e8a",
+      "cloth2": "#75786f",
+      "web": "#4f524d",
+      "leather": "#3d3b35",
+      "metal": "#7e807e",
+      "hair": "#1d1a17",
+      "dark": "#2a2c2b"
+     }
+    }
+   }
+  },
+  {
+   "id": "char_19",
+   "name": "عاصف",
+   "team": "red",
+   "team_color": "#D03028",
+   "default_skin": "desert",
+   "family": "desert",
+   "tint": {
+    "mil_body": [
+     1.0,
+     0.88,
+     0.66
+    ],
+    "mil_helmet": [
+     1.0,
+     0.9,
+     0.7
+    ],
+    "mil_equip": [
+     0.96,
+     0.86,
+     0.68
+    ],
+    "mil_mask": [
+     0.3,
+     0.28,
+     0.26
+    ],
+    "mil_goggles": [
+     0.55,
+     0.55,
+     0.52
+    ],
+    "mil_knife": [
+     0.7,
+     0.7,
+     0.68
+    ],
+    "mil_head": [
+     1.1,
+     1.056,
+     1.012
+    ]
+   },
+   "hscale": 1.02,
+   "wscale": 1.02,
+   "head": "cap",
+   "face": "beard",
+   "gear": "pack",
+   "skins": {
+    "desert": {
+     "family": "desert",
+     "tint": {
+      "mil_body": [
+       1.0,
+       0.88,
+       0.66
+      ],
+      "mil_helmet": [
+       1.0,
+       0.9,
+       0.7
+      ],
+      "mil_equip": [
+       0.96,
+       0.86,
+       0.68
+      ],
+      "mil_mask": [
+       0.3,
+       0.28,
+       0.26
+      ],
+      "mil_goggles": [
+       0.55,
+       0.55,
+       0.52
+      ],
+      "mil_knife": [
+       0.7,
+       0.7,
+       0.68
+      ],
+      "mil_head": [
+       1.1,
+       1.056,
+       1.012
+      ]
+     },
+     "colors": {
+      "cloth": "#c5b688",
+      "cloth2": "#aa9c76",
+      "web": "#81775c",
+      "leather": "#5b4a38",
+      "metal": "#8b8a84",
+      "hair": "#241d17",
+      "dark": "#3a342b"
+     }
+    },
+    "night": {
+     "family": "black",
+     "tint": {
+      "mil_body": [
+       0.4,
+       0.43,
+       0.47
+      ],
+      "mil_helmet": [
+       0.34,
+       0.36,
+       0.4
+      ],
+      "mil_equip": [
+       0.32,
+       0.34,
+       0.37
+      ],
+      "mil_mask": [
+       0.18,
+       0.18,
+       0.19
+      ],
+      "mil_goggles": [
+       0.22,
+       0.26,
+       0.3
+      ],
+      "mil_knife": [
+       0.5,
+       0.5,
+       0.52
+      ],
+      "mil_head": [
+       0.902,
+       0.866,
+       0.83
+      ]
+     },
+     "colors": {
+      "cloth": "#3e4347",
+      "cloth2": "#313639",
+      "web": "#272b2d",
+      "leather": "#1f1d1b",
+      "metal": "#6b6d6c",
+      "hair": "#15120f",
+      "dark": "#15161a"
+     }
+    },
+    "city": {
+     "family": "urban",
+     "tint": {
+      "mil_body": [
+       0.88,
+       0.9,
+       0.9
+      ],
+      "mil_helmet": [
+       0.84,
+       0.86,
+       0.86
+      ],
+      "mil_equip": [
+       0.82,
+       0.84,
+       0.84
+      ],
+      "mil_mask": [
+       0.24,
+       0.24,
+       0.25
+      ],
+      "mil_goggles": [
+       0.4,
+       0.42,
+       0.44
+      ],
+      "mil_knife": [
+       0.62,
+       0.62,
+       0.62
+      ],
+      "mil_head": [
+       1.1,
+       1.056,
+       1.012
+      ]
+     },
+     "colors": {
+      "cloth": "#8e918d",
+      "cloth2": "#787b72",
+      "web": "#525550",
+      "leather": "#3d3b35",
+      "metal": "#7e807e",
+      "hair": "#1d1a17",
+      "dark": "#2a2c2b"
+     }
+    }
+   }
+  },
+  {
+   "id": "char_20",
+   "name": "أسد",
+   "team": "red",
+   "team_color": "#D03028",
+   "default_skin": "desert",
+   "family": "desert",
+   "tint": {
+    "mil_body": [
+     1.0,
+     0.88,
+     0.66
+    ],
+    "mil_helmet": [
+     1.0,
+     0.9,
+     0.7
+    ],
+    "mil_equip": [
+     0.96,
+     0.86,
+     0.68
+    ],
+    "mil_mask": [
+     0.3,
+     0.28,
+     0.26
+    ],
+    "mil_goggles": [
+     0.55,
+     0.55,
+     0.52
+    ],
+    "mil_knife": [
+     0.7,
+     0.7,
+     0.68
+    ],
+    "mil_head": [
+     0.9,
+     0.864,
+     0.828
+    ]
+   },
+   "hscale": 1.04,
+   "wscale": 1.06,
+   "head": "helmet",
+   "face": "mustache",
+   "gear": "bandolier",
+   "skins": {
+    "desert": {
+     "family": "desert",
+     "tint": {
+      "mil_body": [
+       1.0,
+       0.88,
+       0.66
+      ],
+      "mil_helmet": [
+       1.0,
+       0.9,
+       0.7
+      ],
+      "mil_equip": [
+       0.96,
+       0.86,
+       0.68
+      ],
+      "mil_mask": [
+       0.3,
+       0.28,
+       0.26
+      ],
+      "mil_goggles": [
+       0.55,
+       0.55,
+       0.52
+      ],
+      "mil_knife": [
+       0.7,
+       0.7,
+       0.68
+      ],
+      "mil_head": [
+       0.9,
+       0.864,
+       0.828
+      ]
+     },
+     "colors": {
+      "cloth": "#c7ba8c",
+      "cloth2": "#ada07a",
+      "web": "#847b5e",
+      "leather": "#5b4a38",
+      "metal": "#8b8a84",
+      "hair": "#241d17",
+      "dark": "#3a342b"
+     }
+    },
+    "night": {
+     "family": "black",
+     "tint": {
+      "mil_body": [
+       0.4,
+       0.43,
+       0.47
+      ],
+      "mil_helmet": [
+       0.34,
+       0.36,
+       0.4
+      ],
+      "mil_equip": [
+       0.32,
+       0.34,
+       0.37
+      ],
+      "mil_mask": [
+       0.18,
+       0.18,
+       0.19
+      ],
+      "mil_goggles": [
+       0.22,
+       0.26,
+       0.3
+      ],
+      "mil_knife": [
+       0.5,
+       0.5,
+       0.52
+      ],
+      "mil_head": [
+       0.738,
+       0.708,
+       0.679
+      ]
+     },
+     "colors": {
+      "cloth": "#41454b",
+      "cloth2": "#34393d",
+      "web": "#2a2e31",
+      "leather": "#1f1d1b",
+      "metal": "#6b6d6c",
+      "hair": "#15120f",
+      "dark": "#15161a"
+     }
+    },
+    "city": {
+     "family": "urban",
+     "tint": {
+      "mil_body": [
+       0.88,
+       0.9,
+       0.9
+      ],
+      "mil_helmet": [
+       0.84,
+       0.86,
+       0.86
+      ],
+      "mil_equip": [
+       0.82,
+       0.84,
+       0.84
+      ],
+      "mil_mask": [
+       0.24,
+       0.24,
+       0.25
+      ],
+      "mil_goggles": [
+       0.4,
+       0.42,
+       0.44
+      ],
+      "mil_knife": [
+       0.62,
+       0.62,
+       0.62
+      ],
+      "mil_head": [
+       0.9,
+       0.864,
+       0.828
+      ]
+     },
+     "colors": {
+      "cloth": "#919490",
+      "cloth2": "#7b7e75",
+      "web": "#555853",
+      "leather": "#3d3b35",
+      "metal": "#7e807e",
+      "hair": "#1d1a17",
+      "dark": "#2a2c2b"
+     }
+    }
+   }
+  }
+ ]
 }
