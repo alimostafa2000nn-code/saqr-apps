@@ -347,6 +347,35 @@ def build_town(src, seed, kind='classic'):
         # علي (٥:٢٣): ٢٧ مبنى بس — نسيب اللي بيدخله اللاعب (البيت الكبير + بيوت التجمعات)
         # ونشيل المحلات/الحلقة/الشريط الملزوق في السور. الغطا والحيطان والنخل زي ما هم.
         new_b = [b for b in new_b if b.get('enterable')]
+        # أدوار مختلفة: ١٠ دور واحد، ٦ دورين، ٣ تلات أدوار (+ البيت الكبير دورين = ٧ دورين)
+        smalls = [b for b in new_b if b.get('id') != 'arena_big_house']
+        smalls.sort(key=lambda b: (round(math.hypot(b['position'][0], b['position'][2]), 1),
+                                   round(b['position'][0], 1), round(b['position'][2], 1)))
+        for i, b in enumerate(smalls):
+            fh = 3.6 if i < 10 else (6.9 if i < 16 else 10.2)
+            b['size'][1] = fh
+            b['floors'] = 1 if fh < 5 else (2 if fh < 9 else 3)
+        for b in new_b:
+            if b.get('id') == 'arena_big_house':
+                b['size'][1] = 6.9
+                b['floors'] = 2
+        # ألوان مختلفة: طوب أحمر / طوب رملي / أبيض مطلي / حجر رمادي / خرسانة / رمل
+        PAL_MAT = ['brick', 'mud_brick', 'sand', 'white', 'stone', 'concrete', 'brick', 'white']
+        for i, b in enumerate(new_b):
+            b['material'] = PAL_MAT[i % len(PAL_MAT)]
+        # سور صغير حوالين بيتين — شكل مختلف من فوق
+        gaps = []
+        for b in new_b:
+            best = 99
+            for c in new_b:
+                if c is b:
+                    continue
+                best = min(best, math.hypot(c['position'][0] - b['position'][0], c['position'][2] - b['position'][2]))
+            gaps.append((best, b))
+        gaps.sort(key=lambda t: -t[0])
+        for _, b in gaps[:2]:
+            if b['size'][1] <= 4.5:
+                b['yard'] = True
 
     new_b.sort(key=lambda b: (0 if b.get('enterable') else 1,
                               math.hypot(b['position'][0], b['position'][2])))

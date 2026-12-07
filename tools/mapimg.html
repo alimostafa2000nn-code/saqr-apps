@@ -59,7 +59,9 @@ fetch('/assets/maps/' + (q.get('map') || 'map_arena_saqr') + '.json').then(r => 
     x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(-b.size[0] * S / 2, -b.size[2] * S / 2, b.size[0] * S, b.size[2] * S); x.restore();
   }
   for (const b of j.buildings) {
-    const fill = b.enterable ? '#8a6a45' : (BC[b.material] || '#4a4b4e');
+    const MCOL = { brick: '#9c5b45', mud_brick: '#c9a97e', sand: '#d8cbb0', white: '#e6e2da',
+                   stone: '#9d9d96', rock: '#a8a196', concrete: '#b9b3a6', metal: '#a8adb2', wood: '#8a6a48' };
+    const fill = b.enterable ? (MCOL[b.material] || '#8a6a45') : (BC[b.material] || '#4a4b4e');
     rect(b, fill, b.enterable ? '#2f2317' : '#2a2a2a');
   }
   // ٧ب) تغطية اللي برّه الحدود (مفيش أرض فاضية برّه)

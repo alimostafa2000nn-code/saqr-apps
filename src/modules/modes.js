@@ -117,7 +117,9 @@ const TEAM_PICK = { color: 'green' };
 function teamColorOf(id) { return TEAM_COLORS[id] || TEAM_COLORS.green; }
 /* اللون التاني (فريق الخصم) — أول لون في الترتيب مش لوني */
 function rivalColorOf(id) { for (const c of TEAM_ORDER) if (c !== id) return c; return 'red'; }
-const NAMETAGS = { mode: 'team' };    // 'team' | 'all' | 'none' — الافتراضي الفريق فقط
+/* لافتة الاسم: الحلفاء أخضر والأعداء أحمر — نفس ألوان الخريطة (قرار علي ٥:٤٣) */
+const NAMETAG_ALLY = '#66d07a', NAMETAG_FOE = '#ff6a4a';
+const NAMETAGS = { mode: 'all' };    // 'team' | 'all' | 'none' — الافتراضي الاتنين
 
 const MODES = {
   /* كلاسيك: منطقة بتضيق، آخر حي يكسب */
@@ -2824,7 +2826,7 @@ function create(ctx) {
           if (Math.hypot(ex, ez) <= MARK_RANGE) {
             const cn = botCustomAt('foe' + foeSlot);
             foeSlot++;
-            names.push({ x: e.x, z: e.z, name: cn.name || botName(e.id), color: teamColorOf(rivalColorOf(TEAM_PICK.color)) });
+            names.push({ x: e.x, z: e.z, name: cn.name || botName(e.id), color: NAMETAG_FOE });
           }
         }
         continue;                                            // الأعداء: مفيش علامة
@@ -2840,7 +2842,7 @@ function create(ctx) {
       if (names.length < 8) {
         const cn = botCustomAt('mate' + mateSlot, MATE_NAMES[mateSlot % MATE_NAMES.length]);
         mateSlot++;
-        names.push({ x: e.x, z: e.z, name: cn.name || botName(e.id), color: teamColorOf(TEAM_PICK.color) });
+        names.push({ x: e.x, z: e.z, name: cn.name || botName(e.id), color: NAMETAG_ALLY });
       }
       n++;
       if (n >= MARKS.max) break;

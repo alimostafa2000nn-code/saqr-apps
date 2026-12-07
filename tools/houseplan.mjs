@@ -35,11 +35,13 @@ for (const h of houses) {
 fs.writeFileSync('/tmp/houses.json', JSON.stringify(houses));
 // اختيار ٣: البيت الكبير + بيت تجمع + بيت قطري
 const pick = [];
-const big = houses.find(h=>h.w>20); if(big) pick.push(big);
-const cluster = houses.filter(h=>Math.abs(h.w-8.6)<1.5 && Math.abs(h.x)<15 && h.z>15)[0] || houses.find(h=>h.h<=4.2);
-if(cluster && !pick.includes(cluster)) pick.push(cluster);
-const diag = houses.find(h=>Math.abs(Math.abs(h.x)-27)<1 && Math.abs(Math.abs(h.z)-27)<1);
-if(diag && !pick.includes(diag)) pick.push(diag);
+
+const one = houses.find(h=>Math.abs(h.h-3.6)<0.1);
+if(one && !pick.includes(one)) pick.push(one);
+const two = houses.find(h=>Math.abs(h.h-6.9)<0.1 && h.w<20);
+if(two && !pick.includes(two)) pick.push(two);
+const three = houses.find(h=>Math.abs(h.h-10.2)<0.1);
+if(three && !pick.includes(three)) pick.push(three);
 while(pick.length<3){ const c=houses.find(h=>!pick.includes(h)); if(!c) break; pick.push(c); }
 fs.writeFileSync('/tmp/pick.json', JSON.stringify(pick));
 console.log('picked', pick.map(h=>h.id+' '+h.w.toFixed(1)+'x'+h.d.toFixed(1)+' h'+h.h.toFixed(1)+' face'+h.face).join(' | '));

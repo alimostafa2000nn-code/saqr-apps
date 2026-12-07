@@ -41,20 +41,18 @@ const house = I.info().dressedSpots.filter(b => b.h >= 5.2)[0];
 ok(!!house, 'فيه بيت عالي متلبّس: ' + (house ? house.h + 'م' : 'لأ'));
 if (house) {
   const { x, z, w, d, h } = house, r = house.r || 0;
-  const midY = Math.round(h * 0.5 * 10) / 10;
-  const gSteps = Math.max(8, Math.ceil((midY - 0.16) / 0.42)), gRun = 0.42;
-  const rSteps = Math.max(8, Math.ceil((h - 0.35 - midY) / 0.42)), rRun = 0.40;
-  const gx = w / 2 - 1.15, gz0 = d * 0.18;
-  const rx = -(w / 2 - 1.15), rz0 = -d * 0.18;
-  const c = Math.cos(r), s = Math.sin(r);
-  const W = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c];
-  const path = [['مدخل الدور الأرضي', W(gx, gz0 + 1.6)]];
-  for (let i = 0; i < gSteps; i++) path.push(['درجة أرضي ' + (i + 1), W(gx, gz0 - gRun * i)]);
-  path.push(['نص الدور التاني', W(gx, gz0 - gRun * (gSteps - 1) - 0.9)]);
-  path.push(['وسط الدور التاني', W(0, d * 0.02)]);
-  path.push(['قبل سلم السطح', W(rx, rz0 + 1.6)]);
-  for (let i = 0; i < rSteps; i++) path.push(['درجة سطح ' + (i + 1), W(rx, rz0 - rRun * i)]);
-  path.push(['على السطح', W(rx, rz0 - rRun * (rSteps - 1) - 1.2)]);
+  const midY = 3.3;                                  // منسوب الدور التاني (interiors: FLOOR_H)
+  // المسار من خطوات السلم الحقيقية اللي الوحدة بنتها (مش أرقام مكتوبة في التست)
+  const entries = (I.stairPath ? I.stairPath() : []).filter(q => Math.abs(q.cx - x) < 0.01 && Math.abs(q.cz - z) < 0.01);
+  ok(entries.length >= 2, 'قلبات السلم مسجّلة للبيت العالي: ' + entries.length);
+  const st = [].concat(...entries.map(e => e.steps));
+  ok(st.length >= 16, 'عدد درجات السلم: ' + st.length);
+  const nrm = (ax, az, bx, bz) => { const dx = ax - bx, dz = az - bz, L = Math.hypot(dx, dz) || 1; return [dx / L, dz / L]; };
+  const [bx0, bz0] = nrm(st[0].x, st[0].z, st[1].x, st[1].z);      // اتجاه النزول (لتحت)
+  const path = [['قبل أول درجة', [st[0].x + bx0 * 1.4, st[0].z + bz0 * 1.4]]];
+  for (let i = 0; i < st.length; i++) path.push(['درجة ' + (i + 1), [st[i].x, st[i].z]]);
+  const [fx0, fz0] = nrm(st[st.length - 1].x, st[st.length - 1].z, st[st.length - 2].x, st[st.length - 2].z);
+  path.push(['على السطح', [st[st.length - 1].x + fx0 * 1.6, st[st.length - 1].z + fz0 * 1.6]]);
   P.x = path[0][1][0]; P.z = path[0][1][1]; P.y = 1.7; P.dead = 0; P.hp = 100; P.vy = 0;
   const keys = { KeyW: true };
   const env = { keys, boxes, BND: 400 };

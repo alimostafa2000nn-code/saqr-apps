@@ -394,12 +394,31 @@ function townShell(ctx, out, b, idx) {
   }
   b.face = face;
   // تنوّع الواجهات: كل بيت بلون حيطة مختلف من بالِت رملي (مش البلدة كلها لون واحد)
-  const PAL = [0xcfc2a6, 0xd8cbb0, 0xc9b79a, 0xd6c3a3, 0xc2ab8e, 0xded2bb, 0xcbb9a0, 0xd2c2a0];
-  const wallCol = PAL[idx % PAL.length], trim = 0xb9a98f, trimL = 0xd8cbb0, wood = 0x6f4a2c, floorCol = 0x9c8f78;
+  // لون البيت من مادته: طوب أحمر / طوب رملي / أبيض مطلي / حجر رمادي / خرسانة
+  const MATPAL = {
+    brick: { wall: 0x9c5b45, roof: 0x7d4636 },
+    mud_brick: { wall: 0xc9a97e, roof: 0xa8825c },
+    sand: { wall: 0xd8cbb0, roof: 0xc2b294 },
+    white: { wall: 0xe6e2da, roof: 0xd2cec4 },
+    stone: { wall: 0x9d9d96, roof: 0x82827c },
+    rock: { wall: 0xa8a196, roof: 0x8e887e },
+    concrete: { wall: 0xb9b3a6, roof: 0xa39d90 },
+    metal: { wall: 0xa8adb2, roof: 0x8b9196 },
+    wood: { wall: 0x8a6a48, roof: 0x6f4a2c }
+  };
+  const PALKEYS = ['mud_brick', 'sand', 'white', 'stone', 'concrete', 'brick'];
+  const pal = MATPAL[b.mat] || MATPAL[PALKEYS[idx % PALKEYS.length]];
+  const wallCol = pal.wall, roofCol = pal.roof, trim = 0xb9a98f, trimL = 0xd8cbb0, wood = 0x6f4a2c, floorCol = 0x9c8f78;
   const sgn = (face === '+z' || face === '+x') ? 1 : -1;
   const along = (face === '+z' || face === '-z');   // وش الباب على z؟ (الحيطة بتتقاس على x)
   const halfD = along ? d / 2 : w / 2;              // نص العمق في اتجاه وش الباب
   const sideLen = along ? w : d;                    // طول حيطة الباب
+  // الأدوار: ٣.٣م للدور — ١ أو ٢ أو ٣ أدوار. البلكونة على الحيطة الجانبية بالتبادل
+  const FLOOR_H = 3.3;
+  const nUp = Math.max(0, Math.floor((h - 0.9) / FLOOR_H));      // أدوار فوق الأرضي
+  const levels = [];
+  for (let k = 1; k <= nUp; k++) levels.push(+(k * FLOOR_H).toFixed(2));
+  const balconies = levels.map((y, k) => ({ y: y, side: (k % 2 === 0) ? 1 : -1, half: 1.7, depth: 1.5 }));
   // ضلفتين لكل بيت: الباب القبلي والباب الخلفي (الميش بيتعمل بعدين مع باقي الأبواب)
   if (!S.townDoorSpecs) S.townDoorSpecs = [];
   {
@@ -414,8 +433,7 @@ function townShell(ctx, out, b, idx) {
 
   /* حيطة فيها فتحات: [a0,a1] على المحور المحلي. axis 'z' = الحيطة على z (بتمتد على x)
      و'x' = الحيطة على x (بتمتد على z). holes = فتحات شبابيك. doorHole = فتحة باب. */
-  const wall = (axis, side, len, holes, doorHole) => {
-    const off = side * (len === sideLen ? halfD : halfD) ;  // مش مستخدم — كل حيطة بتحسب لوحدها
+  const wall = (axis, side, len, holes, doorHole, openings) => {
     const half = (axis === 'z' ? d : w) / 2 - T / 2;
     const put = (a0, a1, y0, y1, mat, solid) => {
       const cc = (a0 + a1) / 2, cw = a1 - a0, cy = (y0 + y1) / 2, chh = y1 - y0;
@@ -423,20 +441,23 @@ function townShell(ctx, out, b, idx) {
       if (axis === 'z') push(cc, cy, side * half, cw, chh, T, wallCol, mat, solid, 0);
       else push(side * half, cy, cc, T, chh, cw, wallCol, mat, solid, 0);
     };
-    const list = holes.slice();
-    if (doorHole) list.push(doorHole);
+    const list = holes.map(q => [q[0], q[1], WIN_Y0, WIN_Y1]);
+    if (doorHole) list.push([doorHole[0], doorHole[1], 0, DH]);
+    if (openings) for (const op of openings) list.push([op[0], op[1], op[2], op[3]]);
     list.sort((p, q) => p[0] - q[0]);
     let cur = -len / 2 + T;
     const spans = [];
-    for (const [a0, a1] of list) {
-      if (a0 - cur > 0.05) spans.push([cur, a0]);
-      cur = a1;
+    for (const it of list) {
+      if (it[0] - cur > 0.05) spans.push([cur, it[0]]);
+      cur = it[1];
     }
     if (len / 2 - T - cur > 0.05) spans.push([cur, len / 2 - T]);
     for (const [a0, a1] of spans) put(a0, a1, 0, h, 'wall', true);          // قطع كاملة (تصادم)
+    for (const [a0, a1, hy0, hy1] of list) {
+      if (hy0 > 0.05) put(a0, a1, 0, hy0, 'wall', hy0 > 1.5);               // تحت الفتحة: صلد لو حيطة دور، مفتوح لو عتب شباك
+      if (hy1 < h - 0.05) put(a0, a1, hy1, h, 'wall', false);               // عتب فوق
+    }
     for (const [a0, a1] of holes) {
-      put(a0, a1, 0, WIN_Y0, 'wall', false);                                // عتب تحت الشباك
-      put(a0, a1, WIN_Y1, h, 'slab', false);                                // عتب فوق
       // حلق الشباك
       const fw = 0.09;
       if (axis === 'z') {
@@ -447,7 +468,6 @@ function townShell(ctx, out, b, idx) {
         push(side * (half + 0.02), WIN_Y0 + 0.05, a1, T + 0.08, 0.1, fw, trim, 'frame', false, 0);
       }
     }
-    if (doorHole) put(doorHole[0], doorHole[1], DH, h, 'wall', false);      // عتب فوق الباب
     return spans;
   };
 
@@ -487,7 +507,9 @@ function townShell(ctx, out, b, idx) {
   }
   for (const side of [-1, 1]) {
     // فتحات الشبابيك سايبة مفتوحة في التصادم — اللاعب يقدر ينط منها ويبص ويضرب
-    wall(sideAxis, side, sideLen2, holes, null);
+    // + باب بلكونة لكل دور فوق الأرضي على الحيطة دي
+    const ops = balconies.filter(bl => bl.side === side).map(bl => [-0.8, 0.8, bl.y, bl.y + 2.1]);
+    wall(sideAxis, side, sideLen2, holes, null, ops);
   }
   // زجاج الفتحات (بيتكسر بالرصاص)
   const glassAt = (axis, side, list) => {
@@ -512,81 +534,104 @@ function townShell(ctx, out, b, idx) {
   /* ---- الأرضية ---- */
   push(0, 0.07, 0, w - 0.06, 0.14, d - 0.06, floorCol, 'slab', false, 0.14);
 
-  /* ---- السلم: من الأرض للسطح + فتحة في السقف ---- */
+  /* ---- سور صغير حوالين البيت (شكل مختلف) ---- */
+  if (b.yard) {
+    const yd = 2.4, yh = 1.7, yt = 0.35;
+    const hw = w / 2 + yd, hd = d / 2 + yd;
+    push(0, yh / 2, -hd, hw * 2, yh, yt, wallCol, 'wall', true, 0);
+    push(-hw, yh / 2, 0, yt, yh, hd * 2, wallCol, 'wall', true, 0);
+    push(hw, yh / 2, 0, yt, yh, hd * 2, wallCol, 'wall', true, 0);
+    const gate = 1.4, segW = hw - gate;
+    if (along) {
+      push(-(gate + segW / 2), yh / 2, sgn * hd, segW, yh, yt, wallCol, 'wall', true, 0);
+      push((gate + segW / 2), yh / 2, sgn * hd, segW, yh, yt, wallCol, 'wall', true, 0);
+    } else {
+      push(sgn * hw, yh / 2, -(gate + segW / 2), yt, yh, segW, wallCol, 'wall', true, 0);
+      push(sgn * hw, yh / 2, (gate + segW / 2), yt, yh, segW, wallCol, 'wall', true, 0);
+    }
+    S.townYards = (S.townYards || 0) + 1;
+  }
+
+  /* ---- السلم: سلم مستقيم لكل دور + فتحة في السقف ---- */
   const RISE_MAX = 0.42, RUN = 0.42;
   const stairRects = [];                           // بصمة السلالم — الأثاث بيتحط بعيد عنها
-  const sx = -w / 2 + 1.15;                        // السلم على الحيطة الشمال
-  const stairW = 1.35;
+  const stairW = 1.2;
   let hatch = null, topY = h;
-  if (h >= 5.2) {
-    // بيت دورين: سلم للأرضي لدور تاني، وبعده سلم للسطح
-    const midY = Math.round((h * 0.5) * 10) / 10;
-    const steps = Math.max(8, Math.ceil((midY - 0.14) / RISE_MAX)), rise = (midY - 0.14) / steps;
-    const x0 = w / 2 - 1.15, z0 = d * 0.18;
+  const tops = levels.concat([h]);                 // منسوب وصول كل قلبة سلم
+  const plate = (y, hole) => {                     // أرضية دور بفتحة سلم
+    const xL = -w / 2 + 0.45, xR = w / 2 - 0.45, zB = -d / 2 + 0.45, zF = d / 2 - 0.45;
+    const seg = (x0, x1, z0, z1) => {
+      if (x1 - x0 > 0.2 && z1 - z0 > 0.2) push((x0 + x1) / 2, y - 0.09, (z0 + z1) / 2, x1 - x0, 0.18, z1 - z0, 0x9c8f78, 'slab', false, y);
+    };
+    seg(xL, xR, zB, hole.z0);
+    seg(xL, xR, hole.z1, zF);
+    seg(xL, hole.x0, hole.z0, hole.z1);
+    seg(hole.x1, xR, hole.z0, hole.z1);
+  };
+  let yPrev = 0;
+  for (let i = 0; i < tops.length; i++) {
+    const yTop = tops[i];
+    const isRoof = (i === tops.length - 1);
+    const span = yTop - yPrev;
+    const steps = Math.max(8, Math.ceil(span / RISE_MAX));
+    const rise = span / steps;
+    const side = (i % 2 === 0) ? -1 : 1;           // السلم يمين وشمال بالتبادل
+    const sx2 = side * (w / 2 - 1.15);
+    const z0 = d * 0.18;
     const zTop = z0 - RUN * (steps - 1);
-    const zBack = -d * 0.48, zFront = d / 2 - 0.45;
-    const hx0 = x0 - 0.75, hx1 = w / 2 - 0.45;
-    const hz0 = Math.max(zBack + 0.4, zTop - 0.35), hz1 = z0 + 0.4;
-    push(0, midY - 0.09, (zBack + hz0) / 2, w - 0.9, 0.18, Math.max(0.2, hz0 - zBack), 0x9c8f78, 'slab', false, midY);
-    if (zFront - hz1 > 0.2) push(0, midY - 0.09, (hz1 + zFront) / 2, w - 0.9, 0.18, zFront - hz1, 0x9c8f78, 'slab', false, midY);
-    const bxA = -(w / 2 - 0.45), bxB = hx0;
-    if (bxB - bxA > 0.2) push((bxA + bxB) / 2, midY - 0.09, (hz0 + hz1) / 2, bxB - bxA, 0.18, hz1 - hz0, 0x9c8f78, 'slab', false, midY);
-    for (let i = 0; i < steps; i++) {
-      const yy = 0.14 + rise * (i + 1);
-      push(x0, yy - rise / 2, z0 - RUN * i, 1.2, rise, RUN, 0x8d8375, 'slab', false, yy);
+    const stepList = [];
+    for (let si = 0; si < steps; si++) {
+      const yy = yPrev + rise * (si + 1);
+      const lz = z0 - RUN * si;
+      push(sx2, yy - rise / 2, lz, stairW, rise, RUN, 0x8d8375, 'slab', false, yy);
+      stepList.push({ x: +(b.x + sx2 * c + lz * s).toFixed(2), z: +(b.z - sx2 * s + lz * c).toFixed(2), y: +yy.toFixed(2) });
     }
-    push(hx0, midY + 0.5, (hz0 + hz1) / 2, 0.09, 0.95, hz1 - hz0, 0x7d7f7a, 'frame', false);
-    push((hx0 + hx1) / 2, midY + 0.5, hz1, hx1 - hx0, 0.95, 0.09, 0x7d7f7a, 'frame', false);
-    S.townStairs = (S.townStairs || 0) + 1;
-    if (!S.stairYs) S.stairYs = [];
-    if (S.stairYs.length < 10) S.stairYs.push(+midY.toFixed(2));
-    // سلم تاني من الدور التاني للسطح + فتحة في السقف
-    const rx = -w / 2 + 1.15, rz0 = -d * 0.18;
-    const rSteps = Math.max(8, Math.ceil((h - 0.3 - midY) / RISE_MAX)), rise2 = (h - 0.3 - midY) / rSteps;
-    const rzTop = rz0 - RUN * (rSteps - 1);
-    for (let i = 0; i < rSteps; i++) {
-      const yy = midY + rise2 * (i + 1);          // أول درجة على منسوب الدور بالظبط (≤0.45 خطوة)
-      push(rx, yy - rise2 / 2, rz0 - RUN * i, 1.2, rise2, RUN, 0x8d8375, 'slab', false, yy);
-    }
-    hatch = { x0: rx - 0.78, x1: rx + 0.78, z0: rzTop - 0.35, z1: rz0 + 0.4 };
-    stairRects.push([x0 - 0.95, x0 + 0.95, zTop - 0.45, d / 2]);   // ممر السلم كامل لحد الحيطة القبلية
-    stairRects.push([rx - 0.72, rx + 0.72, rzTop - 0.45, rz0 + 0.5]);
-    topY = midY + rise2 * rSteps;
-    S.roofStairs = (S.roofStairs || 0) + 1;
-    if (!S.roofStairTops) S.roofStairTops = [];
-    if (S.roofStairTops.length < 10) S.roofStairTops.push(+topY.toFixed(2));
-    S.roofStairInfo = S.roofStairInfo || [];
-    S.roofStairInfo.push({ x: b.x, z: b.z, top: +topY.toFixed(2), roof: +h.toFixed(2), r: ry });
+    (S.townStairSteps = S.townStairSteps || []).push({ cx: b.x, cz: b.z, h: h, steps: stepList });
+    const hole = { x0: sx2 - stairW / 2 - 0.15, x1: sx2 + stairW / 2 + 0.15, z0: zTop - 0.45, z1: z0 + 0.55 };
+    if (isRoof) hatch = hole; else plate(yTop, hole);
+    stairRects.push([hole.x0, hole.x1, hole.z0, d / 2]);
     S.stairRises = S.stairRises || [];
-    if (S.stairRises.length < 20) S.stairRises.push(+rise.toFixed(3), +rise2.toFixed(3));
-  } else {
-    // بيت دور واحد: سلم واحد من الأرض للسطح
-    const steps = Math.max(8, Math.ceil((h - 0.14) / RISE_MAX)), rise = (h - 0.14) / steps;
-    const z0 = d / 2 - 1.0;
-    for (let i = 0; i < steps; i++) {
-      const yy = 0.14 + rise * (i + 1);
-      push(sx, yy - rise / 2, z0 - RUN * i, stairW, rise, RUN, 0x8d8375, 'slab', false, yy);
-    }
-    const zTop = z0 - RUN * (steps - 1);
-    hatch = { x0: sx - stairW / 2 - 0.12, x1: sx + stairW / 2 + 0.12, z0: zTop - 0.45, z1: z0 + 0.55 };
-    stairRects.push([sx - stairW / 2 - 0.15, sx + stairW / 2 + 0.15, zTop - 0.5, d / 2]);
-    topY = h;
-    S.townStairs = (S.townStairs || 0) + 1;
-    S.roofStairs = (S.roofStairs || 0) + 1;
+    if (S.stairRises.length < 40) S.stairRises.push(+rise.toFixed(3));
     if (!S.stairYs) S.stairYs = [];
-    if (S.stairYs.length < 10) S.stairYs.push(+h.toFixed(2));
-    if (!S.roofStairTops) S.roofStairTops = [];
-    if (S.roofStairTops.length < 10) S.roofStairTops.push(+h.toFixed(2));
-    S.roofStairInfo = S.roofStairInfo || [];
-    S.roofStairInfo.push({ x: b.x, z: b.z, top: +h.toFixed(2), roof: +h.toFixed(2), r: ry });
-    S.stairRises = S.stairRises || [];
-    if (S.stairRises.length < 20) S.stairRises.push(+rise.toFixed(3));
+    if (S.stairYs.length < 12) S.stairYs.push(+yTop.toFixed(2));
+    yPrev = yTop;
+  }
+  S.townStairs = (S.townStairs || 0) + 1;
+  S.roofStairs = (S.roofStairs || 0) + 1;
+  if (!S.roofStairTops) S.roofStairTops = [];
+  if (S.roofStairTops.length < 12) S.roofStairTops.push(+h.toFixed(2));
+  S.roofStairInfo = S.roofStairInfo || [];
+  S.roofStairInfo.push({ x: b.x, z: b.z, top: +h.toFixed(2), roof: +h.toFixed(2), r: ry });
+
+  /* ---- البلكونات: بلاطة طالعة من الحيطة + درابزين بفتحة في النص ---- */
+  for (const bl of balconies) {
+    const s2 = bl.side, y = bl.y;
+    const rail = 0xbfb49b;
+    if (sideAxis === 'x') {
+      const face = s2 * (w / 2);
+      push(face + s2 * bl.depth / 2, y - 0.09, 0, bl.depth, 0.18, bl.half * 2, 0x9c8f78, 'slab', false, y);
+      const rx = face + s2 * bl.depth;
+      const segL = (bl.half - 0.5);
+      push(rx, y + 0.45, -(0.5 + segL / 2), 0.1, 0.9, segL, rail, 'frame', true, 0);
+      push(rx, y + 0.45, (0.5 + segL / 2), 0.1, 0.9, segL, rail, 'frame', true, 0);
+      push(face + s2 * bl.depth / 2, y + 0.45, -bl.half, bl.depth, 0.9, 0.1, rail, 'frame', true, 0);
+      push(face + s2 * bl.depth / 2, y + 0.45, bl.half, bl.depth, 0.9, 0.1, rail, 'frame', true, 0);
+    } else {
+      const face = s2 * (d / 2);
+      push(0, y - 0.09, face + s2 * bl.depth / 2, bl.half * 2, 0.18, bl.depth, 0x9c8f78, 'slab', false, y);
+      const rz = face + s2 * bl.depth;
+      const segL = (bl.half - 0.5);
+      push(-(0.5 + segL / 2), y + 0.45, rz, segL, 0.9, 0.1, rail, 'frame', true, 0);
+      push((0.5 + segL / 2), y + 0.45, rz, segL, 0.9, 0.1, rail, 'frame', true, 0);
+      push(-bl.half, y + 0.45, face + s2 * bl.depth / 2, 0.1, 0.9, bl.depth, rail, 'frame', true, 0);
+      push(bl.half, y + 0.45, face + s2 * bl.depth / 2, 0.1, 0.9, bl.depth, rail, 'frame', true, 0);
+    }
+    S.townBalconies = (S.townBalconies || 0) + 1;
   }
 
   /* ---- السقف: قطع حوالين فتحة السلم (الفتحة نفسها من غير سطح مشي) ---- */
   {
     const zB = -d / 2 - 0.06, zF = d / 2 + 0.06, xL = -w / 2 - 0.06, xR = w / 2 + 0.06;
-    const roofCol = 0xbfb49b;
     const piece = (x0, x1, z0, z1) => {
       if (x1 - x0 < 0.15 || z1 - z0 < 0.15) return;
       push((x0 + x1) / 2, h - 0.15, (z0 + z1) / 2, x1 - x0, 0.3, z1 - z0, roofCol, 'slab', false, h);
@@ -1188,6 +1233,8 @@ window.__INTER = {
   roofStairsInfo: () => (S.roofStairInfo || []).slice(),
   stairRises: () => (S.stairRises || []).slice(),
   townParts: () => (S.townHousesParts || []).slice(),
+  stairPath: () => (S.townStairSteps || []).slice(),
+  balconies: () => S.townBalconies || 0,
   doors: () => S.doors.map(d => ({ kind: d.kind, x: +d.cx.toFixed(2), z: +d.cz.toFixed(2), hp: d.hp, broken: d.broken, open: +d.open.toFixed(2) })),
   breaks: () => S.breaks.map(b => ({ kind: b.kind, hp: b.hp, broken: b.broken })),
   hit: () => S.hit,

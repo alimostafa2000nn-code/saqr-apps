@@ -778,12 +778,13 @@ function renderHud() {
   if (!hud) return;
   const P = player();
   // شريط الفريق
-  const list = [{ name: 'أنت', hp: P ? P.hp : 0, down: S.downed, dead: P && P.dead, me: true }]
+  let myK = 0; try { myK = window.__PHKILLS | 0; } catch (e) {}
+  const list = [{ name: 'أنت', hp: P ? P.hp : 0, down: S.downed, dead: P && P.dead, me: true, kills: myK }]
     .concat(mates().slice(0, Math.max(0, num(S.cfg.squadSize, 4) - 1)).map(b => ({
       name: b.name || 'بوت', hp: b.hp || 0, down: !!b.downed,
       dead: b.alive === false || (b.m && b.m.visible === false)
     })));
-  const sig = list.map(x => x.name + ':' + Math.round(x.hp || 0) + ':' + (x.dead ? 'd' : x.down ? 'w' : 'a')).join('|');
+  const sig = list.map(x => x.name + ':' + Math.round(x.hp || 0) + ':' + (x.dead ? 'd' : x.down ? 'w' : 'a') + ':' + (x.kills || 0)).join('|');
   if (sig !== S.hudSig) {
     S.hudSig = sig;
     hud.rows.textContent = '';
@@ -801,6 +802,13 @@ function renderHud() {
       // الدور مش في الصف: كان بياكل عرض الاسم والاسم بيتقصّ. الاسم + الصحة بس.
       row.title = role;
       row.appendChild(el('span', 'opacity:.8;flex:0 0 auto;min-width:20px;text-align:left', x.dead ? T('sq_dead') : x.down ? T('sq_down') : AD(Math.round(x.hp || 0))));
+      // عدّاد القتل جنب الاسم (ببجي): الرقم لاتيني زي باقي الـHUD
+      if (x.me) {
+        const k = x.kills | 0;
+        row.appendChild(el('span', 'flex:0 0 auto;font:800 10px/1 Cairo,system-ui;direction:ltr;padding:1px 3px;border-radius:4px;'
+          + 'color:' + (k > 0 ? '#41d97a' : '#ffffff8a') + ';background:' + (k > 0 ? '#41d97a26' : '#ffffff14')
+          + ';border:1px solid ' + (k > 0 ? '#41d97a59' : '#ffffff26'), '×' + AD(k)));
+      }
       hud.rows.appendChild(row);
     });
   }

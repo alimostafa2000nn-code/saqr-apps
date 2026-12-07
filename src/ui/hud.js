@@ -42,9 +42,14 @@ const CSS = `
 #ph .hud-icon{width:3.2vmin;height:3.2vmin;stroke:currentColor;fill:none;flex:none;opacity:.92;vertical-align:-.4vmin}
 #ph-ammo{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5vmin}
 #ph-hpicon{position:absolute;left:.8vmin;top:50%;transform:translateY(-50%);width:2.2vmin;height:2.2vmin;stroke:#111;fill:none;opacity:.9}
-#ph-kf{position:absolute;right:2vmin;top:30vmin;display:flex;flex-direction:column;gap:.6vmin;max-width:40vmin;align-items:flex-end}
-#ph-kf .row{background:#00000070;border:1px solid #ffffff26;border-radius:8px;padding:.5vmin 1vmin;font:600 1.6vmin/1.2 'Cairo',system-ui;color:#fff}
-#ph-kf .row b{color:${COPPER}}
+#ph-kf{position:absolute;right:41vmin;top:2.4vmin;display:flex;flex-direction:column;gap:.5vmin;max-width:34vmin;align-items:flex-end}
+#ph-kf .row{background:#0a0a0ac4;border:1px solid #ffffff26;border-radius:6px;padding:.55vmin 1vmin;font:700 2.1vmin/1.15 'Cairo',system-ui;color:#fff;display:flex;align-items:center;gap:.7vmin;direction:ltr;white-space:nowrap;transition:opacity .3s linear}
+#ph-kf .row.old{opacity:.45}
+#ph-kf .row b,#ph-kf .row .v{font-weight:800;max-width:14vmin;overflow:hidden;text-overflow:ellipsis}
+#ph-kf .row .a{color:#41d97a}
+#ph-kf .row .e{color:#ff4136}
+#ph-kf .row .u{color:#ffffffd9}
+#ph-kf .row .w{font:800 1.5vmin/1 'Cairo',system-ui;color:#101010;background:${COPPER};border-radius:3px;padding:.3vmin .5vmin;letter-spacing:.03em}
 #ph-kf .row i.hs{display:inline-block;width:1.5vmin;height:1.5vmin;border-radius:50%;border:.22vmin solid #ff6a4a;
  margin-inline-start:.7vmin;vertical-align:-.25vmin;position:relative;box-shadow:0 0 6px #ff6a4a66}
 #ph-kf .row i.hs::before{content:"";position:absolute;inset:.42vmin;border-radius:50%;background:#ff6a4a}
@@ -124,7 +129,7 @@ body.scoped #tc{opacity:.2}
 body.scoped #sq-scope .hole{--d:88vmin!important}
 /* بند ٢٢٥: اليد الشمال — لوحات اللعب بتتعكس على المحور الأفقي. */
 html.lefty #ph-map{right:auto;left:2vmin}
-html.lefty #ph-kf{left:auto;right:2vmin}
+html.lefty #ph-kf{left:41vmin;right:auto;align-items:flex-start}
 html.lefty #ph-hp{left:auto;right:3vmin}
 html.lefty #ph-ammo{right:auto;left:3vmin}
 html.lefty #ph-slots{left:auto;right:54vmin}
@@ -417,7 +422,8 @@ export function initHud(opts) {
     mapBox.addEventListener('click', openMap);
   } catch (e) {}
   try { buildBigMap(); } catch (e) {}
-  window.__PHUD = () => ({ kills: kills.length, hp: el.hpTx.textContent, mag: el.mag.textContent, wn: el.wn.textContent });
+  window.__PHUD = () => ({ kills: myKills, feed: kills.length, hp: el.hpTx.textContent, mag: el.mag.textContent, wn: el.wn.textContent });
+  window.__PHKF = (a, b, h, w, ka, va) => pushKill(a, b, h, { w, ka, va });
 }
 
 
@@ -534,7 +540,9 @@ function drawBigMap(s) {
         const team = (b && (b.team | 0)) || 0;
         const mate = team === pTeam;
         const pos = b && b.m && b.m.position;
-        return { team, x: b.x, z: b.z, alive: b.alive,
+        // ٠ = حليف · ١ = عدو — minimap.js بيقرا team!==0 على إنه عدو، فبنوحّد الرقم هنا
+        // عشان اللونين يبقوا متطابقين في الميني ماب والخريطة الكبيرة.
+        return { team: mate ? 0 : 1, mate, x: b.x, z: b.z, alive: b.alive,
                  m: { position: pos, visible: mate ? true : (b && b.m ? b.m.visible : true) } };
       });
     } catch (e) {}
@@ -597,11 +605,48 @@ function drawBigMap(s) {
   } catch (e) {}
 }
 
-export function pushKill(killer, victim, head) {
-  kills.unshift({ killer, victim, head: !!head, t: performance.now() });
-  kills = kills.slice(0, 4);
+// سجل القتل زي ببجي: كل سطر «قاتل [سلاح] مقتول»، الحليف أخضر والعدو أحمر،
+// آخر ٦ سطور بس والأقدم بيبهت وبعدها بيتشال.
+const KF_MAX = 6, KF_TTL = 9000;
+let myKills = 0, curW = '', kfTimer = null;
+const kfEsc = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// فريق الاسم: 0 حليف، 1 عدو، -1 مش معروف. نفس قاعدة minimap.js (team===0 حليف).
+function kfTeam(name) {
+  try {
+    if (!name || name === 'أنت' || name === 'انت') return 0;
+    const P = (typeof window !== 'undefined' && window.__PLAYER && window.__PLAYER.P) || null;
+    if (P && P.name && P.name === name) return P.team === 0 ? 0 : 1;
+    const bs = (typeof window !== 'undefined' && window.__BOTS && window.__BOTS()) || [];
+    const b = bs.find(x => x && x.name === name);
+    if (b) return b.team === 0 ? 0 : 1;
+  } catch (e) {}
+  return -1;
+}
+const kfCls = t => (t === 0 ? 'a' : t === 1 ? 'e' : 'u');
+function kfRender() {
   if (!el.kf) return;
-  el.kf.innerHTML = kills.map(k => `<div class="row"><b>${k.killer}</b> ← ${k.victim}${k.head ? '<i class="hs" title="هيدشوت"></i>' : ''}</div>`).join('');
+  const now = performance.now();
+  kills = kills.filter(k => now - k.t < KF_TTL).slice(0, KF_MAX);
+  el.kf.innerHTML = kills.map((k, i) => {
+    const w = k.w ? '<span class="w">' + kfEsc(k.w) + '</span>' : '<span class="u">×</span>';
+    return '<div class="row' + (i >= KF_MAX - 2 ? ' old' : '') + '">'
+      + '<b class="' + kfCls(k.ka) + '">' + kfEsc(k.killer) + '</b>' + w
+      + '<span class="v ' + kfCls(k.va) + '">' + kfEsc(k.victim) + '</span>'
+      + (k.head ? '<i class="hs" title="هيدشوت"></i>' : '') + '</div>';
+  }).join('');
+  try { window.__PHKILLS = myKills; } catch (e) {}
+}
+export function myKillCount() { return myKills; }
+export function pushKill(killer, victim, head, o) {
+  const opt = o || {};
+  const P = (typeof window !== 'undefined' && window.__PLAYER && window.__PLAYER.P) || null;
+  const byMe = !killer || killer === 'أنت' || killer === 'انت' || (P && P.name && P.name === killer);
+  if (byMe) myKills++;
+  kills.unshift({ killer, victim, head: !!head, w: opt.w || (byMe ? curW : ''),
+    ka: opt.ka != null ? opt.ka : kfTeam(killer), va: opt.va != null ? opt.va : kfTeam(victim),
+    t: performance.now() });
+  kfRender();
+  if (!kfTimer && typeof window !== 'undefined' && window.setInterval) kfTimer = window.setInterval(kfRender, 1000);
 }
 
 function sizeCanvas(c) {
@@ -636,7 +681,9 @@ function drawMap(s) {
         const team = (b && (b.team | 0)) || 0;
         const mate = team === pTeam;
         const pos = b && b.m && b.m.position;
-        return { team, x: b.x, z: b.z, alive: b.alive,
+        // ٠ = حليف · ١ = عدو — minimap.js بيقرا team!==0 على إنه عدو، فبنوحّد الرقم هنا
+        // عشان اللونين يبقوا متطابقين في الميني ماب والخريطة الكبيرة.
+        return { team: mate ? 0 : 1, mate, x: b.x, z: b.z, alive: b.alive,
                  m: { position: pos, visible: mate ? true : (b && b.m ? b.m.visible : true) } };
       });
     } catch (e) {}
@@ -651,10 +698,10 @@ function drawMap(s) {
 function drawMapMarks(g, w, h, st) {
   try {
     if (!g || !st || !st.bots || !st.bots.length) return;
-    const ms = (typeof window !== 'undefined' && window.__T && window.__T.mapScale) ? window.__T.mapScale() : null;
-    const bnd = (ms && typeof ms.bnd === 'number' && ms.bnd > 0) ? ms.bnd : 125;
-    const tx = x => w / 2 + (x / bnd) * (w / 2);
-    const tz = z => h / 2 - (z / bnd) * (h / 2);
+    // نفس تحويل minimap.js بالظبط — قبل كده كان تحويل تاني فالنقطة كانت بتترسم مرتين
+    // بإزاحة بسيطة وتبان نقطتين.
+    const xf = bigMapXf(st, w, h);
+    const tx = xf.tx, tz = xf.tz;
     const pTeam = (st.P && typeof st.P.team === 'number') ? st.P.team : 0;
     for (const b of st.bots) {
       const p = b && b.m && b.m.position;
@@ -663,13 +710,12 @@ function drawMapMarks(g, w, h, st) {
       const x = (p && typeof p.x === 'number') ? p.x : ((b && typeof b.x === 'number') ? b.x : null);
       const z = (p && typeof p.z === 'number') ? p.z : ((b && typeof b.z === 'number') ? b.z : null);
       if (x === null || z === null || !isFinite(x) || !isFinite(z)) continue;
-      const team = (b && (b.team | 0)) || 0;
-      const mate = team === pTeam;
+      const mate = (typeof b.mate === 'boolean') ? b.mate : (((b.team | 0) === 0) && (b.team | 0) === pTeam);
       const vis = !(b && b.m && b.m.visible === false);
       if (!mate && !vis) continue;   // الأعداء: بس اللي متشافين (زي ببجي) لحد قرار «دايمًا»
       g.beginPath();
-      g.arc(tx(x), tz(z), mate ? 3 : 2.6, 0, 6.2832);
-      g.fillStyle = mate ? '#5ee08a' : '#ff5a4a';
+      g.arc(tx(x), tz(z), mate ? 3.8 : 3.4, 0, 6.2832);
+      g.fillStyle = mate ? '#41d97a' : '#ff4136';
       g.fill();
       g.lineWidth = 1;
       g.strokeStyle = 'rgba(0,0,0,.75)';
@@ -922,6 +968,7 @@ export function updateHud(s) {
     el.mag.innerHTML = ad(cur) + ' <span>/ ' + ad(res) + '</span>';
     const _fm = fmLabel(d.id);
     el.wn.innerHTML = '<span>' + (d.ar || d.id || '') + '</span>' + (_fm ? '<span class="fm">' + _fm + '</span>' : '');
+    curW = String(d.id || d.ar || '').toUpperCase();
   } else {
     el.mag.textContent = '';
     el.wn.textContent = '';
