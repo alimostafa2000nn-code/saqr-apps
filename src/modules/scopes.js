@@ -31,6 +31,9 @@ const OPTICS = {
   '4x':    { ar: '٤×', ret: 'reticle_4x.png', zmin: 3,    zmax: 4, z: 4 },
   '6x':    { ar: '٦×', ret: 'reticle_6x.png', zmin: 4.5,  zmax: 6, z: 6 },
   '8x':    { ar: '٨×', ret: 'reticle_8x.png', zmin: 6,    zmax: 8, z: 8 },
+  // ١٥× للسنايبر الثقيل، و٤× حراري: نفس شبكة الـ٨× والـ٦× لأن مفيش أصل شبكة جديد
+  '15x':   { ar: '١٥×', ret: 'reticle_8x.png', zmin: 11,   zmax: 15, z: 15 },
+  '4x_thermal': { ar: '٤× حراري', ret: 'reticle_6x.png', zmin: 3, zmax: 4, z: 4, thermal: 1 },
 };
 const ZERO_STEPS = [100, 200, 300, 400, 500, 600, 700, 800];
 
