@@ -362,7 +362,8 @@ async function _doLoad(id){
   MAPJSON=j;
   BND=_map.BND; GROUND_MAT=_map.groundMat;
   const sp=j.spawns.team_a[0];
-  SPAWN=[sp.position[0],sp.position[2]];
+  const _sp=(pickSpawn(j.spawns.team_a)||[sp.position[0],sp.position[2]]);
+  SPAWN=[_sp[0],_sp[1]];
   P.x=SPAWN[0];P.z=SPAWN[1];P.yaw=(sp.rotation_y||0)*Math.PI/180-Math.PI/2;
   // اللاعب بيبدأ ووشه ناحية مركز الميدان (مش ناحية حدود الخريطة)
   {const dx=0-SPAWN[0], dz=0-SPAWN[1], L=Math.hypot(dx,dz)||1;
@@ -373,6 +374,7 @@ async function _doLoad(id){
   spawnEpic(id,j);
   _pg(70);
   const props=await spawnEnv(j);
+  { const _c=clearSpawn(SPAWN[0],SPAWN[1]); if(_c[0]!==SPAWN[0]||_c[1]!==SPAWN[1]){ SPAWN=[_c[0],_c[1]]; if(!(typeof P!=='undefined'&&P.dead)){ P.x=SPAWN[0]; P.z=SPAWN[1]; } } }
   _pg(92);
   applyGfx(GFX);
   // جو الصوت حسب الخريطة: ليل لو الخريطة ليلية، وإلا ريح الصحرا نهار
@@ -1037,6 +1039,46 @@ let stepAcc=0,prevAds=0;
 // بقى شعاع تحليلي على صناديق التصادم عن طريق الـspatial hash (segmentBoxes بيرجّع مرشحين
 // زيادة بس، فمستحيل يفوت حاجز). التكلفة بقت بعدد الخلايا اللي الشعاع بيعديها، مش بعدد المثلثات.
 // بيرجّع مسافة أول حاجز على الشعاع، أو -1 لو مفيش.
+/* ---- نقاط صلبة: هل النقطة جوّه صندوق؟ ---- */
+function solidAt(x,y,z,pad){
+  pad=pad||0;
+  for(let i=0;i<boxes.length;i++){const b=boxes[i]; if(!b) continue;
+    const hh=(b.h||3)+pad; if(y<-0.2 || y>hh) continue;
+    const c=Math.cos(b.r||0), s=Math.sin(b.r||0);
+    const dx=x-b.x, dz=z-b.z;
+    const lx=dx*c-dz*s, lz=dx*s+dz*c;
+    if(Math.abs(lx)<=(b.w||1)*.5+pad && Math.abs(lz)<=(b.d||1)*.5+pad) return b;
+  }
+  return null;
+}
+/* نقطة سبون مضمونة بره أي صندوق صلب. كان سبون ساحة صقر جوّه صخرة ٢٤م
+   ⇒ اللاعب والكاميرا يبدأوا جوّه الحجر والشاشة كلها سطح بيج. */
+function clearSpawn(x,z){
+  for(let it=0; it<24; it++){
+    const b=solidAt(x,0.9,z,0.45);
+    if(!b) return [x,z];
+    const c=Math.cos(b.r||0), s=Math.sin(b.r||0);
+    const dx=x-b.x, dz=z-b.z;
+    const lx=dx*c-dz*s, lz=dx*s+dz*c;
+    const hw=(b.w||1)*.5+0.65, hd=(b.d||1)*.5+0.65;
+    let nlx=lx, nlz=lz;
+    if(Math.abs(lx)-hw >= Math.abs(lz)-hd) nlx=(lx<0?-hw:hw); else nlz=(lz<0?-hd:hd);
+    x=b.x + nlx*c + nlz*s;
+    z=b.z - nlx*s + nlz*c;
+  }
+  return [x,z];
+}
+/* أحسن نقطة من قايمة سبونات الخريطة: أول واحدة مش جوّه صندوق، وإلا نزيح الأولى */
+function pickSpawn(list){
+  if(list && list.length){
+    for(const sp of list){ const p=sp&&sp.position; if(!p) continue;
+      if(!solidAt(p[0],0.9,p[2],0.45)) return [p[0],p[2]];
+    }
+    const p=list[0].position; return clearSpawn(p[0],p[2]);
+  }
+  return null;
+}
+
 function camOccRay(x0,y0,z0, x1,y1,z1){
   const dx=x1-x0, dy=y1-y0, dz=z1-z0;
   const L=Math.hypot(dx,dy,dz);
@@ -1160,8 +1202,15 @@ function step(dt){
       // الكاميرا مش بتنزل تحت رجلين اللاعب (كانت الأرض بتحجبها في الشعاع القديم)
       if (cy < feet + 0.25) cy = feet + 0.25;
     } catch (e) {}
+    /* الكاميرا لو وقعت جوّه صندوق (الشعاع بدأ جوّه الحجر) بنسحبها ناحية الراس */
+    for (let _i = 0; _i < 6 && solidAt(cx, cy, cz, 0.12); _i++) {
+      cx = P.x + (cx - P.x) * 0.6; cz = P.z + (cz - P.z) * 0.6; cy = headY + (cy - headY) * 0.6;
+    }
     cam.position.set(cx, cy, cz);
     cam.lookAt(P.x, feet + 1.30, P.z);
+    /* لزقت في اللاعب (حيطة وراه) ⇒ نخفي الموديل ونرجّع السلاح بدل ما الراس تغطي الشاشة */
+    const _camD = Math.hypot(cx - P.x, cz - P.z);
+    if (pm && _camD < 1.15) { pm.visible = false; if (gun && !_sc) gun.visible = true; }
   } else {
     cam.position.set(P.x,P.y,P.z);cam.rotation.set(P.pitch,P.yaw,0,'YXZ');
   }
