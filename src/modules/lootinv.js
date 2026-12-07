@@ -70,8 +70,8 @@ export const CFG = {
   panelRadius: 4.5,           // مسافة قائمة اللوت
   overfullSlow: 0.92,         // فوق ٩٠٪ من السعة: حركة أبطأ شوية (768)
   healMoveMul: 0.35,          // العلاج بيقفل الجري (419)
-  weightCap: 28,              // 145: سقف الوزن بالكيلو بديل/مكمّل للخانات
-  packWeight: [0, 6, 10, 14], // الشنطة ١/٢/٣ بتزود سقف الوزن
+  weightCap: 9,               // 145: سقف الوزن بالكيلو — من غير شنطة (قرار علي 12:31)
+  packWeight: [9, 12, 18, 26],// سقف الوزن الكلي: من غير شنطة / شنطة ١ / ٢ / ٣
   equipMoveMul: 0.5,          // 779: وقت لبس الدرع — بتبقى أبطأ
   equipDur: 1.2,              // ثانية لبس السترة/الخوذة
   splitMin: 2,                // 765: أقل كمية تسمح بالتقسيم
@@ -105,14 +105,29 @@ function defaultInv() {
 export function kgOf(id, n) {
   const it = ITEMS[id]; if (!it) return 0;
   n = n || 1;
-  if (it.kind === 'ammo') return n * 0.012;
+  if (it.kind === 'ammo') return n * 0.01;
   if (it.kg != null) return it.kg * n;
   return (it.w || 1) * 0.9 * n;
 }
 export function weightCap() {
-  const pack = CFG.packWeight[INV.equip.backpack | 0] || 0;
+  const lvl = INV.equip.backpack | 0;
+  const pack = CFG.packWeight[lvl] != null ? CFG.packWeight[lvl] : CFG.weightCap;
   const tac = INV.equip.tactical === 'tacticalpack' ? 3 : 0;
-  return CFG.weightCap + pack + tac;
+  return pack + tac;
+}
+
+// 145: هل العنصر ده هيعدّي السقف؟ بيتسأل قبل الأخذ عشان العلامة تظهر في اللعب
+export function wouldOverflow(id, n) {
+  const it = ITEMS[id];
+  if (!it) return false;
+  if (it.kind === 'helmet' || it.kind === 'vest') return false;   // العتاد بيتلبس ومابيشغلش وزن في الشنطة
+  return weightUsed() + kgOf(id, n || 1) > weightCap() + 0.001;
+}
+
+// نص العلامة: بتقول «ليه» مش أيقونة صامتة
+export function overflowTag(id, n) {
+  if (!wouldOverflow(id, n)) return '';
+  return 'تقيل — السقف ' + AD(weightCap()) + ' كجم';
 }
 export function weightUsed() {
   let w = 0;
@@ -964,6 +979,9 @@ const CSS = `
 #li-bag .row{display:flex;justify-content:space-between;gap:8px;background:#ffffff0d;border:1px solid #ffffff1c;
   border-radius:10px;padding:7px 10px;margin-bottom:5px;font-size:13px}
 #li-bag .l{display:flex;align-items:baseline;gap:6px;min-width:0}
+#li-bag .over,#li-near .over{color:#e8b45a}
+#li-bag .row.over,#li-near .row.over{border-color:#e8b45a55}
+#li-bag .over,#li-near .over{font-style:normal;font-size:11px;opacity:.95}
 #li-bag .q{font-style:normal;opacity:.8;font-size:12px}
 #li-bag .all{width:100%;min-height:40px;border:0;border-radius:11px;background:linear-gradient(180deg,#f0d68c,#d8b45a);
   color:#151a22;font-weight:800;font-family:inherit;font-size:14px}
@@ -1155,6 +1173,9 @@ function renderNear() {
     const np = itemParts(it);
     sp.textContent = np.name;
     if (np.qty) { const q = el('i', 'q', l); q.textContent = np.qty; }
+    // 145: قبل ما تضغط — العلامة بتقول إن العنصر هيعدّي سقف الوزن وليه
+    const ov = (it.kind === 'bag' || it.kind === 'drop' || it.kind === 'box') ? '' : overflowTag(it.id, it.n || 1);
+    if (ov) { const w = el('s', 'over', l); w.textContent = ov; row.classList.add('over'); }
     const dd = el('b', '', row); dd.textContent = AD(Math.round(d * 10) / 10) + ' م';
     const grab = e => { e.preventDefault(); e.stopPropagation(); if (it.kind === 'box') { openBox(it); return; } if (takeWorld(it)) { UI.nearKey = ''; renderNear(); renderInv(); } };
     row.addEventListener('touchstart', grab, { passive: false });
@@ -1213,6 +1234,8 @@ export function renderBag() {
     if (needs.hurt > 0 && (r.kind === 'med' || r.kind === 'boost' || r.kind === 'vest' || r.kind === 'helmet')) {
       const tag = el('s', 'team', row); tag.textContent = 'لفريقك';
     }
+    const ovb = overflowTag(r.id, r.n || 1);
+    if (ovb) { const w = el('s', 'over', row); w.textContent = ovb; row.classList.add('over'); }
     const b = el('b', '', row); b.textContent = 'خد';
     row.addEventListener('click', e => { e.preventDefault(); takeBagItem(i); });
   });
@@ -1409,7 +1432,7 @@ export function tick(dt, now) {
 export const api = {
   ITEMS, INV, CFG, AUTO, AUTO_USED_AMMO_ONLY,
   capacity, used, free, addItem, removeItem, count, setBackpack, equipArmor, absorb, repairArmor,
-  kgOf, weightUsed, weightCap, overweight, splitStack, tickEquip, levelColor, tickLabels, syncGearVisual, teamNeeds,
+  kgOf, weightUsed, weightCap, overweight, wouldOverflow, overflowTag, splitStack, tickEquip, levelColor, tickLabels, syncGearVisual, teamNeeds,
   callDrop, flareAt, medDropDue, makeMedDropContents, makeArmorDropContents,
   useItem, tickHeal, boostSpeed, canUse, itemLabel, buildingKind, rollItem,
   spawnMapLoot, addWorld, removeWorld, deathBag, airdropAt, dropSpot, makeDropContents,
