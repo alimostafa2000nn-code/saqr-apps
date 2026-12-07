@@ -921,7 +921,7 @@ for (const k of ['state', 'down', 'revive', 'bleedOut', 'selfRevive', 'ping', 'c
 register('squad', REG_API);
 try {
   if (typeof window !== 'undefined') {
-    window.__SQ = api();
+    window.__SQ = REG_API;   // نفس كائن الـregistry: بيفوّر على آخر instance — مش snapshot وقت الاستيراد
     window.__SQ_DOWN = () => down();
     window.__SQ_REVIVE = () => revive('test');
   }
