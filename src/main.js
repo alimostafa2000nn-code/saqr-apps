@@ -309,14 +309,22 @@ function mapMode(id){
   if(/^map_training/.test(id)) return 'training';
   return 'classic';
 }
+let NEXT_VARIANT=0;   // ١ = الساحة ٦٥م · ٣ = وادي ٢٠٠م · ٤ = ساحل ٢٠٠م (قرار علي)
 async function startMatch(cfg){
   cfg = cfg || {};
+  /* اختيار الخريطة من المنيو: variant بيوصّل نفس رقم نسخة الخريطة عند وكيل الخرايط.
+     لو مش محدد، سيب applyMapScale تقرا ?variant= من الرابط (الافتراضي ١). */
+  { const _v=(cfg.variant|0);
+    NEXT_VARIANT = _v>0 ? _v : 0;
+    try{ if(NEXT_VARIANT) window.__MAP_VARIANT=NEXT_VARIANT; else delete window.__MAP_VARIANT; }catch(e){} }
   /* تغيير الجودة بيتطبق هنا — أول الماتش. مفيش تبديل باسات وسط اللعب. */
   if (GFX_NEXT) { const q = GFX_NEXT; GFX_NEXT = null; try { applyGfx(q); } catch (e) {} }
   const id = cfg.map || 'map_arena_yard';
   const j = await loadMap(id);
   const mid = MENU_MODE[cfg.mode || ''] || mapMode(id);
-  if (j) { modes.setMap(j);
+  /* باج قديم: كان بيتبعت كائن ملخّص التحميل ({b,w,c,...}) بدل JSON الخريطة نفسه،
+     فـmodes.S.map كان بيفضل فاضي. الصح: MAPJSON (الخريطة الخام بعد المقاس). */
+  if (j) { try{ modes.setMap(MAPJSON||j); }catch(e){ logErr(e,'setMap'); }
     classicEnded = 0; graceUntil = performance.now() + 3000;
     // البوتات بتيجي من bots_config (me/vs) اللي modes بتبعتها جوّه start — والتوليد المباشر fallback بس
     // ٩٠١: playerCount كان ١ والمنيو مش بيبعت players — فـmodes كان بيلعب ماتش لاعب واحد
@@ -381,6 +389,7 @@ async function _doLoad(id){
   for(const it of loot)scene.remove(it.m);loot.length=0;
   for(const b of bots)scene.remove(b.m);bots.length=0;
   MAPCTX={scene,worldMeshes,boxes};
+  if(NEXT_VARIANT) MAPCTX.mapVariant=NEXT_VARIANT;
   const _map=await loadMapInto(MAPCTX,id);
   _pg(45);
   const j=_map.json;
