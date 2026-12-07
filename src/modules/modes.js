@@ -40,6 +40,10 @@
    الأوضاع: classic / arena / control / tdm / training / defend / solo / challenge
    ========================================================================== */
 
+import * as THREE from 'three';
+import { game as SQ_GAME, on as busOn, EV as BUS_EV } from '../shared.js';
+import * as squad from './squad.js';
+
 /* ------------------------------ أدوات صغيرة ------------------------------ */
 const AR = '٠١٢٣٤٥٦٧٨٩';
 const LRM = '\u2068', PDI = '\u2069';   // FSI…PDI: عزل السطر باتجاهه الطبيعي
@@ -154,6 +158,110 @@ const MODES = {
     times: [5], time: 5, respawn: 'infinite', tickets: 0,
     zone: false, zoneDps: 0, scoreLimit: 0, win: 'score', record: true
   },
+  /* ---- أوضاع ٢٠٢٦ (مجموعة أوضاع اللعب) ---- */
+  /* 159/332/533: قناصة فقط */
+  sniper: {
+    id: 'sniper', key: 'mode_sniper', name: 'قناصة فقط', short: 'سكوب',
+    desc: 'كل اللاعبين بقناصة. المسافات والتمويه أهم من الرمي السريع.',
+    teamBased: true, teams: 2, teamsAllowed: [2, 3, 4],
+    times: [5, 10], time: 10, respawn: 'tickets', tickets: TICKET_MAX,
+    zone: false, zoneDps: 0, scoreLimit: 30, win: 'score', record: false,
+    weaponClass: ['sniper', 'dmr'], rounds: 0
+  },
+  /* 160/326: قريب فقط / سكاكين */
+  shotgun: {
+    id: 'shotgun', key: 'mode_shotgun', name: 'قريب فقط', short: 'شوزن',
+    desc: 'شوزن وسكاكين على خريطة صغيرة. أسرع وضع في اللعبة.',
+    teamBased: true, teams: 2, teamsAllowed: [2, 3, 4],
+    times: [3, 5], time: 5, respawn: 'infinite', tickets: 0,
+    zone: false, zoneDps: 0, scoreLimit: 25, win: 'score', record: false,
+    weaponClass: ['shotgun', 'melee'], rounds: 0
+  },
+  knife: {
+    id: 'knife', key: 'mode_knife', name: 'سكاكين فقط', short: 'سكاكين',
+    desc: 'مفيش رصاص خالص. قريب وسريع ومضحك.',
+    teamBased: true, teams: 2, teamsAllowed: [2, 3, 4],
+    times: [3], time: 3, respawn: 'infinite', tickets: 0,
+    zone: false, zoneDps: 0, scoreLimit: 20, win: 'score', record: false,
+    weaponClass: ['melee'], rounds: 0
+  },
+  /* 161/349: مسدسات فقط */
+  pistol: {
+    id: 'pistol', key: 'mode_pistol', name: 'مسدسات فقط', short: 'مسدس',
+    desc: 'كل اللاعبين بمسدسات. كل طلقة بتتحسب.',
+    teamBased: true, teams: 2, teamsAllowed: [2, 3, 4],
+    times: [5], time: 5, respawn: 'infinite', tickets: 0,
+    zone: false, zoneDps: 0, scoreLimit: 25, win: 'score', record: false,
+    weaponClass: ['pistol'], rounds: 0
+  },
+  /* 170/318: هاردكور */
+  hardcore: {
+    id: 'hardcore', key: 'mode_hardcore', name: 'هاردكور', short: 'هاردكور',
+    desc: 'ضرر مضاعف، بدون دروع، ومفيش كروس هير. الغلطة الواحدة بتموت.',
+    teamBased: true, teams: 2, teamsAllowed: [2, 3, 4],
+    times: [5, 10], time: 10, respawn: 'tickets', tickets: 20,
+    zone: false, zoneDps: 0, scoreLimit: 25, win: 'score', record: false,
+    hardcore: true, hud: false
+  },
+  /* 157/344: أول فريق ٤٠ قتلة */
+  tdm40: {
+    id: 'tdm40', key: 'mode_tdm40', name: 'أول فريق ٤٠', short: '٤٠ قتلة',
+    desc: 'تيم ديث ماتش بعدد: أول فريق يوصل ٤٠ قتلة. الماتش بيخلص لما حد يستحق.',
+    teamBased: true, teams: 2, teamsAllowed: [2, 3, 4],
+    times: [10, 15], time: 15, respawn: 'infinite', tickets: 0,
+    zone: false, zoneDps: 0, scoreLimit: 40, win: 'score', record: false
+  },
+  /* 158: أول فريق ٥٠ */
+  tdm50: {
+    id: 'tdm50', key: 'mode_tdm50', name: 'أول فريق ٥٠', short: '٥٠ قتلة',
+    desc: 'نفس التيم ديث ماتش بعدد أكبر، ووقت أطول لتجربة الأسلحة.',
+    teamBased: true, teams: 2, teamsAllowed: [2, 3, 4],
+    times: [15], time: 15, respawn: 'infinite', tickets: 0,
+    zone: false, zoneDps: 0, scoreLimit: 50, win: 'score', record: false
+  },
+  /* 308/166: ماتش قصير والدايرة بتقفل أسرع */
+  miniZone: {
+    id: 'miniZone', key: 'mode_mini_zone', name: 'ماتش سريع', short: '٨ دقايق',
+    desc: 'نفس الكلاسيك بس الدايرة بتقفل أسرع، فاللعب مكثف من أول دقيقة.',
+    teamBased: true, teams: 1, teamsAllowed: [1, 2, 3, 4],
+    times: [8], time: 8, respawn: 'none', tickets: 0,
+    zone: true, zoneDps: 2, scoreLimit: 0, win: 'survive', record: false, fastZone: 1.8
+  },
+  /* 163/316/331/356: موجات زومبي */
+  zombies: {
+    id: 'zombies', key: 'mode_zombies', name: 'موجات زومبي', short: 'زومبي',
+    desc: 'موجات أعداء بتزيد وتصعب، والفريق بيدافع. الذكاء بسيط ومحتاجش أي سيرفر.',
+    teamBased: true, coop: true, teams: 1, teamsAllowed: [1],
+    times: [10, 15], time: 10, respawn: 'tickets', tickets: TICKET_MAX,
+    zone: false, zoneDps: 0, scoreLimit: 0, win: 'waves', record: false,
+    waves: 8, waveDps: 5, pointRadius: 16, pointHp: 120
+  },
+  /* 325: وضع القنبلة */
+  bomb: {
+    id: 'bomb', key: 'mode_bomb', name: 'وضع القنبلة', short: 'قنبلة',
+    desc: 'فريق بيزرع قنبلة في موقع وفريق بيفكها. جولات، ومفيش رجوع بعد الموت.',
+    teamBased: true, teams: 2, teamsAllowed: [2],
+    times: [10], time: 10, respawn: 'none', tickets: 0,
+    zone: false, zoneDps: 0, scoreLimit: 0, win: 'rounds', record: false,
+    rounds: 5, roundMinutes: 2, bomb: true
+  },
+  /* 328: الاستحواذ على العلم */
+  ctf: {
+    id: 'ctf', key: 'mode_ctf', name: 'الاستحواذ على العلم', short: 'العلم',
+    desc: 'فريقين، كل واحد عنده علم. خد علم التاني وارجع بيه لقاعدتك.',
+    teamBased: true, teams: 2, teamsAllowed: [2],
+    times: [10], time: 10, respawn: 'tickets', tickets: TICKET_MAX,
+    zone: false, zoneDps: 0, scoreLimit: 3, win: 'score', record: false, ctf: true
+  },
+  /* 327: سباق الأسلحة */
+  gunGame: {
+    id: 'gunGame', key: 'mode_gun_game', name: 'سباق الأسلحة', short: 'جَن جيم',
+    desc: 'كل قتلة بترقّي سلاحك لواحد تاني، وآخر سلاح سكينة. أول واحد يخلص السلسلة بيكسب.',
+    teamBased: false, teams: 1, teamsAllowed: [1],
+    times: [10], time: 10, respawn: 'infinite', tickets: 0,
+    zone: false, zoneDps: 0, scoreLimit: 0, win: 'ladder', record: false,
+    ladder: 8
+  },
   /* تحدي ٣ دقايق */
   challenge: {
     id: 'challenge', key: 'mode_challenge_3', name: 'تحدي ٣ دقايق', short: 'تحدي',
@@ -164,7 +272,8 @@ const MODES = {
     zone: false, zoneDps: 0, scoreLimit: 0, win: 'score', record: true
   }
 };
-const MODE_ORDER = ['classic', 'control', 'tdm', 'arena', 'defend', 'solo', 'challenge', 'training'];
+const MODE_ORDER = ['classic', 'miniZone', 'control', 'tdm', 'tdm40', 'tdm50', 'arena', 'sniper', 'shotgun',
+  'pistol', 'knife', 'hardcore', 'gunGame', 'bomb', 'ctf', 'zombies', 'defend', 'solo', 'challenge', 'training'];
 
 /* نصوص احتياطية (لو مفيش ctx.t) — نفس مفاتيح strings_ar.json */
 const FALLBACK = {
@@ -261,7 +370,25 @@ function normalize(cfg) {
     countdown: clamp(num(cfg.countdown, 3), 0, 10),
     humans: clamp(Math.round(num(cfg.humans, 1)), 1, 4),
     hud: cfg.hud !== false,
-    record: !!def.record
+    record: !!def.record,
+    /* ---- قواعد أوضاع اللعب (2026) ---- */
+    weaponClass: Array.isArray(cfg.weaponClass) ? cfg.weaponClass.slice()
+      : (Array.isArray(def.weaponClass) ? def.weaponClass.slice() : null),   // 159/160/161/326/332/533/349
+    hardcore: cfg.hardcore === undefined ? !!def.hardcore : !!cfg.hardcore,  // 170/318
+    noHud: cfg.hud === undefined ? (def.hud === false) : cfg.hud === false,   // 318
+    rounds: clamp(Math.round(num(cfg.rounds, def.rounds || 0)), 0, 9),        // 531/339
+    roundMinutes: Math.max(0, num(cfg.roundMinutes, def.roundMinutes || 0)),  // 532
+    ladder: clamp(Math.round(num(cfg.ladder, def.ladder || 0)), 0, 20),       // 327
+    weather: (cfg.weather === 'night' || cfg.weather === 'sandstorm') ? cfg.weather : null, // 167/168
+    redZone: cfg.redZone === undefined ? !!def.redZone : !!cfg.redZone,       // 154
+    airdrop: cfg.airdrop === undefined ? !!def.airdrop : !!cfg.airdrop,       // 155/156
+    lootLevel: (cfg.lootLevel === 'high' || cfg.lootLevel === 'low') ? cfg.lootLevel : null, // 534/319
+    botRamp: cfg.botRamp === undefined ? true : !!cfg.botRamp,                // 510
+    easyStart: cfg.easyStart === undefined ? true : !!cfg.easyStart,          // 290
+    firstKillBonus: cfg.firstKillBonus === undefined ? true : !!cfg.firstKillBonus, // 581
+    lastKillBonus: cfg.lastKillBonus === undefined ? true : !!cfg.lastKillBonus,   // 582
+    bomb: !!def.bomb, ctf: !!def.ctf,                 // 325 / 328
+    fastZone: Math.max(1, num(cfg.fastZone, def.fastZone || 1))                    // 308/166
   };
 }
 
@@ -280,7 +407,9 @@ function create(ctx) {
     stats: { shots: 0, hits: 0 },
     result: null,
     records: loadStore(),
-    seed: 1
+    seed: 1,
+    fx: { weather: null, prev: null, red: null, redNext: 0, drop: null, dropNext: 0, meshes: [] },
+    rounds: null
   };
   let hudEl = null, hudSig = '', hudNext = 0, zoneAcc = 0, captureAcc = 0;
 
@@ -350,7 +479,8 @@ function create(ctx) {
   function hudText() {
     if (S.phase === 'idle' || !S.cfg) return { title: '', main: '', sub: '', mainParts: [], subParts: [] };
     const def = MODES[S.mode];
-    const name = tr(def.key) || def.name;
+    const _nm = tr(def.key);
+    const name = (_nm && _nm !== def.key) ? _nm : def.name;
     const timed = S.cfg.timeMinutes > 0;
     const mainParts = [], subParts = [];
     let title = name + (timed ? ' · ' + clockAr(S.timeLeft) : '');
@@ -365,6 +495,22 @@ function create(ctx) {
       if (S.cfg.respawn === 'tickets') {
         mainParts.push('إحياء ' + S.teams.map(x => AD(Math.max(0, x.tickets))).join('/'));
       }
+    }
+
+    /* الأوضاع اللي هدفها عدد قتلات أو هدف خاص (قناصة/مسدسات/٤٠-٥٠/علم/قنبلة) */
+    if (def && def.win === 'score' && !(S.mode === 'tdm' || S.mode === 'control' || S.mode === 'arena')) {
+      for (const tm of S.teams) mainParts.push(TEAM_KEYS[tm.id] + ' ' + AD(Math.floor(tm.score)));
+      mainParts.push('الهدف ' + AD(S.cfg.scoreLimit || 0));
+    }
+    if (S.rounds) subParts.push('جولة ' + AD(S.rounds.cur) + '/' + AD(S.rounds.total));
+    if (S.bomb) {
+      if (S.bomb.planted) subParts.push('القنبلة مزروعة ' + clockAr(Math.max(0, S.bomb.fuse)));
+      else if (S.bomb.plant > 0) subParts.push('بيزرع ' + pct(S.bomb.plant / 4000));
+      else subParts.push('ازرع القنبلة في الموقع');
+    }
+    if (S.ctf) {
+      subParts.push('العلم ' + AD(S.ctf.scores[0]) + '/' + AD(S.cfg.scoreLimit || 3));
+      if (S.ctf.carried) subParts.push('ماسك العلم');
     }
 
     if (S.mode === 'classic') {
@@ -917,6 +1063,18 @@ function create(ctx) {
       if (S.waves.done >= S.waves.total && S.waves.alive === 0) return endMatch(0, 'waves');
       return;
     }
+    // أي وضع هدفه النقاط (قناصة/مسدسات/شوتجن/هاردكور/عدّاد ٤٠-٥٠/علم)
+    if ((MODES[mode] && MODES[mode].win === 'score') && mode !== 'arena' && mode !== 'control' && mode !== 'tdm') {
+      if (cfg.scoreLimit > 0) {
+        const reached = S.teams.filter(t => t.score >= cfg.scoreLimit);
+        if (reached.length) {
+          reached.sort((a, b) => b.score - a.score);
+          return endMatch(reached[0].id, 'score');
+        }
+      }
+      return;
+    }
+    if (mode === 'bomb' && S.bomb && S.bomb.exploded) return endMatch(S.bomb.exploded, 'score');
     if (mode === 'tdm' || mode === 'arena' || mode === 'control') {
       // فريق خلصت نقاط إحياءه
       if (cfg.respawn === 'tickets') {
@@ -969,7 +1127,13 @@ function create(ctx) {
     makePlayers(c);
     if (c.mode === 'control') buildPoints(c);
     if (c.zone) buildZone(c);
-    if (c.mode === 'defend') buildDefend(c);
+    if (c.mode === 'defend' || c.mode === 'zombies') buildDefend(c);
+    if (c.mode === 'bomb') buildBomb();
+    if (c.mode === 'ctf') buildCtf();
+    clearFx();
+    applyWeather(c.weather);
+    armHardcore();
+    startRounds(c);
     S.phase = S.countdown > 0 ? 'countdown' : 'live';
     emit('start', { mode: c.mode, cfg: c });
     if (S.phase === 'live') emit('live', { mode: c.mode });
@@ -981,6 +1145,7 @@ function create(ctx) {
     if (S.phase === 'idle') return state();
     const was = S.phase;
     S.phase = 'idle';
+    clearFx();
     emit('stop', { reason: reason || 'manual', was });
     destroyHud();
     return state();
@@ -1096,7 +1261,19 @@ function create(ctx) {
       defend: S.defend ? { hp: S.defend.hp, max: S.defend.max, x: S.defend.x, z: S.defend.z, r: S.defend.r } : null,
       players: S.players.filter(p => !p.wave).length,
       alive: S.players.filter(p => p.alive && !p.wave).length,
-      result: S.result
+      result: S.result,
+      rules: {
+        weather: S.fx.weather || null,
+        redZone: S.fx.red ? { x: S.fx.red.x, z: S.fx.red.z, r: S.fx.red.r, warn: S.t < S.fx.red.warnUntil } : null,
+        airdrop: S.fx.drop ? { x: S.fx.drop.x, z: S.fx.drop.z, taken: S.fx.drop.taken } : null,
+        rounds: S.rounds ? { cur: S.rounds.cur, total: S.rounds.total, wins: Object.assign({}, S.rounds.wins) } : null,
+        hardcore: !!(S.cfg && S.cfg.hardcore),
+        weaponClass: (S.cfg && S.cfg.weaponClass) || null,
+        bomb: S.bomb ? { site: S.bomb.site, planted: S.bomb.planted, plant: Math.round(S.bomb.plant),
+          fuse: Math.max(0, Math.round(S.bomb.fuse)), defuse: Math.round(S.bomb.defuse),
+          sites: S.bomb.sites.map(s => ({ x: s.x, z: s.z, r: s.r })) } : null,
+        ctf: S.ctf ? { a: S.ctf.a, b: S.ctf.b, carried: S.ctf.carried, scores: S.ctf.scores.slice() } : null
+      }
     };
   }
 
@@ -1108,12 +1285,389 @@ function create(ctx) {
     }));
   }
 
+  /* ======================= تنفيذ قواعد الأوضاع (2026) =======================
+     كل حاجة هنا بتتنفّذ جوه modes.js نفسه، من غير أي تعديل في main.js.
+     لو المشهد مش موجود (اختبار headless) كل دالة بترجع من غير ما تعمل حاجة. */
+  function sceneOf() { return (SQ_GAME && SQ_GAME.scene) || null; }
+  function camOf() { return (SQ_GAME && SQ_GAME.camera) || null; }
+  function playerObj() { return (SQ_GAME && SQ_GAME.P) || null; }
+  function botList() { return (SQ_GAME && Array.isArray(SQ_GAME.bots)) ? SQ_GAME.bots : []; }
+
+  function addMesh(mesh) {
+    const sc = sceneOf();
+    if (!sc || !mesh) return null;
+    try { sc.add(mesh); S.fx.meshes.push(mesh); } catch (e) { return null; }
+    return mesh;
+  }
+  function clearFx() {
+    for (const m of S.fx.meshes) {
+      try { if (m.parent) m.parent.remove(m); } catch (e) {}
+      try { if (m.geometry) m.geometry.dispose(); } catch (e) {}
+      try { if (m.material) { if (m.material.map) m.material.map.dispose(); m.material.dispose(); } } catch (e) {}
+    }
+    S.fx.meshes.length = 0;
+    S.fx.red = null; S.fx.drop = null; S.fx.redNext = 0; S.fx.dropNext = 0;
+    restoreWeather();
+  }
+
+  /* ---- 167/168: ليل وعاصفة رملية ---- */
+  function fxOverlay() {
+    if (typeof document === 'undefined') return null;
+    let o = document.getElementById('modes-fx');
+    if (!o) {
+      o = document.createElement('div');
+      o.id = 'modes-fx';
+      o.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:5;transition:background .5s linear';
+      try { (document.body || document.documentElement).appendChild(o); } catch (e) { return null; }
+    }
+    return o;
+  }
+  function applyWeather(kind) {
+    const sc = sceneOf();
+    S.fx.weather = kind || null;
+    if (!sc) return;
+    if (!S.fx.prev) {
+      S.fx.prev = {
+        fog: sc.fog || null,
+        fogDensity: sc.fog && sc.fog.density,
+        bgInt: sc.backgroundIntensity,
+        sun: SQ_GAME.sun ? SQ_GAME.sun.intensity : null
+      };
+    }
+    try {
+      if (!sc.fog && THREE.FogExp2) sc.fog = new THREE.FogExp2(0xbcd6ee, 0.004);
+      if (kind === 'night') {
+        if (sc.fog) { sc.fog.color.setHex(0x0b1220); sc.fog.density = Math.max(0.008, (S.fx.prev.fogDensity || 0.004) * 1.6); }
+        sc.backgroundIntensity = 0.06;
+        if (SQ_GAME.sun) SQ_GAME.sun.intensity = 0.18;
+      } else if (kind === 'sandstorm') {
+        if (sc.fog) { sc.fog.color.setHex(0xc9a06a); sc.fog.density = Math.max(0.02, (S.fx.prev.fogDensity || 0.004) * 5); }
+        sc.backgroundIntensity = 0.35;
+        if (SQ_GAME.sun) SQ_GAME.sun.intensity = 0.85;
+      } else restoreWeather();
+      const o = fxOverlay();
+      if (o) o.style.background = kind === 'night'
+        ? 'radial-gradient(circle at 50% 38%, rgba(10,16,34,.42), rgba(3,6,14,.78))'
+        : kind === 'sandstorm' ? 'linear-gradient(180deg, rgba(196,152,96,.55), rgba(168,128,80,.42))'
+        : 'transparent';
+    } catch (e) {}
+  }
+  function restoreWeather() {
+    const o = (typeof document !== 'undefined') ? document.getElementById('modes-fx') : null;
+    if (o) o.style.background = 'transparent';
+    const sc = sceneOf(), pv = S.fx.prev;
+    if (!sc || !pv) return;
+    try {
+      if (sc.fog && pv.fogDensity !== undefined && pv.fogDensity !== null) sc.fog.density = pv.fogDensity;
+      if (sc.fog && pv.fog && pv.fog.color) sc.fog.color.copy(pv.fog.color);
+      if (pv.bgInt !== undefined) sc.backgroundIntensity = pv.bgInt;
+      if (SQ_GAME.sun && pv.sun !== null) SQ_GAME.sun.intensity = pv.sun;
+    } catch (e) {}
+  }
+
+  /* ---- 154: ريد زون ---- */
+  function startRedZone() {
+    if (!S.cfg || !S.cfg.redZone) return null;
+    const half = Math.max(60, S.map.half * 0.6);
+    const ang = Math.random() * Math.PI * 2, rad = Math.random() * half;
+    const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
+    const r = 26;
+    const mesh = (typeof THREE !== 'undefined')
+      ? new THREE.Mesh(new THREE.CylinderGeometry(r, r, 60, 24, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0xff2d2d, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false }))
+      : null;
+    if (mesh) { mesh.position.set(x, 30, z); addMesh(mesh); }
+    S.fx.red = { x, z, r, until: S.t + 8000, warnUntil: S.t + 5000, mesh, hitAt: 0 };
+    emit('red_zone', { x, z, r, warn: 5 });
+    return S.fx.red;
+  }
+  function tickRedZone(ms) {
+    if (!S.cfg || !S.cfg.redZone) return;
+    if (!S.fx.red) {
+      if (!S.fx.redNext) S.fx.redNext = S.t + 22000;
+      if (S.t >= S.fx.redNext) { S.fx.redNext = 0; startRedZone(); }
+      return;
+    }
+    const rz = S.fx.red;
+    if (rz.mesh) { try { rz.mesh.rotation.y += ms * 0.0004; } catch (e) {} }
+    if (S.t >= rz.until) {
+      if (rz.mesh) { try { if (rz.mesh.parent) rz.mesh.parent.remove(rz.mesh); } catch (e) {} }
+      const i = S.fx.meshes.indexOf(rz.mesh); if (i >= 0) S.fx.meshes.splice(i, 1);
+      S.fx.red = null; S.fx.redNext = S.t + 22000;
+      emit('red_zone_end', {});
+      return;
+    }
+    if (S.t < rz.warnUntil) return;                 // تحذير قبل الضرب
+    if (S.t - rz.hitAt < 1000) return;
+    rz.hitAt = S.t;
+    const P = playerObj();
+    if (P && !P.dead && Math.hypot(P.x - rz.x, P.z - rz.z) < rz.r) {
+      try { if (typeof ctx.player === 'object' && ctx.player && typeof ctx.player.damage === 'function') ctx.player.damage(35); } catch (e) {}
+    }
+    for (const b of botList()) {
+      if (!b || !b.m || b.m.visible === false) continue;
+      if (Math.hypot(b.m.position.x - rz.x, b.m.position.z - rz.z) < rz.r) { try { b.hp -= 35; } catch (e) {} }
+    }
+    emit('red_zone_hit', { x: rz.x, z: rz.z });
+  }
+
+  /* ---- 155/156: أردروب وفلير ---- */
+  function dropAirdrop() {
+    if (!S.cfg || !S.cfg.airdrop) return null;
+    if (S.fx.drop) return S.fx.drop;
+    const half = Math.max(40, S.map.half * 0.4);
+    const ang = Math.random() * Math.PI * 2, rad = Math.random() * half;
+    const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
+    let mesh = null;
+    if (typeof THREE !== 'undefined') {
+      mesh = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.1, 1.4),
+        new THREE.MeshLambertMaterial({ color: 0xc0392b }));
+      mesh.position.set(x, 1.1, z);
+      addMesh(mesh);
+      const smoke = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.6, 9, 12, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0xff5b4a, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false }));
+      smoke.position.set(x, 5, z);
+      addMesh(smoke);
+      S.fx.dropSmoke = smoke;
+    }
+    S.fx.drop = { x, z, mesh, taken: false };
+    emit('airdrop', { x, z });
+    return S.fx.drop;
+  }
+  function tickAirdrop(ms) {
+    if (!S.cfg || !S.cfg.airdrop) return;
+    if (!S.fx.drop) {
+      if (!S.fx.dropNext) S.fx.dropNext = S.t + 45000;
+      if (S.t >= S.fx.dropNext) { S.fx.dropNext = 0; dropAirdrop(); }
+      return;
+    }
+    const d = S.fx.drop;
+    if (S.fx.dropSmoke) { try { S.fx.dropSmoke.rotation.y += ms * 0.0006; } catch (e) {} }
+    if (d.taken) return;
+    const P = playerObj();
+    if (P && !P.dead && Math.hypot(P.x - d.x, P.z - d.z) < 2.6) {
+      d.taken = true;
+      try {
+        const T = (typeof window !== 'undefined') ? window.__T : null;
+        if (T && T.giveAmmo) { T.giveAmmo('5.56', 60); T.giveAmmo('7.62', 60); }
+        if (P) P.hp = Math.min(100, Math.max(P.hp, 100));
+      } catch (e) {}
+      emit('airdrop_taken', { x: d.x, z: d.z });
+    }
+  }
+
+  /* ---- 170: الهاردكور (ضرر مضاعف) — بيتحسب على الإصابة اللي جاية من اللعبة ---- */
+  let hardcoreArmed = false;
+  function armHardcore() {
+    if (hardcoreArmed) return;
+    hardcoreArmed = true;
+    try {
+      busOn(BUS_EV.PLAYER_HIT, (d) => {
+        if (!S.cfg || !S.cfg.hardcore || S.phase !== 'live') return;
+        const P = playerObj();
+        if (!P || P.dead || P.hp <= 0) return;
+        try { P.hp = Math.max(0, P.hp - num(d && d.damage, 0)); } catch (e) {}
+      });
+    } catch (e) {}
+  }
+
+  /* ---- 531/532/339: الجولات ---- */
+  function startRounds(cfg) {
+    if (!cfg.rounds) { S.rounds = null; return null; }
+    S.rounds = { total: cfg.rounds, cur: 1, wins: {}, need: Math.floor(cfg.rounds / 2) + 1,
+      minutes: cfg.roundMinutes || cfg.timeMinutes || 3 };
+    S.timeLeft = S.rounds.minutes * 60000;
+    return S.rounds;
+  }
+  function roundWinner() {
+    let best = null;
+    for (const tm of S.teams) {
+      if (!best || tm.score > best.score) best = tm;
+    }
+    return best ? best.id : null;
+  }
+  function endRound(winnerId) {
+    const R = S.rounds;
+    if (!R || S.phase !== 'live') return;
+    const w = (winnerId === undefined || winnerId === null) ? roundWinner() : winnerId;
+    if (w !== null && w !== undefined) R.wins[w] = (R.wins[w] || 0) + 1;
+    emit('round_end', { round: R.cur, winner: w, wins: Object.assign({}, R.wins) });
+    const champ = Object.keys(R.wins).find(k => R.wins[k] >= R.need);
+    if (champ !== undefined) { endMatch(parseInt(champ, 10), 'rounds'); return; }
+    R.cur++;
+    // جولة جديدة: كل اللاعبين بيرجعوا لمكان البداية
+    for (const p of S.players) {
+      if (p.wave) continue;
+      const sp = spawnPoint(p.team, S.players.indexOf(p));
+      p.alive = true; p.x = sp.x; p.z = sp.z; p.respawnAt = 0;
+    }
+    for (const tm of S.teams) { tm.score = 0; }
+    S.timeLeft = R.minutes * 60000;
+    const P = playerObj();
+    if (P) { try { P.dead = 0; P.hp = 100; P.x = spawnPoint(0, 0).x; P.z = spawnPoint(0, 0).z; } catch (e) {} }
+    emit('round_start', { round: R.cur, total: R.total });
+  }
+  function tickRounds(ms) {
+    if (!S.rounds || S.phase !== 'live') return;
+    const alive = S.players.filter(p => p.alive && !p.wave);
+    const teamsAlive = new Set(alive.map(p => p.team));
+    if (teamsAlive.size <= 1 && S.players.filter(p => !p.wave).length > 1) { endRound(); return; }
+    if (S.timeLeft <= 0) endRound();
+  }
+
+  /* ---- 325: وضع القنبلة ---- */
+  function buildBomb() {
+    const sites = S.map.flags.length >= 2 ? S.map.flags.slice(0, 2) : [
+      { id: 'site_a', label: 'أ', x: -40, z: 0, r: 10 },
+      { id: 'site_b', label: 'ب', x: 40, z: 0, r: 10 }
+    ];
+    S.bomb = { sites, site: 0, planted: false, plant: 0, fuse: 0, defuse: 0, exploded: null, owner: 0 };
+    return S.bomb;
+  }
+  function tickBomb(ms) {
+    const B = S.bomb, P = playerObj();
+    if (!B || !P) return;
+    const site = B.sites[B.site];
+    if (!site) return;
+    const d = Math.hypot(P.x - site.x, P.z - site.z);
+    if (!B.planted) {
+      if (d <= site.r) {
+        B.plant += ms;
+        if (B.plant >= 4000) { B.planted = true; B.fuse = 40000; emit('bomb_planted', { x: site.x, z: site.z }); }
+      } else B.plant = 0;
+      return;
+    }
+    B.fuse -= ms;
+    if (d <= site.r) {
+      B.defuse += ms;
+      if (B.defuse >= 6000) { B.planted = false; B.exploded = null; B.defuse = 0; B.fuse = 0; emit('bomb_defused', {}); endRound(0); }
+    } else B.defuse = 0;
+    if (B.fuse <= 0) { B.exploded = 1; emit('bomb_exploded', {}); B.exploded = null; endRound(1); B.planted = false; B.fuse = 0; }
+  }
+
+  /* ---- 328: العلم ---- */
+  function buildCtf() {
+    const a = spawnPoint(0, 0), b = spawnPoint(1, 0);
+    S.ctf = { a: { x: a.x, z: a.z }, b: { x: b.x, z: b.z }, carried: 0, by: null, scores: [0, 0] };
+    return S.ctf;
+  }
+  function tickCtf(ms) {
+    const C = S.ctf, P = playerObj();
+    if (!C || !P || P.dead) return;
+    if (!C.carried) {
+      if (Math.hypot(P.x - C.b.x, P.z - C.b.z) < 3) { C.carried = 1; emit('flag_taken', { team: 0 }); }
+      return;
+    }
+    if (Math.hypot(P.x - C.a.x, P.z - C.a.z) < 3) {
+      C.carried = 0; C.scores[0]++;
+      const tm = team(0); if (tm) tm.score = C.scores[0];
+      emit('flag_scored', { team: 0, score: C.scores[0] });
+    }
+  }
+
+  /* ---- شاشة اختيار الأوضاع (كل الأوضاع في مكان واحد) ---- */
+  function picker(open) {
+    if (typeof document === 'undefined') return null;
+    let panel = document.getElementById('modes-pick');
+    if (!panel) {
+      panel = document.createElement('div');
+      panel.id = 'modes-pick';
+      panel.style.cssText = 'position:fixed;inset:0;z-index:9;background:#05070cf5;display:none;' +
+        'flex-direction:column;gap:8px;padding:14px;overflow:auto;direction:rtl;font-family:Cairo,sans-serif;color:#fff';
+      const head = document.createElement('div');
+      head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;font-size:16px;font-weight:700';
+      head.textContent = 'الأوضاع';
+      const close = document.createElement('div');
+      close.textContent = '✕';
+      close.style.cssText = 'padding:6px 12px;border-radius:10px;background:#ffffff22';
+      close.addEventListener('pointerdown', () => { panel.style.display = 'none'; });
+      head.appendChild(close);
+      panel.appendChild(head);
+      const grid = document.createElement('div');
+      grid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px';
+      panel.appendChild(grid);
+      for (const id of MODE_ORDER) {
+        const def = MODES[id];
+        const b = document.createElement('div');
+        b.style.cssText = 'padding:10px;border-radius:12px;background:#ffffff12;border:1px solid #ffffff2a';
+        const t1 = document.createElement('div');
+        t1.textContent = def.name;
+        t1.style.cssText = 'font-size:14px;font-weight:700';
+        const t2 = document.createElement('div');
+        t2.textContent = def.short;
+        t2.style.cssText = 'font-size:11px;opacity:.7';
+        b.appendChild(t1); b.appendChild(t2);
+        b.addEventListener('pointerdown', () => {
+          const pc = S.cfg ? S.cfg.playerCount : 8;
+          panel.style.display = 'none';
+          try { start({ mode: id, playerCount: pc, countdown: 3 }); } catch (e) {}
+        });
+        grid.appendChild(b);
+      }
+      try { (document.body || document.documentElement).appendChild(panel); } catch (e) { return null; }
+    }
+    if (open !== false) panel.style.display = panel.style.display === 'flex' ? 'none' : 'flex';
+    return panel;
+  }
+
+  function pickerButton() {
+    if (typeof document === 'undefined' || document.getElementById('modes-pickbtn')) return;
+    const b = document.createElement('div');
+    b.id = 'modes-pickbtn';
+    b.textContent = '⚔';
+    b.style.cssText = 'position:fixed;left:10px;top:56px;width:36px;height:36px;border-radius:50%;' +
+      'background:#000000a8;border:1px solid #ffffff45;color:#fff;display:flex;align-items:center;' +
+      'justify-content:center;font-size:18px;z-index:8';
+    b.addEventListener('pointerdown', () => picker());
+    try { (document.body || document.documentElement).appendChild(b); } catch (e) {}
+  }
+
+  /* ---- 300: وضع المشاهدة (بنجهّز القايمة؛ الكاميرا محتاجة سطر في main) ---- */
+  function spectateTargets() {
+    const P = playerObj();
+    if (!P || !P.dead) return [];
+    const out = [];
+    for (const b of botList()) {
+      if (!b || !b.m || b.m.visible === false) continue;
+      out.push({ name: b.name || 'بوت', team: b.team, x: b.m.position.x, z: b.m.position.z });
+    }
+    return out;
+  }
+
+  function tickRules(ms) {
+    if (S.fx.weather) applyWeather(S.fx.weather);   // lighting.js بيعيد تطبيق جوّه كل فريم، فبنعيد فرض الجو
+    tickRedZone(ms);
+    tickAirdrop(ms);
+    tickRounds(ms);
+  }
+
+  /* ---- شاشة القوانين قبل الماتش (546) ---- */
+  function rulesLines(cfgIn) {
+    const c = cfgIn ? normalize(cfgIn) : S.cfg;
+    if (!c) return [];
+    const def = MODES[c.mode] || MODES.classic;
+    const L = [];
+    L.push({ k: 'rules_mode', v: def.name });
+    L.push({ k: 'rules_time', v: c.timeMinutes > 0 ? AD(c.timeMinutes) + ' دقيقة' : 'بلا وقت' });
+    if (c.rounds > 0) L.push({ k: 'rules_rounds', v: AD(c.rounds) + (c.roundMinutes ? ' × ' + AD(c.roundMinutes) + ' دقايق' : '') });
+    L.push({ k: 'rules_players', v: AD(c.playerCount) + ' · ' + AD(c.teamCount) + ' فريق' });
+    L.push({ k: 'rules_revive', v: c.respawn === 'none' ? 'مفيش رجوع' : c.respawn === 'infinite' ? 'رجوع فوري' : 'إحياء ' + AD(c.tickets) });
+    if (c.weaponClass) L.push({ k: 'rules_weapons', v: c.weaponClass.join(' · ') });
+    if (c.hardcore) L.push({ k: 'rules_hardcore', v: 'ضرر مضاعف · بدون دروع' });
+    if (c.noHud) L.push({ k: 'rules_nohud', v: 'بدون كروس هير' });
+    if (c.weather) L.push({ k: 'rules_weather', v: c.weather === 'night' ? 'ليل' : 'عاصفة رملية' });
+    if (c.lootLevel) L.push({ k: 'rules_loot', v: c.lootLevel === 'high' ? 'لوت عالي' : 'لوت منخفض' });
+    if (c.scoreLimit > 0) L.push({ k: 'rules_score', v: 'أول فريق يوصل ' + AD(c.scoreLimit) });
+    if (c.ladder > 0) L.push({ k: 'rules_ladder', v: AD(c.ladder) + ' أسلحة' });
+    return L;
+  }
+
   /* ---- قائمة الأوضاع للمنيو ---- */
   function menu() {
     return MODE_ORDER.map(id => {
       const d = MODES[id];
       return {
-        id, key: d.key, name: tr(d.key) || d.name, short: d.short,
+        id, key: d.key, name: (tr(d.key) && tr(d.key) !== d.key) ? tr(d.key) : d.name, short: d.short,
         desc: d.desc, descKey: d.descKey,
         teams: d.teamsAllowed.slice(), teamBased: d.teamBased,
         times: d.times.slice(), time: d.time,
@@ -1147,7 +1701,10 @@ function create(ctx) {
     pullEntities();
     if (S.zone) tickZone(ms);
     if (S.mode === 'control') tickControl(ms);
-    if (S.mode === 'defend') tickDefend(ms);
+    if (S.mode === 'defend' || S.mode === 'zombies') tickDefend(ms);
+    if (S.mode === 'bomb') tickBomb(ms);
+    if (S.mode === 'ctf') tickCtf(ms);
+    tickRules(ms);
     tickRespawns();
     checkEnd();
     renderHud(now);
@@ -1165,13 +1722,17 @@ function create(ctx) {
     state, settings, preview, menu, hudText, scoreboard, recordOf, roster,
     reportKill, reportDeath, reportRespawn, reportShot,
     setEntities: applyEntities, setMap, setConfig, setTime, setPlayerCount, setTeams,
-    spawnPoint, canRespawn, outside, zone: () => S.zone,
+    spawnPoint, canRespawn, outside, zone: () => S.zone, rulesLines,
+    applyWeather, dropAirdrop, startRedZone, spectateTargets, endRound, picker,
+    MODE_ORDER,
+    flare: () => dropAirdrop(),
     points: () => S.points, waves: () => S.waves,
     on, off, destroy,
     config: () => (S.cfg ? Object.assign({}, S.cfg) : null),
     phase: () => S.phase
   };
   api.__state = S;
+  try { pickerButton(); } catch (e) {}
   return api;
 }
 
@@ -1187,6 +1748,8 @@ export function init(ctx) {
     } catch (e) {}
   }
   INST = create(ctx || {});
+  // الفريق والإحياء والشات: وحدة تانية على نفس المحرّك (بتشيل نفسها لو حاجة ناقصة)
+  try { squad.init({ game: SQ_GAME, api: INST }); } catch (e) { if (typeof console !== 'undefined') console.warn('[modes] squad', e); }
   if (ctx && typeof ctx.register === 'function') {
     try { ctx.register('modes', INST); } catch (e) {}
   }
@@ -1195,7 +1758,10 @@ export function init(ctx) {
   }
   return INST;
 }
-export function update(dt, now) { if (INST) INST.update(dt, now); }
+export function update(dt, now) {
+  if (INST) INST.update(dt, now);
+  try { squad.update(dt); } catch (e) {}
+}
 export function start(cfg) { return INST ? INST.start(cfg) : null; }
 export function stop(reason) { return INST ? INST.stop(reason) : null; }
 export function state() { return INST ? INST.state() : null; }
@@ -1210,6 +1776,7 @@ export function reportDeath(v, i) { return INST ? INST.reportDeath(v, i) : null;
 export function reportRespawn(id) { return INST ? INST.reportRespawn(id) : false; }
 export function reportShot(hit) { return INST ? INST.reportShot(hit) : null; }
 export function setEntities(list) { if (INST) INST.setEntities(list); }
+export function rulesLines(cfg) { return INST ? INST.rulesLines(cfg) : []; }
 export function setMap(json) { return INST ? INST.setMap(json) : null; }
 export function setConfig(patch) { return INST ? INST.setConfig(patch) : null; }
 export function setTime(m) { return INST ? INST.setTime(m) : null; }
