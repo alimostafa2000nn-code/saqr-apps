@@ -834,15 +834,47 @@ function isEnemy(b, other) {
   return other.team !== b.team;
 }
 
-function perceive(b, now) {
+/* ---------- 415: بدلة التمويه بتقصّر مسافة الكشف ---------- */
+// البدلة بتيجي من الأردروب بس (DROP_GEAR في lootinv). التأثير: البوت بيشوفك من مسافة
+// أقصر، والأقصر بكتير لو انت قاعد/منبطح وساكن. الجري بيلغي معظم التمويه.
+export const GHILLIE = {
+  still: 0.40,     // واقف ساكن
+  crouch: 0.28,    // قاعد
+  prone: 0.18,     // منبطح
+  moving: 0.62,    // بيتحرك بالراحة
+  run: 0.85,       // بيجري — التمويه مش سحر
+};
+
+export function ghillieOn() {
+  try {
+    const li = get('lootinv');
+    const eq = li && li.INV && li.INV.equip;
+    return !!(eq && eq.ghillie);
+  } catch (e) { return false; }
+}
+
+// مضاعف مسافة الكشف للاعب. p: {crouch, prone, speed}
+export function concealMul(p, on) {
+  if (!on) return 1;
+  const spd = Math.abs((p && p.speed) || 0);
+  let k = p && p.prone ? GHILLIE.prone : p && p.crouch ? GHILLIE.crouch : GHILLIE.still;
+  if (spd > 5) k = GHILLIE.run;
+  else if (spd > 0.6) k = Math.max(k, GHILLIE.moving);
+  return k;
+}
+
+function perceive(b, now, opts) {
   const halfFov = (b.d.fov * Math.PI) / 360;
   const cosHalf = Math.cos(halfFov);
   const fx = Math.sin(b.yaw), fz = Math.cos(b.yaw);
   let best = null, cur = null;
+  const ghillie = (opts && opts.ghillie != null) ? opts.ghillie : ghillieOn();
   const consider = (obj, kind, x, z) => {
     const dx = x - b.x, dz = z - b.z;
     const dist = Math.hypot(dx, dz);
-    if (dist > b.d.range || dist < 0.4) return;
+    // 415: بدلة التمويه بتقصّر مدى الرؤية للاعب بس
+    const rng = kind === 'player' ? b.d.range * concealMul(obj, ghillie) : b.d.range;
+    if (dist > rng || dist < 0.4) return;
     const alert = (now - b.lastSeen < 2500) || now < b.suppressUntil || dist < 7;
     if (!alert && (dx * fx + dz * fz) / (dist || 1) < cosHalf) return;   // برة زاوية الرؤية
     if (!losClear(b.x, b.z, x, z, 1.35)) return;                          // ورا حيطة
