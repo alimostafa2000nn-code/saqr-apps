@@ -67,6 +67,7 @@ const GRIP = ['grip_vertical', 'grip_angled', 'grip_thumb', 'grip_half', 'grip_l
 
 // نوع كل ملحق — بتستخدمه شاشة الملحقات (attach.js) عشان تعرف كل ملحق مكانه.
 export const SLOT_OF = {
+  flashlight: 'light',
   red_dot: 'optic', scope_2x: 'optic', scope_3x: 'optic', scope_4x: 'optic',
   scope_6x: 'optic', scope_8x: 'optic', scope_15x: 'optic', scope_4x_thermal: 'optic',
   suppressor: 'muzzle', compensator: 'muzzle', flash_hider: 'muzzle', choke: 'muzzle', duckbill: 'muzzle',

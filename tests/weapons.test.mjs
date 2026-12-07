@@ -207,5 +207,26 @@ ok(ATT.get('m416').mag === null, 'ملحق مقفول مايتطبقش على ا
 delete globalThis.__ECO;
 ok(ATTmod.isLocked('m416', 'laser') === false, 'بعد شيل الاقتصاد: رجع مفتوح');
 
+/* ---------- الكشاف: SpotLight واحد بس ---------- */
+{
+  const THREE = await import('three');
+  const cam = new THREE.PerspectiveCamera();
+  const sc = new THREE.Scene();
+  ATT.init({ P, W, scene: sc, camera: cam, bots: [], boxes: [] });
+  const wid = W.id || 'm416';
+  globalThis.__ECO = { weaponLevel: () => 6 };
+  ok(ATT.set(wid, 'light', 'flashlight') === true, 'الكشاف بيركب على السلاح');
+  const L1 = ATT.light();
+  ok(!!L1 && L1.visible === true, 'الضوء اتشغل لما الملحق اتركب');
+  ok(L1.spots === 1, 'SpotLight واحد بس في المشهد: ' + L1.spots);
+  ok(ATT.effects(wid).light === true, 'effects بتقول الكشاف شغال');
+  ATT.set(wid, 'light', null);
+  ok(ATT.light().visible === false, 'لما نشيل الملحق الضوء بيطفي');
+  ATT.set(wid, 'light', 'flashlight'); ATT.set(wid, 'light', null); ATT.set(wid, 'light', 'flashlight');
+  ok(ATT.light().spots === 1, 'بعد تركيب وشيل ٣ مرات لسه SpotLight واحد: ' + ATT.light().spots);
+  ATT.set(wid, 'light', null);
+  delete globalThis.__ECO;
+}
+
 console.log(fail ? '\n' + fail + ' FAILED' : '\nALL WEAPON TESTS PASSED', '(' + pass + ' passed)');
 process.exit(fail ? 1 : 0);
