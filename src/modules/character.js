@@ -796,6 +796,7 @@ function repaint(obj, v, skinId) {
 /* ٧٦٠: الموديول كان بيصدّر بـexport بس ومش مسجّل في الـregistry — فـget('character')
    في lootinv.js:289 كان بيرجع undefined والعتاد ماكانش بيبان على الموديل. */
 export const MOD = {
+  init() { return true; },   // الموديول مكتبة دوال (main.js بيستوردها) — مفيش تهيئة محتاجة
   make, update, forget, modelId, modelById, modelSkin, modelList, attachGearVisual, TINT
 };
 try { register('character', MOD); } catch (e) {}
