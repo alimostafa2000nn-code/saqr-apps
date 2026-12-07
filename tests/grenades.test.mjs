@@ -186,5 +186,36 @@ ok(window.__GREN.count('frag') === afterThrow, 'الـrespawn مش بيرجّع 
 
 ok(typeof registry.get('grenades').throwAt === 'function', 'throwAt على الـMOD (main.js:1100 بيناديها بـget)');
 
+
+/* ---------- مفيش إصابة زميل (قرار علي ٤:٤٢): الانفجار مش بيأذي فريق الرامي ---------- */
+{
+  const bMate = mkBot(2, 2); bMate.team = 1; bMate.hp = 100;
+  const bFoe = mkBot(-2, 2); bFoe.team = 0; bFoe.hp = 100;
+  bots.push(bMate, bFoe);
+  hurt.length = 0;
+  const placed = G.placeC4(0, 0, 1);
+  ok(!!placed, 'شحنة C4 اتحطت لفريق ١');
+  const n = G.detonateTeam(1);
+  ok(n === 1, 'الشحنة انفجرت');
+  ok(bMate.hp === 100, 'الزميل (نفس فريق الرامي) مأخدش ولا ضرر: ' + bMate.hp);
+  ok(bFoe.hp < 100, 'الفريق التاني أخد ضرر: ' + bFoe.hp);
+  ok(hurt.length === 1, 'اللاعب أخد ضرر من قنبلة عدو: ' + hurt.join(','));
+  bots.length -= 2;
+}
+
+/* ---------- قنبلة اللاعب مش بتأذي الزميل وبتأذي اللاعب نفسه ---------- */
+{
+  const bMate0 = mkBot(2, 3); bMate0.team = 0; bMate0.hp = 100;
+  const bEnemy1 = mkBot(-2, 3); bEnemy1.team = 1; bEnemy1.hp = 100;
+  bots.push(bMate0, bEnemy1);
+  hurt.length = 0;
+  G.placeC4(0, 0, 'player');
+  G.detonateTeam('player');
+  ok(bMate0.hp === 100, 'زميل اللاعب مأخدش ضرر من شحنته: ' + bMate0.hp);
+  ok(bEnemy1.hp < 100, 'العدو أخد ضرر من شحنة اللاعب: ' + bEnemy1.hp);
+  ok(hurt.length === 1, 'اللاعب بيأذي نفسه بشحنته: ' + hurt.join(','));
+  bots.length -= 2;
+}
+
 console.log(fail ? '\n' + fail + ' FAILED' : '\nALL GRENADE TESTS PASSED', '(' + pass + ' passed)');
 process.exit(fail ? 1 : 0);
