@@ -111,8 +111,9 @@ function persist() {
 }
 function getAtt(id) {
   const a = S.saved[id] || {};
-  return { optic: a.optic || null, muzzle: a.muzzle || null, mag: a.mag || null,
-    grip: a.grip || null, stock: a.stock || null, laser: a.laser || null };
+  const pick = (slot) => ((a[slot] && !isLocked(id, slot)) ? a[slot] : null);
+  return { optic: pick('optic'), muzzle: pick('muzzle'), mag: pick('mag'),
+    grip: pick('grip'), stock: pick('stock'), laser: pick('laser') };
 }
 
 // ---------- الحساب ----------
@@ -348,6 +349,8 @@ function injectCss() {
 #att .o{min-width:0;text-align:right;padding:9px 11px;border-radius:12px;
   background:#ffffff0f;border:1px solid #ffffff22;color:#f2eee2;font-family:inherit;
   font-size:13.5px;min-height:46px;touch-action:manipulation;display:flex;flex-direction:column;gap:2px}
+#att .o.lock{opacity:.55;border-style:dashed;background:#ffffff08}
+#att .o.lock span{color:#e8c27a}
 #att .o b{font-weight:700;font-size:13.5px}
 #att .o span{font-size:10.5px;opacity:.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #att .o.on{background:#d8b45a2e;border-color:#d8b45a;color:#ffe9b0}
@@ -388,6 +391,26 @@ function fits(id, slot) {
   return list.filter(a => SLOT_OF[a] === slot);
 }
 
+/* ٢٨٦: المرفقات بتتفتح بمستوى السلاح (المستوى = ١ + قتلات/١٠ من وحدة الاقتصاد).
+   العدسة من الأول، وبعدها فوهة ٢، مخزن ٣، مقبض ٤، أخمص ٥، ليزر ٦.
+   لو الاقتصاد مش محمّل (مفيش window.__ECO) كل حاجة مفتوحة زي الأول — fallback مقصود. */
+const ECO_LEVEL = { optic: 1, muzzle: 2, mag: 3, grip: 4, stock: 5, laser: 6 };
+const KILLS_PER_LEVEL = 10;
+export function ecoLevel(id) {
+  try {
+    const e = (typeof window !== 'undefined') ? window.__ECO : null;
+    const lv = (e && typeof e.weaponLevel === 'function') ? (e.weaponLevel(id) | 0) : 99;
+    return lv > 0 ? lv : 1;
+  } catch (_) { return 99; }
+}
+export function slotReq(slot) { return ECO_LEVEL[slot] || 1; }
+export function isLocked(id, slot) { return ecoLevel(id) < slotReq(slot); }
+export function killsLeft(id, slot) {
+  const need = (slotReq(slot) - 1) * KILLS_PER_LEVEL;
+  const have = (ecoLevel(id) - 1) * KILLS_PER_LEVEL;
+  return Math.max(0, need - have);
+}
+
 const label = attachLabel;
 
 function chipNote(id, slot, att) {
@@ -413,23 +436,27 @@ function renderBody() {
     const opts = fits(id, sl.key);
     const sec = document.createElement('div');
     sec.className = 'sec';
+    const lk = opts.length > 0 && isLocked(id, sl.key);
     const lb = document.createElement('div');
     lb.className = 'lb';
-    lb.textContent = sl.label + (opts.length ? '' : ' — مش متاح للسلاح ده');
+    lb.textContent = sl.label + (opts.length ? (lk ? ' — مقفول لحد مستوى ' + AR(slotReq(sl.key)) : '') : ' — مش متاح للسلاح ده');
     sec.appendChild(lb);
     const ch = document.createElement('div');
     ch.className = 'ch';
     for (const att of opts) {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'o' + (cur[sl.key] === att ? ' on' : '');
+      b.className = 'o' + (cur[sl.key] === att ? ' on' : '') + (lk ? ' lock' : '');
       b.dataset.slot = sl.key;
       b.dataset.att = att;
-      const t1 = document.createElement('b'); t1.textContent = label(att);
-      const t2 = document.createElement('span'); t2.textContent = chipNote(id, sl.key, att);
+      if (lk) b.dataset.locked = '1';
+      const t1 = document.createElement('b'); t1.textContent = (lk ? '🔒 ' : '') + label(att);
+      const t2 = document.createElement('span');
+      t2.textContent = lk ? ('محتاج ' + AR(killsLeft(id, sl.key)) + ' قتلة') : chipNote(id, sl.key, att);
       b.appendChild(t1); b.appendChild(t2);
       b.addEventListener('click', e => {
         e.preventDefault();
+        if (isLocked(id, sl.key)) return;                 // ٢٨٦: مقفول — الضغط مابيعملش حاجة
         const now = getAtt(id);
         set(id, sl.key, now[sl.key] === att ? null : att); // الضغط تاني بيشيل الملحق
       });
@@ -492,6 +519,7 @@ function isOpen() { return S.open; }
 function set(id, slot, att) {
   if (!id || !WEAPONS[id]) return false;
   if (att && SLOTS.every(s => s.key !== slot)) return false;
+  if (att && isLocked(id, slot)) return false;      // ٢٨٦: مقفول لحد ما السلاح يوصل المستوى
   const cur = S.saved[id] || (S.saved[id] = {});
   if (att) cur[slot] = att; else delete cur[slot];
   persist();
@@ -557,6 +585,7 @@ const api = {
         open, close, isOpen, set, get: getAtt, effects, isSuppressed: (id) => effects(id || (W && W.id)).suppressed,
         flash: () => (S.flash ? { visible: S.flash.visible, scale: S.flash.scale.x, childOfModel: S.flash.parent === (W && W.model) } : null),
         mods: (id) => mods(id),
+        ecoLevel, isLocked, killsLeft, slotReq,
         state: () => ({ open: S.open, wid: S.wid, saved: S.saved, defMag: W && W.def ? W.def.mag : null }),
       };
     }

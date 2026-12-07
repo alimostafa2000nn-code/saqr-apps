@@ -184,5 +184,28 @@ W.mag = 29; ATT.update(0.016, 1003);
 ok(matDisposed >= 1, 'material الوميض القديم اتعمله dispose عند تغيير السلاح (' + matDisposed + ')');
 THREE.SpriteMaterial.prototype.dispose = _smatDispose;
 
+/* ---------- ٢٨٦: المرفقات بتتفتح بمستوى السلاح ---------- */
+const ATTmod = await import('../src/modules/attach.js');
+ok(ATTmod.slotReq('optic') === 1 && ATTmod.slotReq('mag') === 3 && ATTmod.slotReq('laser') === 6,
+  'ترتيب الفتح: عدسة ١ / مخزن ٣ / ليزر ٦');
+ok(ATTmod.isLocked('m416', 'mag') === false, 'من غير اقتصاد: كل حاجة مفتوحة (fallback)');
+globalThis.__ECO = { weaponLevel: () => 1 };
+ok(ATTmod.isLocked('m416', 'optic') === false, 'مستوى ١: العدسة مفتوحة');
+ok(ATTmod.isLocked('m416', 'mag') === true, 'مستوى ١: المخزن مقفول');
+ok(ATTmod.killsLeft('m416', 'mag') === 20, 'المخزن محتاج ٢٠ قتلة من مستوى ١: ' + ATTmod.killsLeft('m416', 'mag'));
+globalThis.__ECO = { weaponLevel: () => 3 };
+ok(ATTmod.isLocked('m416', 'mag') === false && ATTmod.isLocked('m416', 'grip') === true,
+  'مستوى ٣: المخزن اتفتح والمقبض لسه مقفول');
+ok(ATTmod.killsLeft('m416', 'grip') === 10, 'المقبض محتاج ١٠ قتلات من مستوى ٣');
+ok(ATT.set('m416', 'grip', 'grip_vertical') === false, 'set بيرفض ملحق مقفول');
+globalThis.__ECO = { weaponLevel: () => 4 };
+ok(ATT.set('m416', 'grip', 'grip_vertical') === true, 'بعد المستوى ٤: set بيقبل المقبض');
+ATT.set('m416', 'grip', null);
+globalThis.__ECO = { weaponLevel: () => 1 };
+ATT.set('m416', 'mag', 'mag_ext');
+ok(ATT.get('m416').mag === null, 'ملحق مقفول مايتطبقش على السلاح');
+delete globalThis.__ECO;
+ok(ATTmod.isLocked('m416', 'laser') === false, 'بعد شيل الاقتصاد: رجع مفتوح');
+
 console.log(fail ? '\n' + fail + ' FAILED' : '\nALL WEAPON TESTS PASSED', '(' + pass + ' passed)');
 process.exit(fail ? 1 : 0);
