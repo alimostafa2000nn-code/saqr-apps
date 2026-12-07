@@ -565,13 +565,12 @@ async function buildDecals(j, B) {
   return quads.length;
 }
 
-// الجو: شمس أوطى وأدفى (الأرض بتستقبل ضل أطول) — بنستخدم API الإضاءة نفسه
+// الجو كله (ساعة اليوم، الضباب، الإضاءة) ملك lighting.js. هنا ممنوع أي قيمة ثابتة:
+// كان فيه هنا setTimeOfDay(10.5) وكثافة ضباب ٠.٠٠٨٦ بيتنفّذوا بعد التحميل، فكانوا بيلغوا
+// بريست الجو كل مرة — الضباب كان ٩٥٪ على ٢٠٠م والساعة متثبّتة مهما حد ضبطها.
+// بنقرا الساعة الحالية للتشخيص بس، من غير ما نكتب فيها.
 function atmosphere() {
-  try {
-    const L = window.__LIGHT;
-    if (L && L.setTimeOfDay) { L.setTimeOfDay(10.5); S.tod = 10.5; }
-    if (S.scene && S.scene.fog) { S.scene.fog.density = 0.0034; S.fogD = 0.0034; }
-  } catch (e) {}
+  try { const L = window.__LIGHT; if (L && typeof L.hour === 'number') S.tod = L.hour; } catch (e) {}
 }
 
 function disposeGroup(g) {
