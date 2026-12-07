@@ -53,6 +53,8 @@ const CSS = `
 #ph-zone{position:absolute;left:50%;top:22.4vmin;transform:translateX(-50%);width:46vmin;display:none;align-items:center;justify-content:center;gap:1vmin;background:#1b4fd8e0;border:1px solid #7fa6ff99;border-radius:9px;padding:.8vmin 1.4vmin;font:700 2vmin/1.25 'Cairo',system-ui;color:#fff;text-shadow:0 1px 3px #000a;box-shadow:0 2px 10px #0006}
 #ph-zone.on{display:flex}
 #ph-zone .zt{opacity:.95}
+/* وضع النار بقى مكتوب تحت الذخيرة — الشريحة العايمة اتشالت */
+#wpnfm{display:none!important}
 #ph-zone .zi{flex:0 0 auto;width:0;height:0;border-left:1.1vmin solid transparent;border-right:1.1vmin solid transparent;border-bottom:1.9vmin solid #ffd34d}
 #ph-time{position:absolute;right:2vmin;top:31.2vmin;white-space:nowrap;min-width:10.6vmin;justify-content:center;display:flex;align-items:center;gap:.6vmin;background:#00000073;border:1px solid #ff4a4a77;border-radius:8px;padding:.45vmin 1.1vmin;font:800 2.7vmin/1 'Cairo',system-ui;color:#ff5b5b;direction:ltr;text-shadow:0 1px 3px #000a}
 #ph-time.low{color:#ff3b3b;border-color:#ff3b3bcc;background:#3a0b0bcc}

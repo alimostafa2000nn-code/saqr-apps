@@ -284,7 +284,7 @@ function buildHud() {
       }
     } catch (e) {}
     // شريط الصحة بقى سطر جوّه الپانل نفسه (قرار ٢) — صفر تقاطع مع العصا
-    const hpSlot = el('div', 'width:100%;margin-top:1px;position:sticky;bottom:0;background:#0b0f14;padding:1px 0 0'); hpSlot.id = 'sq-hp';
+    const hpSlot = el('div', 'width:100%;margin-top:0;position:sticky;bottom:0;background:transparent;padding:0'); hpSlot.id = 'sq-hp';
     squad.appendChild(hpSlot);
     let hpTry = 0;
     const hpMove = setInterval(() => {
@@ -292,8 +292,12 @@ function buildHud() {
       const hpEl = document.getElementById('ph-hp');
       if (hpEl && hpEl.parentNode !== hpSlot) {
         hpSlot.appendChild(hpEl);
-        hpEl.style.cssText = 'position:relative;left:0;right:auto;bottom:0;top:auto;width:100%;height:14px;border-radius:4px;overflow:hidden;background:#00000077;margin:0';
-        const tx = document.getElementById('ph-hptx'); if (tx) tx.style.font = '700 9px/14px Cairo,system-ui';
+        hpEl.style.cssText = 'position:relative;left:0;right:auto;bottom:0;top:auto;width:100%;height:32px;border-radius:4px;overflow:hidden;background:none;margin:0;display:flex;flex-direction:column;justify-content:flex-end;gap:2px';
+        const _fl = document.getElementById('ph-hpfill');
+        if (_fl) _fl.style.cssText = 'position:relative;left:auto;right:auto;top:auto;bottom:auto;width:100%;height:5px;border-radius:3px;background:#f2f2f2cc;flex:0 0 auto;order:2';
+        const _ic = document.getElementById('ph-hpicon'); if (_ic) _ic.style.display = 'none';
+        const tx = document.getElementById('ph-hptx'); if (tx) tx.style.cssText = 'position:relative;inset:auto;display:block;text-align:center;order:1;'
+          + 'font:800 15px/25px Cairo,system-ui;color:#fff;text-shadow:0 1px 3px #000';
         clearInterval(hpMove);
       } else if (hpEl || hpTry > 60) clearInterval(hpMove);
     }, 100);
@@ -324,14 +328,14 @@ function buildButtons() {
     rev.addEventListener('pointerleave', () => { S.reviveHeld = false; S.reviveT = 0; });
   }
   // ٩: إيموجي مضمونة على أندرويد قديم — نص قصير بدل الرموز.
-  mkBtn('ping', 'موقع', () => ping(cyclePing()));
-  mkBtn('chat', 'شات', () => toggleChat());
-  mkBtn('follow', 'أمر', () => orderFollow());
+  mkBtn('ping', 'موقع', () => ping(cyclePing()), { hidden: true });
+  mkBtn('chat', 'شات', () => toggleChat(), { hidden: true });
+  mkBtn('follow', 'أمر', () => orderFollow(), { hidden: true });
   mkBtn('self', T('sq_self'), () => selfRevive(), { hidden: true });
   mkBtn('tower', 'برج', () => useTower(), { hidden: true });
   mkBtn('balloon', 'ماركر', () => callBalloon(), { hidden: true });
   mkBtn('comeback', T('sq_comeback'), () => startComeback(), { hidden: true });
-  mkBtn('ability', 'نجمة', () => useAbility());
+  mkBtn('ability', 'نجمة', () => useAbility(), { hidden: true });
 }
 function show(key, on) {
   if (!hud || !hud.btns[key]) return;
@@ -816,7 +820,8 @@ function renderHud() {
   } else setLabel('revive', T('sq_revive'));
   // أزرار حسب الحالة
   show('tower', !!(S.chipTaken && !S.towerUsed));
-  show('balloon', !!(S.cfg.balloon && S.balloonReady && !S.downed && P && !P.dead));
+  // «ماركر» (نداء البالون) اتشال من الـHUD بقرار ٥:١٥ — الشريط الرمادي كان شكله دِيباج.
+  show('balloon', false);
   setLabel('ability', S.abilityCd > 0 ? AD(Math.ceil(S.abilityCd / 1000)) : 'نجمة');
 }
 

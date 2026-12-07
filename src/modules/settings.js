@@ -24,7 +24,8 @@ const LS_LANG = 'maydan_lang';
 const DEF = { gfx: 'mid', fps: false, crosshair: true,
   sound: { on: true, fx: true, steps: true, ambient: true, volume: .85 }, lang: 'ar',
   vib: { on: true, fire: true, strength: 2 }, fov: 70,
-  sens: { g: 1, s: 1 }, lefty: false, hud: true, prone: false };
+  sens: { g: 1, s: 1 }, lefty: false, hud: true, prone: false,
+  bots: false };        /* سويتش البوتات — مقفول افتراضي (علي ٤:٥٩) */
 
 // نصوص إنجليزي للشاشة. ملف النصوص في الريبو عربي بس، فلحد ما strings_en.json يوصل
 // الشاشة دي بتترجم نفسها.
@@ -332,6 +333,9 @@ function renderBody() {
     g.appendChild(toggleRow(tr('settings_crosshair'), S.crosshair, v => setSetting('crosshair', v)));
     g.appendChild(toggleRow(tr('settings_hud'), S.hud, v => setSetting('hud', v)));
     g.appendChild(h('div', 'note', tr('settings_hud_note')));
+    /* البوتات: مقفول افتراضي — اللعبة مع الجماعة. تشغيله بيرجّع البوتات للماتش. */
+    g.appendChild(toggleRow('بوتات', S.bots, v => { setSetting('bots', v); try { emit('bots_toggle', { on: !!v }); } catch (e) {} }));
+    g.appendChild(h('div', 'note', 'تشغيل البوتات للتدريب'));
     g.appendChild(sliderRow(tr('settings_fov'), S.fov, 60, 100, 5, v => setSetting('fov', v)));
     b.appendChild(g);
   }
@@ -468,7 +472,7 @@ export function setSetting(key, val) {
     if (!isFinite(n)) return;
     S.sound.volume = Math.round(n * 100) / 100;
     applyVolume();
-  } else if (key === 'lefty' || key === 'hud' || key === 'prone') {
+  } else if (key === 'lefty' || key === 'hud' || key === 'prone' || key === 'bots') {
     S[key] = !!val;
   } else return;
 

@@ -629,25 +629,47 @@ function create(ctx) {
     hudEl = { el, a, b, c };
     return hudEl;
   }
+  /* مكان ثابت تحت البوصلة لمعلومات الدايرة (علي ٥:١٢): البوصلة #ph-comp
+     على top:1.4vmin وارتفاع 6.2vmin، فالسطر بيبدأ تحتها بـ٤px في نص الشاشة. */
+  let zoneEl = null;
+  function ensureZone() {
+    if (zoneEl || typeof document === 'undefined') return zoneEl;
+    const el = document.createElement('div');
+    el.id = 'zonehud';
+    el.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:auto;margin:0;' +
+      'display:none;white-space:nowrap;direction:rtl;color:#fff;opacity:.9;' +
+      'text-shadow:0 1px 3px #000;pointer-events:none;z-index:6;font-family:sans-serif;' +
+      'font-size:12px;font-weight:700;letter-spacing:.2px';
+    try { el.style.setProperty('top', 'calc(7.6vmin + 4px)', 'important'); } catch (e) { el.style.top = '36px'; }
+    (document.getElementById('hud') || document.body).appendChild(el);
+    zoneEl = el;
+    return zoneEl;
+  }
   function destroyHud() {
     if (hudEl && hudEl.el && hudEl.el.parentNode) hudEl.el.parentNode.removeChild(hudEl.el);
-    hudEl = null; hudSig = '';
+    if (zoneEl && zoneEl.parentNode) zoneEl.parentNode.removeChild(zoneEl);
+    hudEl = null; zoneEl = null; hudSig = '';
   }
 
   /* ---- نصوص العدّاد ---- */
   /* كل سطر بيتقسم أجزاء، وكل جزء بيترسم في span لوحده جوه صف direction:rtl
      عشان ترتيب الكلام العربي يبقى مظبوط من غير أي لخبطة bidi. */
   function hudText() {
-    if (S.phase === 'idle' || !S.cfg) return { title: '', main: '', sub: '', mainParts: [], subParts: [] };
+    /* قرار علي (٥:١٢): كل أرقام الـHUD لاتينية زي سبيشال فورسز وببجي.
+       بنظلّل الدوال العربية محليًا عشان السطور اللي تحت كلها تطلع لاتيني. */
+    const AD = n => String(n);
+    const clockAr = clock;
+    const pct = v => String(Math.round(clamp(v, 0, 1) * 100));
+    if (S.phase === 'idle' || !S.cfg) return { title: '', main: '', sub: '', mainParts: [], subParts: [], zone: '' };
     const def = MODES[S.mode];
     const _nm = tr(def.key);
     const name = (_nm && _nm !== def.key) ? _nm : def.name;
     const timed = S.cfg.timeMinutes > 0;
     const mainParts = [], subParts = [];
-    let title = name + (timed ? ' · ' + clockAr(S.timeLeft) : '');
+    let zone = '';
+    let title = timed ? clockAr(S.timeLeft) : '';   /* اسم الوضع اتشال — معلومة لوبي (علي ٥:١٢) */
 
     if (S.phase === 'countdown') {
-      title = name;
       mainParts.push('البداية بعد ' + AD(Math.max(1, Math.ceil(S.countdown / 1000))));
     } else if (S.mode === 'tdm' || S.mode === 'control' || S.mode === 'arena' || (S.mode === 'classic' && S.cfg.teams > 1)) {
       for (const tm of S.teams) {
@@ -682,12 +704,12 @@ function create(ctx) {
     }
 
     if (S.mode === 'classic') {
-      subParts.push('أحياء ' + AD(S.players.filter(p => p.alive).length));
+      /* «أحياء» اتشالت (معلومة لوبي)، والدايرة اتنقلت لمكانها الثابت تحت البوصلة (علي ٥:١٢) */
       if (S.zone) {
-        if (S.zone.shrinking) subParts.push('\nالدايرة بتضيق · ' + AD(Math.round(S.zone.r)) + ' م');
+        if (S.zone.shrinking) zone = 'الدايرة بتضيق · ' + AD(Math.round(S.zone.r)) + ' م';
         else if (S.zone.nextAt > S.t) {
-          subParts.push('\nالدايرة الجاية ' + AD(S.zone.next ? S.zone.next.r : Math.round(S.zone.r)) + ' م بعد ' + clockAr(S.zone.nextAt - S.t));
-        } else subParts.push('\nالدايرة ' + AD(Math.round(S.zone.r)) + ' م');
+          zone = 'الدايرة الجاية ' + AD(S.zone.next ? S.zone.next.r : Math.round(S.zone.r)) + ' م بعد ' + clockAr(S.zone.nextAt - S.t);
+        } else zone = 'الدايرة ' + AD(Math.round(S.zone.r)) + ' م';
       }
     } else if (S.mode === 'control') {
       const owned = [];
@@ -729,7 +751,7 @@ function create(ctx) {
         subParts.push(me.name + ': ' + AD(me.kills) + ' قتل');
       }
     }
-    return { title, main: mainParts.join(' · '), sub: subParts.join(' · '), mainParts, subParts };
+    return { title, main: mainParts.join(' · '), sub: subParts.join(' · '), mainParts, subParts, zone };
   }
 
   function fillRow(el, parts) {
@@ -759,7 +781,7 @@ function create(ctx) {
     } catch (e) {}
 
     const txt = hudText();
-    const sig = txt.title + '|' + txt.main + '|' + txt.sub;
+    const sig = txt.title + '|' + txt.main + '|' + txt.sub + '|' + (txt.zone || '');
     if (!force && sig === hudSig) return;
     if (!force && now < hudNext) return;
     hudNext = now + 100;
@@ -771,6 +793,10 @@ function create(ctx) {
         fillRow(h.b, txt.mainParts || []);
         fillRow(h.c, txt.subParts || []);
       }
+      const z = ensureZone();
+      if (z) { z.textContent = txt.zone || ''; z.style.display = txt.zone ? 'block' : 'none'; }
+    } else {
+      if (zoneEl) zoneEl.style.display = 'none';
     }
     if (ctx.hud) {
       try {
@@ -1921,9 +1947,19 @@ function create(ctx) {
   /* ---- شاشة اختيار الأوضاع (كل الأوضاع في مكان واحد) ---- */
   /* ---- تدفق البداية: لوبي ← اختيار الوضع ← بدء ← طيارة ----
      كل الشاشات جوّه الملف ده (مفيش لمس menu.js)، وخطوة الطيارة بتنادي descent لو موجود. */
+  /* سويتش «بوتات» في الإعدادات: مقفول = صفر، مفتوح = ٧ (افتراضي الساحة) */
+  function botsFromSettings() {
+    try {
+      const st = (typeof window !== 'undefined' && window.__SETTINGS && window.__SETTINGS.getSettings) ? window.__SETTINGS.getSettings() : null;
+      if (st && st.bots) return (MODES['arena'] && MODES['arena'].bots) || 7;
+    } catch (e) {}
+    return 0;
+  }
+  /* تغيير السويتش بيأثر على FLOW فورًا (من غير إعادة تشغيل) */
+  try { busOn('bots_toggle', e => { FLOW.bots = (e && e.on) ? ((MODES['arena'] && MODES['arena'].bots) || 7) : 0; }); } catch (e) {}
   const FLOW = { open: false, step: 1, mode: 'arena', faction: 'green', started: false, last: null,
     // الساحة افتراضي (٣:٥٢) — والعدد من تعريف الوضع نفسه عشان ميتكررش رقم في مكانين
-    bots: 0, botsSide: 'both',        /* الافتراضي صفر بوتات — اللعب مع الجماعة (علي ٤:٥٩) */
+    bots: botsFromSettings(), botsSide: 'both',   /* الافتراضي صفر بوتات — اللعب مع الجماعة (علي ٤:٥٩) */
     /* عدد الفرق: ٢ = السلوك القديم، ٣/٤ = فرق حقيقية بألوانها (طلب علي ٤:٤٠) */
     teams: 2 };
   /* ترجمة مفاتيح القوانين — الشاشة كانت بتعرض rules_mode بالحرف */
