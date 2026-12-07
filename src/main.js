@@ -1059,7 +1059,7 @@ window.__GUNDIR=(i)=>{
   return { botF:[+f.x.toFixed(2),+f.z.toFixed(2)], gunF:[+gf.x.toFixed(2),+gf.z.toFixed(2)],
            d:[+(gw.x-bw.x).toFixed(2),+(gw.y-bw.y).toFixed(2),+(gw.z-bw.z).toFixed(2)], cur:b._ch.userData.rig?b._ch.userData.rig.cur:null };
 };
-window.__CALLS=()=>({calls:R.info.render.calls,tris:R.info.render.triangles,meshes:scene.children.length});
+window.__CALLS=()=>({calls:R.info.render.calls,tris:R.info.render.triangles,meshes:scene.children.length,tex:R.info.memory.textures,geo:R.info.memory.geometries});
 // ١٠٦٣: تقسيم المشهد ثابت/متحرك — عشان نعرف الـInstancedMesh هيفرق كام
 window.__CALLSPLIT=()=>{try{
   const botRoots=new Set(bots.map(b=>b.m));
