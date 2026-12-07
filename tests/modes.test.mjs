@@ -273,5 +273,14 @@ api.start({ mode: 'classic', playerCount: 2, countdown: 0 });
 api.flowState();
 ok(bcfg === null || typeof bcfg === 'object', 'bots: the bots config event carries an object when it fires');
 
+/* ---- حجم الخريطة: تلقائي حسب العدد + اختيار يدوي فوقه ---- */
+ok(api.mapScaleFor(4) === 0.35, 'map: four players get the smallest map');
+ok(api.mapScaleFor(20) === 0.6, 'map: twenty players get a mid map');
+ok(api.mapScaleFor(100) === 1, 'map: a hundred players get the full 900 map');
+ok(Math.abs(api.mapScale({ playerCount: 4, botCount: 0, mapSize: 'small' }) - 0.245) < 0.001, 'map: the small choice shrinks the auto size further');
+ok(Math.abs(api.mapScale({ playerCount: 4, botCount: 0, mapSize: 'large' }) - 0.4375) < 0.001, 'map: the large choice grows it back');
+ok(api.mapScale({ playerCount: 4, botCount: 16, mapSize: 'auto' }) === 0.6, 'map: bots count towards the map size');
+ok(api.mapScaleFor(1) >= 0.2, 'map: the scale never drops below the floor');
+
 console.log((fail === 0 ? 'ALL MODES TESTS PASSED' : 'MODES TESTS FAILED') + ' (' + pass + ' passed, ' + fail + ' failed)');
 if (fail) process.exit(1);

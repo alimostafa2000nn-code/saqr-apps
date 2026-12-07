@@ -1333,6 +1333,8 @@ function create(ctx) {
     applyWeather(c.weather);
     applyNvg(!!c.nvg);
     try { if (ctx) ctx.maxPlayers = maxPlayersFor(c.mode || S.mode, c); } catch (e) {}
+    try { if (ctx) ctx.mapScale = mapScale(c); } catch (e) {}
+    try { emit('map_scale', { scale: mapScale(c), size: c.mapSize || 'auto', players: botPlan(c).total }); } catch (e) {}
     buildMarks();
     armHardcore();
     startRounds(c);
@@ -1818,7 +1820,7 @@ function create(ctx) {
     try { roster = SQUAD_API ? SQUAD_API.squad() : []; } catch (e) { roster = []; }
     return {
       open: FLOW.open, step: FLOW.step, mode: FLOW.mode, faction: FLOW.faction,
-      bots: num(FLOW.bots, 0), botsSide: FLOW.botsSide, botsPlan: botPlan({ botCount: FLOW.bots, botSide: FLOW.botsSide, playerCount: Math.max(1, (FLOW.roster || []).length || 1) }),
+      bots: num(FLOW.bots, 0), botsSide: FLOW.botsSide, mapSize: FLOW.mapSize || 'auto', botsPlan: botPlan({ botCount: FLOW.bots, botSide: FLOW.botsSide, playerCount: Math.max(1, (FLOW.roster || []).length || 1) }),
       started: FLOW.started, last: FLOW.last, modes: MODE_ORDER.slice(), roster
     };
   }
@@ -1912,7 +1914,7 @@ function create(ctx) {
   }
 
   function flowStart() {
-    const cfg = { mode: FLOW.mode, playerCount: Math.max(2, (flowState().roster || []).length || 8), countdown: 3, faction: FLOW.faction, botCount: num(FLOW.bots, 0), botSide: FLOW.botsSide };
+    const cfg = { mode: FLOW.mode, playerCount: Math.max(2, (flowState().roster || []).length || 8), countdown: 3, faction: FLOW.faction, botCount: num(FLOW.bots, 0), botSide: FLOW.botsSide, mapSize: FLOW.mapSize || 'auto' };
     let st = null;
     try { st = start(cfg); } catch (e) { st = null; }
     FLOW.started = true;
@@ -2077,6 +2079,25 @@ function create(ctx) {
           brow.appendChild(lab); brow.appendChild(minus); brow.appendChild(plus); brow.appendChild(side);
           box.appendChild(brow);
         } catch (e) {}
+        /* حجم الخريطة: تلقائي / صغيرة / وسط / كبيرة */
+        try {
+          const ms = FLOW.mapSize || 'auto';
+          const row2 = document.createElement('div');
+          row2.style.cssText = 'display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:#ffffff10;font-size:13px';
+          const lab2 = document.createElement('div');
+          const pv = mapScale({ mapSize: ms, playerCount: Math.max(1, (flowState().roster || []).length || 1), botCount: FLOW.bots });
+          lab2.textContent = 'حجم الخريطة: ' + (ms === 'small' ? 'صغيرة' : ms === 'medium' ? 'وسط' : ms === 'large' ? 'كبيرة' : 'تلقائي') + ' (' + AD(Math.round(pv * 100)) + '٪)';
+          lab2.style.cssText = 'margin-inline-end:auto';
+          const btn2 = document.createElement('div');
+          btn2.textContent = 'تغيير';
+          btn2.style.cssText = 'padding:4px 12px;border-radius:9px;background:#d8b45a;color:#111;font-weight:700';
+          btn2.addEventListener('pointerdown', () => {
+            FLOW.mapSize = ms === 'auto' ? 'small' : ms === 'small' ? 'medium' : ms === 'medium' ? 'large' : 'auto';
+            paint();
+          });
+          row2.appendChild(lab2); row2.appendChild(btn2);
+          box.appendChild(row2);
+        } catch (e) {}
         const lines = [
           'الوضع: ' + (MODES[FLOW.mode] ? MODES[FLOW.mode].name : FLOW.mode),
           'الفصيل: ' + (FLOW.faction === 'green' ? 'الأخضر' : 'الأحمر'),
@@ -2178,6 +2199,24 @@ function create(ctx) {
   const MARKS = { mesh: null, max: 24, labels: [], next: 0, team: 0 };
   const TEAM_COLOR = 0x35d05a;
   const MARK_RANGE = 90;
+
+  /* حجم الخريطة: تلقائي حسب عدد اللاعبين (بوتات + حقيقيين)، واليدوي فوقه */
+  function mapScaleFor(playerCount) {
+    const n = Math.max(1, num(playerCount, 1));
+    if (n <= 4) return 0.35;
+    if (n <= 8) return 0.45;
+    if (n <= 12) return 0.52;
+    if (n <= 20) return 0.6;
+    if (n <= 35) return 0.75;
+    if (n <= 50) return 0.9;
+    return 1;
+  }
+  function mapScale(cfgIn) {
+    const c = cfgIn || S.cfg || {};
+    const auto = mapScaleFor(botPlan(c).total);
+    const pick = c.mapSize === 'small' ? 0.7 : c.mapSize === 'medium' ? 1 : c.mapSize === 'large' ? 1.25 : 1;
+    return Math.max(0.2, Math.min(1.4, auto * pick));
+  }
 
   /* خطة البوتات: ٠–٢٠، معايا/ضدي/الاتنين، والسقف الكلي ٢٠ مع اللاعبين الحقيقيين */
   function botPlan(cfgIn) {
@@ -2611,7 +2650,7 @@ function create(ctx) {
     setEntities: applyEntities, setMap, setConfig, setTime, setPlayerCount, setTeams,
     spawnPoint, canRespawn, outside, zone: () => S.zone, rulesLines,
     applyWeather, dropAirdrop, startRedZone, spectateTargets, endRound, picker, flow, flowState, flowStart,
-    botPlan, lobbyStart, lobbyTick, lobbyStep, lobbyState: () => ({ on: LOBBY.on, left: LOBBY.left, done: LOBBY.done, secs: LOBBY.secs }), flowPlane,
+    botPlan, mapScaleFor, mapScale, lobbyStart, lobbyTick, lobbyStep, lobbyState: () => ({ on: LOBBY.on, left: LOBBY.left, done: LOBBY.done, secs: LOBBY.secs }), flowPlane,
     airstrike, ladderState, ladderAdvance, zoneTimeline, zonePlan: ZONE_PLAN, flare, openCrate, applyNvg, buildMarks, clearMarks, tickMarks, marksDebug: () => ({ mesh: !!MARKS.mesh, phase: S.phase, human: S.humanId, team: (S.players.find(p => p.id === S.humanId) || {}).team, ents: (typeof ctx.entities === 'function' ? (ctx.entities() || []).length : -1), scene: !!sceneOf(), blocks: MARKS.boxes ? MARKS.boxes.length : -1, last: MARKS.last || null }),
     namesState: () => ({ shown: NAMES.pool.filter(e => e.style.display === 'block').length, cam: !!camOf() }),
     marksState: () => ({ count: MARKS.mesh ? MARKS.mesh.count : 0, max: MARKS.max, range: MARK_RANGE }),
