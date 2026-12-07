@@ -539,12 +539,12 @@ function townShell(ctx, out, b, idx) {
     }
     // درابزين حوالين الفتحة (٣ جوانب — الرابع الحيط). التصادم 2D فلو خليناه صلب
     // هيبقى حيطة غير مرئية في الدور الأرضي؛ فبيبقى شكله بس + حافة منخفضة.
-    push(hx0, midY + 0.5, (hz0 + hz1) / 2, 0.09, 0.95, hz1 - hz0, 0x7d7f7a);
-    push((hx0 + hx1) / 2, midY + 0.5, hz1, hx1 - hx0, 0.95, 0.09, 0x7d7f7a);
-    push(hx0, midY + 0.06, (hz0 + hz1) / 2, 0.14, 0.12, hz1 - hz0, 0x9c8f78);
-    push((hx0 + hx1) / 2, midY + 0.06, hz1, hx1 - hx0, 0.12, 0.14, 0x9c8f78);
-    push(hx0, midY + 1.0, hz1, 0.09, 0.09, 0.09, 0x7d7f7a);
-    push((hx0 + hx1) / 2, midY + 1.0, hz1, 0.09, 0.09, 0.09, 0x7d7f7a);
+    push(hx0, midY + 0.5, (hz0 + hz1) / 2, 0.09, 0.95, hz1 - hz0, 0x7d7f7a, false);
+    push((hx0 + hx1) / 2, midY + 0.5, hz1, hx1 - hx0, 0.95, 0.09, 0x7d7f7a, false);
+    push(hx0, midY + 0.06, (hz0 + hz1) / 2, 0.14, 0.12, hz1 - hz0, 0x9c8f78, false);
+    push((hx0 + hx1) / 2, midY + 0.06, hz1, hx1 - hx0, 0.12, 0.14, 0x9c8f78, false);
+    push(hx0, midY + 1.0, hz1, 0.09, 0.09, 0.09, 0x7d7f7a, false);
+    push((hx0 + hx1) / 2, midY + 1.0, hz1, 0.09, 0.09, 0.09, 0x7d7f7a, false);
     S.townStairs = (S.townStairs || 0) + 1;
     if (!S.stairYs) S.stairYs = [];
     if (S.stairYs.length < 10) S.stairYs.push(+midY.toFixed(2));
