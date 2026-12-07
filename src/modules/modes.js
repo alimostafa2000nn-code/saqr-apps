@@ -2642,12 +2642,14 @@ function create(ctx) {
     if (typeof THREE === 'undefined') return null;
     const sc = sceneOf();
     if (!sc) return null;
-    const geo = new THREE.ConeGeometry(0.34, 0.8, 4);
+    /* علي ٥:٤٩: المثلث زي ببجي — مخروط أكبر فوق الراس (كان لازق في الموديل) */
+    const geo = new THREE.ConeGeometry(0.46, 1.05, 4);
     geo.rotateX(Math.PI);
-    const mat = new THREE.MeshBasicMaterial({ color: TEAM_COLOR, transparent: true, opacity: 0.95, depthWrite: false, depthTest: false });
+    /* depthTest:true — المثلث بيتخبى ورا الحيطة بدل ما يترسم فوق الموديل (كان depthTest:false) */
+    const mat = new THREE.MeshBasicMaterial({ color: TEAM_COLOR, transparent: true, opacity: 0.95, depthWrite: false, depthTest: true });
     const im = new THREE.InstancedMesh(geo, mat, MARKS.max);
     im.frustumCulled = false;
-    im.renderOrder = 998;
+    im.renderOrder = 900;
     im.count = 0;
     try { sc.add(im); } catch (e) { return null; }
     MARKS.mesh = im;
@@ -2837,7 +2839,11 @@ function create(ctx) {
       if (Math.hypot(dx, dz) > MARK_RANGE) continue;          // بعيد أوي
       MARKS.last.inRange++;
       if (recount && blockedFor(e.x, e.z, boxes)) { MARKS.last.blocked++; continue; }   // ورا حيطة
-      m.makeTranslation(e.x, 2.75, e.z);
+      /* مرفوع فوق الراس (٣.٠٥م) ومتزحزح ناحية الكاميرا ٠.٧م عشان ما يدخلش في الموديل */
+      const _cp = (typeof camOf === 'function') ? camOf() : null;
+      let _fx = 0, _fz = 0;
+      if (_cp && _cp.position) { const _dx = _cp.position.x - e.x, _dz = _cp.position.z - e.z, _dl = Math.hypot(_dx, _dz) || 1; _fx = _dx / _dl * 0.7; _fz = _dz / _dl * 0.7; }
+      m.makeTranslation(e.x + _fx, 3.05, e.z + _fz);
       try { MARKS.mesh.setMatrixAt(n, m); } catch (err) { break; }
       if (names.length < 8) {
         const cn = botCustomAt('mate' + mateSlot, MATE_NAMES[mateSlot % MATE_NAMES.length]);

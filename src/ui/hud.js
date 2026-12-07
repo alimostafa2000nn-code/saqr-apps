@@ -61,7 +61,7 @@ const CSS = `
 /* وضع النار بقى مكتوب تحت الذخيرة — الشريحة العايمة اتشالت */
 #wpnfm{display:none!important}
 #ph-zone .zi{flex:0 0 auto;width:0;height:0;border-left:1.1vmin solid transparent;border-right:1.1vmin solid transparent;border-bottom:1.9vmin solid #ffd34d}
-#ph-time{position:absolute;right:2vmin;top:31.2vmin;white-space:nowrap;min-width:10.6vmin;justify-content:center;display:flex;align-items:center;gap:.6vmin;background:#00000073;border:1px solid #ff4a4a77;border-radius:8px;padding:.45vmin 1.1vmin;font:800 2.7vmin/1 'Cairo',system-ui;color:#ff5b5b;direction:ltr;text-shadow:0 1px 3px #000a}
+#ph-time{position:absolute;right:2vmin;top:29.8vmin;white-space:nowrap;min-width:9.2vmin;justify-content:center;display:flex;align-items:center;gap:.6vmin;background:#000000a6;border:1px solid #ffffff33;border-radius:7px;padding:.4vmin 1vmin;font:700 2.3vmin/1 'Cairo',system-ui;color:#ffffffd9;direction:ltr;text-shadow:0 1px 3px #000a}
 #ph-time.low{color:#ff3b3b;border-color:#ff3b3bcc;background:#3a0b0bcc}
 #ph-map{pointer-events:auto}
 #ph-bigmap{position:fixed;inset:0;z-index:9500;display:none;background:#05080dcc;backdrop-filter:blur(3px);
@@ -543,7 +543,8 @@ function drawBigMap(s) {
         // ٠ = حليف · ١ = عدو — minimap.js بيقرا team!==0 على إنه عدو، فبنوحّد الرقم هنا
         // عشان اللونين يبقوا متطابقين في الميني ماب والخريطة الكبيرة.
         return { team: mate ? 0 : 1, mate, x: b.x, z: b.z, alive: b.alive,
-                 m: { position: pos, visible: mate ? true : (b && b.m ? b.m.visible : true) } };
+                 // قرار ٥:٤٣: الأعداء بيبانوا على الميني ماب والخريطة الكبيرة دايماً (أحمر)
+                 m: { position: pos, visible: true } };
       });
     } catch (e) {}
   }
@@ -684,7 +685,8 @@ function drawMap(s) {
         // ٠ = حليف · ١ = عدو — minimap.js بيقرا team!==0 على إنه عدو، فبنوحّد الرقم هنا
         // عشان اللونين يبقوا متطابقين في الميني ماب والخريطة الكبيرة.
         return { team: mate ? 0 : 1, mate, x: b.x, z: b.z, alive: b.alive,
-                 m: { position: pos, visible: mate ? true : (b && b.m ? b.m.visible : true) } };
+                 // قرار ٥:٤٣: الأعداء بيبانوا على الميني ماب والخريطة الكبيرة دايماً (أحمر)
+                 m: { position: pos, visible: true } };
       });
     } catch (e) {}
   }
@@ -711,8 +713,7 @@ function drawMapMarks(g, w, h, st) {
       const z = (p && typeof p.z === 'number') ? p.z : ((b && typeof b.z === 'number') ? b.z : null);
       if (x === null || z === null || !isFinite(x) || !isFinite(z)) continue;
       const mate = (typeof b.mate === 'boolean') ? b.mate : (((b.team | 0) === 0) && (b.team | 0) === pTeam);
-      const vis = !(b && b.m && b.m.visible === false);
-      if (!mate && !vis) continue;   // الأعداء: بس اللي متشافين (زي ببجي) لحد قرار «دايمًا»
+      // الأعداء دايماً بيترسموا (قرار ٥:٤٣) — مفيش شرط رؤية هنا
       g.beginPath();
       g.arc(tx(x), tz(z), mate ? 3.8 : 3.4, 0, 6.2832);
       g.fillStyle = mate ? '#41d97a' : '#ff4136';
@@ -774,12 +775,13 @@ function drawCompass(s) {
     const card = CARD[val];
     const is15 = val % 15 === 0;
     const edge = Math.min(1, Math.min(x, w - x) / (w * 0.18));   // يتلاشى عند الأطراف
-    g.globalAlpha = 0.15 + 0.85 * edge;
+    // الحروف N/E/S/W مايبهتش عند الأطراف — كانت بتختفي خالص (alpha 0.15)
+    g.globalAlpha = card ? (0.62 + 0.38 * edge) : (0.15 + 0.85 * edge);
     g.fillStyle = card ? '#fff' : is15 ? 'rgba(255,255,255,.82)' : 'rgba(255,255,255,.34)';
     const hgt = card ? h * 0.52 : is15 ? h * 0.34 : h * 0.16;
     g.fillRect(x - (card ? .9 : .6), h - hgt, card ? 1.8 : 1.2, hgt);
     if (card) {
-      g.font = `800 ${Math.round(h * 0.46)}px 'Cairo',system-ui`;
+      g.font = `800 ${Math.round(h * 0.52)}px 'Cairo',system-ui`;
       g.fillText(card, x, h * 0.3);
     } else if (is15) {
       g.font = `700 ${Math.round(h * 0.34)}px 'Cairo',system-ui`;

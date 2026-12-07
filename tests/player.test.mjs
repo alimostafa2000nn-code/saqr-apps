@@ -22,7 +22,7 @@ const env = (keys) => ({ keys: keys || {}, boxes: [], BND: 125 });
 /* ١) الرياضة سليمة: واقف حي بيتحرك */
 reset();
 const d1 = move(0.05, env({ KeyW: 1 }));
-ok('حي بيتحرك للأمام', d1 > 0.1 && Math.abs(P.z + 0.225) < 0.01, { d1, z: P.z });
+ok('حي بيتحرك للأمام', d1 > 0.1 && Math.abs(P.z + MOVE.base * 0.05) < 0.01, { d1, z: P.z });
 
 /* ٢) الميّت ما بيتحركش */
 reset({ dead: 1 });

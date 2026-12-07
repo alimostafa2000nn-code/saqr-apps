@@ -7,7 +7,7 @@ export const P = { x: 0, z: 0, y: 1.7, yaw: 0, pitch: 0, ads: 0, fire: 0, firing
   crouch: 0, prone: 0, vy: 0, grounded: 1, jumpLock: 0, floorY: 0 };
 const EYE_STAND = 1.7, EYE_CROUCH = 1.15, EYE_PRONE = 0.55, GRAV = 13.5;
 // 889/882: أرقام الحركة في مكان واحد — التصويب بيبطّأ (889)، والتلقيم بيوقف الجري (882)
-export const MOVE = { base: 4.5, ads: 0.6, reload: 0.72 };
+export const MOVE = { base: 5.2, ads: 0.6, reload: 0.72 };   // علي ٥:٤٩: «خليها تجري شوية» — ٤.٥ ← ٥.٢ (+١٥٪)
 
 // 882: وحدة الأسلحة مابتـexportش W، فبنقرا التلقيم من غير ربط جامد (نفس طريقة bots.js)
 export function reloading() {
