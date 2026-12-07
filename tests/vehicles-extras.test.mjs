@@ -326,6 +326,9 @@ for (const [type, want] of [['uaz_open', [2.0, 4.1]], ['uaz_closed', [2.0, 4.1]]
   ok(reg && typeof reg.parkedCarMesh === 'function', 'registry.get("vehicles").parkedCarMesh موجودة');
   const im = reg && reg.parkedCarsMesh([{ x: 1, z: 2, ry: 0 }, { x: 3, z: 4, ry: 1 }]);
   ok(!!im && im.isInstancedMesh && im.count === 2, 'النداء من الـregistry بيرجّع InstancedMesh بعدد صح');
+  ok(!!(im && im.geometry && im.geometry.attributes.position && im.geometry.attributes.position.count > 0),
+    'چيومتري العربية فيها رؤوس: ' + (im && im.geometry && im.geometry.attributes.position ? im.geometry.attributes.position.count : 'مفيش'));
+  ok(im && im.frustumCulled === false, 'القص على الـfrustum مقفول (النسخ البعيدة عن الأصل متتشالش)');
 }
 
 /* ---------- العقد الجماعي: parkedCarsMesh(list) ---------- */
