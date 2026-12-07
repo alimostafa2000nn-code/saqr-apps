@@ -1,5 +1,5 @@
 /* =============================================================================
-   حرب صقر — squad.js | الفريق والإحياء والشات
+   ميدان صقر — squad.js | الفريق والإحياء والشات
    -----------------------------------------------------------------------------
    ملف واحد بيغطي مجموعة «الفريق والإحياء والشات» (43 اقتراح) ومجموعة الإحياء
    اللي جوه «أوضاع اللعب» (714/715/717/741-744/746-751).
@@ -26,7 +26,6 @@ import { register, get, EV, on, emit, registry } from '../shared.js';
 // أرقام لاتينية في الـHUD (قرار ٥:١٢) — AD بتاعة shared.js لسه عربية لباقي الموديولات
 const AD = n => String(n);
 import STR from '../../www/assets/i18n/strings_squad.json';
-import * as MM from './minimap.js';
 
 /* ------------------------------ نصوص ------------------------------ */
 const FALLBACK = {
@@ -68,7 +67,7 @@ const FALLBACK = {
   sq_ability_scout: 'كشف',
   sq_ability_assault: 'درع',
   sq_ability_cd: 'الاستعداد بعد {n} ث',
-  sq_squad: 'الفريق',
+  sq_squad: '',
   sq_alone: 'لوحدك',
   sq_dead: 'ميت',
   sq_down: 'مصاب',
@@ -140,8 +139,6 @@ const CLASSES = {
   scout: { id: 'scout', name: 'sq_class_scout', hp: 100, reviveK: 1, ability: 'scan', cd: 35 }
 };
 const PING_COLORS = { enemy: '#ff3b30', careful: '#ffcc00', move: '#34c759' };   // 200
-/* ألوان السكواد: كل زميل لون ثابت (نفس ترتيب modes.js) — زي ببجي */
-const SQ_COLORS = ['#d8b45a', '#6ea8fe', '#69db7c', '#ffa94d'];
 const QUICK = [                                                                   // 198
   { k: 'sq_enemies', t: 'هنا أعداء' },
   { k: 'sq_need_ammo', t: 'محتاج ذخيرة' },
@@ -308,16 +305,12 @@ function buildHud() {
     (document.body || document.documentElement).appendChild(wrap);
     hud = { root: wrap, squad, rows, bleed, bleedFill, bleedTxt, bar, chat, btns: {}, pings: [] };
     buildButtons();
-    try { buildSquadFab(); } catch (e) {}
-    try { bindMinimap(); } catch (e) {}
     return hud;
   } catch (e) { return null; }
 }
 function mkBtn(key, label, onTap, opts) {
   if (!hud) return null;
-  /* معيار اللمس (قرار علي ٥:٠٥): ٤٦px على الموبايل و٥٢px على الشاشات الكبيرة — قبل كده كانت ١٨px */
-  const SZ = (typeof window !== 'undefined' && window.innerWidth >= 915) ? 52 : 46;
-  const b = el('div', 'min-width:' + SZ + 'px;min-height:' + SZ + 'px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;padding:6px 10px;border-radius:12px;background:#000000a8;border:1px solid #ffffff45;font-size:15px;font-weight:700;text-align:center;user-select:none', label);
+  const b = el('div', 'padding:2px 4px;border-radius:10px;background:#00000099;border:1px solid #ffffff38;font-size:10px;line-height:1.2;text-align:center;user-select:none;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis', label);
   b.dataset.k = key;
   b.style.display = (opts && opts.hidden) ? 'none' : 'block';
   const fire = (ev) => { if (ev && ev.preventDefault) ev.preventDefault(); onTap(); };
@@ -326,106 +319,6 @@ function mkBtn(key, label, onTap, opts) {
   hud.btns[key] = b;
   return b;
 }
-/* ---------- ٥:٢٧: بينج بلمسة على الميني-ماب، وزرار «فريق» عايم ---------- */
-/* consumed by: لمسة على #ph-map في الـHUD */
-function minimapTap(ev) {
-  try {
-    const box = document.getElementById('ph-map');
-    if (!box) return;
-    const cv = box.querySelector('canvas');
-    const r = (cv || box).getBoundingClientRect();
-    if (!r.width || !r.height) return;
-    const w = cv ? cv.width : r.width, h = cv ? cv.height : r.height;
-    const px = (ev.clientX - r.left) * (w / r.width);
-    const py = (ev.clientY - r.top) * (h / r.height);
-    const wp = MM && MM.screenToWorld ? MM.screenToWorld(px, py) : null;
-    if (!wp) return;
-    if (ev.cancelable) ev.preventDefault();
-    ev.stopPropagation();
-    pingAt('enemy', wp.x, wp.z);
-  } catch (e) {}
-}
-/* consumed by: buildHud — بيربط اللمسة على الميني-ماب أول ما يظهر */
-function bindMinimap() {
-  if (typeof document === 'undefined') return false;
-  const box = document.getElementById('ph-map');
-  if (!box) return false;
-  if (box.dataset.sqPing === '1') return true;
-  box.dataset.sqPing = '1';
-  box.addEventListener('pointerdown', minimapTap, true);
-  return true;
-}
-/* زرار «فريق» ٥٢px فوق زرار الضرب: بيفتح بينج/شات/أمر ٤٦px ويقفل لوحده بعد ٤ ثواني */
-function buildSquadFab() {
-  if (typeof document === 'undefined' || !document.body) return null;
-  if (document.getElementById('sq-fab')) return document.getElementById('sq-fab');
-  const vw = () => (typeof window !== 'undefined' ? window.innerWidth : 900);
-  const vh = () => (typeof window !== 'undefined' ? window.innerHeight : 560);
-  const fab = el('div', 'position:fixed;z-index:9;width:52px;height:52px;border-radius:50%;background:#000000b0;border:2px solid #ffffff66;display:flex;align-items:center;justify-content:center;font:800 13px Cairo,sans-serif;color:#fff;pointer-events:auto;user-select:none', 'فريق');
-  fab.id = 'sq-fab';
-  const menu = el('div', 'position:fixed;z-index:9;display:none;gap:6px;pointer-events:auto');
-  menu.id = 'sq-fab-menu';
-  let tHide = 0;
-  const hide = () => { menu.style.display = 'none'; if (tHide) { clearTimeout(tHide); tHide = 0; } };
-  /* ٦:٠١: الأزرار تظهر بحركة ١٥٠ms بدل ما تنط مرة واحدة.
-     بنحرّك المقاس بس ومش بنلمس الشفافية — لو المتصفح ما شغّلش الانتقال الأزرار تفضل ظاهرة. */
-  const animateIn = () => {
-    for (const k of menu.children) {
-      try {
-        k.style.transition = 'none';
-        k.style.transform = 'scale(.82)';
-        void k.offsetWidth;
-        k.style.transition = 'transform 150ms ease-out';
-        k.style.transform = 'scale(1)';
-      } catch (e) {}
-    }
-    /* ضمان إنها ترجع لمقاسها الكامل حتى لو الانتقال ما اشتغلش */
-    try { setTimeout(() => { for (const k of menu.children) { k.style.transition = ''; k.style.transform = 'scale(1)'; } }, 200); } catch (e) {}
-  };
-  const show = () => {
-    menu.style.display = 'flex';
-    animateIn();
-    if (tHide) clearTimeout(tHide);
-    tHide = setTimeout(hide, 4000);
-  };
-  const mk = (t, fn) => {
-    const b = el('div', 'width:46px;height:46px;border-radius:50%;background:#000000c0;border:1px solid #ffffff66;display:flex;align-items:center;justify-content:center;font:700 11px Cairo,sans-serif;color:#fff;user-select:none', t);
-    b.addEventListener('pointerdown', (e) => { if (e.cancelable) e.preventDefault(); e.stopPropagation(); fn(); hide(); });
-    menu.appendChild(b);
-    return b;
-  };
-  mk('بينج', () => ping(cyclePing()));
-  mk('شات', () => toggleChat());
-  mk('أمر', () => orderFollow());
-  const place = () => {
-    let right = 8, bottom = 150;
-    try {
-      const fr = document.querySelector('.ph-fl') || document.querySelector('.ph-a-fire') || document.querySelector('[data-id="fire"]');
-      if (fr) { const r = fr.getBoundingClientRect(); right = Math.max(6, vw() - r.right); bottom = Math.max(6, vh() - r.top + 10); }
-      else {
-        /* مفيش زرار ضرب (مش في ماتش) — نحطها تحت الميني-ماب على اليمين، مش فوق أزرار الحركة */
-        const mm = document.getElementById('ph-map');
-        if (mm) { const m = mm.getBoundingClientRect(); right = Math.max(6, vw() - m.right); bottom = Math.max(6, vh() - m.bottom - 66); }
-      }
-    } catch (e) {}
-    fab.style.right = right + 'px'; fab.style.bottom = bottom + 'px';
-    menu.style.right = right + 'px'; menu.style.bottom = (bottom + 58) + 'px';
-  };
-  fab.addEventListener('pointerdown', (e) => {
-    if (e.cancelable) e.preventDefault(); e.stopPropagation();
-    if (menu.style.display === 'flex') hide(); else show();
-  });
-  (document.body || document.documentElement).appendChild(fab);
-  (document.body || document.documentElement).appendChild(menu);
-  place();
-  try { addEventListener('resize', place); } catch (e) {}
-  /* أزرار اللمس بتتعمل بعد الهود — فبنعيد التموضع كل شوية (رخيص) */
-  /* الميني-ماب كمان بيتعمل بعد الهود — بنحاول نربط اللمسة في نفس المؤقت */
-  try { setInterval(() => { place(); bindMinimap(); }, 1200); } catch (e) {}
-  S.fabPlace = place;
-  return fab;
-}
-
 function buildButtons() {
   // 178: إحياء بالضغط المستمر (نقيس الضغط/الرفع)
   const rev = mkBtn('revive', T('sq_revive'), () => { S.reviveHeld = true; }, { hidden: true });
@@ -605,12 +498,6 @@ function ping(color) {
       x = P.x + dir.x * len; z = P.z + dir.z * len;
     } catch (e) {}
   }
-  return pingAt(c, x, z);
-}
-/* بينج في نقطة محددة في العالم — بتستخدمه لمسة الميني-ماب (٥:٢٧) */
-function pingAt(color, x, z) {
-  if (!S.cfg.pings) return false;
-  const c = PING_COLORS[color] ? color : 'enemy';
   const sp = makeSprite(PING_COLORS[c], 1.2);
   const p = { color: c, x, z, sp, at: clockMs(), label: T(c === 'enemy' ? 'sq_ping_enemy' : c === 'careful' ? 'sq_ping_careful' : 'sq_ping_move') };
   S.pings.push(p);
@@ -919,13 +806,11 @@ function renderHud() {
     hud.rows.appendChild(title);
     list.forEach((x, i) => {
       const col = x.dead ? '#888' : x.down ? '#ffa94d' : (x.hp < 35 ? '#ff6b6b' : '#69db7c');
-      const idCol = SQ_COLORS[i % SQ_COLORS.length];   // لون الهوية مش لون الحالة
       const role = i === 0 ? T('sq_class_' + S.cfg.cls) : T(ROLES[(i - 1) % ROLES.length]);
       const row = el('div', 'display:flex;gap:6px;align-items:center;background:#00000066;border-radius:8px;padding:1px 7px;min-width:0;white-space:nowrap;overflow:hidden');
       // النقطة دايرة CSS مش جليف — ●/✚/☠ بيطلعوا مربع فاضي على خطوط الأندرويد القديمة
       row.appendChild(el('span', 'flex:0 0 auto;width:7px;height:7px;border-radius:50%;background:' + col + ';display:inline-block'));
-      // لون الهوية على الاسم (ألوان السكواد)، ولون الحالة على النقطة — flex-basis 0% عشان رقم الصحة ميلفّش
-      row.appendChild(el('span', 'flex:1 1 0%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:' + idCol, x.name || '—'));
+      row.appendChild(el('span', 'flex:1 1 0%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', x.name || '—'));
       // الدور مش في الصف: كان بياكل عرض الاسم والاسم بيتقصّ. الاسم + الصحة بس.
       row.title = role;
       row.appendChild(el('span', 'opacity:.8;flex:0 0 auto;min-width:20px;text-align:left', x.dead ? T('sq_dead') : x.down ? T('sq_down') : AD(Math.round(x.hp || 0))));
@@ -1098,6 +983,8 @@ for (const k of ['state', 'down', 'revive', 'bleedOut', 'selfRevive', 'ping', 'c
 register('squad', REG_API);
 try {
   if (typeof window !== 'undefined') {
+    /* مؤقت: البوابة هتحط الـProxy في shared.js — أول ما يتركب، السطر ده يتشال (قرار Main 1:41) */
+    window.__REGISTRY = registry;
     window.__SQ = REG_API;   // نفس كائن الـregistry: بيفوّر على آخر instance — مش snapshot وقت الاستيراد
     window.__SQ_DOWN = () => down();
     window.__SQ_REVIVE = () => revive('test');

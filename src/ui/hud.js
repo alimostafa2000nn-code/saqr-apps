@@ -144,31 +144,37 @@ html.lefty #ph-slots{right:4vmin;left:auto;bottom:34vmin}
 html.lefty #ph-eye{left:2vmin;right:auto;top:31vmin}
 html.lefty #ph-fl{right:33vmin;left:auto}
 }
-/* ===== تخطيط HUD ببجي — قرار ٨:١٠ (أفقي ٩١٥x٤١٢، نسب من الشاشة) ===== */
-#modehud,#eco-chip,#sb-btn,#xh,#tip,#gren_chip{display:none!important}
+/* ===== تخطيط HUD ببجي v2 — قرار ٨:٢٦ (أفقي، نسب من الشاشة) ===== */
+#modehud,#eco-chip,#sb-btn,#xh,#tip,#gren_chip,#ph-eye{display:none!important}
+/* ميني-ماب فوق شمال */
 #ph #ph-map{left:0!important;right:auto!important;top:0!important;width:14.2vw!important;height:14.2vw!important;border-radius:0 0 6px 0!important}
+/* بوصلة ووقت فوق نص */
 #ph #ph-comp{top:.6vh!important;left:50%!important;width:34vw!important;height:4.4vh!important}
 #ph #ph-time{right:auto!important;left:50%!important;transform:translateX(-50%)!important;top:5.6vh!important;font-size:2.4vh!important}
-#ph #ph-ammo{right:4vw!important;bottom:5.2vh!important;min-width:0!important;padding:0!important;text-align:right!important;align-items:flex-end!important;background:none!important;border:0!important;gap:0!important}
+/* ذخيرة تحت يمين */
+#ph #ph-ammo{right:3.4vw!important;bottom:4.4vh!important;min-width:0!important;padding:0!important;text-align:right!important;align-items:flex-end!important;background:none!important;border:0!important;gap:0!important}
 #ph #ph-ammo svg,#ph #ph-ammo img{display:none!important}
-#ph #ph-mag{font:800 5.4vh/1 'Teko','Oswald',system-ui!important;color:#fff!important;text-shadow:0 2px 0 #000,0 0 8px #000b!important}
-#ph #ph-wn{font:700 1.8vh/1 'Teko','Oswald',system-ui!important;color:#fff!important;text-shadow:0 1px 0 #000!important;margin-top:.3vh!important;opacity:.95!important}
-#ph #ph-w2{font:700 1.6vh/1 'Teko','Oswald',system-ui!important;color:#ffffffb0!important;text-shadow:0 1px 0 #000!important}
-#ph #ph-slots{left:auto!important;right:24vw!important;top:33.5vh!important;bottom:auto!important;flex-direction:column!important;gap:2.2vh!important}
-#ph #ph-slots .sl{width:8.8vw!important;height:8.8vw!important;border-radius:6px!important;font:800 2.6vh/1 'Teko','Oswald',system-ui!important;background:#00000066!important;border:1px solid #ffffff33!important}
-#ph #ph-move{position:absolute!important;left:auto!important;right:37vw!important;top:42vh!important;width:0!important;height:0!important}
-#ph #ph-a-jump,#ph #ph-a-throw,#ph #ph-a-use,#ph #ph-a-crouch{position:absolute!important;right:0!important;width:5.6vw!important;height:5.6vw!important;border-radius:50%!important;background:#00000059!important;border:1px solid #ffffff2e!important}
-#ph #ph-a-jump{top:0!important}
-#ph #ph-a-crouch{top:7.2vw!important}
-#ph #ph-a-use{top:14.4vw!important}
-#ph #ph-a-throw{top:21.6vw!important}
-#ph #ph-aux{right:30vw!important;top:51vh!important;gap:2.4vh!important}
-#ph #ph-eye{display:none!important}
+#ph #ph-mag{font:800 5.2vh/1 'Teko','Oswald',system-ui!important;color:#fff!important;text-shadow:0 2px 0 #000,0 0 8px #000b!important}
+#ph #ph-wn{font:700 1.7vh/1 'Teko','Oswald',system-ui!important;color:#fff!important;text-shadow:0 1px 0 #000!important;margin-top:.3vh!important;opacity:.95!important}
+#ph #ph-w2{font:700 1.5vh/1 'Teko','Oswald',system-ui!important;color:#ffffffb0!important}
+/* خانتين سلاح أفقيين تحت يمين جنب الذخيرة */
+#ph #ph-slots{left:auto!important;right:14vw!important;bottom:1.4vh!important;top:auto!important;flex-direction:row!important;gap:1.4vw!important}
+#ph #ph-slots .sl{width:6.4vw!important;height:6.4vw!important;border-radius:5px!important;font:800 2.2vh/1 'Teko','Oswald',system-ui!important;background:#00000059!important;border:1px solid #ffffff2e!important}
+#ph #ph-sl2{display:none!important}
+/* قوس الأكشن على شمال النار */
+#ph #ph-move{position:absolute!important;left:auto!important;right:0!important;top:0!important;width:0!important;height:0!important}
+#ph #ph-a-jump,#ph #ph-a-throw,#ph #ph-a-use,#ph #ph-a-crouch{position:fixed!important;width:6.2vw!important;height:6.2vw!important;border-radius:50%!important;background:#00000066!important;border:1px solid #ffffff33!important;display:flex!important;align-items:center!important;justify-content:center!important}
+#ph #ph-a-jump{right:22.9vw!important;top:51vh!important}
+#ph #ph-a-crouch{right:26.2vw!important;top:69.2vh!important}
+#ph #ph-a-use{right:22.9vw!important;top:87.4vh!important}
+#ph #ph-a-throw{right:18vw!important;top:38.8vh!important}
+/* شنطة/دوا/قنبلة: عمود على الحرف اليمين بعيد عن النص */
+#ph #ph-aux{right:1.6vw!important;top:34vh!important;gap:1.6vh!important}
+#ph #ph-aux .ab{width:5.2vw!important;height:5.2vw!important}
 #sq-root #sq-squad{left:0!important;top:15.5vh!important;width:16vw!important}
 #sq-root #sq-hp{position:fixed!important;transform:none!important;left:32.8vw!important;bottom:3.2vh!important;top:auto!important;width:35vw!important;height:3.4vh!important;border-radius:3px!important;background:#00000077!important;border:1px solid #00000099!important;margin:0!important;padding:0!important}
 #sq-root #ph-hp{position:static!important;height:100%!important;width:100%!important;background:none!important;margin:0!important;padding:0!important}
 #sq-root #ph-hpfill{height:100%!important;width:100%!important;background:#57d75a!important;border-radius:3px!important}
-#ph #ph-sl2{display:none!important}
 #sq-root #ph-hptx{display:none!important}
 `;
 
@@ -319,10 +325,11 @@ export function initHud(opts) {
   const act = mk('div', 'ph-move');
   // ترتيب العمود اليمين (مقيس على 915x412): y = 150 / 190 / 230 / 270، x = 868
   const ACT_SVG = {
-    jump: '<svg viewBox="0 0 24 24" width="72%" height="72%"><path d="M12 4.5v11" stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none"/><path d="M7.4 10 12 4.6l4.6 5.4" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M6 20h12" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>',
-    throw: '<svg viewBox="0 0 24 24" width="72%" height="72%"><path d="M3.5 18.5C5.5 10.5 14 8 19.5 11.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none"/><circle cx="20" cy="12.4" r="2.4" fill="#fff"/><path d="M4 18.5h3.2" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>',
-    use: '<svg viewBox="0 0 24 24" width="72%" height="72%"><path d="M12 3.6v9" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M8.3 9.2 12 13l3.7-3.8" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M4.6 16.5v3.4h14.8v-3.4" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>',
-    crouch: '<svg viewBox="0 0 24 24" width="72%" height="72%"><path d="M12 20.4V9" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M7.6 13.6 12 18.2l4.4-4.6" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M6 5.2h12" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>',
+    jump: '<svg viewBox="0 0 24 24" width="66%" height="66%"><circle cx="12" cy="5.6" r="2.2" fill="#fff"/><path d="M12 8.6v5" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M12 13.6l-3 4.6M12 13.6l3 4.6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M12 2.2V.8" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>',
+    crouch: '<svg viewBox="0 0 24 24" width="66%" height="66%"><circle cx="9.5" cy="5.4" r="2.2" fill="#fff"/><path d="M9.5 8.4v4.2l-2.6 3.4" stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none"/><path d="M9.5 12.6h5.6l3 4" stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none"/><path d="M5 20.4h14" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>',
+    prone: '<svg viewBox="0 0 24 24" width="66%" height="66%"><circle cx="5.4" cy="13.6" r="2.2" fill="#fff"/><path d="M8.4 15.6h9.4" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M5.6 19.4h13" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M16 11.6l2.6 4" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>',
+    use: '<svg viewBox="0 0 24 24" width="64%" height="64%"><path d="M12 3.4v9" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M8.3 9.2 12 13l3.7-3.8" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M4.6 16.5v3.4h14.8v-3.4" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>',
+    throw: '<svg viewBox="0 0 24 24" width="66%" height="66%"><path d="M3.5 18.5C5.5 10.5 14 8 19.5 11.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none"/><circle cx="20" cy="12.4" r="2.4" fill="#fff"/><path d="M4 18.5h3.2" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>',
   };
   const acts = [
     { id: 'jump', t: 'قفز', top: '0vmin', fn: 'onJump' },

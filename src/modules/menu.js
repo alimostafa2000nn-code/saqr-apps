@@ -24,15 +24,13 @@ const LS_CFG = 'maydan_match_cfg_v1';
 const LS_LAST = 'maydan_lastmatch_v1';
 const LS_BEST = 'maydan_best_v1';
 const LS_LANG = 'maydan_lang';
-const BOOT_MAP = 'map_arena_saqr';   // الساحة هي الخريطة الرئيسية دلوقتي (١٠٤×١٠٤م مكثفة)
+const BOOT_MAP = 'map_classic_falcon';   // الخريطة اللي main.js بيفتحها عند الإقلاع (كبرناها 900×900)
 
 const MAPS = [
   { id: 'map_arena_yard', mode: 'mode_arena' },
   { id: 'map_arena_yard_b', mode: 'mode_arena' },
   { id: 'map_classic_falcon', mode: 'mode_classic' },
   { id: 'map_classic_falcon_b', mode: 'mode_classic' },
-  { id: 'map_mini_yard', mode: 'mode_mini' },
-  { id: 'map_arena_saqr', mode: 'mode_arena' },
   { id: 'map_control_fort', mode: 'mode_control' },
   { id: 'map_control_fort_b', mode: 'mode_control' },
   { id: 'map_domination_oasis', mode: 'mode_control' },
@@ -59,7 +57,7 @@ const COLORS = ['#d8b45a', '#3fae6b', '#3d8ee0', '#d94040', '#9b59d0', '#e08b2c'
 const NAMES = ['فهد', 'صقر', 'نمر', 'ذئب', 'أسد', 'سيف', 'خالد', 'عمر', 'رمزي', 'جبل',
   'حر', 'شاهين', 'باز', 'ضرغام', 'طارق', 'زياد', 'منصور', 'يوسف', 'أنس', 'رفعت'];
 
-const DEF_CFG = { map: 'map_arena_saqr', bots: 0, level: 2, relation: 'against', team: 'green', weapon: 'm416' };
+const DEF_CFG = { map: 'map_classic_falcon', bots: 8, level: 2, relation: 'against', team: 'green', weapon: 'm416' };
 const DEF_PLAYER = { name: '', glyph: 'emblem', color: '#d8b45a' };
 
 // ---------- نصوص ----------
@@ -205,6 +203,7 @@ const CSS = `
  box-sizing:border-box;padding:calc(12px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom));overflow-y:auto}
 #mm .top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none;min-height:46px}
 #mm .brand{display:flex;align-items:center;gap:9px}
+#mm .wmtext{font:800 26px/1 'Teko','Oswald',system-ui;color:#e8c14a;letter-spacing:1px;text-shadow:0 2px 0 #000000aa,0 0 10px #00000066}
 #mm .wmimg{height:30px;width:auto;max-width:44vw;object-fit:contain;filter:drop-shadow(0 2px 6px #000a)}
 #mm .logo{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;
  background:linear-gradient(160deg,#2b313b,#12151a);border:1px solid #d8b45a66;font-size:22px;flex:none;overflow:hidden}
@@ -343,8 +342,9 @@ function header(withAvatar) {
   eimg.style.cssText = 'width:100%;height:100%;object-fit:contain;border-radius:50%';
   lg.appendChild(eimg);
   brand.appendChild(lg);
-  const wm = document.createElement('img');
-  wm.className = 'wmimg'; wm.src = 'assets/brand/wordmark-1024.png'; wm.alt = tr('app_name');
+  const wm = document.createElement('div');
+  // قرار ٨:٢٦: wordmark نصي مؤقت «حرب صقر» بدل صورة اللوجو
+  wm.className = 'wmtext'; wm.textContent = 'حرب صقر';
   brand.appendChild(wm);
   top.appendChild(brand);
   if (!withAvatar && S.screen && S.screen !== 'main' && S.screen !== 'splash' && S.screen !== 'loading' && S.screen !== 'results') {
@@ -422,7 +422,7 @@ SCREENS.splash = () => {
   em.style.width = em.style.height = '112px';
   em.style.color = '#e2be63';
   lg.appendChild(em);
-  lg.appendChild(h('div', 'hname', tr('app_name')));
+  lg.appendChild(h('div', 'hname', 'حرب صقر'));
   lg.appendChild(h('div', 'sub', tr('screen_loading')));
   box.appendChild(lg);
   el.body.appendChild(box);
@@ -457,8 +457,6 @@ SCREENS.main = () => {
      كان بيدخل اللاعب على طول من غير ما يختار وضع/فريق. المسار الصح: العب → الإعدادات → ابدأ. */
   const rQuick = h('div', 'row');
   rQuick.appendChild(btn(tr('menu_news'), 'gh', () => go('news'), '<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M12 3.2l2.1 5.2 5.5 1.9-5.5 1.9L12 17.4l-2.1-5.2L4.4 10.3l5.5-1.9z" fill="#fff"/></svg>'));
-  /* ساعة التدريب (علي ٥:٠٨) — دخول مباشر: مفيش لوبي ولا بوتات ولا مؤقت */
-  rQuick.appendChild(btn('تدريب', '', () => { try { startMatch({ map: 'map_training_ground', mode: 'training', bots: 6, level: 1 }); } catch (e) { console.warn('training', e); } }));
   box.appendChild(rQuick);
 
   const rTop = h('div', 'row');
@@ -824,7 +822,7 @@ SCREENS.loading = () => {
   em.style.width = em.style.height = '78px';
   em.style.color = '#e2be63';
   lg.appendChild(em);
-  lg.appendChild(h('div', 'hname', tr('app_name')));
+  lg.appendChild(h('div', 'hname', 'حرب صقر'));
   box.appendChild(lg);
   const txt = h('div', 'sub', loadTxt || tr('loading_generic'));
   txt.id = 'mm-loadtxt';
