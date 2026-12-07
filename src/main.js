@@ -37,6 +37,7 @@ import './modules/interiors.js';
 import './modules/scopemap.js';
 import * as sm from './modules/scopemap.js';
 import './modules/surfacesfx.js';
+import './modules/decals.js';
 import './modules/loadout.js';
 import './modules/grenades.js';
 import './modules/weaponsscreen.js';
@@ -290,6 +291,7 @@ async function _doLoad(id){
   applyGfx(GFX);
   // جو الصوت حسب الخريطة: ليل لو الخريطة ليلية، وإلا ريح الصحرا نهار
   try{const night=/night|ليل/i.test(id)||(j.meta&&String(j.meta.time||'').toLowerCase()==='night');af.ambience(night?'night':'wind');}catch(e){}
+  try{emit(EV.MAP_LOADED,{id})}catch(e){}
   return {b:j.buildings.length,w:j.walls.length,c:j.cover.length,t:j.trees.length,loot:loot.length,name:j.meta.name_ar,props};
 }
 
@@ -621,6 +623,7 @@ function shoot(){
   const live=bots.filter(b=>b.m.visible).map(b=>b.m);
   ray.set(origin,base);
   const wh=ray.intersectObjects(worldMeshes,false)[0];
+  if(wh)try{emit(EV.SHOT,{origin:origin.clone(),dir:base.clone(),weapon:W.id,hit:wh})}catch(e){}
   let nearest=1e9;
   for(let i=0;i<pellets;i++){
     const v=base.clone();
