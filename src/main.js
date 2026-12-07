@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
+import {styleGun, buildAR, ARSPEC} from './modules/wpnmesh.js';
 import {RGBELoader} from 'three/examples/jsm/loaders/RGBELoader.js';
 import {EffectComposer} from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/examples/jsm/postprocessing/RenderPass.js';
@@ -201,12 +202,13 @@ async function setWeapon(id){
   W.id=id;W.def=def;updateHUD();
   const tk=++W.token;
   if(!md){W.id=id;W.def=def;updateHUD();return 'nomanifest'}
-  const g=await new Promise(r=>gl.load('assets/wpn/'+md.file,x=>r(x.scene),undefined,()=>r(null)));
+  let g=null;
+  if(ARSPEC[id]){ g=buildAR(id); }   // موديل إجرائي بحواف ومخزن منحني بدل الـGLB المكوّب
+  else g=await new Promise(r=>gl.load('assets/wpn/'+md.file,x=>r(x.scene),undefined,()=>r(null)));
   if(tk!==W.token)return 'stale';
   if(!g){W.id=id;W.def=def;updateHUD();return 'noglb'}
   while(gun.children.length)gun.remove(gun.children[0]);
-  g.traverse(o=>{if(o.isMesh){const n=(o.material&&o.material.name)||'';
-    o.material=new THREE.MeshPhongMaterial({color:WC[n.indexOf('wpn_')===0?n:'wpn_'+n] || 0x6b6f73,specular:0x9aa3ab,shininess:38});o.frustumCulled=false}});
+  styleGun(g,R);   // خامات حقيقية بالاسم (معدن/بوليمر/خشب) بدل لون فلات
   // ٨٩٨: تطبيع المقياس على bbox المانيفست — كل ملف GLB متصدّر بوحدات مختلفة
   // (AKM ٠.٥٩م · M416 ٠.١٢م محليًا)، فكانت الأسلحة بتطلع بأحجام مختلفة على نفس الكاميرا.
   // الطول المرجعي = اللي في المانيفست (بندقية ٠.٩٧م · مسدس ٠.٢٦م).
@@ -972,7 +974,7 @@ function putGunInHand(pm) {
       g.traverse(o => { if (o.isMesh) {
         o.castShadow = true; o.frustumCulled = false;
         const n = (o.material && o.material.name) || '';
-        o.material = new THREE.MeshPhongMaterial({ color: WC[n.indexOf('wpn_')===0?n:'wpn_'+n] || 0x6b6f73, specular: 0x9aa3ab, shininess: 38 });
+        o.material = new THREE.MeshStandardMaterial({ color: WC[n.indexOf('wpn_')===0?n:'wpn_'+n] || 0x6b6f73, metalness: 0.75, roughness: 0.42 });
       } });
       const bb = new THREE.Box3().setFromObject(g);
       const sz = new THREE.Vector3(); bb.getSize(sz);
@@ -1016,7 +1018,7 @@ function putGunInHandModel(pm, src) {
     g.traverse(o => { if (o.isMesh) {
       o.castShadow = true; o.frustumCulled = false;
       const n = (o.material && o.material.name) || '';
-      o.material = new THREE.MeshPhongMaterial({ color: WC[n.indexOf('wpn_')===0?n:'wpn_'+n] || 0x6b6f73, specular: 0x9aa3ab, shininess: 38 });
+      o.material = new THREE.MeshStandardMaterial({ color: WC[n.indexOf('wpn_')===0?n:'wpn_'+n] || 0x6b6f73, metalness: 0.75, roughness: 0.42 });
     } });
     const bb = new THREE.Box3().setFromObject(g);
     const sz = new THREE.Vector3(); bb.getSize(sz);
@@ -1173,7 +1175,7 @@ function step(dt){
   // ٩٠٤: الـviewmodel بيتظبط على نسبة الشاشة — البورتريه (٠.٤٥) الـFOV الأفقي فيه ضيق
   // جدًا فالسلاح كان بياخد نص الشاشة. k بيصغّر السكيل والانزياح مع العرض.
   const _asp=cam.aspect||1.78;
-  const kA=0.56;   // قياس: fracH بيتناسب مع السكيل ومستقل عن الـaspect — 0.56 = ~26% ارتفاع
+  const kA=0.50;   // قياس: fracH بيتناسب مع السكيل ومستقل عن الـaspect — 0.56 = ~26% ارتفاع
   gun.position.lerpVectors(pH,pA,t);
   gun.position.x*=kA; gun.position.y*=kA;
   gun.rotation.set(eH.x+(eA.x-eH.x)*t,eH.y+(eA.y-eH.y)*t,eH.z+(eA.z-eH.z)*t);
@@ -1624,7 +1626,9 @@ function updateLaser(force){
   const show=!!(laserOnFor(W.id)&&md&&W.id&&gun.visible&&!W.reloading);
   if(!show){laserLine.visible=false;laserDot.visible=false;return}
   gun.updateMatrixWorld(true);
-  _lmz.fromArray(md.muzzle_point||[0,0,-0.6]).applyMatrix4(gun.matrixWorld);
+  const ml=W.model&&W.model.userData&&W.model.userData.muzzleLocal;
+  if(ml){ _lmz.copy(ml).applyMatrix4(W.model.matrixWorld); }
+  else _lmz.fromArray(md.muzzle_point||[0,0,-0.6]).applyMatrix4(gun.matrixWorld);
   cam.getWorldDirection(_ldir);
   if(force||(_ltick++%3)===0){
     let best=LASER_MAX;
