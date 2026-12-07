@@ -725,6 +725,25 @@ export function buildArena55(j, s) {
   };
   stack(-19.0, 1.0); stack(19.0, -1.0); stack(-1.0, -12.0); stack(1.0, 12.0);
 
+  // ---------- تكثيف المسارين الجانبيين (بين المستودع والسور): ٣ صفوف في كل مسار ----------
+  // الصفوف: قريب المستودع (x≈-10.5) · النص (x≈-15.5) · قريب السور (x≈-20)
+  // كل عنصر وله نظير بالدوران ١٨٠° — نفس تماثل الخريطة
+  const LANE = [
+    [-10.5, -26.5, 'stack'], [-10.5, -18.5, 'pair'], [-10.5, -10.0, 'bar90'], [-11.5, 3.0, 'crate'], [-10.5, 10.0, 'pair'], [-10.5, 18.0, 'bar0'],
+    [-19.5, -24.0, 'cont'], [-15.5, -17.0, 'pair'], [-15.5, -6.0, 'barrels'], [-15.5, 6.0, 'bar0'], [-17.5, 17.0, 'pair'], [-20.5, 27.0, 'cont'],
+    [-20.0, -28.0, 'pair'], [-20.0, -16.0, 'bar90'], [-20.0, -4.0, 'pair'], [-20.0, 8.0, 'stack'], [-20.0, 20.0, 'crate'], [-20.0, 12.0, 'barrels']
+  ];
+  const lanePut = (x, z, t) => {
+    if (t === 'crate') piece(x, z, 1.2, 1.0, 1.2, 'crate', 'wood');
+    else if (t === 'pair') { const n = j.cover.length; piece(x, z, 1.2, 1.0, 1.2, 'crate', 'wood'); piece(x + 1.2, z, 1.2, 1.0, 1.2, 'crate', 'sand'); if (j.cover.length < n + 2) piece(x, z + 1.2, 1.2, 1.0, 1.2, 'crate', 'sand'); }
+    else if (t === 'stack') { const n = j.cover.length; piece(x, z, 1.2, 1.0, 1.2, 'crate', 'wood'); if (j.cover.length > n) piece(x, z, 1.2, 1.0, 1.2, 'crate', 'sand', 0, 1.0); }
+    else if (t === 'barrels') { piece(x, z, 0.9, 1.0, 0.9, 'barrel', 'metal'); piece(x, z + 0.9, 0.9, 1.0, 0.9, 'barrel', 'metal'); }
+    else if (t === 'bar0') W(x, z, 2.0, 1.0, 0.14, 'paint_blue', true, 0);
+    else if (t === 'bar90') W(x, z, 2.0, 1.0, 0.14, 'paint_blue', true, 90);
+    else if (t === 'cont') CONT('ar_lc' + j.walls.length, x, z, 'paint_blue', 90);
+  };
+  for (const [x, z, t] of LANE) { lanePut(x, z, t); lanePut(-x, -z, t); }
+
   // ---------- بره السور: تلال + نخل (متشالش) ----------
   j.trees = [];
   for (let i = 0; i < 20; i++) {
