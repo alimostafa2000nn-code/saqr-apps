@@ -141,3 +141,44 @@ node tests/weapons.test.mjs      # 30 passed
 **التحقق البصري:** صفحة مقارنة محلية (`cmp/index.html` في الـworktree، مش في الريبو) —
 ٣٧ شكل + ميش GLB حقيقي (akm) بنفس الإضاءة والكاميرا.
 اللقطات: `/downloads/wpn_compare.png` (الكل) و`/downloads/wpn_hero.png` (٧ عائلات + الـGLB).
+
+---
+
+## دفعة ٤ — الميش الحقيقي (GLB) للبوتات، والبدائي fallback
+
+**التغيير:** `wpnmesh.build(id)` بقت بترجّع **ميش GLB حقيقي** لو موجود في `www/assets/wpn/manifest.json`،
+والشكل الإجرائي بقى fallback بس (٥ أسلحة ملهاش ميش: `p90 win94 vss s12k s1897`).
+التحميل مرة واحدة (`preload()`)، والـgeometry والمادة مشتركة بين كل النسخ (`clone` رخيص على الموبايل).
+
+**الربط:** `weapons.js` بينادي `setAliases(MANIFEST_ALIAS)` + `preload()` جوه `registerWeapons()`
+(لو التحميل فشل، `build()` بترجع الشكل الإجرائي ومفيش كراش).
+
+**الجدول (٣٧ سلاح):** ٣١ بميش GLB (١٩ ميش خاص + ١٢ عن طريق alias)، ٥ إجرائي.
+
+| السلاح | المصدر | الملف |
+|---|---|---|
+| famas | alias→aug | wpn_aug.glb |
+| g36c | alias→qbz | wpn_qbz.glb |
+| p90 | **إجرائي** | — |
+| mp5k | alias→smg | wpn_smg.glb |
+| s12k | **إجرائي** | — |
+| s1897 | **إجرائي** | — |
+| o12 | alias→sawed_off | wpn_sawed_off.glb |
+| dbs | alias→s686 | wpn_s686.glb |
+| mosin | alias→kar98k | wpn_kar98k.glb |
+| win94 | **إجرائي** | — |
+| vss | **إجرائي** | — |
+| slr | alias→sks | wpn_sks.glb |
+| mk47 | alias→akm | wpn_akm.glb |
+| mg3 | alias→m249 | wpn_m249.glb |
+| lynx | alias→awm | wpn_awm.glb |
+| p18c | alias→p92 | wpn_p92.glb |
+| skorpion | alias→pistol | wpn_pistol.glb |
+| r45 | alias→r1895 | wpn_r1895.glb |
+| aug, groza, qbz, pp19, smg, shotgun, s686, sks, kar98k, m24, mk14, akm, m249, awm, p92, pistol, r1895, rifle | ميش خاص | wpn_<id>.glb |
+
+**التحقق البصري:** `/downloads/wpn_hero_glb.png` (٧ عائلات بالـGLB + s1897 إجرائي + ميش اللاعب نفسه)
+و`/downloads/wpn_compare_glb.png` (الـ٣٧ كلهم).
+
+**ناقص:** لقطة داخل اللعبة لبوت شايل السلاح (محتاج الباتش يتطبّق + دخول ماتش كامل)،
+والميش لسه مش موصول بأول شخص (main.js بيحمّل GLB بنفسه أصلاً — فاللاعب مش متأثر).

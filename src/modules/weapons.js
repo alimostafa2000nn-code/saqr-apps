@@ -1,9 +1,10 @@
 // weapons.js — حالة السلاح: خانتين، مخزن لكل سلاح، تعمير، معدل نار، تبديل.
 // مبتعرفش حاجة عن المشهد أو الكاميرا: بترجّع الأحداث، وmain.js بيرسم الموديل.
 import { register, EV, emit, on, get } from '../shared.js';
-import { build as buildWpnMesh } from './wpnmesh.js';
+import { build as buildWpnMesh, setAliases as setWpnAliases, preload as preloadWpnMeshes } from './wpnmesh.js';
 // شكل السلاح (ميش إجرائي) — مستخدم من البوتات ولوحة السلاح، ومنشور للتصوير
  export const meshFor = buildWpnMesh;
+
 import { WEAPONS, SPEC, LOOT_T } from '../data.js';
 import STR from '../../www/assets/i18n/strings_weapons.json';
 import { t } from '../strings.js';
@@ -116,6 +117,9 @@ const WCLASS = { ar: 0.08, smg: 0.04, lmg: 0.24, sniper: 0.14, shotgun: 0.09, pi
 
 let REGISTERED = false;
 export function registerWeapons() {
+  // ميشات الـGLB الحقيقية: الـalias + تحميل في الخلفية (لو فشل، build بيرجع الإجرائي)
+  try { setWpnAliases(MANIFEST_ALIAS); } catch (e) {}
+  try { preloadWpnMeshes(); } catch (e) {}
   if (REGISTERED) return 0;
   REGISTERED = true;
   let n = 0;

@@ -12,6 +12,7 @@
 //
 // المحور: الماسورة على -Z، فوق +Y، المقبض عند نقطة الأصل، بالمتر — نفس اتفاقية المانيفست.
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 const MAT = {
   metal: new THREE.MeshLambertMaterial({ color: 0x2b2c30 }),
@@ -78,6 +79,65 @@ const BY_CAT = {
   lmg: 'm249', pistol: 'p92', dmr: 'mk14', melee: null, throwable: null,
 };
 
+// ---------------------------------------------------------------------------
+//  طبقة GLB — الميش الحقيقي الأول، والبدائي fallback
+//  التحميل مرة واحدة، والـgeometry والمادة مشتركة بين كل النسخ (clone رخيص على الموبايل).
+// ---------------------------------------------------------------------------
+const WC = {
+  wpn_grip_rubber: 0x2e2e2e, wpn_gunmetal: 0x6b6f73, wpn_polymer_black: 0x3d4045,
+  wpn_steel_blued: 0x4a5a6e, wpn_steel_polished: 0x9aa0a6,
+  wpn_wood_light_worn: 0xa9824f, wpn_wood_walnut_dark: 0x5a3a22,
+};
+
+// الخمسة اللي ملهاش ميش حقيقي في الريبو — بتفضل إجرائية
+export const PROCEDURAL_ONLY = new Set(['p90', 'win94', 'vss', 's12k', 's1897']);
+const GLB = new Map();          // manifest key → Object3D (proto)
+let ALIAS = {}, BASE = 'assets/wpn/';
+
+/** alias السلاح الجديد → ميش موجود (من weapons.js MANIFEST_ALIAS). */
+export function setAliases(m) { ALIAS = m || {}; return ALIAS; }
+/** مفتاح المانيفست اللي بيتحمّل للسلاح ده، أو null لو إجرائي. */
+export function glbKeyFor(id) {
+  if (PROCEDURAL_ONLY.has(id)) return null;
+  return ALIAS[id] || id;
+}
+export function glbLoaded(id) { const k = glbKeyFor(id); return !!(k && GLB.has(k)); }
+
+/**
+ * تحميل ميشات الـGLB مرة واحدة. بيرجع عدد اللي اتحمّل.
+ * @param {{base?:string, ids?:string[]}} [o]
+ */
+export async function preload(o = {}) {
+  if (typeof fetch !== 'function') return 0;
+  const base = o.base !== undefined ? o.base : BASE;
+  let MAN;
+  try { MAN = await (await fetch(base + 'manifest.json')).json(); } catch (e) { return 0; }
+  const keys = new Set();
+  const want = Object.keys(SPEC).concat(o.ids || []);
+  for (const id of want) {
+    const k = glbKeyFor(id);
+    if (k && MAN[k] && !GLB.has(k)) keys.add(k);
+  }
+  const loader = new GLTFLoader();
+  let n = 0;
+  await Promise.all([...keys].map(k => new Promise(res => {
+    loader.load(base + MAN[k].file, g => {
+      const root = g.scene;
+      root.traverse(o2 => {
+        if (!o2.isMesh) return;
+        const nm = (o2.material && o2.material.name) || '';
+        o2.material = new THREE.MeshPhongMaterial({
+          color: WC[nm.indexOf('wpn_') === 0 ? nm : 'wpn_' + nm] || 0x6b6f73,
+          specular: 0x9aa3ab, shininess: 38,
+        });
+        o2.frustumCulled = false;
+      });
+      GLB.set(k, root); n++; res();
+    }, undefined, () => res());
+  })));
+  return n;
+}
+
 const CACHE = new Map();
 
 function box(w, h, d, mat, x, y, z) {
@@ -99,6 +159,13 @@ function cyl(r, len, mat, x, y, z, seg) {
  */
 export function build(id, o = {}) {
   const key = String(id || 'rifle');
+  const gk = glbKeyFor(key);
+  const proto = gk && GLB.get(gk);
+  if (proto) {                                   // ميش حقيقي: geometry/material مشتركة
+    const g = proto.clone(true);
+    g.userData.wpnmesh = { id: key, glb: gk, parts: g.children.length };
+    return g;
+  }
   let base = CACHE.get(key);
   if (!base) {
     base = make(key, o);
@@ -257,6 +324,6 @@ export function row(ids) {
 }
 
 if (typeof window !== 'undefined') {
-  window.__WPNMESH = { build, meshIdFor, row, SPEC };
+  window.__WPNMESH = { build, meshIdFor, row, preload, glbLoaded, setAliases, SPEC, PROCEDURAL_ONLY };
   window.__WPNROW = (ids) => row(ids);
 }
