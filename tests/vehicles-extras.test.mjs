@@ -421,6 +421,20 @@ T.V.list.length = 0;
   ok(T.shotDmgToCar('zzz') === 10, 'سلاح مش معروف = افتراضي ١٠');
 }
 
+/* ---------- دريكسون ظاهر وبيتلف مع الطارة ---------- */
+{
+  V.list.length = 0;
+  const v = mk('pickup', 600, 600);
+  const w = v.mesh.getObjectByName('steer_wheel');
+  ok(!!w, 'الدريكسون موجود في العربية');
+  const before = w ? w.rotation.z : 0;
+  v.steer = 0; T.driveVehicle(v, 0.05, 0, 1);
+  const afterRight = w ? w.rotation.z : 0;
+  T.driveVehicle(v, 0.05, 0, -1);
+  const afterLeft = w ? w.rotation.z : 0;
+  ok(afterRight !== before && afterLeft !== afterRight, 'الدريكسون بيتلف مع الطارة: ' + before.toFixed(3) + ' → ' + afterRight.toFixed(3) + ' → ' + afterLeft.toFixed(3));
+}
+
 console.log(fail ? '\n' + fail + ' FAILED' : '\nALL VEHICLE EXTRAS PASSED', '(' + pass + ' passed)');
 process.exit(fail ? 1 : 0);
 /* ---------- 552: لون اللون على عربية اللاعب بس ---------- */

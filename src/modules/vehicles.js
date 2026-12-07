@@ -94,6 +94,24 @@ const SPEC = {
     eye: [-0.40, 1.80, -1.60], camD: 7.4, camH: 3.1, box: [2.10, 5.20], h: 2.55, wr: 0.36,
     hp: 2000, cls: 'heavy', climb: 0.38, seats: 6,
   },
+  tank: {
+    proc: 'tank', ar: 'دبابة', paint: 0x5d6350,
+    max: 8, acc: 3.4, brake: 10, turn: 1.05, r: 1.55,
+    eye: [-0.30, 2.05, 0.30], camD: 9.2, camH: 4.0, box: [3.05, 6.40], h: 2.60, wr: 0.52,
+    hp: 4200, cls: 'armored', climb: 0.55, seats: 3, swim: false,
+  },
+  apc: {
+    proc: 'apc', ar: 'مدرعة', paint: 0x4f5a45,
+    max: 14, acc: 6.2, brake: 15, turn: 1.40, r: 1.30,
+    eye: [-0.36, 1.85, 0.10], camD: 8.2, camH: 3.4, box: [2.55, 5.60], h: 2.30, wr: 0.46,
+    hp: 3200, cls: 'armored', climb: 0.45, seats: 6, swim: true,
+  },
+  cannon: {
+    proc: 'cannon', ar: 'مدفع', paint: 0x5a5f4a,
+    max: 5, acc: 2.0, brake: 8, turn: 0.9, r: 0.95,
+    eye: [-0.30, 1.35, 0.60], camD: 6.8, camH: 2.8, box: [1.60, 3.20], h: 1.70, wr: 0.40,
+    hp: 900, cls: 'heavy', climb: 0.35, seats: 2, swim: false,
+  },
   scooter: {
     proc: 'scooter', ar: 'سكوتر', paint: 0xa8b0b8,
     max: 16, acc: 10.0, brake: 18, turn: 2.60, r: 0.62,
@@ -625,6 +643,31 @@ function seats(v) {
 }
 
 /* عربية واحدة في اللستة + صندوق تصادم بتاعها في ctx.boxes */
+/* دريكسون ظاهر: عجلة قيادة قدام عين السواق، بتلف مع الطارة */
+function addSteeringWheel(root, spec) {
+  if (!root || root.getObjectByName('steer_wheel')) return null;
+  const eye = spec.eye || [-0.38, 1.45, -0.16];
+  const g = new THREE.Group();
+  g.name = 'steer_wheel';
+  const dark = new THREE.MeshLambertMaterial({ color: 0x17181c });
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.165, 0.026, 8, 22), dark);
+  g.add(rim);
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.055, 10), new THREE.MeshLambertMaterial({ color: 0x2f3036 }));
+  hub.rotation.x = Math.PI / 2;
+  g.add(hub);
+  for (let i = 0; i < 3; i++) {
+    const a = i * (Math.PI * 2 / 3);
+    const sp = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.135, 0.022), dark);
+    sp.position.set(Math.cos(a) * 0.075, Math.sin(a) * 0.075, 0);
+    sp.rotation.z = a - Math.PI / 2;
+    g.add(sp);
+  }
+  g.position.set(eye[0], eye[1] - 0.30, eye[2] - 0.44);
+  g.rotation.set(-0.32, 0, 0);
+  root.add(g);
+  return g;
+}
+
 function addVehicle(spec, s, root, built) {
   const v = {
     spec, mesh: root, wheels: built ? built.wheels : [],
@@ -642,6 +685,7 @@ function addVehicle(spec, s, root, built) {
     smokeT: 0, floor: null, trk: null, top: (spec.h || 1.6),
   };
   v.occ = seats(v).map(() => null);
+  v.steerW = addSteeringWheel(root, spec);
   V.list.push(v);
   return v;
 }
@@ -683,32 +727,111 @@ function pLights(g, halfW, y, frontZ, rearZ) {
   pBox(g, 0.26, 0.12, 0.08, -halfW + 0.22, y, rearZ, 0xc0392b);
   pBox(g, 0.26, 0.12, 0.08, halfW - 0.22, y, rearZ, 0xc0392b);
 }
+
+/* ---------- هيكل عربية حقيقي: مقاطع عرضية مستديرة بتتلحم على الطول ----------
+   المكعبات القديمة اتشالت. كل عربية بتتبني من ٨-١٢ مقطع عرضي (z · نصف عرض · y سفلي ·
+   y علوي · نصف قطر الزاوية)، فالبودي بياخد شكل كبوت مايل وقايمة زجاج مايلة وسقف ضيق.
+   نفس الاصطلاحات: +X يمين · +Y فوق · -Z قدام · الأصل على الأرض. */
+function ringPts(hw, y0, y1, rr) {
+  const h = y1 - y0;
+  rr = Math.max(0.01, Math.min(rr == null ? 0.1 : rr, hw * 0.9, h * 0.45));
+  const cx0 = -hw + rr, cx1 = hw - rr, cy0 = y0 + rr, cy1 = y1 - rr;
+  const cen = [[cx1, cy1, 0], [cx0, cy1, Math.PI / 2], [cx0, cy0, Math.PI], [cx1, cy0, Math.PI * 1.5]];
+  const pts = [];
+  const SEG = 2;
+  for (const c of cen) {
+    for (let k = 0; k < SEG; k++) {
+      const a = c[2] + (k / SEG) * (Math.PI / 2);
+      pts.push([c[0] + Math.cos(a) * rr, c[1] + Math.sin(a) * rr]);
+    }
+  }
+  return pts;
+}
+function hullGeo(sections) {
+  const rings = sections.map((s2) => ringPts(s2.hw, s2.y0, s2.y1, s2.r));
+  const N = rings[0].length;
+  const pos = [];
+  const tri = (a, b, c) => { pos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]); };
+  for (let i = 0; i < rings.length - 1; i++) {
+    const A = rings[i], B = rings[i + 1], za = sections[i].z, zb = sections[i + 1].z;
+    for (let k = 0; k < N; k++) {
+      const k2 = (k + 1) % N;
+      const a0 = [A[k][0], A[k][1], za], a1 = [A[k2][0], A[k2][1], za];
+      const b0 = [B[k][0], B[k][1], zb], b1 = [B[k2][0], B[k2][1], zb];
+      tri(a0, a1, b1); tri(a0, b1, b0);
+    }
+  }
+  const cap = (ring, z, front) => {
+    let cx = 0, cy = 0;
+    for (const q of ring) { cx += q[0]; cy += q[1]; }
+    cx /= ring.length; cy /= ring.length;
+    const c = [cx, cy, z];
+    for (let k = 0; k < N; k++) {
+      const k2 = (k + 1) % N;
+      const p1 = [ring[k][0], ring[k][1], z], p2 = [ring[k2][0], ring[k2][1], z];
+      if (front) tri(c, p2, p1); else tri(c, p1, p2);
+    }
+  };
+  cap(rings[0], sections[0].z, true);
+  cap(rings[rings.length - 1], sections[sections.length - 1].z, false);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  return g;
+}
+/* بودي + زجاج من نفس المولّد. الزجاج غلاف أضيق جوّه منطقة القمرة. */
+function hullBody(sections, color, glass) {
+  /* البودي بيتضيق ١٠٪ عشان العجل يبان برّاه، والزجاج بيفضل بعرضه فيبان كشريط نوافذ */
+  const sc = glass ? 1 : 0.9;
+  const secs = sc === 1 ? sections : sections.map((q) => Object.assign({}, q, { hw: q.hw * sc }));
+  const m = new THREE.Mesh(hullGeo(secs), new THREE.MeshLambertMaterial({ color }));
+  if (glass) { m.material.transparent = true; m.material.opacity = 0.5; m.material.depthWrite = false; }
+  m.castShadow = !glass;
+  m.receiveShadow = !glass;
+  return m;
+}
 const PROC = {
   /* 662 يواز مفتوح: ٤×٤ صندوقي بصندوق مفتوح */
   uaz_open(spec) {
     const g = new THREE.Group(), P = spec.paint, r = 0.42;
-    pBox(g, 1.84, 0.60, 3.90, 0, 0.76, 0, P);
-    pBox(g, 1.68, 0.62, 1.60, 0, 1.37, -0.85, P);
-    pBox(g, 1.56, 0.36, 1.50, 0, 1.42, -0.85, 0x223040, true);
-    pBox(g, 1.84, 0.10, 1.15, 0, 1.10, 1.35, P);
-    pBox(g, 0.10, 0.52, 1.15, -0.87, 1.36, 1.35, P);
-    pBox(g, 0.10, 0.52, 1.15, 0.87, 1.36, 1.35, P);
-    pBox(g, 1.84, 0.52, 0.10, 0, 1.36, 1.93, P);
-    pLights(g, 0.92, 0.86, -1.96, 1.96);
-    pWheels4(g, 0.86, -1.32, 1.32, r, 0.30);
+    g.add(hullBody([
+      { z: -1.95, hw: 0.84, y0: 0.52, y1: 0.94, r: 0.10 },
+      { z: -1.62, hw: 0.92, y0: 0.44, y1: 1.02, r: 0.12 },
+      { z: -0.95, hw: 0.93, y0: 0.42, y1: 1.08, r: 0.12 },
+      { z: -0.60, hw: 0.91, y0: 0.42, y1: 1.12, r: 0.12 },
+      { z: -0.52, hw: 0.90, y0: 0.42, y1: 1.44, r: 0.14 },
+      { z: 0.05, hw: 0.89, y0: 0.42, y1: 1.40, r: 0.14 },
+      { z: 1.20, hw: 0.90, y0: 0.44, y1: 1.30, r: 0.12 },
+      { z: 1.90, hw: 0.86, y0: 0.50, y1: 1.26, r: 0.10 },
+    ], P));
+    g.add(hullBody([
+      { z: -0.50, hw: 0.84, y0: 1.12, y1: 1.42, r: 0.06 },
+      { z: 0.02, hw: 0.82, y0: 1.12, y1: 1.38, r: 0.06 },
+    ], 0x223040, true));
+    pLights(g, 0.86, 0.86, -1.94, 1.90);
+    pWheels4(g, 0.84, -1.30, 1.28, r, 0.30);
     return g;
   },
   /* 663 يواز مقفول: نفس الجسم بس مسقّف بشبابيك */
   uaz_closed(spec) {
     const g = new THREE.Group(), P = spec.paint, r = 0.42;
-    pBox(g, 1.84, 0.60, 3.90, 0, 0.76, 0, P);
-    pBox(g, 1.72, 1.10, 3.30, 0, 1.62, 0.10, P);
-    pBox(g, 1.60, 0.42, 1.30, 0, 1.72, -0.85, 0x223040, true);
-    pBox(g, 1.60, 0.36, 1.00, 0, 1.72, 1.15, 0x223040, true);
-    pBox(g, 0.06, 0.34, 1.90, -0.87, 1.72, 0.15, 0x223040, true);
-    pBox(g, 0.06, 0.34, 1.90, 0.87, 1.72, 0.15, 0x223040, true);
-    pLights(g, 0.92, 0.86, -1.96, 1.96);
-    pWheels4(g, 0.86, -1.32, 1.32, r, 0.30);
+    g.add(hullBody([
+      { z: -1.95, hw: 0.84, y0: 0.52, y1: 0.96, r: 0.10 },
+      { z: -1.60, hw: 0.92, y0: 0.44, y1: 1.04, r: 0.12 },
+      { z: -0.95, hw: 0.93, y0: 0.42, y1: 1.10, r: 0.12 },
+      { z: -0.62, hw: 0.92, y0: 0.42, y1: 1.16, r: 0.12 },
+      { z: -0.44, hw: 0.90, y0: 0.42, y1: 1.92, r: 0.14 },
+      { z: 0.35, hw: 0.89, y0: 0.42, y1: 1.96, r: 0.14 },
+      { z: 1.30, hw: 0.89, y0: 0.42, y1: 1.92, r: 0.12 },
+      { z: 1.92, hw: 0.85, y0: 0.48, y1: 1.80, r: 0.10 },
+    ], P));
+    g.add(hullBody([
+      { z: -0.42, hw: 0.84, y0: 1.24, y1: 1.86, r: 0.06 },
+      { z: 0.35, hw: 0.83, y0: 1.24, y1: 1.90, r: 0.06 },
+      { z: 1.26, hw: 0.83, y0: 1.24, y1: 1.86, r: 0.06 },
+    ], 0x223040, true));
+    pLights(g, 0.86, 0.88, -1.94, 1.90);
+    pWheels4(g, 0.84, -1.30, 1.28, r, 0.30);
     return g;
   },
   /* 665 موتوسيكل بالسايدكار */
@@ -730,22 +853,46 @@ const PROC = {
   /* 666 داتشيا: سيدان ٤.٢ م */
   dacia(spec) {
     const g = new THREE.Group(), P = spec.paint, r = 0.31;
-    pBox(g, 1.66, 0.56, 4.10, 0, 0.68, 0, P);
-    pBox(g, 1.52, 0.50, 2.10, 0, 1.20, -0.10, P);
-    pBox(g, 1.42, 0.40, 2.00, 0, 1.22, -0.10, 0x1d2530, true);
-    pBox(g, 1.30, 0.14, 1.10, 0, 1.44, 0.05, P);
-    pLights(g, 0.83, 0.74, -2.06, 2.06);
+    g.add(hullBody([
+      { z: -2.05, hw: 0.72, y0: 0.44, y1: 0.76, r: 0.10 },
+      { z: -1.74, hw: 0.81, y0: 0.34, y1: 0.86, r: 0.12 },
+      { z: -1.05, hw: 0.83, y0: 0.30, y1: 0.92, r: 0.12 },
+      { z: -0.58, hw: 0.83, y0: 0.30, y1: 0.98, r: 0.12 },
+      { z: -0.34, hw: 0.80, y0: 0.30, y1: 1.38, r: 0.14 },
+      { z: 0.36, hw: 0.79, y0: 0.30, y1: 1.44, r: 0.14 },
+      { z: 0.98, hw: 0.79, y0: 0.30, y1: 1.40, r: 0.14 },
+      { z: 1.48, hw: 0.81, y0: 0.30, y1: 1.00, r: 0.12 },
+      { z: 2.05, hw: 0.74, y0: 0.38, y1: 0.90, r: 0.10 },
+    ], P));
+    g.add(hullBody([
+      { z: -0.32, hw: 0.76, y0: 1.00, y1: 1.36, r: 0.06 },
+      { z: 0.36, hw: 0.75, y0: 1.00, y1: 1.42, r: 0.06 },
+      { z: 0.95, hw: 0.75, y0: 1.00, y1: 1.38, r: 0.06 },
+    ], 0x1d2530, true));
+    pLights(g, 0.80, 0.74, -2.04, 2.04);
     pWheels4(g, 0.78, -1.32, 1.34, r, 0.22);
     return g;
   },
   /* 667 ميرادو: كوبيه منخفضة */
   mirado(spec) {
     const g = new THREE.Group(), P = spec.paint, r = 0.33;
-    pBox(g, 1.84, 0.48, 4.60, 0, 0.62, 0, P);
-    pBox(g, 1.66, 0.40, 2.00, 0, 1.05, 0.10, P);
-    pBox(g, 1.54, 0.30, 1.90, 0, 1.06, 0.10, 0x14181f, true);
-    pBox(g, 1.60, 0.10, 1.20, 0, 0.86, -1.70, P);
-    pLights(g, 0.92, 0.70, -2.31, 2.31);
+    g.add(hullBody([
+      { z: -2.30, hw: 0.76, y0: 0.40, y1: 0.66, r: 0.09 },
+      { z: -1.95, hw: 0.88, y0: 0.30, y1: 0.80, r: 0.12 },
+      { z: -1.10, hw: 0.91, y0: 0.26, y1: 0.88, r: 0.12 },
+      { z: -0.45, hw: 0.91, y0: 0.26, y1: 0.92, r: 0.12 },
+      { z: -0.18, hw: 0.87, y0: 0.26, y1: 1.18, r: 0.14 },
+      { z: 0.50, hw: 0.86, y0: 0.26, y1: 1.22, r: 0.14 },
+      { z: 1.10, hw: 0.86, y0: 0.26, y1: 1.16, r: 0.14 },
+      { z: 1.70, hw: 0.88, y0: 0.28, y1: 0.94, r: 0.12 },
+      { z: 2.30, hw: 0.78, y0: 0.36, y1: 0.82, r: 0.09 },
+    ], P));
+    g.add(hullBody([
+      { z: -0.16, hw: 0.80, y0: 0.94, y1: 1.16, r: 0.05 },
+      { z: 0.50, hw: 0.79, y0: 0.94, y1: 1.20, r: 0.05 },
+      { z: 1.08, hw: 0.79, y0: 0.94, y1: 1.14, r: 0.05 },
+    ], 0x14181f, true));
+    pLights(g, 0.86, 0.62, -2.28, 2.28);
     pWheels4(g, 0.86, -1.50, 1.52, r, 0.24);
     return g;
   },
@@ -809,6 +956,102 @@ const PROC = {
     pWheel(g, 'wheel_front', 0, r, -1.00, r, 0.12);
     pWheel(g, 'wheel_rl', -0.60, r, 0.85, r, 0.13);
     pWheel(g, 'wheel_rr', 0.60, r, 0.85, r, 0.13);
+    return g;
+  },
+  /* دبابة: هيكل عريض + برج بيلف + مدفع */
+  tank(spec) {
+    const g = new THREE.Group(), P = spec.paint, r = 0.52;
+    g.add(hullBody([
+      { z: -3.05, hw: 1.30, y0: 0.62, y1: 1.10, r: 0.10 },
+      { z: -2.55, hw: 1.45, y0: 0.55, y1: 1.42, r: 0.12 },
+      { z: -1.20, hw: 1.48, y0: 0.52, y1: 1.52, r: 0.12 },
+      { z: 0.60, hw: 1.48, y0: 0.52, y1: 1.52, r: 0.12 },
+      { z: 2.30, hw: 1.44, y0: 0.55, y1: 1.44, r: 0.12 },
+      { z: 3.05, hw: 1.28, y0: 0.62, y1: 1.20, r: 0.10 },
+    ], P));
+    /* الجنازير */
+    for (const sx of [-1, 1]) {
+      pBox(g, 0.46, 0.86, 5.80, sx * 1.30, 0.46, 0, 0x24241f);
+      for (let k = 0; k < 5; k++) pBox(g, 0.52, 0.30, 0.42, sx * 1.32, 0.34, -2.20 + k * 1.10, 0x3a3a33);
+    }
+    /* البرج بيلف */
+    const tur = new THREE.Group();
+    tur.name = 'turret';
+    const tBody = hullBody([
+      { z: -1.05, hw: 0.78, y0: 1.52, y1: 2.02, r: 0.10 },
+      { z: -0.30, hw: 0.92, y0: 1.52, y1: 2.20, r: 0.12 },
+      { z: 0.75, hw: 0.90, y0: 1.52, y1: 2.18, r: 0.12 },
+      { z: 1.35, hw: 0.74, y0: 1.52, y1: 2.00, r: 0.10 },
+    ], P);
+    tur.add(tBody);
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.12, 3.30, 12), new THREE.MeshLambertMaterial({ color: 0x2f3129 }));
+    barrel.rotation.x = Math.PI / 2;
+    barrel.position.set(0, 1.95, -1.85);
+    tur.add(barrel);
+    const muzzle = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.34, 12), new THREE.MeshLambertMaterial({ color: 0x22241e }));
+    muzzle.rotation.x = Math.PI / 2;
+    muzzle.position.set(0, 1.95, -3.42);
+    tur.add(muzzle);
+    g.add(tur);
+    pWheels4(g, 1.30, -2.20, 2.20, 0.34, 0.16);
+    return g;
+  },
+  /* مدرعة APC: هيكل عالي + برج رشاش صغير */
+  apc(spec) {
+    const g = new THREE.Group(), P = spec.paint, r = 0.46;
+    g.add(hullBody([
+      { z: -2.70, hw: 1.12, y0: 0.62, y1: 1.24, r: 0.10 },
+      { z: -2.30, hw: 1.24, y0: 0.52, y1: 1.62, r: 0.12 },
+      { z: -1.70, hw: 1.26, y0: 0.50, y1: 2.02, r: 0.14 },
+      { z: 0.90, hw: 1.26, y0: 0.50, y1: 2.08, r: 0.14 },
+      { z: 2.35, hw: 1.22, y0: 0.54, y1: 1.96, r: 0.12 },
+      { z: 2.75, hw: 1.10, y0: 0.62, y1: 1.80, r: 0.10 },
+    ], P));
+    g.add(hullBody([
+      { z: -2.28, hw: 1.02, y0: 1.30, y1: 1.58, r: 0.05 },
+      { z: -1.78, hw: 1.02, y0: 1.30, y1: 1.94, r: 0.05 },
+    ], 0x223040, true));
+    const tur = new THREE.Group();
+    tur.name = 'turret';
+    tur.add(hullBody([
+      { z: -0.55, hw: 0.52, y0: 2.06, y1: 2.34, r: 0.08 },
+      { z: 0.10, hw: 0.58, y0: 2.06, y1: 2.44, r: 0.08 },
+      { z: 0.70, hw: 0.52, y0: 2.06, y1: 2.32, r: 0.08 },
+    ], P));
+    const mg = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 1.10, 8), new THREE.MeshLambertMaterial({ color: 0x2a2c26 }));
+    mg.rotation.x = Math.PI / 2;
+    mg.position.set(0, 2.28, -1.05);
+    tur.add(mg);
+    g.add(tur);
+    pLights(g, 1.12, 1.06, -2.68, 2.73);
+    pWheels4(g, 1.18, -1.85, 1.80, r, 0.32);
+    return g;
+  },
+  /* مدفع مسحوب: قاعدة + عجل + سبطانة */
+  cannon(spec) {
+    const g = new THREE.Group(), P = spec.paint, r = 0.40;
+    const bed = new THREE.Mesh(new THREE.BoxGeometry(0.90, 0.26, 2.30), new THREE.MeshLambertMaterial({ color: P }));
+    bed.position.set(0, 0.62, 0.15);
+    g.add(bed);
+    const shield = new THREE.Mesh(new THREE.BoxGeometry(1.50, 0.80, 0.10), new THREE.MeshLambertMaterial({ color: P }));
+    shield.position.set(0, 1.02, -0.62);
+    shield.rotation.x = -0.18;
+    g.add(shield);
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.10, 2.60, 12), new THREE.MeshLambertMaterial({ color: 0x2b2d27 }));
+    barrel.rotation.x = Math.PI / 2 - 0.12;
+    barrel.position.set(0, 1.12, -1.55);
+    g.add(barrel);
+    for (const sx of [-1, 1]) {
+      const w = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.14, 14), new THREE.MeshLambertMaterial({ color: 0x1b1b1b }));
+      w.rotation.z = Math.PI / 2;
+      w.position.set(sx * 0.78, r, 0.10);
+      g.add(w);
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 1.70), new THREE.MeshLambertMaterial({ color: P }));
+      leg.position.set(sx * 0.42, 0.30, 1.05);
+      leg.rotation.y = sx * 0.16;
+      g.add(leg);
+    }
+    pWheel(g, 'wheel_rear', 0, r * 0.6, 1.10, r * 0.6, 0.10);
     return g;
   },
   /* 673 عربة تلج: جنازير ورا وتزحلق قدام */
@@ -904,13 +1147,25 @@ const PROC = {
   /* 668 ڤان: صندوقي ٥.٢ م */
   van(spec) {
     const g = new THREE.Group(), P = spec.paint, r = 0.36;
-    pBox(g, 1.98, 0.66, 5.10, 0, 0.78, 0, P);
-    pBox(g, 1.92, 1.50, 4.10, 0, 1.84, 0.35, P);
-    pBox(g, 1.80, 0.50, 0.14, 0, 1.86, -1.72, 0x223040, true);
-    pBox(g, 0.06, 0.40, 1.30, -0.97, 1.86, -0.70, 0x223040, true);
-    pBox(g, 0.06, 0.40, 1.30, 0.97, 1.86, -0.70, 0x223040, true);
-    pLights(g, 0.99, 0.88, -2.56, 2.56);
-    pWheels4(g, 0.92, -1.55, 1.60, r, 0.26);
+    g.add(hullBody([
+      { z: -2.60, hw: 0.94, y0: 0.55, y1: 1.10, r: 0.10 },
+      { z: -2.30, hw: 1.03, y0: 0.42, y1: 1.30, r: 0.12 },
+      { z: -1.85, hw: 1.05, y0: 0.40, y1: 2.10, r: 0.14 },
+      { z: -1.40, hw: 1.05, y0: 0.40, y1: 2.22, r: 0.14 },
+      { z: 1.60, hw: 1.05, y0: 0.40, y1: 2.24, r: 0.14 },
+      { z: 2.45, hw: 1.02, y0: 0.44, y1: 2.16, r: 0.12 },
+      { z: 2.60, hw: 0.96, y0: 0.52, y1: 2.00, r: 0.10 },
+    ], P));
+    g.add(hullBody([
+      { z: -1.86, hw: 0.96, y0: 1.34, y1: 2.02, r: 0.06 },
+      { z: -1.50, hw: 0.96, y0: 1.34, y1: 2.06, r: 0.06 },
+    ], 0x223040, true));
+    g.add(hullBody([
+      { z: -1.30, hw: 0.99, y0: 1.42, y1: 2.10, r: 0.05 },
+      { z: 1.55, hw: 0.99, y0: 1.42, y1: 2.12, r: 0.05 },
+    ], 0x1b2530, true));
+    pLights(g, 0.96, 0.98, -2.58, 2.58);
+    pWheels4(g, 0.94, -1.75, 1.70, r, 0.28);
     return g;
   },
 };
@@ -1287,6 +1542,7 @@ function driveVehicle(v, dt, th, st) {
   // دريكسيون + دوران بموديل العجلة (bicycle) مع حد تسارع جانبي
   const smax = spec.smax || 0.55;
   v.steer += (clamp(st, -1, 1) * smax - v.steer) * Math.min(1, dt * (spec.srate || 3));
+  if (v.steerW) v.steerW.rotation.z = -v.steer * 2.4;
   const grip = v.air ? 0.25 : 1;
   const raw = (v.speed / Math.max(0.8, spec.wb || 2.4)) * Math.tan(v.steer) * grip;
   const cap = Math.abs(v.speed) > 0.5 ? (spec.glat || 8) / Math.abs(v.speed) : 2.6;
