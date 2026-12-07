@@ -624,7 +624,7 @@ function create(ctx) {
       mainParts.push('البداية بعد ' + AD(Math.max(1, Math.ceil(S.countdown / 1000))));
     } else if (S.mode === 'tdm' || S.mode === 'control' || S.mode === 'arena' || (S.mode === 'classic' && S.cfg.teams > 1)) {
       for (const tm of S.teams) {
-        mainParts.push((S.cfg.teams === 1 ? '' : TEAM_KEYS[tm.id] + ' ') + AD(Math.floor(tm.score)));
+        mainParts.push((S.cfg.teams === 1 ? '' : (TEAM_KEYS[tm.id] || String(tm.id + 1)) + ' ') + AD(Math.floor(tm.score)));
       }
       if (S.cfg.respawn === 'tickets') {
         mainParts.push('إحياء ' + S.teams.map(x => AD(Math.max(0, x.tickets))).join('/'));
@@ -633,7 +633,7 @@ function create(ctx) {
 
     /* الأوضاع اللي هدفها عدد قتلات أو هدف خاص (قناصة/مسدسات/٤٠-٥٠/علم/قنبلة) */
     if (def && def.win === 'score' && !(S.mode === 'tdm' || S.mode === 'control' || S.mode === 'arena')) {
-      for (const tm of S.teams) mainParts.push(TEAM_KEYS[tm.id] + ' ' + AD(Math.floor(tm.score)));
+      for (const tm of S.teams) mainParts.push((TEAM_KEYS[tm.id] || String(tm.id + 1)) + ' ' + AD(Math.floor(tm.score)));
       mainParts.push('الهدف ' + AD(S.cfg.scoreLimit || 0));
     }
     if (S.rounds) subParts.push('جولة ' + AD(S.rounds.cur) + '/' + AD(S.rounds.total));
@@ -1888,7 +1888,9 @@ function create(ctx) {
   /* ---- شاشة اختيار الأوضاع (كل الأوضاع في مكان واحد) ---- */
   /* ---- تدفق البداية: لوبي ← اختيار الوضع ← بدء ← طيارة ----
      كل الشاشات جوّه الملف ده (مفيش لمس menu.js)، وخطوة الطيارة بتنادي descent لو موجود. */
-  const FLOW = { open: false, step: 1, mode: 'classic', faction: 'green', started: false, last: null, bots: 0, botsSide: 'vs' };
+  const FLOW = { open: false, step: 1, mode: 'classic', faction: 'green', started: false, last: null,
+    bots: (MODES['classic'] && MODES['classic'].bots) || 0,   // افتراضي الوضع من أول فتحة (كان ٠ فمبيتطبقش غير لو دوس على زر الوضع)
+    botsSide: 'vs' };
   /* ترجمة مفاتيح القوانين — الشاشة كانت بتعرض rules_mode بالحرف */
   const RULE_LABELS = {
     rules_mode: 'الوضع', rules_time: 'الوقت', rules_rounds: 'الجولات', rules_revive: 'الإحياء',
