@@ -175,7 +175,7 @@ gun.add(prim);W.prim=prim;
 let REAR=new THREE.Vector3(0,.075,.1),FRONT=new THREE.Vector3(0,.075,-.7);
 let dir=new THREE.Vector3(),q=new THREE.Quaternion(),eA=new THREE.Euler(),pA=new THREE.Vector3();
 const sH=1,sA=1;                           // ٨٩٩: الـviewmodel سكيل ١.٠ — الميش متطبَّع بالمتر، فالحجم على الشاشة من المسافة والـFOV مش من السكيل (كان ٠.٣٦/٠.٤٦ = ضرب مزدوج)
-const pH=new THREE.Vector3(.25,-.20,-.85);
+const pH=new THREE.Vector3(.18,-.20,-.85);
 let eH=new THREE.Euler(.45,.46,-.18);
 setupPlayer({hud:updateHUD,toast,deathMsg:'متّ'});
 setupWeapons({setModel:setWeapon,hud:updateHUD,toast,sfx,
@@ -185,7 +185,28 @@ function aim(){                            // rear sight onto the crosshair axis
   q.setFromUnitVectors(dir,new THREE.Vector3(0,0,-1));
   eA.setFromQuaternion(q);
   pA.set(0,0,-.20).sub(REAR.clone().multiplyScalar(sA).applyQuaternion(q));
-  eH=new THREE.Euler(eA.x+.03,eA.y+.16,eA.z-.04);
+  eH=new THREE.Euler(eA.x,eA.y+.06,eA.z-.04);
+}
+
+// ٩٠٠: إيدين وساعدين للـviewmodel — السلاح مايبقاش طاير في الهوا.
+// كف على المقبض (يمين) + كف على الـhandguard (شمال) + ساعدين داخلين من تحت.
+let handsGrp=null;
+function buildHands(){
+  const H=new THREE.Group();
+  const skin=new THREE.MeshPhongMaterial({color:0xb08662,specular:0x2a1c10,shininess:12});
+  const sleeve=new THREE.MeshPhongMaterial({color:0x4a4f45,specular:0x161616,shininess:6});
+  const part=(w,h,d,m,x,y,z,rx,ry,rz)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);
+    b.position.set(x,y,z);b.rotation.set(rx||0,ry||0,rz||0);H.add(b);return b;};
+  const seg=(ax,ay,az,bx,by,bz,r,m)=>{const a=new THREE.Vector3(ax,ay,az),b=new THREE.Vector3(bx,by,bz);
+    const d=new THREE.Vector3().subVectors(b,a);const len=d.length();
+    const c=new THREE.Mesh(new THREE.CylinderGeometry(r*0.82,r,len,10),m);
+    c.position.copy(a).add(b).multiplyScalar(0.5);
+    c.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());H.add(c);return c;};
+  part(.08,.13,.10,skin,  .075,-.075, .055, .22,0,-.10);       // كف يمين على المقبض
+  part(.075,.085,.145,skin, -.072,-.040,-.285, .10,0,.16);     // كف شمال على الـhandguard
+  seg(.070,-.140,.110,  .200,-.420,.560, .038, sleeve);        // ساعد يمين
+  seg(-.060,-.090,-.240, -.200,-.400,.360, .036, sleeve);      // ساعد شمال
+  return H;
 }
 aim();cam.add(gun);
 const WC={wpn_grip_rubber:0x2e2e2e,wpn_gunmetal:0x6b6f73,wpn_polymer_black:0x3d4045,
@@ -227,6 +248,8 @@ async function setWeapon(id){
     }
   }catch(e){}
   gun.add(g);W.model=g;
+  if(!handsGrp)handsGrp=buildHands();
+  gun.add(handsGrp);
   if(md.rear_sight_point)REAR=new THREE.Vector3().fromArray(md.rear_sight_point);
   if(md.front_sight_point)FRONT=new THREE.Vector3().fromArray(md.front_sight_point);
   aim();
