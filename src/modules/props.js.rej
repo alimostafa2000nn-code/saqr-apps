@@ -1,0 +1,14 @@
+--- src/modules/props.js
++++ src/modules/props.js
+@@ -768,7 +768,11 @@ function palmMaterial() {
+ }
+ 
+ // بيحوّل نخيل main.js (اسطوانة + كورة) لنخيل حقيقي في نفس المكان
++// ٧٩٨: النخل بيتحط من داتا الخريطة (maps-arena7 فيها trees:0). النخل الإجرائي ده
++// كان بيدفن جذوع الخريطة ويحط سعف billboard شكله مخروط — علي رفضه. اتقفل.
++const PALMS_PROCGEN = false;
+ function buildPalms(ctx, root) {
++  if (!PALMS_PROCGEN) return 0;
+   const cyl = [], sph = [];
+   for (const m of ctx.worldMeshes) {
+     if (!m.isMesh || !m.userData || m.userData.kind !== 'wood') continue;

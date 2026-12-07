@@ -96,33 +96,32 @@ export function mapFor(kind,rep){
   TEXCACHE[k]=t;return t;
 }
 // ٧٨١: ألوان الحيطة كانت دافية ومشبّعة فكل حيطة بتبان لون واحد طيني. درجات أبرد/أفتح زي بلدات ميرامار.
-export const MAT = {sand:0xc2a878,paving:0xb8b4a8,stone:0xc6bda9,mud_brick:0xc2ab8c,concrete:0xc6c2b8,
- dirt_road:0xb59d78,metal:0x9aa0a4,wood:0x8a6440,rock:0xa8a294,water:0x3d7d99,default:0xb3a68c,
- // ٧٨٦: مفاتيح الخامات اللي وكيل الخرايط بيكتبها في الخريطة (hex = لون احتياطي لو الخامة مش موجودة)
- concrete_floor:0xc6c2b8,brick_wall:0xc2ab8c,container_blue:0x2f6fa8,plaster_orange:0xc98a4a,dirt:0xb59d78, paint_blue: 0x4a6b8a, block_beige: 0xd6cdb8, tile_grey: 0xb8b8b4, paint_orange: 0xc07a4a,
- // ٧٩٦: خرسانة غامقة لوكيل الخرايط — كانت concrete فاتحة أوي
- concrete_dark:0xa0999b,
+export const MAT = {
+  // ٧٩٥: لوحة من فيديو ببجي (علي) — رمادي/باهت، مش مشبع
+  sand: 0xa58f66, paving: 0x9d979a, stone: 0xa09a96, mud_brick: 0x8f8074,
+  concrete: 0x8b8683, dirt_road: 0xa08f7e, metal: 0x404755, wood: 0x7f6558,
+  rock: 0x8f8a86, water: 0x3d7d99, default: 0x8e8a82,
+  concrete_floor: 0x8b8683, brick_wall: 0x8f8074, container_blue: 0x404755, plaster_orange: 0xb07a58,
+  dirt: 0xa08f7e, paint_blue: 0x5a6470, concrete_dark: 0xa0999b, block_beige: 0x86817a, tile_grey: 0x8b8683, paint_orange: 0xb07a58,
 };
 
-// ٧٨٦: خامات PBR جاهزة (CC0) — الاسم الثابت اللي وكيل الخرايط بيستخدمه.
 // ٧٩٢: خامات PBR حقيقية CC0 من ambientCG — ٥١٢×٥١٢ JPG في www/textures/
-// لكل مفتاح: <key>_color.jpg · <key>_normal.jpg · <key>_rough.jpg
-// المصدر والترخيص: www/textures/CREDITS.txt
+// لكل مفتاح: <key>_color.jpg · <key>_normal.jpg · <key>_rough.jpg (المصدر: www/textures/CREDITS.txt)
 export const PBR_FOR = {
-  sand:           { file: 'sand',          rep: 8,  tint: 0xffffff, rough: 0.95, metal: 0.00 },
-  concrete:       { file: 'concrete',      rep: 4,  tint: 0xffffff, rough: 0.92, metal: 0.00 },
+  sand:           { file: 'sand',          rep: 14,  tint: 0xffffff, rough: 0.95, metal: 0.00 },
+  concrete:       { file: 'concrete',      rep: 8,  tint: 0xffffff, rough: 0.92, metal: 0.00 },
   metal:          { file: 'metal',         rep: 3,  tint: 0xffffff, rough: 0.62, metal: 0.30 },
-  wood:           { file: 'wood',          rep: 3,  tint: 0xffffff, rough: 0.78, metal: 0.00 },
-  tile_grey:      { file: 'tile_grey',     rep: 4,  tint: 0xffffff, rough: 0.88, metal: 0.00 },
-  rock:           { file: 'rock',          rep: 3,  tint: 0xffffff, rough: 0.94, metal: 0.00 },
-  mud_brick:      { file: 'mud_brick',     rep: 3,  tint: 0xffffff, rough: 0.95, metal: 0.00 },
-  block_beige:    { file: 'block_beige',   rep: 4,  tint: 0xffffff, rough: 0.95, metal: 0.00 },
-  dirt_road:      { file: 'dirt_road',     rep: 6,  tint: 0xffffff, rough: 0.96, metal: 0.00 },
-  paint_blue:     { file: 'paint_blue',    rep: 3,  tint: 0xffffff, rough: 0.82, metal: 0.10 },
-  paint_orange:   { file: 'paint_orange',  rep: 3,  tint: 0xffffff, rough: 0.84, metal: 0.10 },
+  wood:           { file: 'wood',          rep: 4,  tint: 0xffffff, rough: 0.78, metal: 0.00 },
+  tile_grey:      { file: 'tile_grey',     rep: 7,  tint: 0xffffff, rough: 0.88, metal: 0.00 },
+  rock:           { file: 'rock',          rep: 4,  tint: 0xffffff, rough: 0.94, metal: 0.00 },
+  mud_brick:      { file: 'mud_brick',     rep: 5,  tint: 0xffffff, rough: 0.95, metal: 0.00 },
+  block_beige:    { file: 'block_beige',   rep: 6,  tint: 0xffffff, rough: 0.95, metal: 0.00 },
+  dirt_road:      { file: 'dirt_road',     rep: 10,  tint: 0xffffff, rough: 0.96, metal: 0.00 },
+  paint_blue:     { file: 'paint_blue',    rep: 4,  tint: 0xffffff, rough: 0.82, metal: 0.10 },
+  paint_orange:   { file: 'paint_orange',  rep: 4,  tint: 0xffffff, rough: 0.84, metal: 0.10 },
   foliage:        { file: 'foliage',       rep: 2,  tint: 0xffffff, rough: 0.85, metal: 0.00 },
-  concrete_floor: { file: 'concrete', rep: 4, tint: 0xffffff, rough: 0.90, metal: 0.00 },
-  brick_wall:     { file: 'mud_brick', rep: 3, tint: 0xffffff, rough: 0.95, metal: 0.00 },
+  concrete_floor: { file: 'concrete', rep: 8, tint: 0xffffff, rough: 0.90, metal: 0.00 },
+  brick_wall:     { file: 'mud_brick', rep: 5, tint: 0xffffff, rough: 0.95, metal: 0.00 },
   container_blue: { file: 'metal', rep: 3, tint: 0x2f6fa8, rough: 0.78, metal: 0.30 },
   plaster_orange: { file: 'paint_orange', rep: 3, tint: 0xc98a4a, rough: 0.92, metal: 0.00 },
   dirt:           { file: 'dirt_road', rep: 6, tint: 0xffffff, rough: 0.95, metal: 0.00 },
@@ -149,7 +148,6 @@ function pbrTextures(kind) {
 export function pbrMaterial(kind) {
   if (!PBR_ON || PBR_MISS[kind]) return null;
   const p = pbrTextures(kind); if (!p) return null;
-  // ٧٩٤: vertexColors:false — ألوان الـbatch كانت بتضرب في التكستشر فالعناصر تطلع غامقة/سودا.
   const m = new THREE.MeshStandardMaterial({
     vertexColors: false, map: p.color, normalMap: p.normal, roughnessMap: p.rough,
     color: p.cfg.tint == null ? 0xffffff : p.cfg.tint,
