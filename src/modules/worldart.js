@@ -220,6 +220,11 @@ function groundKindAt(x, z) {
 
 // ---------- المناطق ----------
 function makeZones(B) {
+  // الخريطة الصغيرة: ٥ تجمعات — الخضرة والبروبس حوالين التجمعات بس (الفراغ يفضل صحرا)
+  const cl = (S.json && S.json.__clusters) || null;
+  if (cl && cl.length) {
+    return cl.map((c, i) => ({ id: i === cl.length - 1 ? 'town' : 'farm', x: c.x, z: c.z, r: 30 }));
+  }
   const h = B * 0.56;
   // البلدة الحقيقية: مركزها من متوسط أقرب ٢١ مبنى لمركز الخريطة — مش ركن الصحرا.
   // (قبل كده كانت منطقة «town» في الركن، فالخضرة والبروبس كانت بتتحط في الرمل.)
@@ -340,7 +345,7 @@ function build() {
 
   // ===== ٢) المناطق الأربعة =====
   for (const z of S.zones) {
-    const n = Math.round(z.r * (z.id === 'town' ? 3.4 : 1.65));
+    const n = Math.round(z.r * (z.id === 'town' ? 3.4 : 1.65) * (S.json && S.json.__clusters ? 0.5 : 1));
     for (let i = 0; i < n; i++) {
       const a = rr(0, Math.PI * 2), rad = Math.sqrt(R.r()) * z.r;
       const x = z.x + Math.cos(a) * rad, zz = z.z + Math.sin(a) * rad;
@@ -458,13 +463,33 @@ function build() {
   // ===== ٤) نثر الصحرا: شجر سنط وحشيش وشجيرات وصخور على كل الخريطة =====
   // كله InstancedMesh (مجموعة واحدة لكل نوع) — يعني draw calls زيادة بالثلاثة بس.
   {
-    const nD = Math.round(B * 1.95);
+    const smallMap = !!(S.json && S.json.__clusters);
+    const nD = Math.round(B * 1.95 * (smallMap ? 0.55 : 1));   // خريطة صغيرة: -٧٠٪ من النثر
+    // على الخريطة الصغيرة: النثر مسموح حوالين التجمعات وعلى خطوط ما بينها بس — الباقي صحرا فاضية
+    const segDist = (x, zz) => {
+      let best = 1e9;
+      for (let i = 0; i < S.zones.length; i++) {
+        const a = S.zones[i];
+        for (let k = 0; k < S.zones.length; k++) {
+          if (k === i) continue;
+          const b = S.zones[k];
+          const dx = b.x - a.x, dz = b.z - a.z;
+          const L = dx * dx + dz * dz || 1;
+          let t = ((x - a.x) * dx + (zz - a.z) * dz) / L;
+          t = Math.max(0, Math.min(1, t));
+          const d = Math.hypot(x - (a.x + dx * t), zz - (a.z + dz * t));
+          if (d < best) best = d;
+        }
+      }
+      return best;
+    };
     for (let i = 0; i < nD; i++) {
       const x = rr(-B * 0.97, B * 0.97), zz = rr(-B * 0.97, B * 0.97);
       if (blocked(x, zz, 1.6)) continue;
       if (Math.hypot(x - spawn[0], zz - spawn[1]) < 9) continue;
       let inZone = false;
       for (const z of S.zones) if (Math.hypot(x - z.x, zz - z.z) < z.r * 0.92) { inZone = true; break; }
+      if (smallMap && !inZone && segDist(x, zz) > 14) continue;
       const roll = R.r();
       if (inZone) {
         // جوه المناطق: خضرة أكتر وشجيرات صغيرة
@@ -937,7 +962,9 @@ async function loadAndBuild() {
   try {
     const r = await fetch('assets/maps/' + id + '.json', { cache: 'force-cache' });
     if (!r.ok) throw new Error('map ' + id);
-    S.json = await r.json();
+    // world.js بينشر نسخة الخريطة بعد المقياس (__clusters + المقاسات) — نستخدمها لو موجودة
+    const shared = (typeof window !== 'undefined' && window.__SCALED_MAP && window.__SCALED_MAP.__clusters) ? window.__SCALED_MAP : null;
+    S.json = shared || await r.json();
     S.mapId = id;
   } catch (e) {
     S.json = null; S.mapId = id;

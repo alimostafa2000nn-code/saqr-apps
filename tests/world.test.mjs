@@ -12,10 +12,10 @@ const ok = (c, m) => { c ? (pass++, console.log('PASS', m)) : (fail++, console.l
 
 /* ---------- ٥٣٥: mapScaleFor ---------- */
 ok(W.mapScaleFor(20) === +(200 / 900).toFixed(4), '٢٠ لاعب = ٢٠٠م (' + W.mapScaleFor(20) + ')');
-ok(W.mapScaleFor(4) === +(90 / 900).toFixed(4), '٤ لاعبين = ٩٠م (' + W.mapScaleFor(4) + ')');
+ok(W.mapScaleFor(4) === +(65 / 900).toFixed(4), '٤ لاعبين = ٦٥م ميني (' + W.mapScaleFor(4) + ')');
 ok(W.mapScaleFor(12) > W.mapScaleFor(4) && W.mapScaleFor(12) < W.mapScaleFor(20), '١٢ لاعب في النص: ' + W.mapScaleFor(12));
 ok(W.mapScaleFor(4) < W.mapScaleFor(12) && W.mapScaleFor(12) < W.mapScaleFor(20), 'الحجم بيكبر مع عدد اللاعبين');
-ok(W.mapScaleFor(2) === +(80 / 900).toFixed(4), 'أقل من ٤ لاعبين = ٨٠م (مايقلّش عن كده)');
+ok(W.mapScaleFor(2) === +(65 / 900).toFixed(4), 'أقل من ٤ لاعبين = ٦٥م ميني (مايقلّش عن كده)');
 ok(W.mapScaleFor(40) === +(200 / 900).toFixed(4), 'أكتر من ٢٠ = ٢٠٠م (مايكبرش عن كده)');
 ok(W.mapScaleFor(undefined) === 1 && W.mapScaleFor(null) === 1 && W.mapScaleFor('x') === 1, 'عدد مش معروف = 1 (الافتراضي ٢٠)');
 ok(W.mapScaleFor('8') === W.mapScaleFor(8), 'بيقرا الرقم لو جاله نص');
@@ -74,7 +74,7 @@ ok(same.buildings.length === 22 && same.ground[0].size[0] === 900, 'حجم 1.0 �
 const ctx = { boxes: [], worldMeshes: [], scene: new THREE.Scene() };
 ok(W.applyMapScale(ctx) === +(200 / 900).toFixed(4) && ctx.mapScale === +(200 / 900).toFixed(4) && ctx.maxPlayers === 20, 'ctx من غير maxPlayers = ٢٠ لاعب و٢٠٠م');
 const ctx2 = { maxPlayers: 4 };
-ok(W.applyMapScale(ctx2) === +(90 / 900).toFixed(4) && ctx2.mapScale === +(90 / 900).toFixed(4), 'ctx.maxPlayers = ٤ → ٩٠م');
+ok(W.applyMapScale(ctx2) === +(65 / 900).toFixed(4) && ctx2.mapScale === +(65 / 900).toFixed(4), 'ctx.maxPlayers = ٤ → ٦٥م ميني');
 ok(typeof ctx2.mapScaleFor === 'function' && ctx2.mapScaleFor(20) === +(200 / 900).toFixed(4), 'ctx.mapScaleFor دالة شغالة');
 const ctx3 = { maxPlayers: 8 };
 W.applyMapScale(ctx3);
