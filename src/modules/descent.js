@@ -205,7 +205,7 @@ const S = {
   yaw: 0, dive: 0, boost: 0, lockUntil: 0, landY: 0, dip: 0,
   root: null, info: null, log: [],
   cine: 0, ground: 0, path: null, jumps: 0,
-  shift: { a: 0, s: 0 }, shape: 0, canopies: {}, planeMesh: null, chuteMesh: null,
+  shift: { a: 0, s: 0 }, shape: 0, canopies: {}, planeMesh: null, chuteMesh: null, matchKey: null, dropped: false,
   ghost: 0, forced: 0,
 };
 
@@ -295,44 +295,162 @@ function exitPoint() {
 function planeMesh() {
   if (S.planeMesh) return S.planeMesh;
   const g = new THREE.Group();
-  const grey = new THREE.MeshLambertMaterial({ color: 0x8b9284, side: THREE.DoubleSide, emissive: 0x2a2d26, emissiveIntensity: 1 });
-  const dark = new THREE.MeshLambertMaterial({ color: 0x5b6157, emissive: 0x14160f, emissiveIntensity: 1 });
-  // بدن مفتوح من الآخرين (نشوف جوّه من الكاميرا)
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 15, 14, 1, true), grey);
-  body.rotation.x = Math.PI / 2; g.add(body);
-  const nose = new THREE.Mesh(new THREE.ConeGeometry(1.7, 3.2, 14), grey);
-  nose.rotation.x = -Math.PI / 2; nose.position.z = -9.1; g.add(nose);
-  // أجنحة
-  const wing = new THREE.Mesh(new THREE.BoxGeometry(26, 0.5, 3.4), grey);
-  wing.position.set(0, 0.4, 0.4); g.add(wing);
-  const tailW = new THREE.Mesh(new THREE.BoxGeometry(9, 0.35, 1.8), grey);
-  tailW.position.set(0, 0.5, 6.2); g.add(tailW);
-  const fin = new THREE.Mesh(new THREE.BoxGeometry(0.4, 3.2, 2.2), grey);
-  fin.position.set(0, 1.9, 6.2); g.add(fin);
-  // محركات
-  for (const sx of [-6.4, -3.4, 3.4, 6.4]) {
-    const e = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 3.4, 10), dark);
-    e.rotation.x = Math.PI / 2; e.position.set(sx, -0.2, 0.6); g.add(e);
-  }
-  // أرضية الكابينة + كراسي (عشان المشهد من جوه يبان طيارة مش أنبوبة)
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.12, 14.4), dark);
-  floor.position.y = -1.35; g.add(floor);
-  for (let i = 0; i < 6; i++) for (const sx of [-1.05, 1.05]) {
-    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.55, 0.8), dark);
-    seat.position.set(sx, -0.9, -5.6 + i * 2.1); g.add(seat);
-  }
-  // لمبة الكابينة: بتخلي المشهد من جوه يبان بدل ما يبقى أسود
+  // ألوان: مش رمادي موحّد — بدن كريمي، أرضية خشبية، كراسي كحلي، نوافذ سماوي
+  const shell = new THREE.MeshLambertMaterial({ color: 0xcfc8b8, side: THREE.DoubleSide, emissive: 0x3a3630, emissiveIntensity: 1 });
+  const skin = new THREE.MeshLambertMaterial({ color: 0xb8b1a2, side: THREE.DoubleSide, emissive: 0x2c2a24, emissiveIntensity: 1 });
+  const dark = new THREE.MeshLambertMaterial({ color: 0x4a4d55, emissive: 0x16181a, emissiveIntensity: 1 });
+  const floorMat = new THREE.MeshLambertMaterial({ color: 0x6b5b47, emissive: 0x1d1811, emissiveIntensity: 1 });
+  const aisleMat = new THREE.MeshLambertMaterial({ color: 0x4a3f31, emissive: 0x15120d, emissiveIntensity: 1 });
+  const seatMat = new THREE.MeshLambertMaterial({ color: 0x2f3d5c, emissive: 0x121a2b, emissiveIntensity: 1 });
+  const seatTopMat = new THREE.MeshLambertMaterial({ color: 0x4a5f88, emissive: 0x1a2434, emissiveIntensity: 1 });
+  const winMat = new THREE.MeshBasicMaterial({ color: 0xcfe6ff, side: THREE.DoubleSide });
   const lampMat = new THREE.MeshBasicMaterial({ color: 0xffe9b8 });
-  for (const z of [-4.4, 0.2, 4.4]) {
-    const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.06, 0.9), lampMat);
-    lamp.position.set(0, 1.45, z); g.add(lamp);
+  const dummy = new THREE.Object3D();
+
+  // بدن مفتوح من الآخرين — الكاميرا جوّه الكابينة
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, 15, 20, 1, true), shell);
+  body.rotation.x = Math.PI / 2; g.add(body);
+  // أجنحة وذيل — تحت مستوى العين وبرّه الكابينة (كانوا بيقطعوا المشهد من جوّه)
+  const wing = new THREE.Mesh(new THREE.BoxGeometry(26, 0.5, 3.4), skin);
+  wing.position.set(0, -1.25, 0.4); g.add(wing);
+  const tailW = new THREE.Mesh(new THREE.BoxGeometry(9, 0.35, 1.8), skin);
+  tailW.position.set(0, 0.2, 8.4); g.add(tailW);
+  const fin = new THREE.Mesh(new THREE.BoxGeometry(0.4, 3.2, 2.2), skin);
+  fin.position.set(0, 1.6, 8.4); g.add(fin);
+  // محركات (InstancedMesh واحد = نداء رسم واحد)
+  const eng = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.62, 0.62, 3.4, 10), dark, 4);
+  let ei = 0;
+  for (const sx of [-6.4, -3.4, 3.4, 6.4]) {
+    dummy.position.set(sx, -0.2, 0.6); dummy.rotation.set(Math.PI / 2, 0, 0); dummy.updateMatrix();
+    eng.setMatrixAt(ei++, dummy.matrix);
   }
-  const cabin = new THREE.PointLight(0xffe0b0, 1.5, 16, 2);
-  cabin.position.set(0, 0.6, 1.5); g.add(cabin);
+  eng.instanceMatrix.needsUpdate = true; eng.computeBoundingSphere(); g.add(eng);
+  // أرضية + ممر + سقف
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.12, 14.6), floorMat);
+  floor.position.y = -1.35; g.add(floor);
+  const aisle = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.04, 14.2), aisleMat);
+  aisle.position.set(0, -1.28, 0); g.add(aisle);
+  const ceil = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.1, 14.6), skin);
+  ceil.position.y = 1.62; g.add(ceil);
+  for (const sx of [-0.55, 0.55]) {
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.04, 12.6), lampMat);
+    strip.position.set(sx, 1.56, 0); g.add(strip);
+  }
+  // نوافذ جانبية (InstancedMesh واحد)
+  const wins = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.82, 0.52), winMat, 12);
+  let wi = 0;
+  for (let i = 0; i < 6; i++) for (const sx of [-2.24, 2.24]) {
+    dummy.position.set(sx, 0.36, -5.4 + i * 2.15);
+    dummy.rotation.set(0, sx > 0 ? -Math.PI / 2 : Math.PI / 2, 0); dummy.updateMatrix();
+    wins.setMatrixAt(wi++, dummy.matrix);
+  }
+  wins.instanceMatrix.needsUpdate = true; wins.computeBoundingSphere(); g.add(wins);
+  // كراسي: قاعدة + ظهر + مسند راس (٣ InstancedMesh = ٣ نداءات لـ١٢ كرسي)
+  const ROWS = 6, Z0 = -5.4, DZ = 2.15;
+  const cushion = new THREE.InstancedMesh(new THREE.BoxGeometry(0.82, 0.2, 0.78), seatMat, ROWS * 2);
+  const back = new THREE.InstancedMesh(new THREE.BoxGeometry(0.82, 0.95, 0.2), seatMat, ROWS * 2);
+  const head = new THREE.InstancedMesh(new THREE.BoxGeometry(0.46, 0.2, 0.2), seatTopMat, ROWS * 2);
+  let si = 0;
+  for (let i = 0; i < ROWS; i++) for (const sx of [-1.12, 1.12]) {
+    const z = Z0 + i * DZ;
+    dummy.rotation.set(0, 0, 0); dummy.position.set(sx, -1.13, z); dummy.updateMatrix(); cushion.setMatrixAt(si, dummy.matrix);
+    dummy.rotation.set(-0.17, 0, 0); dummy.position.set(sx, -0.68, z + 0.30); dummy.updateMatrix(); back.setMatrixAt(si, dummy.matrix);
+    dummy.rotation.set(-0.17, 0, 0); dummy.position.set(sx, -0.2, z + 0.34); dummy.updateMatrix(); head.setMatrixAt(si, dummy.matrix);
+    si++;
+  }
+  for (const im of [cushion, back, head]) { im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); g.add(im); }
+  // حاجزين: قدّام (كابينة القيادة) وخلف (الباب) — كل واحد بباب
+  for (const [z, dz] of [[-6.9, 1], [7.35, -1]]) {
+    const bulk = new THREE.Mesh(new THREE.BoxGeometry(4.4, 3.6, 0.14), skin);
+    bulk.position.set(0, 0.1, z); g.add(bulk);
+    const door = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.9, 0.06), aisleMat);
+    door.position.set(-0.7, -0.25, z + 0.09 * dz); g.add(door);
+    const knob = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.08), seatTopMat);
+    knob.position.set(-0.32, -0.2, z + 0.14 * dz); g.add(knob);
+  }
+  // إضاءة جوّه الكابينة
+  const cabin = new THREE.PointLight(0xffe0b0, 1.3, 15, 2);
+  cabin.position.set(0, 0.8, 0.5); g.add(cabin);
   g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
   g.visible = false;
   S.planeMesh = g;
   return g;
+}
+
+/* --------------------- ركاب قاعدين في الكراسي --------------------- */
+// مقاسات الكراسي — نفسها المستخدمة في بناء الكابينة
+const CABIN_ROWS = 6, CABIN_Z0 = -5.4, CABIN_DZ = 2.15, CABIN_X = 1.12;
+
+// كراسي الركاب: كل الكراسي ما عدا كرسيي (آخر صف على اليمين — الكاميرا قاعدة هناك)
+function passengerSeats() {
+  const out = [];
+  for (let i = 0; i < CABIN_ROWS; i++) for (const sx of [-CABIN_X, CABIN_X]) {
+    if (i === CABIN_ROWS - 1 && sx > 0) continue;
+    out.push({ x: sx, y: -1.13, z: CABIN_Z0 + i * CABIN_DZ });
+  }
+  return out;
+}
+
+// بياخد مجسم اللاعب الحقيقي من اللعبة (بوت من الساحة، وإلا موديل اللاعب) ويحطه قاعد
+// في الكراسي الفاضية — InstancedMesh لكل جزء، فالمجسم كله بيكلّف نداءات رسم قليلة.
+function seatPassengers() {
+  const g = S.planeMesh;
+  if (!g) return 0;
+  if (S.crowd) { try { if (S.crowd.parent) S.crowd.parent.remove(S.crowd); } catch (e) {} S.crowd = null; }
+  if (typeof window === 'undefined') return 0;
+  let src = null, bots = 0;
+  try {
+    const arr = window.__BOTSOBJ ? window.__BOTSOBJ() : null;
+    bots = arr ? arr.length : 0;
+    if (arr && arr[0] && arr[0].m) src = arr[0].m;
+  } catch (e) {}
+  if (!src) { try { src = window.__PMODEL ? window.__PMODEL() : null; } catch (e) {} }
+  // مفيش بوت ولا موديل لاعب؟ نبني مجسم من نفس موديل اللعبة (character.js) ونستخدمه
+  if (!src) {
+    try {
+      const C = window.__CHARS;
+      if (C && C.make && (!C.ready || C.ready())) {
+        src = C.make(0, { height: 1.75 });
+        if (src) { try { C.forget(src); } catch (e) {} S.crowdOwn = true; }
+      }
+    } catch (e) {}
+  }
+  if (!src || !src.isObject3D) return 0;
+  src.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(src.matrixWorld).invert();
+  const parts = [];
+  src.traverse(o => {
+    if (!o.isMesh || !o.geometry) return;
+    parts.push({ geo: o.geometry, mat: o.material, rel: new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld) });
+  });
+  if (!parts.length) return 0;
+  const seats = passengerSeats();
+  // الكراسي تعكس عدد البوتات: لو العدد معروف نملا قدّه، ولو مش معروف نملا الكراسي كلها
+  const fill = bots > 0 ? Math.min(seats.length, bots) : seats.length;
+  if (fill <= 0) return 0;
+  const root = new THREE.Group();
+  const M = new THREE.Matrix4(), T = new THREE.Matrix4(), R = new THREE.Matrix4();
+  for (const p of parts) {
+    const im = new THREE.InstancedMesh(p.geo, p.mat, fill);
+    for (let i = 0; i < fill; i++) {
+      const st = seats[i];
+      // القعود: انزل المجسم لحد ما الحوض يبقى على القاعدة، ورا شوية، وميّل لورا
+      T.makeTranslation(st.x, st.y - 0.52, st.z + 0.18);
+      R.makeRotationY(Math.PI);
+      M.multiplyMatrices(T, R);
+      M.multiply(new THREE.Matrix4().makeRotationX(-0.14));
+      M.multiply(p.rel);
+      im.setMatrixAt(i, M);
+    }
+    im.instanceMatrix.needsUpdate = true;
+    im.computeBoundingSphere();
+    root.add(im);
+  }
+  root.name = 'descent-crowd';
+  g.add(root);
+  S.crowd = root;
+  S.crowdN = fill;
+  return fill;
 }
 
 /* ------------------------------ المظلة ------------------------------ */
@@ -377,9 +495,13 @@ function loadShape() {
 
 /* ------------------------------ الواجهة ------------------------------ */
 const CSS = `
-#mqd{position:fixed;left:0;top:0;right:0;bottom:0;width:100vw;height:100vh;pointer-events:none;z-index:60;font-family:system-ui,sans-serif;direction:rtl}
+#mqd{position:fixed;left:0;top:0;right:0;bottom:0;width:100%;height:100%;pointer-events:none;z-index:60;font-family:system-ui,sans-serif;direction:rtl}
+/* جوّه الطيارة: اللاعب مش بيضرب ولا بيرمي — واجهة القتال بتختفي خالص */
+body.descent-plane #hud,body.descent-plane #tc,body.descent-plane #gren_btn,body.descent-plane #gren_chip,
+body.descent-plane #sq-root,body.descent-plane #vehud,body.descent-plane #li-root,body.descent-plane #eco-chip,
+body.descent-plane #modes-pickbtn,body.descent-plane #ph{display:none!important}
 #mqd .box{position:absolute;pointer-events:auto;background:#0b1016cc;border:1px solid #ffffff2e;border-radius:14px;color:#fff;backdrop-filter:blur(3px)}
-#mqd-hud{right:2.4vmin;top:34vmin;min-width:19vmin;padding:1vmin 1.4vmin;font:600 2vmin/1.5 system-ui;display:none}
+#mqd-hud{left:50%;transform:translateX(-50%);bottom:25vmin;top:auto;right:auto;min-width:0;max-width:70vmin;padding:1vmin 1.8vmin;font:600 2vmin/1.4 system-ui;display:none;white-space:nowrap;text-align:center;line-height:1.45}
 #mqd-hud b{color:#ffd21e;font-weight:800}
 #mqd-btns{position:absolute;left:50%;transform:translateX(-50%);top:auto;bottom:16vmin;display:none;gap:1.6vmin;background:none;border:none}
 #mqd-btns button{pointer-events:auto;font:800 2.6vmin/1 system-ui;color:#08120a;background:#ffd21e;border:none;border-radius:16px;padding:2vmin 3.4vmin;box-shadow:0 6px 18px #0008}
@@ -551,6 +673,10 @@ export function start(opts) {
   opts = opts || {};
   const ctx = S.ctx;
   if (!ctx || !ctx.P) return false;
+  // نزول واحد في الماتش (زي ببجي): نفس الماتش (نفس الـseed) وبعد ما نزلنا = مفيش طيارة تانية
+  const key = (opts.seed != null) ? String(opts.seed) : '';
+  if (key && S.matchKey === key && S.dropped) { push('drop refused: already dropped this match'); return false; }
+  if (key) S.matchKey = key;
   const B = S.bound = bounds(ctx.boxes);
   const ALT0 = opts.alt > 0 ? +opts.alt : ALT;
   const seed = opts.seed != null ? opts.seed : Math.floor(Math.random() * 1e9);
@@ -577,6 +703,7 @@ export function start(opts) {
   const pm = planeMesh();
   if (pm && ctx.scene && !pm.parent) ctx.scene.add(pm);
   if (pm) pm.visible = true;
+  try { seatPassengers(); } catch (e) { S.crowdErr = String((e && e.message) || e); }
   canopyFor(S.shape, S.chute.color);
   showCanopy(false);
   dom(); show('mqd-hud', true); show('mqd-btns', true); show('mqd-map', true); show('mqd-shapes', true);
@@ -594,7 +721,7 @@ function push(s) { S.log.push(s); if (S.log.length > 40) S.log.shift(); }
 
 function jumpOut(auto) {
   if (S.phase !== 'plane') return false;
-  S.phase = 'freefall'; S.t = 0; S.cine = 0; S.jumps++;
+  S.phase = 'freefall'; S.t = 0; S.cine = 0; S.jumps++; setPlaneHud(false);
   const ex = exitPoint();
   // دفعة قدّام من سرعة الطيارة (بتبقى مسافة أطول لو قفزت بدري)
   S.vel.x = S.plane.dx * PLANE_SPD * 0.34;
@@ -636,6 +763,7 @@ function closeChute() {
 function land(floorY) {
   const ctx = S.ctx;
   S.phase = 'landed'; S.t = 0;
+  S.dropped = true;          // نزلنا في الماتش ده — مفيش طيارة تانية
   S.landY = floorY;
   S.lockUntil = (typeof performance !== 'undefined' ? performance.now() : Date.now()) + LAND_LOCK * 1000;
   S.dip = 1;
@@ -761,11 +889,14 @@ function stepFall(dt) {
     S.chuteMesh.rotation.z = Math.sin((S.t || 0) * 1.7) * 0.06;
   }
   // هبوط: على أعلى سطح تحت اللاعب (سطح مبنى أو الأرض)
-  const floor = surfaceBelow(S.pos.x, S.pos.z, S.pos.y - EYE + 0.05);
-  if (S.pos.y - EYE <= floor + 0.02) land(floor);
+  let floor = surfaceBelow(S.pos.x, S.pos.z, S.pos.y - EYE + 0.05);
+  // مفيش سطح معروف (بره الخريطة أو دالة رجّعت NaN)؟ أقرب أرض = مستوى الأرض
+  if (!isFinite(floor) || floor < 0) floor = 0;
+  if (S.pos.y - EYE <= floor + 0.02 || S.pos.y < floor + EYE - 0.5) land(floor);
 }
 
 function stepLanded(dt, now) {
+  S.dropped = true;
   const ctx = S.ctx, P = ctx && ctx.P;
   S.dip = Math.max(0, S.dip - dt * 2.6);
   if (!P) return;
@@ -797,9 +928,14 @@ function applyCamera(dt) {
     // جوه الكابينة: ورا شوية + إزاحة اللاعب (عشان تحس إنك بتتحرك جوّه)
     // إزاحة الكاميرا جوّه الكابينة صغيرة (٦%) — الإحساس بالزحزحة من الخريطة والـHUD،
     // مش من طلوع الكاميرا بره الطيارة
-    const bx = p.x - Math.sin(yaw) * (inCine ? 4.6 : 9.5) + rx * S.shift.s * 0.06 + p.dx * S.shift.a * 0.06;
-    const bz = p.z - Math.cos(yaw) * (inCine ? 4.6 : 9.5) + rz * S.shift.s * 0.06 + p.dz * S.shift.a * 0.06;
-    cam.position.set(bx, p.y + 0.15, bz);
+    // الكاميرا جوّه الكابينة في الحالتين (قبل كده كانت ٩.٥م ورا = برّه الطيارة،
+    // فكان اللاعب بيبص على مؤخرة البدن من ورا)
+    const back = inCine ? 3.8 : 4.9;
+    const bx = p.x - Math.sin(yaw) * back + rx * S.shift.s * 0.06 + p.dx * S.shift.a * 0.06;
+    const bz = p.z - Math.cos(yaw) * back + rz * S.shift.s * 0.06 + p.dz * S.shift.a * 0.06;
+    cam.position.set(bx, p.y + 0.45, bz);
+    // الميل زي الأول (-١٤/-٢٦): الميل الخفيف كان بيجيب الخريطة كلها في المخروط
+    // فالرسم طلع ٩٧٩ نداء بدل ٦٨ — السما بتبان من النوافذ والفتحة القدّامية
     cam.lookAt(p.x + Math.sin(yaw) * 40, p.y - (inCine ? 14 : 26), p.z + Math.cos(yaw) * 40);
     try { cam.fov = 74; cam.updateProjectionMatrix(); } catch (e) {}
     return;
@@ -834,7 +970,17 @@ function updateHud() {
 
 let prevSpace = false;
 
+function setPlaneHud(on) {
+  try {
+    if (typeof document === 'undefined' || !document.body) return;
+    document.body.classList.toggle('descent-plane', !!on);
+  } catch (e) {}
+}
+
 export function update(dt, now) {
+  // جوّه الطيارة بس: واجهة القتال (نار/قنابل/ذخيرة/غنيمة) بتختفي
+  const inPlane = S.phase === 'plane';
+  if (S._phud !== inPlane) { S._phud = inPlane; setPlaneHud(inPlane); }
   // بره النزول: كل لوحات descent مقفولة (مش شفافة — display:none)
   if (S.phase === 'idle' && S.domShown) {
     S.domShown = false;
@@ -869,6 +1015,8 @@ export function cancel() {
   S.plane = null; S.chute = null; S.domShown = false; S.ghost = 0; S.forced = 0;
   S.shift = { a: 0, s: 0 };
   if (S.planeMesh) S.planeMesh.visible = false;
+  if (S.crowd) { try { if (S.crowd.parent) S.crowd.parent.remove(S.crowd); } catch (e) {} S.crowd = null; }
+  setPlaneHud(false);
   showCanopy(false);
   try { setText('mqd-hud', ''); } catch (e) {}
   try { show('mqd-hud', false); show('mqd-btns', false); show('mqd-map', false); show('mqd-shapes', false); } catch (e) {}
@@ -919,10 +1067,10 @@ export const __test = {
       agl: +(S.pos.y - (S.ground || 0) - EYE).toFixed(2), path: S.path, jumps: S.jumps, log: S.log.slice(),
       shift: { a: +S.shift.a.toFixed(2), s: +S.shift.s.toFixed(2) },
       shape: SHAPES[S.shape].id, shapeIndex: S.shape, planeK: S.plane ? +S.plane.k.toFixed(3) : 0,
-      forced: S.forced, exit: S.plane ? exitPoint() : null
+      forced: S.forced, dropped: !!S.dropped, matchKey: S.matchKey || '', crowd: S.crowdN || 0, crowdErr: S.crowdErr || '', exit: S.plane ? exitPoint() : null
     };
   },
-  reset() { S.ready = false; S.phase = 'idle'; S.log.length = 0; S.mark = null; S.path = null; S.plane = null; S.chute = null; S.shift = { a: 0, s: 0 }; }
+  reset() { S.ready = false; S.phase = 'idle'; setPlaneHud(false); S.log.length = 0; S.mark = null; S.path = null; S.plane = null; S.chute = null; S.shift = { a: 0, s: 0 }; }
 };
 
 if (typeof window !== 'undefined') {

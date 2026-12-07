@@ -334,6 +334,21 @@ await new Promise(r => setTimeout(r, 20));
 ok(T.state().phase === 'idle', 'MAP_LOADED مش بيبدأ النزول لوحده');
 ok(T.S.pendingMap === 'map_classic_falcon', 'الخريطة اتسجلت للانتظار: ' + T.S.pendingMap);
 
+
+/* ---------- نزول واحد في الماتش ---------- */
+{
+  T.reset(); globalThis.__FLOORS = [];
+  ok(T.start({ seed: 9090 }) === true, 'أول نزول في الماتش بيمشي');
+  T.jumpOut(false); T.openChute();
+  T.S.pos.x = 0; T.S.pos.z = 0; T.S.pos.y = 6; T.S.vel.vy = -6;
+  tick(140);
+  ok(T.state().dropped === true, 'بعد الهبوط اتسجل إننا نزلنا (' + T.state().phase + ')');
+  ok(T.start({ seed: 9090 }) === false, 'نفس الماتش: نزول تاني مرفوض');
+  ok(T.state().phase !== 'plane', 'مفيش طيارة تانية في نفس الماتش');
+  ok(T.start({ seed: 9191 }) === true, 'ماتش جديد (seed مختلف) = نزول جديد مسموح');
+  T.cancel();
+}
+
 console.log('');
 console.log((fail === 0 ? 'ALL DESCENT TESTS PASSED (' + pass + ' passed)' : 'DESCENT TESTS FAILED (' + pass + ' passed, ' + fail + ' failed)'));
 if (fail) process.exitCode = 1;
