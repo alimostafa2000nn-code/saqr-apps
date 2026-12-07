@@ -33,27 +33,27 @@ const CSS = `
 #ph-comp canvas{display:block;width:100%;height:100%}
 #ph-hp{left:3vmin;bottom:1.4vmin;width:28vmin;height:3.2vmin;border-radius:6px;overflow:hidden;background:#00000077}
 #ph-hpfill{position:absolute;inset:0;width:100%;background:#f2f2f2cc;transition:width .12s linear}
-#ph-hptx{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 2vmin/1 system-ui;color:#111;text-shadow:0 1px 0 #fff8}
+#ph-hptx{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 2vmin/1 'Cairo',system-ui;color:#111;text-shadow:0 1px 0 #fff8}
 #ph-ammo{right:3vmin;bottom:4vmin;min-width:22vmin;padding:1.1vmin 1.6vmin;text-align:center}
-#ph-mag{font:800 5vmin/1 system-ui;color:#fff;text-shadow:0 2px 4px #0009;direction:ltr;unicode-bidi:isolate}
+#ph-mag{font:800 5vmin/1 'Cairo',system-ui;color:#fff;text-shadow:0 2px 4px #0009;direction:ltr;unicode-bidi:isolate}
 #ph-mag span{font-size:1.9vmin;color:#ffffffb0;font-weight:600}
-#ph-wn{font:600 2.6vmin/1 system-ui;color:#ffffffcc;margin-top:.6vmin;display:flex;align-items:center;gap:.6vmin;justify-content:center}
+#ph-wn{font:600 2.6vmin/1 'Cairo',system-ui;color:#ffffffcc;margin-top:.6vmin;display:flex;align-items:center;gap:.6vmin;justify-content:center}
 #ph .hud-icon{width:3.2vmin;height:3.2vmin;stroke:currentColor;fill:none;flex:none;opacity:.92;vertical-align:-.4vmin}
 #ph-ammo{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5vmin}
 #ph-hpicon{position:absolute;left:.8vmin;top:50%;transform:translateY(-50%);width:2.2vmin;height:2.2vmin;stroke:#111;fill:none;opacity:.9}
-#ph-kf{position:absolute;left:2vmin;top:2vmin;display:flex;flex-direction:column;gap:.6vmin;max-width:40vmin}
-#ph-kf .row{background:#00000070;border:1px solid #ffffff26;border-radius:8px;padding:.5vmin 1vmin;font:600 1.6vmin/1.2 system-ui;color:#fff}
+#ph-kf{position:absolute;right:2vmin;top:30vmin;display:flex;flex-direction:column;gap:.6vmin;max-width:40vmin;align-items:flex-end}
+#ph-kf .row{background:#00000070;border:1px solid #ffffff26;border-radius:8px;padding:.5vmin 1vmin;font:600 1.6vmin/1.2 'Cairo',system-ui;color:#fff}
 #ph-kf .row b{color:${COPPER}}
 #ph-kf .row i.hs{display:inline-block;width:1.5vmin;height:1.5vmin;border-radius:50%;border:.22vmin solid #ff6a4a;
  margin-inline-start:.7vmin;vertical-align:-.25vmin;position:relative;box-shadow:0 0 6px #ff6a4a66}
 #ph-kf .row i.hs::before{content:"";position:absolute;inset:.42vmin;border-radius:50%;background:#ff6a4a}
 #ph-slots{position:absolute;left:54vmin;bottom:1.6vmin;display:flex;flex-direction:row;gap:1.2vmin;pointer-events:auto}
-#ph-slots .sl{width:8vmin;height:8vmin;border-radius:12px;background:#00000066;border:1px solid #ffffff3a;display:flex;align-items:center;justify-content:center;font:700 2.6vmin/1 system-ui;color:#fff;text-shadow:0 1px 2px #0008}
+#ph-slots .sl{width:8vmin;height:8vmin;border-radius:12px;background:#00000066;border:1px solid #ffffff3a;display:flex;align-items:center;justify-content:center;font:700 2.6vmin/1 'Cairo',system-ui;color:#fff;text-shadow:0 1px 2px #0008}
 #ph-slots .sl.on{border-color:${COPPER};box-shadow:0 0 0 1px ${COPPER}55 inset;color:${COPPER}}
 #ph-act{right:3vmin;bottom:34vmin;position:absolute;pointer-events:auto}
-#ph-act .ab{position:absolute;right:0;width:8vmin;height:8vmin;border-radius:50%;background:#00000066;border:1px solid #ffffff3a;display:flex;align-items:center;justify-content:center;font:600 1.7vmin/1 system-ui;color:#fff;text-align:center;text-shadow:0 1px 2px #0008}
+#ph-act .ab{position:absolute;right:0;width:8vmin;height:8vmin;border-radius:50%;background:#00000066;border:1px solid #ffffff3a;display:flex;align-items:center;justify-content:center;font:600 1.7vmin/1 'Cairo',system-ui;color:#fff;text-align:center;text-shadow:0 1px 2px #0008}
 #ph-act .ab:active{background:#ffffff33}
-#ph-fl{position:absolute;left:33vmin;bottom:8vmin;width:12vmin;height:12vmin;border-radius:50%;background:#d9402088;border:2px solid #ff6a4a99;display:flex;align-items:center;justify-content:center;font:700 2.6vmin/1 system-ui;color:#fff;text-shadow:0 1px 2px #0008;pointer-events:auto;touch-action:none;user-select:none}
+#ph-fl{position:absolute;left:33vmin;bottom:8vmin;width:12vmin;height:12vmin;border-radius:50%;background:#d9402088;border:2px solid #ff6a4a99;display:flex;align-items:center;justify-content:center;font:700 2.6vmin/1 'Cairo',system-ui;color:#fff;text-shadow:0 1px 2px #0008;pointer-events:auto;touch-action:none;user-select:none}
 #ph-fl.on{background:#ff4a2acc}
 #ph-eye{position:absolute;right:31vmin;top:2vmin;width:8vmin;height:8vmin;border-radius:50%;background:#00000066;border:1px solid #ffffff3a;display:flex;align-items:center;justify-content:center;color:#fff;pointer-events:auto;touch-action:none}
 #ph-eye svg{width:4.6vmin;height:4.6vmin;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -301,7 +301,7 @@ function drawCompass(s) {
     if (major) {
       const lab = val < 22.5 || val > 337.5 ? 'ش' : val < 112.5 ? 'ق' : val < 202.5 ? 'ج' : 'غ';
       g.fillStyle = 'rgba(255,255,255,.9)';
-      g.font = `700 ${Math.round(h * 0.42)}px system-ui`;
+      g.font = `700 ${Math.round(h * 0.42)}px 'Cairo',system-ui`;
       g.fillText(lab, x, h * 0.3);
     }
   }
@@ -358,12 +358,12 @@ const NOTE_CSS = `
 #ph-note{position:fixed;left:50%;top:calc(7.2vmin + env(safe-area-inset-top));transform:translateX(-50%);
   z-index:9;display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none;max-width:78vw}
 .ph-nt{background:#0b0f14e0;border:1px solid #ffffff2b;color:#f4f0e4;border-radius:12px;padding:7px 14px;
-  font:600 2.7vmin/1.25 system-ui,sans-serif;text-align:center;white-space:nowrap;overflow:hidden;
+  font:600 2.7vmin/1.25 'Cairo',system-ui,sans-serif;text-align:center;white-space:nowrap;overflow:hidden;
   text-overflow:ellipsis;max-width:78vw;box-shadow:0 8px 20px #0009;opacity:0;transform:translateY(-7px);
   transition:opacity .16s ease,transform .16s ease}
 .ph-nt.on{opacity:1;transform:translateY(0)}
 .ph-nt.hi{background:#3d1a12e8;border-color:#ff8a5e99;color:#ffe9df}
-.ph-nt.lo{font:600 2.3vmin/1.2 system-ui,sans-serif;padding:5px 11px;background:#0b0f14c4}
+.ph-nt.lo{font:600 2.3vmin/1.2 'Cairo',system-ui,sans-serif;padding:5px 11px;background:#0b0f14c4}
 body.scoped #ph-note{opacity:0!important}
 `;
 const NT = { hi: [], mid: [], lo: [], cur: null, until: 0, txt: '', at: 0 };
