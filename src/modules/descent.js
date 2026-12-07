@@ -374,11 +374,11 @@ function loadShape() {
 
 /* ------------------------------ الواجهة ------------------------------ */
 const CSS = `
-#mqd{position:fixed;inset:0;pointer-events:none;z-index:60;font-family:system-ui,sans-serif;direction:rtl}
+#mqd{position:fixed;left:0;top:0;right:0;bottom:0;width:100vw;height:100vh;pointer-events:none;z-index:60;font-family:system-ui,sans-serif;direction:rtl}
 #mqd .box{position:absolute;pointer-events:auto;background:#0b1016cc;border:1px solid #ffffff2e;border-radius:14px;color:#fff;backdrop-filter:blur(3px)}
 #mqd-hud{right:2.4vmin;top:34vmin;min-width:19vmin;padding:1vmin 1.4vmin;font:600 2vmin/1.5 system-ui;display:none}
 #mqd-hud b{color:#ffd21e;font-weight:800}
-#mqd-btns{left:50%;transform:translateX(-50%);bottom:16vmin;display:none;gap:1.6vmin;background:none;border:none}
+#mqd-btns{position:absolute;left:50%;transform:translateX(-50%);top:auto;bottom:16vmin;display:none;gap:1.6vmin;background:none;border:none}
 #mqd-btns button{pointer-events:auto;font:800 2.6vmin/1 system-ui;color:#08120a;background:#ffd21e;border:none;border-radius:16px;padding:2vmin 3.4vmin;box-shadow:0 6px 18px #0008}
 #mqd-btns button.ghost{background:#ffffff22;color:#fff;font-weight:700;font-size:2.1vmin;padding:1.6vmin 2.4vmin}
 #mqd-btns button.now{background:#3ddc84;box-shadow:0 0 0 0 #3ddc84cc;animation:mqdPulse 1s infinite}
