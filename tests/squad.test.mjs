@@ -227,5 +227,17 @@ ok(cancels.length === 2 && midCancel && midCancel.done !== true, '178: releasing
 ok(S2().revivingWho === null && S2().reviveT === 0, '178: release clears revivingWho and the revive timer');
 ok(bots2[0].downed === 1, '178: an interrupted revive leaves the mate still down');
 
+
+/* registry: نفس الفحص لـsquad — get('squad').state() بينده منه player.js وlootinv.js */
+const REGS = registry.get('squad') || {};
+for (const fn of ['state', 'down', 'revive', 'bleedOut', 'selfRevive', 'ping', 'chat', 'setClass']) {
+  ok(typeof REGS[fn] === 'function', "registry: get('squad')." + fn + ' is a function (consumers call it this way)');
+}
+
+REGS.down();
+ok(REGS.state().downed === true, "registry: get('squad').down() actually reaches the live instance");
+REGS.revive('registry');
+ok(REGS.state().downed === false, "registry: get('squad').revive() actually reaches the live instance");
+
 console.log((fail === 0 ? 'ALL SQUAD TESTS PASSED' : 'SQUAD TESTS FAILED') + ' (' + pass + ' passed, ' + fail + ' failed)');
 if (fail) process.exit(1);

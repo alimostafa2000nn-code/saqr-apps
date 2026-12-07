@@ -329,5 +329,66 @@ ok(flist[0].name === 'ياسر' && flist[0].matches === 2, 'friends: a repeat pl
 api.friendsForget('ذئب');
 ok(api.friendsList().length === 1 && api.friendsList()[0].name === 'ياسر', 'friends: removing a name drops it from the list');
 
+
+/* ٣: أرقام شاشة النتيجة — ضرر/دقة/طلقا رأس لازم يوصلوا للـscoreboard (main.js بيقراهم من هناك) */
+M.start({ mode: 'classic', playerCount: 6, countdown: 0 });
+const busEmit2 = (await import('../src/shared.js')).emit;
+busEmit2('shot', { hit: true }); busEmit2('shot', { hit: false });
+busEmit2('hit', { by: 'player', damage: 30, head: false });
+busEmit2('hit', { by: 'player', damage: 70, head: true });
+busEmit2('hit', { by: 'bot', damage: 50, head: false });
+const meRow = M.scoreboard().find(r => r.human) || {};
+ok(meRow.damage === 100, 'result stats: player damage adds up and bot damage is ignored');
+ok(meRow.headshots === 1, 'result stats: headshots counted');
+ok(meRow.accuracy === 50, 'result stats: accuracy = hits/shots (2 shots, 1 hit)');
+
+
+/* ٣: نفس الأرقام لازم توصل لـS.result اللي شاشة النتيجة بتقراه — عن طريق endMatch الحقيقي مش __END */
+M.start({ mode: 'classic', playerCount: 6, countdown: 0 });
+const be3 = (await import('../src/shared.js')).emit;
+be3('shot', { hit: true }); be3('shot', { hit: true }); be3('shot', { hit: false }); be3('shot', { hit: false });
+be3('hit', { by: 'player', damage: 40, head: false });
+be3('hit', { by: 'player', damage: 60, head: true });
+const foeIds = M.scoreboard().filter(r => !r.human).map(r => r.id);
+for (const id of foeIds) M.reportKill('player', id, { head: false });
+const res = M.state().result || {};
+ok(!!res && res.scoreboard && res.scoreboard.length > 0, 'result: endMatch produced a scoreboard');
+ok(res.kills === foeIds.length, 'result: kills = every bot the player killed (' + foeIds.length + ')');
+ok(res.damage === 100 + foeIds.length * 100, 'result: damage = hits + a credited 100 for kills with no recorded hit');
+ok(res.headshots === 1, 'result: headshots reaches S.result');
+ok(res.accuracy === 50, 'result: accuracy = 2 hits / 4 shots');
+ok(res.duration >= 0 && typeof res.duration === 'number', 'result: duration is a number, not null');
+ok(res.rank === 1, 'result: rank comes from the same sorted scoreboard (player with the most kills is 1)');
+ok((res.scoreboard.find(r => r.human) || {}).damage === 100 + foeIds.length * 100, 'result: the human scoreboard row carries damage too');
+
+
+/* ٣: ضرر القتل — سيناريو البوت ١٠٠ صحة و٣ طلقات ٤٠: الضرر ١٢٠ ومفيش زيادة عند القتل */
+M.start({ mode: 'classic', playerCount: 6, countdown: 0 });
+const be4 = (await import('../src/shared.js')).emit;
+const victim = M.scoreboard().find(r => !r.human).id;
+for (let i = 0; i < 3; i++) be4('hit', { by: 'player', damage: 40, head: false, target: victim });
+M.reportKill('player', victim, { head: false });
+const row4 = M.scoreboard().find(r => r.human) || {};
+ok(row4.damage === 120, 'kill damage: 3 hits of 40 on the same bot = 120, kill adds nothing extra');
+ok(row4.headshots === 0, 'kill damage: no headshot counted when none of the hits was a head');
+
+/* ٣: قتل من غير أي hit — لازم يتسجل ضرر مش صفر */
+M.start({ mode: 'classic', playerCount: 6, countdown: 0 });
+const v2 = M.scoreboard().find(r => !r.human).id;
+M.reportKill('player', v2, { head: true });
+const row5 = M.scoreboard().find(r => r.human) || {};
+ok(row5.damage > 0, 'kill damage: a kill with no hit event still records damage (not zero)');
+ok(row5.headshots === 1, 'kill damage: a head kill with no hit event counts as a headshot');
+
+
+/* registry: كل دالة بيستهلكها حد بـget('modes').fn() لازم تكون على الكائن المسجّل
+   (export وحدها مش كفاية — المستهلك بينادي من الـregistry) */
+const SH3 = await import('../src/shared.js');
+M.init({ register: SH3.register, on: SH3.on });
+const REGM = SH3.registry.get('modes') || {};
+for (const fn of ['roster', 'flow', 'start', 'state', 'scoreboard']) {
+  ok(typeof REGM[fn] === 'function', "registry: get('modes')." + fn + ' is a function (consumers call it this way)');
+}
+
 console.log((fail === 0 ? 'ALL MODES TESTS PASSED' : 'MODES TESTS FAILED') + ' (' + pass + ' passed, ' + fail + ' failed)');
 if (fail) process.exit(1);
