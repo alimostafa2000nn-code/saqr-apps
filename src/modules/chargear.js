@@ -13,6 +13,7 @@
 // كل القطع بتتدمج في SkinnedMesh واحد (درا كول واحد للعتاد + واحد لقطع الفريق).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { on, emit } from '../shared.js';
 
 // ---------- مساعدات بناء ----------
 const _m = new THREE.Matrix4();
@@ -352,7 +353,10 @@ function piecesFor(spec, skin) {
 }
 
 // بناء الجيومتري المدمج: مجموعتين (0 = عتاد، 1 = قطع الفريق)
+const SPECS = new Map();     // id التنويعة -> spec (عشان تغيير السكن يلاقي التنويعة من الموديل)
+
 export function build(spec, skin, boneIndex) {
+  if (spec && spec.id) SPECS.set(spec.id, spec);
   const idx = boneIndex || {};
   const parts = piecesFor(spec, skin);
   const head = idx.head === undefined ? 7 : idx.head;
@@ -420,3 +424,59 @@ export function build(spec, skin, boneIndex) {
   const both = mergeGeometries([a, b], true);   // مجموعتين: 0 عتاد، 1 فريق
   return { geometry: both, teamGroup: 1 };
 }
+
+
+// ---------- تغيير اللبس على موديل قائم (المستهلك الحقيقي لـ character:skin) ----------
+// ده الكود اللي بيغيّر شكل الموديل فعلاً: بيعيد بناء ميش العتاد بسكن تاني ويركّبه
+// على نفس السكلتون، فالبوت/اللاعب بيلبس تاني من غير ما الموديل يتعمل من الأول.
+export function applySkin(root, skin, spec) {
+  if (!root) return false;
+  const sp = spec || SPECS.get(root.userData && root.userData.variant) || null;
+  if (!sp || !sp.skins || !sp.skins[skin]) return false;
+  let body = null;
+  root.traverse(o => {
+    if (!body && o.isSkinnedMesh && o.skeleton && o.geometry && o.geometry.attributes.skinWeight
+        && !(o.userData && o.userData.gear)) body = o;
+  });
+  if (!body || !body.skeleton) return false;
+  const idx = {};
+  body.skeleton.bones.forEach((b, i) => { if (b && b.name) idx[b.name] = i; });
+  const built = build(sp, skin, idx);
+  if (!built || !built.geometry) return false;
+  // العتاد القديم يتشال الأول
+  const old = [];
+  root.traverse(o => { if (o.isMesh && o.userData && o.userData.gear) old.push(o); });
+  for (const m of old) { if (m.parent) m.parent.remove(m); if (m.geometry) m.geometry.dispose(); }
+  let material = gearMat;
+  if (built.teamGroup >= 0) {
+    const tm = gearMat.clone();
+    tm.color = new THREE.Color(sp.team_color || '#1F6FE0');
+    material = [gearMat, tm];
+  }
+  const mesh = new THREE.SkinnedMesh(built.geometry, material);
+  mesh.bindMode = body.bindMode || 'attached';
+  try { mesh.bind(body.skeleton, body.bindMatrix); } catch (e) { return false; }
+  mesh.frustumCulled = false;
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  mesh.userData.gear = true;
+  mesh.userData.gearTeam = built.teamGroup >= 0;
+  (body.parent || root).add(mesh);
+  root.userData.skin = skin;
+  return true;
+}
+
+// المستهلك: أي حد يبعت character:skin بيتغيّر اللبس على الموديل في مكانه
+on('character:skin', d => {
+  if (!d) return;
+  const root = d.obj || d.model || null;
+  if (!root) return;
+  const skin = d.skin;
+  const ok = applySkin(root, skin, d.spec);
+  if (!ok) return;
+  emit('character:built', { id: (root.userData && root.userData.modelId) || null, obj: root,
+    variant: (root.userData && root.userData.variant) || null, skin, reskin: true, by: 'chargear' });
+});
+
+// قايمة الأسماء اللي الفرق تقدر تسمعها/تبعت عليها
+export const EVENTS = { BUILT: 'character:built', SKIN: 'character:skin' };
