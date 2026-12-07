@@ -469,15 +469,19 @@ function applyHeal(P, hp) {
 export function boostSpeed() { return 1 + (INV.boost / 100) * 0.12; }   // 142، 756
 
 /* ============================ التخزين ============================ */
+// اللي بيتحفظ: إعدادات اللاعب بس (الالتقاط التلقائي و«ذخيرتي بس»).
+// الجرد والشنطة والعتاد مش محفوظين بالقصد: كل ماتش بيبدأ من الأول، ومفيش معنى
+// إن اللاعب يرجع يلاقي لوت ماتش قديم في شنطته.
 export function saveLocal() {
   try {
-    localStorage.setItem(LS, JSON.stringify({ auto: AUTO, backpack: INV.equip.backpack, slots: INV.slots, gear: Object.keys(INV.gear) }));
+    localStorage.setItem(LS, JSON.stringify({ v: 1, auto: AUTO, ammoOwned: !!AUTO_USED_AMMO_ONLY.on }));
   } catch (e) {}
 }
 export function loadLocal() {
   try {
     const j = JSON.parse(localStorage.getItem(LS) || '{}');
-    if (j.auto) Object.assign(AUTO, j.auto);
+    if (j && j.auto) for (const k of Object.keys(AUTO)) if (typeof j.auto[k] === 'boolean') AUTO[k] = j.auto[k];
+    if (j && typeof j.ammoOwned === 'boolean') AUTO_USED_AMMO_ONLY.on = j.ammoOwned;
   } catch (e) {}
 }
 
@@ -1016,9 +1020,10 @@ const CSS = `
 #li-filter{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0}
 #li-filter button{font:600 11px/1 inherit;padding:6px 8px;border-radius:8px;border:1px solid #ffffff26;background:#ffffff10;color:#cfd8e3}
 #li-filter button.on{background:#3d7fe0;border-color:#6fb1ff;color:#fff}
-#li-armor{position:absolute;left:14px;bottom:86px;width:120px;display:none;font:600 10px/1 inherit;color:#dfe7f2}
+#li-armor{position:absolute;left:3vmin;bottom:calc(1.4vmin + 3.2vmin + 7px);width:36vmin;display:none;font:600 10px/1 inherit;color:#dfe7f2}
 #li-armor span{display:block;margin-bottom:3px;text-shadow:0 1px 2px #000}
-#li-armor .b{height:6px;border-radius:4px;background:#00000080;overflow:hidden}
+#li-armor .b{height:3.2vmin;border-radius:6px;background:#00000077;overflow:hidden}
+html.lefty #li-armor{left:auto;right:3vmin}
 #li-armor .b i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#6fb1ff,#3d7fe0)}
 #li-armor.on{display:block}
 #li-bag{position:absolute;left:50%;top:20%;transform:translateX(-50%);width:min(70vw,330px);display:none;
@@ -1036,6 +1041,26 @@ const CSS = `
 #li-bag .q{font-style:normal;opacity:.8;font-size:12px}
 #li-bag .all{width:100%;min-height:40px;border:0;border-radius:11px;background:linear-gradient(180deg,#f0d68c,#d8b45a);
   color:#151a22;font-weight:800;font-family:inherit;font-size:14px}
+#li-med{position:absolute;right:14px;bottom:150px;width:50px;height:50px;border-radius:15px;background:#0b0b0bd9;
+  border:1px solid #ffffff38;color:#fff;pointer-events:auto;touch-action:none;user-select:none;
+  display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800}
+#li-med .cap{position:absolute;bottom:2px;right:4px;font-size:9.5px;opacity:.75;font-weight:400}
+#li-med.act{border-color:#f0d68c;background:#2a2410e6}
+#li-wheel{position:absolute;left:50%;top:55%;width:300px;height:300px;margin:-150px 0 0 -150px;display:none;pointer-events:none}
+#li-wheel.on{display:block}
+#li-wheel .bd{position:fixed;inset:0;pointer-events:auto;background:#0000004d}
+#li-wheel .hub{position:absolute;left:50%;top:50%;width:116px;height:116px;margin:-58px 0 0 -58px;border-radius:50%;
+  background:#080a0ef2;border:1px solid #ffffff2b;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:2px;text-align:center;font-size:11px;padding:6px}
+#li-wheel .hub b{font-size:12px;font-weight:800;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#li-wheel .hub i{font-style:normal;font-size:9.5px;opacity:.72;line-height:1.25}
+#li-wheel .sl{position:absolute;transform:translate(-50%,-50%);min-width:76px;padding:6px 9px;border-radius:12px;
+  background:#11151bf2;border:1px solid #ffffff26;text-align:center;white-space:nowrap;font-size:11.5px}
+#li-wheel .sl b{display:block;font-size:12px;font-weight:800}
+#li-wheel .sl i{font-style:normal;font-size:10px;opacity:.7}
+#li-wheel .sl.on{border-color:#f0d68c;background:#3b3012f5;box-shadow:0 0 0 2px #f0d68c33}
+#li-wheel .sl.no{opacity:.45}
+#li-wheel.sticky .sl,#li-wheel.sticky .hub{pointer-events:auto}
 #li-dmg{position:absolute;inset:0;overflow:hidden}
 #li-dmg .d{position:absolute;font-weight:800;font-size:15px;color:#ffd75e;text-shadow:0 1px 3px #000;
   animation:liUp .75s ease-out forwards}
@@ -1105,6 +1130,11 @@ function buildUI() {
   UI.boostEl = el('div', '', root); UI.boostEl.id = 'li-boost'; UI.boostEl.innerHTML = '<div class="b"><i></i></div>';
   UI.healEl = el('div', '', root); UI.healEl.id = 'li-heal';
   UI.healEl.innerHTML = '<div class="t"></div><div class="b"><i></i></div>';
+  // 214: زرار الدوا وعجلة الأدوية
+  UI.med = el('div', '', root); UI.med.id = 'li-med';
+  UI.med.innerHTML = '<span>+</span><i class="cap">دوا</i>';
+  UI.wheel = el('div', '', root); UI.wheel.id = 'li-wheel';
+  wireMedButton();
   return root;
 }
 
@@ -1259,6 +1289,160 @@ export function startUse(id) {
   try { const a = get('audio'); } catch (e) {}
   try { import('../audio.js').then(m => m.play && m.play('ui/click.ogg', { vol: .5 })).catch(() => {}); } catch (e) {}
   return dur;
+}
+
+/* ============================ 214: عجلة الأدوية ============================ */
+// العجلة بتفتح بالضغط على زرار «دوا»: اسحب في أي اتجاه وسيب على الخانة.
+// السحب مش ضغط، فاللاعب يقدر يختار وهو بيتحرك. ضغطة مطوّلة من غير سحب بتسيب العجلة مفتوحة للاختيار بالضغط.
+export const WHEEL_MAX = 8;
+const WHEEL_ORDER = ['bandage', 'firstaid', 'medkit', 'injection', 'energy', 'painkiller', 'adrenaline'];
+
+export function wheelWhyNot(id) {
+  const it = ITEMS[id];
+  if (!it) return 'مش معروف';
+  if (count(id) <= 0) return 'خلص';
+  if (INV.heal) return 'بتتعالج دلوقتي';
+  if (it.kind === 'med') {
+    if (INV.hp >= 100) return 'صحتك مليانة';
+    if (INV.hp >= (it.heal.cap || 100)) return 'صحتك فوق الحد';
+  }
+  if (it.kind === 'boost' && INV.boost >= 100) return 'الطاقة مليانة';
+  return '';
+}
+
+// خانات العجلة: اللي معاك بس، العلاج الأول وبعده الطاقة
+export function wheelSlots() {
+  const out = [];
+  for (const id of WHEEL_ORDER) {
+    const it = ITEMS[id];
+    if (!it || count(id) <= 0) continue;
+    const why = wheelWhyNot(id);
+    out.push({ id, name: it.ar, n: count(id), kind: it.kind, ok: !why, why });
+    if (out.length >= WHEEL_MAX) break;
+  }
+  return out;
+}
+
+// اتجاه السحب: ٠ فوق وبعدها مع عقارب الساعة. قريب من المركز = إلغاء (-1)
+export function wheelPick(dx, dy, n, minDist) {
+  const md = minDist == null ? 16 : minDist;
+  if (!n || n < 1) return -1;
+  if (!(Math.hypot(dx, dy) >= md)) return -1;
+  let a = Math.atan2(dx, -dy) * 180 / Math.PI;
+  if (a < 0) a += 360;
+  const step = 360 / n;
+  return Math.floor(((a + step / 2) % 360) / step) % n;
+}
+
+const W = { open: false, slots: [], idx: -1, sticky: false, sx: 0, sy: 0, pid: null, longT: 0, slotEls: null, hub: null };
+
+export function wheelState() {
+  return { open: W.open, idx: W.idx, sticky: W.sticky, n: W.slots.length,
+    id: (W.idx >= 0 && W.slots[W.idx]) ? W.slots[W.idx].id : '' };
+}
+
+export function wheelOpen(sticky) {
+  buildUI();
+  const slots = wheelSlots();
+  if (!slots.length) { toast('مفيش دوا في الشنطة'); return 0; }
+  W.open = true; W.sticky = !!sticky; W.slots = slots; W.idx = -1;
+  renderWheel();
+  return slots.length;
+}
+
+export function wheelClose() {
+  W.open = false; W.idx = -1; W.sticky = false;
+  if (UI.wheel) { UI.wheel.classList.remove('on', 'sticky'); UI.wheel.innerHTML = ''; }
+  if (UI.med) UI.med.classList.remove('act');
+  return true;
+}
+
+function wheelHighlight(idx) {
+  W.idx = idx;
+  if (W.slotEls) W.slotEls.forEach((d, i) => d.classList.toggle('on', i === idx));
+  if (!W.hub) return;
+  const s = idx >= 0 ? W.slots[idx] : null;
+  W.hub.innerHTML = '';
+  const b = el('b', '', W.hub);
+  const i2 = el('i', '', W.hub);
+  if (s) { b.textContent = s.name; i2.textContent = s.ok ? ('سيب = خد ×' + s.n) : (s.why || 'مينفعش'); }
+  else { b.textContent = W.sticky ? 'اختار' : 'اسحب'; i2.textContent = W.sticky ? 'دوس على اللي عايزه' : 'وبره = إلغاء'; }
+}
+
+export function renderWheel() {
+  if (!UI.wheel) return;
+  const w = UI.wheel;
+  w.innerHTML = '';
+  w.classList.add('on');
+  w.classList.toggle('sticky', W.sticky);
+  if (W.sticky) {
+    // ضغطة بره العجلة بتقفلها
+    const bd = el('div', 'bd', w);
+    bd.addEventListener('pointerdown', e => { e.preventDefault(); wheelClose(); });
+  }
+  W.slotEls = [];
+  const n = W.slots.length || 1;
+  W.slots.forEach((s, i) => {
+    const a = (i * 360 / n) * Math.PI / 180;
+    const d = el('div', 'sl' + (s.ok ? '' : ' no'), w);
+    d.style.left = (50 + Math.sin(a) * 37) + '%';
+    d.style.top = (50 - Math.cos(a) * 37) + '%';
+    const b = el('b', '', d); b.textContent = s.name;
+    const q = el('i', '', d); q.textContent = s.ok ? ('×' + s.n) : (s.why || '×0');
+    d.addEventListener('pointerdown', e => {
+      if (!W.sticky) return;
+      e.preventDefault(); e.stopPropagation(); wheelUse(i);
+    });
+    W.slotEls.push(d);
+  });
+  W.hub = el('div', 'hub', w);
+  W.hub.addEventListener('pointerdown', e => { if (W.sticky) { e.preventDefault(); wheelClose(); } });
+  wheelHighlight(W.idx);
+}
+
+export function wheelDrag(dx, dy) {
+  wheelHighlight(wheelPick(dx, dy, W.slots.length));
+  return W.idx;
+}
+
+export function wheelUse(i) {
+  // لو العجلة مش مفتوحة بنقرا الخانات من الجرد مباشرة
+  const list = (W.open && W.slots.length) ? W.slots : wheelSlots();
+  const s = list[i];
+  if (!s) return 0;
+  if (!s.ok) { toast(s.why || 'مينفعش دلوقتي'); return 0; }
+  const dur = startUse(s.id);
+  wheelClose();
+  return dur;
+}
+
+function wireMedButton() {
+  const b = UI.med;
+  if (!b) return;
+  b.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    try { b.setPointerCapture(e.pointerId); } catch (er) {}
+    W.pid = e.pointerId; W.sx = e.clientX; W.sy = e.clientY;
+    b.classList.add('act');
+    wheelOpen(false);
+    clearTimeout(W.longT);
+    // مطوّلة من غير سحب: العجلة تفضل مفتوحة
+    W.longT = setTimeout(() => { if (W.open && W.idx < 0 && !W.sticky) { W.sticky = true; renderWheel(); } }, 420);
+  });
+  b.addEventListener('pointermove', e => {
+    if (!W.open || W.pid !== e.pointerId || W.sticky) return;
+    e.preventDefault();
+    wheelDrag(e.clientX - W.sx, e.clientY - W.sy);
+  });
+  const end = e => {
+    if (W.pid != null && e.pointerId !== W.pid) return;
+    clearTimeout(W.longT); W.pid = null;
+    b.classList.remove('act');
+    if (!W.open || W.sticky) return;
+    if (W.idx >= 0) wheelUse(W.idx); else wheelClose();
+  };
+  b.addEventListener('pointerup', end);
+  b.addEventListener('pointercancel', end);
 }
 
 function renderNear() {
@@ -1585,6 +1769,7 @@ export const api = {
   takeWorld, pickupNearby, autoPickup, openBag, openDrop, takeAllBag, takeBagItem,
   damageNumber, hitMarker, toggleInv, renderInv, resetMatch, tick,
   startUse, renderNear, openBox, repairBoth, saveLocal, loadLocal,
+  wheelSlots, wheelPick, wheelOpen, wheelClose, wheelDrag, wheelUse, wheelState, wheelWhyNot, renderWheel, WHEEL_MAX,
 };
 
 register('lootinv', {

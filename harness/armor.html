@@ -1,0 +1,31 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+<style>html,body{margin:0;height:100%;background:#20262f;overflow:hidden}
+/* نفس قواعد شريط الصحة بالحرف من src/ui/hud.js عشان نقارن */
+#ph{position:fixed;inset:0;pointer-events:none}
+#ph-hp{position:absolute;left:3vmin;bottom:1.4vmin;width:36vmin;height:3.2vmin;border-radius:6px;overflow:hidden;background:#00000077}
+#ph-hpfill{position:absolute;inset:0;width:72%;background:#f2f2f2cc}
+</style></head><body>
+<div id="ph"><div id="ph-hp"><div id="ph-hpfill"></div></div></div></head><body>
+<script type="module">
+import * as THREE from 'three';
+import * as LI from '/src/modules/lootinv.js';
+import { initAll } from '/src/shared.js';
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x20262f);
+const cam = new THREE.PerspectiveCamera(58, 412/915, 0.05, 200);
+const renderer = new THREE.WebGLRenderer({antialias:true}); renderer.setSize(412,915);
+document.body.appendChild(renderer.domElement);
+const P = { x:0, z:0, y:1.7, hp:72, dead:0 };
+initAll({ scene, loot:[], P, camera:cam, boxes:[], bounds:120 });
+LI.resetMatch();
+LI.INV.equip.vest = { id:'vest2', lvl:2, dur:55, max:100, broken:false };
+LI.renderArmor();
+cam.position.set(0,1.65,0.4); cam.lookAt(0,0.7,3); renderer.render(scene, cam);
+const rh = document.querySelector('#ph-hp').getBoundingClientRect();
+const ra = document.querySelector('#li-armor .b').getBoundingClientRect();
+window.__LOG = ['pct=' + LI.armorPct().toFixed(2), 'text=' + LI.armorText(),
+  'hpBox=' + Math.round(rh.width) + 'x' + Math.round(rh.height) + '@' + Math.round(rh.left) + ',' + Math.round(rh.top),
+  'armorBar=' + Math.round(ra.width) + 'x' + Math.round(ra.height) + '@' + Math.round(ra.left) + ',' + Math.round(ra.top),
+  'visible=' + (document.querySelector('#li-armor') ? document.querySelector('#li-armor').className : 'missing')];
+window.__READY = 1;
+</script></body></html>

@@ -1,0 +1,46 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+<style>html,body{margin:0;height:100%;background:#20262f;overflow:hidden}</style></head><body>
+<script type="module">
+import * as THREE from 'three';
+import * as LI from '/src/modules/lootinv.js';
+import { initAll } from '/src/shared.js';
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x20262f);
+const cam = new THREE.PerspectiveCamera(58, 412/915, 0.05, 200);
+const renderer = new THREE.WebGLRenderer({antialias:true}); renderer.setSize(412,915);
+document.body.appendChild(renderer.domElement);
+const P = { x:0, z:0, y:1.7, hp:45, dead:0 };
+initAll({ scene, loot:[], P, camera:cam, boxes:[], bounds:120 });
+LI.resetMatch();
+LI.setBackpack(2);
+LI.addItem('bandage', 3, { force:true });
+LI.addItem('medkit', 1, { force:true });
+LI.addItem('energy', 2, { force:true });
+LI.addItem('painkiller', 2, { force:true });
+LI.INV.hp = 45; LI.INV.boost = 20;
+const log = [];
+const med = document.querySelector('#li-med');
+const r = med.getBoundingClientRect();
+const cx = r.left + r.width/2, cy = r.top + r.height/2;
+const pev = (t, x, y) => med.dispatchEvent(new PointerEvent(t, { pointerId:1, clientX:x, clientY:y, bubbles:true, cancelable:true }));
+log.push('slots=' + LI.wheelSlots().map(s => s.id + '×' + s.n).join(','));
+pev('pointerdown', cx, cy);
+log.push('afterDown=' + JSON.stringify(LI.wheelState()));
+pev('pointermove', cx + 58, cy - 6);
+log.push('dragRight=' + JSON.stringify(LI.wheelState()));
+cam.position.set(0,1.65,0.4); cam.lookAt(0,0.7,3); renderer.render(scene, cam);
+window.__LOG = log; window.__READY = 1;
+window.__RELEASE = () => { pev('pointerup', cx + 58, cy - 6); return JSON.stringify({ state: LI.wheelState(), heal: LI.INV.heal && LI.INV.heal.id }); };
+// ضغطة مطوّلة من غير سحب: العجلة تفضل مفتوحة
+window.__LONGPRESS = () => new Promise(res => {
+  LI.INV.heal = null;
+  pev('pointerdown', cx, cy);
+  setTimeout(() => { pev('pointerup', cx, cy); res(JSON.stringify({ state: LI.wheelState(), slots: LI.wheelSlots().map(s=>s.id) })); }, 520);
+});
+window.__CLICKSLOT = (i) => {
+  const sl = document.querySelectorAll('#li-wheel .sl')[i];
+  if (!sl) return 'no-slot';
+  sl.dispatchEvent(new PointerEvent('pointerdown', { pointerId:2, clientX:0, clientY:0, bubbles:true, cancelable:true }));
+  return JSON.stringify({ state: LI.wheelState(), heal: LI.INV.heal && LI.INV.heal.id });
+};
+</script></body></html>
