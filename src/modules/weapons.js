@@ -67,16 +67,25 @@ export function switchSlot() {
   say(t('slot_empty'));
 }
 
+// ٦٣: وقت التلقيم. المخزن الفاضي بياخد وقت أطول (سحبة زناد زيادة) وله صوته،
+// وده اللي بيدّي إحساس إن اللي في إيدك سلاح مختلف مش رقم في جدول.
+export function reloadTime(def, mag) {
+  if (!def) return 0;
+  const extra = (mag === 0) ? (def.reloadEmpty || 0.45) : 0;
+  return +(def.reload + extra).toFixed(3);
+}
+
 export function reload() {
   if (!W.def || W.reloading) return;
   const a = W.def.ammo; if (!a) return;
   if (W.mag >= W.def.mag) return;
   if ((W.reserve[a] || 0) <= 0) { say(t('hud_no_ammo')); return; }
-  sfx().reload && sfx().reload(W.id, false, W.def.soundReload || null);
-  W.reloading = 1; W.reloadDur = W.def.reload;
+  const empty = W.mag === 0;
+  sfx().reload && sfx().reload(W.id, false, (empty && W.def.soundReloadEmpty) || W.def.soundReload || null);
+  W.reloading = 1; W.reloadDur = reloadTime(W.def, W.mag);
   W.reloadEnd = performance.now() + W.reloadDur * 1000;
   say(t('hud_reload'));
-  emit(EV.RELOAD_START, { id: W.id, dur: W.reloadDur });
+  emit(EV.RELOAD_START, { id: W.id, dur: W.reloadDur, empty });
 }
 
 export function finishReload() {
@@ -192,7 +201,12 @@ function fmSave() { try { localStorage.setItem(LS, JSON.stringify({ v: 1, fm: FM
 
 export function modesOf(id) {
   const w = WEAPONS[id || W.id] || {};
-  return (w.modes && w.modes.length) ? w.modes : null;
+  if (w.modes && w.modes.length) return w.modes;
+  // ٦٤: اللي مالوش أنماط مكتوبة بياخدها من حقيقته مش من قايمة ناقصة:
+  // السلاح اللي بيضرب آلي لازم اللاعب يقدر يحوّله فردي، واللي فردي أصلاً
+  // مايبقاش عنده تشيب أنماط فاضي (نمط واحد مش «أنماط»).
+  if (w.auto === true) return ['auto', 'single'];
+  return null;
 }
 export function modeOf(id) {
   const m = modesOf(id);

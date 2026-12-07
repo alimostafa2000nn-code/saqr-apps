@@ -253,5 +253,28 @@ ok(ATTmod.isLocked('m416', 'laser') === false, 'بعد شيل الاقتصاد: 
   ok(WEAPONS.qbu.ammo === '5.56' && WEAPONS.sks.ammo === '7.62', 'QBU ذخيرة 5.56 وSKS 7.62 (مش نسخة)');
 }
 
+/* ---------- ٦٤: أنماط الإطلاق لكل سلاح ---------- */
+{
+  const {WEAPONS} = await import('../src/data.js');
+  const {modesOf, registerWeapons} = await import('../src/modules/weapons.js');
+  try { registerWeapons(); } catch (e) {}
+  const m416 = modesOf('m416');
+  ok(!!m416 && m416.join() === 'auto,single', 'M416 عنده فردي/آلي: ' + m416);
+  ok(modesOf('akm').join() === 'auto,single', 'AKM عنده فردي/آلي');
+  ok(modesOf('sks') === null, 'SKS فردي أصلاً → مفيش تشيب أنماط');
+  ok(modesOf('famas').join() === 'auto,burst3', 'FAMAS محتفظ بأنماطه المكتوبة (رشقة ٣)');
+  ok(modesOf('mk47').join() === 'burst2,single', 'Mk47 محتفظ بأنماطه (رشقة ٢)');
+}
+
+/* ---------- ٦٣: وقت التلقيم (فاضي أطول من نص) ---------- */
+{
+  const {reloadTime} = await import('../src/modules/weapons.js');
+  const d = {reload: 2.4};
+  ok(reloadTime(d, 12) === 2.4, 'تلقيم وفيه طلقة = 2.4s');
+  ok(reloadTime(d, 0) === 2.85, 'تلقيم والمخزن فاضي = 2.85s (زيادة 0.45)');
+  ok(reloadTime({reload: 2.0, reloadEmpty: 0.7}, 0) === 2.7, 'السلاح يقدر يحدد زيادته بنفسه');
+  ok(reloadTime(null, 0) === 0, 'مفيش سلاح = 0');
+}
+
 console.log(fail ? '\n' + fail + ' FAILED' : '\nALL WEAPON TESTS PASSED', '(' + pass + ' passed)');
 process.exit(fail ? 1 : 0);
