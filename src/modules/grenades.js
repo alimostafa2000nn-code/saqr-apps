@@ -25,8 +25,10 @@ export const TYPES = {
   smoke:   { ar: 'دخان',    n: 14, fuse: 1500, r: 6,  life: 14000, cool: 1500 },
   flash:   { ar: 'صوت',     n: 12, fuse: 1400, r: 9,  blind: 2600, cool: 1500 },
   molotov: { ar: 'مولوتوف', n: 16, fuse: 900,  r: 5,  life: 9000, dmg: [26, 8], cool: 1800 },
+  // ٦٣٨: نوع خامس — بيتحط مش بيترمى (place: true)، فالشريط بيلف عليه عادي
+  c4:      { ar: 'C4',      n: 2,  fuse: 16000, r: 15, dmg: [420, 60], cool: 2500, place: true },
 };
-const ORDER = ['frag', 'smoke', 'flash', 'molotov'];
+export const ORDER = ['frag', 'smoke', 'flash', 'molotov', 'c4'];
 
 const S = {
   ctx: null, list: [], fx: [], smoke: [], fire: [],
@@ -296,6 +298,18 @@ function startCook() {
 }
 function releaseCook() {
   if (!S.cookStart) return false;
+  // C4 مش بترمى: بتنزل عند رجلين اللاعب في مكانه
+  if ((TYPES[S.type] || {}).place) {
+    S.cookStart = 0; S.cooking = 0;
+    const P = S.ctx && S.ctx.P;
+    if (!P) return false;
+    const id = placeC4(P.x, P.z, 'player');
+    if (id == null) { paintChip(); return false; }   // وصلت للحد الأقصى (٤ شحنات)
+    S.count.c4 = Math.max(0, (S.count.c4 || 0) - 1);
+    S.next = performance.now() + 900;
+    paintChip();
+    return true;
+  }
   const held = performance.now() - S.cookStart;
   S.cookStart = 0;
   const fuse = (TYPES[S.type] || TYPES.frag).fuse;

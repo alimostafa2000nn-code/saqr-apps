@@ -155,5 +155,14 @@ ok(window.__GREN.count('frag') === afterThrow, 'الـrespawn مش بيرجّع 
   ok(M.detonateC4(999999) === false, 'تفجير شحنة مش موجودة بيرجع false');
 }
 
+/* ---------- ٦٣٨: C4 نوع في الشريط بيتحط مش بيترمى ---------- */
+{
+  const M = await import('../src/modules/grenades.js');
+  ok(M.ORDER.indexOf('c4') >= 0, 'C4 في الشريط: ' + M.ORDER.join(','));
+  ok(M.TYPES.c4 && M.TYPES.c4.place === true, 'C4 معلّم إنه بيتحط مش بيترمى');
+  ok(M.TYPES.c4.n === 2, 'اللاعب بيمسك شحنتين');
+  ok(M.TYPES.c4.r > M.TYPES.frag.r, 'مدى C4 أكبر من القنبلة: ' + M.TYPES.c4.r + ' > ' + M.TYPES.frag.r);
+}
+
 console.log(fail ? '\n' + fail + ' FAILED' : '\nALL GRENADE TESTS PASSED', '(' + pass + ' passed)');
 process.exit(fail ? 1 : 0);
