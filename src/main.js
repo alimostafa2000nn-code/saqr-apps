@@ -282,7 +282,10 @@ async function startMatch(cfg){
   if (j) { modes.setMap(j);
     classicEnded = 0; graceUntil = performance.now() + 3000;
     // البوتات بتيجي من bots_config (me/vs) اللي modes بتبعتها جوّه start — والتوليد المباشر fallback بس
-    const _mstart=(m)=>{try{return modes.start({mode:m,playerCount:cfg.players||1,botCount:cfg.bots||0,botSide:cfg.botSide||'vs',countdown:0,host:true})}catch(e){return null}};
+    // ٩٠١: playerCount كان ١ والمنيو مش بيبعت players — فـmodes كان بيلعب ماتش لاعب واحد
+    // والبوتات بتتولّد برّه (spawnBotsNow) ⇒ شرط الفوز/الفرق/الاسكوربورد بيشتغل على لاعب واحد
+    const _humans=Math.max(1, (cfg.players|0) || 1), _bots=Math.max(0, (cfg.bots|0) || 0);
+    const _mstart=(m)=>{try{return modes.start({mode:m,playerCount:_humans+_bots,botCount:_bots,botSide:cfg.botSide||'vs',countdown:0,host:true})}catch(e){return null}};
     try {
       const ph0=(modes.state()||{}).phase;
       if(ph0!=='live'&&ph0!=='countdown') _mstart(mid);
