@@ -363,7 +363,7 @@ function renderBody() {
     g.appendChild(toggleRow(tr('settings_hud'), S.hud, v => setSetting('hud', v)));
     g.appendChild(h('div', 'note', tr('settings_hud_note')));
     /* البوتات: مقفول افتراضي — اللعبة مع الجماعة. تشغيله بيرجّع البوتات للماتش. */
-    g.appendChild(toggleRow('بوتات', S.bots, v => { setSetting('bots', v); try { emit('bots_toggle', { on: !!v }); } catch (e) {} }));
+    /* ٧ ديسمبر — علي: «مش عايز ولا بوت في اللعبة». السويتش اتشال، والبوتات مقفولة في main.js كمان. */
     g.appendChild(h('div', 'note', 'تشغيل البوتات للتدريب'));
     g.appendChild(sliderRow(tr('settings_fov'), S.fov, 60, 100, 5, v => setSetting('fov', v)));
     b.appendChild(g);

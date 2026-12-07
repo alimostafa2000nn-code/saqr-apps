@@ -59,7 +59,7 @@ const COLORS = ['#d8b45a', '#3fae6b', '#3d8ee0', '#d94040', '#9b59d0', '#e08b2c'
 const NAMES = ['فهد', 'صقر', 'نمر', 'ذئب', 'أسد', 'سيف', 'خالد', 'عمر', 'رمزي', 'جبل',
   'حر', 'شاهين', 'باز', 'ضرغام', 'طارق', 'زياد', 'منصور', 'يوسف', 'أنس', 'رفعت'];
 
-const DEF_CFG = { map: 'map_arena_saqr', bots: 8, level: 2, relation: 'against', team: 'green', weapon: 'm416' };
+const DEF_CFG = { map: 'map_arena_saqr', bots: 0, level: 2, relation: 'against', team: 'green', weapon: 'm416' };
 const DEF_PLAYER = { name: '', glyph: 'emblem', color: '#d8b45a' };
 
 // ---------- نصوص ----------
@@ -445,7 +445,7 @@ SCREENS.main = () => {
   const rQuick = h('div', 'row');
   rQuick.appendChild(btn(tr('menu_news'), 'gh', () => go('news')));
   /* ساعة التدريب (علي ٥:٠٨) — دخول مباشر: مفيش لوبي ولا بوتات ولا مؤقت */
-  rQuick.appendChild(btn('تدريب', '', () => { try { startMatch({ map: 'map_training_ground', mode: 'training', bots: 0, level: 1 }); } catch (e) { console.warn('training', e); } }));
+  rQuick.appendChild(btn('تدريب', '', () => { try { startMatch({ map: 'map_training_ground', mode: 'training', bots: 6, level: 1 }); } catch (e) { console.warn('training', e); } }));
   box.appendChild(rQuick);
 
   const rTop = h('div', 'row');

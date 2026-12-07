@@ -20,7 +20,7 @@ mod.init(ctx);
 const api=globalThis.__FR;
 ok(!!api,'__FR hook exists');
 ok(STEPS.length===7,'7 steps: '+STEPS.map(s=>s.id).join(','));
-ok(FIRST_CFG.map==='map_training_ground'&&FIRST_CFG.bots===4&&FIRST_CFG.level===0&&FIRST_CFG.relation==='with','first-match cfg is the gentle one');
+ok(FIRST_CFG.map==='map_training_ground'&&FIRST_CFG.bots===0&&FIRST_CFG.level===0&&FIRST_CFG.relation==='with','first-match cfg is the gentle one');
 
 api.begin();
 ok(api.state().id==='fm_move','begins at fm_move');

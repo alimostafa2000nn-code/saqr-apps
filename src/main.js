@@ -323,6 +323,8 @@ async function startMatch(cfg){
     // والبوتات بتتولّد برّه (spawnBotsNow) ⇒ شرط الفوز/الفرق/الاسكوربورد بيشتغل على لاعب واحد
     const _humans=Math.max(1, (cfg.players|0) || 1), _bots=Math.max(0, (cfg.bots|0) || 0);
     const _mstart=(m)=>{try{return modes.start({mode:m,playerCount:_humans+_bots,botCount:_bots,botSide:cfg.botSide||'vs',countdown:0,host:true})}catch(e){return null}};
+    // ٧ ديسمبر — وضع التدريب: بوتات سلبيين (أهداف). باقي الأوضاع: اللي في cfg.
+    try { const _tr=(cfg.mode==='training'||mid==='training'||/training/.test(id)); botMod.setPassive(_tr); } catch(e) {}
     try {
       const ph0=(modes.state()||{}).phase;
       if(ph0!=='live'&&ph0!=='countdown') _mstart(mid);

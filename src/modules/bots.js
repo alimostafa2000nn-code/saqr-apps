@@ -122,6 +122,11 @@ const TAU = Math.PI * 2;
 const THINK_MS = 110;          // كل بوت بيفكر ٩ مرات في الثانية
 let SEED = 20261206;
 export function setSeed(n) { SEED = (n >>> 0) || 1; }
+
+/* ٧ ديسمبر — علي ٧:٥٧: «ساحة ببجي والبنوت سلبيين، ما تضربكش». PASSIVE = البوتات أهداف، مش أعداء. */
+let PASSIVE = false;
+export function setPassive(v) { PASSIVE = !!v; return PASSIVE; }
+export function isPassive() { return PASSIVE; }
 function rnd() { SEED = (SEED * 1103515245 + 12345) & 0x7fffffff; return SEED / 0x7fffffff; }
 function rr(a, b) { return a + rnd() * (b - a); }
 function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -1418,6 +1423,7 @@ function noteKiller(b) {
 }
 
 function hurtPlayer(dmg, from) {
+  if (PASSIVE) return;   // البوت سلبي: بيضرب بس مش بيأذي
   const P = S.player;
   if (!P || P.dead) return;
   if (from && sameTeam(from, { team: PLAYER_TEAM })) return;   // ٧٦٠: بوت من فريقي مش بيأذيني

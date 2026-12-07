@@ -130,7 +130,7 @@ const MODES = {
     teamBased: true, teams: 1, teamsAllowed: [1, 2, 3, 4],
     times: [10, 15, 20, 32], time: 15, respawn: 'none', tickets: 0,   // 718: ٣٢ دقيقة كاملة
     zone: true, zoneDps: 1, scoreLimit: 0, win: 'survive', record: false,
-    squad: 4, bots: 15,                       // افتراضي: ١٦ لاعب (قرار ٣:٣٦)                                   // زي ببجي: ٤ في الفريق
+    squad: 4, bots: 0,                       // افتراضي: ١٦ لاعب (قرار ٣:٣٦)                                   // زي ببجي: ٤ في الفريق
   },
   /* 162: كلاسيك بلا زون — نفس قواعد البقاء من غير دايرة ولا ضرر برّة */
   nozone: {
@@ -156,7 +156,7 @@ const MODES = {
     teamBased: true, teams: 2, teamsAllowed: [2, 4],
     times: [3, 5], time: 4, respawn: 'infinite', tickets: 0,
     zone: false, zoneDps: 0, scoreLimit: 25, win: 'score', record: false,
-    squad: 4, bots: 7, mapSize: 'small',   // ٨ لاعبين ٤×٤ على خريطة صغيرة — قرار ٣:٥٢
+    squad: 4, bots: 0, mapSize: 'small',   // ٨ لاعبين ٤×٤ على خريطة صغيرة — قرار ٣:٥٢
     difficulty: 1,                          // «سهل» (DIFF[1] في bots.js) — قرار علي ٥:٠٠: اللعبة سهلة مش صعبة
   },
   /* سيطرة: نقط بتتجمع */
@@ -334,7 +334,7 @@ const MODES = {
     teamBased: true, teams: 1, teamsAllowed: [1, 2, 3, 4],
     times: [8], time: 8, respawn: 'none', tickets: 0,
     zone: true, zoneDps: 2, scoreLimit: 0, win: 'survive', record: false, fastZone: 1.8,
-    squad: 4, bots: 7,                        // افتراضي: ٨ لاعبين                                   // نفس السكواد في الماتش السريع
+    squad: 4, bots: 0,                        // افتراضي: ٨ لاعبين                                   // نفس السكواد في الماتش السريع
   },
   /* 163/316/331/356: موجات زومبي */
   zombies: {

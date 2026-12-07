@@ -45,7 +45,7 @@ const TXT = {
 /* ---------- إعدادات أول مباراة (مش الافتراضي القاسي: ٨ بوتات مستوى ٣ ضدك) ---------- */
 export const FIRST_CFG = {
   map: 'map_training_ground',
-  bots: 4,
+  bots: 0,
   level: 0,
   relation: 'with',
   team: 'green',

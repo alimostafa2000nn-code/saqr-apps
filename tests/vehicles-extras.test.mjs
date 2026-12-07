@@ -435,6 +435,24 @@ T.V.list.length = 0;
   ok(afterRight !== before && afterLeft !== afterRight, 'الدريكسون بيتلف مع الطارة: ' + before.toFixed(3) + ' → ' + afterRight.toFixed(3) + ' → ' + afterLeft.toFixed(3));
 }
 
+/* ---------- برج الدبابة بيلف مع تصويب اللاعب ---------- */
+{
+  V.list.length = 0;
+  const tankSpec = Object.assign({}, T.SPEC.tank);
+  const tankRoot = T.PROC.tank(tankSpec);
+  const t = T.addVehicle(tankSpec, { x: 700, z: 700, yaw: 0 }, tankRoot, { wheels: [] });
+  scene.add(tankRoot); boxes.push(t.box);
+  ok(!!t.turret, 'الدبابة فيها برج باسم turret');
+  P.yaw = t.yaw + 0.5;
+  T.driveVehicle(t, 0.05, 0, 0);
+  const r1 = t.turret ? t.turret.rotation.y : 0;
+  P.yaw = t.yaw - 0.8;
+  T.driveVehicle(t, 0.05, 0, 0);
+  const r2 = t.turret ? t.turret.rotation.y : 0;
+  ok(Math.abs(r1 - 0.5) < 0.05 && Math.abs(r2 + 0.8) < 0.05, 'البرج بيتابع التصويب: ' + r1.toFixed(2) + ' / ' + r2.toFixed(2));
+  P.yaw = 0;
+}
+
 console.log(fail ? '\n' + fail + ' FAILED' : '\nALL VEHICLE EXTRAS PASSED', '(' + pass + ' passed)');
 process.exit(fail ? 1 : 0);
 /* ---------- 552: لون اللون على عربية اللاعب بس ---------- */

@@ -547,7 +547,7 @@ function uiText() {
 function freeAt(x, z, rad, self) {
   const ctx = V.ctx;
   if (!ctx) return false;
-  if (Math.abs(x) > 116 || Math.abs(z) > 116) return false;
+  if (!inMap(x, z)) return false;
   for (const b of ctx.boxes) {
     if (b === (self && self.box)) continue;
     if (boxPad(b, x, z, rad)) return false;
@@ -568,6 +568,129 @@ function settle(v, x, z) {
   v.box.x = v.x; v.box.z = v.z; v.box.r = v.yaw;
 }
 
+
+/* ---------- حدود الخريطة الحقيقية ----------
+   كانت الأماكن مثبّتة على إحداثيات صغيرة حوالين (0,0) والحد ١١٦، والخريطة الحقيقية
+   أكبر بكتير واللاعب بيبدأ بعيد — فالعربيات كانت بتتحط في ركن ما حد بيوصله. */
+let MAPB = null;
+/* حدود الخريطة الحقيقية.
+   المشكلة: الأماكن كانت مثبّتة على إحداثيات ±116 واللاعب بيبدأ على (-400,-420) في خريطة
+   حدها ٤٥٠ — فالعربيات كانت بتتحط في ركن ما حد بيوصله (أقرب عربية كانت ٥١٥ م).
+   الترتيب: الأرض المعلّمة (userData.ground) → ميش الخريطة (ctx.worldMeshes) →
+   صناديق التصادم → مكان اللاعب. ميش السما بتستبعد لأنها بتوسّع الحدود لـ±١٢٠٠. */
+const SKYRE = /sky|cloud|fog|sun|moon|star|rain|snowfall/i;
+function meshUnion(list, out) {
+  let n = 0;
+  for (const o of (list || [])) {
+    if (!o || !o.isMesh || !o.geometry) continue;
+    if ((o.userData && (o.userData.sky || o.userData.noBounds)) || SKYRE.test(o.name || '')) continue;
+    let b = null;
+    try { b = new THREE.Box3().setFromObject(o); } catch (e) { continue; }
+    if (!b || !isFinite(b.min.x) || !isFinite(b.max.x) || !isFinite(b.min.z) || !isFinite(b.max.z)) continue;
+    if (!(b.max.x - b.min.x > 0.5) || !(b.max.z - b.min.z > 0.5)) continue;
+    out.minx = Math.min(out.minx, b.min.x); out.maxx = Math.max(out.maxx, b.max.x);
+    out.minz = Math.min(out.minz, b.min.z); out.maxz = Math.max(out.maxz, b.max.z);
+    n++;
+  }
+  return n;
+}
+function mapBounds() {
+  if (MAPB) return MAPB;
+  const ctx = V.ctx || {};
+  let src = 'player', n = 0, box = null;
+  const empty = () => ({ minx: 1e9, maxx: -1e9, minz: 1e9, maxz: -1e9 });
+  /* ١) الأرض المعلّمة */
+  try {
+    const gl = [];
+    if (ctx.scene) ctx.scene.traverse((o) => { if (o.isMesh && o.userData && o.userData.ground) gl.push(o); });
+    if (gl.length) { const u = empty(); n = meshUnion(gl, u); if (n) { box = u; src = 'ground'; } }
+  } catch (e) { }
+  /* ٢) ميش الخريطة */
+  if (!box) {
+    const u = empty(); n = meshUnion(ctx.worldMeshes, u);
+    if (n) { box = u; src = 'world'; }
+  }
+  /* ٣) صناديق التصادم (w/d نص العرض) */
+  if (!box && ctx.boxes && ctx.boxes.length) {
+    const u = empty();
+    for (const b of ctx.boxes) {
+      const hw = Math.abs(b.w || 0) / 2 + Math.abs(b.d || 0) / 2;
+      u.minx = Math.min(u.minx, b.x - hw); u.maxx = Math.max(u.maxx, b.x + hw);
+      u.minz = Math.min(u.minz, b.z - hw); u.maxz = Math.max(u.maxz, b.z + hw);
+      n++;
+    }
+    if (n) { box = u; src = 'boxes'; }
+  }
+  let cx = 0, cz = 0, R = 116;
+  if (box) {
+    const w = box.maxx - box.minx, d = box.maxz - box.minz;
+    if (w > 8 && d > 8) { cx = (box.minx + box.maxx) / 2; cz = (box.minz + box.maxz) / 2; R = Math.max(60, Math.max(w, d) / 2); }
+  } else {
+    const P = ctx.P;
+    if (P && isFinite(P.x) && isFinite(P.z)) { cx = P.x; cz = P.z; }
+  }
+  MAPB = { cx, cz, R, src, n };
+  return MAPB;
+}
+function mapLimit() { return mapBounds().R * 0.94; }
+function inMap(x, z) { const b = mapBounds(), L = mapLimit(); return Math.abs(x - b.cx) <= L && Math.abs(z - b.cz) <= L; }
+/* توزيع العربيات على الخريطة الحقيقية: حلقة عند ٥٥٪ من نصف القطر */
+function buildSpots() {
+  const b = mapBounds();
+  const types = ['pickup', 'buggy', 'lighttruck', 'armored', 'motorcycle', 'uaz_open', 'uaz_closed', 'sidecar',
+    'dacia', 'mirado', 'van', 'motorbike', 'scooter', 'rony', 'tukshai', 'snowmobile', 'tank', 'apc'];
+  const out = [];
+  const n = types.length;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    const r = b.R * 0.55;
+    out.push({ type: types[i], x: b.cx + Math.cos(a) * r, z: b.cz + Math.sin(a) * r, yaw: a + Math.PI / 2 });
+  }
+  return out;
+}
+
+/* ---------- عربيات جنب اللاعب ----------
+   اللاعب بيبدأ على حرف الخريطة، فلازم عربية قريبة منه من أول ثانية
+   بدل ما يمشي ٥٠٠ متر. بتتنفّذ مرة واحدة كل ماتش. */
+function ensureNearPlayer() {
+  const ctx = V.ctx, P = ctx && ctx.P;
+  if (!P || V.nearDone || !V.placed || !V.autoN) return;
+  if (!isFinite(P.x) || !isFinite(P.z)) return;
+  if (!inMap(P.x, P.z)) return;
+  V.nearDone = true;
+  const near = V.list.filter((v) => v.auto).sort((a, c) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(c.x - P.x, c.z - P.z)).slice(0, 3);
+  const offs = [[13, 4], [-14, 9], [5, -15]];
+  near.forEach((v, i) => {
+    const o = offs[i] || [12, 12];
+    const tx = P.x + o[0], tz = P.z + o[1];
+    if (!inMap(tx, tz)) return;
+    v.want = { x: tx, z: tz, yaw: v.yaw };
+    placeOne(v);
+  });
+  V.nearAt = near.map((v) => v.spec.ar + '@' + v.x.toFixed(0) + ',' + v.z.toFixed(0) + ':' + Math.hypot(v.x - P.x, v.z - P.z).toFixed(1));
+}
+
+
+/* الخريطة بتتحمّل على مراحل: أول ما تظهر كام صندوق بيبقى التوزيع على حدود صغيرة،
+   وبعد ما الخريطة تكتمل الحدود بتكبر. بنعيد التوزيع لما الحدود تتغير بشكل واضح
+   (مرة كل ثانيتين، ولو اللاعب مش سايق عشان ما نتحركش من تحت إيده). */
+function recheckBounds(now) {
+  if (!V.placed || V.driving) return false;
+  if (now - (V.bcheck || 0) < 2000) return false;
+  V.bcheck = now;
+  const old = V.placedR || 0;
+  MAPB = null;
+  const b = mapBounds();
+  if (!old) { V.placedR = b.R; return false; }
+  if (Math.abs(b.R - old) / Math.max(1, old) < 0.2) return false;
+  V.placedR = b.R;
+  V.nearDone = false;
+  placeAll();
+  ensureNearPlayer();
+  V.repl = (V.repl || 0) + 1;
+  return true;
+}
+
 function placeOne(v) {
   const rad = v.spec.r + 1.0;
   if (freeAt(v.want.x, v.want.z, rad, v)) { v.moved = false; return settle(v, v.want.x, v.want.z); }
@@ -586,6 +709,16 @@ function placeOne(v) {
 function placeAll() {
   const ctx = V.ctx;
   if (!ctx || !V.list.length) return 0;
+  MAPB = null;                       // الخريطة بتبنى من جديد، فحدودها تتقاس تاني
+  V.placedR = mapBounds().R;
+  const spots = buildSpots();        // أماكن على الخريطة الحقيقية مش حوالين (0,0)
+  V.list.forEach((v, i) => {
+    if (!v.auto) return;             // عربية عملها تيست/سباون يدوي — مكانها يفضل زي ما هو
+    const s = spots[i % spots.length];
+    if (!s) return;
+    v.want = { x: s.x, z: s.z, yaw: s.yaw };
+    v.yaw = s.yaw;
+  });
   for (const v of V.list) {
     const i = ctx.boxes.indexOf(v.box);
     if (i >= 0) ctx.boxes.splice(i, 1);
@@ -686,6 +819,7 @@ function addVehicle(spec, s, root, built) {
   };
   v.occ = seats(v).map(() => null);
   v.steerW = addSteeringWheel(root, spec);
+  v.turret = root && root.getObjectByName ? root.getObjectByName('turret') : null;
   V.list.push(v);
   return v;
 }
@@ -837,20 +971,33 @@ const PROC = {
   /* 665 موتوسيكل بالسايدكار */
   sidecar(spec) {
     const g = new THREE.Group(), P = spec.paint, r = 0.34;
-    pBox(g, 0.30, 0.34, 1.70, 0, 0.72, 0, P);
-    pBox(g, 0.26, 0.30, 0.55, 0, 0.86, 0.55, 0x22262b);
-    pBox(g, 0.40, 0.16, 0.50, 0, 1.02, -0.10, 0x2b2f33);
-    pBox(g, 0.06, 0.60, 0.06, 0, 1.10, -0.85);
-    pBox(g, 0.44, 0.06, 0.06, 0, 1.38, -0.85, 0x22262b);
-    pBox(g, 0.80, 0.52, 1.30, 0.95, 0.62, 0.20, P);
-    pBox(g, 0.74, 0.30, 0.60, 0.95, 0.92, -0.10, 0x223040, true);
-    pWheel(g, 'wheel_front', 0, r, -0.95, r, 0.14);
-    pWheel(g, 'wheel_rear', 0, r, 0.85, r, 0.16);
-    pWheel(g, 'wheel_rl', 1.25, r, 0.20, r, 0.14);
-    pLights(g, 0.16, 0.94, -1.02, 0.95);
+    g.add(hullBody([
+      { z: -1.05, hw: 0.14, y0: 0.30, y1: 0.66, r: 0.05 },
+      { z: -0.70, hw: 0.20, y0: 0.26, y1: 0.80, r: 0.06 },
+      { z: -0.25, hw: 0.24, y0: 0.26, y1: 0.92, r: 0.06 },
+      { z: 0.20, hw: 0.26, y0: 0.26, y1: 0.94, r: 0.06 },
+      { z: 0.70, hw: 0.22, y0: 0.28, y1: 0.86, r: 0.05 },
+      { z: 1.05, hw: 0.16, y0: 0.32, y1: 0.74, r: 0.05 },
+    ], P));
+    pBox(g, 0.34, 0.22, 0.60, 0, 0.80, -0.10, P);
+    pBox(g, 0.30, 0.12, 0.62, 0, 0.94, 0.48, 0x1a1a1e);
+    pBox(g, 0.34, 0.06, 0.08, 0, 1.02, -0.72, 0x2b2b31);
+    /* السايدكار على يمين السواق */
+    g.add((() => {
+      const sc = hullBody([
+        { z: -0.75, hw: 0.34, y0: 0.36, y1: 0.72, r: 0.08 },
+        { z: -0.55, hw: 0.40, y0: 0.30, y1: 0.86, r: 0.10 },
+        { z: 0.45, hw: 0.40, y0: 0.30, y1: 0.88, r: 0.10 },
+        { z: 0.75, hw: 0.34, y0: 0.34, y1: 0.80, r: 0.08 },
+      ], P);
+      sc.position.set(0.78, 0, 0.10);
+      return sc;
+    })());
+    pWheel(g, 'wheel_front', 0, r, -0.92, r, 0.09);
+    pWheel(g, 'wheel_rear', 0, r, 0.88, r, 0.11);
+    pWheel(g, 'wheel_side', 0.78, r * 0.8, 0.55, r * 0.8, 0.09);
     return g;
   },
-  /* 666 داتشيا: سيدان ٤.٢ م */
   dacia(spec) {
     const g = new THREE.Group(), P = spec.paint, r = 0.31;
     g.add(hullBody([
@@ -899,63 +1046,177 @@ const PROC = {
   /* 671 موتوسيكل لوحده: من غير سايدكار */
   motorbike(spec) {
     const g = new THREE.Group(), P = spec.paint, r = 0.34;
-    pBox(g, 0.22, 0.26, 1.30, 0, 0.74, 0, P);
-    pBox(g, 0.34, 0.30, 0.52, 0, 0.92, -0.10, P);
-    pBox(g, 0.30, 0.12, 0.55, 0, 1.02, 0.42, 0x1a1a1e);
-    pBox(g, 0.16, 0.10, 0.30, 0, 1.12, 0.62, 0x1a1a1e);
-    pBox(g, 0.06, 0.46, 0.06, -0.09, 0.94, -0.62, 0x2b2b31);
-    pBox(g, 0.06, 0.46, 0.06, 0.09, 0.94, -0.62, 0x2b2b31);
-    pBox(g, 0.52, 0.05, 0.05, 0, 1.18, -0.60, 0x1a1a1e);
-    pBox(g, 0.16, 0.16, 0.10, 0, 1.06, -0.70, 0xfff2c0);
-    pBox(g, 0.10, 0.10, 0.60, 0.14, 0.60, 0.30, 0x9a9a9a);
-    pBox(g, 0.28, 0.06, 0.34, 0, 0.62, 0.30, 0x1a1a1e);
-    pWheel(g, 'wheel_front', 0, r, -0.80, r, 0.13);
-    pWheel(g, 'wheel_rear', 0, r, 0.78, r, 0.15);
+    g.add(hullBody([
+      { z: -1.05, hw: 0.14, y0: 0.30, y1: 0.66, r: 0.05 },
+      { z: -0.70, hw: 0.20, y0: 0.26, y1: 0.80, r: 0.06 },
+      { z: -0.25, hw: 0.24, y0: 0.26, y1: 0.92, r: 0.06 },
+      { z: 0.20, hw: 0.26, y0: 0.26, y1: 0.94, r: 0.06 },
+      { z: 0.70, hw: 0.22, y0: 0.28, y1: 0.86, r: 0.05 },
+      { z: 1.05, hw: 0.16, y0: 0.32, y1: 0.74, r: 0.05 },
+    ], P));
+    pBox(g, 0.34, 0.22, 0.60, 0, 0.80, -0.10, P);           /* التانك */
+    pBox(g, 0.30, 0.12, 0.62, 0, 0.94, 0.48, 0x1a1a1e);     /* الكرسي */
+    pBox(g, 0.34, 0.06, 0.08, 0, 1.02, -0.72, 0x2b2b31);    /* المقود */
+    pBox(g, 0.18, 0.12, 0.08, 0, 0.76, -1.02, 0xfff2c0);
+    pWheel(g, 'wheel_front', 0, r, -0.92, r, 0.09);
+    pWheel(g, 'wheel_rear', 0, r, 0.88, r, 0.11);
     return g;
   },
-  /* 671 سكوتر: إطار مفتوح من غير شنطة، عجل صغير */
   scooter(spec) {
     const g = new THREE.Group(), P = spec.paint, r = 0.22;
-    pBox(g, 0.34, 0.16, 1.30, 0, 0.42, 0.05, P);
-    pBox(g, 0.30, 0.50, 0.10, 0, 0.78, -0.55, P);
-    pBox(g, 0.26, 0.22, 0.34, 0, 0.90, 0.10, 0x1a1a1e);
-    pBox(g, 0.16, 0.10, 0.10, 0, 1.02, -0.62, 0xfff2c0);
-    pBox(g, 0.46, 0.04, 0.04, 0, 1.06, -0.58, 0x2b2b31);
-    pBox(g, 0.26, 0.16, 0.30, 0, 0.66, 0.52, P);
-    pWheel(g, 'wheel_front', 0, r, -0.72, r, 0.09);
-    pWheel(g, 'wheel_rear', 0, r, 0.62, r, 0.10);
+    g.add(hullBody([
+      { z: -0.85, hw: 0.16, y0: 0.34, y1: 0.62, r: 0.05 },
+      { z: -0.55, hw: 0.20, y0: 0.28, y1: 0.76, r: 0.06 },
+      { z: -0.10, hw: 0.20, y0: 0.26, y1: 0.80, r: 0.06 },
+      { z: 0.35, hw: 0.22, y0: 0.26, y1: 0.78, r: 0.06 },
+      { z: 0.80, hw: 0.20, y0: 0.30, y1: 0.70, r: 0.05 },
+    ], P));
+    pBox(g, 0.26, 0.10, 0.60, 0, 0.80, 0.20, 0x1a1a1e);
+    pBox(g, 0.34, 0.06, 0.08, 0, 0.94, -0.62, 0x2b2b31);
+    pBox(g, 0.18, 0.12, 0.08, 0, 0.74, -0.84, 0xfff2c0);
+    pWheel(g, 'wheel_front', 0, r, -0.70, r, 0.08);
+    pWheel(g, 'wheel_rear', 0, r, 0.68, r, 0.09);
     return g;
   },
   /* 670 روني: توك توك بثلاث عجل */
   rony(spec) {
     const g = new THREE.Group(), P = spec.paint, r = 0.28;
-    pBox(g, 1.28, 0.50, 1.60, 0, 0.66, 0.55, P);
-    pBox(g, 1.24, 1.05, 1.10, 0, 1.30, -0.55, P);
-    pBox(g, 1.10, 0.50, 0.10, 0, 1.42, -1.08, 0x223040, true);
-    pBox(g, 0.06, 0.46, 1.00, -0.62, 1.42, -0.55, 0x223040, true);
-    pBox(g, 0.06, 0.46, 1.00, 0.62, 1.42, -0.55, 0x223040, true);
-    pBox(g, 1.20, 0.10, 1.20, 0, 1.90, -0.45, P);
-    pBox(g, 0.30, 0.16, 0.08, -0.40, 0.82, -1.12, 0xfff2c0);
-    pBox(g, 0.30, 0.16, 0.08, 0.40, 0.82, -1.12, 0xfff2c0);
-    pWheel(g, 'wheel_front', 0, r, -1.05, r, 0.12);
-    pWheel(g, 'wheel_rl', -0.55, r, 0.85, r, 0.13);
-    pWheel(g, 'wheel_rr', 0.55, r, 0.85, r, 0.13);
+    g.add(hullBody([
+      { z: -1.32, hw: 0.52, y0: 0.40, y1: 0.72, r: 0.08 },
+      { z: -1.05, hw: 0.60, y0: 0.34, y1: 0.82, r: 0.10 },
+      { z: -0.35, hw: 0.62, y0: 0.32, y1: 0.88, r: 0.10 },
+      { z: -0.15, hw: 0.58, y0: 0.32, y1: 1.72, r: 0.12 },
+      { z: 0.55, hw: 0.58, y0: 0.32, y1: 1.78, r: 0.12 },
+      { z: 1.10, hw: 0.60, y0: 0.34, y1: 1.20, r: 0.10 },
+      { z: 1.32, hw: 0.52, y0: 0.40, y1: 1.00, r: 0.08 },
+    ], P));
+    g.add(hullBody([
+      { z: -0.13, hw: 0.52, y0: 0.92, y1: 1.70, r: 0.05 },
+      { z: 0.55, hw: 0.52, y0: 0.92, y1: 1.76, r: 0.05 },
+    ], 0x223040, true));
+    pBox(g, 0.30, 0.16, 0.08, -0.34, 0.66, -1.30, 0xfff2c0);
+    pBox(g, 0.30, 0.16, 0.08, 0.34, 0.66, -1.30, 0xfff2c0);
+    pWheel(g, 'wheel_front', 0, r, -1.02, r, 0.13);
+    pWheel(g, 'wheel_rl', -0.52, r, 0.92, r, 0.14);
+    pWheel(g, 'wheel_rr', 0.52, r, 0.92, r, 0.14);
     return g;
   },
   /* 672 توكساي: توك توك مفتوح الجوانب */
   tukshai(spec) {
     const g = new THREE.Group(), P = spec.paint, r = 0.30;
-    pBox(g, 1.36, 0.34, 2.10, 0, 0.58, 0.10, P);
-    pBox(g, 1.36, 0.60, 1.00, 0, 0.95, 0.70, P);
-    pBox(g, 1.30, 0.10, 1.05, 0, 1.20, 0.70, 0x1a1a1e);
-    pBox(g, 1.24, 0.90, 0.10, 0, 1.15, -0.92, P);
-    pBox(g, 1.30, 0.10, 1.30, 0, 1.66, -0.35, P);
-    pBox(g, 0.06, 0.70, 1.20, -0.64, 1.28, -0.30, 0x2b2b31);
-    pBox(g, 0.06, 0.70, 1.20, 0.64, 1.28, -0.30, 0x2b2b31);
-    pBox(g, 0.26, 0.18, 0.08, 0, 0.90, -0.98, 0xfff2c0);
-    pWheel(g, 'wheel_front', 0, r, -1.00, r, 0.12);
-    pWheel(g, 'wheel_rl', -0.60, r, 0.85, r, 0.13);
-    pWheel(g, 'wheel_rr', 0.60, r, 0.85, r, 0.13);
+    g.add(hullBody([
+      { z: -1.45, hw: 0.46, y0: 0.42, y1: 0.74, r: 0.08 },
+      { z: -1.15, hw: 0.54, y0: 0.34, y1: 0.88, r: 0.10 },
+      { z: -0.60, hw: 0.56, y0: 0.32, y1: 0.94, r: 0.10 },
+      { z: -0.42, hw: 0.54, y0: 0.32, y1: 1.58, r: 0.12 },
+      { z: 0.75, hw: 0.60, y0: 0.32, y1: 1.62, r: 0.12 },
+      { z: 1.35, hw: 0.56, y0: 0.34, y1: 1.20, r: 0.10 },
+      { z: 1.50, hw: 0.46, y0: 0.42, y1: 1.00, r: 0.08 },
+    ], P));
+    g.add(hullBody([
+      { z: -0.40, hw: 0.50, y0: 0.98, y1: 1.54, r: 0.05 },
+      { z: 0.72, hw: 0.54, y0: 0.98, y1: 1.58, r: 0.05 },
+    ], 0x1a1a1e, true));
+    pBox(g, 0.26, 0.16, 0.08, 0, 0.70, -1.44, 0xfff2c0);
+    pWheel(g, 'wheel_front', 0, r, -1.12, r, 0.13);
+    pWheel(g, 'wheel_rl', -0.56, r, 0.95, r, 0.14);
+    pWheel(g, 'wheel_rr', 0.56, r, 0.95, r, 0.14);
+    return g;
+  },
+  /* دبابة: هيكل عريض + برج بيلف + مدفع */
+  tank(spec) {
+    const g = new THREE.Group(), P = spec.paint, r = 0.52;
+    g.add(hullBody([
+      { z: -3.05, hw: 1.30, y0: 0.62, y1: 1.10, r: 0.10 },
+      { z: -2.55, hw: 1.45, y0: 0.55, y1: 1.42, r: 0.12 },
+      { z: -1.20, hw: 1.48, y0: 0.52, y1: 1.52, r: 0.12 },
+      { z: 0.60, hw: 1.48, y0: 0.52, y1: 1.52, r: 0.12 },
+      { z: 2.30, hw: 1.44, y0: 0.55, y1: 1.44, r: 0.12 },
+      { z: 3.05, hw: 1.28, y0: 0.62, y1: 1.20, r: 0.10 },
+    ], P));
+    /* الجنازير */
+    for (const sx of [-1, 1]) {
+      pBox(g, 0.46, 0.86, 5.80, sx * 1.30, 0.46, 0, 0x24241f);
+      for (let k = 0; k < 5; k++) pBox(g, 0.52, 0.30, 0.42, sx * 1.32, 0.34, -2.20 + k * 1.10, 0x3a3a33);
+    }
+    /* البرج بيلف */
+    const tur = new THREE.Group();
+    tur.name = 'turret';
+    const tBody = hullBody([
+      { z: -1.05, hw: 0.78, y0: 1.52, y1: 2.02, r: 0.10 },
+      { z: -0.30, hw: 0.92, y0: 1.52, y1: 2.20, r: 0.12 },
+      { z: 0.75, hw: 0.90, y0: 1.52, y1: 2.18, r: 0.12 },
+      { z: 1.35, hw: 0.74, y0: 1.52, y1: 2.00, r: 0.10 },
+    ], P);
+    tur.add(tBody);
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.12, 3.30, 12), new THREE.MeshLambertMaterial({ color: 0x2f3129 }));
+    barrel.rotation.x = Math.PI / 2;
+    barrel.position.set(0, 1.95, -1.85);
+    tur.add(barrel);
+    const muzzle = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.34, 12), new THREE.MeshLambertMaterial({ color: 0x22241e }));
+    muzzle.rotation.x = Math.PI / 2;
+    muzzle.position.set(0, 1.95, -3.42);
+    tur.add(muzzle);
+    g.add(tur);
+    pWheels4(g, 1.30, -2.20, 2.20, 0.34, 0.16);
+    return g;
+  },
+  /* مدرعة APC: هيكل عالي + برج رشاش صغير */
+  apc(spec) {
+    const g = new THREE.Group(), P = spec.paint, r = 0.46;
+    g.add(hullBody([
+      { z: -2.70, hw: 1.12, y0: 0.62, y1: 1.24, r: 0.10 },
+      { z: -2.30, hw: 1.24, y0: 0.52, y1: 1.62, r: 0.12 },
+      { z: -1.70, hw: 1.26, y0: 0.50, y1: 2.02, r: 0.14 },
+      { z: 0.90, hw: 1.26, y0: 0.50, y1: 2.08, r: 0.14 },
+      { z: 2.35, hw: 1.22, y0: 0.54, y1: 1.96, r: 0.12 },
+      { z: 2.75, hw: 1.10, y0: 0.62, y1: 1.80, r: 0.10 },
+    ], P));
+    g.add(hullBody([
+      { z: -2.28, hw: 1.02, y0: 1.30, y1: 1.58, r: 0.05 },
+      { z: -1.78, hw: 1.02, y0: 1.30, y1: 1.94, r: 0.05 },
+    ], 0x223040, true));
+    const tur = new THREE.Group();
+    tur.name = 'turret';
+    tur.add(hullBody([
+      { z: -0.55, hw: 0.52, y0: 2.06, y1: 2.34, r: 0.08 },
+      { z: 0.10, hw: 0.58, y0: 2.06, y1: 2.44, r: 0.08 },
+      { z: 0.70, hw: 0.52, y0: 2.06, y1: 2.32, r: 0.08 },
+    ], P));
+    const mg = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 1.10, 8), new THREE.MeshLambertMaterial({ color: 0x2a2c26 }));
+    mg.rotation.x = Math.PI / 2;
+    mg.position.set(0, 2.28, -1.05);
+    tur.add(mg);
+    g.add(tur);
+    pLights(g, 1.12, 1.06, -2.68, 2.73);
+    pWheels4(g, 1.18, -1.85, 1.80, r, 0.32);
+    return g;
+  },
+  /* مدفع مسحوب: قاعدة + عجل + سبطانة */
+  cannon(spec) {
+    const g = new THREE.Group(), P = spec.paint, r = 0.40;
+    const bed = new THREE.Mesh(new THREE.BoxGeometry(0.90, 0.26, 2.30), new THREE.MeshLambertMaterial({ color: P }));
+    bed.position.set(0, 0.62, 0.15);
+    g.add(bed);
+    const shield = new THREE.Mesh(new THREE.BoxGeometry(1.50, 0.80, 0.10), new THREE.MeshLambertMaterial({ color: P }));
+    shield.position.set(0, 1.02, -0.62);
+    shield.rotation.x = -0.18;
+    g.add(shield);
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.10, 2.60, 12), new THREE.MeshLambertMaterial({ color: 0x2b2d27 }));
+    barrel.rotation.x = Math.PI / 2 - 0.12;
+    barrel.position.set(0, 1.12, -1.55);
+    g.add(barrel);
+    for (const sx of [-1, 1]) {
+      const w = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.14, 14), new THREE.MeshLambertMaterial({ color: 0x1b1b1b }));
+      w.rotation.z = Math.PI / 2;
+      w.position.set(sx * 0.78, r, 0.10);
+      g.add(w);
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 1.70), new THREE.MeshLambertMaterial({ color: P }));
+      leg.position.set(sx * 0.42, 0.30, 1.05);
+      leg.rotation.y = sx * 0.16;
+      g.add(leg);
+    }
+    pWheel(g, 'wheel_rear', 0, r * 0.6, 1.10, r * 0.6, 0.10);
     return g;
   },
   /* دبابة: هيكل عريض + برج بيلف + مدفع */
@@ -1056,18 +1317,24 @@ const PROC = {
   },
   /* 673 عربة تلج: جنازير ورا وتزحلق قدام */
   snowmobile(spec) {
-    const g = new THREE.Group(), P = spec.paint, r = 0.20;
-    pBox(g, 0.98, 0.44, 1.90, 0, 0.56, 0.10, P);
-    pBox(g, 0.86, 0.34, 0.80, 0, 0.88, -0.45, P);
-    pBox(g, 0.78, 0.26, 0.10, 0, 0.94, -0.82, 0x223040, true);
-    pBox(g, 0.72, 0.14, 0.75, 0, 0.80, 0.35, 0x1a1a1e);
-    pBox(g, 0.90, 0.30, 1.05, 0, 0.24, 0.55, 0x141418);
-    pBox(g, 0.50, 0.04, 0.04, 0, 0.98, -0.95, 0x2b2b31);
-    pBox(g, 0.24, 0.14, 0.08, 0, 0.86, -0.96, 0xfff2c0);
-    pBox(g, 0.14, 0.06, 0.90, -0.32, 0.06, -0.95, 0x9a9a9a);
-    pBox(g, 0.14, 0.06, 0.90, 0.32, 0.06, -0.95, 0x9a9a9a);
-    pWheel(g, 'wheel_front', 0, r, -0.95, r, 0.06);
-    pWheel(g, 'wheel_rear', 0, r, 0.55, r, 0.06);
+    const g = new THREE.Group(), P = spec.paint, r = 0.22;
+    g.add(hullBody([
+      { z: -1.45, hw: 0.40, y0: 0.34, y1: 0.62, r: 0.06 },
+      { z: -1.10, hw: 0.50, y0: 0.28, y1: 0.76, r: 0.08 },
+      { z: -0.45, hw: 0.55, y0: 0.26, y1: 0.82, r: 0.08 },
+      { z: -0.15, hw: 0.50, y0: 0.26, y1: 1.04, r: 0.10 },
+      { z: 0.60, hw: 0.50, y0: 0.26, y1: 1.00, r: 0.10 },
+      { z: 1.25, hw: 0.48, y0: 0.28, y1: 0.72, r: 0.08 },
+      { z: 1.45, hw: 0.40, y0: 0.34, y1: 0.64, r: 0.06 },
+    ], P));
+    g.add(hullBody([
+      { z: -0.13, hw: 0.44, y0: 0.76, y1: 1.02, r: 0.04 },
+      { z: 0.58, hw: 0.44, y0: 0.76, y1: 0.98, r: 0.04 },
+    ], 0x223040, true));
+    pBox(g, 1.02, 0.28, 1.45, 0, 0.22, 0.70, 0x141418);
+    pBox(g, 0.26, 0.14, 0.08, 0, 0.64, -1.43, 0xfff2c0);
+    pWheel(g, 'wheel_front', 0, r, -1.20, r, 0.07);
+    pWheel(g, 'wheel_rear', 0, r * 0.8, 0.70, r * 0.8, 0.08);
     return g;
   },
   /* 674 أكواريل: جيت سكي */
@@ -1202,10 +1469,11 @@ function placeParked() {
 /* ---------- التحميل ---------- */
 function loadAll() {
   if (V.loading) return V.loading;
+  V.nearDone = false; V.nearAt = null; MAPB = null;
   V.loading = (async () => {
     const gl = new GLTFLoader();
     const one = (f) => new Promise((r) => gl.load(ASSET + f, (g) => r(g.scene), undefined, () => r(null)));
-    for (const s of SPOTS) {
+    for (const s of buildSpots()) {
       const spec = SPEC[s.type];
       if (!spec) continue;
       Object.assign(spec, DRIVE[s.type] || {});
@@ -1227,6 +1495,7 @@ function loadAll() {
       root.name = 'veh_' + s.type;
       V.ctx.scene.add(root);
       const vv = addVehicle(spec, s, root, built);
+      if (vv) { vv.auto = true; V.autoN = (V.autoN || 0) + 1; }
       registerHitMeshes(vv);
     }
     placeCans();
@@ -1342,7 +1611,7 @@ function exitVehicle(force) {
   for (const [lx, lz] of tries) {
     const [wx, wz] = l2w(v.yaw, lx, lz);
     const x = v.x + wx, z = v.z + wz;
-    let ok = Math.abs(x) < 116 && Math.abs(z) < 116;
+    let ok = inMap(x, z);
     if (ok) for (const b of V.ctx.boxes) { if (b === v.box) continue; if (boxPad(b, x, z, 0.45)) { ok = false; break; } }
     if (ok) { spot = [x, z]; break; }
   }
@@ -1435,15 +1704,15 @@ function surfAt(x, z) {
    دايرة واحدة على عربية طولها ٥.٣ متر كانت بتخلي المقدمة والمؤخرة يدخلوا في الحيطة. */
 function collide(v) {
   const ctx = V.ctx;
-  const LIM = 116;
+  const B0 = mapBounds(), LIM = mapLimit();
   const halfLen = v.halfLen || (v.spec.box[1] || 4) / 2;
   const rad = Math.max(0.45, (v.halfWid || 1) * 0.92);
   const offs = [-halfLen * 0.62, 0, halfLen * 0.62];
   const fx = -Math.sin(v.yaw), fz = -Math.cos(v.yaw);
   let pushX = 0, pushZ = 0, hit = false, lowHit = 0;
 
-  if (Math.abs(v.x) > LIM) { v.x = clamp(v.x, -LIM, LIM); hit = true; }
-  if (Math.abs(v.z) > LIM) { v.z = clamp(v.z, -LIM, LIM); hit = true; }
+  if (Math.abs(v.x - B0.cx) > LIM) { v.x = clamp(v.x, B0.cx - LIM, B0.cx + LIM); hit = true; }
+  if (Math.abs(v.z - B0.cz) > LIM) { v.z = clamp(v.z, B0.cz - LIM, B0.cz + LIM); hit = true; }
 
   /* 452: الموتوسيكل بيطلع مطبات وحواف أعلى من أي عربية */
   const climb = v.spec.climb || 0.45;
@@ -1543,6 +1812,14 @@ function driveVehicle(v, dt, th, st) {
   const smax = spec.smax || 0.55;
   v.steer += (clamp(st, -1, 1) * smax - v.steer) * Math.min(1, dt * (spec.srate || 3));
   if (v.steerW) v.steerW.rotation.z = -v.steer * 2.4;
+  /* البرج بيلف مع تصويب اللاعب (نسبةً لهيكل العربية) */
+  if (v.turret) {
+    const P0 = V.ctx && V.ctx.P;
+    let rel = P0 ? P0.yaw - v.yaw : -v.steer;
+    while (rel > Math.PI) rel -= Math.PI * 2;
+    while (rel < -Math.PI) rel += Math.PI * 2;
+    v.turret.rotation.y = clamp(rel, -2.4, 2.4);
+  }
   const grip = v.air ? 0.25 : 1;
   const raw = (v.speed / Math.max(0.8, spec.wb || 2.4)) * Math.tan(v.steer) * grip;
   const cap = Math.abs(v.speed) > 0.5 ? (spec.glat || 8) / Math.abs(v.speed) : 2.6;
@@ -1998,12 +2275,12 @@ function applyOff() {
    ٢) مفيش تبني: بنركّب بوتات لوحدنا (autoBots، الافتراضي ٢) ونحط b.veh عشان bots.js
       يعرف إنه راكب (وبيسيب العربية لو مات أو شاف عدو). */
 function botWaypoint(v) {
-  const LIM = 100;
+  const LIM = mapLimit() * 0.85;
   for (let i = 0; i < 20; i++) {
     const a = Math.random() * Math.PI * 2;
     const r = 12 + Math.random() * 70;
     const x = Math.cos(a) * r, z = Math.sin(a) * r;
-    if (Math.abs(x) > LIM || Math.abs(z) > LIM) continue;
+    if (!inMap(x, z) || Math.abs(x) > LIM || Math.abs(z) > LIM) continue;
     if (Math.hypot(x - v.x, z - v.z) < 14) continue;
     let ok = true;
     for (const b of V.ctx.boxes) { if (b === v.box) continue; if (boxPad(b, x, z, 2.5)) { ok = false; break; } }
@@ -2281,6 +2558,8 @@ const MOD = {
       /* تشخيص: ضبط البنزين مباشرة عشان نفصل الفيزيكس عن توصيل الإدخال */
       gas: (on) => { V.in.gas = on ? 1 : 0; return V.in.gas; },
       /* تشخيص: صناديق التصادم اللي الموديول شايفها (للتصادم/التخطي) */
+      /* تشخيص: حدود الخريطة اللي الموديول شايفها ومن فين اتقاست */
+      bounds: () => { MAPB = null; const b = mapBounds(); return { cx: +b.cx.toFixed(0), cz: +b.cz.toFixed(0), R: +b.R.toFixed(1), src: b.src, n: b.n, lim: +mapLimit().toFixed(0) }; },
       boxes: () => (V.ctx.boxes || []).map((b) => ({ x: b.x, z: b.z, w: b.w, d: b.d, r: b.r || 0 })),
       /* كم مرة فريق الخرايط نادى عقود المركونة (إثبات التوصيل) */
       parkedStats: () => Object.assign({ calls: 0, inst: 0, single: 0, pts: [] }, V.paxStat || {}),
@@ -2305,6 +2584,7 @@ const MOD = {
       },
       state: () => ({
         ready: V.ready, err: V.err, placed: V.placed, src: V.src, off: V.off,
+        bounds: mapBounds(), nearAt: V.nearAt || null,
         driving: V.driving ? V.driving.spec.ar : null,
         seat: V.seat, seats: V.driving ? seats(V.driving).length : 0,
         cam: { x: +V.cam.x.toFixed(2), y: +V.cam.y.toFixed(2), z: +V.cam.z.toFixed(2) },
@@ -2365,6 +2645,8 @@ const MOD = {
     if (!V.placed) {
       if ((ctx.boxes && ctx.boxes.length) || now > 4000) placeAll(); else return;
     }
+    ensureNearPlayer();
+    recheckBounds(now || 0);
     if (!V.enabled || V.off) { if (V.driving) exitVehicle(true); return; }
     if (V.list.length && ctx.boxes.indexOf(V.list[0].box) < 0 && !playerOn(V.list[0], ctx.P)) {
       if (V.driving) exitVehicle(true);
@@ -2398,7 +2680,7 @@ const MOD = {
 register('vehicles', MOD);
 
 /* هوك اختبار (مش بيتنادى في اللعب): يخلي الفيزيكس والتصادم قابلين للاختبار من غير متصفح */
-export const __test = { V, SPEC, PROC, ensureWheel, driveCam, repaintVehicle, paintOfPlayer, fireRule, repairVehicle, stopRepair, placeParked, parkedCarMesh, parkedCarsMesh, addVehicle, buildModel, driveVehicle, collide, botStep, placeAll, applyManifest,
+export const __test = { V, SPEC, PROC, buildSpots, mapBounds, mapLimit, inMap, ensureNearPlayer, recheckBounds, ensureWheel, driveCam, repaintVehicle, paintOfPlayer, fireRule, repairVehicle, stopRepair, placeParked, parkedCarMesh, parkedCarsMesh, addVehicle, buildModel, driveVehicle, collide, botStep, placeAll, applyManifest,
   seats, freeSeat, enter, exitVehicle, switchSeat, hurtVehicle, explodeVehicle, boomAt, rightSelf,
   shotDmgToCar, puncture, stepTracks, publishFloors, playerOn, stepBoxes, mantle, placeCans, stepCans, surfAt, seatWorld, nearest,
   parkedCarMesh };
