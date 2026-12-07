@@ -138,42 +138,79 @@ function addBox(ctx, batch, o, col, solid = true, kind = 'default') {
 
 /* ---- النخل: InstancedMesh (جدع + سعف) بدل ميش لكل نخلة ---- */
 // تاج النخلة: سعف حقيقي (٩ سعفات مدببة مايلة لتحت) بدل الكورة المضغوطة
+// owner: graphics — palmCrownGeo + trunkRingTexture ملك وكيل الجرافيك (اتفق ٢٠:٤٠)
 function palmCrownGeo() {
-  const parts = [], SEG = 4;
-  // حلقة تانية أقصر وجوّه: بتفرّق شكل النخلة عن شكل العنكبوت
-  const ring = (N, radius, droop, lift, width, phase) => {
-    for (let i = 0; i < N; i++) {
-      const a = i / N * Math.PI * 2 + (i % 2 ? 0.21 : 0) + phase;
-      const pos = [], idx = [];
-      for (let k = 0; k <= SEG; k++) {
-        const u = k / SEG;
-        const w = width * (1 - u * 0.82);
-        const drop = -droop * u * u + lift;
-        const r = u * radius;
-        const x = Math.cos(a) * r, z = Math.sin(a) * r;
-        const px = -Math.sin(a) * w, pz = Math.cos(a) * w;
-        pos.push(x - px, drop, z - pz, x + px, drop, z + pz);
-        if (k < SEG) { const b2 = k * 2; idx.push(b2, b2 + 1, b2 + 2, b2 + 1, b2 + 3, b2 + 2); }
+  const P = [], N = [];
+  const tri = (ax, ay, az, bx, by, bz, cx, cy, cz) => {
+    P.push(ax, ay, az, bx, by, bz, cx, cy, cz);
+    const ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az;
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+    for (let i = 0; i < 3; i++) N.push(nx, ny, nz);
+  };
+  const frond = (a, len, droop, lift, width, twist, segs) => {
+    segs = segs || 7;
+    const pts = [];
+    for (let k = 0; k <= segs; k++) {
+      const u = k / segs, r = u * len;
+      const y = lift + 0.62 * u - droop * u * u;
+      const ang = a + twist * u;
+      pts.push([Math.cos(ang) * r, y, Math.sin(ang) * r, u, ang]);
+    }
+    for (let k = 0; k < segs; k++) {
+      const p0 = pts[k], p1 = pts[k + 1];
+      const w0 = 0.035 * (1 - p0[3] * 0.6), w1 = 0.035 * (1 - p1[3] * 0.6);
+      const n0 = [-Math.sin(p0[4]), 0, Math.cos(p0[4])], n1 = [-Math.sin(p1[4]), 0, Math.cos(p1[4])];
+      tri(p0[0] - n0[0] * w0, p0[1], p0[2] - n0[2] * w0, p0[0] + n0[0] * w0, p0[1], p0[2] + n0[2] * w0,
+          p1[0] + n1[0] * w1, p1[1], p1[2] + n1[2] * w1);
+      tri(p0[0] - n0[0] * w0, p0[1], p0[2] - n0[2] * w0, p1[0] + n1[0] * w1, p1[1], p1[2] + n1[2] * w1,
+          p1[0] - n1[0] * w1, p1[1], p1[2] - n1[2] * w1);
+      if (k === 0) continue;
+      for (const sd of [-1, 1]) {
+        const w = width * (1 - p0[3] * 0.9);
+        const ox = Math.cos(p0[4] + Math.PI / 2 * sd) * w, oz = Math.sin(p0[4] + Math.PI / 2 * sd) * w;
+        tri(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2], p1[0] + ox, p1[1] - 0.13, p1[2] + oz);
       }
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      g.setIndex(idx); g.computeVertexNormals();
-      parts.push(g);
     }
   };
-  ring(9, 1.00, 0.62, 0.07, 0.17, 0);
-  ring(7, 0.62, 0.30, 0.11, 0.13, 0.45);
-  const merged = mergeGeometries(parts, false) || parts[0];
-  for (const g of parts) if (g !== merged) g.dispose();
-  return merged;
+  for (let i = 0; i < 8; i++) frond(i / 8 * Math.PI * 2, 1.75, 1.15, 0.42, 0.30, 0.30, 7);
+  for (let i = 0; i < 5; i++) frond(i / 5 * Math.PI * 2 + 0.42, 1.15, 0.42, 0.72, 0.22, -0.22, 5);
+  for (let i = 0; i < 5; i++) frond(i / 5 * Math.PI * 2 + 0.2, 1.05, 1.55, 0.10, 0.20, 0.10, 4);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+  return g;
 }
+
+/* ٧٧٥: حلقات الجذع — كان أسطوانة بنية ملسا. تكستشر شرايط أفقية = حلقات نخل. */
+let _trunkTex = null;
+function trunkRingTexture() {
+  if (_trunkTex || typeof document === 'undefined') return _trunkTex;
+  const W = 64, H = 64, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'); if (!g) return null;
+  g.fillStyle = '#8a6a45'; g.fillRect(0, 0, W, H);
+  for (let y = 0; y < H; y += 5) {
+    g.fillStyle = 'rgba(58,42,26,0.55)'; g.fillRect(0, y, W, 2);
+    g.fillStyle = 'rgba(186,158,118,0.35)'; g.fillRect(0, y + 2, W, 1);
+  }
+  for (let i = 0; i < 90; i++) {
+    g.fillStyle = 'rgba(70,52,32,' + (0.10 + Math.random() * 0.18).toFixed(2) + ')';
+    g.fillRect(Math.random() * W, Math.random() * H, 1 + Math.random() * 2, 1);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(3, 6);
+  _trunkTex = t;
+  return t;
+}
+
 
 function palmInstances(ctx, trees) {
   if (!trees.length) return;
   const trunkGeo = new THREE.CylinderGeometry(.24, .34, 1, 8);
   trunkGeo.translate(0, .5, 0);
   const canopyGeo = palmCrownGeo();
-  const trunkMat = new THREE.MeshLambertMaterial({ color: 0x7a5a3a });
+  const trunkMat = new THREE.MeshLambertMaterial({ color: 0x9a7a52, map: trunkRingTexture() || null });
   const canopyMat = new THREE.MeshLambertMaterial({ color: 0x4f7a3a, side: THREE.DoubleSide });
   const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, trees.length);
   const canopies = new THREE.InstancedMesh(canopyGeo, canopyMat, trees.length);

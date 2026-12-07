@@ -102,23 +102,38 @@ function bushGeo() {
 // ٧٥٥: «سعف النخل» كان ConeGeometry(1.7, 0.95, 7) — مخروط عرضه ٣.٤ وارتفاعه ٠.٩٥،
 // يعني قرص أخضر مسطح. ده اللي كان بيبان شمسية فوق عمود. دلوقتي ٩ ورقات حقيقية.
 function palmFrondGeo() {
-  const parts = [], SEG = 5;
-  // حلقتين: ١٢ ورقة طويلة برّه + ٨ قصيرة جوّه، عشان التاج يبقى ممتلئ مش مفرّق
-  const RINGS = [[12, 2.60, 0.50, 0.0, 5.0, 4.2], [8, 1.45, 0.42, 0.39, 6.4, 5.2]];
-  for (const [N, RAD, WID, PH, A1, A2] of RINGS) for (let i = 0; i < N; i++) {
-    const a = i / N * Math.PI * 2 + PH, pos = [], idx = [], uv = [];
+  // ٧٧٦: التاج كان شرايط مسطحة عريضة (عرض ٠٫٥م) فبيبان أوراق خضرا مش سعف نخل.
+  // دلوقتي كل سعفة = عصا وسطى + وريقات مثلثة على الجانبين، وحلقتين (١٢ برّه + ٨ جوّه).
+  const parts = [];
+  const RINGS = [[12, 2.75, 0.34, 0.0, 0.95, 1.35], [8, 1.55, 0.26, 0.39, 1.15, 0.80]];
+  for (const [N, RAD, WID, PH, LIFT, DROP] of RINGS) for (let i = 0; i < N; i++) {
+    const a = i / N * Math.PI * 2 + PH;
+    const SEG = 6, pts = [];
     for (let k = 0; k <= SEG; k++) {
-      const u = k / SEG;
-      const w = WID * (1 - u * 0.88);
-      const r = u * RAD;
-      // ٧٥٦: القوس القديم كان بيطلع ٠.٦٦ متر بس على ٣.٥ عرض — قرص تاني.
-      // دلوقتي بيطلع لـ١.٧ وبعدين يتقوس لـ٠.٩.
-      const y = A1 * u - A2 * u * u;
-      const x = Math.cos(a) * r, z = Math.sin(a) * r;
-      const px = -Math.sin(a) * w, pz = Math.cos(a) * w;
-      pos.push(x - px, y, z - pz, x + px, y, z + pz);
-      uv.push(u, 0, u, 1);
-      if (k < SEG) { const b2 = k * 2; idx.push(b2, b2 + 1, b2 + 2, b2 + 1, b2 + 3, b2 + 2); }
+      const u = k / SEG, r = u * RAD;
+      const y = LIFT * u - DROP * u * u;
+      pts.push([Math.cos(a) * r, y, Math.sin(a) * r, u]);
+    }
+    const pos = [], idx = [], uv = [];
+    const v = (x, y, z, uu, vv) => { pos.push(x, y, z); uv.push(uu, vv); return pos.length / 3 - 1; };
+    for (let k = 0; k < SEG; k++) {
+      const p0 = pts[k], p1 = pts[k + 1];
+      const w0 = 0.030 * (1 - p0[3] * 0.6), w1 = 0.030 * (1 - p1[3] * 0.6);
+      const nx = -Math.sin(a), nz = Math.cos(a);
+      const i0 = v(p0[0] - nx * w0, p0[1], p0[2] - nz * w0, p0[3], 0);
+      const i1 = v(p0[0] + nx * w0, p0[1], p0[2] + nz * w0, p0[3], 1);
+      const i2 = v(p1[0] - nx * w1, p1[1], p1[2] - nz * w1, p1[3], 0);
+      const i3 = v(p1[0] + nx * w1, p1[1], p1[2] + nz * w1, p1[3], 1);
+      idx.push(i0, i1, i2, i1, i3, i2);
+      if (k === 0) continue;
+      for (const sd of [-1, 1]) {
+        const w = WID * (1 - p0[3] * 0.88);
+        const ox = Math.cos(a + Math.PI / 2 * sd) * w, oz = Math.sin(a + Math.PI / 2 * sd) * w;
+        const a0 = v(p0[0], p0[1], p0[2], p0[3], 0.5);
+        const a1 = v(p1[0], p1[1], p1[2], p1[3], 0.5);
+        const a2 = v(p1[0] + ox, p1[1] - 0.16, p1[2] + oz, p1[3], sd > 0 ? 1 : 0);
+        idx.push(a0, a1, a2);
+      }
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -542,7 +557,9 @@ function build() {
   }
 
   // ===== ٣) أعمدة كهربا وأسلاك بين المحطة والبلدة =====
-  const poleA = S.zones[2], poleB = S.zones[0];
+  // ٧٧٣: الخريطة الصغيرة عندها زون واحد بس — S.zones[2] كان undefined وbuild() بيموت من هنا
+  const poleA = S.zones[2] || S.zones[0], poleB = S.zones[0];
+  if (!poleA || !poleB) { /* مفيش زون = مفيش أعمدة */ } else {
   const nP = 7, pts = [];
   for (let i = 0; i < nP; i++) {
     const t = i / (nP - 1);
@@ -559,10 +576,13 @@ function build() {
     const len = Math.hypot(dx, dz);
     if (len > 45) continue;
   }
+  }
   // صومعتين في المزرعة
-  const farm = S.zones[1];
-  put(S.sets.silo, farm.x + 8, 4.5, farm.z - 6, 0, 1, 9, 1);
-  put(S.sets.silo, farm.x + 13, 3.4, farm.z - 6, 0, 0.8, 6.8, 0.8);
+  const farm = S.zones.find(z => z && z.id === 'farm') || S.zones[1] || S.zones[0];
+  if (farm && S.sets.silo) {
+    put(S.sets.silo, farm.x + 8, 4.5, farm.z - 6, 0, 1, 9, 1);
+    put(S.sets.silo, farm.x + 13, 3.4, farm.z - 6, 0, 0.8, 6.8, 0.8);
+  }
 
   // ===== ٤ب) حل العربيات المركونة =====
   // الأولوية: نداء جماعي واحد (InstancedMesh من فريق العربيات) → بعدين فردي → بعدين صندوق
@@ -673,6 +693,40 @@ const SURF_FOR = {
   default: 'surf_earth_dry.jpg',
 };
 
+// ٧٧٤: الميه كانت بتترسم بلون الرمل (مفيش فرع ليها في applyGroundTextures) فمش باينة خالص.
+// دلوقتي: كانفس موجات أزرق + شفافية + لمعة عالية، وبيتحرك في update().
+let _waterMat = null;
+export function waterMat() {
+  if (_waterMat) return _waterMat;
+  const N = 256, cv = document.createElement('canvas');
+  cv.width = cv.height = N;
+  const x = cv.getContext('2d');
+  x.fillStyle = '#1b4a60'; x.fillRect(0, 0, N, N);
+  for (let i = 0; i < 90; i++) {
+    const y = Math.random() * N, a = 0.05 + Math.random() * 0.11;
+    x.strokeStyle = 'rgba(196,228,242,' + a.toFixed(3) + ')';
+    x.lineWidth = 0.6 + Math.random() * 1.8;
+    x.beginPath(); x.moveTo(0, y);
+    for (let px = 0; px <= N; px += 12) x.lineTo(px, y + Math.sin(px * 0.045 + i) * 2.4);
+    x.stroke();
+  }
+  for (let i = 0; i < 40; i++) {                       // لمعات قصيرة
+    const px = Math.random() * N, py = Math.random() * N;
+    x.strokeStyle = 'rgba(235,248,255,' + (0.10 + Math.random() * 0.18).toFixed(3) + ')';
+    x.lineWidth = 1; x.beginPath(); x.moveTo(px, py); x.lineTo(px + 6 + Math.random() * 14, py); x.stroke();
+  }
+  const t = new THREE.CanvasTexture(cv);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(2, 12);
+  const m = new THREE.MeshStandardMaterial({
+    map: t, color: 0xa8d4e8, transparent: true, opacity: 0.86,
+    roughness: 0.06, metalness: 0.45, envMapIntensity: 1.7,
+  });
+  m.depthWrite = false;
+  _waterMat = m; S.waterMat = m;
+  return m;
+}
+
 // تكستشر الأرض: بدل تكرار noise ٨٣ مرة على الخريطة، بلاطة ~٧م + طبقة تانية بمقياس مختلف
 function applyGroundTextures(j) {
   const ms = (S.ctx && S.ctx.worldMeshes) || [];
@@ -685,8 +739,21 @@ function applyGroundTextures(j) {
       const okSize = gp && Math.abs((gp.width || 0) - g.size[0]) < 1.2 && Math.abs((gp.depth || 0) - g.size[2]) < 1.2;
       if (okSize && Math.abs(x.position.x - g.position[0]) < 0.7 && Math.abs(x.position.z - g.position[2]) < 0.7) { m = x; break; }
     }
-    if (!m) continue;
+    if (!m) {
+      // ٧٧٧: الخريطة بتتغير بالحجم بعد التوليد فمطابقة المقاس بتفشل — للميه بنطابق بالمركز فقط
+      if ((g.material || '') === 'water') {
+        let best = null, bd = 1e9;
+        for (const x of ms) {
+          if (!x.material || !x.position) continue;
+          const d = Math.hypot(x.position.x - g.position[0], x.position.z - g.position[2]);
+          if (d < bd) { bd = d; best = x; }
+        }
+        if (best && bd < 6) { m = best; S.waterFuzzy = (S.waterFuzzy || 0) + 1; }
+      }
+    }
+    if (!m) { if ((g.material || '') === 'water') S.waterMiss = (S.waterMiss || 0) + 1; continue; }
     const kind = g.material || 'sand';
+    if (kind === 'water') S.waterHit = (S.waterHit || 0) + 1;
     const tile = g.id === 'ground_main' ? 14 : 9;
     const rep = Math.max(2, Math.round(Math.max(g.size[0], g.size[2]) / tile));
     // الرمل والطريق: مادة تفاصيل من grounddetail (حبيبات ٣م + ماكرو ٢٤٠م + ريبل).
@@ -696,8 +763,23 @@ function applyGroundTextures(j) {
       m.material = sandGround({
         sizeM: sizeM, nearTile: 4.0, farTile: 26.0, macroTile: 240.0,
         fade0: 45, fade1: 170, normalScale: 1.0, roughness: 0.97,
-        color: kind === 'dirt_road' ? 0xd6bd97 : 0xffffff,
+        // ٧٦٦: تلوين الرمل — كان أبيض صافي فالتكستشر بيطلع أصفر فاقع (إحساس بسكوت)
+        // ٧٧١: رمل ببجي مش رمل كريمي — نطاق #c2a878..#a88b5f
+        color: kind === 'dirt_road' ? 0xa88b5f : 0xc2a878,
       });
+    } else if (kind === 'water') {
+      m.material = waterMat();
+      m.material.needsUpdate = true;
+    } else if (kind === 'rock') {
+      m.material.map = tex(ASSET_SURF + 'surf_stone_face.jpg', rep);
+      m.material.color.setHex(0xbdb6a8);
+      m.material.roughness = 0.92; m.material.metalness = 0.0;
+      m.material.needsUpdate = true;
+    } else if (kind === 'metal') {
+      m.material.map = tex(ASSET_SURF + 'surf_metal_rust_tan.jpg', rep);
+      m.material.color.setHex(0x9aa0a2);
+      m.material.roughness = 0.55; m.material.metalness = 0.45;
+      m.material.needsUpdate = true;
     } else if (kind === 'paving' || kind === 'concrete') {
       m.material.map = smoothSand('#b6ada0', Math.max(6, Math.round(Math.max(g.size[0], g.size[2]) / 4)));
       m.material.color.setHex(0xffffff);
@@ -787,8 +869,9 @@ function buildGroundOverlay(j, B) {
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colArr, 3));
   const mat = new THREE.MeshLambertMaterial({
-    map: smoothSand('#efe3c8', Math.max(3, Math.round(size / 85))),
-    vertexColors: true, transparent: true, opacity: 0.55, color: 0xffffff,
+    // ٧٦٨: طبقة الأرض الفاتحة كانت #efe3c8 على ٥٥٪ فوق الرمل → أصفر فاقع. وطّيناها ورَمّدناها
+    map: smoothSand('#b09a72', Math.max(3, Math.round(size / 85))),
+    vertexColors: true, transparent: true, opacity: 0.50, color: 0xe6e0d4,
     depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
   });
   const ov = new THREE.Mesh(geo, mat);
@@ -1020,6 +1103,7 @@ function setLandmark(obj, opts) {
 
 register('worldart', {
   init(ctx) {
+    try { window.__WA = { waterMat: waterMat, dbg: () => ({ hit: S.waterHit || 0, miss: S.waterMiss || 0, fuzzy: S.waterFuzzy || 0, ground: S.groundMeshes || 0, meshes: S.waterMeshes || 0 }) }; } catch (e) {}
     if (!ctx || !ctx.scene) return;
     S.ctx = ctx; S.scene = ctx.scene;
     atmosphere();
@@ -1043,6 +1127,27 @@ register('worldart', {
         S.pending = setTimeout(() => { S.pending = 0; loadAndBuild(); }, 900);
       }
       S.lastWorldLen = n;
+    }
+    // ٧٧٨: ميش الميه جاي من world.js بماتيريال الرمل. applyGroundTextures بيفشل في مطابقته
+    // (المقاس بيتغير بعد التوليد)، فبندوّر عليه بالـuserData.kind ونركّب عليه خامة الميه.
+    const _now = (typeof performance !== 'undefined' ? performance.now() : 0);
+    if (!S.waterScan || _now - S.waterScan > 1200) {
+      S.waterScan = _now;
+      const _wm = (S.ctx && S.ctx.worldMeshes) || [];
+      let _n = 0;
+      for (const _m of _wm) {
+        if (_m && _m.userData && _m.userData.kind === 'water') {
+          _n++;
+          if (_m.material !== S.waterMat) { _m.material = waterMat(); _m.material.needsUpdate = true; }
+        }
+      }
+      S.waterMeshes = _n;
+    }
+    // ٧٧٤: حركة سطح الميه — إزاحة بطيئة على المحورين
+    if (S.waterMat && S.waterMat.map) {
+      const t = S.waterMat.map;
+      t.offset.y = (t.offset.y + 0.0016) % 1;
+      t.offset.x = (t.offset.x + 0.0004) % 1;
     }
   },
 });
