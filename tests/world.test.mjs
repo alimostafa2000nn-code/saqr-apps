@@ -89,15 +89,26 @@ ok(ctx3.mapScale === W.mapScaleFor(8), 'ctx.mapScale مطابق للدالة');
 /* ---------- مفاتيح خامات PBR المتفق عليها ---------- */
 for (const k of ['concrete_floor','brick_wall','metal','container_blue','plaster_orange','wood','dirt','sand'])
   ok(typeof W.MAT[k] === 'number', 'MAT فيه مفتاح ' + k);
-const setOf = k => String(W.PBR_FOR[k].set || '').replace(/_1K$/, '');
-ok(setOf('concrete_floor') === 'Concrete034', 'concrete_floor → Concrete034');
-ok(setOf('brick_wall') === 'Bricks113A', 'brick_wall → Bricks113A');
-ok(setOf('metal') === 'Metal032' && setOf('container_blue') === 'Metal032', 'metal وcontainer_blue على Metal032');
-ok(setOf('plaster_orange') === 'Plaster001', 'plaster_orange → Plaster001');
-ok(setOf('wood') === 'Wood066', 'wood → Wood066');
-ok(setOf('dirt') === 'Ground054' && setOf('sand') === 'Ground054', 'dirt وsand على Ground054');
+/* ٧٩٢: الخامات بقت ملفات مسطّحة www/textures/<file>_color.jpg — مفيش مجموعات ambientCG بالاسم.
+   التحقق من وجود الملفات على القرص بقى تحت في بلوك KEYS12. */
+ok(W.PBR_FOR.wood.file === 'wood' && W.PBR_FOR.brick_wall.file === 'mud_brick', 'كل مفتاح بيشاور على ملف خامة');
 ok(W.pbrEnabled() === false && W.pbrMaterial('brick_wall') === null, 'من غير manifest الماتيريال مابيتغيّرش');
 ok(W.mcol('brick_wall') === W.MAT.brick_wall && W.mcol('nope') === W.MAT.default, 'mcol بيرجع لون المفتاح أو الافتراضي');
+
+/* ---------- خامات PBR: كل مفتاح ليه ملفات على القرص ---------- */
+import { existsSync } from 'node:fs';
+const KEYS12 = ['sand','concrete','metal','wood','tile_grey','rock','mud_brick','block_beige','dirt_road','paint_blue','paint_orange','foliage'];
+for (const k of KEYS12) ok(!!W.PBR_FOR[k], 'PBR_FOR فيه ' + k);
+for (const k of KEYS12) {
+  const f = W.PBR_FOR[k].file;
+  ok(existsSync(`www/textures/${f}_color.jpg`), 'صورة اللون موجودة: ' + k);
+  ok(existsSync(`www/textures/${f}_normal.jpg`), 'النورمال موجود: ' + k);
+  ok(existsSync(`www/textures/${f}_rough.jpg`), 'الخشونة موجودة: ' + k);
+}
+ok(typeof W.MAT.brick_wall === 'number' && typeof W.MAT.tile_grey === 'number', 'MAT فيه مفاتيح الخرايط');
+ok(W.pbrEnabled() === false, 'قبل الـprobe الخامات مش شغالة');
+ok(W.pbrMaterial('concrete') === null, 'من غير probe مفيش ماتيريال');
+ok(W.mcol('nope') === W.MAT.default, 'mcol بيرجع الافتراضي لمفتاح مش موجود');
 
 console.log('');
 console.log(fail === 0 ? 'ALL WORLD TESTS PASSED (' + pass + ' passed)' : 'WORLD TESTS FAILED (' + pass + ' passed, ' + fail + ' failed)');

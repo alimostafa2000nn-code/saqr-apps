@@ -103,83 +103,78 @@ export const MAT = {sand:0xc2a878,paving:0xb8b4a8,stone:0xc6bda9,mud_brick:0xc2a
 };
 
 // ٧٨٦: خامات PBR جاهزة (CC0) — الاسم الثابت اللي وكيل الخرايط بيستخدمه.
-// الملفات: assets/env/pbr/<set>_Color.jpg / _NormalGL.jpg / _Roughness.jpg
+// ٧٩٢: خامات PBR حقيقية CC0 من ambientCG — ٥١٢×٥١٢ JPG في www/textures/
+// لكل مفتاح: <key>_color.jpg · <key>_normal.jpg · <key>_rough.jpg
+// المصدر والترخيص: www/textures/CREDITS.txt
 export const PBR_FOR = {
-  // ٧٨٧: كل set في مجلده: assets/env/pbr/<Set>/<Set>_1K_Color.jpg (+NormalGL,+Roughness)
-  // aspect = عرض/ارتفاع الصورة (Concrete034 مش مربع 1024×512 = 2) — بنقسم الـrepeat عليه
-  //            عشان كثافة التكسيل تفضل زي ما هي ومفيش شد.
-  concrete_floor: { set: 'Concrete034', aspect: 2, tint: 0xffffff, rough: 0.90, metal: 0.00, rep: 3 },
-  brick_wall:     { set: 'Bricks113A',  aspect: 1, tint: 0xffffff, rough: 0.95, metal: 0.00, rep: 3 },
-  metal:          { set: 'Metal032',    aspect: 1, tint: 0xffffff, rough: 0.80, metal: 0.30, rep: 3 },  // ٧٩٠: معدن مصبوغ مش مصقول
-  container_blue: { set: 'Metal032',    aspect: 1, tint: 0x2f6fa8, rough: 0.78, metal: 0.30, rep: 3 },
-  plaster_orange: { set: 'Plaster001',   aspect: 1, tint: 0xc98a4a, rough: 0.92, metal: 0.00, rep: 3 },
-  wood:           { set: 'Wood066',     aspect: 1, tint: 0xffffff, rough: 0.70, metal: 0.00, rep: 3 },
-  dirt:           { set: 'Ground054',   aspect: 1, tint: 0xffffff, rough: 0.95, metal: 0.00, rep: 6 },
-  sand:           { set: 'Ground054',   aspect: 1, tint: 0xe8d3ab, rough: 0.95, metal: 0.00, rep: 6 },
-  // ٧٨٨: مفاتيح وكيل الخرايط — خشب/أسمنت مطفي، مفيش لمعة (metal قريب من صفر)
-  paint_blue:     { set: 'Wood066',     aspect: 1, tint: 0x4a6b8a, rough: 0.88, metal: 0.00, rep: 3 },
-  block_beige:    { set: 'Concrete034', aspect: 2, tint: 0xd6cdb8, rough: 0.95, metal: 0.00, rep: 3 },
-  tile_grey:      { set: 'Concrete034', aspect: 2, tint: 0xb8b8b4, rough: 0.90, metal: 0.00, rep: 4 },
-  paint_orange:   { set: 'Plaster001',  aspect: 1, tint: 0xc07a4a, rough: 0.92, metal: 0.00, rep: 3 },
+  sand:           { file: 'sand',          rep: 8,  tint: 0xffffff, rough: 0.95, metal: 0.00 },
+  concrete:       { file: 'concrete',      rep: 4,  tint: 0xffffff, rough: 0.92, metal: 0.00 },
+  metal:          { file: 'metal',         rep: 3,  tint: 0xffffff, rough: 0.62, metal: 0.30 },
+  wood:           { file: 'wood',          rep: 3,  tint: 0xffffff, rough: 0.78, metal: 0.00 },
+  tile_grey:      { file: 'tile_grey',     rep: 4,  tint: 0xffffff, rough: 0.88, metal: 0.00 },
+  rock:           { file: 'rock',          rep: 3,  tint: 0xffffff, rough: 0.94, metal: 0.00 },
+  mud_brick:      { file: 'mud_brick',     rep: 3,  tint: 0xffffff, rough: 0.95, metal: 0.00 },
+  block_beige:    { file: 'block_beige',   rep: 4,  tint: 0xffffff, rough: 0.95, metal: 0.00 },
+  dirt_road:      { file: 'dirt_road',     rep: 6,  tint: 0xffffff, rough: 0.96, metal: 0.00 },
+  paint_blue:     { file: 'paint_blue',    rep: 3,  tint: 0xffffff, rough: 0.82, metal: 0.10 },
+  paint_orange:   { file: 'paint_orange',  rep: 3,  tint: 0xffffff, rough: 0.84, metal: 0.10 },
+  foliage:        { file: 'foliage',       rep: 2,  tint: 0xffffff, rough: 0.85, metal: 0.00 },
+  concrete_floor: { file: 'concrete', rep: 4, tint: 0xffffff, rough: 0.90, metal: 0.00 },
+  brick_wall:     { file: 'mud_brick', rep: 3, tint: 0xffffff, rough: 0.95, metal: 0.00 },
+  container_blue: { file: 'metal', rep: 3, tint: 0x2f6fa8, rough: 0.78, metal: 0.30 },
+  plaster_orange: { file: 'paint_orange', rep: 3, tint: 0xc98a4a, rough: 0.92, metal: 0.00 },
+  dirt:           { file: 'dirt_road', rep: 6, tint: 0xffffff, rough: 0.95, metal: 0.00 },
 };
-const ASSET_PBR = 'assets/env/pbr/';
+const ASSET_PBR = 'textures/';
 const PBR_CACHE = {};
+function pbrFile(kind, slot) { return ASSET_PBR + ((PBR_FOR[kind] && PBR_FOR[kind].file) || kind) + '_' + slot + '.jpg'; }
 function pbrTextures(kind) {
   const cfg = PBR_FOR[kind]; if (!cfg) return null;
   if (PBR_CACHE[kind]) return PBR_CACHE[kind];
   const L = new THREE.TextureLoader();
   const rep = cfg.rep || 3, asp = cfg.aspect || 1;
-  const mk = (suffix, srgb) => {
-    const t = L.load(pbrFile(cfg, suffix));
+  const mk = (slot, srgb) => {
+    const t = L.load(pbrFile(kind, slot));
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.repeat.set(rep, +(rep / asp).toFixed(3));
     if (srgb && THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 4;
     return t;
   };
-  const o = { color: mk('_1K_Color.jpg', true), normal: mk('_1K_NormalGL.jpg', false), rough: mk('_1K_Roughness.jpg', false), cfg };
+  const o = { color: mk('color', true), normal: mk('normal', false), rough: mk('rough', false), cfg };
   PBR_CACHE[kind] = o; return o;
 }
 export function pbrMaterial(kind) {
-  if (!PBR_ON || PBR_MISS[kind]) return null;   // مفيش manifest أو الـset مش موجود → سيب الشكل الحالي
+  if (!PBR_ON || PBR_MISS[kind]) return null;
   const p = pbrTextures(kind); if (!p) return null;
-  return new THREE.MeshStandardMaterial({
-    vertexColors: true, map: p.color, normalMap: p.normal, roughnessMap: p.rough,
+  // ٧٩٤: vertexColors:false — ألوان الـbatch كانت بتضرب في التكستشر فالعناصر تطلع غامقة/سودا.
+  const m = new THREE.MeshStandardMaterial({
+    vertexColors: false, map: p.color, normalMap: p.normal, roughnessMap: p.rough,
     color: p.cfg.tint == null ? 0xffffff : p.cfg.tint,
     roughness: p.cfg.rough == null ? 0.9 : p.cfg.rough,
     metalness: p.cfg.metal == null ? 0 : p.cfg.metal,
   });
+  if (m.normalMap) m.normalScale = new THREE.Vector2(0.4, 0.4);
+  return m;
 }
-// بيشتغل بس لو assets/env/pbr/manifest.json موجود فعلًا — غير كده الشكل الحالي زي ما هو
 let PBR_ON = null;
 const PBR_MISS = {};
-function pbrFile(cfg, suffix) { return ASSET_PBR + cfg.set + '/' + cfg.set + suffix; }
 export function pbrEnabled() { return PBR_ON === true; }
 export function pbrMissing() { return Object.assign({}, PBR_MISS); }
+export function pbrCount() { return Object.keys(PBR_CACHE).length; }
 export function pbrProbe() {
   if (PBR_ON !== null) return Promise.resolve(PBR_ON);
-  return fetch(ASSET_PBR + 'manifest.json', { cache: 'no-store' })
-    .then(r => (r.ok ? r.json() : null))
-    .then(man => {
-      if (!man) { PBR_ON = false; return false; }
-      const sets = Array.isArray(man.sets) ? man.sets : Object.keys(man.sets || {});
-      const L = new THREE.TextureLoader();
-      const checks = [];
-      for (const kind of Object.keys(PBR_FOR)) {
-        const cfg = PBR_FOR[kind];
-        if (sets.indexOf(cfg.set) < 0) { PBR_MISS[kind] = 'set-missing:' + cfg.set; continue; }
-        checks.push(new Promise(res => L.load(pbrFile(cfg, '_1K_Color.jpg'),
-          () => { cfg._ok = true; res(); },
-          undefined,
-          () => { PBR_MISS[kind] = 'file-missing:' + cfg.set; res(); })));
-      }
-      return Promise.all(checks).then(() => {
-        PBR_ON = true;
-        try { console.log('[world] pbr manifest ok — missing:', JSON.stringify(PBR_MISS)); } catch (e) {}
-        return true;
-      });
-    })
-    .catch(() => { PBR_ON = false; return false; });
+  const L = new THREE.TextureLoader();
+  const checks = [];
+  for (const kind of Object.keys(PBR_FOR)) {
+    checks.push(new Promise(res => L.load(pbrFile(kind, 'color'),
+      () => res(), undefined, () => { PBR_MISS[kind] = 'missing'; res(); })));
+  }
+  return Promise.all(checks).then(() => {
+    PBR_ON = true;
+    try { console.log('[world] pbr textures ok:', Object.keys(PBR_FOR).length - Object.keys(PBR_MISS).length, '/', Object.keys(PBR_FOR).length, 'missing:', JSON.stringify(PBR_MISS)); } catch (e) {}
+    return true;
+  }).catch(() => { PBR_ON = false; return false; });
 }
 export const mcol = m => MAT[m] || MAT.default;
 
@@ -1959,7 +1954,7 @@ export function buildMapGeometry(ctx, j) {
     if ((ctx.townHouses || []).some(t => t.x === o.position[0] && t.z === o.position[2])) continue;
     addBox(ctx, batch, o, mcol(o.material), true, o.material || 'default');
   }
-  if (typeof window !== 'undefined') window.__BOXES = ctx.boxes;
+  if (typeof window !== 'undefined') { window.__BOXES = ctx.boxes; window.__WS = ctx.scene; window.__MAT = MAT; window.__PBRFOR = PBR_FOR; }
   // الحيطان: الصلب بس اللي بيتحسب كوليجن — الحلق/البروزات/الأسطح (solid:false) ما تعملش حيطة غير مرئية
   for (const o of j.walls) addBox(ctx, batch, o, mcol(o.material), o.solid !== false, o.material || 'stone');
   for (const o of (j.catwalk || [])) addBox(ctx, batch, o, mcol(o.material), o.solid !== false, o.material || 'wood');
@@ -1981,19 +1976,20 @@ export function buildMapGeometry(ctx, j) {
     mesh.castShadow = true; mesh.receiveShadow = true; mesh.userData.kind = kind; mesh.userData.batched = true;
     ctx.worldMeshes.push(mesh); ctx.scene.add(mesh);
     if (geos.length > 1) for (const g of geos) g.dispose();
+  }
+
   // ٧٨٦: لو خامات PBR موجودة، نرقّي ماتيريال الميشات المدمجة مرة واحدة
   pbrProbe().then(on => {
     if (!on) return;
     let n = 0;
     for (const m of ctx.worldMeshes) {
       const k = m && m.userData && m.userData.kind;
-      if (!k || !PBR_FOR[k] || !m.userData.batched) continue;
+      if (!k || !PBR_FOR[k]) continue;
       const nm = pbrMaterial(k);
       if (nm) { m.material = nm; m.material.needsUpdate = true; n++; }
     }
     try { console.log('[world] PBR materials applied:', n); } catch (e) {}
   }).catch(() => {});
-  }
   palmInstances(ctx, j.trees);
   return { BND, groundMat };
 }

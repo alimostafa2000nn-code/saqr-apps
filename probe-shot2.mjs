@@ -18,7 +18,7 @@ try{
   await p.evaluate(async()=>{ try{window.__GFXSET&&window.__GFXSET('low')}catch(e){} await window.__START_MATCH((window.__ARGS&&window.__ARGS.map)||'map_classic_falcon',(window.__ARGS&&window.__ARGS.opt)||{variant:3,bots:0}); });
   log('match');
   await sleep(6000);
-  const st=await p.evaluate(()=>({bots:(window.__BOTS?window.__BOTS():[]).length,cam:window.__CAM?window.__CAM():null,vw:innerWidth,vh:innerHeight}));
+  const st=await p.evaluate(()=>({bots:(window.__BOTS?window.__BOTS():[]).length,cam:window.__CAM?window.__CAM():null,map:window.__MAPINFO?window.__MAPINFO():null,vw:innerWidth,vh:innerHeight}));
   log(JSON.stringify(st));
   fs.writeFileSync(ARGS.out,Buffer.from(await p.screenshot({type:'jpeg',quality:72,encoding:'base64'}),'base64'));
   log('shot ok');
