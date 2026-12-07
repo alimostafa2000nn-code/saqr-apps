@@ -445,6 +445,108 @@ export function bloodBurst(pos, wid, normal) {
   return { cls: bloodClass(wid), n: p.n, size: p.size, color: p.color, parts, decal: decal && decal.size };
 }
 
+/* ---------- ٧٦٠: الدم على الجسم وعلى الأرض (علي ٥:٢٢) ----------
+   «الموديل الدم يبدأ عليه»: بقع على الهدوم بتتراكم مع كل طلقة، ورشاش صغير لحظة الإصابة،
+   وبركة على الأرض تحت اللي بيموت. معتدل مش رعب: بقع ٩-١٩ سم، شفافية ٠.٣٥-٠.٨٥، والبركة ٠.٥-٠.٩٥ متر. */
+export const BLOODFX = {
+  stainMax: 10,          // أقصى عدد بقع على الجسم الواحد (الأقدم بيتشال)
+  stainSize: [0.09, 0.19],
+  stainAlpha: [0.35, 0.85],   // بتزيد كل ما الصحة تقل
+  poolMax: 24,
+  poolR: [0.55, 0.95],
+  poolGrowS: 1.6,        // البركة بتكبر في ثانية ونص وبعدها بتفضل
+  poolAlpha: 0.55,
+  poolLifeS: 0,          // ٠ = بتفضل لحد آخر الماتش
+};
+
+let _bloodTex = null, _poolTex = null;
+function _tex(kind) {
+  try {
+    if (typeof document === 'undefined') return null;
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 64;
+    const g = cv.getContext && cv.getContext('2d');
+    if (!g) return null;
+    const grad = g.createRadialGradient(32, 32, 2, 32, 32, 31);
+    if (kind === 'pool') { grad.addColorStop(0, 'rgba(120,8,6,0.95)'); grad.addColorStop(0.65, 'rgba(96,6,5,0.8)'); grad.addColorStop(1, 'rgba(70,4,3,0)'); }
+    else { grad.addColorStop(0, 'rgba(150,12,9,0.95)'); grad.addColorStop(0.55, 'rgba(120,10,7,0.8)'); grad.addColorStop(1, 'rgba(90,6,5,0)'); }
+    g.fillStyle = grad; g.beginPath(); g.arc(32, 32, 31, 0, 6.2832); g.fill();
+    const t = new THREE.CanvasTexture(cv);
+    if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  } catch (e) { return null; }
+}
+
+// بقعة دم على جسم (سبرايت بيلف مع الموديل) — بترجع البقعة أو null
+export function bloodStain(model, point, hpRatio) {
+  if (!model || !point) return null;
+  const ratio = hpRatio == null ? 1 : clamp(hpRatio, 0, 1);
+  try {
+    const arr = model.userData.bloodStains || (model.userData.bloodStains = []);
+    const v = new THREE.Vector3(point.x, point.y, point.z);
+    try { model.worldToLocal(v); } catch (e) {}
+    const tex = (_bloodTex || (_bloodTex = _tex('stain')));
+    const mat = new THREE.SpriteMaterial({ map: tex || null, color: tex ? 0xffffff : 0x8f0f0a,
+      transparent: true, opacity: BLOODFX.stainAlpha[0], depthWrite: false, depthTest: true });
+    const sp = new THREE.Sprite(mat);
+    const k = BLOODFX.stainSize[0] + Math.random() * (BLOODFX.stainSize[1] - BLOODFX.stainSize[0]);
+    sp.scale.set(k, k, 1);
+    sp.position.copy(v);
+    sp.renderOrder = 2;
+    model.add(sp);
+    arr.push(sp);
+    while (arr.length > BLOODFX.stainMax) { const old = arr.shift(); try { old.parent && old.parent.remove(old); old.material.dispose(); } catch (e) {} }
+    // الصحة بتقل = الدم بيبان أوضح
+    const a = BLOODFX.stainAlpha[1] - (BLOODFX.stainAlpha[1] - BLOODFX.stainAlpha[0]) * ratio;
+    for (const s of arr) { try { s.material.opacity = a; } catch (e) {} }
+    return sp;
+  } catch (e) { return null; }
+}
+
+const POOLS = [];
+export function bloodPool(x, z, r) {
+  const scene = (S_CTX && S_CTX.scene) || (typeof window !== 'undefined' && window.__DBG && window.__DBG.scene) || null;
+  if (!scene) return null;
+  try {
+    const tex = (_poolTex || (_poolTex = _tex('pool')));
+    const geo = new THREE.CircleGeometry(1, 20);
+    const mat = new THREE.MeshBasicMaterial({ map: tex || null, color: tex ? 0xffffff : 0x6d0a06,
+      transparent: true, opacity: BLOODFX.poolAlpha, depthWrite: false });
+    const m = new THREE.Mesh(geo, mat);
+    const R = r || (BLOODFX.poolR[0] + Math.random() * (BLOODFX.poolR[1] - BLOODFX.poolR[0]));
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(x, 0.03, z);
+    m.scale.setScalar(R * 0.35);
+    m.renderOrder = 1;
+    m.userData.pool = { R, t0: (typeof performance !== 'undefined' ? performance.now() : Date.now()) };
+    scene.add(m);
+    POOLS.push(m);
+    while (POOLS.length > BLOODFX.poolMax) { const old = POOLS.shift(); try { old.parent && old.parent.remove(old); old.geometry.dispose(); old.material.dispose(); } catch (e) {} }
+    return m;
+  } catch (e) { return null; }
+}
+
+export function pools() { return POOLS.slice(); }
+
+function tickPools(now) {
+  for (let i = 0; i < POOLS.length; i++) {
+    const m = POOLS[i], p = m.userData.pool;
+    if (!p) continue;
+    const t = (now - p.t0) / 1000;
+    const k = t >= BLOODFX.poolGrowS ? 1 : 0.35 + 0.65 * (t / BLOODFX.poolGrowS);
+    m.scale.setScalar(p.R * k);
+  }
+}
+
+// البوت مات: بركة على الأرض مكانه
+export function bloodOnDeath(bot) {
+  if (!bot) return null;
+  const x = bot.x != null ? bot.x : (bot.m && bot.m.position.x);
+  const z = bot.z != null ? bot.z : (bot.m && bot.m.position.z);
+  if (x == null || z == null) return null;
+  return bloodPool(x, z);
+}
+
 /* ---------- علامة الإصابة وأرقام الضرر (58) ---------- */
 // بتقرا حمولة EV.HIT اللي main.js بيطلقها: {target, damage, by, head}
 // (وgrenades.js بيبعت point كمان، فلو موجود بنستخدمه)
@@ -463,6 +565,11 @@ export function hitFeedback(d) {
   if (!(dmg > 0)) return null;
   const pos = d.point || d.pos || null;
   try { if (pos) bloodBurst(pos, currentWeaponId(), d.dir || null); } catch (e) {}
+  // ٧٦٠: بقعة دم على جسم اللي اتضرب
+  try {
+    const bt = d.target ? botForTarget(d.target) : null;
+    if (bt && bt.m && pos) bloodStain(bt.m, pos, bt.max ? (bt.hp / bt.max) : 0.5);
+  } catch (e) {}
   return { kill: !!d.kill, dmg, pos };
 }
 function currentWeaponId() {
@@ -635,6 +742,7 @@ export function tick(dt, ctx, now) {
   const P = ctx && ctx.P;
   tickRecoil(dt, P);
   try { tickZone(dt, ctx, now); } catch (e) {}
+  try { tickPools(now); } catch (e) {}
   tickTracers(dt);
   updateGlints(ctx);
   // اهتزاز الشاشة: بنشيل الاهتزاز القديم الأول وبعدها بنحط الجديد
@@ -664,6 +772,7 @@ export const api = {
   tracer, shotTracer, normalizeShot, TRACER, canThrowFromCover,
   ZONE, zoneAt, zoneOutside, zoneDamageStep, blueZone, resetZone,
   ZONE_MULT, headLethal,
+  BLOODFX, bloodStain, bloodPool, pools, bloodOnDeath,
 };
 
 register('combat', {
@@ -683,6 +792,10 @@ register('combat', {
       }
     } catch (e) {}
     try { on(EV.PLAYER_HIT, d => { if (d && d.damage >= 25) shake('boom'); }); } catch (e) {}
+    // ٧٦٠: بقعة دم على موديل اللاعب نفسه
+    try { on(EV.PLAYER_HIT, () => { try { const pm = window.__PMODEL && window.__PMODEL(); const P = S_CTX && S_CTX.P; if (pm && P) bloodStain(pm, { x: P.x, y: (P.y || 0) + 1.2, z: P.z }, P.hp / 100); } catch (e) {} }); } catch (e) {}
+    // ٧٦٠: بركة تحت اللاعب لما يموت
+    try { on(EV.PLAYER_DEATH, () => { try { const P = S_CTX && S_CTX.P; if (P) bloodPool(P.x, P.z); } catch (e) {} }); } catch (e) {}
     // علامة الإصابة ورقم الضرر: EV.HIT بيتطلق من main.js أصلاً، فالاشتراك هنا مش تصادم
     try {
       on(EV.HIT, d => {

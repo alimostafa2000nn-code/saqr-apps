@@ -1470,6 +1470,8 @@ function hurtBot(victim, dmg, attacker) {
 
 function killBot(victim, killer) {
   if (!victim.alive) return;
+  // ٧٦٠ (علي ٥:٢٢): بركة دم على الأرض مكان البوت — لازم قبل ما الموديل يختفي
+  try { const CB = get('combat'); if (CB && CB.bloodOnDeath) CB.bloodOnDeath(victim); } catch (e) {}
   victim.alive = false;
   victim.hp = 0;
   victim.deadAt = clk();
