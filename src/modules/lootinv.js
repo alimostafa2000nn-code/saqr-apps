@@ -1154,11 +1154,33 @@ export function hookHudActions(reg) {
 function placeAux(btn) {
   if (!btn) return false;
   try {
-    const box = document.querySelector('#ph-aux');
+    const box = auxBox();
     if (!box) return false;
     if (btn.parentElement !== box) box.appendChild(btn);
     return true;
   } catch (e) { return false; }
+}
+/* ٧٦٠: hud.js بيعمل #ph-aux عند الطلب بس (لما where='aux' بيوصل، والـwrapper بيرميه).
+   فلو مش موجود بنعمله بنفس مقاسات hud ونحط فيه زرايرنا — بدل ما تنزل فوق «قفز» في عمود الحركة. */
+function auxBox() {
+  let box = document.querySelector('#ph-aux');
+  if (box) return box;
+  const ph = document.querySelector('#ph');
+  if (!ph) return null;
+  box = document.querySelector('#li-aux');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'li-aux';
+    box.style.cssText = 'position:absolute;right:37.1vmin;top:61.2vmin;display:flex;flex-direction:column;gap:2.4vmin;align-items:flex-end;pointer-events:auto';
+    if (!document.getElementById('li-aux-css')) {
+      const st = document.createElement('style');
+      st.id = 'li-aux-css';
+      st.textContent = '#li-aux .ab.ab-reg{position:relative;right:auto;top:auto;width:11.6vmin;height:11.6vmin;font-size:0}';
+      document.head.appendChild(st);
+    }
+    ph.appendChild(box);
+  }
+  return box;
 }
 function mountHudActions() {
   if (UI.hudMed && UI.hudBag) return true;
