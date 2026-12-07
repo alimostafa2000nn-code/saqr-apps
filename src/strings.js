@@ -1,5 +1,5 @@
 // strings.js — كل نصوص الواجهة من ملف واحد. المصدر: strings_ar.json (فرع mod-strings).
-import RAW from '../www/assets/i18n/strings_ar.json';
+import RAW from '../www/assets/i18n/strings_ar.json' with { type: 'json' };
 const S = RAW || {};
 const missing = new Set();
 export function t(key, vars) {

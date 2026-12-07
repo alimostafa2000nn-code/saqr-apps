@@ -25,7 +25,7 @@ import * as THREE from 'three';
 import { register, get, EV, on, emit, registry } from '../shared.js';
 // أرقام لاتينية في الـHUD (قرار ٥:١٢) — AD بتاعة shared.js لسه عربية لباقي الموديولات
 const AD = n => String(n);
-import STR from '../../www/assets/i18n/strings_squad.json';
+import STR from '../../www/assets/i18n/strings_squad.json' with { type: 'json' };
 
 /* ------------------------------ نصوص ------------------------------ */
 const FALLBACK = {

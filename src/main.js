@@ -41,7 +41,9 @@ import './modules/interiors.js';
 import './modules/scopemap.js';
 import * as sm from './modules/scopemap.js';
 import './modules/surfacesfx.js';
-import './modules/decals.js';
+// ٧٦٠ (قرار علي): الديكال الأسود بيخرّب أثر الطلق — بقعة سودة شكلها حبر مرمي على الحيطة.
+// الأثر بقى من impactfx.js كفاية. الملف سايب زي ما هو، بس مش مستدعى.
+// import './modules/decals.js';
 import './modules/impactfx.js';
 import './modules/audiofx.js';   // ٥٨٠: الوحيد اللي بينادي warmAll — من غيره READY فاضية = صمت تام
 import './modules/gfxlook.js';   // ٥٨٠: التدرّج اللوني والحافة الحمراء وظل العربيات وآثار الرمل والجبال

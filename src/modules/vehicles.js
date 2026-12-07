@@ -13,7 +13,7 @@ import { register, clamp, AD, emit, on } from '../shared.js';
 import { WEAPONS } from '../data.js';
 import { t } from '../strings.js';
 import { damage as hurtPlayer } from './player.js';
-import VSTR from '../../www/assets/i18n/strings_vehicles.json';
+import VSTR from '../../www/assets/i18n/strings_vehicles.json' with { type: 'json' };
 
 const ASSET = 'assets/veh/';
 const RAD = Math.PI / 180;

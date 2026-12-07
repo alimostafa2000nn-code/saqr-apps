@@ -8,9 +8,9 @@ import * as modesMod from './modes.js';
 import { W as WEAP, takeWeapon, giveAmmo } from './weapons.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import STR from '../../www/assets/i18n/strings_economy.json';
-import CAT from '../../www/assets/economy/catalog.json';
-import CHARS from '../../www/assets/chars/variants.json';
+import STR from '../../www/assets/i18n/strings_economy.json' with { type: 'json' };
+import CAT from '../../www/assets/economy/catalog.json' with { type: 'json' };
+import CHARS from '../../www/assets/chars/variants.json' with { type: 'json' };
 import { paintVariant, make as makeChar, forget as forgetChar } from './character.js';   // نفس مسار اللعبة: تلوين + تكستشرات العائلة + وش نضيف
 import { build as buildWpnMesh, glbKeyFor } from './wpnmesh.js';   // ميشات الأسلحة الحقيقية (assets/wpn)
 import { count as invCount, removeItem as invRemove } from './lootinv.js';   // مكونات C4 من شنطة الماتش
