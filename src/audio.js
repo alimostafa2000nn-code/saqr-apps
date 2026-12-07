@@ -165,7 +165,8 @@ export function voicesStat() { pruneVoices(); return { live: LIVE.length, max: M
 export function play(p, { vol = 1, rate = 1, pan = 0, delay = 0, bus = 'fx', lp = 0, echo = 0, attack = 0 } = {}) {
   if (!ctx || muted) return false;
   pruneVoices();
-  if (LIVE.length >= MAX_VOICES) return false;   // سقف الأصوات الحية
+  // سقف الأصوات الحية: بنفصل أقدم صوت بدل ما نرمي الصوت الجديد (مفيش صوت بيضيع، والعُقد بتفضل محدودة)
+  while (LIVE.length >= MAX_VOICES) finishVoice(LIVE[0]);
   const buf = READY.get(p);
   if (!buf) {
     // ممنوع fetch وقت التشغيل. لو الملف في قايمة التسخين فهو في الطريق (لسه بيتفك) —
@@ -205,7 +206,7 @@ export function play(p, { vol = 1, rate = 1, pan = 0, delay = 0, bus = 'fx', lp 
 // ---------- أصوات متولّدة ----------
 function beep(t0, f, dur, { type = 'sine', vol = 0.3, pan = 0, bus = 'ui', glide = 0 } = {}) {
   if (!ctx) return;
-  pruneVoices(); if (LIVE.length >= MAX_VOICES) return;
+  pruneVoices(); while (LIVE.length >= MAX_VOICES) finishVoice(LIVE[0]);
   const A = ctx, o = A.createOscillator(), g = A.createGain();
   o.type = type; o.frequency.setValueAtTime(f, t0);
   if (glide) o.frequency.exponentialRampToValueAtTime(Math.max(30, glide), t0 + dur);
@@ -221,7 +222,7 @@ function beep(t0, f, dur, { type = 'sine', vol = 0.3, pan = 0, bus = 'ui', glide
 }
 function burst(t0, dur, { f = 1200, q = 0.8, type = 'bandpass', vol = 0.3, pan = 0, bus = 'fx', sweepTo = 0, attack = 0.004 } = {}) {
   if (!ctx) return;
-  pruneVoices(); if (LIVE.length >= MAX_VOICES) return;
+  pruneVoices(); while (LIVE.length >= MAX_VOICES) finishVoice(LIVE[0]);
   const A = ctx, src = A.createBufferSource(), f1 = A.createBiquadFilter(), g = A.createGain();
   src.buffer = noiseBuffer(); src.loop = true;
   f1.type = type; f1.frequency.setValueAtTime(f, t0); f1.Q.value = q;
