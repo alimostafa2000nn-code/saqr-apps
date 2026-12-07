@@ -704,12 +704,15 @@ function shoot(){
       try{if(CB&&CB.botArmor){const ar=CB.botArmor(b,zone);if(ar&&ar.red)_dm*=(1-ar.red)}}catch(e){}
       _dm=Math.max(1,Math.round(_dm));
       b.hp-=_dm;
+      b._dmg=(b._dmg||0)+_dm;   // إجمالي ضرر اللاعب على البوت ده — بيتسجّل في modes وقت القتل
       sfx.hit(head);try{af.hit()}catch(e){};
       try{emit(EV.HIT,{target:'bot'+bots.indexOf(b),damage:_dm,by:'player',head:head,zone:zone,point:h.point.clone()})}catch(e){}
       // ٥٧/٥٨: رد الفعل + علامة الإصابة + رقم الضرر
       try{if(CB&&CB.hitMarker)CB.hitMarker(b.hp<=0,_dm,h.point)}catch(e){}
       try{if(CB&&CB.flinch)CB.flinch(b,v)}catch(e){}
-      if(b.hp<=0){b.m.visible=false;sfx.kill();toast('إصابة قاتلة');try{pushKill('أنت',b.name||'بوت',head)}catch(e){}}}
+      if(b.hp<=0){b.m.visible=false;sfx.kill();toast('إصابة قاتلة');try{pushKill('أنت',b.name||'بوت',head)}catch(e){}
+        // القتل لازم يتسجّل في modes وإلا الإحصائيات بتفضل صفر (reportKill مكنش بيتنادى من مكان)
+        try{const M=get('modes');if(M&&M.reportKill)M.reportKill('P','bot'+bots.indexOf(b),{damage:Math.round(b._dmg||_dm),head:!!head})}catch(e){}}}
   }
   if(wh&&wh.distance<nearest)sfx.bullet((wh.object.userData&&wh.object.userData.kind)||'concrete');
   // ٤٦/٨٨٦: ارتداد من نمط السلاح (combat.PATTERNS) بدل رقم ثابت — والكاميرا بترجع تدريجيًا في combat.tick
