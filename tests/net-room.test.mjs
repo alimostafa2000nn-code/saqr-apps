@@ -219,6 +219,100 @@ test('الصوت «الكل»: بيوصل للفريق التاني', async () =
   ba.close(); bb.close(); hb.close(); host.close();
 });
 
+test('الصوت «مختار»: المختار بس بيسمع، حتى لو المتكلم واللي مش مختار في نفس الفريق', async () => {
+  const hb = tcpHost();
+  const host = createHost({ bridge: hb, max: 10, name: 'المضيف' });
+  const port = await freePort(); await host.start(port);
+  let heard1 = 0, heard2 = 0, heard3 = 0;
+  const b1 = tcpClient(), b2 = tcpClient(), b3 = tcpClient();
+  const c1 = createClient({ bridge: b1, onEvent: () => {} });                                   // id ١ — فريق ١
+  const c2 = createClient({ bridge: b2, onEvent: e => { if (e.type === 'voice') heard1++; } });  // id ٢ — فريق ٠
+  const c3 = createClient({ bridge: b3, onEvent: e => { if (e.type === 'voice') heard2++; } });  // id ٣ — فريق ١
+  await c1.connect('127.0.0.1', port, { name: 'علي' });
+  await c2.connect('127.0.0.1', port, { name: 'محمد' });
+  await c3.connect('127.0.0.1', port, { name: 'أحمد' });
+  await pump([host, c1, c2, c3], 500);
+  assert.equal(c1.team, 1); assert.equal(c2.team, 0); assert.equal(c3.team, 1);
+
+  c1.setMode('pick', [2]);              // علي بيكلم محمد بس
+  await pump([host, c1, c2, c3], 300);
+  const pcm = new Int16Array(FRAME_SAMPLES).fill(4000);
+  c1.sendVoice(b64enc(encodeFrame(pcm, 3, null)));
+  await pump([host, c1, c2, c3], 500);
+
+  assert.equal(heard1, 1, 'محمد (مختار) سمعه');
+  assert.equal(heard2, 0, 'أحمد (نفس الفريق بس مش مختار) ما سمعهوش');
+  assert.equal(heard3, 0, 'علي ما بيسمعش نفسه');
+  b1.close(); b2.close(); b3.close(); hb.close(); host.close();
+});
+
+test('المضيف على «مختار»: صوته بيوصل للمختار بس', async () => {
+  const hb = tcpHost();
+  const host = createHost({ bridge: hb, max: 10, name: 'المضيف' });
+  const port = await freePort(); await host.start(port);
+  let heard1 = 0, heard2 = 0;
+  const b1 = tcpClient(), b2 = tcpClient();
+  const c1 = createClient({ bridge: b1, onEvent: e => { if (e.type === 'voice') heard1++; } });  // id ١
+  const c2 = createClient({ bridge: b2, onEvent: e => { if (e.type === 'voice') heard2++; } });  // id ٢
+  await c1.connect('127.0.0.1', port, { name: 'كريم' });
+  await c2.connect('127.0.0.1', port, { name: 'سامي' });
+  await pump([host, c1, c2], 400);
+
+  host.setMode('pick', [2]);
+  host.sendVoice(b64enc(encodeFrame(new Int16Array(FRAME_SAMPLES).fill(2500), 4, null)));
+  await pump([host, c1, c2], 400);
+
+  assert.equal(heard1, 0, 'اللي مش مختار ما سمعهوش');
+  assert.equal(heard2, 1, 'المختار سمعه');
+  b1.close(); b2.close(); hb.close(); host.close();
+});
+
+test('pref لوحده كفاية: باكدج صوت من غير قايمة بيستخدم الاختيار المحفوظ على المضيف', async () => {
+  const hb = tcpHost();
+  const host = createHost({ bridge: hb, max: 10, name: 'المضيف' });
+  const port = await freePort(); await host.start(port);
+  let heard2 = 0, heard3 = 0;
+  const b1 = tcpClient(), b2 = tcpClient(), b3 = tcpClient();
+  const c1 = createClient({ bridge: b1, onEvent: () => {} });
+  const c2 = createClient({ bridge: b2, onEvent: e => { if (e.type === 'voice') heard2++; } });
+  const c3 = createClient({ bridge: b3, onEvent: e => { if (e.type === 'voice') heard3++; } });
+  await c1.connect('127.0.0.1', port, { name: 'أ' });
+  await c2.connect('127.0.0.1', port, { name: 'ب' });
+  await c3.connect('127.0.0.1', port, { name: 'ج' });
+  await pump([host, c1, c2, c3], 500);
+
+  c1.setMode('pick', [3]);              // الاختيار اتقال في pref
+  await pump([host, c1, c2, c3], 300);
+  // باكدج صوت مقطوع بنفسه: من غير قايمة (k) — المفروض المضيف يستخدم اللي في pref
+  b1.send(encode({ t: 'v', q: 9, b: b64enc(encodeFrame(new Int16Array(FRAME_SAMPLES).fill(3000), 5, null)), m: 'pick' }));
+  await pump([host, c1, c2, c3], 500);
+
+  assert.equal(heard2, 0, 'مش مختار → ما سمعهوش');
+  assert.equal(heard3, 1, 'مختار من pref → سمعه');
+  b1.close(); b2.close(); b3.close(); hb.close(); host.close();
+});
+
+test('«مختار» بقايمة فاضية: الصوت ما بيوصلش لحد', async () => {
+  const hb = tcpHost();
+  const host = createHost({ bridge: hb, max: 10, name: 'المضيف' });
+  const port = await freePort(); await host.start(port);
+  let heard = 0;
+  const b1 = tcpClient(), b2 = tcpClient();
+  const c1 = createClient({ bridge: b1, onEvent: () => {} });
+  const c2 = createClient({ bridge: b2, onEvent: e => { if (e.type === 'voice') heard++; } });
+  await c1.connect('127.0.0.1', port, { name: 'أ' });
+  await c2.connect('127.0.0.1', port, { name: 'ب' });
+  await pump([host, c1, c2], 400);
+
+  c1.setMode('pick', []);
+  await pump([host, c1, c2], 300);
+  c1.sendVoice(b64enc(encodeFrame(new Int16Array(FRAME_SAMPLES).fill(3000), 6, null)));
+  await pump([host, c1, c2], 400);
+
+  assert.equal(heard, 0, 'مفيش حد مختار → محدش سمع');
+  b1.close(); b2.close(); hb.close(); host.close();
+});
+
 test('الإصابة بتوصل للاعب الصح بس', async () => {
   const hb = tcpHost();
   const host = createHost({ bridge: hb, max: 10, name: 'المضيف' });

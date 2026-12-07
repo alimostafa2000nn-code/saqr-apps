@@ -41,7 +41,14 @@ const S = {
   anim: 'idle', px: 0, pz: 0, speed: 0,
   ui: {}, log: [], lastBadge: '', voiceIn: 0, voiceOut: 0, hits: 0, kills: 0,
   autoDone: false, botsBefore: null, roomName: 'maydan', joinedAt: 0,
-  voiceMode: (() => { try { return localStorage.getItem('maydan_voice_mode') === 'all' ? 'all' : 'team'; } catch (e) { return 'team'; } })(),
+  voiceMode: (() => {
+    try {
+      const v = localStorage.getItem('maydan_voice_mode');
+      return v === 'all' ? 'all' : (v === 'pick' ? 'pick' : 'team');
+    } catch (e) { return 'team'; }
+  })(),
+  voicePicks: [],          // أرقام اللاعبين المختارين في الغرفة الحالية
+  picksRestored: false,    // استرجاع الاختيار المحفوظ بيحصل مرة لكل غرفة
   fps: 0, netQ: 0,
 };
 
@@ -125,11 +132,13 @@ function buildUI() {
   const voiceBox = el('div', 'display:none;flex-direction:column;gap:8px;background:#ffffff0f;border:1px solid #ffffff26;border-radius:14px;padding:10px');
   voiceBox.appendChild(el('div', 'font-size:13px;opacity:.8;text-align:center', 'الصوت — تكلم في الساحة أو في الماتش'));
   const vrow = el('div', 'display:flex;gap:8px');
-  const bTeam = el('div', 'flex:1;text-align:center;padding:9px;border-radius:12px;border:1px solid #ffffff44;font-size:13px;cursor:pointer', 'الفريق بس');
-  const bAll = el('div', 'flex:1;text-align:center;padding:9px;border-radius:12px;border:1px solid #ffffff44;font-size:13px;cursor:pointer', 'الكل');
-  vrow.appendChild(bTeam); vrow.appendChild(bAll);
+  const bTeam = el('div', 'flex:1;text-align:center;padding:9px 4px;border-radius:12px;border:1px solid #ffffff44;font-size:12px;cursor:pointer', '👥 الفريق');
+  const bAll = el('div', 'flex:1;text-align:center;padding:9px 4px;border-radius:12px;border:1px solid #ffffff44;font-size:12px;cursor:pointer', '🔊 الكل');
+  const bPick = el('div', 'flex:1;text-align:center;padding:9px 4px;border-radius:12px;border:1px solid #ffffff44;font-size:12px;cursor:pointer', '🎯 مختار');
+  vrow.appendChild(bTeam); vrow.appendChild(bAll); vrow.appendChild(bPick);
+  const pickBox = el('div', 'display:none;flex-direction:column;gap:6px;max-height:30vh;overflow-y:auto');
   const bMic = el('div', 'text-align:center;padding:11px;border-radius:12px;background:#d94020aa;font-weight:700;font-size:14px;cursor:pointer;user-select:none;touch-action:none', '🎙️ اضغط تتكلم');
-  voiceBox.appendChild(vrow); voiceBox.appendChild(bMic);
+  voiceBox.appendChild(vrow); voiceBox.appendChild(pickBox); voiceBox.appendChild(bMic);
 
   const list = el('div', 'display:flex;flex-direction:column;gap:6px');
   const closeB = el('div', 'text-align:center;padding:11px;border-radius:14px;background:#ffffff1c;border:1px solid #ffffff33;cursor:pointer', 'اقفل');
@@ -149,7 +158,7 @@ function buildUI() {
   document.body.appendChild(root);
 
   S.ui = { root, btn, badge, panel, hostBox, hostAddr, hostHint, copyBtn, joinBox, ipIn, portIn, bGo, status, list, ptt,
-    voiceBox, bTeam, bAll, bMic };
+    voiceBox, bTeam, bAll, bPick, pickBox, bMic };
 
   bHost.addEventListener('click', () => hostRoom());
   bJoin.addEventListener('click', () => {
@@ -170,6 +179,7 @@ function buildUI() {
   closeB.addEventListener('click', () => togglePanel(false));
   bTeam.addEventListener('click', () => setVoiceMode('team'));
   bAll.addEventListener('click', () => setVoiceMode('all'));
+  bPick.addEventListener('click', () => setVoiceMode('pick'));
   const mdown = e => { e.preventDefault(); e.stopPropagation(); pttDown(); };
   const mup = e => { e.preventDefault(); e.stopPropagation(); pttUp(); };
   bMic.addEventListener('pointerdown', mdown);
@@ -189,21 +199,98 @@ function buildUI() {
 }
 
 function setVoiceMode(m) {
-  S.voiceMode = (m === 'all') ? 'all' : 'team';
+  S.voiceMode = (m === 'all') ? 'all' : (m === 'pick' ? 'pick' : 'team');
   try { localStorage.setItem('maydan_voice_mode', S.voiceMode); } catch (e) {}
-  try { if (S.room && S.room.setMode) S.room.setMode(S.voiceMode); } catch (e) {}
+  applyVoicePref();
   paintVoice(); updateBadge();
-  toast(S.voiceMode === 'all' ? 'الصوت: الكل' : 'الصوت: الفريق بس');
+  if (S.voiceMode === 'all') toast('الصوت: الكل');
+  else if (S.voiceMode === 'pick') {
+    toast(S.voicePicks.length ? 'الصوت: ' + AD(S.voicePicks.length) + ' مختار' : 'اختار مين يسمعك من القايمة');
+  } else toast('الصوت: الفريق بس');
   return S.voiceMode;
+}
+
+/* بنقول للغرفة وضعنا وقايمة المختارين — الفلترة بتحصل على المضيف */
+function applyVoicePref() {
+  try {
+    if (S.room && S.room.setMode) S.room.setMode(S.voiceMode, S.voicePicks);
+  } catch (e) {}
+}
+
+/* تعليم/إلغاء لاعب في قايمة «مختار» */
+function togglePick(id) {
+  const i = S.voicePicks.indexOf(id);
+  if (i >= 0) S.voicePicks.splice(i, 1);
+  else S.voicePicks.push(id);
+  savePickNames();
+  if (S.voiceMode !== 'pick') S.voiceMode = 'pick';
+  try { localStorage.setItem('maydan_voice_mode', S.voiceMode); } catch (e) {}
+  applyVoicePref();
+  paintVoice(); updateBadge();
+  return S.voicePicks.slice();
+}
+
+/* بنحفظ الاختيار بالأسماء عشان يرجع لو دخلت غرفة فيها نفس الناس */
+function savePickNames() {
+  try {
+    const names = [];
+    for (const p of ((S.room && S.room.players && S.room.players()) || [])) {
+      if (p.id === S.myId) continue;
+      if (S.voicePicks.indexOf(p.id) >= 0) names.push(p.name);
+    }
+    localStorage.setItem('maydan_voice_picks', JSON.stringify(names));
+  } catch (e) {}
+}
+
+function restorePicks(players) {
+  if (S.picksRestored) return;
+  S.picksRestored = true;
+  if (S.voiceMode !== 'pick' || S.voicePicks.length) return;
+  let names = [];
+  try { names = JSON.parse(localStorage.getItem('maydan_voice_picks') || '[]') || []; } catch (e) { names = []; }
+  if (!names.length) return;
+  const ids = [];
+  for (const p of players || []) {
+    if (p.id === S.myId) continue;
+    if (names.indexOf(p.name) >= 0 && ids.indexOf(p.id) < 0) ids.push(p.id);
+  }
+  if (ids.length) { S.voicePicks = ids; applyVoicePref(); }
 }
 
 function paintVoice() {
   const u = S.ui;
   if (!u.bTeam || !u.bAll) return;
-  const on = 'flex:1;text-align:center;padding:9px;border-radius:12px;font-size:13px;cursor:pointer;background:#0a84ff;border:1px solid #0a84ff';
-  const off = 'flex:1;text-align:center;padding:9px;border-radius:12px;font-size:13px;cursor:pointer;border:1px solid #ffffff44';
+  const on = 'flex:1;text-align:center;padding:9px 4px;border-radius:12px;font-size:12px;cursor:pointer;background:#0a84ff;border:1px solid #0a84ff';
+  const off = 'flex:1;text-align:center;padding:9px 4px;border-radius:12px;font-size:12px;cursor:pointer;border:1px solid #ffffff44';
   u.bTeam.style.cssText = S.voiceMode === 'team' ? on : off;
   u.bAll.style.cssText = S.voiceMode === 'all' ? on : off;
+  if (u.bPick) u.bPick.style.cssText = S.voiceMode === 'pick' ? on : off;
+  paintPicks();
+}
+
+/* قايمة «مين يسمعك» — أسماء اللاعبين اللي في الغرفة */
+function paintPicks() {
+  const u = S.ui;
+  if (!u.pickBox) return;
+  if (S.voiceMode !== 'pick') { u.pickBox.style.display = 'none'; return; }
+  u.pickBox.style.display = 'flex';
+  const players = (S.room && S.room.players && S.room.players()) || [];
+  restorePicks(players);
+  const others = players.filter(p => p.id !== S.myId);
+  u.pickBox.innerHTML = '';
+  const hint = el('div', 'font-size:12px;opacity:.75;text-align:center', others.length
+    ? 'علّم على اللي عايزهم يسمعوك (' + AD(S.voicePicks.length) + '/' + AD(others.length) + ')'
+    : 'مفيش حد في الغرفة لسه — صوتك مش هيوصل لحد');
+  u.pickBox.appendChild(hint);
+  for (const p of others) {
+    const on = S.voicePicks.indexOf(p.id) >= 0;
+    const row = el('div', 'display:flex;align-items:center;justify-content:space-between;padding:9px 10px;border-radius:12px;cursor:pointer;' +
+      (on ? 'background:#0a84ff33;border:1px solid #0a84ff' : 'background:#ffffff10;border:1px solid #ffffff26'));
+    row.appendChild(el('span', 'font-size:14px', (p.name || 'لاعب')));
+    row.appendChild(el('span', 'font-size:15px', on ? '✅' : '⬜'));
+    row.addEventListener('click', () => { togglePick(p.id); paintPicks(); });
+    u.pickBox.appendChild(row);
+  }
 }
 
 function toast(m) {
@@ -250,7 +337,8 @@ function updateBadge() {
   if (!S.room) { b.style.display = 'none'; S.lastBadge = ''; return; }
   b.style.display = 'block';
   const mic = S.talking ? '🔴 يتكلم' : (S.micReady ? '🎙️ جاهز' : '🎙️ مقفول');
-  const ch = S.voiceMode === 'all' ? '🔊 الكل' : '👥 الفريق';
+  const ch = S.voiceMode === 'all' ? '🔊 الكل'
+    : (S.voiceMode === 'pick' ? '🎯 ' + AD(S.voicePicks.length) + ' مختار' : '👥 الفريق');
   const txt = (S.role === 'host' ? '🟢 غرفة ' : '🔵 ') + AD(S.count) + '/' + AD(S.max) + ' · ' + mic + ' · ' + ch;
   if (txt !== S.lastBadge) { b.textContent = txt; S.lastBadge = txt; }
 }
@@ -278,6 +366,7 @@ async function hostRoom(opts) {
   S.room = room; S.role = 'host'; S.bridge = bridge; S.port = r.port; S.myId = 0;
   S.max = room.max; S.count = room.count(); S.joinedAt = Date.now();
   S.ip = (bridge.ip && bridge.ip()) || '127.0.0.1';
+  S.voicePicks = []; S.picksRestored = false;   // اختيار جديد لكل غرفة (بيرجع من الأسماء لو محفوظ)
   startOwnLoop();
   showHostBox();
   enterMatch();
@@ -304,6 +393,8 @@ async function joinRoom(ip, port, opts) {
     return { err: (r && r.err) || 'connect' };
   }
   saveCfg({ port: S.port });
+  S.voicePicks = []; S.picksRestored = false;
+  applyVoicePref();          // وضع الصوت + المختارين بيتقالوا للغرفة أول ما ندخل
   startOwnLoop();
   enterMatch();
   return { ok: true };
@@ -325,6 +416,7 @@ function leaveRoom(silent) {
   try { if (S.room) S.room.close(); } catch (e) {}
   try { if (S.bridge) S.bridge.close(); } catch (e) {}
   S.room = null; S.role = null; S.bridge = null; S.myId = -1; S.count = 1; S.ip = '';
+  S.voicePicks = []; S.picksRestored = false;
   for (const id of [...S.remotes.keys()]) dropAvatar(id);
   S.remotes.clear();
   S.talking = false;
@@ -356,7 +448,7 @@ function restoreBots() {
 
 function enterMatch() {
   killBots();
-  try { if (S.room && S.room.setMode) S.room.setMode(S.voiceMode); } catch (e) {}
+  applyVoicePref();
   try { if (S.ui.voiceBox) S.ui.voiceBox.style.display = 'flex'; paintVoice(); } catch (e) {}
   S.count = S.room ? S.room.count() : 1;
   if (S.ui.ptt) S.ui.ptt.style.display = 'flex';
@@ -394,11 +486,17 @@ function onRoomEvent(ev) {
       S.count = ev.count || S.count;
       setStatus('دخل ' + (ev.name || 'لاعب') + ' (' + AD(S.count) + ')');
       renderList(); updateBadge();
+      if (S.voiceMode === 'pick') paintPicks();     // قايمة «مين يسمعك» بتتحدّث مع كل داخل
       break;
     case 'leave':
       S.count = ev.count || 1;
       dropAvatar(ev.id | 0);
       renderList(); updateBadge();
+      if (S.voiceMode === 'pick') {
+        const i = S.voicePicks.indexOf(ev.id | 0);
+        if (i >= 0) { S.voicePicks.splice(i, 1); applyVoicePref(); }   // اللي خرج بيتشال من الاختيار
+        paintPicks();
+      }
       break;
     case 'open': case 'snap': case 'pong': break;
     case 'closed':
@@ -414,10 +512,11 @@ function onRoomEvent(ev) {
     case 'hit': if (ev.from !== S.myId) applyIncomingHit(ev); break;
     case 'voice':
       if (ev.id !== S.myId) {
-        // الهوست بيوزّع بالفعل؛ الفلتر ده احتياط لو الصوت جه من غير تصنيف
+        // الهوست بيوزّع بالفعل (فريق/كل/مختار)؛ الفلتر ده احتياط لو الصوت جه من غير تصنيف
         const myTeam = (S.room && S.room.team != null) ? S.room.team : 0;
         const sameTeam = ev.tm == null || ev.tm === myTeam;
-        if (S.voiceMode === 'all' || sameTeam) {
+        const allowed = (S.voiceMode === 'team') ? sameTeam : true;
+        if (allowed) {
           try { S.voiceIn++; if (S.ear) S.ear.play(ev.id | 0, ev.b); } catch (e) {}
         }
       }
@@ -759,6 +858,8 @@ try {
     })),
     talk: (on) => (on ? pttDown() : pttUp()),
     voiceMode: (m) => (m ? setVoiceMode(m) : S.voiceMode),
+    picks: (ids) => (ids ? togglePick(ids | 0) : S.voicePicks.slice()),
+    setPicks: (ids) => { S.voicePicks = (ids || []).map(x => x | 0); applyVoicePref(); paintVoice(); updateBadge(); return S.voicePicks.slice(); },
     team: () => (S.room && S.room.team != null ? S.room.team : 0),
     earPeek: (b64) => (S.ear ? S.ear.peek(b64) : 0),
     debug: () => ({
