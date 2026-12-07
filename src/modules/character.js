@@ -62,7 +62,15 @@ export function paintVariant(sc, v, skinId) {
     const mats = Array.isArray(o.material) ? o.material : [o.material];
     const out = mats.map(m => {
       const key = (m.name || '').toLowerCase();
-      if (key === 'mil_team') { const c = m.clone(); c.color = new THREE.Color(v.team_color || '#3A342B'); c.needsUpdate = true; return c; }
+      if (key === 'mil_team') {
+        // بقعة لون الفريق: العدو أحمر (قاعدة علي)؛ اللاعب والزميل من غير بقعة على الصدر
+        const c = m.clone();
+        const tb = sk.tint && sk.tint.mil_body;
+        const isEnemy = Array.isArray(tb) && tb[0] > 1 && tb[1] < 0.5;
+        if (isEnemy) c.color = new THREE.Color('#C0271D');
+        else { c.transparent = true; c.opacity = 0; c.depthWrite = false; }
+        c.needsUpdate = true; return c;
+      }
       if (key === 'skin' || key === 'face') return m;
       if (key.startsWith('mil_')) {                 // albedo lives in the texture; tint carries the skin factor
         const t = tintAll[key];
