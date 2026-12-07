@@ -320,11 +320,13 @@ async function startMatch(cfg){
   /* اختيار الخريطة من المنيو: variant بيوصّل نفس رقم نسخة الخريطة عند وكيل الخرايط.
      لو مش محدد، سيب applyMapScale تقرا ?variant= من الرابط (الافتراضي ١). */
   { const _v=(cfg.variant|0);
-    NEXT_VARIANT = _v>0 ? _v : 0;
+    /* الافتراضي بقى الوادي ٢٠٠×٢٠٠ (٣). الساحة/التدريب بس هي اللي بترجع للمقاس الصغير. */
+    const _isSmall = /arena|training|warehouse|yard/.test(String(cfg.map||''));
+    NEXT_VARIANT = _v>0 ? _v : (_isSmall ? 0 : 3);
     try{ if(NEXT_VARIANT) window.__MAP_VARIANT=NEXT_VARIANT; else delete window.__MAP_VARIANT; }catch(e){} }
   /* تغيير الجودة بيتطبق هنا — أول الماتش. مفيش تبديل باسات وسط اللعب. */
   if (GFX_NEXT) { const q = GFX_NEXT; GFX_NEXT = null; try { applyGfx(q); } catch (e) {} }
-  const id = cfg.map || 'map_arena_yard';
+  const id = cfg.map || 'map_classic_falcon';
   const j = await loadMap(id);
   const mid = MENU_MODE[cfg.mode || ''] || mapMode(id);
   /* باج قديم: كان بيتبعت كائن ملخّص التحميل ({b,w,c,...}) بدل JSON الخريطة نفسه،
@@ -1703,6 +1705,7 @@ function loop(n){
 const BOOT={map:null,wpn:null,err:null};
 (async()=>{try{
   giveAmmo('5.56',90);giveAmmo('7.62',60);giveAmmo('9mm',60);giveAmmo('45',30);giveAmmo('12g',12);
+  try{ NEXT_VARIANT=NEXT_VARIANT||3; }catch(e){}
   BOOT.map=await loadMap('map_classic_falcon');
   try{af.setBasePath('assets/free/audio/');af.preload()}catch(e){}
   /* موديلات الشخصيات لازم تكون جاهزة قبل ما اللعبة تقول ready —

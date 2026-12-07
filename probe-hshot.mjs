@@ -14,12 +14,12 @@ try{
   await p.evaluateOnNewDocument(()=>{try{localStorage.setItem('maydan_firstrun_v1',JSON.stringify({done:true,step:99}));localStorage.setItem('maydan_tutorial_v1',JSON.stringify({done:true,at:99}));localStorage.setItem('maydan_view','tps');}catch(e){}});
   await p.goto(`http://127.0.0.1:${PORT}/index.html`,{waitUntil:'domcontentloaded',timeout:60000});
   await p.waitForFunction('window.__START_MATCH',{timeout:60000,polling:300}); log('ready');
-  await p.evaluate(async()=>{ try{window.__GFXSET&&window.__GFXSET('low')}catch(e){} await window.__START_MATCH('map_training_ground',{bots:6}); });
+  await p.evaluate(async()=>{ try{window.__GFXSET&&window.__GFXSET('low')}catch(e){} await window.__START_MATCH('map_classic_falcon',{variant:3,bots:0}); });
   log('match');
   await sleep(6000);
   const st=await p.evaluate(()=>({bots:(window.__BOTS?window.__BOTS():[]).length,cam:window.__CAM?window.__CAM():null,vw:innerWidth,vh:innerHeight}));
   log(JSON.stringify(st));
-  fs.writeFileSync('/downloads/hud-land-915x412.jpg',Buffer.from(await p.screenshot({type:'jpeg',quality:72,encoding:'base64'}),'base64'));
+  fs.writeFileSync('/downloads/hud-valley-68c3c7e.jpg',Buffer.from(await p.screenshot({type:'jpeg',quality:72,encoding:'base64'}),'base64'));
   log('shot ok');
 }catch(e){ log('FATAL '+String(e).slice(0,160)); }
 finally{ try{await b.close();}catch(e){} try{srv.close();}catch(e){} }
