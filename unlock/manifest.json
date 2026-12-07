@@ -1,6 +1,6 @@
 {
-  "name": "تطبيق",
-  "short_name": "تطبيق",
+  "name": "قفل الشاشة",
+  "short_name": "قفل الشاشة",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
