@@ -1955,9 +1955,9 @@ function create(ctx) {
             rbox.style.cssText = 'display:flex;flex-direction:column;gap:4px;padding:8px 10px;border-radius:10px;background:#ffffff10;margin-bottom:6px';
             for (const l of rl) {
               const row = document.createElement('div');
-              row.style.cssText = 'display:flex;justify-content:space-between;font-size:12px';
+              row.style.cssText = 'display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12px;line-height:1.5';
               const k = document.createElement('div'); k.textContent = RULE_LABELS[l.k] || l.k;
-              const v = document.createElement('div'); v.textContent = l.v; v.style.opacity = '.85';
+              const v = document.createElement('div'); v.textContent = l.v; v.style.cssText = 'opacity:.85;text-align:left;margin-inline-start:auto';
               row.appendChild(k); row.appendChild(v);
               rbox.appendChild(row);
             }
