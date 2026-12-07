@@ -978,7 +978,9 @@ const CSS = `
 #li-near .row .l span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #li-near .row b{font-weight:600;opacity:.6;font-size:12px}
 #li-near .dot{width:9px;height:9px;border-radius:3px;flex:0 0 auto}
-#li-btn{position:absolute;right:14px;top:44%;width:52px;height:52px;border-radius:15px;
+/* العمود الأيمن محجوز: أزرار الحركة في hud.js:53-54 بتقعد من 34vmin لـ 78vmin فوق الأرض،
+   والقنبلة عند 38% (grenades.js:376) — فزرايري فوق العمود في الطولي وتحته في العرضي. */
+#li-btn{position:absolute;right:3vmin;bottom:calc(78vmin + 2vmin);width:12vmin;height:12vmin;border-radius:15px;
   background:#0b0b0bd9;border:1px solid #ffffff38;color:#fff;font-size:22px;pointer-events:auto;
   display:flex;align-items:center;justify-content:center}
 #li-btn .cap{position:absolute;bottom:2px;right:4px;font-size:9.5px;opacity:.75}
@@ -1041,12 +1043,17 @@ html.lefty #li-armor{left:auto;right:3vmin}
 #li-bag .q{font-style:normal;opacity:.8;font-size:12px}
 #li-bag .all{width:100%;min-height:40px;border:0;border-radius:11px;background:linear-gradient(180deg,#f0d68c,#d8b45a);
   color:#151a22;font-weight:800;font-family:inherit;font-size:14px}
-#li-med{position:absolute;right:14px;bottom:150px;width:50px;height:50px;border-radius:15px;background:#0b0b0bd9;
+#li-med{position:absolute;right:3vmin;bottom:calc(78vmin + 15vmin);width:12vmin;height:12vmin;border-radius:15px;background:#0b0b0bd9;
   border:1px solid #ffffff38;color:#fff;pointer-events:auto;touch-action:none;user-select:none;
   display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;gap:1px}
 #li-med span{font-size:20px;font-weight:800;line-height:1}
 #li-med .cap{font-size:9.5px;opacity:.8;font-weight:400;font-style:normal;line-height:1}
 #li-med.act{border-color:#f0d68c;background:#2a2410e6}
+/* في العرضي العمود بياخد 34..78vmin من ارتفاع قصير، فمفيش مكان فوقه — ننزل تحته */
+@media (orientation:landscape){
+  #li-btn{bottom:2vmin}
+  #li-med{bottom:15vmin}
+}
 #li-wheel{position:absolute;left:50%;top:55%;width:300px;height:300px;margin:-150px 0 0 -150px;display:none;pointer-events:none}
 #li-wheel.on{display:block}
 #li-wheel .bd{position:fixed;inset:0;pointer-events:auto;background:#0000004d}

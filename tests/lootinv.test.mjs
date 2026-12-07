@@ -395,5 +395,14 @@ ok(LI.AUTO_USED_AMMO_ONLY.on === false, 'تخزين: «ذخيرتي بس» بت�
 const rawSaved = JSON.parse(mem['maydan_combat_v1']);
 ok(!('slots' in rawSaved) && !('backpack' in rawSaved) && !('gear' in rawSaved), 'تخزين: الجرد مش بيتحفظ — كل ماتش من الأول');
 
+/* ---- 631/900: زراير الشنطة والدوا مش فوق زراير الحركة (hud.js:53-54) ولا فوق القنبلة (grenades.js:376) ---- */
+import { readFileSync } from 'node:fs';
+const SRC = readFileSync(new URL('../src/modules/lootinv.js', import.meta.url), 'utf8');
+ok(!/#li-med\{[^}]*bottom:150px/.test(SRC), 'ليّوت: زر الدوا ساب 150px اللي كانت فوق «انحناء» و«التقط»');
+ok(/#li-btn\{[^}]*bottom:calc\(78vmin \+ 2vmin\)/.test(SRC), 'ليّوت: زر الشنطة فوق عمود الحركة (78vmin+2)');
+ok(/#li-med\{[^}]*bottom:calc\(78vmin \+ 15vmin\)/.test(SRC), 'ليّوت: زر الدوا فوقه بـ15vmin');
+ok(/#li-btn\{[^}]*right:3vmin/.test(SRC) && /#li-med\{[^}]*right:3vmin/.test(SRC), 'ليّوت: الزرارين في نفس عمود الحركة بـvmin مش px');
+ok(/@media \(orientation:landscape\)\{\s*#li-btn\{bottom:2vmin\}\s*#li-med\{bottom:15vmin\}\s*\}/.test(SRC), 'ليّوت: في العرضي الزرارين ينزلوا تحت العمود (مفيش مكان فوقه)');
+
 console.log('\n' + (fail ? 'FAILED ' + fail + ' / ' : 'ALL LOOTINV TESTS PASSED (') + (pass + fail) + (fail ? '' : ' passed)'));
 process.exit(fail ? 1 : 0);
