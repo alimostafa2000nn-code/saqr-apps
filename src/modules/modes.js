@@ -41,6 +41,7 @@
    ========================================================================== */
 
 import * as THREE from 'three';
+import * as character from './character.js';   // الجندي الحقيقي للوبي (char_01.glb + idle)
 import { game as SQ_GAME, on as busOn, emit as busEmit, EV as BUS_EV } from '../shared.js';
 import * as squad from './squad.js';
 import * as descent from './descent.js';
@@ -101,8 +102,11 @@ const BOT_NAMES = ['فهد', 'صقر', 'نمر', 'ذئب', 'أسد', 'سيف', '
 /* سقف البوتات: ٢٠ (قرار علي النهائي ٣:٣٤ — من ٢ لـ٢٠ لاعب، الغالب ٦–١٥).
    التوليد الفعلي محدود كمان بـbotCap() في main.js وmaxBots في bots.js — الاتنين مش ملفي. */
 const MAX_BOTS = 20;
+const MIN_BOTS = 2;                       // السلايدر: ٢–٢٠
 /* ألوان السكواد: كل زميل لون ثابت وواضح (زي ببجي) */
 const SQ_COLORS = ['#d8b45a', '#6ea8fe', '#69db7c', '#ffa94d'];
+const ENEMY_COLOR = '#ff4b3e';        // لون اسم العدو (٤:١١)
+const NAMETAGS = { mode: 'team' };    // 'team' | 'all' | 'none' — الافتراضي الفريق فقط
 
 const MODES = {
   /* كلاسيك: منطقة بتضيق، آخر حي يكسب */
@@ -136,9 +140,10 @@ const MODES = {
     id: 'arena', key: 'mode_arena', name: 'ساحة', short: 'سريع',
     desc: 'خريطة صغيرة مغلقة ومباراة سريعة. كل مرة تموت فيها تعود إلى المعركة.',
     descKey: 'mode_arena_desc',
-    teamBased: true, teams: 1, teamsAllowed: [1, 2, 3, 4],
-    times: [3, 5], time: 5, respawn: 'infinite', tickets: 0,
-    zone: false, zoneDps: 0, scoreLimit: 25, win: 'score', record: false
+    teamBased: true, teams: 2, teamsAllowed: [2, 4],
+    times: [3, 5], time: 4, respawn: 'infinite', tickets: 0,
+    zone: false, zoneDps: 0, scoreLimit: 25, win: 'score', record: false,
+    squad: 4, bots: 7, mapSize: 'small',   // ٨ لاعبين ٤×٤ على خريطة صغيرة — قرار ٣:٥٢
   },
   /* سيطرة: نقط بتتجمع */
   control: {
@@ -379,7 +384,7 @@ const MODES = {
     zone: false, zoneDps: 0, scoreLimit: 0, win: 'score', record: true
   }
 };
-const MODE_ORDER = ['classic', 'nozone', 'ffa', 'miniZone', 'control', 'tdm', 'tdm40', 'tdm50', 'tdmRounds', 'clash4v4', 'lonewolf1', 'lonewolf2', 'scoreRun', 'war', 'nightOps', 'arena', 'sniper', 'shotgun',
+const MODE_ORDER = ['arena', 'classic', 'nozone', 'ffa', 'miniZone', 'control', 'tdm', 'tdm40', 'tdm50', 'tdmRounds', 'clash4v4', 'lonewolf1', 'lonewolf2', 'scoreRun', 'war', 'nightOps', 'arena', 'sniper', 'shotgun',
   'pistol', 'knife', 'hardcore', 'gunGame', 'bomb', 'ctf', 'cash', 'extract', 'zombies', 'defend', 'solo',
   'challenge', 'training'];
 
@@ -1888,9 +1893,9 @@ function create(ctx) {
   /* ---- شاشة اختيار الأوضاع (كل الأوضاع في مكان واحد) ---- */
   /* ---- تدفق البداية: لوبي ← اختيار الوضع ← بدء ← طيارة ----
      كل الشاشات جوّه الملف ده (مفيش لمس menu.js)، وخطوة الطيارة بتنادي descent لو موجود. */
-  const FLOW = { open: false, step: 1, mode: 'classic', faction: 'green', started: false, last: null,
-    bots: (MODES['classic'] && MODES['classic'].bots) || 0,   // افتراضي الوضع من أول فتحة (كان ٠ فمبيتطبقش غير لو دوس على زر الوضع)
-    botsSide: 'vs' };
+  const FLOW = { open: false, step: 1, mode: 'arena', faction: 'green', started: false, last: null,
+    // الساحة افتراضي (٣:٥٢) — والعدد من تعريف الوضع نفسه عشان ميتكررش رقم في مكانين
+    bots: (MODES['arena'] && MODES['arena'].bots) || 7, botsSide: 'both' };
   /* ترجمة مفاتيح القوانين — الشاشة كانت بتعرض rules_mode بالحرف */
   const RULE_LABELS = {
     rules_mode: 'الوضع', rules_time: 'الوقت', rules_rounds: 'الجولات', rules_revive: 'الإحياء',
@@ -2062,6 +2067,9 @@ function create(ctx) {
 
   function flow(open) {
     if (typeof document === 'undefined') return null;
+    /* اللوبي ٣D الأول — زر «اختيار الوضع» بيعديه بـLOBBY.skip */
+    if (open === true && !(typeof LOBBY3D !== 'undefined' && LOBBY3D.skip)) { try { lobbyShow(); } catch (e) {} return null; }
+    if (typeof LOBBY3D !== 'undefined') LOBBY3D.skip = false;
     let panel = document.getElementById('modes-flow');
     if (!panel) {
       panel = document.createElement('div');
@@ -2231,7 +2239,7 @@ function create(ctx) {
             d.addEventListener('pointerdown', fn);
             return d;
           };
-          const minus = mk('−', () => { FLOW.bots = Math.max(0, num(FLOW.bots, 0) - 1); paint(); });
+          const minus = mk('−', () => { FLOW.bots = Math.max(MIN_BOTS, num(FLOW.bots, 0) - 1); paint(); });   // ٢–٢٠ (قرار ٣:٤٨)
           const plus = mk('+', () => { FLOW.bots = Math.min(MAX_BOTS, num(FLOW.bots, 0) + 1); paint(); });
           const side = document.createElement('div');
           side.textContent = FLOW.botsSide === 'me' ? 'معايا' : FLOW.botsSide === 'both' ? 'الاتنين' : 'ضدي';
@@ -2240,6 +2248,26 @@ function create(ctx) {
           grp.appendChild(minus); grp.appendChild(plus); grp.appendChild(side);
           brow.appendChild(lab); brow.appendChild(grp);
           box.appendChild(brow);
+          /* لوحات الأسماء: الفريق فقط / الفريق والعدو / مفيش */
+          try {
+            const nrow = document.createElement('div');
+            nrow.style.cssText = 'display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:10px;background:#ffffff10;font-size:13px';
+            const nlab = document.createElement('div');
+            nlab.textContent = 'لوحات الأسماء';
+            nlab.style.cssText = 'margin-inline-end:auto';
+            nrow.appendChild(nlab);
+            [['team', 'الفريق فقط'], ['all', 'الفريق والعدو'], ['none', 'مفيش']].forEach(([id, txt]) => {
+              const chip = document.createElement('div');
+              chip.textContent = txt;
+              chip.dataset.nt = id;
+              const on = NAMETAGS.mode === id;
+              chip.style.cssText = 'padding:4px 10px;border-radius:8px;border:1px solid #ffffff2a;' +
+                (on ? 'background:#d8b45a;color:#111;font-weight:700' : 'background:#ffffff18');
+              chip.addEventListener('pointerdown', () => { NAMETAGS.mode = id; paint(); });
+              nrow.appendChild(chip);
+            });
+            box.appendChild(nrow);
+          } catch (e) {}
         } catch (e) {}
   /* حجم الخريطة: تلقائي / صغيرة / وسط / كبيرة */
         try {
@@ -2593,7 +2621,14 @@ function create(ctx) {
     MARKS.last = { list: list.length, sameTeam: 0, inRange: 0, blocked: 0 };
     for (const e of list) {
       if (!e || e.id === S.humanId) continue;
-      if (e.team !== myTeam) continue;                       // الأعداء: مفيش علامة
+      if (e.team !== myTeam) {
+        /* لوحات الأسماء: «الفريق والعدو» → اسم العدو بلون أحمر، من غير علامة فوقه */
+        if (NAMETAGS.mode === 'all' && e.alive !== false && names.length < 8) {
+          const ex = e.x - (me ? me.x : 0), ez = e.z - (me ? me.z : 0);
+          if (Math.hypot(ex, ez) <= MARK_RANGE) names.push({ x: e.x, z: e.z, name: botName(e.id), color: ENEMY_COLOR });
+        }
+        continue;                                            // الأعداء: مفيش علامة
+      }
       MARKS.last.sameTeam++;
       if (e.alive === false) continue;
       const dx = e.x - (me ? me.x : 0), dz = e.z - (me ? me.z : 0);
@@ -2608,7 +2643,7 @@ function create(ctx) {
     }
     MARKS.mesh.count = n;
     try { MARKS.mesh.instanceMatrix.needsUpdate = true; } catch (e) {}
-    try { drawNames(names, camOf()); } catch (e) {}
+    try { if (NAMETAGS.mode === 'none') hideNames(); else drawNames(names, camOf()); } catch (e) {}
   }
 
   /* 315: خوذة الرؤية الليلية — طبقة خضراء فوق الشاشة (نفس فكرة #modes-fx) */
@@ -2888,6 +2923,258 @@ function create(ctx) {
     for (const k in listeners) delete listeners[k];
   }
 
+
+  /* ---------- لوبي ٣D: ٤ شخصيات واقفين بيتنفسوا والكاميرا بتلف (قرار علي ٣:٥٣) ---------- */
+  const LOBBY3D = { box: null, renderer: null, scene: null, cam: null, figs: [], names: [], pads: [], raf: 0, t: 0, on: false, skip: false, w: 0, h: 0 };
+
+  /* consumed by: lobbyBuild (أسماء وألوان الشخصيات الأربعة) + api.lobbyPlan للتست */
+  function lobbyPlan() {
+    const out = [];
+    try {
+      const rs = SQUAD_API ? SQUAD_API.squad() : [];
+      for (const p of rs) {
+        if (out.length >= 4) break;
+        out.push({ name: (p && p.name) || '', color: SQ_COLORS[out.length % SQ_COLORS.length] });
+      }
+    } catch (e) {}
+    const def = ['أنت', 'برق', 'رمزي', 'غيث'];
+    while (out.length < 4) out.push({ name: def[out.length], color: SQ_COLORS[out.length % SQ_COLORS.length] });
+    return out;
+  }
+
+  function lobbyFigure(color) {
+    const g = new THREE.Group();
+    const mat = new THREE.MeshLambertMaterial({ color: new THREE.Color(color) });
+    const dark = new THREE.MeshLambertMaterial({ color: 0x1b2230 });
+    const torso = THREE.CapsuleGeometry
+      ? new THREE.Mesh(new THREE.CapsuleGeometry(0.21, 0.5, 6, 12), mat)
+      : new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.18, 0.72, 12), mat);
+    torso.position.y = 1.08;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 18, 14), mat);
+    head.position.y = 1.62;
+    /* عينين بسيطتين عشان الشخصية تبان إنها بتبص قصادك مش ضهرها */
+    const eyeGeo = new THREE.SphereGeometry(0.026, 8, 6);
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0x10151f });
+    const eyeL = new THREE.Mesh(eyeGeo, eyeMat); eyeL.position.set(-0.055, 1.65, 0.145);
+    const eyeR = new THREE.Mesh(eyeGeo, eyeMat); eyeR.position.set(0.055, 1.65, 0.145);
+    const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.7, 10), dark);
+    legL.position.set(-0.1, 0.36, 0);
+    const legR = legL.clone(); legR.position.x = 0.1;
+    const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.048, 0.56, 8), mat);
+    armL.position.set(-0.245, 1.05, 0.02); armL.rotation.z = 0.1; armL.rotation.x = -0.12;
+    const armR = armL.clone(); armR.position.x = 0.245; armR.rotation.z = -0.1;
+    const pad = new THREE.Mesh(new THREE.CircleGeometry(0.42, 24),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(color), transparent: true, opacity: 0.16, depthWrite: false }));
+    pad.rotation.x = -Math.PI / 2; pad.position.y = 0.02; pad.renderOrder = -1;
+    g.add(torso, head, legL, legR, armL, armR, pad, eyeL, eyeR);
+    g.userData = { torso, head, armL, armR };
+    return g;
+  }
+
+  /* consumed by: lobbyFrame (كاميرا + نَفَس + أسماء فوق الرأس) */
+  function lobbyBuild() {
+    LOBBY3D.w = (typeof window !== 'undefined' ? window.innerWidth : 900);
+    LOBBY3D.h = (typeof window !== 'undefined' ? window.innerHeight : 560);
+    LOBBY3D.scene = new THREE.Scene();
+    /* خلفية مش سودة: سما مغرب بدرجات + أرض رملية (CanvasTexture، مفيش ريكوست) */
+    try {
+      const cv = document.createElement('canvas');
+      cv.width = 4; cv.height = 256;
+      const cx = cv.getContext('2d');
+      const gr = cx.createLinearGradient(0, 0, 0, 256);
+      gr.addColorStop(0, '#1b2b4a'); gr.addColorStop(0.4, '#4a6699');
+      gr.addColorStop(0.62, '#c08a5c'); gr.addColorStop(1, '#e8cfa4');
+      cx.fillStyle = gr; cx.fillRect(0, 0, 4, 256);
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const sky = new THREE.Mesh(new THREE.SphereGeometry(40, 24, 16),
+        new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, depthWrite: false }));
+      LOBBY3D.scene.add(sky);
+    } catch (e) { LOBBY3D.scene.background = new THREE.Color(0x16203a); }
+    LOBBY3D.cam = new THREE.PerspectiveCamera(42, LOBBY3D.w / LOBBY3D.h, 0.1, 100);
+    LOBBY3D.cam.position.set(0, 1.9, 5.4);
+    LOBBY3D.scene.add(new THREE.HemisphereLight(0xbcd8ff, 0x3a3226, 1.9));
+    const dir = new THREE.DirectionalLight(0xfff0d0, 1.9);
+    dir.position.set(2.5, 5, 3);
+    LOBBY3D.scene.add(dir);
+    const fill = new THREE.DirectionalLight(0xa9c8ff, 0.8); fill.position.set(-3, 2.5, -2); LOBBY3D.scene.add(fill);
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(6.5, 48), new THREE.MeshLambertMaterial({ color: 0x6a5a44 }));
+    floor.rotation.x = -Math.PI / 2;
+    LOBBY3D.scene.add(floor);
+    /* خلفية مشهد (مش سما فاضية): سور الساحة + برج + صناديق، بعيدة وضبابية بالضباب */
+    try {
+      LOBBY3D.scene.fog = new THREE.Fog(0x9a8a70, 14, 40);
+      const wallMat = new THREE.MeshLambertMaterial({ color: 0x8a7b62 });
+      const darkMat = new THREE.MeshLambertMaterial({ color: 0x5c5240 });
+      const add = (geo, mat, x, y, z, ry) => {
+        const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (ry) m.rotation.y = ry; LOBBY3D.scene.add(m); return m;
+      };
+      add(new THREE.BoxGeometry(30, 2.4, 0.6), wallMat, 0, 1.2, -11);
+      add(new THREE.BoxGeometry(0.6, 2.4, 22), wallMat, -14, 1.2, -2);
+      add(new THREE.BoxGeometry(0.6, 2.4, 22), wallMat, 14, 1.2, -2);
+      add(new THREE.BoxGeometry(2.6, 5.6, 2.6), darkMat, -9, 2.8, -9);
+      add(new THREE.BoxGeometry(1.2, 1.2, 1.2), darkMat, 6.5, 0.6, -6.5, 0.4);
+      add(new THREE.BoxGeometry(1.2, 1.2, 1.2), darkMat, 7.4, 0.6, -7.2, 0.9);
+      add(new THREE.BoxGeometry(1.6, 0.9, 1.2), darkMat, -5.6, 0.45, -6.8, -0.3);
+    } catch (e) {}
+    const plan = lobbyPlan();
+    LOBBY3D.figs = []; LOBBY3D.names = [];
+    lobbySpawn(lobbyPlan());
+    /* لو الـGLB لسه بيتحمّل: نستبدل الكبسولات بالجندي الحقيقي أول ما يوصل */
+    try {
+      const p = character.preload();
+      if (p && p.then) p.then(() => { if (LOBBY3D.on) lobbySpawn(lobbyPlan()); });
+    } catch (e) {}
+  }
+
+  /* consumed by: lobbyBuild + إعادة البناء بعد تحميل char_01.glb */
+  function lobbySpawn(plan) {
+    for (const f of LOBBY3D.figs) { try { LOBBY3D.scene.remove(f); } catch (e) {} }
+    for (const el of LOBBY3D.names) { try { el.remove(); } catch (e) {} }
+    for (const pad of LOBBY3D.pads || []) { try { LOBBY3D.scene.remove(pad); } catch (e) {} }
+    LOBBY3D.figs = []; LOBBY3D.names = []; LOBBY3D.pads = [];
+    plan.forEach((p, i) => {
+      let f = null;
+      try { f = character.make(i * 3, { height: 1.75 }); } catch (e) { f = null; }
+      if (!f) f = lobbyFigure(p.color);                 // احتياطي لو الـGLB ما اتحمّلش
+      f.position.set((i - 1.5) * 1.15, 0, Math.abs(i - 1.5) * 0.18);
+      f.rotation.y = (i - 1.5) * -0.1;
+      f.userData.phase = i * 1.7;
+      LOBBY3D.scene.add(f);
+      const pad = new THREE.Mesh(new THREE.CircleGeometry(0.46, 24),
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(p.color), transparent: true, opacity: 0.3, depthWrite: false }));
+      pad.rotation.x = -Math.PI / 2;
+      pad.position.set(f.position.x, 0.02, 0);
+      LOBBY3D.scene.add(pad);
+      LOBBY3D.pads.push(pad);
+      LOBBY3D.figs.push(f);
+      const el = document.createElement('div');
+      el.textContent = p.name;
+      el.style.cssText = 'position:absolute;transform:translate(-50%,-100%);font:800 18px Cairo,sans-serif;color:' +
+        p.color + ';text-shadow:0 2px 8px #000,0 0 3px #000;white-space:nowrap;padding:1px 6px;border-radius:8px;background:#00000055';
+      LOBBY3D.box.appendChild(el);
+      LOBBY3D.names.push(el);
+    });
+  }
+
+  /* consumed by: requestAnimationFrame في lobbyShow */
+  function lobbyFrame() {
+    if (!LOBBY3D.on || !LOBBY3D.renderer) return;
+    LOBBY3D.raf = requestAnimationFrame(lobbyFrame);
+    LOBBY3D.t += 0.016;
+    const t = LOBBY3D.t;
+    const a = -0.55 - t * 0.1, r = 6.4;   // تبدأ من يمين الفريق وتلف على الشمال (٣:٠٨)
+    LOBBY3D.cam.position.set(Math.sin(a) * r, 1.72 + Math.sin(t * 0.5) * 0.06, Math.cos(a) * r);
+    LOBBY3D.cam.lookAt(0, 0.95, 0);
+    try { character.update(0.016); } catch (e) {}
+    for (const f of LOBBY3D.figs) {
+      const ph = f.userData.phase || 0;
+      if (!f.userData.torso) continue;                 // الجندي الحقيقي بيتحرك بالأنيميشن
+      const breath = Math.sin(t * 1.9 + ph);
+      f.position.y = Math.sin(t * 1.5 + ph) * 0.018;
+      if (f.userData.torso) f.userData.torso.scale.set(1 + breath * 0.02, 1 + breath * 0.035, 1 + breath * 0.02);
+      if (f.userData.head) {
+        f.userData.head.position.y = 1.62 + breath * 0.012;
+        f.userData.head.rotation.y = Math.sin(t * 0.7 + ph) * 0.25;
+      }
+      if (f.userData.armL) f.userData.armL.rotation.z = 0.14 + Math.sin(t * 1.3 + ph) * 0.05;
+    }
+    for (let i = 0; i < LOBBY3D.figs.length; i++) {
+      const f = LOBBY3D.figs[i], el = LOBBY3D.names[i];
+      if (!el) continue;
+      const v = new THREE.Vector3(f.position.x, 2.0, f.position.z).project(LOBBY3D.cam);
+      el.style.left = ((v.x * 0.5 + 0.5) * LOBBY3D.w) + 'px';
+      el.style.top = ((-v.y * 0.5 + 0.5) * LOBBY3D.h) + 'px';
+    }
+    LOBBY3D.renderer.render(LOBBY3D.scene, LOBBY3D.cam);
+  }
+
+  /* consumed by: flow(true) — أول شاشة قبل اختيار الوضع */
+  function lobbyShow() {
+    if (typeof document === 'undefined' || typeof THREE === 'undefined') return null;
+    let box = document.getElementById('modes-lobby3d');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'modes-lobby3d';
+      box.style.cssText = 'position:fixed;inset:0;z-index:99998;background:#0b0e14;direction:rtl;font-family:Cairo,sans-serif;color:#fff;overflow:hidden';
+      const ttl = document.createElement('div');
+      ttl.textContent = 'فريقك';
+      ttl.style.cssText = 'position:absolute;top:14px;right:16px;font:700 18px Cairo,sans-serif;color:#d8b45a;z-index:3';
+      box.appendChild(ttl);
+      const close = document.createElement('div');
+      close.textContent = '✕';
+      close.style.cssText = 'position:absolute;top:12px;left:14px;padding:6px 12px;border-radius:10px;background:#ffffff22;z-index:3';
+      close.addEventListener('pointerdown', () => lobbyHide());
+      box.appendChild(close);
+      /* اختيار الفريق: أخضر / أحمر — الاسم واللون بيتغيّروا قبل البدء */
+      const teams = document.createElement('div');
+      teams.style.cssText = 'position:absolute;bottom:20px;right:16px;display:flex;gap:8px;z-index:3';
+      const mkTeam = (id, label, color) => {
+        const d = document.createElement('div');
+        d.textContent = label;
+        d.dataset.team = id;
+        d.style.cssText = 'padding:8px 14px;border-radius:10px;font:700 14px Cairo,sans-serif;background:' + color + '33;border:1px solid ' + color + ';color:' + color;
+        d.addEventListener('pointerdown', () => lobbyPickTeam(id));
+        return d;
+      };
+      teams.appendChild(mkTeam('green', 'الفريق الأخضر', '#35d05a'));
+      teams.appendChild(mkTeam('red', 'الفريق الأحمر', '#ff4b3e'));
+      box.appendChild(teams);
+      const go = document.createElement('div');
+      go.textContent = 'اختيار الوضع';
+      go.style.cssText = 'position:absolute;bottom:20px;left:50%;transform:translateX(-50%);padding:12px 26px;border-radius:12px;background:#d8b45a;color:#111;font-weight:700;z-index:3';
+      go.addEventListener('pointerdown', () => { LOBBY3D.skip = true; lobbyHide(); flow(true); });
+      box.appendChild(go);
+      (document.body || document.documentElement).appendChild(box);
+    }
+    box.style.display = 'block';
+    LOBBY3D.box = box;
+    try {
+      if (!LOBBY3D.renderer) {
+        LOBBY3D.renderer = new THREE.WebGLRenderer({ antialias: true });
+        LOBBY3D.renderer.setPixelRatio(Math.min((typeof devicePixelRatio !== 'undefined' ? devicePixelRatio : 1), 2));
+        LOBBY3D.renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block';
+        box.appendChild(LOBBY3D.renderer.domElement);
+      }
+      LOBBY3D.renderer.setSize(LOBBY3D.w || (typeof window !== 'undefined' ? window.innerWidth : 900),
+        LOBBY3D.h || (typeof window !== 'undefined' ? window.innerHeight : 560));
+      if (!LOBBY3D.scene) lobbyBuild();
+      LOBBY3D.on = true;
+      LOBBY3D.t = 0;
+      if (!LOBBY3D.raf) lobbyFrame();
+    } catch (e) {}
+    return box;
+  }
+
+  /* consumed by: أزرار الفريق في اللوبي — بتضبط FLOW.faction ولوّن الدواير */
+  function lobbyPickTeam(id) {
+    const team = id === 'red' ? 'red' : 'green';
+    LOBBY3D.team = team;
+    FLOW.faction = team;
+    const col = team === 'red' ? '#ff4b3e' : '#35d05a';
+    (LOBBY3D.pads || []).forEach((pad, i) => {
+      try {
+        pad.material.color = new THREE.Color(i === 0 ? col : SQ_COLORS[i % SQ_COLORS.length]);
+        pad.material.opacity = i === 0 ? 0.55 : 0.3;
+      } catch (e) {}
+    });
+    try {
+      const box = LOBBY3D.box;
+      if (box) for (const d of box.querySelectorAll('[data-team]')) {
+        const on = d.dataset.team === team;
+        d.style.background = (on ? '#ffffff22' : '#ffffff08');
+        d.style.fontWeight = on ? '800' : '600';
+      }
+    } catch (e) {}
+    return team;
+  }
+
+  function lobbyHide() {
+    LOBBY3D.on = false;
+    if (LOBBY3D.raf) { try { cancelAnimationFrame(LOBBY3D.raf); } catch (e) {} LOBBY3D.raf = 0; }
+    try { const b = document.getElementById('modes-lobby3d'); if (b) b.style.display = 'none'; } catch (e) {}
+  }
+
   const api = {
     version: '1.0',
     MODES, PRESETS, TIMES, TICKET_MAX,
@@ -2904,6 +3191,8 @@ function create(ctx) {
     MODE_ORDER, maxPlayersFor,
     points: () => S.points, waves: () => S.waves,
     on, off, destroy,
+    nametags: (v) => { if (v === 'team' || v === 'all' || v === 'none') NAMETAGS.mode = v; return NAMETAGS.mode; },
+    lobby: lobbyShow, lobbyHide, lobbyPlan, lobbyPickTeam, lobby3dState: () => ({ on: LOBBY3D.on, figs: LOBBY3D.figs.length, names: LOBBY3D.names.map(e => e.textContent), t: LOBBY3D.t, camX: LOBBY3D.cam ? +LOBBY3D.cam.position.x.toFixed(2) : 0, headY: LOBBY3D.figs[0] && LOBBY3D.figs[0].userData.head ? +LOBBY3D.figs[0].userData.head.position.y.toFixed(3) : 0 }),
     config: () => (S.cfg ? Object.assign({}, S.cfg) : null),
     phase: () => S.phase
   };

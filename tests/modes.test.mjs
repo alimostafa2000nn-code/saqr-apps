@@ -218,7 +218,7 @@ ok((apiZ.state().zone.lastHit || []).indexOf('player') >= 0, '708: the zone tick
 
 /* ---- تدفق البداية: لوبي ← وضع ← بدء ← طيارة ---- */
 const fl = api.flowState();
-ok(fl.step === 1 && fl.mode === 'classic' && fl.modes.length >= 24, 'flow: starts on the lobby step with every mode listed');
+ok(fl.step === 1 && fl.mode === 'arena' && fl.modes.length >= 24 && fl.modes[0] === 'arena', 'flow: الساحة أول وضع والافتراضي (قرار ٣:٥٢)');
 const DZ = await import('../src/modules/descent.js');
 const fr0 = api.flowStart();
 ok(fr0.plane === 'lobby' && api.lobbyState().on === true, 'flow: pressing start opens the waiting lobby first');
@@ -419,3 +419,28 @@ if (fail) process.exit(1);
 /* افتراضي البوتات: كلاسيك ١٦ لاعب · ميني ٨ (قرار علي ٣:٣٦) */
 ok(api.MODES.classic.bots === 15, 'افتراضي كلاسيك ١٥ بوت = ١٦ لاعب');
 ok(api.MODES.miniZone.bots === 7, 'افتراضي ميني ٧ بوت = ٨ لاعبين');
+
+/* الساحة: ٨ لاعبين (٢ فريق × ٤) ووقت ٣–٥ دقايق */
+ok(api.MODES.arena.bots === 7, 'الساحة: افتراضي ٧ بوت = ٨ لاعبين');
+ok(api.MODES.arena.teams === 2 && api.MODES.arena.squad === 4, 'الساحة: فريقين × ٤');
+ok(api.MODES.arena.time >= 3 && api.MODES.arena.time <= 5, 'الساحة: جولة ٣–٥ دقايق');
+
+/* لوبي ٣D: ٤ شخصيات و٤ ألوان مختلفة (٣:٥٣) */
+const lp = api.lobbyPlan();
+ok(lp.length === 4, 'اللوبي: ٤ شخصيات');
+ok(new Set(lp.map(p => p.color)).size === 4, 'اللوبي: كل شخصية لون مختلف');
+ok(lp.every(p => p.name && p.name.length), 'اللوبي: كل شخصية لها اسم');
+
+/* الساحة ٤×٤ + خريطة صغيرة + اختيار الفريق (٣:٠٨) */
+const bp4 = api.botPlan({ mode: 'arena', botCount: 7, botSide: 'both', playerCount: 1, squadSize: 4 });
+ok(bp4.me === 3 && bp4.vs === 4, 'الساحة: ٧ بوتات = ٣ معايا و٤ ضدي (٤×٤)');
+ok(api.MODES.arena.mapSize === 'small', 'الساحة: خريطة صغيرة افتراضيًا');
+ok(api.lobbyPickTeam('red') === 'red', 'اللوبي: اختيار الفريق الأحمر');
+ok(api.flowState().faction === 'red', 'اللوبي: الفريق بيتحفظ في FLOW');
+api.lobbyPickTeam('green');
+
+/* لوحات الأسماء (٤:١١): الفريق فقط افتراضي، وتتبدّل */
+ok(api.nametags() === 'team', 'الأسماء: الافتراضي «الفريق فقط»');
+ok(api.nametags('all') === 'all', 'الأسماء: «الفريق والعدو»');
+ok(api.nametags('nonsense') === 'all', 'الأسماء: قيمة غلط ما بتغيّرش الحالي');
+ok(api.nametags('none') === 'none' && api.nametags('team') === 'team', 'الأسماء: «مفيش» وبعدها رجوع للفريق');
