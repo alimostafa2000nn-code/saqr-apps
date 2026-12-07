@@ -5956,7 +5956,7 @@ transformed.y -= abs(wv) * aSway * 0.012;
 /* \u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u063A\u0646\u064A\u0645\u0629 \u0627\u0644\u0642\u0631\u064A\u0628\u0629: \u062C\u0646\u0628 \u0634\u0645\u0627\u0644 \u0641\u0648\u0642 \u0634\u0631\u064A\u0637 \u0627\u0644\u0635\u062D\u0629 \u2014 \u0645\u0634 \u0641\u064A \u0627\u0644\u0646\u0635.
    \u0643\u0627\u0646\u062A left:50% + translateX(-50%) \u0641\u0648\u0642 \u062C\u0633\u0645 \u0627\u0644\u0644\u0627\u0639\u0628 \u0645\u0628\u0627\u0634\u0631\u0629 \u0648\u0628\u062A\u062D\u062C\u0628 \u0627\u0644\u0631\u0624\u064A\u0629 \u0641\u064A \u0648\u0636\u0639 \u0627\u0644\u062A\u0635\u0648\u064A\u0628.
    \u0627\u0644\u0639\u0631\u0636 \u226442vw/170px \u0639\u0634\u0627\u0646 \u0645\u0631\u0643\u0632\u0647\u0627 \u064A\u0641\u0636\u0644 \u0628\u0639\u064A\u062F \u0639\u0646 \u0645\u0631\u0643\u0632 \u0627\u0644\u0634\u0627\u0634\u0629 >25% \u0645\u0646 \u0627\u0644\u0639\u0631\u0636. */
-#li-near{position:absolute;left:3vmin;bottom:9vmin;transform:none;width:min(42vw,170px);display:none}
+#li-near{position:absolute;left:3vmin;bottom:9vmin;transform:none;width:min(52vw,200px);display:none}
 #li-near .row{display:flex;align-items:center;justify-content:space-between;gap:8px;
   background:#0b0b0bd9;border:1px solid #ffffff33;border-radius:12px;padding:8px 12px;margin-bottom:5px;font-size:14px;
   pointer-events:auto}
