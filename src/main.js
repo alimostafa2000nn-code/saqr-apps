@@ -1341,10 +1341,12 @@ function showResultScreen(){ try {
     const r = modes.state().result || {};
     const rows = (r && r.scoreboard) || [];
     const me = rows.find(x => x.human) || {};
-    const rank = rows.findIndex(x => x.human) + 1;
+    // الترتيب: modes بتحسبه في result.rank — بنقراه الأول، والحساب من الصفوف fallback
+    const _ri = rows.findIndex(x => x.human);
+    const rank = (r && r.rank) || (_ri >= 0 ? _ri + 1 : 1);
     menu.showResults({
       win: r && r.draw ? null : (r && r.winner === 0),
-      kills: (r && r.kills) || 0, damage: me.damage || 0,
+      kills: (r && r.kills) || 0, damage: (me.damage != null ? me.damage : (r && r.damage)) || 0,
       accuracy: me.accuracy == null ? null : me.accuracy,
       headshots: me.headshots || 0, time: (r && r.duration) || 0,
       rank: rank || 0, score: (r && r.score) || 0,
