@@ -2233,6 +2233,40 @@ function create(ctx) {
             });
             box.appendChild(nrow);
           } catch (e) {}
+          /* تعديل أسماء وأشكال الجنود (طلب علي ٤:٢٨) */
+          try {
+            const list = document.createElement('div');
+            list.style.cssText = 'display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-radius:10px;background:#ffffff10;font-size:13px';
+            const head = document.createElement('div');
+            head.textContent = 'جنودك: الاسم والشكل';
+            head.style.cssText = 'font-weight:700;opacity:.85';
+            list.appendChild(head);
+            const varCount = Math.max(20, (function () { try { return (character.variants() || []).length; } catch (e) { return 0; } })());
+            botLook(3).forEach((b, i) => {
+              const row = document.createElement('div');
+              row.style.cssText = 'display:flex;align-items:center;gap:6px';
+              const inp = document.createElement('input');
+              inp.value = b.name;
+              inp.maxLength = 14;
+              inp.placeholder = 'اسم الجندي';
+              inp.style.cssText = 'flex:1;min-width:0;padding:6px 8px;border-radius:8px;border:1px solid #ffffff2a;background:#00000040;color:#fff;font:600 13px Cairo,sans-serif';
+              const commit = () => { setBotName(b.key, inp.value); };
+              inp.addEventListener('change', commit);
+              inp.addEventListener('blur', commit);
+              const vb = document.createElement('div');
+              const cur = BOT_CUSTOM.variants[b.key];
+              vb.textContent = 'الشكل: ' + AD(((cur == null ? i : cur) % varCount) + 1);
+              vb.style.cssText = 'padding:6px 10px;border-radius:8px;background:#d8b45a;color:#111;font-weight:700;white-space:nowrap';
+              vb.addEventListener('pointerdown', () => {
+                const c2 = BOT_CUSTOM.variants[b.key];
+                setBotVariant(b.key, (((c2 == null ? i : c2) + 1) % varCount));
+                paint();
+              });
+              row.appendChild(inp); row.appendChild(vb);
+              list.appendChild(row);
+            });
+            box.appendChild(list);
+          } catch (e) {}
         } catch (e) {}
   /* حجم الخريطة: تلقائي / صغيرة / وسط / كبيرة */
         try {
@@ -2555,10 +2589,61 @@ function create(ctx) {
     return i;
   }
 
+  /* ---------- تعديل أسماء وأشكال الجنود من شاشة البدء (طلب علي ٤:٢٨) ----------
+     مفتاح كل جندي = الجهة + ترتيبه: 'mate0..2' لزمايلي، 'foe0..N' للأعداء. */
+  const MATE_NAMES = ['محمد', 'أحمد', 'كريم', 'يوسف'];
+  const BOT_CUSTOM = { names: {}, variants: {} };
+
+  /* consumed by: botName + لوحات الأسماء + صفوف التعديل + api.botLook */
+  function botCustomAt(key, fallbackName) {
+    const k = String(key);
+    const nm = BOT_CUSTOM.names[k];
+    const vr = BOT_CUSTOM.variants[k];
+    let fb = fallbackName;
+    if (!fb) {
+      const mm = /^mate(\d+)$/.exec(k);
+      if (mm) fb = MATE_NAMES[(+mm[1]) % MATE_NAMES.length];
+    }
+    return {
+      key: k,
+      name: (nm !== undefined && nm !== '') ? nm : (fb || ''),
+      variant: (vr === undefined ? null : vr)
+    };
+  }
+  function setBotName(key, name) {
+    const k = String(key);
+    const nm = String(name == null ? '' : name).trim().slice(0, 14);
+    if (nm) BOT_CUSTOM.names[k] = nm; else delete BOT_CUSTOM.names[k];
+    return botCustomAt(k);
+  }
+  function setBotVariant(key, v) {
+    const k = String(key);
+    const n = parseInt(v, 10);
+    if (!isNaN(n) && n >= 0) BOT_CUSTOM.variants[k] = n; else delete BOT_CUSTOM.variants[k];
+    return botCustomAt(k);
+  }
+  /* اللي بيقراه أي حد بره: أسماء وأشكال الجنود اللي هيدخلوا معايا */
+  function botLook(count) {
+    const out = [];
+    const n = Math.max(0, Math.min(3, count == null ? 3 : (count | 0)));
+    for (let i = 0; i < n; i++) out.push(botCustomAt('mate' + i, MATE_NAMES[i % MATE_NAMES.length]));
+    return out;
+  }
+
   function botName(id) {
     try {
       const m = /^bot(\d+)$/.exec(String(id || ''));
       if (m) { const b = botList()[+m[1]]; if (b && b.name) return b.name; }
+      const l0 = botList();
+      for (const b of l0) {
+        if (b && b.id === id && b.name) {
+          const slot = l0.filter(x => x && x.team === b.team).indexOf(b);
+          const side = (b.team === (S.players.find(p => p.id === S.humanId) || {}).team) ? 'mate' : 'foe';
+          const c = botCustomAt(side + Math.max(0, slot));
+          if (c.name) return c.name;
+          return b.name;
+        }
+      }
       const l = botList();
       for (const b of l) { if (b && (b.id === id || (b.m && b.m.userData && b.m.userData.id === id))) return b.name || ''; }
     } catch (e) {}
@@ -2581,7 +2666,7 @@ function create(ctx) {
     if (recount) MARKS.boxes = boxes;
     const m = new THREE.Matrix4();
     const names = [];
-    let n = 0;
+    let n = 0, mateSlot = 0, foeSlot = 0;
     MARKS.last = { list: list.length, sameTeam: 0, inRange: 0, blocked: 0 };
     for (const e of list) {
       if (!e || e.id === S.humanId) continue;
@@ -2589,7 +2674,11 @@ function create(ctx) {
         /* لوحات الأسماء: «الفريق والعدو» → اسم العدو بلون أحمر، من غير علامة فوقه */
         if (NAMETAGS.mode === 'all' && e.alive !== false && names.length < 8) {
           const ex = e.x - (me ? me.x : 0), ez = e.z - (me ? me.z : 0);
-          if (Math.hypot(ex, ez) <= MARK_RANGE) names.push({ x: e.x, z: e.z, name: botName(e.id), color: ENEMY_COLOR });
+          if (Math.hypot(ex, ez) <= MARK_RANGE) {
+            const cn = botCustomAt('foe' + foeSlot);
+            foeSlot++;
+            names.push({ x: e.x, z: e.z, name: cn.name || botName(e.id), color: ENEMY_COLOR });
+          }
         }
         continue;                                            // الأعداء: مفيش علامة
       }
@@ -2601,7 +2690,11 @@ function create(ctx) {
       if (recount && blockedFor(e.x, e.z, boxes)) { MARKS.last.blocked++; continue; }   // ورا حيطة
       m.makeTranslation(e.x, 2.75, e.z);
       try { MARKS.mesh.setMatrixAt(n, m); } catch (err) { break; }
-      if (names.length < 8) names.push({ x: e.x, z: e.z, name: botName(e.id), color: SQ_COLORS[n % SQ_COLORS.length] });
+      if (names.length < 8) {
+        const cn = botCustomAt('mate' + mateSlot, MATE_NAMES[mateSlot % MATE_NAMES.length]);
+        mateSlot++;
+        names.push({ x: e.x, z: e.z, name: cn.name || botName(e.id), color: SQ_COLORS[(mateSlot - 1) % SQ_COLORS.length] });
+      }
       n++;
       if (n >= MARKS.max) break;
     }
@@ -2872,7 +2965,8 @@ function create(ctx) {
       const rs = SQUAD_API ? SQUAD_API.squad() : [];
       for (const p of rs) {
         if (out.length >= 4) break;
-        out.push({ name: (p && p.name) || '', color: SQ_COLORS[out.length % SQ_COLORS.length] });
+        const c = out.length === 0 ? null : botCustomAt('mate' + (out.length - 1), MATE_NAMES[(out.length - 1) % MATE_NAMES.length]);
+        out.push({ name: (c && c.name) || (p && p.name) || '', color: SQ_COLORS[out.length % SQ_COLORS.length] });
       }
     } catch (e) {}
     const def = ['أنت', 'برق', 'رمزي', 'غيث'];
@@ -3129,6 +3223,7 @@ function create(ctx) {
     MODE_ORDER, maxPlayersFor,
     points: () => S.points, waves: () => S.waves,
     on, off, destroy,
+    botCustomAt, setBotName, setBotVariant, botLook,
     nametags: (v) => { if (v === 'team' || v === 'all' || v === 'none') NAMETAGS.mode = v; return NAMETAGS.mode; },
     lobby: lobbyShow, lobbyHide, lobbyPlan, lobbyPickTeam, lobby3dState: () => ({ on: LOBBY3D.on, figs: LOBBY3D.figs.length, names: LOBBY3D.names.map(e => e.textContent), t: LOBBY3D.t, camX: LOBBY3D.cam ? +LOBBY3D.cam.position.x.toFixed(2) : 0, headY: LOBBY3D.figs[0] && LOBBY3D.figs[0].userData.head ? +LOBBY3D.figs[0].userData.head.position.y.toFixed(3) : 0 }),
     config: () => (S.cfg ? Object.assign({}, S.cfg) : null),
