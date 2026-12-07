@@ -265,7 +265,8 @@ function buildSets() {
   newSet('sandbag', new THREE.BoxGeometry(1.0, 0.34, 0.5), 0xb8a074, { kind: 'default', cast: false });
   newSet('rock', new THREE.IcosahedronGeometry(1, 0), 0x9c9184, { kind: 'stone' });
   newSet('bush', bushGeo(), 0x6d7f42, { kind: 'foliage' });
-  newSet('palmTrunk', new THREE.CylinderGeometry(0.17, 0.26, 1, 6), 0x8a6844, { kind: 'wood' });
+  // ٨١٩: جذع نخلة حقيقي ٣٠–٤٠سم (كان ٣٤–٥٢سم وشكله ٢م في الكادر)
+  newSet('palmTrunk', new THREE.CylinderGeometry(0.13, 0.17, 1, 6), 0x8a6844, { kind: 'wood' });
   newSet('palmFrond', palmFrondGeo(), 0x5d7f3c, { kind: 'foliage' });
   newSet('pole', new THREE.CylinderGeometry(0.11, 0.16, 1, 6), 0x7d6a52, { kind: 'wood' });
     newSet('carBody', new THREE.BoxGeometry(1.95, 0.8, 4.3), 0x6d5a4a, { kind: 'metal' });
@@ -276,7 +277,7 @@ function buildSets() {
   newSet('fence', new THREE.BoxGeometry(2.2, 0.95, 0.09), 0xa98457, { kind: 'wood', cast: false, tex: 'wood' });
   newSet('silo', new THREE.CylinderGeometry(2.1, 2.1, 1, 10), 0x9aa0a4, { kind: 'metal' });
   // كثافة بصرية: سنط (شجر صحراوي)، حشيش ناشف، شجيرة صغيرة، شجرة ميتة
-  newSet('acaciaTrunk', new THREE.CylinderGeometry(0.15, 0.26, 1, 5), 0x6b4f33, { kind: 'wood' });
+  newSet('acaciaTrunk', new THREE.CylinderGeometry(0.11, 0.19, 1, 5), 0x6b4f33, { kind: 'wood' });
   newSet('acaciaCrown', acaciaCrownGeo(), 0xffffff, { kind: 'foliage', leaf: true });
   newSet('roofGable', gableGeo(), 0xa98457, { kind: 'wood', tex: 'wood' });
   newSet('post', new THREE.BoxGeometry(1, 1, 1), 0x8b6b4a, { kind: 'wood', tex: 'wood' });
@@ -1205,9 +1206,9 @@ function dirtPaths(size, geo, roads) {
 
 // ٨١٥: جبال الأفق — ٣ طبقات (ألوان علي: #7E93A6 / #93A6B5 / #A8B8C4)
 export const MTN_LAYERS = [
-  { key: 'near', rMul: 0.92, farMul: 0.70, col: 0x7E93A6, hMin: 55,  hMax: 115, seg: 84, seed: 4411 },
-  { key: 'mid',  rMul: 1.02, farMul: 0.80, col: 0x93A6B5, hMin: 80,  hMax: 150, seg: 64, seed: 8821 },
-  { key: 'far',  rMul: 1.14, farMul: 0.90, col: 0xA8B8C4, hMin: 105, hMax: 190, seg: 48, seed: 1237 },
+  { key: 'near', rMul: 0.92, farMul: 0.4667, col: 0x7E93A6, hMin: 55,  hMax: 115, seg: 84, seed: 4411 },
+  { key: 'mid',  rMul: 1.02, farMul: 0.5167, col: 0x93A6B5, hMin: 80,  hMax: 150, seg: 64, seed: 8821 },
+  { key: 'far',  rMul: 1.14, farMul: 0.5667, col: 0xA8B8C4, hMin: 105, hMax: 190, seg: 48, seed: 1237 },
 ];
 // جبال الأفق: ٣ طبقات silhouette باهتة (مرجع علي) — من غير ضباب عشان تفضل واضحة
 function horizonMountains(size) {

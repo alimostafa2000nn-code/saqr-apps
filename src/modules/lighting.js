@@ -821,7 +821,7 @@ function applyTOD(h) {
   // أرضية للوش المظلوم: ضوء مالئ بارد من ناحية عكس الشمس، عشان الحيطة اللي في الضل تفضل حيطة مش فاضي
   if (S.fill) { S.fill.intensity = 0.18 + p.hemiI * 0.12; try { S.fill.color.setHex(0x8fb0d8); } catch (e) {} }
   if (S.scene) {
-    if (!S.scene.fog || !S.scene.fog.isFog) S.scene.fog = new THREE.Fog(p.hor.clone(), 60, 320);
+    if (!S.scene.fog || !S.scene.fog.isFog) S.scene.fog = new THREE.Fog(p.hor.clone(), 70, 450);
     else S.scene.fog.color.copy(p.hor).lerp(_cA.setHex(0x9aa8b8), 0.55);   // ٧٦٥: ضباب رمادي-أزرق مش أصفر
     /* ضباب خطي */
     if (S.scene.background && S.scene.background.isTexture) { /* سماء HDRI هي المسؤولة */ }
@@ -959,8 +959,9 @@ function stripStars(tex) {
 // ٧٩٥: قفل الهيز — لون الضباب والسماء رمادي وردي باهت #8E8282 زي لوحة علي
 function hazeLock() {
   if (!S.scene) return;
-  const haze = 0x9aa3a8;   // ٨٠٧: ضباب رمادي-أزرق زي فريمات ببجي
-  if (!S.scene.fog || !S.scene.fog.isFog) { try { S.scene.fog = new THREE.Fog(haze, 60, 320); } catch (e) {} }
+  // ٨٢٠: ضباب بلون الجبال #93A6B5 (كان رمادي) ومدّ لـ٤٥٠ عشان الأفق يبان فيه عمق
+  const haze = 0x93A6B5;
+  if (!S.scene.fog || !S.scene.fog.isFog) { try { S.scene.fog = new THREE.Fog(haze, 70, 450); } catch (e) {} }
   try { S.scene.fog.color.setHex(haze); } catch (e) {}
   try { S.scene.fog.near = 60; S.scene.fog.far = 320; if (S.scene.fog.density == null) S.scene.fog.density = 0; } catch (e) {}
   if (S.scene.background && S.scene.background.isColor) S.scene.background.setHex(haze);
@@ -1272,35 +1273,34 @@ function occlusionPass(dt) {
   _occHidden.length = 0;
   for (const m of _occFaded) { try { m.opacity = 1; m.transparent = !!m.__t0; m.__occ = 0; } catch (e) {} }
   _occFaded.length = 0;
-  const target = new THREE.Vector3(P.x, (P.y || 0) + 0.9, P.z);
-  const from = cam.position;
-  const dir = target.clone().sub(from);
+  // ٨١٩: camera collision — من راس اللاعب ناحية الكاميرا، ولو فيه عائق نقصّر مسافة الكاميرا
+  const head = new THREE.Vector3(P.x, (P.y || 0) + 1.55, P.z);
+  const dir = cam.position.clone().sub(head);
   const dist = dir.length();
-  try { W && (W.__OCCDBG = { camIs: !!cam.isCamera, dist: +dist.toFixed(2) }); } catch (e) {}
-  if (dist < 1.5 || dist > 14) return;
+  if (dist < 0.4) return;
   dir.normalize();
-  _occRay.set(from, dir);
-  _occRay.far = dist - 0.9;
+  _occRay.set(head, dir);
+  _occRay.far = dist;
+  const _skip = /wa_ground_overlay|wa_dirt_paths|wa_mtn|wa_mountains|lighting_|wa_sky/;
+  let cand = [];
+  try {
+    scene.traverse(o => {
+      if (!(o.isMesh || o.isInstancedMesh)) return;
+      if (!o.geometry || !o.material || !o.visible) return;
+      if (_skip.test(o.name || '')) return;
+      cand.push(o);
+    });
+  } catch (e) { return; }
   let hits = [];
-  let _cand = [];
-  try { scene.traverse(o => { if ((o.isMesh || o.isInstancedMesh) && o.geometry && o.material && o.visible) _cand.push(o); }); } catch (e) {}
-  try { hits = _occRay.intersectObjects(_cand, false); } catch (e) { try { W && W.__OCCDBG && (W.__OCCDBG.err = String(e).slice(0,160)); } catch (_) {} return; }
-  try { W && W.__OCCDBG && (W.__OCCDBG.hits = hits.length); } catch (e) {}
-  let n = 0;
-  for (const h of hits) {
-    if (n >= 6) break;
-    const o = h.object;
-    if (!o || o.name === 'lighting_atmos' || (S.sky && o === S.sky)) continue;
-    if (o.isInstancedMesh && h.instanceId != null) {
-      const m4 = new THREE.Matrix4(); o.getMatrixAt(h.instanceId, m4);
-      _occHidden.push({ im: o, id: h.instanceId, mat: m4.clone() });
-      o.setMatrixAt(h.instanceId, new THREE.Matrix4().makeScale(0, 0, 0));
-      o.instanceMatrix.needsUpdate = true;
-      n++;
-    } else {
-      const mats = Array.isArray(o.material) ? o.material : [o.material];
-      for (const m of mats) { if (!m || m.__occ) continue; m.__occ = 1; m.__t0 = m.transparent; _occFaded.push(m); m.transparent = true; m.opacity = 0.25; }
-      n++;
+  try { hits = _occRay.intersectObjects(cand, false); } catch (e) { try { W && W.__OCCDBG && (W.__OCCDBG.err = String(e).slice(0, 160)); } catch (_) {} return; }
+  try { W && (W.__OCCDBG = { camIs: !!cam.isCamera, dist: +dist.toFixed(2), hits: hits.length }); } catch (e) {}
+  // العائق الأول قدام الكاميرا: نقرّبها منه بدل ما نشفّف الشجر
+  if (hits.length) {
+    const h0 = hits[0];
+    const d = Math.max(0.6, h0.distance - 0.25);
+    if (d < dist - 0.05) {
+      cam.position.copy(head).addScaledVector(dir, d);
+      try { W && W.__OCCDBG && (W.__OCCDBG.pulled = +d.toFixed(2), W.__OCCDBG.by = h0.object.name || '?'); } catch (e) {}
     }
   }
 }
