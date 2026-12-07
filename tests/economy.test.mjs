@@ -616,5 +616,7 @@ ok4(E.ensureBadge() === false, 'ensureBadge is a quiet no-op when there is no pl
 ok4(E.playEmoteOn(null).ok === false, 'playEmoteOn with no model is a quiet no-op');
 ok4(E.playEmoteOn(new THREE.Group()).why === 'no-bones', 'playEmoteOn on a model with no rig bones says so instead of crashing');
 ok4(E.stopEmote() === true, 'stopEmote is safe to call when nothing is dancing');
+ok4(E.setLobbyModel(null) === false, 'setLobbyModel with nothing clears it instead of lying');
+ok4(E.lobbyReady({ count: 4 }).ok === false, 'lobby_ready with no model yet is a quiet no-op');
 console.log(fail ? '\n' + fail + ' FAILED, ' + pass + ' passed' : '\nALL ECONOMY TESTS PASSED (' + pass + ' passed)');
 process.exit(fail ? 1 : 0);

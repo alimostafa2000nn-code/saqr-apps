@@ -1431,6 +1431,22 @@ function danceBones(obj) {
   return found;
 }
 
+// اللوبي: فريق الأوضاع بيطلق `lobby_ready` مع { count }. الموديل ممكن ييجي مع الحدث
+// ({ model }) أو يتسجّل مرة واحدة بـ `__ECO.setLobbyModel(obj)`.
+const LOBBY = { model: null, events: 0 };
+
+export function setLobbyModel(obj) {
+  LOBBY.model = obj || null;
+  return !!LOBBY.model;
+}
+
+export function lobbyReady(d) {
+  LOBBY.events++;
+  const m = (d && (d.model || d.obj)) || LOBBY.model || playerObj();
+  if (!m) return { ok: false, why: 'no-model' };
+  try { return playEmoteOn(m); } catch (e) { return { ok: false, why: 'error' }; }
+}
+
 export function stopEmote() {
   if (DANCE.timer) { try { clearTimeout(DANCE.timer); } catch (e) {} DANCE.timer = 0; }
   for (const s of DANCE.saved) {
@@ -2074,6 +2090,7 @@ register('economy', {
     CTX = ctx || null;
     P = read();
     on('character:built', onCharacterBuilt);
+    on('lobby_ready', lobbyReady);   // ٥٥٤: الرقصة في اللوبي
     P.level = levelOf(P.xp);
     ensureMissions();
     ensureChallengeSkins();   // ملف قديم أو قتلات عدّت الحد قبل الميزة
@@ -2095,7 +2112,7 @@ register('economy', {
         }),
         weaponClass,
         look: applyLook, lookSkin, emote: playEmote, emoteItem, setLook, pickVariantId,
-        weaponLevel, vehiclePaint, chutePaint, applyBadge, ensureBadge, playEmoteOn, stopEmote,
+        weaponLevel, vehiclePaint, chutePaint, applyBadge, ensureBadge, playEmoteOn, stopEmote, setLobbyModel, lobbyReady,
         test: __test,
       };
     } catch (e) {}
