@@ -164,6 +164,7 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
     ['jump','#ph-a-jump'],['crouch','#ph-a-crouch'],['use','#ph-a-use'],
     ['med','#ph-a-med'],['grenade','#ph-a-grenade'],['bag','#ph-a-inventory'],
     ['map','#ph-map'],['slots','#ph-slots'],['ammo','#ph-ammo'],['hp','#sq-hp'],
+    ['time','#ph-time'],['comp','#ph-comp'],['kf','#ph-kf'],['bigmap','#ph-bigmap'],['prone','#ph-a-prone'],
   ];
   const scanExt=()=>{
     for(const [id,sel] of EXT){

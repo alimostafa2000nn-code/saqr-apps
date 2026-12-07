@@ -333,7 +333,8 @@ function buildButtons() {
   mkBtn('follow', 'أمر', () => orderFollow(), { hidden: true });
   mkBtn('self', T('sq_self'), () => selfRevive(), { hidden: true });
   mkBtn('tower', 'برج', () => useTower(), { hidden: true });
-  const _bl = mkBtn('balloon', 'ماركر', () => callBalloon(), { hidden: true });
+  // قرار ١٠:١٨ — زرار «ماركر» (البالون) اتشال من الـHUD نهائيًا: مش في تخطيط ببجي وبيقع فوق خانات السلاح
+  const _bl = null;
   if (_bl) markerStyle(_bl);
   mkBtn('comeback', T('sq_comeback'), () => startComeback(), { hidden: true });
   mkBtn('ability', 'نجمة', () => useAbility(), { hidden: true });

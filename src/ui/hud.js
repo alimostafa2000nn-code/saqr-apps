@@ -161,11 +161,11 @@ html.lefty #ph-fl{right:33vmin;left:auto}
 #ph #ph-w2{font:700 1.5vh/1 'Teko','Almarai',system-ui!important;color:#ffffffb0!important}
 /* خانتين سلاح أفقيين تحت يمين جنب الذخيرة */
 #ph #ph-slots{left:auto!important;right:14vw!important;bottom:1.4vh!important;top:auto!important;flex-direction:row!important;gap:1.4vw!important}
-#ph #ph-slots .sl{width:6.4vw!important;height:6.4vw!important;border-radius:5px!important;font:800 2.2vh/1 'Teko','Almarai',system-ui!important;background:#00000059!important;border:1px solid #ffffff2e!important}
+#ph #ph-slots .sl{width:7.6vw!important;height:7.6vw!important;border-radius:6px!important;font:800 2.6vh/1 'Teko','Almarai',system-ui!important;background:#00000059!important;border:1px solid #ffffff2e!important}
 #ph #ph-slots .sl{position:relative!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:0!important}
-#ph #ph-slots .sl .sico{display:block;width:78%;height:1.9vh;line-height:0}
+#ph #ph-slots .sl .sico{display:block;width:86%;height:2.6vh;line-height:0}
 #ph #ph-slots .sl .sico svg{width:100%;height:100%;display:block}
-#ph #ph-slots .sl .sam{font:800 1.7vh/1 'Teko','Almarai',system-ui!important;color:#fff!important;text-decoration:none!important;opacity:.95}
+#ph #ph-slots .sl .sam{font:800 2.1vh/1 'Teko','Almarai',system-ui!important;color:#fff!important;text-decoration:none!important;opacity:.98}
 #ph #ph-sl2{display:none!important}
 /* قوس الأكشن على شمال النار */
 #ph #ph-move{position:absolute!important;left:auto!important;right:0!important;top:0!important;width:0!important;height:0!important}
@@ -178,8 +178,8 @@ html.lefty #ph-fl{right:33vmin;left:auto}
 /* قرار ٨:٣١: الشنطة تحت شمال جنب العصا، والدوا/القنبلة شمال النار جنب الأكشن */
 #ph #ph-aux{position:fixed!important;left:0!important;top:0!important;width:0!important;height:0!important;display:block!important;gap:0!important}
 #ph #ph-a-inventory{position:fixed!important;left:38vw!important;right:auto!important;bottom:14vh!important;width:6vw!important;height:6vw!important}
-#ph #ph-a-med{position:fixed!important;right:auto!important;left:65.2vw!important;top:30.8vh!important;width:5vw!important;height:5vw!important}
-#ph #ph-a-grenade{position:fixed!important;right:auto!important;left:72.9vw!important;top:30.8vh!important;width:5vw!important;height:5vw!important}
+#ph #ph-a-med{position:fixed!important;right:auto!important;left:56.5vw!important;top:36vh!important;width:5vw!important;height:5vw!important}
+#ph #ph-a-grenade{position:fixed!important;right:auto!important;left:56.5vw!important;top:52vh!important;width:5vw!important;height:5vw!important}
 #sq-root #sq-squad{left:auto!important;right:0.8vw!important;top:15.6vw!important;bottom:auto!important;width:auto!important;max-height:none!important;overflow:visible!important;background:none!important;display:flex!important;flex-direction:row!important;gap:0!important}
 #sq-root #sq-rows{flex-direction:row!important;gap:0.5vw!important;align-items:center!important;max-height:none!important;overflow:visible!important}
 #sq-root #sq-rows>div{font-size:1.6vh!important;line-height:1.6vh!important;height:2.4vh!important;min-width:4.6vw!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:0.3vw!important;padding:0 0.4vw!important;border-radius:4px!important;white-space:nowrap!important;overflow:hidden!important}
