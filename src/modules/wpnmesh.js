@@ -3,11 +3,11 @@
 // ليه: البوت في bots.js شايل `BoxGeometry(0.07,0.09,0.62)` — صندوق خشب عايم قدام الصدر،
 // مفيش ماسورة ولا مخزن ولا أخمص. والـ١٨ سلاح الجديدة كلها بتستعير ميشات موجودة بالـalias،
 // فـP90 بيبان PP-19 وWin94 بيبان SKS. الملف ده بيبني الشكل من أجزاء بدائية (receiver،
-// ماسورة، handguard، مخزن، أخمص، مسدس، قاعدة منظار، كاتم، bipod) ببارامترات لكل سلاح.
+// ماسورة، handguard، مخزن، أخمص، مسدس، منظار، كاتم، bipod، أنبوبة شوزن) ببارامترات لكل سلاح.
 //
 // الاستخدام:  import { build } from './wpnmesh.js';
-//             const g = build('p90');           // Group جاهز يتحط في الإيد
-//             const g = build(id, { cat });     // لو مش في SPEC، بياخد شكل الفئة
+//             const g = build('p90');            // Group جاهز يتحط في الإيد
+//             const g = build(id, { cat });      // لو مش في SPEC، بياخد شكل الفئة
 //             const g = build(id, { lod: true }); // نسخة خفيفة (بدون تفاصيل صغيرة)
 //
 // المحور: الماسورة على -Z، فوق +Y، المقبض عند نقطة الأصل، بالمتر — نفس اتفاقية المانيفست.
@@ -18,23 +18,24 @@ const MAT = {
   poly: new THREE.MeshLambertMaterial({ color: 0x3c3d37 }),
   wood: new THREE.MeshLambertMaterial({ color: 0x6b4a2a }),
   dark: new THREE.MeshLambertMaterial({ color: 0x1b1c1f }),
+  glass: new THREE.MeshLambertMaterial({ color: 0x24303a }),
 };
 
 // L = الطول الكلي (م) · bar = طول الماسورة · mag = box|curved|drum|none
-// stock = solid|skeleton|none · bull = bullpup · sup = كاتم · bipod · wood = أخمص خشب
+// stock = solid|skeleton|none|folding · bull = bullpup · sup = كاتم · bipod · wood = أخمص خشب
 export const SPEC = {
   // --- الأسلحة الجديدة (batch 1) ---
-  famas:    { L: 0.76, bar: 0.34, mag: 'box',      stock: 'none',     bull: 1, carry: 1 },
+  famas:    { L: 0.76, bar: 0.34, mag: 'box',      stock: 'none',     bull: 1 },
   g36c:     { L: 0.72, bar: 0.30, mag: 'curved',   stock: 'folding' },
-  p90:      { L: 0.50, bar: 0.23, mag: 'box',      stock: 'none',     bull: 1, top: 1 },
-  mp5k:     { L: 0.45, bar: 0.14, mag: 'curved',   stock: 'none' },
-  s12k:     { L: 0.91, bar: 0.42, mag: 'box',      stock: 'solid' },
+  p90:      { L: 0.50, bar: 0.20, mag: 'box',      stock: 'none',     bull: 1 },
+  mp5k:     { L: 0.45, bar: 0.13, mag: 'curved',   stock: 'none' },
+  s12k:     { L: 0.91, bar: 0.40, mag: 'box',      stock: 'solid' },
   s1897:    { L: 1.00, bar: 0.52, mag: 'none',     stock: 'solid',    wood: 1, pump: 1 },
-  o12:      { L: 0.86, bar: 0.38, mag: 'drum',     stock: 'solid' },
-  dbs:      { L: 0.70, bar: 0.40, mag: 'none',     stock: 'solid',    wood: 1 },
+  o12:      { L: 0.86, bar: 0.36, mag: 'drum',     stock: 'solid' },
+  dbs:      { L: 0.70, bar: 0.42, mag: 'none',     stock: 'solid',    wood: 1 },
   mosin:    { L: 1.23, bar: 0.62, mag: 'none',     stock: 'solid',    wood: 1, bolt: 1 },
   win94:    { L: 1.10, bar: 0.52, mag: 'none',     stock: 'solid',    wood: 1, lever: 1 },
-  vss:      { L: 0.89, bar: 0.30, mag: 'box',      stock: 'skeleton', sup: 1 },
+  vss:      { L: 0.89, bar: 0.26, mag: 'box',      stock: 'skeleton', sup: 1 },
   slr:      { L: 1.02, bar: 0.48, mag: 'box',      stock: 'solid' },
   mk47:     { L: 0.88, bar: 0.36, mag: 'curved',   stock: 'solid' },
   mg3:      { L: 1.22, bar: 0.55, mag: 'drum',     stock: 'solid',    bipod: 1 },
@@ -43,11 +44,11 @@ export const SPEC = {
   skorpion: { L: 0.27, bar: 0.11, mag: 'box',      stock: 'none',     pistol: 1 },
   r45:      { L: 0.28, bar: 0.14, mag: 'none',     stock: 'none',     pistol: 1, wood: 1 },
   // --- ميشات موجودة بتُستعار كـalias (نفس الشكل تقريبًا) ---
-  aug:      { L: 0.79, bar: 0.36, mag: 'box',      stock: 'none',     bull: 1, carry: 1 },
-  groza:    { L: 0.70, bar: 0.24, mag: 'curved',   stock: 'none',     bull: 1, carry: 1 },
-  qbz:      { L: 0.88, bar: 0.38, mag: 'curved',   stock: 'solid',    bull: 1 },
-  pp19:     { L: 0.66, bar: 0.28, mag: 'drum',     stock: 'folding' },
-  smg:      { L: 0.60, bar: 0.22, mag: 'curved',   stock: 'folding' },
+  aug:      { L: 0.79, bar: 0.36, mag: 'box',      stock: 'none',     bull: 1 },
+  groza:    { L: 0.70, bar: 0.24, mag: 'curved',   stock: 'none',     bull: 1 },
+  qbz:      { L: 0.75, bar: 0.30, mag: 'curved',   stock: 'none',     bull: 1 },
+  pp19:     { L: 0.66, bar: 0.26, mag: 'drum',     stock: 'folding' },
+  smg:      { L: 0.60, bar: 0.20, mag: 'curved',   stock: 'folding' },
   shotgun:  { L: 0.98, bar: 0.50, mag: 'none',     stock: 'solid',    pump: 1 },
   sawed_off:{ L: 0.55, bar: 0.26, mag: 'none',     stock: 'none',     wood: 1 },
   s686:     { L: 1.05, bar: 0.56, mag: 'none',     stock: 'solid',    wood: 1 },
@@ -64,6 +65,13 @@ export const SPEC = {
   rifle:    { L: 0.94, bar: 0.40, mag: 'curved',   stock: 'solid' },
 };
 
+// تفاصيل بتفرّق العائلات في الصورة من غير ما تقرا الاسم
+const SCOPE = new Set(['mosin', 'kar98k', 'm24', 'awm', 'lynx', 'vss', 'sks', 'mk14', 'slr']);
+const TUBE = new Set(['s12k', 's1897', 'o12', 'dbs', 'shotgun', 's686', 'sawed_off']); // أنبوبة تحت الماسورة
+const HANDLE = new Set(['famas', 'aug', 'p90', 'mg3', 'm249']);                          // مقبض حمل فوق
+const SHROUD = new Set(['mg3', 'm249']);
+const SMG = new Set(['smg', 'mp5k', 'pp19', 'skorpion', 'p90', 'g36c']);      // جسم تخين وماسورة قصيرة                                                 // غلاف ماسورة تخين
+
 // شكل افتراضي لكل فئة — أي سلاح مش في SPEC بياخد واحد من دول
 const BY_CAT = {
   ar: 'akm', smg: 'smg', shotgun: 'shotgun', sniper: 'm24',
@@ -77,8 +85,8 @@ function box(w, h, d, mat, x, y, z) {
   m.position.set(x, y, z);
   return m;
 }
-function cyl(r, len, mat, x, y, z) {
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 8), mat);
+function cyl(r, len, mat, x, y, z, seg) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, seg || 8), mat);
   m.rotation.x = Math.PI / 2;          // محور الأسطوانة على Z
   m.position.set(x, y, z);
   return m;
@@ -106,83 +114,127 @@ function make(id, o) {
   g.name = 'wpn_' + id;
   const metal = MAT.metal, poly = MAT.poly;
   const bodyMat = sp.wood ? MAT.wood : poly;
+  const pistol = !!sp.pistol;
 
   const L = sp.L, bar = sp.bar;
-  const recL = L * 0.30, recH = sp.pistol ? 0.045 : 0.062, recW = 0.048;
-  const recZ = sp.bull ? -L * 0.18 : 0;      // في الـbullpup الماسورة قصيرة والمخزن ورا المقبض
-  const frontZ = recZ - recL / 2;            // مقدمة الـreceiver
+  const recH = pistol ? 0.052 : (SMG.has(id) ? 0.092 : (sp.bull ? 0.088 : 0.076));
+  const recW = pistol ? 0.038 : 0.050;
+  const recL = pistol ? L * 0.42 : L * 0.30;
+  const recZ = 0;
+  const frontZ = recZ - recL / 2;                 // مقدمة الـreceiver
   const barrelEnd = frontZ - bar;
+  const yMid = recH * 0.12;                       // ارتفاع محور الماسورة
 
   // ١) الـreceiver
   g.add(box(recW, recH, recL, metal, 0, 0, recZ));
-  // ٢) الماسورة + فوّهة
-  g.add(cyl(sp.pistol ? 0.009 : 0.011, bar, metal, 0, recH * 0.15, frontZ - bar / 2));
-  if (!lod) g.add(cyl(0.016, 0.035, MAT.dark, 0, recH * 0.15, barrelEnd + 0.017));
-  // ٣) handguard فوق الماسورة
-  if (!sp.pistol && !lod) {
-    g.add(box(recW * 0.92, recH * 0.75, bar * 0.55, bodyMat, 0, recH * 0.1, frontZ - bar * 0.30));
-  }
-  // ٤) المخزن
-  if (sp.mag === 'curved') {
-    for (let i = 0; i < 3; i++) {
-      const b = box(0.032, 0.052, 0.028, metal, 0, -recH / 2 - 0.026 - i * 0.044, recZ - recL * 0.05 - i * 0.012);
-      b.rotation.x = -0.16 * i;
-      g.add(b);
+
+  // ٢) المسدس: سلايد فوق + مقبض مايل، وخلاص
+  if (pistol) {
+    g.add(box(recW * 0.96, 0.030, recL * 0.96, poly, 0, recH / 2 + 0.014, recZ - recL * 0.04)); // السلايد
+    g.add(cyl(0.0085, bar, metal, 0, yMid, frontZ - bar / 2, 8));                                // الماسورة
+    const gr = box(0.030, 0.095, 0.036, sp.wood ? bodyMat : poly, 0, -recH / 2 - 0.052, recZ + recL * 0.30);
+    gr.rotation.x = 0.26;
+    g.add(gr);
+    if (sp.wood) g.add(box(0.026, 0.030, 0.040, MAT.wood, 0, -recH / 2 - 0.012, recZ + recL * 0.30)); // مخزن المسدس الخشب
+  } else {
+    // ٢ب) الماسورة + الفوّهة
+    g.add(cyl(SHROUD.has(id) ? 0.016 : 0.011, bar, metal, 0, yMid, frontZ - bar / 2, 8));
+    if (!lod) g.add(cyl(0.016, 0.032, MAT.dark, 0, yMid, barrelEnd + 0.016, 8));
+
+    // ٣) handguard فوق الماسورة
+    if (!lod) g.add(box(recW * 0.94, recH * 0.72, bar * 0.52, bodyMat, 0, yMid, frontZ - bar * 0.30));
+
+    // ٣ب) أنبوبة الشوزن تحت الماسورة — أوضح علامة للعائلة دي
+    if (TUBE.has(id)) g.add(cyl(0.015, bar * 0.95, MAT.dark, 0, yMid - recH * 0.50, frontZ - bar * 0.48, 8));
+
+    // ٤) المخزن
+    if (sp.bull) {
+      // bullpup: المخزن ورا المقبض، والجسم جسم واحد طويل
+      if (sp.mag !== 'none') g.add(box(0.032, 0.105, 0.040, metal, 0, -recH / 2 - 0.052, recZ + recL * 0.56));
+      g.add(box(recW * 1.02, recH * 1.08, L * 0.34, bodyMat, 0, 0.004, recZ + recL / 2 + L * 0.17)); // جسم الـbullpup (أخمص مدمج)
+    } else if (sp.mag === 'curved' && SMG.has(id)) {
+      g.add(box(0.030, 0.150, 0.034, metal, 0, -recH / 2 - 0.075, recZ - recL * 0.06));
+    } else if (sp.mag === 'curved') {
+      for (let i = 0; i < 3; i++) {
+        const b = box(0.030, 0.050, 0.026, metal, 0, -recH / 2 - 0.026 - i * 0.042, recZ - recL * 0.04 - i * 0.014);
+        b.rotation.x = -0.18 * i;
+        g.add(b);
+      }
+    } else if (sp.mag === 'box') {
+      g.add(box(0.032, 0.100, 0.040, metal, 0, -recH / 2 - 0.050, recZ - recL * 0.04));
+    } else if (sp.mag === 'drum') {
+      const d = cyl(0.056, 0.028, metal, 0, -recH / 2 - 0.056, recZ - recL * 0.04, 12);
+      d.rotation.z = Math.PI / 2;
+      g.add(d);
     }
-  } else if (sp.mag === 'box') {
-    g.add(box(0.034, 0.10, 0.042, metal, 0, -recH / 2 - 0.05, recZ - recL * 0.05));
-  } else if (sp.mag === 'drum') {
-    const d = cyl(0.055, 0.030, metal, 0, -recH / 2 - 0.052, recZ - recL * 0.05);
-    d.rotation.z = Math.PI / 2;
-    g.add(d);
-  }
-  // ٥) المسدس / المقبض
-  const grip = box(0.030, 0.085, 0.038, poly, 0, -recH / 2 - 0.040, recZ + recL * 0.28);
-  grip.rotation.x = 0.22;
-  g.add(grip);
-  // ٦) الأخمص
-  if (sp.stock === 'solid') {
-    g.add(box(recW * 0.8, recH * 0.9, L * 0.26, bodyMat, 0, -recH * 0.10, recZ + recL / 2 + L * 0.13));
-  } else if (sp.stock === 'skeleton') {
-    const zc = recZ + recL / 2 + L * 0.12;
-    g.add(box(0.012, 0.014, L * 0.24, metal, 0, recH * 0.28, zc));
-    g.add(box(0.012, 0.014, L * 0.24, metal, 0, -recH * 0.34, zc));
-    g.add(box(0.014, 0.075, 0.018, metal, 0, 0, zc + L * 0.12));
-  } else if (sp.stock === 'folding') {
-    g.add(box(0.010, 0.012, L * 0.20, metal, 0.020, recH * 0.10, recZ + recL / 2 + L * 0.10));
-  }
-  // ٧) قاعدة المنظار (picatinny) — خط رفيع فوق الـreceiver
-  if (!sp.pistol && !lod) g.add(box(recW * 0.55, 0.008, recL * 0.75, MAT.dark, 0, recH / 2 + 0.004, recZ));
-  // ٨) كاتم / فرامل
-  if (sp.sup) g.add(cyl(0.019, bar * 0.55, MAT.dark, 0, recH * 0.15, barrelEnd - bar * 0.22));
-  if (sp.brake && !lod) g.add(box(recW * 0.55, recH * 0.55, 0.045, MAT.dark, 0, recH * 0.15, barrelEnd - 0.01));
-  // ٩) bipod
-  if (sp.bipod && !lod) {
-    for (const s of [-1, 1]) {
-      const leg = box(0.008, 0.10, 0.008, MAT.dark, s * 0.018, -0.055, frontZ - bar * 0.6);
-      leg.rotation.z = s * 0.28;
-      g.add(leg);
+
+    // ٥) المقبض — في الـbullpup بيتقدم للأمام
+    const gz = sp.bull ? recZ - recL * 0.55 : recZ + recL * 0.26;
+    const grip = box(0.028, 0.085, 0.036, poly, 0, -recH / 2 - 0.040, gz);
+    grip.rotation.x = 0.22;
+    g.add(grip);
+
+    // ٦) الأخمص
+    if (sp.stock === 'solid') {
+      g.add(box(recW * 0.78, recH * 0.85, L * 0.26, bodyMat, 0, -recH * 0.08, recZ + recL / 2 + L * 0.13));
+    } else if (sp.stock === 'skeleton') {
+      const zc = recZ + recL / 2 + L * 0.12;
+      g.add(box(0.012, 0.014, L * 0.24, metal, 0, recH * 0.26, zc));
+      g.add(box(0.012, 0.014, L * 0.24, metal, 0, -recH * 0.34, zc));
+      g.add(box(0.014, 0.080, 0.016, metal, 0, 0, zc + L * 0.12));
+    } else if (sp.stock === 'folding') {
+      g.add(box(0.010, 0.012, L * 0.22, metal, 0.021, recH * 0.06, recZ + recL / 2 + L * 0.11));
     }
-  }
-  // ١٠) مقبض تحكم أمامي / مضخة الشوزن
-  if ((sp.pump || sp.carry) && !lod) {
-    g.add(box(recW * 0.85, 0.030, 0.070, bodyMat, 0, -recH * 0.05, frontZ - bar * (sp.pump ? 0.35 : 0.15)));
-  }
-  // ١١) ذراع الترباس / الليفر
-  if (sp.bolt && !lod) g.add(box(0.028, 0.008, 0.008, MAT.dark, 0.026, recH * 0.10, recZ + recL * 0.12));
-  if (sp.lever && !lod) {
-    const lv = box(0.008, 0.048, 0.010, MAT.dark, 0, -recH / 2 - 0.020, recZ + recL * 0.18);
-    lv.rotation.x = 0.5;
-    g.add(lv);
+
+    // ٧) قاعدة المنظار (picatinny) فوق الـreceiver
+    if (!lod) g.add(box(recW * 0.52, 0.008, recL * 0.80, MAT.dark, 0, recH / 2 + 0.004, recZ));
+
+    // ٨) منظار — أسطوانة تخينة فوق = عائلة السنايبر/DMR
+    if (SCOPE.has(id) && !lod) {
+      const sl = L * 0.26, sr = 0.031;
+      g.add(cyl(sr, sl, MAT.dark, 0, recH / 2 + 0.044, recZ - recL * 0.10, 10));
+      g.add(cyl(sr * 1.30, 0.024, MAT.glass, 0, recH / 2 + 0.044, recZ - recL * 0.10 - sl / 2, 10)); // عدسة
+      g.add(box(0.014, 0.030, 0.014, MAT.dark, 0, recH / 2 + 0.020, recZ - recL * 0.10 - sl * 0.30)); // قاعدة
+      g.add(box(0.014, 0.030, 0.014, MAT.dark, 0, recH / 2 + 0.020, recZ - recL * 0.10 + sl * 0.30));
+    }
+
+    // ٩) كاتم / فرامل
+    if (sp.sup) g.add(cyl(0.021, bar * 0.60, MAT.dark, 0, yMid, barrelEnd - bar * 0.24, 10));
+    if (sp.brake && !lod) g.add(box(recW * 0.60, recH * 0.50, 0.042, MAT.dark, 0, yMid, barrelEnd - 0.010));
+
+    // ١٠) bipod
+    if (sp.bipod && !lod) {
+      for (const s of [-1, 1]) {
+        const leg = box(0.008, 0.11, 0.008, MAT.dark, s * 0.018, -0.060, frontZ - bar * 0.55);
+        leg.rotation.z = s * 0.30;
+        g.add(leg);
+      }
+    }
+
+    // ١١) مقبض حمل فوق (LMG وbullpup)
+    if (HANDLE.has(id) && !lod) g.add(box(0.016, 0.032, recL * 0.55, MAT.dark, 0, recH / 2 + 0.034, recZ - recL * 0.08));
+
+    // ١٢) مضخة الشوزن / مقبض أمامي
+    if ((sp.pump || sp.carry) && !lod) {
+      g.add(box(recW * 0.88, 0.032, 0.070, bodyMat, 0, -recH * 0.06, frontZ - bar * (sp.pump ? 0.34 : 0.14)));
+    }
+
+    // ١٣) ترباس / ليفر
+    if (sp.bolt && !lod) g.add(box(0.030, 0.008, 0.008, MAT.dark, 0.028, recH * 0.08, recZ + recL * 0.10));
+    if (sp.lever && !lod) {
+      const lv = box(0.008, 0.050, 0.010, MAT.dark, 0, -recH / 2 - 0.022, recZ + recL * 0.16);
+      lv.rotation.x = 0.5;
+      g.add(lv);
+    }
   }
 
   g.userData.wpnmesh = { id, L, bar, lod, parts: g.children.length };
   // نقطة الفوّهة — نفس اتفاقية المانيفست عشان باقي الكود يلاقيها
-  g.userData.muzzle = new THREE.Vector3(0, recH * 0.15, barrelEnd - (sp.sup ? bar * 0.5 : 0.02));
+  g.userData.muzzle = new THREE.Vector3(0, yMid, barrelEnd - (sp.sup ? bar * 0.5 : 0.02));
   return g;
 }
 
-/** اسم السلاح اللي الشكل مبني منه (لو حد عايز يقول للمهندس من إيه). */
+/** اسم الشكل اللي بيتبني (لو حد عايز يقول للمهندس من إيه). */
 export function meshIdFor(id, cat) {
   return SPEC[id] ? id : (BY_CAT[cat] || 'ar');
 }
@@ -199,7 +251,6 @@ export function row(ids) {
     const g = build(id, { clone: true });
     g.rotation.y = Math.PI / 2;                       // مقطع جانبي
     g.position.set(-2.4 + (i % 6) * 0.95, 1.35 - Math.floor(i / 6) * 0.42, -2.6);
-    g.userData.wpnmesh.id = id;
     D.scene.add(g);
   });
   return list.length;
