@@ -374,7 +374,8 @@ function townShell(ctx, out, b, idx) {
   idx = idx || 0;
   const w = b.w, d = b.d, h = b.h, ry = b.r || 0;
   const c = Math.cos(ry), s = Math.sin(ry);
-  const T = 0.34, DW = 1.7, DH = 2.35;
+  const T = 0.34;
+  let DW = 1.7, DH = 2.35;                        // باب المخزن بيبقى أعرض وأعلى
   const BDW = 1.5, BDH = 2.2;                     // الباب الخلفي
   const WIN_Y0 = 1.15, WIN_Y1 = 2.35;             // منسوب فتحة الشباك
   const push = (lx, ly, lz, ww, hh, dd, col, mat, solid, walk, noVisual) => {
@@ -427,17 +428,29 @@ function townShell(ctx, out, b, idx) {
   const sideLen = along ? w : d;                    // طول حيطة الباب
   // الأدوار: ٣.٣م للدور — ١ أو ٢ أو ٣ أدوار. البلكونة على الحيطة الجانبية بالتبادل
   const FLOOR_H = 3.3;
-  const nUp = Math.max(0, Math.floor((h - 0.9) / FLOOR_H));      // أدوار فوق الأرضي
+  // ===== ٥ نماذج أساسية للبيت (بتتبدّل بالدور) =====
+  const ARCHS = ['courtyard', 'balcony2', 'apartment', 'warehouse', 'corner'];
+  let arch = ARCHS[idx % ARCHS.length];
+  if (arch === 'courtyard' && h > 5.2) arch = 'balcony2';   // بيت عالي ما يبقاش دور واحد
+  b.__arch = arch;
+  let nUp = Math.max(0, Math.floor((h - 0.9) / FLOOR_H));       // أدوار فوق الأرضي
+  if (arch === 'courtyard' || arch === 'warehouse') nUp = 0;
+  else if (arch === 'balcony2') nUp = Math.min(1, nUp);
+  else if (arch === 'apartment') nUp = Math.min(3, nUp);
+  if (arch === 'warehouse') { DW = 2.6; DH = 2.8; }   // باب مخزن عريض (شيش)
+  const faceLen = along ? w : d;
+  // نموذج الركن: الباب مزحوق ناحية الركن مش في النص
+  const doorX = (arch === 'corner') ? (faceLen / 2 - DW / 2 - 0.85) : 0;
   const levels = [];
-  for (let k = 1; k <= nUp; k++) levels.push(+(k * FLOOR_H).toFixed(2));
+  for (let k = 1; k <= nUp; k++) if (k * FLOOR_H < h - 1.0) levels.push(+(k * FLOOR_H).toFixed(2));
   const balconies = levels.map((y, k) => ({ y: y, side: (k % 2 === 0) ? 1 : -1, half: 1.7, depth: 1.5 }));
   // ضلفتين لكل بيت: الباب القبلي والباب الخلفي (الميش بيتعمل بعدين مع باقي الأبواب)
   if (!S.townDoorSpecs) S.townDoorSpecs = [];
   {
-    const dOff = d / 2 - T / 2, wOff = w / 2 - T / 2;
+    const dOff = d / 2 - T / 2 + 0.05, wOff = w / 2 - T / 2 + 0.05;
     const loc = (lx, lz) => [b.x + lx * c + lz * s, b.z - lx * s + lz * c];
     const ryDoor = ry + (along ? 0 : Math.PI / 2);
-    const f = along ? loc(0, sgn * dOff) : loc(sgn * wOff, 0);
+    const f = along ? loc(doorX, sgn * dOff) : loc(sgn * wOff, doorX);
     const g = along ? loc(0, -sgn * dOff) : loc(-sgn * wOff, 0);
     S.townDoorSpecs.push({ x: f[0], z: f[1], ry: ryDoor, kind: 'front', w: DW, town: true, cx: b.x, cz: b.z });
     // باب واحد واضح لكل بيت — مفيش باب خلفي (علي: مش عايزين نخش من هنا ونطلع من هناك)
@@ -469,28 +482,78 @@ function townShell(ctx, out, b, idx) {
       if (hy0 > 0.05) put(a0, a1, 0, hy0, 'wall', hy0 > 1.5);               // تحت الفتحة: صلد لو حيطة دور، مفتوح لو عتب شباك
       if (hy1 < h - 0.05) put(a0, a1, hy1, h, 'wall', false);               // عتب فوق
     }
-    for (const [a0, a1] of holes) {
-      // حلق الشباك
-      const fw = 0.09;
+    for (const [a0, a1, wy0, wy1] of list) {
+      if (wy0 < 0.2) continue;                       // دي فتحة الباب — ليها حلق لوحده
+      // حلق الشباك: ٤ قطع حوالين الفتحة، بارزة ٦سم بره الحيطة
+      const fw = 0.09, fz = T + 0.12;
+      const mid = (a0 + a1) / 2, span = (a1 - a0) + 2 * fw, cy = (wy0 + wy1) / 2, chh = wy1 - wy0;
+      const zo = side * (half + 0.01);
       if (axis === 'z') {
-        push(a0, WIN_Y0 + 0.05, side * (half + 0.02), fw, 0.1, T + 0.08, trim, 'frame', false, 0);
-        push(a1, WIN_Y0 + 0.05, side * (half + 0.02), fw, 0.1, T + 0.08, trim, 'frame', false, 0);
+        push(a0 - fw / 2, cy, zo, fw, chh, fz, trim, 'frame', false, 0);
+        push(a1 + fw / 2, cy, zo, fw, chh, fz, trim, 'frame', false, 0);
+        push(mid, wy0 - fw / 2, zo, span, fw, fz, trim, 'frame', false, 0);
+        push(mid, wy1 + fw / 2, zo, span, fw, fz, trim, 'frame', false, 0);
       } else {
-        push(side * (half + 0.02), WIN_Y0 + 0.05, a0, T + 0.08, 0.1, fw, trim, 'frame', false, 0);
-        push(side * (half + 0.02), WIN_Y0 + 0.05, a1, T + 0.08, 0.1, fw, trim, 'frame', false, 0);
+        push(zo, cy, a0 - fw / 2, fz, chh, fw, trim, 'frame', false, 0);
+        push(zo, cy, a1 + fw / 2, fz, chh, fw, trim, 'frame', false, 0);
+        push(zo, wy0 - fw / 2, mid, fz, fw, span, trim, 'frame', false, 0);
+        push(zo, wy1 + fw / 2, mid, fz, fw, span, trim, 'frame', false, 0);
       }
     }
     return spans;
   };
 
-  /* ---- الحيطة القبلية (باب) ---- */
+  /* ---- الحيطة القبلية (باب) + شبابيك على الوش ---- */
   const doorA = DW / 2;
+  // شبابيك الوش: مقاسين مختلفين حسب النموذج (بيت الفناء والمخزن من غير شبابيك وش)
+  const frontHoles = [];
+  if (arch !== 'courtyard' && arch !== 'warehouse') {
+    const half2 = faceLen / 2 - T;
+    if (half2 > 2.6) {
+      const wide = arch === 'apartment' ? 1.5 : 1.1;
+      const a0 = -half2 + 0.9, a1 = half2 - 0.9 - wide;
+      if (doorX <= 0.01) frontHoles.push([a0, a0 + wide]);
+      if (doorX >= -0.01) frontHoles.push([a1, a1 + wide]);
+    }
+  }
+  // العمارة: صف شبابيك تاني فوق — بيبان دورين من بره
+  const upRow = (arch === 'apartment' && h > 5.4) ? { y0: 3.6, y1: 4.8 } : null;
+  const hiRow = ((arch === 'courtyard' || arch === 'warehouse') && h > 4.2) ? { y0: 2.75, y1: 3.65 } : null;
+  const frontOps = [];
+  const lim = faceLen / 2 - T - 0.2;
+  if (upRow) {
+    for (const fh of frontHoles) {
+      const a0 = fh[0] + 0.75, a1 = fh[1] + 0.75;
+      if (a1 < lim) frontOps.push([a0, a1, upRow.y0, upRow.y1]);
+    }
+  }
+  if (hiRow) {
+    const wx = 0.95;
+    for (const cx2 of [doorX - (DW / 2 + 1.6), doorX + (DW / 2 + 1.6)]) {
+      if (Math.abs(cx2) + wx < lim) frontOps.push([cx2 - wx, cx2 + wx, hiRow.y0, hiRow.y1]);
+    }
+  }
   if (along) {
-    wall('z', sgn, w, [], [-doorA, doorA]);
-    push(0, 0.02, sgn * (d / 2 + 0.42), DW + 0.4, 0.06, 0.85, trimL, 'trim', false, 0);   // درجة الباب
+    wall('z', sgn, w, frontHoles, [doorX - doorA, doorX + doorA], frontOps);
+    push(doorX, 0.02, sgn * (d / 2 + 0.42), DW + 0.4, 0.06, 0.85, trimL, 'trim', false, 0);   // درجة الباب
   } else {
-    wall('x', sgn, d, [], [-doorA, doorA]);
-    push(sgn * (w / 2 + 0.42), 0.02, 0, 0.85, 0.06, DW + 0.4, trimL, 'trim', false, 0);
+    wall('x', sgn, d, frontHoles, [doorX - doorA, doorX + doorA], frontOps);
+    push(sgn * (w / 2 + 0.42), 0.02, doorX, 0.85, 0.06, DW + 0.4, trimL, 'trim', false, 0);
+  }
+  /* حلق الباب: قايمين + عتب، بارزين ٦سم بره الحيطة */
+  {
+    const dw2 = 0.11, jz = T + 0.14;
+    if (along) {
+      const zo = sgn * (d / 2 - T / 2 + 0.01);
+      push(doorX - doorA - dw2 / 2, DH / 2, zo, dw2, DH, jz, trim, 'frame', false, 0);
+      push(doorX + doorA + dw2 / 2, DH / 2, zo, dw2, DH, jz, trim, 'frame', false, 0);
+      push(doorX, DH + dw2 / 2, zo, DW + 2 * dw2, dw2, jz, trim, 'frame', false, 0);
+    } else {
+      const zo = sgn * (w / 2 - T / 2 + 0.01);
+      push(zo, DH / 2, doorX - doorA - dw2 / 2, jz, DH, dw2, trim, 'frame', false, 0);
+      push(zo, DH / 2, doorX + doorA + dw2 / 2, jz, DH, dw2, trim, 'frame', false, 0);
+      push(zo, DH + dw2 / 2, doorX, jz, dw2, DW + 2 * dw2, trim, 'frame', false, 0);
+    }
   }
   /* ---- الحيطة الخلفية: باب خلفي + شباكين على الجناب ---- */
   const backSide = -sgn;
@@ -510,11 +573,13 @@ function townShell(ctx, out, b, idx) {
   const sideLen2 = along ? d : w;
   const holes = [];
   {
-    const n = sideLen2 > 11 ? 3 : 2;               // شباكين-تلاتة لكل حيطة جانبية
+    const n = arch === 'apartment' ? (sideLen2 > 11 ? 4 : 3) : (sideLen2 > 11 ? 3 : 2);
     const step = sideLen2 / (n + 1);
     for (let i = 0; i < n; i++) {
       const mid = -sideLen2 / 2 + step * (i + 1);
-      holes.push([mid - 0.7, mid + 0.7]);
+      // عرض الشباك بيتغيّر: صغير / عادي / طولي
+      const ww2 = arch === 'warehouse' ? 0.55 : (i % 3 === 0 ? 0.55 : (i % 3 === 1 ? 0.75 : 0.45));
+      holes.push([mid - ww2, mid + ww2]);
     }
   }
   for (const side of [-1, 1]) {
@@ -524,24 +589,68 @@ function townShell(ctx, out, b, idx) {
     wall(sideAxis, side, sideLen2, holes, null, ops);
   }
   // زجاج الفتحات (بيتكسر بالرصاص)
-  const glassAt = (axis, side, list) => {
-    const half = (axis === 'z' ? d : w) / 2 - T / 2;
+  const glassAt = (axis, side, list, y0, y1) => {
+    const half = (axis === 'z' ? d : w) / 2 - T / 2 + 0.05;   // غاطس ١٢سم جوه الحيطة
+    const gy0 = (y0 == null ? WIN_Y0 : y0), gy1 = (y1 == null ? WIN_Y1 : y1);
     for (const [a0, a1] of list) {
       const mid = (a0 + a1) / 2, gw = (a1 - a0) - 0.08;
       let lx, lz, sw, sd;
       if (axis === 'z') { lx = mid; lz = side * half; sw = gw; sd = 0.06; }
       else { lx = side * half; lz = mid; sw = 0.06; sd = gw; }
-      push(lx, (WIN_Y0 + WIN_Y1) / 2, lz, sw, WIN_Y1 - WIN_Y0 - 0.04, sd, 0xffffff, 'gwin', false, 0);
+      push(lx, (gy0 + gy1) / 2, lz, sw, gy1 - gy0 - 0.04, sd, 0xffffff, 'gwin', false, 0);
       if (!S.townGlass) S.townGlass = [];
       S.townGlass.push({
-        x: b.x + lx * c + lz * s, y: (WIN_Y0 + WIN_Y1) / 2, z: b.z - lx * s + lz * c,
-        w: Math.max(sw, 0.05), h: WIN_Y1 - WIN_Y0 - 0.04, d: Math.max(sd, 0.05), r: ry
+        x: b.x + lx * c + lz * s, y: (gy0 + gy1) / 2, z: b.z - lx * s + lz * c,
+        w: Math.max(sw, 0.05), h: gy1 - gy0 - 0.04, d: Math.max(sd, 0.05), r: ry
       });
     }
   };
   glassAt(sideAxis, -1, holes);
   glassAt(sideAxis, 1, holes);
   glassAt(along ? 'z' : 'x', backSide, backHoles);
+  glassAt(along ? 'z' : 'x', sgn, frontHoles);
+  for (const row of [upRow, hiRow]) {
+    if (!row) continue;
+    const gl = frontOps.filter(o => o[2] === row.y0).map(o => [o[0], o[1]]);
+    glassAt(along ? 'z' : 'x', sgn, gl, row.y0, row.y1);
+  }
+
+  /* ---- كمرة الدور: شريط بارز حوالين البيت عند كل دور ---- */
+  for (const y of levels) push(0, y - 0.09, 0, w + 0.16, 0.18, d + 0.16, trim, 'trim', false, 0);
+
+  /* ---- نموذج الركن: ٤ أعمدة ركن بارزة ---- */
+  if (arch === 'corner') {
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      push(sx * (w / 2 - 0.06), h / 2, sz * (d / 2 - 0.06), 0.34, h, 0.34, trim, 'trim', false, 0);
+    }
+  }
+
+  /* ---- بيت البلكونة: سور سطح على الوش القبلي ---- */
+  if (arch === 'balcony2') {
+    const rz = (along ? 1 : 0) === 1 ? 1 : 0;
+    const nP = 6, railY = h + 0.42;
+    for (let i = 0; i <= nP; i++) {
+      const t = -faceLen / 2 + 0.3 + (faceLen - 0.6) * (i / nP);
+      if (along) push(t, railY, sgn * (d / 2 - 0.18), 0.08, 0.84, 0.08, trimL, 'trim', false, 0);
+      else push(sgn * (w / 2 - 0.18), railY, t, 0.08, 0.84, 0.08, trimL, 'trim', false, 0);
+    }
+    if (along) push(0, h + 0.86, sgn * (d / 2 - 0.18), faceLen - 0.5, 0.08, 0.1, trimL, 'trim', false, 0);
+    else push(sgn * (w / 2 - 0.18), h + 0.86, 0, 0.1, 0.08, faceLen - 0.5, trimL, 'trim', false, 0);
+  }
+
+  /* ---- المخزن: مظلة معدنية فوق الباب العريض ---- */
+  if (arch === 'warehouse') {
+    const cy = DH + 0.42;
+    if (along) {
+      push(doorX, cy, sgn * (d / 2 + 0.55), DW + 1.0, 0.14, 1.35, 0x8b9196, 'trim', false, 0);
+      push(doorX - (DW / 2 + 0.3), cy / 2, sgn * (d / 2 + 1.1), 0.14, cy, 0.14, 0x8b9196, 'trim', false, 0);
+      push(doorX + (DW / 2 + 0.3), cy / 2, sgn * (d / 2 + 1.1), 0.14, cy, 0.14, 0x8b9196, 'trim', false, 0);
+    } else {
+      push(sgn * (w / 2 + 0.55), cy, doorX, 1.35, 0.14, DW + 1.0, 0x8b9196, 'trim', false, 0);
+      push(sgn * (w / 2 + 1.1), cy / 2, doorX - (DW / 2 + 0.3), 0.14, cy, 0.14, 0x8b9196, 'trim', false, 0);
+      push(sgn * (w / 2 + 1.1), cy / 2, doorX + (DW / 2 + 0.3), 0.14, cy, 0.14, 0x8b9196, 'trim', false, 0);
+    }
+  }
 
   /* ---- الأرضية ---- */
   push(0, 0.07, 0, w - 0.06, 0.14, d - 0.06, floorCol, 'slab', false, 0.14);
@@ -675,20 +784,20 @@ function townShell(ctx, out, b, idx) {
     const awn = [0x8a3f2e, 0x2f5a4a, 0x3a4a6a, 0x7a5a2a, 0x5a2f4a][idx % 5];
     if (along) {
       const lz2 = sgn * (d / 2 + 0.5);
-      push(0, DH + 0.62, lz2, DW + 1.0, 0.1, 1.05, awn, 'trim', false, 0);
-      push(0, DH + 0.28, lz2 - sgn * 0.48, DW + 1.0, 0.52, 0.07, awn, 'trim', false, 0);
-      push(0, DH + 1.28, sgn * (d / 2 + 0.1), DW * 0.78, 0.5, 0.08, 0x2a2a28, 'trim', false, 0);
-      push(-(DW / 2 + 0.12), 1.2, sgn * (d / 2 + 0.04), 0.16, 2.5, 0.2, trim, 'frame', false, 0);
-      push((DW / 2 + 0.12), 1.2, sgn * (d / 2 + 0.04), 0.16, 2.5, 0.2, trim, 'frame', false, 0);
-      push(0, DH + 0.08, sgn * (d / 2 + 0.04), DW + 0.4, 0.16, 0.2, trim, 'frame', false, 0);
+      push(doorX, DH + 0.62, lz2, DW + 1.0, 0.1, 1.05, awn, 'trim', false, 0);
+      push(doorX, DH + 0.28, lz2 - sgn * 0.48, DW + 1.0, 0.52, 0.07, awn, 'trim', false, 0);
+      push(doorX, DH + 1.28, sgn * (d / 2 + 0.1), DW * 0.78, 0.5, 0.08, 0x2a2a28, 'trim', false, 0);
+      push(doorX - (DW / 2 + 0.12), 1.2, sgn * (d / 2 + 0.04), 0.16, 2.5, 0.2, trim, 'frame', false, 0);
+      push(doorX + (DW / 2 + 0.12), 1.2, sgn * (d / 2 + 0.04), 0.16, 2.5, 0.2, trim, 'frame', false, 0);
+      push(doorX, DH + 0.08, sgn * (d / 2 + 0.04), DW + 0.4, 0.16, 0.2, trim, 'frame', false, 0);
     } else {
       const lx2 = sgn * (w / 2 + 0.5);
-      push(lx2, DH + 0.62, 0, 1.05, 0.1, DW + 1.0, awn, 'trim', false, 0);
-      push(lx2 - sgn * 0.48, DH + 0.28, 0, 0.07, 0.52, DW + 1.0, awn, 'trim', false, 0);
-      push(sgn * (w / 2 + 0.1), DH + 1.28, 0, 0.08, 0.5, DW * 0.78, 0x2a2a28, 'trim', false, 0);
-      push(sgn * (w / 2 + 0.04), 1.2, -(DW / 2 + 0.12), 0.2, 2.5, 0.16, trim, 'frame', false, 0);
-      push(sgn * (w / 2 + 0.04), 1.2, (DW / 2 + 0.12), 0.2, 2.5, 0.16, trim, 'frame', false, 0);
-      push(sgn * (w / 2 + 0.04), DH + 0.08, 0, 0.2, 0.16, DW + 0.4, trim, 'frame', false, 0);
+      push(lx2, DH + 0.62, doorX, 1.05, 0.1, DW + 1.0, awn, 'trim', false, 0);
+      push(lx2 - sgn * 0.48, DH + 0.28, doorX, 0.07, 0.52, DW + 1.0, awn, 'trim', false, 0);
+      push(sgn * (w / 2 + 0.1), DH + 1.28, doorX, 0.08, 0.5, DW * 0.78, 0x2a2a28, 'trim', false, 0);
+      push(sgn * (w / 2 + 0.04), 1.2, doorX - (DW / 2 + 0.12), 0.2, 2.5, 0.16, trim, 'frame', false, 0);
+      push(sgn * (w / 2 + 0.04), 1.2, doorX + (DW / 2 + 0.12), 0.2, 2.5, 0.16, trim, 'frame', false, 0);
+      push(sgn * (w / 2 + 0.04), DH + 0.08, doorX, 0.2, 0.16, DW + 0.4, trim, 'frame', false, 0);
     }
   }
   /* ---- تفاصيل عامة: بلاطة أساس + كورس + أركان + بروز السطح ---- */
@@ -707,10 +816,10 @@ function townShell(ctx, out, b, idx) {
   // شبابيك زجاج على الواجهة القبلية (شكل) — فتحاتها مش مفتوحة عشان الباب
   {
     const ly = h > 4.2 ? 2.6 : Math.min(1.9, Math.max(1.4, h * 0.55));
-    const nWin = Math.max(1, Math.min(3, Math.floor(w / 4.5)));
+    const nWin = (frontHoles.length || frontOps.length) ? 0 : Math.max(1, Math.min(3, Math.floor(w / 4.5)));
     if (ly + 0.6 < h) for (let i = 0; i < nWin; i++) {
       const lx = -w / 2 + (w / (nWin + 1)) * (i + 1);
-      if (Math.abs(lx) < DW / 2 + 0.9) continue;
+      if (Math.abs(lx - doorX) < DW / 2 + 0.9) continue;
       if (along) {
         push(lx, ly, sgn * (d / 2 + 0.03), 1.0, 1.0, 0.06, 0xffffff, 'gwin', false, 0);
         push(lx, ly - 0.56, sgn * (d / 2 + 0.05), 1.26, 0.1, 0.14, trimL);

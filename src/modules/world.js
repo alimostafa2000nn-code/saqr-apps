@@ -327,6 +327,34 @@ function keepEven(arr, target) {
 // خريطة صغيرة: **تقليل العدد الأول** (٦٠ مبنى · ٨٥ شجرة · ٦٥ حيطة · ٧٥ ساتر · ٨٥ لوت · ١٠ عربيات)
 // وبعدين **مقياس موحّد لكل المواضع** — مش قص ومش ضغط حلقي. البلدة كلها بتفضل ٢١ بيت.
 // ===== خريطة الميني: ٤ مباني على ٦٥م — صفر زحمة =====
+/* ===== الساحة: حيطة طوب حوالين المحيط + أرضية مرصوفة + مدخلين ===== */
+export function arenaRing(j, halfOverride) {
+  if (!j) return j;
+  const half = halfOverride != null ? halfOverride : (j.bounds && j.bounds.max ? j.bounds.max[0] : 0);
+  if (!(half > 8)) return j;
+  if (halfOverride == null && half > 40) return j;   // الساحة الصغيرة بس (٦٥×٦٥)، مش الخرايط الكبيرة
+  {
+    const R = half - 1.2, WH = 3.4, WT = 0.6, GW = 7.0;
+    j.walls = [];
+    const seg = (x, z, w, d) => j.walls.push({ id: 'arena_w' + j.walls.length, position: [+x.toFixed(2), WH / 2, +z.toFixed(2)], size: [+w.toFixed(2), WH, +d.toFixed(2)], rotation_y: 0, material: 'mud_brick', solid: true });
+    const sideW = R - GW / 2;
+    for (const sz of [-1, 1]) {                                  // شمال وجنوب: مدخل في النص
+      seg(-(GW / 2 + sideW / 2), sz * R, sideW, WT);
+      seg((GW / 2 + sideW / 2), sz * R, sideW, WT);
+      j.walls.push({ id: 'arena_lintel' + j.walls.length, position: [0, WH + 0.35, sz * R], size: [GW + 1.8, 0.7, WT + 0.2], rotation_y: 0, material: 'brick', solid: false });
+      for (const sx of [-1, 1]) j.walls.push({ id: 'arena_gate' + j.walls.length, position: [sx * (GW / 2 + 0.45), WH / 2 + 0.35, sz * R], size: [0.9, WH + 0.7, WT + 0.25], rotation_y: 0, material: 'brick', solid: true });
+    }
+    for (const sx of [-1, 1]) seg(sx * R, 0, WT, R * 2);          // شرق وغرب: حيطة كاملة
+    // الساحة: نشيل طرق/أرصفة البلدة القديمة — تفضل أرضية الساحة بس
+    j.ground = (j.ground || []).filter(g => g.id === 'ground_main');
+    j.ground.push({ id: 'arena_floor', position: [0, 0.05, 0], size: [+(R * 2 - 0.8).toFixed(2), 0.1, +(R * 2 - 0.8).toFixed(2)], rotation_y: 0, type: 'ground', material: 'concrete' });
+    // اللي شكله وحش بره الساحة يتشال
+    j.cover = (j.cover || []).filter(o => { const q = o.position || [0, 0, 0]; return Math.hypot(q[0], q[2]) < R - 3.5; });
+    j.trees = (j.trees || []).filter(t => { const q = t.position || [0, 0, 0]; return Math.hypot(q[0], q[2]) < R - 3.0; });
+  }
+  return j;
+}
+
 export function scaleTiny(j, s, variant) {
   const V = +(variant || (typeof window !== 'undefined' && window.__MAP_VARIANT) || 1);
   j.__mapVariant = V;
@@ -342,10 +370,8 @@ export function scaleTiny(j, s, variant) {
   // نسختين من نفس العدّة: (١) مستودع كبير في النص وملاحق قريبة، (٢) مستودع أصغر
   // والملاحق متباعدة وساحة مفتوحة في النص
   const plan1 = [
-    { x: 0, z: 0, w: 20, h: 8.0, d: 14, r: 0 },
-    { x: 0, z: -21, w: 10, h: 4.6, d: 8, r: 0 },
-    { x: 22, z: 14, w: 9, h: 4.4, d: 7.5, r: -32 },
-    { x: -22, z: 14, w: 9, h: 4.4, d: 7.5, r: 32 },
+    { x: 0, z: -12, w: 14, h: 7.0, d: 9, r: 0 },        // بيت كبير شمال — دورين (كبير مش عملاق)
+    { x: 0, z: 12, w: 14, h: 7.0, d: 9, r: 180 },       // بيت كبير جنوب — دورين، بيبص للاول
   ];
   const plan2 = [
     { x: -8, z: -7, w: 14, h: 6.4, d: 10, r: 0 },
@@ -354,17 +380,19 @@ export function scaleTiny(j, s, variant) {
     { x: 14, z: -15, w: 6, h: 3.8, d: 5.5, r: 40 },
   ];
   const plan = V === 2 ? plan2 : plan1;
-  four.forEach((b, i) => {
+  const useN = Math.min(plan.length, pool.length);
+  j.buildings = j.buildings || [];
+  pool.slice(0, useN).forEach((b, i) => {
     const q = plan[i];
     b.position[0] = q.x; b.position[2] = q.z;
     b.size = [q.w, q.h, q.d];
     b.rotation_y = q.r;
     b.__cluster = 0;
   });
-  j.buildings = four;
+  j.buildings = pool.slice(0, useN);
   // ===== سقالة (catwalk) جوّه المستودع: سطح مشي ٣٫٢م + درج ٨ درجات + درابزين =====
   {
-    const CY = plan[0].h >= 5.2 ? 3.2 : 2.6, W = plan[0].w, D = plan[0].d;
+    const CY = plan[0].h >= 5.2 ? 3.3 : 2.6, W = plan[0].w, D = plan[0].d;
     const OX = plan[0].x, OZ = plan[0].z;   // السقالة تتحرك مع مبنى المستودع (النسخة ٢ مش في النص)
     j.catwalk = [];
     const deckZ0 = -D / 2 + 0.6, deckZ1 = deckZ0 + Math.min(3.0, D - 2.4);   // شريط على الحيطة الشمالية
@@ -386,6 +414,24 @@ export function scaleTiny(j, s, variant) {
     const floors = [{ x: OX, z: OZ + cz, w: W - 1.4, d: DW, r: 0, y: CY }];
     for (let i = 0; i < 8; i++) floors.push({ x: OX - W / 2 + 1.2, z: OZ + 2.2 - i * 0.92, w: 1.4, d: 0.92, r: 0, y: (i + 1) * 0.4 });
     if (typeof window !== 'undefined') window.__CATWALK = { floors };
+  }
+  // ===== حواجز وسواتر في الساحة بين البيتين =====
+  if (V !== 2) {
+    const bars = [
+      [-8.0, -3.5, 6.0, 1.7, 0.5], [8.0, -3.5, 6.0, 1.7, 0.5],
+      [-4.0, 4.5, 0.5, 1.9, 5.0], [4.0, -6.0, 0.5, 1.9, 4.5],
+      [0, 1.0, 5.0, 1.2, 0.5], [-11, 7.5, 4.0, 2.1, 0.5],
+      [11, 7.5, 4.0, 2.1, 0.5], [-13, -1.0, 0.5, 1.5, 4.0], [13, -1.0, 0.5, 1.5, 4.0],
+      [-6.5, 8.5, 0.5, 1.8, 4.5], [6.5, 8.5, 0.5, 1.8, 4.5], [0, -6.5, 4.5, 1.6, 0.5],
+      [-16.5, 4.0, 0.5, 2.0, 5.0], [16.5, 4.0, 0.5, 2.0, 5.0], [-3.0, -1.5, 2.5, 1.1, 0.5],
+    ];
+    const bar = (bx, bz, bw, bh, bd) => j.walls.push({ id: 'arena_bar' + j.walls.length, position: [bx, bh / 2, bz], size: [bw, bh, bd], rotation_y: 0, material: 'mud_brick', solid: true });
+    for (const [bx, bz, bw, bh, bd] of bars) bar(bx, bz, bw, bh, bd);
+    j.cover = j.cover || [];
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2 + 0.4, rr = 5.5 + (i % 4) * 3.0;
+      j.cover.push({ id: 'arena_c' + j.cover.length, position: [+(Math.cos(a) * rr).toFixed(2), 0, +(Math.sin(a) * rr).toFixed(2)], size: [1.3, 1.2, 1.3], rotation_y: (i * 37) % 180, type: i % 3 === 0 ? 'barrel' : 'crate' });
+    }
   }
   // كل حاجة تانية: شوية حوالين البيوت بس
   j.trees = (j.trees || []).slice(0, 8).map((t, i) => {
@@ -415,6 +461,7 @@ export function scaleTiny(j, s, variant) {
   j.vehicle_spawns = (j.vehicle_spawns || []).slice(0, 2).map((v, i) => { const pv = v.position || v; const a = i ? Math.PI : 0; if (pv) { pv[0] = +(Math.cos(a) * half * 0.45).toFixed(2); pv[2] = +(Math.sin(a) * half * 0.45).toFixed(2); } return v; });
   for (const g of (j.ground || [])) { mul(g.position); if (g.size && g.id !== 'ground_main') { g.size[0] = +(g.size[0] * s).toFixed(2); g.size[2] = +(g.size[2] * s).toFixed(2); } }
   for (const team of Object.values(j.spawns || {})) for (const sp of (team || [])) mul(sp.position || sp);
+  arenaRing(j, half);            // الحيطة والأرضية قبل السبان عشان السبانات ما تطلعش جوّه حيطة
   placeSpawnsNearBuildings(j);   // الساحة: ٩–١١م من وش مبنى
   dressBuildings(j);
   // ===== النسخة ٢: ساحة مفتوحة في النص، الملاحق متباعدة، غطا ونقاط بداية مختلفة =====
@@ -632,8 +679,8 @@ export function buildValleyMap(j, s) {
     wall(x, z, 4.5 + (i % 3) * 1.6, 1.4 + (i % 2) * 1.1, 0.4, 'mud_brick', (i * 23) % 180);
     if (i % 2 === 0) cover(x + 1.6, z + 1.4, 1.2, 1.1, 1.2, 'crate', (i * 31) % 90);
   }
-  // نخيل زيادة على البنك الشرقي للممر
-  for (let i = 0; i < 10; i++) palm(2 + (i % 2) * 2.5, -88 + i * 18);
+  // نخيل على أطراف البلدة (مش في نصها)
+  for (let i = 0; i < 10; i++) palm(-86 + (i % 2) * 172, -88 + i * 18);
   // أشجار ناشفة على الجناب
   for (let i = 0; i < 14; i++) dryTree(-33 + (i % 2) * 66 + (i % 3) * 2, -90 + i * 13);
 
@@ -759,21 +806,45 @@ export function buildCoastMap(j, s) {
   // صناديق الميناء
   for (let i = 0; i < 10; i++) cover(-10 + (i % 5) * 4.5, 30 + Math.floor(i / 5) * 4, 1.6, 1.3, 1.6, i % 3 === 0 ? 'barrel' : 'crate', (i * 27) % 180);
 
-  // ---------- بيوت الصيادين: صفين وأزقة ٣م ----------
-  for (let row = 0; row < 2; row++) {
-    for (let i = 0; i < 5; i++) {
-      const x = -30 + i * 12, z = 2 + row * 15;
-      // بعض بيوت الصيادين دورين (٧–٧٫٦م) والباقي دور واحد
-      const two = (row === 0 && (i === 1 || i === 3)) || (row === 1 && i === 2);
-      house(x, z, 8, two ? 7.2 + (i % 2) * 0.4 : 3.8 + (i % 2) * 0.5, 7, (i % 2) * 6);
-      cover(x - 2.4, z + 2.2, 1.2, 1.1, 1.2, i % 2 ? 'barrel' : 'crate', 0);
-      cover(x + 2.6, z - 2.2, 1.4, 1.2, 1.4, 'crate', 20);
-    }
+  // ---------- مجمعات سكنية: ٤–٦ بيوت صغيرة حوالين فناء واحد + سور بفتحتين ----------
+  {
+    const HH = [3.4, 6.8, 3.8, 10.2, 3.4, 6.8];      // ارتفاعات مختلفة: دور / دورين / تلاتة
+    let hi = 0;
+    const cluster = (cx, cz, n, seed) => {
+      const HW0 = 6.2 + (seed % 2) * 1.0;             // عرض البيت ٦.٢–٧.٢م
+      const HD = 6.0 + (seed % 2) * 0.8;              // عمق البيت ٦–٦.٨م
+      const gap = 2.2 + (seed % 3) * 0.9;             // فراغ بين البيوت ٢.٢–٤م
+      const nN = Math.ceil(n / 2), nS = n - nN;
+      const CW = Math.max(nN, nS) * HW0 + (Math.max(nN, nS) - 1) * gap;   // عرض الفناء
+      const CD = 8 + (seed % 2) * 2;                  // عمق الفناء
+      for (const [side, cnt] of [[-1, nN], [1, nS]]) {
+        const rowW = cnt * HW0 + (cnt - 1) * gap;
+        for (let i = 0; i < cnt; i++) {
+          const hx = cx - rowW / 2 + HW0 / 2 + i * (HW0 + gap);
+          const hz = cz + side * (CD / 2 + HD / 2 + 0.4);
+          house(hx, hz, HW0, HH[(hi++) % HH.length], HD, side > 0 ? 180 : 0);
+        }
+      }
+      // سور المجمع: شرق وغرب، كل واحد بفتحة ٥م في النص
+      const WZ = CD / 2 + HD + 0.7, GW = 5.0;
+      for (const sx of [-1, 1]) {
+        const wx = cx + sx * (CW / 2 + 1.1), segL = WZ - GW / 2;
+        wall(wx, cz - (GW / 2 + segL / 2), 0.45, 2.6, segL, 'mud_brick', 0);
+        wall(wx, cz + (GW / 2 + segL / 2), 0.45, 2.6, segL, 'mud_brick', 0);
+      }
+      // صناديق وبراميل جوه الفناء
+      cover(cx - CW / 2 + 1.4, cz - CD / 2 + 1.2, 1.2, 1.1, 1.2, seed % 2 ? 'barrel' : 'crate', 0);
+      cover(cx + CW / 2 - 1.6, cz + CD / 2 - 1.3, 1.4, 1.2, 1.4, 'crate', 20);
+      // حبل غسيل بين بيتين
+      wall(cx, cz - CD / 2 - HD * 0.5, CW - 3, 0.06, 0.06, 'cloth', 0, false);
+    };
+    cluster(-54, 8, 5, 1);
+    cluster(-18, 8, 6, 2);
+    cluster(18, 8, 6, 3);
+    cluster(54, 8, 5, 4);
+    cluster(-40, -34, 4, 5);
+    cluster(40, -34, 4, 6);
   }
-  // شبك/حبال غسيل بين البيوت
-  for (let i = 0; i < 4; i++) wall(-24 + i * 12, 8.5, 9, 0.06, 0.06, 'cloth', 0, false);
-  // حواجز شبك على حد الشط
-  for (let i = 0; i < 8; i++) { if (i % 3 === 2) continue; wall(-44 + i * 12, 27, 10, 1.2, 0.2, 'wood', 0); }
 
   // ---------- تل المنارة شمال ----------
   house(-6, -70, 9, 10.8, 8, 0);
@@ -806,8 +877,9 @@ export function buildCoastMap(j, s) {
   // عربيات قديمة
   const carSpots = [[-20, -20], [12, -14], [-34, 12], [26, 14], [-2, -30], [40, -24]];
   for (let i = 0; i < carSpots.length; i++) wall(carSpots[i][0], carSpots[i][1], 2.0, 1.5, 4.4, 'metal', 15 + i * 31);
-  // نخيل على الشط والداخل
-  for (let i = 0; i < 22; i++) palm(-56 + (i % 11) * 11, 20 + Math.floor(i / 11) * 6);
+  // نخيل: صف على الشط + خصلات على الأطراف (جوّه البلدة قليل)
+  for (let i = 0; i < 11; i++) palm(-56 + i * 11, 62);
+  for (let i = 0; i < 8; i++) palm(-88 + (i % 2) * 176, -60 + i * 16);
   for (let i = 0; i < 12; i++) dryTree(-54 + i * 9, -34 + (i % 4) * 9);
 
   // ---------- لوت ٤٨ + عربيات ----------
@@ -962,8 +1034,43 @@ export function placeSpawnsNearBuildings(j, teams) {
       pv[0] = +px.toFixed(2); pv[2] = +pz.toFixed(2);
       const dx = a.position[0] - px, dz = a.position[2] - pz;
       const yaw = +(Math.atan2(-dx, -dz) * 180 / Math.PI).toFixed(1);
+      // اتجاه النظر = نفس اتجاه الكاميرا اللي اللاعب بيبدأ بيها
+      const yr = yaw * Math.PI / 180;
+      pv.sight = [+(-Math.sin(yr)).toFixed(3), +(-Math.cos(yr)).toFixed(3)];
       if (sp && typeof sp === 'object') sp.rotation_y = yaw;
     });
+  });
+
+  /* ---- تنظيف وش السبان: مفيش شجرة/صندوق جوه ٣م، ولا على خط النظر لأول ١٥م ---- */
+  const allSpawns = [];
+  for (const t of Object.keys(j.spawns || {})) for (const p of (j.spawns[t] || [])) {
+    const px = p.position ? p.position[0] : p[0], pz = p.position ? p.position[2] : p[2];
+    if (typeof px === 'number' && typeof pz === 'number') allSpawns.push({ p, x: px, z: pz, s: p.sight });
+  }
+  const segDist = (x, z, x0, z0, dx, dz, L) => {
+    let t = (x - x0) * dx + (z - z0) * dz;
+    t = Math.max(0, Math.min(L, t));
+    return Math.hypot(x - (x0 + dx * t), z - (z0 + dz * t));
+  };
+  const propBlock = (x, z, r, rad) => {
+    const R0 = (rad == null ? 3.0 : rad);
+    for (const s3 of allSpawns) {
+      if (Math.hypot(x - s3.x, z - s3.z) < R0 + r) return true;
+      if (s3.s && segDist(x, z, s3.x, s3.z, s3.s[0], s3.s[1], 15) < 2.0 + r) return true;
+    }
+    return false;
+  };
+  const t0 = (j.trees || []).length;
+  j.trees = (j.trees || []).filter(t => !propBlock(t.position[0], t.position[2], 0.5, 6.0));
+  const c0 = (j.cover || []).length;
+  j.cover = (j.cover || []).filter(c => !c.size || !propBlock(c.position[0], c.position[2], Math.max(c.size[0], c.size[2]) / 2, 4.0));
+  j.__spawnPruned = { trees: t0 - j.trees.length, cover: c0 - j.cover.length };
+  j.__spawnMetrics = allSpawns.map(s3 => {
+    let best = 1e9;
+    for (const t of (j.trees || [])) best = Math.min(best, Math.hypot(t.position[0] - s3.x, t.position[2] - s3.z) - 0.5);
+    for (const c of (j.cover || [])) if (c.size) best = Math.min(best, Math.hypot(c.position[0] - s3.x, c.position[2] - s3.z) - Math.max(c.size[0], c.size[2]) / 2);
+    const sightOK = !s3.s ? true : !(j.trees || []).some(t => segDist(t.position[0], t.position[2], s3.x, s3.z, s3.s[0], s3.s[1], 15) < 2.0);
+    return { x: s3.x, z: s3.z, prop: +Math.max(0, best).toFixed(2), sight: sightOK };
   });
   return j;
 }
@@ -1110,6 +1217,7 @@ export function scaleSmall(j, s, variant) {
   }
   placeSpawnsNearBuildings(j);   // ٩–١١م من وش مبنى، والوش ناحية المبنى
   dressBuildings(j);
+  if (j.bounds && j.bounds.max && j.bounds.max[0] <= 40) arenaRing(j);
   j.__townR = townRadius(j);
   j.__droppedBuildings = bs.length - j.buildings.length;
   if (typeof window !== 'undefined') window.__SCALED_MAP = j;
@@ -1245,7 +1353,7 @@ export function buildMapGeometry(ctx, j) {
   {
     const cand = (j.buildings || []).filter(o => o.size[1] >= 2.6 && o.size[0] >= 6 && o.size[2] >= 6);
     cand.sort((a, b) => Math.hypot(a.position[0], a.position[2]) - Math.hypot(b.position[0], b.position[2]));
-    const TOWN_HOUSES_N = 21;   // عدد المباني اللي اللاعب يدخلها
+    const TOWN_HOUSES_N = 40;   // عدد المباني اللي اللاعب يدخلها
     // على الخريطة الصغيرة: البيوت القابلة للدخول بتتوزع على التجمعات بالتساوي (٧ لكل تجمع)
     let ordered = cand;
     if (j.__clusters && j.__clusters.length) {
@@ -1291,8 +1399,7 @@ export function buildMapGeometry(ctx, j) {
     ctx.worldMeshes.push(mesh); ctx.scene.add(mesh);
     if (geos.length > 1) for (const g of geos) g.dispose();
   }
-  const trees = j.trees.filter(t => Math.hypot(t.position[0] - sx, t.position[2] - sz) >= 12);
-  palmInstances(ctx, trees);
+  palmInstances(ctx, j.trees);
   return { BND, groundMat };
 }
 
