@@ -1420,7 +1420,7 @@ export function playEmote() {
    نرفع الإيدين ونهزّ الحوض والصدر ٢.٦ ثانية وبعدها نرجّع كل عظمة زي ما كانت.
    أي فريق عنده موديل (اللوبي مثلاً) بينادي `__ECO.playEmoteOn(model)` وخلاص. */
 const DANCE_MS = 2600;
-const DANCE_BONES = ['hips', 'spine', 'chest', 'head', 'upperarm_l', 'upperarm_r', 'forearm_l', 'forearm_r'];
+const DANCE_BONES = ['hips', 'spine', 'chest', 'head', 'upperarm_l', 'upperarm_r', 'forearm_l', 'forearm_r', 'thigh_l', 'thigh_r'];
 const DANCE = { obj: null, t0: 0, timer: 0, saved: [] };
 
 function danceBones(obj) {
@@ -1463,15 +1463,22 @@ export function playEmoteOn(obj) {
     for (const s of DANCE.saved) { s.bone.quaternion.copy(s.q); s.bone.position.copy(s.p); }
     const w = Math.sin(t * 7.6);          // الإيقاع السريع
     const slow = Math.sin(t * 3.8);       // التمايل
-    turn(b.upperarm_l, 'z', 0.95 + 0.22 * w);    // رفع الإيد + نطر
-    turn(b.upperarm_r, 'z', -(0.95 + 0.22 * -w));
-    turn(b.forearm_l, 'x', -0.5 + 0.35 * w);
-    turn(b.forearm_r, 'x', -0.5 - 0.35 * w);
-    turn(b.spine, 'y', 0.18 * slow);
-    turn(b.chest, 'y', -0.12 * slow);
-    turn(b.head, 'y', 0.10 * slow);
-    turn(b.head, 'x', 0.06 * w);
-    if (b.hips) b.hips.position.y = (DANCE.saved.find(s => s.bone === b.hips) || {}).p.y + 0.035 * Math.abs(w);
+    // الإيدين بتبدّل: واحدة فوق والتانية نص، والرجلين بتتبادل معاها
+    turn(b.upperarm_l, 'z', 1.05 + 0.40 * w);
+    turn(b.upperarm_r, 'z', -(0.70 - 0.40 * w));
+    turn(b.forearm_l, 'x', -0.45 + 0.55 * w);
+    turn(b.forearm_r, 'x', -0.85 - 0.35 * w);
+    turn(b.spine, 'y', 0.30 * slow);
+    turn(b.chest, 'y', -0.20 * slow);
+    turn(b.head, 'y', 0.14 * slow);
+    turn(b.head, 'x', 0.08 * w);
+    turn(b.thigh_l, 'x', 0.14 * w);
+    turn(b.thigh_r, 'x', -0.14 * w);
+    if (b.hips) {
+      const hp = (DANCE.saved.find(s => s.bone === b.hips) || {}).p;
+      b.hips.position.y = hp.y + 0.05 * Math.abs(w);
+      b.hips.position.x = hp.x + 0.02 * slow;
+    }
     DANCE.timer = setTimeout(step, 16);
   };
   step();
