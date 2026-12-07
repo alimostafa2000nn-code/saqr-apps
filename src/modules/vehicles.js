@@ -888,6 +888,40 @@ function seatWorld(v, i) {
   return [v.x + wx, v.y + st.pos[1], v.z + wz];
 }
 
+/* 552: سكن المركبة — لون عربية اللاعب بس.
+   اللون بيتغيّر على الچيومتري بتاعت العربية دي لوحدها (كل عربية ليها buffer مستقل)،
+   فمش بيلمس عربيات نفس النوع ولا عربيات البوتات. */
+function paintOfPlayer() {
+  try {
+    const eco = window.__ECO;
+    const c = eco && typeof eco.vehiclePaint === 'function' ? eco.vehiclePaint() : null;
+    if (c == null) return null;
+    if (typeof c === 'number') return c;
+    if (typeof c === 'string') return new THREE.Color(c).getHex();
+    if (c.isColor) return c.getHex();
+    if (typeof c.hex === 'number') return c.hex;
+  } catch (e) { }
+  return null;
+}
+function repaintVehicle(v, hex) {
+  if (!v || !v.mesh || hex == null) return false;
+  let done = false;
+  v.mesh.traverse((o) => {
+    if (!o.isMesh || !o.geometry || !o.geometry.attributes || !o.geometry.attributes.color) return;
+    if (o.name !== 'veh_body') return;
+    const cur = v._paintHex == null ? v.spec.paint : v._paintHex;
+    const from = new THREE.Color(cur), to = new THREE.Color(hex);
+    const col = o.geometry.attributes.color;
+    for (let i = 0; i < col.count; i++) {
+      const r = col.getX(i), g = col.getY(i), b = col.getZ(i);
+      if (Math.abs(r - from.r) < 0.02 && Math.abs(g - from.g) < 0.02 && Math.abs(b - from.b) < 0.02) col.setXYZ(i, to.r, to.g, to.b);
+    }
+    col.needsUpdate = true;
+    done = true;
+  });
+  if (done) v._paintHex = hex;
+  return done;
+}
 function enter(v, seatIdx) {
   if (!v || v.dead) return false;
   const i = (seatIdx == null) ? freeSeat(v) : (v.occ[seatIdx] ? -1 : seatIdx);
@@ -896,7 +930,12 @@ function enter(v, seatIdx) {
   v.occ[i] = 'player';
   V.driving = v;
   V.seat = i;
-  if (i === 0) v.driver = 'player';
+  if (i === 0) {
+    v.driver = 'player';
+    /* 552: لون اللاعب على العربية اللي هو ساكنها بس */
+    const ph = paintOfPlayer();
+    if (ph != null) repaintVehicle(v, ph);
+  }
   V.look = 0;
   v.steer = 0; v.lastYaw = v.yaw;
   P.ads = 0; P.crouch = 0;
@@ -1840,7 +1879,7 @@ const MOD = {
 register('vehicles', MOD);
 
 /* هوك اختبار (مش بيتنادى في اللعب): يخلي الفيزيكس والتصادم قابلين للاختبار من غير متصفح */
-export const __test = { V, SPEC, PROC, ensureWheel, driveCam, addVehicle, buildModel, driveVehicle, collide, botStep, placeAll, applyManifest,
+export const __test = { V, SPEC, PROC, ensureWheel, driveCam, repaintVehicle, paintOfPlayer, addVehicle, buildModel, driveVehicle, collide, botStep, placeAll, applyManifest,
   seats, freeSeat, enter, exitVehicle, switchSeat, hurtVehicle, explodeVehicle, boomAt, rightSelf,
   puncture, stepTracks, publishFloors, playerOn, stepBoxes, mantle, placeCans, stepCans, surfAt, seatWorld, nearest,
   parkedCarMesh };
