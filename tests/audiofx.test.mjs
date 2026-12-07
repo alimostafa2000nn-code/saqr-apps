@@ -79,5 +79,17 @@ ok(globalThis.__AUDIOFX.setBotVoice(false) === false && globalThis.__AUDIOFX.sta
 globalThis.__AUDIOFX.setBotVoice(true);
 ok(T.botWeapon({}, 0) && typeof T.botWeapon({}, 0) === 'string', 'bot weapon id resolved for its sound');
 
+/* ---------- ٤٠٤: مسار صوت السلاح ميبنيش [object Object] ---------- */
+const SFXMAP = { rifle: 'm16a4', smg: 'mp5k', shotgun: 's686', sniper: 'm24', pistol: 'p92', lmg: 'm249',
+  knife: 'machete', m762: 'beryl', scar_l: 'scarl', kar98k: 'kar98', pp19: 'bizon', r1895: 'r45',
+  sawed_off: 's1897', qbz: 'qbu' };
+const pathOf = id => 'weapons/' + (SFXMAP[id] || id) + '.ogg';
+ok(T.botWeapon({ wpn: { id: 'akm', dmgMul: 1, rpmMul: 1 } }, 0) === 'akm', 'بوت شايل أوبجكت سلاح بيرجّع id نص');
+ok(T.botWeapon({ wpn: 'm416' }, 0) === 'm416', 'بوت شايل id نص بيرجّعه زي ما هو');
+const sids = [...new Set([...Object.keys(SFXMAP), ...Object.values(SFXMAP),
+  T.botWeapon({}, 0), T.botWeapon({ wpn: { id: 'groza' } }, 1), T.botWeapon({ wpn: { id: 'qbu' } }, 2)])];
+const badPaths = sids.map(pathOf).filter(p => !/\.(ogg|mp3|wav)$/.test(p) || p.indexOf('[object') >= 0);
+ok(badPaths.length === 0, 'كل مسارات أصوات الأسلحة .ogg ومفيش [object (' + sids.length + ' مسار)');
+
 console.log('\n' + (fail ? 'AUDIOFX TESTS FAILED' : 'ALL AUDIOFX TESTS PASSED') + ' (' + pass + ' passed' + (fail ? ', ' + fail + ' failed' : '') + ')');
 process.exit(fail ? 1 : 0);

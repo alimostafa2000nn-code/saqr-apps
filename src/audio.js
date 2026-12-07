@@ -560,7 +560,9 @@ const CRATE_WPN = { awm: 1, groza: 1, m249: 1, mk14: 1 };
 
 export const sfx = {
   fire(id, suppressed, file, extra) {
-    const n = WSFX[id] || id;
+    // حرس: لو وصل أوبجكت بدل id ميبنيش [object Object].ogg
+    const raw = typeof id === 'string' ? id : (id && typeof id.id === 'string' ? id.id : '');
+    const n = WSFX[raw] || raw || 'm416';
     const c = weaponClass(id);
     const pan = (extra && extra.pan) || (Math.random() - .5) * .12;
     const o = extra || {};
