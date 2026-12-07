@@ -349,13 +349,13 @@ function planeMesh() {
   const ROWS = 6, Z0 = -5.4, DZ = 2.15;
   const cushion = new THREE.InstancedMesh(new THREE.BoxGeometry(0.82, 0.2, 0.78), seatMat, ROWS * 2);
   const back = new THREE.InstancedMesh(new THREE.BoxGeometry(0.82, 0.95, 0.2), seatMat, ROWS * 2);
-  const head = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.24, 0.22), seatTopMat, ROWS * 2);
+  const head = new THREE.InstancedMesh(new THREE.BoxGeometry(0.46, 0.2, 0.2), seatTopMat, ROWS * 2);
   let si = 0;
   for (let i = 0; i < ROWS; i++) for (const sx of [-1.12, 1.12]) {
     const z = Z0 + i * DZ;
     dummy.rotation.set(0, 0, 0); dummy.position.set(sx, -1.13, z); dummy.updateMatrix(); cushion.setMatrixAt(si, dummy.matrix);
-    dummy.rotation.set(-0.12, 0, 0); dummy.position.set(sx, -0.66, z + 0.32); dummy.updateMatrix(); back.setMatrixAt(si, dummy.matrix);
-    dummy.position.set(sx, -0.18, z + 0.36); dummy.updateMatrix(); head.setMatrixAt(si, dummy.matrix);
+    dummy.rotation.set(-0.17, 0, 0); dummy.position.set(sx, -0.68, z + 0.30); dummy.updateMatrix(); back.setMatrixAt(si, dummy.matrix);
+    dummy.rotation.set(-0.17, 0, 0); dummy.position.set(sx, -0.2, z + 0.34); dummy.updateMatrix(); head.setMatrixAt(si, dummy.matrix);
     si++;
   }
   for (const im of [cushion, back, head]) { im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); g.add(im); }
@@ -375,6 +375,82 @@ function planeMesh() {
   g.visible = false;
   S.planeMesh = g;
   return g;
+}
+
+/* --------------------- ركاب قاعدين في الكراسي --------------------- */
+// مقاسات الكراسي — نفسها المستخدمة في بناء الكابينة
+const CABIN_ROWS = 6, CABIN_Z0 = -5.4, CABIN_DZ = 2.15, CABIN_X = 1.12;
+
+// كراسي الركاب: كل الكراسي ما عدا كرسيي (آخر صف على اليمين — الكاميرا قاعدة هناك)
+function passengerSeats() {
+  const out = [];
+  for (let i = 0; i < CABIN_ROWS; i++) for (const sx of [-CABIN_X, CABIN_X]) {
+    if (i === CABIN_ROWS - 1 && sx > 0) continue;
+    out.push({ x: sx, y: -1.13, z: CABIN_Z0 + i * CABIN_DZ });
+  }
+  return out;
+}
+
+// بياخد مجسم اللاعب الحقيقي من اللعبة (بوت من الساحة، وإلا موديل اللاعب) ويحطه قاعد
+// في الكراسي الفاضية — InstancedMesh لكل جزء، فالمجسم كله بيكلّف نداءات رسم قليلة.
+function seatPassengers() {
+  const g = S.planeMesh;
+  if (!g) return 0;
+  if (S.crowd) { try { if (S.crowd.parent) S.crowd.parent.remove(S.crowd); } catch (e) {} S.crowd = null; }
+  if (typeof window === 'undefined') return 0;
+  let src = null, bots = 0;
+  try {
+    const arr = window.__BOTSOBJ ? window.__BOTSOBJ() : null;
+    bots = arr ? arr.length : 0;
+    if (arr && arr[0] && arr[0].m) src = arr[0].m;
+  } catch (e) {}
+  if (!src) { try { src = window.__PMODEL ? window.__PMODEL() : null; } catch (e) {} }
+  // مفيش بوت ولا موديل لاعب؟ نبني مجسم من نفس موديل اللعبة (character.js) ونستخدمه
+  if (!src) {
+    try {
+      const C = window.__CHARS;
+      if (C && C.make && (!C.ready || C.ready())) {
+        src = C.make(0, { height: 1.75 });
+        if (src) { try { C.forget(src); } catch (e) {} S.crowdOwn = true; }
+      }
+    } catch (e) {}
+  }
+  if (!src || !src.isObject3D) return 0;
+  src.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(src.matrixWorld).invert();
+  const parts = [];
+  src.traverse(o => {
+    if (!o.isMesh || !o.geometry) return;
+    parts.push({ geo: o.geometry, mat: o.material, rel: new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld) });
+  });
+  if (!parts.length) return 0;
+  const seats = passengerSeats();
+  // الكراسي تعكس عدد البوتات: لو العدد معروف نملا قدّه، ولو مش معروف نملا الكراسي كلها
+  const fill = bots > 0 ? Math.min(seats.length, bots) : seats.length;
+  if (fill <= 0) return 0;
+  const root = new THREE.Group();
+  const M = new THREE.Matrix4(), T = new THREE.Matrix4(), R = new THREE.Matrix4();
+  for (const p of parts) {
+    const im = new THREE.InstancedMesh(p.geo, p.mat, fill);
+    for (let i = 0; i < fill; i++) {
+      const st = seats[i];
+      // القعود: انزل المجسم لحد ما الحوض يبقى على القاعدة، ورا شوية، وميّل لورا
+      T.makeTranslation(st.x, st.y - 0.52, st.z + 0.18);
+      R.makeRotationY(Math.PI);
+      M.multiplyMatrices(T, R);
+      M.multiply(new THREE.Matrix4().makeRotationX(-0.14));
+      M.multiply(p.rel);
+      im.setMatrixAt(i, M);
+    }
+    im.instanceMatrix.needsUpdate = true;
+    im.computeBoundingSphere();
+    root.add(im);
+  }
+  root.name = 'descent-crowd';
+  g.add(root);
+  S.crowd = root;
+  S.crowdN = fill;
+  return fill;
 }
 
 /* ------------------------------ المظلة ------------------------------ */
@@ -425,7 +501,7 @@ body.descent-plane #hud,body.descent-plane #tc,body.descent-plane #gren_btn,body
 body.descent-plane #sq-root,body.descent-plane #vehud,body.descent-plane #li-root,body.descent-plane #eco-chip,
 body.descent-plane #modes-pickbtn,body.descent-plane #ph{display:none!important}
 #mqd .box{position:absolute;pointer-events:auto;background:#0b1016cc;border:1px solid #ffffff2e;border-radius:14px;color:#fff;backdrop-filter:blur(3px)}
-#mqd-hud{right:2.4vmin;top:34vmin;min-width:19vmin;max-width:44vmin;padding:1vmin 1.4vmin;font:600 2vmin/1.5 system-ui;display:none;white-space:normal;line-height:1.45}
+#mqd-hud{left:50%;transform:translateX(-50%);bottom:25vmin;top:auto;right:auto;min-width:0;max-width:70vmin;padding:1vmin 1.8vmin;font:600 2vmin/1.4 system-ui;display:none;white-space:nowrap;text-align:center;line-height:1.45}
 #mqd-hud b{color:#ffd21e;font-weight:800}
 #mqd-btns{position:absolute;left:50%;transform:translateX(-50%);top:auto;bottom:16vmin;display:none;gap:1.6vmin;background:none;border:none}
 #mqd-btns button{pointer-events:auto;font:800 2.6vmin/1 system-ui;color:#08120a;background:#ffd21e;border:none;border-radius:16px;padding:2vmin 3.4vmin;box-shadow:0 6px 18px #0008}
@@ -623,6 +699,7 @@ export function start(opts) {
   const pm = planeMesh();
   if (pm && ctx.scene && !pm.parent) ctx.scene.add(pm);
   if (pm) pm.visible = true;
+  try { seatPassengers(); } catch (e) { S.crowdErr = String((e && e.message) || e); }
   canopyFor(S.shape, S.chute.color);
   showCanopy(false);
   dom(); show('mqd-hud', true); show('mqd-btns', true); show('mqd-map', true); show('mqd-shapes', true);
@@ -930,6 +1007,7 @@ export function cancel() {
   S.plane = null; S.chute = null; S.domShown = false; S.ghost = 0; S.forced = 0;
   S.shift = { a: 0, s: 0 };
   if (S.planeMesh) S.planeMesh.visible = false;
+  if (S.crowd) { try { if (S.crowd.parent) S.crowd.parent.remove(S.crowd); } catch (e) {} S.crowd = null; }
   setPlaneHud(false);
   showCanopy(false);
   try { setText('mqd-hud', ''); } catch (e) {}
@@ -981,7 +1059,7 @@ export const __test = {
       agl: +(S.pos.y - (S.ground || 0) - EYE).toFixed(2), path: S.path, jumps: S.jumps, log: S.log.slice(),
       shift: { a: +S.shift.a.toFixed(2), s: +S.shift.s.toFixed(2) },
       shape: SHAPES[S.shape].id, shapeIndex: S.shape, planeK: S.plane ? +S.plane.k.toFixed(3) : 0,
-      forced: S.forced, exit: S.plane ? exitPoint() : null
+      forced: S.forced, crowd: S.crowdN || 0, crowdErr: S.crowdErr || '', exit: S.plane ? exitPoint() : null
     };
   },
   reset() { S.ready = false; S.phase = 'idle'; setPlaneHud(false); S.log.length = 0; S.mark = null; S.path = null; S.plane = null; S.chute = null; S.shift = { a: 0, s: 0 }; }
