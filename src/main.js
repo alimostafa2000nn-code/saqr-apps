@@ -58,7 +58,8 @@ R.setSize(innerWidth,innerHeight);R.shadowMap.enabled=true;R.shadowMap.type=THRE
 R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=0.72;R.outputColorSpace=THREE.SRGBColorSpace;
 R.info.autoReset=false;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xbcd6ee);
-scene.fog=new THREE.Fog(0xd6e3ee,120,420);
+// الضباب ملك lighting.js (FogExp2 + كثافة من جدول وقت اليوم). سطر Fog الخطي القديم اتشال:
+// lighting.init بيعمل applyTOD قبل أول فريم (initAll سطر ٩٩١ قبل requestAnimationFrame)، فمكانش بيتعرض أصلاً.
 // gradient sky dome (no texture files)
 const skyGeo=new THREE.SphereGeometry(500,24,16);
 const skyMat=new THREE.ShaderMaterial({
@@ -944,7 +945,6 @@ function applyGfx(q){
   if(gtao)gtao.enabled=(q!=='low');
   if(bloom)bloom.enabled=false; // البلوم مقفول لحد ما يتحل موضوع شمس الـHDR
   if(smaa)smaa.enabled=(q!=='low');
-  scene.fog.near=q==='low'?70:120;scene.fog.far=q==='low'?260:420;
   for(const m of worldMeshes){m.castShadow=(q!=='low');m.receiveShadow=(q!=='low')}
   R.shadowMap.needsUpdate=true;
   const qs=document.querySelectorAll('#set .q');

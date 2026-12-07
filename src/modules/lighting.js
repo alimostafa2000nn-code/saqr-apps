@@ -665,8 +665,13 @@ function applyTOD(h) {
   skyUniforms.uSunDir.value.copy(S.sunDir);
   if (S.sun) {
     S.sun.color.copy(p.sun);
-    S.sun.intensity = p.sunI * 1.45;
-    S.sun.castShadow = !!S.preset.shadow && p.sunI > 0.25;
+    // جدول الأوقات كان مكتوب والساعة متثبّتة على ١٠.٥، فصفوف بعد ١٨:٠٠ كانت لسه بتنوّر
+    // الأرض بقوة والشمس تحت الأفق أصلاً (الأرض نهار والسما ليل). الضوء دلوقتي بيتبع القوس:
+    // منحدر ناعم بين ٧° تحت الأفق و٣° فوقه، وصفر لما الشمس تغرب فعلاً.
+    const f = clamp((S.sunDir.y + 0.12) / 0.18, 0, 1);
+    const sunF = f * f * (3 - 2 * f);
+    S.sun.intensity = p.sunI * 1.45 * sunF;
+    S.sun.castShadow = !!S.preset.shadow && p.sunI * sunF > 0.25;
   }
   if (S.hemi) { S.hemi.color.copy(p.hemiSky); S.hemi.groundColor.copy(p.hemiGnd); S.hemi.intensity = p.hemiI * 0.46; }
   // أرضية للوش المظلوم: ضوء مالئ بارد من ناحية عكس الشمس، عشان الحيطة اللي في الضل تفضل حيطة مش فاضي
@@ -798,7 +803,12 @@ function applyAtmos(p) {
   }
   const sc = S.scene;
   if (sc && sc.background && sc.background.isTexture) {
-    sc.backgroundIntensity = 0.56; sc.environmentIntensity = 0.26; clampSunDisc(sc.background);
+    // خريطة البيئة (IBL) صورة سما نهار. لو سبناها بكثافة ثابتة بتبقى بتنوّر الأرض
+    // نهار كامل الساعة ٨ مساءً. بنخفّضها مع غروب الشمس، و١ عند golden hour فالشكل المعتمد زي ما هو.
+    const sf0 = clamp((sd.y + 0.15) / 0.22, 0, 1), skyF = sf0 * sf0 * (3 - 2 * sf0);
+    sc.backgroundIntensity = 0.56 * (0.15 + 0.85 * skyF);
+    sc.environmentIntensity = 0.26 * (0.10 + 0.90 * skyF);
+    clampSunDisc(sc.background);
     // نجوم الـHDRI مطبوعة في التكستشر نفسه، مفيش ترم في الشيدر يطفيها. بنغبّش الخلفية
     // لما الشمس تطلع (صفر عند golden hour فالشكل المعتمد زي ما هو) عشان النجوم تختفي في النهار.
     sc.backgroundBlurriness = clamp((sd.y - 0.30) * 3, 0, 0.4);
