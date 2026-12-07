@@ -44,5 +44,8 @@ ok(list.length === 0, 'الليستة اتفضّت');
 ok(n === 3, 'بيرجّع عدد اللي اتنضّف: ' + n);
 ok(disposeAll([]) === 0, 'ليستة فاضية = صفر');
 
+const { registry: _reg } = await import('../src/shared.js');
+ok(typeof _reg.get('loadout').weapon === 'function', 'weapon على الـMOD (main.js:1328 بيناديها بـget)');
+
 console.log(fail ? '\n' + fail + ' FAILED' : '\nALL LOADOUT TESTS PASSED', '(' + pass + ' passed)');
 process.exit(fail ? 1 : 0);

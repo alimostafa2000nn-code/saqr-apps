@@ -51,6 +51,9 @@ export function register(name, mod) {
   return registry.get(name);
 }
 export function get(name) { return registry.get(name); }
+// هوك تشخيص: بيخلي الهارنيس يلفّ registry.get بـProxy ويطبع كل دالة مستهلكة مش موجودة.
+// مرجع بس، مفيش تغيير سلوك.
+if (typeof window !== 'undefined') window.__REG = registry;
 export function initAll(ctx) {
   const order = [...RAW.keys()];
   for (const k of order) { const m = registry.get(k); if (m && typeof m.init === 'function') m.init(ctx); }

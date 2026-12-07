@@ -184,5 +184,7 @@ ok(window.__GREN.count('frag') === afterThrow, 'الـrespawn مش بيرجّع 
   ok(M.TYPES.c4.r > M.TYPES.frag.r, 'مدى C4 أكبر من القنبلة: ' + M.TYPES.c4.r + ' > ' + M.TYPES.frag.r);
 }
 
+ok(typeof registry.get('grenades').throwAt === 'function', 'throwAt على الـMOD (main.js:1100 بيناديها بـget)');
+
 console.log(fail ? '\n' + fail + ' FAILED' : '\nALL GRENADE TESTS PASSED', '(' + pass + ' passed)');
 process.exit(fail ? 1 : 0);
