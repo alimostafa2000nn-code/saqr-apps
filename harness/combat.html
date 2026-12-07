@@ -45,11 +45,10 @@ window.__LOG = log; window.__READY = 1;
 // ---- فلينش على الحدث: البوت يلف في اتجاه الإصابة ----
 window.__FLINCH = () => {
   const y0 = m.rotation.y;
-  emit(EV.HIT, { target:'bot0', damage:20, by:'player',
-    point: new THREE.Vector3(m.position.x + 1, 1.2, m.position.z) });
+  const FP = new THREE.Vector3(1, 1.2, -1.4);   // نقطة ثابتة = نفس الإصابة بالحرف
+  emit(EV.HIT, { target:'bot0', damage:20, by:'player', point: FP });
   const y1 = m.rotation.y;
-  emit(EV.HIT, { target:'bot0', damage:20, by:'player',
-    point: new THREE.Vector3(m.position.x + 1, 1.2, m.position.z) });
+  emit(EV.HIT, { target:'bot0', damage:20, by:'player', point: FP });
   const y2 = m.rotation.y;
   return JSON.stringify({ y0:+y0.toFixed(3), afterFirst:+y1.toFixed(3), afterSecond:+y2.toFixed(3),
     dmgNodes: document.querySelectorAll('#li-dmg .d').length });
@@ -60,6 +59,24 @@ window.__MELEE = () => {
   const before = bot.hp;
   const hit = CB.melee();
   return JSON.stringify({ hit, before, after: bot.hp, yaw: +m.rotation.y.toFixed(3) });
+};
+// ---- نفس ترتيب النداءات اللي main.js بيعمله بالحرف (651-670) ----
+window.__SHOTPATH = () => {
+  document.querySelectorAll('#li-dmg .d').forEach(n => n.remove());
+  bot._flinchT = 0;
+  const y0 = m.rotation.y;
+  const hpBefore = bot.hp;
+  const pt = new THREE.Vector3(m.position.x + 0.35, 1.25, m.position.z);
+  const zone = CB.zoneOf(pt, bot);
+  const dmg = CB.hitDamage({ def: { dmg: 41, hs: 2.3 } }, pt, bot, {});
+  // main.js: emit ثم hitMarker ثم damageNumber (مش موجودة في combat) ثم flinch
+  emit(EV.HIT, { target:'bot0', damage: dmg.dmg, by:'player', head: dmg.head, zone, point: pt });
+  try { CB.hitMarker(false, dmg.dmg, pt); } catch (e) {}
+  try { CB.damageNumber(dmg.dmg, pt, dmg.head); } catch (e) {}
+  try { CB.flinch(bot, { x: 1, z: 0 }); } catch (e) {}
+  return JSON.stringify({ zone, dmg: dmg.dmg, hpBefore, hpAfter: bot.hp,
+    dmgNodes: document.querySelectorAll('#li-dmg .d').length,
+    yaw: +(m.rotation.y - y0).toFixed(3) });
 };
 // ---- ومش بتضرب من بعيد ----
 window.__MELEE_FAR = () => {

@@ -14,6 +14,7 @@ await pg.goto('http://localhost:8815/harness/combat.html',{waitUntil:'load'});
 await new Promise(r=>setTimeout(r,2200));
 console.log('LOG',JSON.stringify(await pg.evaluate(()=>window.__LOG)));
 console.log('FLINCH',await pg.evaluate(()=>window.__FLINCH()));
+console.log('SHOTPATH',await pg.evaluate(()=>window.__SHOTPATH()));
 console.log('MELEE_FAR',await pg.evaluate(()=>window.__MELEE_FAR()));
 console.log('MELEE',await pg.evaluate(()=>window.__MELEE()));
 await new Promise(r=>setTimeout(r,40));

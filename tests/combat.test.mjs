@@ -201,5 +201,25 @@ CB.R.punchAt = 0;
 const hitM = CB.melee();
 ok(hitM === true && mb.hp < 100, 'melee() من غير وسيط بياخد ctx الموديول ويضرب');
 
+
+/* ---- نفس الإصابة من مسارين = علامة ورقم واحد ---- */
+const liCalls = [];
+SH.register('lootinv', { hitMarker: () => liCalls.push('hit'), damageNumber: () => liCalls.push('dmg') });
+const P1 = new THREE.Vector3(1, 1.2, -1.4);
+CB.hitMarker(false, 20, P1);
+CB.hitMarker(false, 20, P1);
+ok(liCalls.length === 2, 'نفس الإصابة مرتين في نفس اللحظة = علامة ورقم مرة واحدة');
+liCalls.length = 0;
+CB.hitMarker(false, 33, new THREE.Vector3(2, 1.2, -1.4));
+ok(liCalls.length === 2, 'إصابة تانية بنقطة تانية = بتتعرض');
+const ar0 = CB.botArmor({ level: 0 });
+const ar2 = CB.botArmor({ level: 2 });
+const ar2head = CB.botArmor({ level: 2 }, 'head');
+const ar2leg = CB.botArmor({ level: 2 }, 'leg');
+ok(ar0.red === 0, 'بوت من غير درع: red = 0');
+ok(Math.abs(ar2.red - 0.40) < 1e-9, 'درع مستوى ٢ في الصدر: red = 0.40');
+ok(Math.abs(ar2head.red - 0.30) < 1e-9, 'درع مستوى ٢ على الراس: red = 0.30 (خوذة مستوى ١)');
+ok(ar2leg.red === 0, 'الرجل مش متغطية: red = 0');
+
 console.log('\n' + (fail ? 'FAILED ' + fail + ' / ' : 'ALL COMBAT TESTS PASSED (') + (pass + fail) + (fail ? '' : ' passed)'));
 process.exit(fail ? 1 : 0);

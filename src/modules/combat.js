@@ -171,12 +171,14 @@ export function zoneOf(point, bot) {
 }
 
 // مستوى درع البوت حسب مستواه (البوتات مش بتلبس عتاد حقيقي)
-export function botArmor(b) {
+export function botArmor(b, zone) {
   const lvl = clamp((b && b.level) | 0, 0, 3);
-  return {
-    vest: { lvl, dur: 999, max: 999, broken: false },
-    helmet: { lvl: clamp(lvl - 1, 0, 3), dur: 999, max: 999, broken: false },
-  };
+  const vest = { lvl, dur: 999, max: 999, broken: false };
+  const helmet = { lvl: clamp(lvl - 1, 0, 3), dur: 999, max: 999, broken: false };
+  // red = نسبة اللي الدرع بياخده في المنطقة دي (main.js:655 بيدوّر على ar.red)
+  const slot = zone === 'head' ? helmet : (zone === 'leg' || zone === 'arm') ? null : vest;
+  const red = slot ? ([0, 0.30, 0.40, 0.55][slot.lvl] || 0) : 0;
+  return { vest, helmet, red };
 }
 
 // حساب الضرر النهائي: منطقة + درع + مسافة
@@ -274,7 +276,14 @@ export function hitFeedback(d) {
   return { kill: !!d.kill, dmg, pos: d.point || d.pos || null };
 }
 
+let _markSeen = { k: '', t: 0 };
 export function hitMarker(kill, dmg, pos) {
+  // نفس الإصابة بتيجي من مسارين (main.js بينادي hitMarker وبيبعت EV.HIT كمان)
+  // فبنعرضها مرة واحدة: نفس الضرر ونفس النقطة في أقل من ٨٠ مللي = مكررة
+  const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+  const key = (dmg | 0) + '@' + (pos ? (Math.round(pos.x * 100) + ',' + Math.round(pos.y * 100) + ',' + Math.round(pos.z * 100)) : '-');
+  if (_markSeen.k === key && now - _markSeen.t < 80) return;
+  _markSeen = { k: key, t: now };
   try {
     const li = get('lootinv');
     if (li) {
