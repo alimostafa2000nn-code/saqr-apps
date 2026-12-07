@@ -799,6 +799,7 @@ function followHeldGuns() {
 }
 
 window.__VIEW = { get: () => VIEW, set: m => { VIEW = m; try { localStorage.setItem('maydan_view', m); } catch (e) {} } };
+window.__PMODEL = () => playerModel;   // 414: موديل اللاعب عشان العتاد يبان عليه
 window.__PM = () => ({ h: (function(){try{const b=new THREE.Box3().setFromObject(playerModel);return +(b.max.y-b.min.y).toFixed(2)}catch(e){return null}})(), faceDot: (function(){try{const v=new THREE.Vector3(0,0,1).applyQuaternion(playerModel.quaternion);const t=new THREE.Vector3(cam.position.x-playerModel.position.x,0,cam.position.z-playerModel.position.z).normalize();return +v.dot(t).toFixed(2)}catch(e){return null}})(), idx: playerModelIdx, cur: playerModel && playerModel.userData && playerModel.userData.rig ? playerModel.userData.rig.cur : null, vis: playerModel ? playerModel.visible : null, rot: playerModel ? +playerModel.rotation.y.toFixed(2) : null, yaw: +P.yaw.toFixed(2), clips: (chars.clipNames ? chars.clipNames().length : -1) });
 function surfaceAt(x,z){return worldSurfaceAt(boxes,GROUND_MAT,x,z)}
 let stepAcc=0,prevAds=0;
