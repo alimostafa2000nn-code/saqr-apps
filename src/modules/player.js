@@ -1,13 +1,24 @@
 // player.js — حالة اللاعب: الحركة والتلاصم مع المباني، الصحة، الموت والريسبون.
 // مش عارف حاجة عن المشهد أو الكاميرا: main.js بيبعت له المفاتيح والصناديق والحدود.
-import { register, EV, emit } from '../shared.js';
+import { register, EV, emit, get } from '../shared.js';
 import { pointBoxes } from '../spatial.js';
 
 export const P = { x: 0, z: 0, y: 1.7, yaw: 0, pitch: 0, ads: 0, fire: 0, firing: 0, hp: 100, dead: 0, respawnAt: 0,
-  crouch: 0, vy: 0, grounded: 1, jumpLock: 0 };
-const EYE_STAND = 1.7, EYE_CROUCH = 1.15, GRAV = 13.5;
+  crouch: 0, prone: 0, vy: 0, grounded: 1, jumpLock: 0, floorY: 0 };
+const EYE_STAND = 1.7, EYE_CROUCH = 1.15, EYE_PRONE = 0.55, GRAV = 13.5;
 
-export function toggleCrouch() { P.crouch = P.crouch ? 0 : 1; return P.crouch; }
+export function toggleCrouch() {
+  if (P.prone) { P.prone = 0; P.crouch = 0; return 0; }   // من الانبطاح: يقف على طول
+  P.crouch = P.crouch ? 0 : 1;
+  return P.crouch;
+}
+// 886: الانبطاح — أبطأ وأثبت. combat.js بيقلل بيه الارتداد والانتشار.
+export function toggleProne() {
+  if (P.dead || !P.grounded) return P.prone;
+  P.prone = P.prone ? 0 : 1;
+  if (P.prone) P.crouch = 1;      // الموديل بيستخدم وضع القعدة (مفيش كليب انبطاح)
+  return P.prone;
+}
 export function jump() {
   if (!P.grounded || P.dead) return false;
   P.vy = 4.2; P.grounded = 0; P.jumpLock = performance.now() + 250;
@@ -49,45 +60,104 @@ function floorAt(x, z, feet) {
 }
 
 // بترجّع المسافة اللي اتحركت فعلاً (عشان الخطوات)
+const DT_MIN = 0.001, DT_MAX = 0.05;
 export function move(dt, env) {
   env = env || {};
   const keys = env.keys || {}, boxes = env.boxes || [], BND = env.BND || 125;
   if (P.dead) return 0;
+  // حاجز dt: أول فريم أو لما التبويب يتجمّد dt بيبقى ٠ أو NaN، وساعتها السرعة تبقى صفر
+  // واللاعب يقف. بنحصر dt بين ١ مللي و٥٠ مللي (نفس سقف main.js) وبنطرد NaN.
+  if (!isFinite(dt) || dt <= 0) dt = DT_MIN;
+  else if (dt > DT_MAX) dt = DT_MAX;
   const x0 = P.x, z0 = P.z;
-  const sp = 4.5 * (P.ads ? .6 : 1) * (P.crouch ? .48 : 1);
+  // وزن السلاح (speedMul) + الزحف لما تكون مصاب (downSpeed)
+  if (P.prone) P.crouch = 1;
+  const sp = 4.5 * (P.ads ? .6 : 1) * (P.crouch ? .48 : 1) * (P.prone ? .32 : 1) * (P.speedMul || 1) * (P.downSpeed || 1);
   const f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0);
   const r = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
   if (f || r) {
     const nx = P.x + (Math.sin(P.yaw) * -f + Math.cos(P.yaw) * r) * sp * dt;
     const nz = P.z + (Math.cos(P.yaw) * -f - Math.sin(P.yaw) * r) * sp * dt;
-    if (!blocked(boxes, BND, nx, P.z)) P.x = nx;
-    if (!blocked(boxes, BND, P.x, nz)) P.z = nz;
+    // فحص isFinite: أي NaN في المتجه بيوقف اللاعب تمامًا من غير أي error
+    if (isFinite(nx) && !blocked(boxes, BND, nx, P.z)) P.x = nx;
+    if (isFinite(nz) && !blocked(boxes, BND, P.x, nz)) P.z = nz;
   }
   // قفز وجاذبية: قفزة قصيرة، والطول بيتغيّر مع القعود
-  const eye = P.crouch ? EYE_CROUCH : EYE_STAND;
+  const eye = P.prone ? EYE_PRONE : P.crouch ? EYE_CROUCH : EYE_STAND;
   const feet = P.y - eye;
-  const target = floorAt(P.x, P.z, feet) + eye;
+  const floorY = floorAt(P.x, P.z, feet);
+  const target = floorY + eye;
+  // «الأرض اختفت من تحتنا» بتتقارن بالأرض نفسها مش بالعين: تغيير الوضع (قعود/انبطاح)
+  // بيغيّر ارتفاع العين، وكان بيخلّي اللاعب يقع كل مرة يقعد.
+  const prevFloor = (typeof P.floorY === 'number') ? P.floorY : floorY;
   if (!P.grounded) {
     P.vy -= GRAV * dt;
     P.y += P.vy * dt;
     if (P.y <= target) { P.y = target; P.vy = 0; P.grounded = 1; }
-  } else if (target < P.y - 0.08) {
+  } else if (floorY < prevFloor - 0.35) {
     // الحرف: الأرض اختفت من تحتنا (نزلنا من السطح) — الجاذبية تشتغل
     P.grounded = 0; P.vy = 0;
   } else {
     P.y += (target - P.y) * Math.min(1, dt * 12);
     if (Math.abs(P.y - target) < .01) P.y = target;
   }
+  P.floorY = floorY;
   return Math.hypot(P.x - x0, P.z - z0);
 }
 
+let lastSpawn = null;
+
 export function tickRespawn(now, spawn) {
   if (!P.dead || now <= P.respawnAt) return false;
-  P.dead = 0; P.hp = 100;
-  if (spawn) { P.x = spawn[0]; P.z = spawn[1]; }
+  if (spawn) lastSpawn = spawn;
+  revive(now, spawn);
+  return true;
+}
+
+// إحياء كامل: الصحة والفلاج مع بعض. ممنوع أي مسار يرجّع واحدة منهم بس.
+function revive(now, spawn) {
+  P.dead = 0; P.hp = 100; P.vy = 0; P.grounded = 1; P.respawnAt = 0; P.prone = 0; P.crouch = 0;
+  const sp = spawn || lastSpawn;
+  if (sp) { P.x = sp[0]; P.z = sp[1]; }
   hud();
   emit(EV.MATCH_START, { respawn: true });
-  return true;
+}
+
+// ---------------------------------------------------------------------------
+// الصحة: الباب الوحيد اللي أي حد (شنطة، درع، طقم إسعاف، أي موديول) بيرجّع منه صحة.
+// كان ممكن hp يرجع فوق صفر و dead يفضل ١ — وساعتها move() بترفض الحركة للأبد
+// والسلاح بيقف، وده بالظبط «مش هقدر أتحرك خالص». لو اللاعب ميّت، الطلب بيترفض.
+// ---------------------------------------------------------------------------
+export function heal(n) {
+  if (P.dead) return 0;
+  const amt = Number(n);
+  if (!isFinite(amt) || amt <= 0) return 0;
+  const before = P.hp;
+  P.hp = Math.min(100, P.hp + amt);
+  const got = P.hp - before;
+  if (got) hud();
+  return got;
+}
+
+export function isDead() { return !!P.dead; }
+
+// حارس الموت: بيتنادى كل فريم من updateAll.
+//  ١) لو الفلاج والصحة اختلفوا، الصحة هي اللي بتتصحّح (الفلاج هو المصدر).
+//  ٢) مفيش قفل دائم: في وضع مفيش فيه إحياء (كلاسيك) اللاعب بيرجع بعد DEATH_HOLD_MS
+//     بدل ما يفضل ميّت واللعبة شغالة حواليه للأبد.
+const DEATH_HOLD_MS = 5000;      // أقصر مدة مسموح تفضل ميّت فيها في وضع بلا إحياء
+const SAFETY_REVIVE_MS = 4000;   // شبكة أمان لو الأوضاع/الرئيسي ما حيّوش اللاعب
+function guardDead(now) {
+  if (!P.dead) return;
+  if (P.hp > 0) P.hp = 0;                       // ممنوع الحالة المختلطة
+  let st = null;
+  try { const md = get('modes'); st = md && md.state ? md.state() : null; } catch (e) { st = null; }
+  const phase = st && st.phase;
+  if (phase && phase !== 'live') return;        // لسه بيعدّ أو الماتش خلص: modes بيتصرف
+  const policy = st && st.cfg && st.cfg.respawn;
+  const wait = (policy === 'none' || !policy) ? DEATH_HOLD_MS : SAFETY_REVIVE_MS;
+  if (!P.respawnAt) P.respawnAt = now + 3000;
+  if (now - P.respawnAt >= wait) revive(now);
 }
 
 export function damage(n) {
@@ -102,4 +172,11 @@ export function damage(n) {
   hud();
 }
 
-register('player', { init() {}, update() {} });
+register('player', {
+  init() {},
+  update() { guardDead(performance.now()); },
+  heal, isDead, toggleProne,
+});
+
+// للاختبارات من غير متصفح (tests/player.test.mjs)
+export const __test = { guardDead, revive, heal, isDead, move };

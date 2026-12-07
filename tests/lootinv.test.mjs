@@ -1,0 +1,189 @@
+// اختبار lootinv.js من غير متصفح — شغّله من جذر الريبو: node tests/lootinv.test.mjs
+import { register as registerLoader } from 'node:module';
+registerLoader('./json-loader.mjs', import.meta.url);
+await import('../src/modules/lootinv.js');
+const LI = await import('../src/modules/lootinv.js');
+
+let pass = 0, fail = 0;
+const ok = (c, m) => { c ? (pass++, console.log('PASS', m)) : (fail++, console.log('FAIL', m)); };
+
+const { INV, ITEMS, CFG, capacity, used, free, addItem, removeItem, count, setBackpack,
+  equipArmor, absorb, repairArmor, useItem, tickHeal, boostSpeed, canUse, buildingKind,
+  makeDropContents, dropSpot, levelColor, itemLabel, weightUsed, weightCap, overweight, kgOf, splitStack, tickEquip } = LI;
+
+/* ---- السعة ومستويات الشنطة (129، 140، 413، 645) ---- */
+LI.resetMatch();
+ok(capacity() === CFG.baseSlots, 'من غير شنطة: ' + capacity() + ' خانة');
+setBackpack(1); ok(capacity() === CFG.baseSlots + 4, 'شنطة ١: ' + capacity());
+setBackpack(3); ok(capacity() === CFG.baseSlots + 12, 'شنطة ٣: ' + capacity());
+setBackpack(2); ok(capacity() === CFG.baseSlots + 8, 'تبديل لشنطة ٢ بيرجّع السعة لـ' + capacity());
+
+/* ---- إضافة وتكديس ---- */
+LI.resetMatch();
+setBackpack(3);
+addItem('bandage', 10);
+ok(count('bandage') === 10 && INV.slots.filter(x=>x.id==='bandage').length === 2, 'الباندج بيتكدس ٨ في الخانة والتاني في خانة تانية: ' + count('bandage'));
+addItem('bandage', 4);
+ok(count('bandage') === 14, 'باقي الباندج اتضاف: ' + count('bandage'));
+addItem('medkit', 4);
+ok(used() <= capacity(), 'مش بنعدي السعة: ' + used() + '/' + capacity());
+const before = count('medkit');
+addItem('medkit', 4);
+ok(count('medkit') >= before && used() <= capacity(), 'السعة بتمنع الزيادة');
+
+/* ---- الدروع: بتقلل مش بتمنع (898)، الصدر بس (410)، الانفجار بنص (423) ---- */
+LI.resetMatch();
+INV.equip.vest = { id: 'vest3', lvl: 3, dur: 130, max: 130, broken: false };
+const chest = absorb('chest', 100, {});
+ok(chest.dmg === 45, 'سترة ٣ على الصدر: ١٠٠ → ' + chest.dmg);
+const arm = absorb('arm', 100, {});
+ok(arm.dmg === 100, 'الدراع مش محمي بالسترة: ١٠٠ → ' + arm.dmg);
+const boom = absorb('chest', 100, { explosive: true });
+ok(boom.dmg === 73, 'الانفجار بيقلل بنص النسبة: ١٠٠ → ' + boom.dmg);
+INV.equip.helmet = { id: 'helmet3', lvl: 3, dur: 110, max: 110, broken: false };
+const head = absorb('head', 100, {});
+ok(head.dmg === 45, 'خوذة ٣ على الراس: ١٠٠ → ' + head.dmg);
+INV.equip.helmet.broken = true; INV.equip.helmet.dur = 0;
+const headBroken = absorb('head', 100, {});
+ok(headBroken.dmg === 100, 'خوذة مكسورة مش بتحمي (411)');
+INV.equip.vest = null; INV.equip.pan = true;
+const back = absorb('belly', 100, { behind: true });
+ok(back.dmg === 60, 'الطاسة على الظهر بتحمي من ورا (386): ١٠٠ → ' + back.dmg);
+
+/* ---- التلف والإصلاح (412، 641) ---- */
+LI.resetMatch();
+INV.equip.vest = { id: 'vest2', lvl: 2, dur: 90, max: 90, broken: false };
+for (let i = 0; i < 8; i++) absorb('chest', 40, {});
+ok(INV.equip.vest.dur < 90, 'الدرع بيتلف مع الضرب: ' + Math.round(INV.equip.vest.dur));
+addItem('repairkit', 1);
+const r = repairArmor('vest');
+ok(r === 1 && INV.equip.vest.dur > 0, 'شنطة الإصلاح بترجّع الدرع');
+
+/* ---- العلاج (141، 753-755، 419) ---- */
+LI.resetMatch();
+INV.hp = 40;
+addItem('firstaid', 1);
+ok(canUse('firstaid'), 'الإسعاف الأولي ينفع وانت مصاب');
+const dur = useItem('firstaid', 40);
+ok(dur > 0, 'استخدام الإسعاف بياخد وقت: ' + dur + 'ث');
+ok(count('firstaid') === 0, 'الإسعاف اتشال من الشنطة');
+let done = null;
+for (let i = 0; i < 200 && !done; i++) done = tickHeal(0.05, 40);
+ok(!!done, 'العلاج بيخلص');
+ok(INV.hp === 75, 'الإسعاف الأولي بيوقف عند ٧٥ (753): ' + INV.hp);
+INV.hp = 40; addItem('medkit', 1); useItem('medkit', 40);
+for (let i = 0; i < 300 && INV.heal; i++) tickHeal(0.05, 40);
+ok(INV.hp === 100, 'شنطة الإسعاف بترجع الصحة كاملة (754): ' + INV.hp);
+INV.hp = 90; addItem('bandage', 1); addItem('medkit', 1);
+ok(!canUse('bandage'), 'الباندج بيقف عند ٧٥ (755)');
+ok(canUse('medkit'), 'شنطة الإسعاف بس اللي تكمّل فوق ٧٥');
+
+/* ---- الطاقة (142، 417، 758) ---- */
+LI.resetMatch();
+INV.hp = 70; addItem('energy', 1); useItem('energy', 70);
+for (let i = 0; i < 120 && INV.heal; i++) tickHeal(0.05, 70);
+ok(INV.boost > 0, 'مشروب الطاقة بيملا شريط الطاقة: ' + Math.round(INV.boost));
+const hp0 = INV.hp;
+for (let i = 0; i < 40; i++) tickHeal(0.05, INV.hp);
+ok(INV.hp > hp0, 'شريط الطاقة بيرجّع صحة بالتدريج: ' + Math.round(INV.hp));
+ok(boostSpeed() > 1, 'الطاقة بتزوّد السرعة: ' + boostSpeed().toFixed(3));
+addItem('adrenaline', 1); INV.boost = 0; useItem('adrenaline', 80);
+for (let i = 0; i < 120 && INV.heal; i++) tickHeal(0.05, 80);
+ok(INV.boost >= 99, 'الأدرينالين بيملا الطاقة كاملة (758): ' + Math.round(INV.boost));
+
+/* ---- نوع المبنى (772، 773) ---- */
+ok(buildingKind({ id: 'town_house_row_12', material: 'mud_brick', floors: 1 }) === 'house', 'بيت شعبي = house');
+ok(buildingKind({ id: 'tunnel_bunker_2', material: 'stone', floors: 1 }) === 'military', 'بنكر = military');
+ok(buildingKind({ id: 'town_b_004', material: 'concrete', floors: 3 }) === 'clinic', 'عمارة كبيرة = علاج أكتر');
+ok(buildingKind({ id: 'farm_barn_1', material: 'wood', floors: 1 }) === 'farm', 'عزبة = farm');
+
+/* ---- صندوق الرعاية (724، 725، 737) ---- */
+const drop = makeDropContents(() => 0.1);
+ok(drop.some(x => x.kind === 'weapon'), 'الصندوق فيه سلاح');
+ok(drop.some(x => x.id === 'vest3'), 'الصندوق فيه درع مستوى ٣ (737)');
+ok(drop.some(x => x.id === 'helmet3'), 'الصندوق فيه خوذة مستوى ٣');
+const mapJ = { bounds: { max: [450, 0, 450] }, buildings: [{ id: 'b', position: [10, 0, 10], size: [10, 6, 10] }] };
+let inside = 0, roof = 0, outside = 0;
+// مولّد مثبّت: الاختبار ده كان بيقع عشوائيًا كل ~٤ تشغيلات لما Math.random يطلعش نقطة بره
+let _seed = 987654321;
+const rnd = () => { _seed = (_seed * 1103515245 + 12345) & 0x7fffffff; return _seed / 0x7fffffff; };
+for (let i = 0; i < 4000; i++) {
+  const s = dropSpot(mapJ, rnd);
+  if (Math.abs(s.x) > 450) outside++;
+  else if (s.y > 1) roof++;
+  else inside++;
+}
+ok(outside > 0, 'الصندوق ممكن يقع بره الحدود (734): ' + outside);
+ok(roof > 0, 'الصندوق ممكن يقع على سطح: ' + roof);
+ok(inside > 0, 'وغالبًا على الأرض: ' + inside);
+
+/* ---- الذخيرة كانت مش متسجلة أصلاً (باج) ---- */
+LI.resetMatch(); setBackpack(3);
+const gotAmmo = addItem('5.56', 60);
+ok(gotAmmo === 60, 'الذخيرة بتتاخد من الأرض: ' + gotAmmo + '/60');
+ok(count('5.56') === 60, 'الذخيرة في الشنطة: ' + count('5.56'));
+ok(used() > 0 && used() < 6, '٦٠ طلقة بتاخد ' + used().toFixed(2) + ' خانة (٢٠ طلقة/خانة)');
+
+/* ---- 145: حدود الوزن بالكيلو ---- */
+LI.resetMatch();
+ok(weightUsed() === 0, 'أول الماتش الوزن صفر');
+ok(weightCap() === CFG.weightCap, 'سقف الوزن من غير شنطة: ' + weightCap() + ' كجم');
+setBackpack(3);
+ok(weightCap() === CFG.weightCap + 14, 'شنطة ٣ بتزود السقف لـ' + weightCap() + ' كجم');
+LI.resetMatch(); setBackpack(3);
+addItem('5.56', 180);
+ok(Math.abs(weightUsed() - 2.16) < 0.01, '١٨٠ طلقة = ' + weightUsed().toFixed(2) + ' كجم');
+const capW = weightCap();
+let took = 0;
+for (let i = 0; i < 40; i++) took += addItem('5.56', 180);   // لغاية السقف
+ok(weightUsed() <= capW + 0.001, 'الوزن مش بيعدي السقف: ' + weightUsed().toFixed(1) + '/' + capW + ' كجم');
+ok(took < 40 * 180, 'السقف بيمنع زيادة (' + took + ' طلقة بس)');
+// الدرع بيتلبس مش بيتشحن، فمسموح حتى لو تقيل
+ok(addItem('vest3', 1) === 1, 'الدرع التقيل بيتلبس عادي مش بيتزنق في الوزن');
+// القسري بيتعدى سقف الوزن (سقف ضيّق مؤقت عشان الخانات متبقاش هي اللي بتمنع)
+LI.resetMatch();
+const savedCap = CFG.weightCap;
+CFG.weightCap = 1;
+ok(addItem('medkit', 2) === 0, 'سقف الوزن بيرفض الشنطة التقيلة (٣.٢ كجم > ١)');
+ok(addItem('medkit', 2, { force: true }) === 2, 'القسري بيتعدى سقف الوزن');
+ok(overweight() === true, 'overweight() بتقر الوزن الزيادة');
+CFG.weightCap = savedCap;
+
+/* ---- 765: تقسيم الذخيرة ---- */
+LI.resetMatch(); setBackpack(3);
+addItem('5.56', 100);
+const before100 = count('5.56'), slotsBefore = INV.slots.length;
+const took2 = splitStack(0, 30);
+ok(took2 === 30, 'التقسيم طلّع ' + took2 + ' طلقة لخانة تانية');
+ok(count('5.56') === before100, 'الكمية الكلية ما اتغيرتش: ' + count('5.56'));
+ok(INV.slots.length === slotsBefore + 1, 'بقى فيه خانة زيادة: ' + INV.slots.length);
+ok(INV.slots[0].n === 70 && INV.slots[1].n === 30, 'التقسيم ١٠٠ → ٧٠ + ٣٠');
+ok(splitStack(0) === 35, 'التقسيم من غير رقم = نص الكمية (٣٥)');
+ok(splitStack(0, 999) === 34 && INV.slots[0].n === 1, 'التقسيم بيسيب طلقة على الأقل في الخانة الأصلية');
+addItem('bandage', 1);
+const bi = INV.slots.findIndex(x => x.id === 'bandage');
+ok(splitStack(bi) === 0, 'خانة فيها واحد مش بتتقسّم');
+
+/* ---- 779: الدرع بيتلبس بوقت ---- */
+LI.resetMatch();
+INV.equipTask = { kind: 'vest', id: 'vest2', opts: {}, t: 0, dur: CFG.equipDur };
+const fakeP = { speedMul: 1, dead: false };
+ok(tickEquip(CFG.equipDur * 0.5, fakeP) === null, 'نص الوقت: اللبس لسه ما تمّش');
+ok(INV.equip.vest === null, 'السترة لسه مش متلبسة في نص الوقت');
+ok(Math.abs(fakeP.speedMul - CFG.equipMoveMul) < 1e-6, 'أثناء اللبس الحركة أبطأ: ' + fakeP.speedMul);
+const doneEq = tickEquip(CFG.equipDur, fakeP);
+ok(doneEq && doneEq.done === true, 'اللبس خلص بعد الوقت');
+ok(INV.equip.vest && INV.equip.vest.id === 'vest2', 'السترة اتلبست: ' + (INV.equip.vest || {}).id);
+ok(INV.equipTask === null, 'مفيش لبس معلّق بعد ما خلص');
+
+
+/* ---- 427: العتاد على الأرض باين مستواه ---- */
+ok(itemLabel({ kind: 'vest', id: 'vest2', n: 1 }) === 'سترة ٢', 'اللافتة بتقول اسم السترة ومستواها: ' + itemLabel({ kind: 'vest', id: 'vest2', n: 1 }));
+ok(levelColor('vest', 3) === 0xe8c060, 'سترة ٣ دهبي');
+ok(levelColor('vest', 2) === 0x9b6bff, 'سترة ٢ بنفسجي');
+ok(levelColor('vest', 1) === 0x8d8d8d, 'سترة ١ رمادي');
+ok(levelColor('helmet', 3) !== levelColor('helmet', 1), 'الخوذة كمان بلون المستوى');
+ok(levelColor('med', 0) === 0xe6e6e6, 'الأدوية لونها ثابت مش لون مستوى');
+
+console.log('\n' + (fail ? 'FAILED ' + fail + ' / ' : 'ALL LOOTINV TESTS PASSED (') + (pass + fail) + (fail ? '' : ' passed)'));
+process.exit(fail ? 1 : 0);

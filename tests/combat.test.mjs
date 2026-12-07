@@ -1,0 +1,129 @@
+// اختبار combat.js من غير متصفح — شغّله من جذر الريبو: node tests/combat.test.mjs
+import { register as registerLoader } from 'node:module';
+registerLoader('./json-loader.mjs', import.meta.url);
+await import('../src/modules/combat.js');
+const CB = await import('../src/modules/combat.js');
+const { WEAPONS } = await import('../src/data.js');
+
+let pass = 0, fail = 0;
+const ok = (c, m) => { c ? (pass++, console.log('PASS', m)) : (fail++, console.log('FAIL', m)); };
+
+/* ---- مسار الارتداد ثابت لكل سلاح (45، 46) ---- */
+const p1 = CB.pattern('m416'), p2 = CB.pattern('m416'), p3 = CB.pattern('awm');
+ok(p1.length === 16, 'مسار الارتداد ١٦ خطوة');
+ok(JSON.stringify(p1) === JSON.stringify(p2), 'نفس السلاح = نفس المسار كل مرة');
+ok(JSON.stringify(p1) !== JSON.stringify(p3), 'كل سلاح ليه مسار مختلف');
+ok(p1.every(s => s.y > 0), 'المسار بيطلع لفوق (ارتداد رأسي)');
+ok(p3[0].y > p1[0].y, 'القناصة بترتد أكتر من الرشاش: ' + p3[0].y.toFixed(4) + ' > ' + p1[0].y.toFixed(4));
+
+/* ---- الارتداد بيتسخّن وبيترجع ---- */
+CB.resetCombat();
+const W = { id: 'm416', def: WEAPONS.m416 };
+const P = { pitch: 0, yaw: 0, ads: 0, crouch: 0 };
+const before = P.pitch;
+CB.applyRecoil(W, P, 1000);
+ok(P.pitch > before, 'الارتداد بيرفع الكاميرا: ' + P.pitch.toFixed(3));
+const idx1 = CB.R.idx;
+CB.applyRecoil(W, P, 1010);
+ok(CB.R.idx === idx1 + 1, 'كل طلقة بتاخد الخطوة اللي بعدها');
+ok(CB.R.heat > 1, 'التسخين بيزيد مع الضرب: ' + CB.R.heat.toFixed(2));
+const Pc = { pitch: 0, yaw: 0, ads: 0, crouch: 1 };
+CB.resetCombat();
+CB.applyRecoil(W, Pc, 2000);
+ok(Pc.pitch < P.pitch, 'وانت قاعد الارتداد أقل: ' + Pc.pitch.toFixed(4) + ' < ' + P.pitch.toFixed(4));
+
+/* ---- رجوع الكاميرا ---- */
+CB.resetCombat();
+const P2 = { pitch: 0, yaw: 0, ads: 0, crouch: 0 };
+for (let i = 0; i < 5; i++) CB.applyRecoil(W, P2, 3000 + i * 10);
+const up = P2.pitch;
+CB.R.lastShot = performance.now() - 500;
+for (let i = 0; i < 40; i++) CB.tickRecoil(0.03, P2);
+ok(P2.pitch < up, 'الكاميرا بترجع بعد ما تبطل ضرب: ' + P2.pitch.toFixed(4) + ' < ' + up.toFixed(4));
+
+/* ---- الانتشار: حركة/قفز/قعدة/تصويب (47، 799، 887) ---- */
+CB.resetCombat();
+const still = CB.spreadFor(W, { ads: 0, crouch: 0, grounded: 1 }, { moving: false });
+const moving = CB.spreadFor(W, { ads: 0, crouch: 0, grounded: 1 }, { moving: true });
+const air = CB.spreadFor(W, { ads: 0, crouch: 0, grounded: 0 }, { moving: true });
+const crouch = CB.spreadFor(W, { ads: 0, crouch: 1, grounded: 1 }, { moving: false });
+const ads = CB.spreadFor(W, { ads: 1, crouch: 0, grounded: 1 }, { moving: false });
+ok(moving > still, 'المشي بيزود الانتشار: ' + moving.toFixed(4) + ' > ' + still.toFixed(4));
+ok(air > moving, 'القفز أسوأ من المشي: ' + air.toFixed(4) + ' > ' + moving.toFixed(4));
+ok(crouch < still, 'القعدة أدق من الوقوف: ' + crouch.toFixed(4) + ' < ' + still.toFixed(4));
+ok(ads < still, 'التصويب بيقلل الانتشار: ' + ads.toFixed(4) + ' < ' + still.toFixed(4));
+
+/* ---- مناطق الإصابة (59) ---- */
+const bot = { m: { position: { x: 0, y: 0, z: 0 }, rotation: { y: 0 } } };
+const at = h => ({ x: 0, y: h, z: 0 });
+ok(CB.zoneOf(at(1.6), bot) === 'head', 'فوق ١.٤٢ = راس');
+ok(CB.zoneOf(at(1.2), bot) === 'chest', '١.٠٢-١.٤٢ = صدر');
+ok(CB.zoneOf(at(0.8), bot) === 'belly', '٠.٧٢-١.٠٢ = بطن');
+ok(CB.zoneOf(at(0.3), bot) === 'leg', 'تحت ٠.٤٢ = رجل');
+const armPt = { x: 0.4, y: 1.1, z: 0 };
+ok(CB.zoneOf(armPt, bot) === 'arm', 'بعيد عن المحور = دراع');
+
+/* ---- الضرر بالمنطقة والدرع (59، 60، 898) ---- */
+const W2 = { def: { dmg: 40, hs: 2 } };
+const head = CB.hitDamage(W2, at(1.6), { level: 0, m: bot.m }, {});
+const chest = CB.hitDamage(W2, at(1.2), { level: 0, m: bot.m }, {});
+const leg = CB.hitDamage(W2, at(0.3), { level: 0, m: bot.m }, {});
+ok(head.dmg > chest.dmg && chest.dmg > leg.dmg, 'الراس > الصدر > الرجل: ' + head.dmg + '/' + chest.dmg + '/' + leg.dmg);
+ok(head.head === true, 'الراس معلم كـheadshot');
+const armored = CB.hitDamage(W2, at(1.2), { level: 2, m: bot.m }, {});
+ok(armored.dmg < chest.dmg, 'درع البوت بيقلل الضرر: ' + armored.dmg + ' < ' + chest.dmg);
+const far = CB.hitDamage(W2, at(1.2), { level: 0, m: bot.m }, { distance: 120 });
+ok(far.dmg < chest.dmg, 'الضرر بيقل بالمسافة: ' + far.dmg + ' < ' + chest.dmg);
+
+/* ---- سقوط الرصاص للسنايبر بس (62) ---- */
+const V = await import('three');
+const dir = new V.Vector3(0, 0, -1);
+const awm = CB.dropDir({ def: WEAPONS.awm }, dir.clone(), 300, 0.016);
+const ar = CB.dropDir({ def: WEAPONS.m416 }, dir.clone(), 300, 0.016);
+ok(awm.y < -0.0001, 'رصاصة AWM بتنزل مع المسافة: ' + awm.y.toFixed(4));
+ok(Math.abs(ar.y) < 1e-9, 'الرشاش مش بينزل');
+
+/* ---- الطلقة بتعدي الباب الخشب (885) ---- */
+const woodHit = { object: { userData: { kind: 'wood_door' } }, point: new V.Vector3(0, 1, -2) };
+const concreteHit = { object: { userData: { kind: 'concrete' } }, point: new V.Vector3(0, 1, -2) };
+ok(!!CB.pierceWood(new V.Vector3(0, 1, 0), dir, woodHit), 'الباب الخشب بيتعدى');
+ok(!CB.pierceWood(new V.Vector3(0, 1, 0), dir, concreteHit), 'الخرسانة مش بتتعدى');
+
+/* ---- مجال الرؤية في التصويب (888) ---- */
+ok(CB.adsFov(70, 0) === 70 && CB.adsFov(70, 1) < 70, 'التصويب بيقلل مجال الرؤية: ' + CB.adsFov(70, 1).toFixed(1));
+
+/* ---- 886: الانبطاح أثبت من القعدة ---- */
+{
+  const W = { id: 'm416', def: { spreadHip: 0.018, spreadAds: 0.0035 } };
+  const sStand = CB.spreadFor(W, { ads: 0, crouch: 0, prone: 0, grounded: 1 }, { moving: false });
+  const sCrouch = CB.spreadFor(W, { ads: 0, crouch: 1, prone: 0, grounded: 1 }, { moving: false });
+  const sProne = CB.spreadFor(W, { ads: 0, crouch: 1, prone: 1, grounded: 1 }, { moving: false });
+  ok(sProne < sCrouch && sCrouch < sStand, 'الانبطاح أقل انتشار من القعدة والوقوف: ' + sProne.toFixed(4) + ' < ' + sCrouch.toFixed(4) + ' < ' + sStand.toFixed(4));
+  const rC = CB.recoilFor(W, { crouch: 1, prone: 0 }, 1000);
+  const rP = CB.recoilFor(W, { crouch: 1, prone: 1 }, 2000);
+  ok(Math.abs(rP.y) < Math.abs(rC.y), 'ارتداد الانبطاح أقل: ' + Math.abs(rP.y).toFixed(4) + ' < ' + Math.abs(rC.y).toFixed(4));
+}
+
+
+/* ---- 54: رصاص متوهج كل تالت طلقة ---- */
+CB.resetCombat();
+const fakeScene = { add() {}, remove() {} };
+const shot = { origin: { x: 0, y: 1.6, z: 0 }, dir: { x: 0, y: 0, z: 1 }, hit: { distance: 20 } };
+ok(CB.shotTracer(shot, { scene: fakeScene }) === null, 'الطلقة ١ مش متوهجة');
+ok(CB.shotTracer(shot, { scene: fakeScene }) === null, 'الطلقة ٢ مش متوهجة');
+const tr3 = CB.shotTracer(shot, { scene: fakeScene });
+ok(!!tr3 && tr3.visible === true, 'الطلقة ٣ متوهجة (خط ضوء ظهر)');
+const tr4 = CB.shotTracer(shot, { scene: fakeScene });
+ok(tr4 === null, 'الطلقة ٤ رجعت عادية');
+ok(Math.abs(tr3.position.z - 10) < 0.5, 'الخط في نص المسافة: z=' + tr3.position.z.toFixed(1));
+ok(Math.abs(tr3.scale.y - 19.45) < 0.6, 'طول الخط = مسافة الإصابة: ' + tr3.scale.y.toFixed(2));
+ok(CB.TRACER.pool.length === 1, 'الميش بتتعاد من الـpool مش بتتعمل كل طلقة: ' + CB.TRACER.pool.length);
+CB.tick(0.02, { P: null, camera: null }, 0);
+ok(tr3.visible === true, 'الخط لسه ظاهر بعد ٢٠ مللي');
+CB.tick(0.06, { P: null, camera: null }, 0);
+ok(tr3.visible === false, 'الخط اختفى بعد ٨٠ مللي');
+CB.resetCombat();
+ok(CB.TRACER.n === 0, 'عدّاد التوهج بيرجع صفر مع الماتش');
+
+console.log('\n' + (fail ? 'FAILED ' + fail + ' / ' : 'ALL COMBAT TESTS PASSED (') + (pass + fail) + (fail ? '' : ' passed)'));
+process.exit(fail ? 1 : 0);

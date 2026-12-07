@@ -1,0 +1,83 @@
+// اختبارات player.js من غير متصفح: الحركة، الموت، الإحياء، وحالة «ميّت بصحة».
+// شغّله من جذر الريبو: node tests/player.test.mjs
+// السبب: اللاعب كان ممكن يفضل P.dead=1 و P.hp>0 (الدرع/العلاج بيرجّع الصحة بعد الضربة
+// القاتلة)، وساعتها move() بترفض الحركة للأبد وزر النار بس هو اللي بيشتغل.
+globalThis.window = globalThis;
+
+const { P, move, damage, heal, tickRespawn, toggleProne, __test } = await import('../src/modules/player.js');
+
+let pass = 0, fail = 0;
+const ok = (name, cond, extra) => {
+  if (cond) { pass++; }
+  else { fail++; console.log('FAIL ' + name + (extra === undefined ? '' : ' → ' + JSON.stringify(extra))); }
+};
+const reset = (o) => {
+  Object.assign(P, { x: 0, z: 0, y: 1.7, yaw: 0, pitch: 0, ads: 0, firing: 0, hp: 100, dead: 0,
+    respawnAt: 0, crouch: 0, prone: 0, vy: 0, grounded: 1, speedMul: 1, downSpeed: 1 });
+  if (o) Object.assign(P, o);
+};
+const env = (keys) => ({ keys: keys || {}, boxes: [], BND: 125 });
+
+/* ١) الرياضة سليمة: واقف حي بيتحرك */
+reset();
+const d1 = move(0.05, env({ KeyW: 1 }));
+ok('حي بيتحرك للأمام', d1 > 0.1 && Math.abs(P.z + 0.225) < 0.01, { d1, z: P.z });
+
+/* ٢) الميّت ما بيتحركش */
+reset({ dead: 1 });
+const x0 = P.x, z0 = P.z;
+const d2 = move(0.05, env({ KeyW: 1, KeyD: 1 }));
+ok('ميّت ما بيتحركش', d2 === 0 && P.x === x0 && P.z === z0, { d2, x: P.x, z: P.z });
+
+/* ٣) الضربة القاتلة: الفلاج والصحة مع بعض */
+reset();
+damage(150);
+ok('موت كامل: dead=1 و hp=0', P.dead === 1 && P.hp === 0, { dead: P.dead, hp: P.hp });
+ok('موت بيحدد وقت الإحياء', P.respawnAt > performance.now(), P.respawnAt);
+
+/* ٤) العلاج بيرفض وهو ميّت — ده الباج اللي كان بيقفل الحركة */
+const got = heal(50);
+ok('heal مرفوض والميّت ميّت', got === 0 && P.hp === 0 && P.dead === 1, { got, hp: P.hp, dead: P.dead });
+
+/* ٥) الحالة المختلطة بتتصحّح: الفلاج هو المصدر */
+reset({ dead: 1, hp: 40, respawnAt: performance.now() + 3000 });
+__test.guardDead(performance.now() + 100);
+ok('مختلط (dead=1, hp=40) → hp=0', P.hp === 0 && P.dead === 1, { hp: P.hp, dead: P.dead });
+
+/* ٦) حي وعلاج: بيرفع لسقف ١٠٠ بس */
+reset({ hp: 90 });
+ok('heal بيرفع الصحة', heal(5) === 5 && P.hp === 95, { hp: P.hp });
+ok('heal ما بيعديش ١٠٠', heal(50) === 5 && P.hp === 100, { hp: P.hp });
+
+/* ٧) tickRespawn بيحترم الوقت */
+reset({ dead: 1, hp: 0, respawnAt: performance.now() + 2000 });
+ok('tickRespawn قبل الوقت ما بيعملش حاجة', tickRespawn(performance.now(), [5, 5]) === false && P.dead === 1);
+ok('tickRespawn بعد الوقت بيحيي', tickRespawn(performance.now() + 3000, [5, 5]) === true && P.dead === 0 && P.hp === 100 && P.x === 5);
+
+/* ٨) مفيش قفل دائم: كلاسيك بلا إحياء → حارس الموت بيرجّعه بعد مدة */
+reset({ dead: 1, hp: 0 });
+const t0 = performance.now();
+P.respawnAt = t0 - 100;
+__test.guardDead(t0);
+ok('لسه ميّت قبل المدة', P.dead === 1, { dead: P.dead });
+__test.guardDead(t0 + 6000);
+ok('بيرجع بعد DEATH_HOLD_MS', P.dead === 0 && P.hp === 100, { dead: P.dead, hp: P.hp });
+
+/* ٩) الانبطاح (886): أبطأ وأوطى */
+reset();
+const dStand = move(0.05, env({ KeyW: 1 }));
+reset();
+toggleProne();
+ok('الانبطاح بيقفل القعدة', P.prone === 1 && P.crouch === 1, { prone: P.prone, crouch: P.crouch });
+const dProne = move(0.05, env({ KeyW: 1 }));
+ok('الانبطاح أبطأ من الوقوف', dProne < dStand, { dStand, dProne });
+for (let i = 0; i < 8; i++) move(1 / 60, env({}));   // الانتقال لوضع الانبطاح بيتم بالتدريج
+ok('عين المنبطح أوطى', Math.abs(P.y - 0.55) < 0.08, P.y);
+reset();
+
+/* ١٠) بعد الرجوع بيتحرك تاني */
+const d3 = move(0.05, env({ KeyW: 1 }));
+ok('بيتحرك بعد الإحياء', d3 > 0.1, { d3 });
+
+console.log('player: ' + pass + ' pass, ' + fail + ' fail');
+if (fail) process.exit(1);

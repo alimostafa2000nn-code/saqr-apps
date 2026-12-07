@@ -7,7 +7,7 @@
 //
 // الواجهة (PLAN.md، المستوى ٢، بند ٦):
 //   init(ctx) -> {spawn(n, level, opts), update(dt, P), list()}
-//   ctx = {scene, boxes, world, ballistics, onKill, onPlayerHit}
+//   ctx = {scene, boxes, world, ballistics, onKill, onPlayerHit, hurt}
 //   ctx اختياري إضافي (لو الوحدة موجودة): effects, loot, vehicles, audio,
 //   player, toast, mapJson, spawns, bounds
 //   كل حاجة اختيارية ما عدا القليل: الوحدة بتشتغل لوحدها لو باقي الوحدات مش موجودة.
@@ -22,6 +22,7 @@
 // صفر نت: مفيش أي fetch. مفيش مكتبات جديدة: three بس.
 // ============================================================================
 import * as THREE from 'three';
+import { get } from '../shared.js';
 import { pointBoxes, segmentBoxes } from '../spatial.js';
 import * as chars from './character.js';
 
@@ -61,6 +62,36 @@ export const STYLES = {
   sniper:     { ar: 'قناص',  pref: 32, burstMul: 0.4, coverMul: 1.20, chaseMul: 0.60 },
 };
 const STYLE_KEYS = ['aggressive', 'cautious', 'sniper'];
+
+// 522: البوت بيغيّر سلاحه حسب المسافة. مش بنلمس جدول الصعوبة — بنغيّر الميش
+// والمدى والضرر ومعدل النار بس، فالسلوك بيتغيّر من غير ما نكسر توازن المستويات.
+const BOT_LOADOUT = {
+  close: { id: 'shotgun', range: 14,  dmgMul: 1.35, rpmMul: 0.75, burstMul: 0.55 },
+  mid:   { id: 'akm',     range: 60,  dmgMul: 1.00, rpmMul: 1.00, burstMul: 1.00 },
+  far:   { id: 'mosin',   range: 120, dmgMul: 1.25, rpmMul: 0.45, burstMul: 0.34 },
+};
+function loadoutFor(dist) {
+  return dist <= 12 ? BOT_LOADOUT.close : dist <= 45 ? BOT_LOADOUT.mid : BOT_LOADOUT.far;
+}
+function wpnRange(b) { return b.wpn ? Math.min(b.d.range, b.wpn.range) : b.d.range; }
+function wpnDmg(b) { return b.d.dmg * (b.wpn ? b.wpn.dmgMul : 1); }
+function wpnRpm(b) { return b.d.rpm * (b.wpn ? b.wpn.rpmMul : 1); }
+function wpnBurst(b) {
+  const st = STYLES[b.style] || STYLES.cautious;
+  return Math.max(1, Math.round(b.d.burst * (b.wpn ? b.wpn.burstMul : 1) * st.burstMul));
+}
+// 525: البوت بيستغل تلقيم اللاعب. وحدة الأسلحة مابتـexportش W، فبنقراه من غير ربط جامد.
+function playerReloading() {
+  try {
+    const T = (typeof window !== 'undefined') ? window.__T : null;
+    const W = T && T.W;
+    return !!(W && W.reloading);
+  } catch (e) { return false; }
+}
+// 515: الدايرة من modes (state().zone). من غير ربط جامد بالوحدة.
+function zoneInfo() {
+  try { const md = get('modes'); const st = md && md.state ? md.state() : null; return (st && st.zone) || null; } catch (e) { return null; }
+}
 
 export const BOT_NAMES = ['فهد', 'صقر', 'نمر', 'ذئب', 'أسد', 'سيف', 'خالد', 'عمر', 'رمزي', 'جبل',
   'شاهين', 'باز', 'ضرغام', 'عقاب', 'حاتم', 'طارق', 'زيد', 'ياسر', 'محمود', 'سليم',
@@ -129,6 +160,8 @@ function makeState(ctx) {
     vehApi: ctx.vehicles || null,
     audio: ctx.audio || null,
     player: ctx.player || null,
+    hurt: typeof ctx.hurt === 'function' ? ctx.hurt : null,
+    grenadeAt: typeof ctx.grenadeAt === 'function' ? ctx.grenadeAt : null,
     bots: [],
     byMesh: new Map(),
     tagRoot: null,
@@ -231,6 +264,8 @@ function blocked(x, z, pad) {
 // hMin = أقل ارتفاع بيحجب (1.35 واقف، 0.8 واطي/ساتر).
 export function losClear(x0, z0, x1, z1, hMin) {
   if (!S) return true;
+  // دخان القنابل بيحجب الرؤية للطرفين (٦٣٤/٨٣٠/٨٩٢) — بيتسأل من grenades.js
+  if (typeof window !== 'undefined' && window.__SMOKE_BLOCK && window.__SMOKE_BLOCK(x0, z0, x1, z1)) return false;
   const set = segmentBoxes((hMin === undefined || hMin >= 1.3) ? S.boxHi : S.boxLo, x0, z0, x1, z1);
   for (let i = 0; i < set.length; i++) {
     const b = set[i];
@@ -263,8 +298,20 @@ export function losClear(x0, z0, x1, z1, hMin) {
 // ---------------------------------------------------------------------------
 const CAPSULE = new THREE.CapsuleGeometry(0.3, 1.1, 4, 8);
 const HEAD_GEO = new THREE.SphereGeometry(0.19, 10, 8);
-const GUN_GEO = new THREE.BoxGeometry(0.07, 0.09, 0.62);
+const GUN_GEO = new THREE.BoxGeometry(0.07, 0.09, 0.62);   // الاحتياطي الإجرائي
+const BOT_GUNS = ['akm', 'mk47', 'g36c', 'smg', 'mp5k', 'shotgun', 's1897', 'mosin', 'm24', 'm249', 'mg3', 'p90'];
 const FLASH_GEO = new THREE.SphereGeometry(0.09, 6, 5);
+
+// ميش سلاح البوت: wpnmesh.build لو موجود، وإلا الصندوق الإجرائي. ما بيرميش أبدًا.
+function botGunMesh(gunId) {
+  let wm = null;
+  try { wm = (typeof get === 'function') ? get('wpnmesh') : null; } catch (e) { wm = null; }
+  if (!wm && typeof window !== 'undefined') wm = window.__WPNMESH || null;
+  if (wm && typeof wm.build === 'function') {
+    try { const g = wm.build(gunId, { clone: true }); if (g) return g; } catch (e) { /* بنرجع الإجرائي */ }
+  }
+  return new THREE.Mesh(GUN_GEO, new THREE.MeshLambertMaterial({ color: 0x24241f }));
+}
 
 function teamColor(team) {
   if (S.cfg.ffa) return team % 2 ? 0xb03426 : 0x8a5a20;
@@ -383,6 +430,23 @@ function dressBot(b) {
   return g;
 }
 
+// 522: تبديل ميش السلاح في الإيد. لو البوت لسه ما اتلبسش، بنحدّث الحقل وخلاص
+// (dressBot بيحط الميش في الإيد أول ما الموديل يتبني).
+function swapBotGun(b, id) {
+  if (!b || b.wpnId === id) return;
+  b.wpnId = id;
+  if (!b.gun) return;
+  const parent = b.gun.parent;
+  if (!parent) return;
+  const g = botGunMesh(id);
+  g.position.copy(b.gun.position);
+  g.rotation.copy(b.gun.rotation);
+  if (b.flash && b.flash.parent === b.gun) g.add(b.flash);
+  parent.remove(b.gun);
+  b.gun = g;
+  parent.add(g);
+}
+
 function botDistance2(b) {
   const p = S && S.player;
   const px = (p && typeof p.x === 'number') ? p.x : 0;
@@ -471,7 +535,11 @@ function makeBot(team, level, style, name) {
   head.position.set(0, 0.62, 0);
   head.castShadow = true;
   m.add(head);
-  const gun = new THREE.Mesh(GUN_GEO, new THREE.MeshLambertMaterial({ color: 0x24241f }));
+  // ميش السلاح: لو فريق الأسلحة نزّل wpnmesh.js (مسجّل 'wpnmesh' أو على window.__WPNMESH)
+  // بنستخدمه، وإلا المكعب الإجرائي زي ما هو. مش بنعمل import ثابت للملف: لو لسه مش
+  // موجود، الموديول كله بيقع وساعتها عدد البوتات بيبقى صفر. وأي رمي من build بيتلقط هنا.
+  const gunId = BOT_GUNS[(S.uid * 7 + team * 3) % BOT_GUNS.length];
+  const gun = botGunMesh(gunId);
   gun.position.set(0.24, 0.06, 0.44);
   gun.rotation.x = -0.08;
   m.add(gun);
@@ -494,6 +562,8 @@ function makeBot(team, level, style, name) {
     snd: null, invX: 0, invZ: 0,
     suppressUntil: 0, suppressX: 0, suppressZ: 0,
     loot: null, lootX: 0, lootZ: 0, lootCool: 0,
+    wpn: BOT_LOADOUT.mid, wpnId: gunId, lastHitBy: null,
+    searchN: 0, fleeX: 0, fleeZ: 0, retreatCool: 0, nadeCool: 0, coverHigh: false,
     veh: null, vehT: 0, vehCool: 0,
     thinkAt: 0, moving: false,
     stuckAcc: 0, stuckWin: 0, stuckN: 0, lastX: 0, lastZ: 0,
@@ -764,15 +834,47 @@ function isEnemy(b, other) {
   return other.team !== b.team;
 }
 
-function perceive(b, now) {
+/* ---------- 415: بدلة التمويه بتقصّر مسافة الكشف ---------- */
+// البدلة بتيجي من الأردروب بس (DROP_GEAR في lootinv). التأثير: البوت بيشوفك من مسافة
+// أقصر، والأقصر بكتير لو انت قاعد/منبطح وساكن. الجري بيلغي معظم التمويه.
+export const GHILLIE = {
+  still: 0.40,     // واقف ساكن
+  crouch: 0.28,    // قاعد
+  prone: 0.18,     // منبطح
+  moving: 0.62,    // بيتحرك بالراحة
+  run: 0.85,       // بيجري — التمويه مش سحر
+};
+
+export function ghillieOn() {
+  try {
+    const li = get('lootinv');
+    const eq = li && li.INV && li.INV.equip;
+    return !!(eq && eq.ghillie);
+  } catch (e) { return false; }
+}
+
+// مضاعف مسافة الكشف للاعب. p: {crouch, prone, speed}
+export function concealMul(p, on) {
+  if (!on) return 1;
+  const spd = Math.abs((p && p.speed) || 0);
+  let k = p && p.prone ? GHILLIE.prone : p && p.crouch ? GHILLIE.crouch : GHILLIE.still;
+  if (spd > 5) k = GHILLIE.run;
+  else if (spd > 0.6) k = Math.max(k, GHILLIE.moving);
+  return k;
+}
+
+function perceive(b, now, opts) {
   const halfFov = (b.d.fov * Math.PI) / 360;
   const cosHalf = Math.cos(halfFov);
   const fx = Math.sin(b.yaw), fz = Math.cos(b.yaw);
   let best = null, cur = null;
+  const ghillie = (opts && opts.ghillie != null) ? opts.ghillie : ghillieOn();
   const consider = (obj, kind, x, z) => {
     const dx = x - b.x, dz = z - b.z;
     const dist = Math.hypot(dx, dz);
-    if (dist > b.d.range || dist < 0.4) return;
+    // 415: بدلة التمويه بتقصّر مدى الرؤية للاعب بس
+    const rng = kind === 'player' ? b.d.range * concealMul(obj, ghillie) : b.d.range;
+    if (dist > rng || dist < 0.4) return;
     const alert = (now - b.lastSeen < 2500) || now < b.suppressUntil || dist < 7;
     if (!alert && (dx * fx + dz * fz) / (dist || 1) < cosHalf) return;   // برة زاوية الرؤية
     if (!losClear(b.x, b.z, x, z, 1.35)) return;                          // ورا حيطة
@@ -882,10 +984,13 @@ function chooseCover(b, tx, tz) {
     if (blocked(cx, cz, 0.75)) continue;
     const dT = Math.hypot(cx - tx, cz - tz);
     if (dT < 5 || dT > b.d.range) continue;
-    const exposed = losClear(tx, tz, cx, cz, 0.8);         // العدو شايف المكان ده وانت واطي؟
+    // 520: ساتر عالي (بيحجب الواقف) غير ساتر واطي (بيحجب القاعد بس).
+    const standSafe = !losClear(tx, tz, cx, cz, 1.35);     // العدو مش شايف الواقف هنا
+    const crouchSafe = !losClear(tx, tz, cx, cz, 0.8);     // ولا القاعد
     const canPeek = losClear(cx, cz, tx, tz, 1.35);        // تقدر تطل منه؟
-    const score = (exposed ? 0 : 60) + (canPeek ? 5 : 0) - r * 1.1 - Math.abs(dT - 16) * 0.4;
-    if (score > bestScore) { bestScore = score; best = { x: cx, z: cz }; }
+    const score = (crouchSafe ? 45 : 0) + (standSafe ? 25 : 0) + (canPeek ? 8 : 0)
+      - r * 1.1 - Math.abs(dT - 16) * 0.4;
+    if (score > bestScore) { bestScore = score; best = { x: cx, z: cz, high: standSafe }; }
   }
   return best;
 }
@@ -904,7 +1009,11 @@ function think(b, now) {
     b.visDist = cand.dist;
     b.seenX = cand.x; b.seenZ = cand.z;
     b.lastSeen = now;
+    // 522: بيغيّر سلاحه حسب المسافة اللي شايفك منها
+    const w = loadoutFor(cand.dist);
+    if (w !== b.wpn) { b.wpn = w; swapBotGun(b, w.id); }
     if (switched) {
+      b.searchN = 0;
       b.reactUntil = now + b.d.react;
       b.burstLeft = b.d.burst;
       b.restUntil = 0;
@@ -934,6 +1043,31 @@ function think(b, now) {
     return;
   }
 
+  // 511: لو هو في الساتر ولسه معاه وقت، يفضل فيه (بيطلع يضرب ويرجع) — مش يتلغى كل فكرة
+  if (b.state === 'cover' && b.visNow && now < b.coverUntil + 1500) return;
+
+  // 526: صحة قليلة → ينسحب، بدل ما يموت واقف في نص الشارع
+  const hpLow = b.hp / b.max;
+  if (hpLow < 0.28 && b.visNow && b.target && now > b.retreatCool) {
+    b.retreatCool = now + 9000;
+    const tx0 = targetX(b.target, b.targetKind), tz0 = targetZ(b.target, b.targetKind);
+    const a = Math.atan2(b.x - tx0, b.z - tz0);
+    b.fleeX = clamp(b.x + Math.sin(a) * 15, -S.bounds + 2, S.bounds - 2);
+    b.fleeZ = clamp(b.z + Math.cos(a) * 15, -S.bounds + 2, S.bounds - 2);
+    setState(b, 'retreat', now);
+    return;
+  }
+
+  // 514: اللاعب متحصّن ومش ظاهر من ٦ ثواني → قنبلة على آخر مكان شافه فيه
+  if (b.targetKind === 'player' && !b.visNow && b.target && now - b.lastSeen < 6000 && now > b.nadeCool) {
+    const dP = Math.hypot(b.seenX - b.x, b.seenZ - b.z);
+    if (dP > 8 && dP < 28) {
+      b.nadeCool = now + 12000;
+      const ga = S.ctx && S.ctx.grenadeAt;
+      if (typeof ga === 'function') { try { ga(b.seenX, b.seenZ, b.team); } catch (e) { /* ignore */ } }
+    }
+  }
+
   if (b.visNow) {
     const wantsCover = S.cfg.cover && !b.crouch &&
       (hpFrac < 0.55 || now < b.suppressUntil) &&
@@ -942,6 +1076,8 @@ function think(b, now) {
       const c = chooseCover(b, b.seenX, b.seenZ);
       if (c) {
         b.coverX = c.x; b.coverZ = c.z;
+        b.coverHigh = !!c.high;
+        b.peekUntil = 0;
         b.coverUntil = now + rr(1400, 2800) * (1.2 - b.d.coverSkill * 0.4);
         setState(b, 'cover', now);
         return;
@@ -998,6 +1134,10 @@ function think(b, now) {
       return;
     }
   }
+
+  // 515: بره الدايرة؟ الجري ناحيتها أهم من الدورية
+  const z = zoneInfo();
+  if (z && Math.hypot(z.cx - b.x, z.cz - b.z) > z.r * 0.78) { setState(b, 'zone', now); return; }
 
   if (b.state !== 'patrol') setState(b, 'patrol', now);
   if (!b.wp || Math.hypot(b.wp.x - b.x, b.wp.z - b.z) < 2.2 || now > b.wpT) {
@@ -1106,9 +1246,9 @@ function shootAt(b, tx, tz, dist, now) {
   if (now < b.reactUntil || now < b.nextShot) return;
   if (b.burstLeft <= 0) {
     if (now < b.restUntil) return;
-    b.burstLeft = Math.max(1, Math.round(b.d.burst * (STYLES[b.style] || STYLES.cautious).burstMul));
+    b.burstLeft = wpnBurst(b);
   }
-  b.nextShot = now + 60000 / b.d.rpm;
+  b.nextShot = now + 60000 / wpnRpm(b);
   b.burstLeft--;
   if (b.burstLeft <= 0) b.restUntil = now + b.d.rest;
   b.shots++; S.stats.shots++;
@@ -1171,19 +1311,29 @@ function impactAt(point) {
 function applyHit(b, target, kind, dist) {
   b.hits++; S.stats.hits++;
   const falloff = dist > 40 ? 0.85 : 1;
-  const dmg = Math.round(b.d.dmg * falloff);
+  const dmg = Math.round(wpnDmg(b) * falloff);
   b.dmgDone += dmg;
-  if (kind === 'player') hurtPlayer(dmg, b);
+  if (kind === 'player') { noteKiller(b); hurtPlayer(dmg, b); }
   else hurtBot(target, dmg, b);
+}
+
+// اسم ومكان اللي قتلك — شاشة الموت بتقراه (deathscreen.js)
+function noteKiller(b) {
+  try {
+    const ds = get('deathscreen');
+    if (ds && ds.noteKiller) ds.noteKiller(b && b.name, b && b.x, b && b.z);
+  } catch (e) { /* ignore */ }
 }
 
 function hurtPlayer(dmg, from) {
   const P = S.player;
   if (!P || P.dead) return;
+  if (typeof S.ctx.hurt === 'function') { try { S.ctx.hurt(dmg, from); return; } catch (e) { /* ignore */ } }
   if (typeof S.ctx.onPlayerHit === 'function') { try { S.ctx.onPlayerHit(dmg, from); return; } catch (e) { /* ignore */ } }
   P.hp = (P.hp || 0) - dmg;
   if (P.hp <= 0) {
     P.hp = 0; P.dead = 1;
+    noteKiller(from);
     P.respawnAt = nowMs() + 3000;  // ساعة الحائط: main.js بيقارنها بـ performance.now
     const msg = say('bot_player_down', 'قتلت — إعادة بعد ٣ ثواني');
     if (typeof S.ctx.toast === 'function') { try { S.ctx.toast(msg); } catch (e) { /* ignore */ } }
@@ -1192,11 +1342,13 @@ function hurtPlayer(dmg, from) {
 
 export function damageBot(b, dmg, from) {
   if (!S || !b || !b.alive) return;
+  if (from) b.lastHitBy = from;
   hurtBot(b, dmg, from);
 }
 
 function hurtBot(victim, dmg, attacker) {
   if (!victim || !victim.alive) return;
+  if (attacker) victim.lastHitBy = attacker;   // عشان القتلة تتحسب لصاحبها
   victim.hp -= dmg;
   const now = clk();
   victim.suppressUntil = now + 1800;
@@ -1355,7 +1507,18 @@ function actInvestigate(b, dt, now) {
     b.yaw += (rnd() < 0.5 ? 1 : -1) * 1.6 * dt;
     b.m.rotation.y = b.yaw;
     b.moving = false;
-    if (now - b.stateT > 2200) { b.snd = null; b.state = 'patrol'; b.stateT = now; b.wp = null; }
+    if (now - b.stateT > 2200) {
+      // 513: بيدور حوالي آخر مكان شافك فيه قبل ما يستسلم (٣ نقط بس)
+      if ((b.searchN || 0) < 3) {
+        b.searchN = (b.searchN || 0) + 1;
+        const a = rnd() * TAU, r = rr(3, 7);
+        b.invX = clamp(b.seenX + Math.sin(a) * r, -S.bounds + 2, S.bounds - 2);
+        b.invZ = clamp(b.seenZ + Math.cos(a) * r, -S.bounds + 2, S.bounds - 2);
+        b.stateT = now;
+        return;
+      }
+      b.searchN = 0; b.snd = null; b.state = 'patrol'; b.stateT = now; b.wp = null;
+    }
     return;
   }
   moveToward(b, tx, tz, dt, 1.05);
@@ -1369,8 +1532,17 @@ function actEngage(b, dt, now) {
   faceTarget(b, tx, tz, dt);
   const style = STYLES[b.style] || STYLES.cautious;
   const pref = pickStylePref(b);
+  // 525: لو اللاعب بيلقّم، البوت بيزحف عليه بدل ما يستنى
+  const rush = b.targetKind === 'player' && playerReloading() && dist < 30;
+  if (rush) { b.restUntil = 0; b.nextShot = Math.min(b.nextShot, now); }
   if (b.visNow) {
-    if (dist > pref + 4) moveToward(b, tx, tz, dt, style.chaseMul);
+    if (dist > pref + 4) {
+      // 524: في المجموعة كل بوت بياخد جنب مختلف بدل ما يمشوا في خط واحد
+      const dx = tx - b.x, dz = tz - b.z, L = Math.hypot(dx, dz) || 1;
+      const side = (b.id % 2 ? 1 : -1), off = Math.min(9, 2.5 + (b.id % 5) * 1.7);
+      moveToward(b, tx + (-dz / L) * off * side, tz + (dx / L) * off * side, dt,
+        style.chaseMul * (rush ? 1.25 : 1));
+    }
     else if (dist < pref - 5) moveToward(b, b.x - (tx - b.x), b.z - (tz - b.z), dt, 0.85);
     else {
       // مراوغة: بيتحرك يمين/شمال عشان يصعّب التصويب عليك
@@ -1384,7 +1556,7 @@ function actEngage(b, dt, now) {
   } else if (now - b.lastSeen < 5000) {
     moveToward(b, b.seenX, b.seenZ, dt, 0.9);
   }
-  if (b.visNow && dist <= b.d.range && losClear(b.x, b.z, tx, tz, 1.3)) {
+  if (b.visNow && dist <= wpnRange(b) && losClear(b.x, b.z, tx, tz, 1.3)) {
     shootAt(b, tx, tz, dist, now);
   }
 }
@@ -1399,19 +1571,48 @@ function actCover(b, dt, now) {
     moveToward(b, b.coverX, b.coverZ, dt, 1.15);
     return;
   }
+  // ساتر واطي: يضرب من القعدة (الوقوف بيكشفه). ساتر عالي: يطلع يطل ويرجع.
+  const dist0 = Math.hypot(tx - b.x, tz - b.z);
+  if (!b.coverHigh) {
+    if (!b.crouch) { b.crouch = true; syncMesh(b); }
+    faceTarget(b, tx, tz, dt);
+    if (b.visNow && dist0 <= wpnRange(b) && losClear(b.x, b.z, tx, tz, 1.3)) shootAt(b, tx, tz, dist0, now);
+    if (now > b.coverUntil + 2500) { b.state = 'engage'; b.stateT = now; }
+    return;
+  }
+  // 511: طلعة قصيرة → رشقة → يرجع يقعد ورا الحيطة
+  if (now < b.peekUntil) {
+    if (b.crouch) { b.crouch = false; syncMesh(b); }
+    faceTarget(b, tx, tz, dt);
+    if (b.visNow && dist0 <= wpnRange(b) && losClear(b.x, b.z, tx, tz, 1.3)) shootAt(b, tx, tz, dist0, now);
+    return;
+  }
   if (!b.crouch) { b.crouch = true; syncMesh(b); }
-  faceTarget(b, tx, tz, dt);
   if (now > b.coverUntil) {
-    // يطل من الساتر: يقف ويضرب شوية، وبعدها يرجع يغطى أو يهجم
-    b.crouch = false; syncMesh(b);
     if (t && now - b.lastSeen < 3000) {
-      const dist = Math.hypot(tx - b.x, tz - b.z);
-      if (dist <= b.d.range && losClear(b.x, b.z, tx, tz, 1.3)) shootAt(b, tx, tz, dist, now);
-      b.state = 'engage'; b.stateT = now;
+      b.peekUntil = now + rr(700, 1500);
+      b.coverUntil = b.peekUntil + rr(1200, 2600);
     } else {
-      b.state = 'patrol'; b.stateT = now;
+      b.state = 'engage'; b.stateT = now;
     }
   }
+}
+
+// 526: انسحاب — يجري بعيد عن الهدف، وبعد ٣ ثواني أو لما يوصل بيرجع يقاتل
+function actRetreat(b, dt, now) {
+  const d = Math.hypot(b.fleeX - b.x, b.fleeZ - b.z);
+  if (d > 2 && now - b.stateT < 3000) { b.crouch = false; moveToward(b, b.fleeX, b.fleeZ, dt, 1.3); return; }
+  b.state = b.visNow ? 'engage' : 'patrol'; b.stateT = now;
+}
+
+// 515: الجري ناحية الدايرة
+function actZone(b, dt, now) {
+  const z = zoneInfo();
+  if (!z) { b.state = 'patrol'; b.stateT = now; return; }
+  const d = Math.hypot(z.cx - b.x, z.cz - b.z);
+  if (d <= z.r * 0.7) { b.state = 'patrol'; b.stateT = now; return; }
+  const k = Math.max(0.05, Math.min(1, (d - z.r * 0.6) / (d || 1)));
+  moveToward(b, b.x + (z.cx - b.x) * k, b.z + (z.cz - b.z) * k, dt, 1.35);
 }
 
 function actLoot(b, dt, now) {
@@ -1471,8 +1672,12 @@ function updateState(dt, P) {
   const now = S.t;
   S.now = now;
   for (const b of S.bots) {
+    // أي خطأ في بوت واحد ما يوقفش اللعبة كلها: بنتلقطه ونكمّل باقي البوتات
+    try {
     if (!b.alive) { maybeRespawn(b, now); continue; }
-    if (b.hp <= 0) { killBot(b, 'player'); continue; }   // ضرر جاي من بره (طلقات اللاعب)
+    // ضرر جاي من بره: القتلة تتحسب لآخر اللي ضربه، ولو مفيش مسجّل يبقى اللاعب
+    // (طلقات main.js بتنقص hp على طول من غير ما تنادي damageBot)
+    if (b.hp <= 0) { killBot(b, b.lastHitBy || 'player'); continue; }
     if (now >= b.thinkAt) {
       b.thinkAt = now + S.cfg.think + (b.id % 3) * 17;
       think(b, now);
@@ -1483,10 +1688,15 @@ function updateState(dt, P) {
       case 'investigate': actInvestigate(b, d, now); break;
       case 'loot': actLoot(b, d, now); break;
       case 'vehicle': actVehicle(b, d, now); break;
+      case 'zone': actZone(b, d, now); break;
+      case 'retreat': actRetreat(b, d, now); break;
       default: actPatrol(b, d, now); break;
     }
     if (b.flash && b.flash.visible && now > b.flashUntil) b.flash.visible = false;
     trackMotion(b, d);
+    } catch (e) {
+      if (!b._err) { b._err = 1; console.warn('[bots] تحديث بوت فشل', b.id, e); }
+    }
   }
   updateTags();
 }
@@ -1560,6 +1770,12 @@ export function stats() {
     accuracy: S.stats.shots ? +(S.stats.hits / S.stats.shots).toFixed(2) : 0,
   };
 }
+// للاختبارات من غير متصفح (tests/bots.test.mjs)
+export const __test = {
+  loadoutFor, wpnRange, wpnDmg, wpnBurst, zoneInfo, chooseCover, perceive,
+  state: () => S,
+};
+
 export function setLevel(l) { if (S) S.level = clamp(l | 0, 0, DIFF.length - 1); return S ? S.level : 0; }
 export function getLevel() { return S ? S.level : 0; }
 export function setConfig(c) { if (S) Object.assign(S.cfg, c || {}); }
