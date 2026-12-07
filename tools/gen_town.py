@@ -85,10 +85,10 @@ def build_town(src, seed, kind='classic'):
     arena = (kind == 'arena')
     HALF = 52 if arena else (72 if mini else 150)          # الساحة ١٠٤×١٠٤م
     CLUSTERS = 4 if arena else (3 if mini else 5)
-    COLS, ROWS = (3, 2) if arena else ((4, 2) if mini else (3, 4))
-    COL_P, ROW_P = (12.8, 11.8) if arena else (13.4, 13.0)
+    COLS, ROWS = (2, 2) if arena else ((4, 2) if mini else (3, 4))
+    COL_P, ROW_P = (17.0, 17.0) if arena else (13.4, 13.0)
     HOUSE_W, HOUSE_D = 10.4, 8.4
-    CR = 28 if arena else (52 if mini else 88)             # نصف قطر مراكز التجمعات
+    CR = 30 if arena else (52 if mini else 88)             # نصف قطر مراكز التجمعات
     TOWN_R = HALF - 2 if arena else (CR + 40 if not mini else 62)
     PLAZA = (26, 22) if arena else ((34, 28) if mini else (46, 38))
     if arena:
@@ -175,6 +175,8 @@ def build_town(src, seed, kind='classic'):
                     continue
                 plan.add(x, z, w2, d2, ry, 'house')
                 th = themes[ci]
+                if arena:
+                    h = min(h, 4.2)
                 nb = box(x, z, w2, d2, ry, h, th['bmat'])
                 nb['zone'] = th['name']
                 nb['id'] = b.get('id', 'town_b_%03d' % used)
@@ -302,14 +304,14 @@ def build_town(src, seed, kind='classic'):
         plan.add(0, 0, 26, 20, 0, 'big')
         new_b.append(cb)
         # بيتين على الأقطار — يقفلوا الفجوة بين التجمعات (الإجمالي ٢٧)
-        diag_pool = (houses[used:] + rest)[:2]
-        for k2, (dx2, dz2) in enumerate(((-25.0, 25.0), (25.0, -25.0))):
+        diag_pool = (houses[used:] + rest)[:3]
+        for k2, (dx2, dz2) in enumerate(((-27.0, 27.0), (27.0, -27.0), (-27.0, -27.0))):
             if k2 >= len(diag_pool):
                 break
             b2 = diag_pool[k2]
             w2, h2, d2 = b2['size']
             w2, d2 = min(w2, HOUSE_W), min(d2, HOUSE_D)
-            h2 = max(h2, 3.4)
+            h2 = max(min(h2, 4.2), 3.4)
             ry2 = 45 if dx2 > 0 else 45
             if plan.fits(dx2, dz2, w2, d2, ry2, pad=0.9):
                 plan.add(dx2, dz2, w2, d2, ry2, 'diag')
@@ -794,6 +796,16 @@ def main():
     a['meta']['name_en'] = 'Falcon Arena'
     a['meta']['fixed_size'] = True
     a['meta']['town_radius_m'] = 50
+    a['meta']['description_ar'] = (
+        'ساحة الصقر: ٢٠ مبنى بس، كلهم بيدخلهم اللاعب — ٤ تجمعات × ٤ بيوت + البيت الكبير في النص '
+        '+ ٣ بيوت على الأقطار. مسافات ٦-١٢ متر بين البيت والبيت، والفراغ بينهم غطا ونخل ومسارات ترابية. '
+        'كل بيت: باب واحد واضح، شبابيك تنط منها وتبص وتضرب، سلم مستقيم للسطح. الحجم ١٠٤ في ١٠٤ متر ثابت.')
+    a['notes'] = [
+        '٢٠ مبنى، كلهم بيدخلهم اللاعب — مفيش مباني ديكور.',
+        'كل بيت: باب واحد واضح من بره، شبابيك فتحات حقيقية تنط منها وتضرب منها، سلم مستقيم للسطح.',
+        'دور واحد للبيوت (٣.٤-٤.٢م) والبيت الكبير دورين — مفيش ممرات ملتوية ولا أدوار مخفية.',
+        'مسافات فاضية بين المباني، والسور الصخري ٩م بيقفل الحدود.',
+        'الحجم ثابت ١٠٤ في ١٠٤ متر، مش بيتصغّر مع عدد اللاعبين.']
     m = out['map_mini_yard']
     m['meta']['map_id'] = 'map_mini_yard'
     m['meta']['mode_id'] = 'mode_mini'

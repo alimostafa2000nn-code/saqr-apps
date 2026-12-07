@@ -1087,6 +1087,9 @@ function step(dt){
   if(!P.dead){if(P.firing)shoot();updateLootPanel()}
   if(botApi){ try{ botApi.update(dt,{x:P.x,z:P.z,y:P.y,hp:P.hp,dead:!!P.dead,team:0,isPlayer:true}); }catch(e){}
     syncBots(); dressBots(); }
+  /* combat.tick كان ميت: محدش بيناديه، فالارتداد ماكانش بيرجع والزون ماكانش بيتحرك
+     (كان بيرجع true/false عشوائي حسب أول نداء). النداء هنا كل فريم. */
+  try{const _cb=get('combat');if(_cb&&_cb.tick)_cb.tick(dt,{scene,P,entities:()=>entities?entities():[]},now)}catch(e){}
   try{modes.update(dt,now)}catch(e){}
   try{updateTraining(now)}catch(e){}
   try{chars.update(dt)}catch(e){}

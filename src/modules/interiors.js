@@ -409,7 +409,7 @@ function townShell(ctx, out, b, idx) {
     const f = along ? loc(0, sgn * dOff) : loc(sgn * wOff, 0);
     const g = along ? loc(0, -sgn * dOff) : loc(-sgn * wOff, 0);
     S.townDoorSpecs.push({ x: f[0], z: f[1], ry: ryDoor, kind: 'front', w: DW, town: true, cx: b.x, cz: b.z });
-    S.townDoorSpecs.push({ x: g[0], z: g[1], ry: ryDoor, kind: 'back', w: BDW, town: true, cx: b.x, cz: b.z });
+    // باب واحد واضح لكل بيت — مفيش باب خلفي (علي: مش عايزين نخش من هنا ونطلع من هناك)
   }
 
   /* حيطة فيها فتحات: [a0,a1] على المحور المحلي. axis 'z' = الحيطة على z (بتمتد على x)
@@ -465,20 +465,20 @@ function townShell(ctx, out, b, idx) {
   const backLen = sideLen;
   const backHoles = [];
   {
-    const span = backLen / 2 - T - BDW / 2 - 0.6;
+    const span = backLen / 2 - T - 0.6;
     if (span > 1.6) {
       backHoles.push([-backLen / 2 + 1.1, -backLen / 2 + 1.1 + 1.3]);
       backHoles.push([backLen / 2 - 2.4, backLen / 2 - 1.1]);
     }
   }
-  wall(along ? 'z' : 'x', backSide, backLen, backHoles, [-BDW / 2, BDW / 2]);
+  wall(along ? 'z' : 'x', backSide, backLen, backHoles, null);   // مفيش باب خلفي
 
   /* ---- الحياطين الجانبية: شبابيك فتحات حقيقية + تصادم كامل ---- */
   const sideAxis = along ? 'x' : 'z';         // الحيطة الجانبية عمودية على وش الباب
   const sideLen2 = along ? d : w;
   const holes = [];
   {
-    const n = sideLen2 > 11 ? 3 : 2;
+    const n = sideLen2 > 11 ? 3 : 2;               // شباكين-تلاتة لكل حيطة جانبية
     const step = sideLen2 / (n + 1);
     for (let i = 0; i < n; i++) {
       const mid = -sideLen2 / 2 + step * (i + 1);
@@ -486,10 +486,8 @@ function townShell(ctx, out, b, idx) {
     }
   }
   for (const side of [-1, 1]) {
+    // فتحات الشبابيك سايبة مفتوحة في التصادم — اللاعب يقدر ينط منها ويبص ويضرب
     wall(sideAxis, side, sideLen2, holes, null);
-    // تصادم الحيطة كلها (بيسد فتحات الشبابيك في المشي) — من غير ميش
-    if (sideAxis === 'z') push(0, h / 2, side * (d / 2 - T / 2), w - 2 * T, h, T, wallCol, 'wall', true, 0, true);
-    else push(side * (w / 2 - T / 2), h / 2, 0, T, h, d - 2 * T, wallCol, 'wall', true, 0, true);
   }
   // زجاج الفتحات (بيتكسر بالرصاص)
   const glassAt = (axis, side, list) => {
@@ -793,7 +791,9 @@ function dressTown(ctx, out) {
     // نشيل صندوق المبنى القديم من التصادم (لو world.js ما شالوش) — الهيكل بيملا مكانه
     const i = ctx.boxes.findIndex(o => o.k !== 'townwall' && Math.abs(o.x - b.x) < 0.01 && Math.abs(o.z - b.z) < 0.01 && Math.abs(o.w - b.w) < 0.01);
     if (i >= 0) ctx.boxes.splice(i, 1);
+    const mark0 = out.length;
     townShell(ctx, out, b, k);
+    (S.townHousesParts = S.townHousesParts || []).push({ spot: b, parts: out.slice(mark0) });
     b.dressed = true;
     n++;
   }
@@ -1187,6 +1187,7 @@ window.__INTER = {
   roofStairs: () => (S.roofStairTops || []).slice(),
   roofStairsInfo: () => (S.roofStairInfo || []).slice(),
   stairRises: () => (S.stairRises || []).slice(),
+  townParts: () => (S.townHousesParts || []).slice(),
   doors: () => S.doors.map(d => ({ kind: d.kind, x: +d.cx.toFixed(2), z: +d.cz.toFixed(2), hp: d.hp, broken: d.broken, open: +d.open.toFixed(2) })),
   breaks: () => S.breaks.map(b => ({ kind: b.kind, hp: b.hp, broken: b.broken })),
   hit: () => S.hit,
