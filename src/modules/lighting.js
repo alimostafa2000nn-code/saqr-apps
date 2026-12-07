@@ -1,4 +1,4 @@
-// src/modules/lighting.js — إضاءة وجو ميدان صقر: سماء حقيقية، شمس وظلال، ضباب،
+// src/modules/lighting.js — إضاءة وجو حرب صقر: سماء حقيقية، شمس وظلال، ضباب،
 // تكستشرات أرض إجرائية بـ normal map، درجة ألوان ACES، و٣ مستويات جودة.
 //
 // العقد: register('lighting', { init(ctx), update(dt, now) })

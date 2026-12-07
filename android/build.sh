@@ -19,6 +19,6 @@ cd build/dex && zip -q ../unsigned.apk classes.dex && cd ../..
 if [ ! -f debug.keystore ]; then
   keytool -genkeypair -keystore debug.keystore -alias androiddebugkey -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US" >/dev/null 2>&1
 fi
-"$BT/apksigner" sign --ks debug.keystore --ks-pass pass:android --key-pass pass:android --out "$OUT/maydan-saqr.apk" build/aligned.apk
-"$BT/apksigner" verify --print-certs "$OUT/maydan-saqr.apk" | head -4
+"$BT/apksigner" sign --ks debug.keystore --ks-pass pass:android --key-pass pass:android --out "$OUT/harb-saqr.apk" build/aligned.apk
+"$BT/apksigner" verify --print-certs "$OUT/harb-saqr.apk" | head -4
 ls -la "$OUT"

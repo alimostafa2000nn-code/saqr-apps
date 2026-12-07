@@ -1,6 +1,6 @@
 {
  "schema_version": 1,
- "game": "ميدان صقر",
+ "game": "حرب صقر",
  "source": "wpn_manifest.json (branch assets-weapons) — 34 weapons",
  "units": {
   "damage": "per bullet at the body, 0-100 health scale (100 = full health)",

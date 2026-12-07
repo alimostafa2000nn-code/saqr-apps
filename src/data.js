@@ -1,4 +1,4 @@
-// Weapon stats + ammo types for ميدان صقر. Manifest (assets/wpn/manifest.json) holds geometry
+// Weapon stats + ammo types for حرب صقر. Manifest (assets/wpn/manifest.json) holds geometry
 // and viewmodel poses; this holds gameplay numbers only.
 export const AMMO = {
   '5.56': {ar:'٥.٥٦', color:0xc9a227, stack:180},

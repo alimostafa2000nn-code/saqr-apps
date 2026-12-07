@@ -1,5 +1,5 @@
 /**
- * setWallMaterial.js — PBR wall materials for ميدان صقر (three.js, ES module)
+ * setWallMaterial.js — PBR wall materials for حرب صقر (three.js, ES module)
  *
  * WHY THIS EXISTS
  * The buildings are built from BoxGeometry, whose UVs always run 0..1 per face

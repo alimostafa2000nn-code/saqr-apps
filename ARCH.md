@@ -1,4 +1,4 @@
-# ميدان صقر - architecture
+# حرب صقر - architecture
 
 ## Current state (2026-12-06, new engineer)
 - `src/main.js` is the whole engine (single file, ~70 lines): Three.js scene, map loader from

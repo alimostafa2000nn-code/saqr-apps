@@ -1,4 +1,4 @@
-# ASSETS_LICENSE.md — ميدان صقر · أصول مجانية مرخّصة
+# ASSETS_LICENSE.md — حرب صقر · أصول مجانية مرخّصة
 
 Every file below was downloaded on **2026-12-06** from one of the approved free sources
 (Poly Pizza, OpenGameArt, Kenney). No asset from PUBG, Free Fire or any other commercial game is
@@ -184,7 +184,7 @@ read at 20–28 px, and they inherit the text colour so they follow the existing
 
 Total added: **3.1 KB** for all seven files.
 
-Modifications: none — these are original files written for ميدان صقر, date 2026-12-06.
+Modifications: none — these are original files written for حرب صقر, date 2026-12-06.
 
 ### 6.3 التحميل offline (للمهندس)
 
@@ -236,7 +236,7 @@ currently plays and because per-weapon variety depends on them.
 
 ---
 
-# CREDITS — PBR wall materials + small props (ميدان صقر)
+# CREDITS — PBR wall materials + small props (حرب صقر)
 
 Source for every file: **Poly Haven** (polyhaven.com), downloaded from the official CDN (dl.polyhaven.org) at 1k resolution.
 License: **CC0 1.0** on every file — public domain, no attribution required. Credited anyway, per the project rule.

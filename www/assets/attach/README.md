@@ -1,4 +1,4 @@
-# Weapon add-on set — ميدان صقر
+# Weapon add-on set — حرب صقر
 
 Seven GLBs plus `attach_manifest.json`. Nothing here changes the M416, the character or any merged asset: the set is additive.
 
