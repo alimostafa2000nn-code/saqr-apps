@@ -1074,20 +1074,22 @@ html.lefty #li-armor{left:auto;right:3vmin}
   #li-btn{bottom:2vmin}
   #li-med{bottom:15vmin}
 }
-#li-wheel{position:absolute;left:50%;top:55%;width:300px;height:300px;margin:-150px 0 0 -150px;display:none;pointer-events:none}
+#li-wheel{position:fixed;left:50%;top:63%;width:190px;height:190px;margin:-95px 0 0 -95px;display:none;pointer-events:none;z-index:30}
 #li-wheel.on{display:block}
 #li-wheel .bd{position:fixed;inset:0;pointer-events:auto;background:#0000004d}
-#li-wheel .hub{position:absolute;left:50%;top:50%;width:116px;height:116px;margin:-58px 0 0 -58px;border-radius:50%;
-  background:#080a0ef2;border:1px solid #ffffff2b;display:flex;flex-direction:column;align-items:center;justify-content:center;
+#li-wheel .hub{position:absolute;left:50%;top:50%;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;
+  background:rgba(8,10,14,.42);border:1px solid #ffffff33;display:flex;flex-direction:column;align-items:center;justify-content:center;
   gap:2px;text-align:center;font-size:11px;padding:6px}
 #li-wheel .hub b{font-size:12px;font-weight:800;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #li-wheel .hub i{font-style:normal;font-size:9.5px;opacity:.72;line-height:1.25}
-#li-wheel .sl{position:absolute;transform:translate(-50%,-50%);min-width:76px;padding:6px 9px;border-radius:12px;
-  background:#11151bf2;border:1px solid #ffffff26;text-align:center;white-space:nowrap;font-size:11.5px}
+#li-wheel .sl{position:absolute;transform:translate(-50%,-50%);min-width:66px;padding:5px 8px;border-radius:12px;pointer-events:auto;
+  background:rgba(17,21,27,.94);border:1px solid #ffffff33;text-align:center;white-space:nowrap;font-size:11.5px;color:#fff}
 #li-wheel .sl b{display:block;font-size:12px;font-weight:800}
 #li-wheel .sl i{font-style:normal;font-size:10px;opacity:.7}
 #li-wheel .sl.on{border-color:#f0d68c;background:#3b3012f5;box-shadow:0 0 0 2px #f0d68c33}
-#li-wheel .sl.no{opacity:.45}
+#li-wheel .sl.no{opacity:1;border-style:dashed;border-color:#ffffff40}
+#li-wheel .sl.no b{color:#f2e2b6}
+#li-wheel .sl.no i{opacity:1;color:#ffd27a;font-weight:700}
 #li-wheel.sticky .sl,#li-wheel.sticky .hub{pointer-events:auto}
 #li-dmg{position:absolute;inset:0;overflow:hidden}
 #li-dmg .d{position:absolute;font-weight:800;font-size:15px;color:#ffd75e;text-shadow:0 1px 3px #000;
@@ -1229,7 +1231,7 @@ function buildUI() {
   // 214: زرار الدوا وعجلة الأدوية
   UI.med = el('div', '', root); UI.med.id = 'li-med';
   UI.med.innerHTML = '<span>+</span><i class="cap">دوا</i>';
-  UI.wheel = el('div', '', root); UI.wheel.id = 'li-wheel';
+  UI.wheel = el('div', '', document.body); UI.wheel.id = 'li-wheel';   // ٧٦٠: طبقة فوق الـHUD — شريحة العجلة كانت بتغيب تحت عناصر hud
   wireMedButton();
   mountHudActions();
   return root;
@@ -1480,7 +1482,7 @@ export function renderWheel() {
   W.slotEls = [];
   const n = W.slots.length || 1;
   W.slots.forEach((s, i) => {
-    const a = (i * 360 / n) * Math.PI / 180;
+    const a = ((n === 1 ? 90 : i * 360 / n)) * Math.PI / 180;   // ٧٦٠: سلوت واحد على يمين المركز — فوق كان بيقع تحت بانر الدايرة
     const d = el('div', 'sl' + (s.ok ? '' : ' no'), w);
     d.style.left = (50 + Math.sin(a) * 37) + '%';
     d.style.top = (50 - Math.cos(a) * 37) + '%';
