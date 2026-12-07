@@ -270,6 +270,22 @@ function bodyGear(kind, p, out) {
   }
 }
 
+function buildShape(kind, p, out) {
+  // شكل الجسم: بالطو / ضخم / نحيف — ده اللي بيتقري من ٥م، مش التفاصيل الصغيرة
+  const cloth = p.cloth, cloth2 = p.cloth2, dark = p.dark || '#3a342b';
+  if (kind === 'coat') {
+    out.rest.push(box(0.34, 0.52, 0.05, 0, 0.80, 0.125, shadeHex(cloth, 0.94), 0.03));
+    out.rest.push(box(0.34, 0.52, 0.05, 0, 0.80, -0.125, shadeHex(cloth, 0.88), -0.03));
+    for (const sd of [1, -1]) out.rest.push(box(0.10, 0.50, 0.20, sd * 0.155, 0.82, 0.0, shadeHex(cloth, 0.90), 0, 0, sd * 0.06));
+    out.rest.push(box(0.20, 0.10, 0.10, 0, 1.10, 0.10, cloth2));
+  } else if (kind === 'bulky') {
+    for (const sd of [1, -1]) out.rest.push(sph(0.105, sd * 0.175, 1.445, 0.0, dark, 1.25, 0.85, 1.15, 12, 9));
+    out.rest.push(box(0.40, 0.12, 0.30, 0, 1.40, 0.0, shadeHex(dark, 1.05)));
+  } else if (kind === 'slim') {
+    out.rest.push(box(0.22, 0.26, 0.20, 0, 1.02, 0.0, shadeHex(cloth2, 0.9)));
+  }
+}
+
 function legGear(p, out) {
   // واقي ركبة + بوت غامق: دول بيعملوا فرق في السيلويت من ٥م أكتر من أي تفصيلة صغيرة.
   const boot = shadeHex(p.leather || '#4a3c30', 0.62);
@@ -349,6 +365,7 @@ function piecesFor(spec, skin) {
   armBand(p, out);
   gloves(p, out);
   legGear(p, out);
+  buildShape(p.build, p, out);
   return out;
 }
 
