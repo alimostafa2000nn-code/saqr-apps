@@ -682,7 +682,7 @@ function ensurePlayerModel() {
 try { window.addEventListener('charselect_change', () => { playerModelIdx = -1; ensurePlayerModel(); }); } catch (e) {}
 
 // ---- السلاح في إيد اللاعب في الشخص الثالث ----
-const GUN_TUNE = { s: 1, px: 0.02, py: -0.03, pz: 0.10, rx: -0.20, ry: 3.1416, rz: 0 };
+const GUN_TUNE = { s: 1, px: 0.02, py: -0.03, pz: 0.10, rx: -0.30, ry: 2.10, rz: 0.35 };
 let heldSrc = null, heldLoading = false;
 const gunWait = [];
 try { const j = localStorage.getItem('maydan_gun_tune'); if (j) Object.assign(GUN_TUNE, JSON.parse(j)); } catch (e) {}
