@@ -37,7 +37,19 @@ function colored(geo, hex) {
   const arr = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { arr[i * 3] = c.r; arr[i * 3 + 1] = c.g; arr[i * 3 + 2] = c.b; }
   geo.setAttribute('color', new THREE.BufferAttribute(arr, 3));
-  if (!geo.attributes.uv) geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
+  // UV بالإسقاط من الموضع لكل قطع العتاد: القطع المبنية بإيدي (درع الصدر، الشرائط)
+  // مكانش ليها UV خالص، فكانت بتسحب تكسل واحد من خريطة التفاصيل والنورمال ماب
+  // فتطلع مستطيلات غامقة. الإسقاط ده بيدي نفس مقياس القماش على كل القطع.
+  {
+    const pos = geo.attributes.position;
+    const uv = new Float32Array(pos.count * 2);
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+      uv[i * 2] = (x + z * 0.6) * 4.0;
+      uv[i * 2 + 1] = (y + z * 0.4) * 4.0;
+    }
+    geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  }
   return geo;
 }
 

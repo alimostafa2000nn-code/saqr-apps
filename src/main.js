@@ -1248,17 +1248,16 @@ function step(dt){
         else if (P.ads) want = 'aim';
         else if (spd > 3.2) want = 'run';
         else if (spd > 0.4) want = 'walk';
-        // وقوف ثابت في الشخص الثالث = وقفة حمل السلاح (الإيدين مرفوعة على البندقية)
-        if (want === 'idle' && rig.actions.aim && !P.dead) want = 'aim';
+        // وقوف ثابت = كليب idle (وقفة حمل السلاح الحقيقية). قبل كده كان بيتبدّل
+        // بكليب aim، وكليب aim مرسوم بذراع مفرودة على الجنب فالشخصية كانت بتبان
+        // واقفة T-Pose وهي ثابتة — وده أول حاجة بتتشاف في اللعبة.
+        if (want === 'idle' && rig.actions.aim && !P.dead && P.ads) want = 'aim';
         if (rig.actions[want] && rig.cur !== want) { try { pm.userData.play(want, 0.15); } catch (e) {} }
         try { rig.mixer.update(dt); } catch (e) {}
       }
     }
     // البوتات: وقفة حمل السلاح لما يقفوا، ومشي/جري عادي لما يتحركوا
-    for (let i = 0; i < bots.length; i++) {
-      const g = bots[i]._ch, rig = g && g.userData && g.userData.rig;
-      if (rig && rig.actions && rig.actions.aim && rig.cur === 'idle') { try { g.userData.play('aim', 0.2); } catch (e) {} }
-    }
+    // (البوتات بتفضل على idle وهي واقفة — نفس سبب اللاعب فوق)
     followHeldGuns();
   }
   if (tpsOn) {

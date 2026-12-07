@@ -127,6 +127,21 @@ function sleeveColorOf(root, gain) {
   return hex;
 }
 
+// الـGLB فيه ميش ديكال بمادة Basic بخريطة مش مرفقة في الملف، فبيترسم مستطيل أسود
+// على الصدر والكتف والوسط. بنشيله بعد ما ندي التحميل فرصة، بدل ما يفضل خرم أسود.
+function hideBrokenDecals(scene) {
+  if (!scene) return 0;
+  let n = 0;
+  scene.traverse(o => {
+    if (!o.isMesh || !o.material || !o.visible) return;
+    const ms = Array.isArray(o.material) ? o.material : [o.material];
+    for (const m of ms) {
+      if (m && m.isMeshBasicMaterial && m.map && !m.map.image) { o.visible = false; n++; break; }
+    }
+  });
+  return n;
+}
+
 export function preload() {
   if (loading) return loading;
   const gl = new GLTFLoader();
@@ -337,6 +352,20 @@ const RIM_POW = 2.6, RIM_STR = 0.42;
 const RIM_COL = [0.62, 0.76, 1.0];   // بارد من ورا — يفصل الكتف والراس عن الرمل
 
 const nrmCache = new Map();
+// تكستشرات التفاصيل اللي بتدي القماش/المعدن نسيج بدل اللون الواحد
+const detailCache = new Map();
+function detailTex(file, repeat, srgb) {
+  const k = file + '|' + repeat + '|' + (srgb ? 1 : 0);
+  if (detailCache.has(k)) return detailCache.get(k);
+  const t = texLoader.load(TEX_DIR + file, tt => { tt.needsUpdate = true; });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(repeat, repeat);
+  t.anisotropy = 4;
+  t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  detailCache.set(k, t);
+  return t;
+}
+
 function nrmTex(file) {
   if (nrmCache.has(file)) return nrmCache.get(file);
   const t = texLoader.load(TEX_DIR + file);
@@ -381,7 +410,16 @@ function upgradeBodyMaterials(root) {
       const c = m.clone();
       c.userData.__up = true;
       if (p) { c.roughness = p.roughness; c.metalness = p.metalness; }
-      if (nf && !c.normalMap) { c.normalMap = nrmTex(nf); c.normalScale = new THREE.Vector2(0.9, 0.9); }
+      if (key === 'mil_helmet') { c.roughnessMap = detailTex('metal_rough.png', 2, false); c.roughness = 0.9; c.metalness = 0.5; }
+      if (key === 'mil_goggles') { c.transparent = true; c.opacity = 0.5; c.depthWrite = false; c.roughness = 0.06; c.metalness = 0.2; }
+      if (nf && !c.normalMap) { c.normalMap = nrmTex(nf); c.normalScale = new THREE.Vector2(1.25, 1.25); }
+      if (key === 'mil_body') {
+        // الجاكيت والبنطلون: خشونة غير متساوية (لمعة القماش بتتغير) + نورمال أقوى.
+        // خريطة التفاصيل هنا بتضرب في الخشونة بس، فلازم نعوّض الضلمة اللي بتنتج عنها.
+        c.roughnessMap = detailTex('cloth_detail.png', 6, false);
+        c.roughness = 1.0;
+        if (c.color) c.color.multiplyScalar(1.26);
+      }
       c.needsUpdate = true;
       n++;
       return c;
@@ -690,6 +728,23 @@ function applyHeadFlags(sc, v) {
 // على العتاد زي الجسم بالحرف، من غير أي إعادة تارجت، والدرا كول +٢ للشخصية.
 const gearCache = new Map();
 const gearMat = new THREE.MeshStandardMaterial({ vertexColors: true, color: 0xffffff, roughness: 0.72, metalness: 0.12 });
+
+// نسخة العتاد اللي عليها نسيج القماش: خريطة تفاصيل رمادية بتتضرب في لون القطعة
+// (vertexColors) فبتدي نسيج وخياطة واهتراء من غير ما تغيّر لون الزي.
+let GEAR_DETAIL = null;
+function gearDetailMat() {
+  if (GEAR_DETAIL) return GEAR_DETAIL;
+  const m = gearMat.clone();
+  // بيانات تفاصيل مش لون: لو اتحوّلت من sRGB لخطي المناطق الغامقة بتبقى سودة
+  m.map = detailTex('_white.png', 3, false);   // TEST
+  // النورمال ماب على العتاد اتشال: الـUV مسقط فاتجاهات النورمال بتطلع غلط على
+  // قطع كتير فبترندر مستطيلات سودة. التباين جاي من خريطة التفاصيل نفسها.
+  // m.normalMap = detailTex('cloth_detail_n.png', 3, false);
+  m.normalScale = new THREE.Vector2(0.85, 0.85);
+  m.needsUpdate = true;
+  GEAR_DETAIL = m;
+  return m;
+}
 let gearBuilt = 0;
 
 function gearFor(v, skinId) {
@@ -713,9 +768,9 @@ function attachGear(root, v, skinId) {
   if (!body || !body.skeleton) return null;
   let material = gearMat;
   if (built.teamGroup >= 0) {
-    const tm = gearMat.clone();
+    const tm = material.clone();
     tm.color = new THREE.Color(v.team_color || '#1F6FE0');
-    material = [gearMat, tm];
+    material = [material, tm];
   }
   const mesh = new THREE.SkinnedMesh(built.geometry, material);
   mesh.bindMode = body.bindMode || 'attached';
@@ -1047,6 +1102,7 @@ export function make(index, opts) {
   root.userData.skin = skinId;
   root.userData.bodyH = +(h0 * s).toFixed(3);
   try { chargear.setSleeveColor(sleeveColorOf(root), sleeveColorOf(root, LEG_GAIN)); } catch (e) {}
+  setTimeout(() => { try { hideBrokenDecals(root); } catch (e) {} }, 2500);
   try { attachGear(root, v, skinId); } catch (e) { console.warn('[character] gear', e); }
   if (o.enemy) { try { setEnemy(root, true, o.enemyStrength); } catch (e) {} }
   // دمج الـ11 مادة اتجرب وطلع بيكسر الـskinning (البوت بيظهر كابسولة) — مرجوع لحد ما نلاقي طريقة آمنة
