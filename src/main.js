@@ -287,6 +287,7 @@ async function startMatch(cfg){
       if((modes.state()||{}).phase!=='live'&&(modes.state()||{}).phase!=='countdown') _mstart('classic');
     } catch (e) { _mstart('classic'); }
     if(!bots.length) spawnBotsNow(cfg.bots || 8, (cfg.level || 1) - 1);
+    applyMapScale(1 + bots.length);   // ٨٨٨: الحجم على حسب عدد اللاعبين الحقيقي
   }
   return {map:id,mode:mid,phase:modePhase()||null};
 }
@@ -294,18 +295,23 @@ on('menu_start', cfg => { startMatch(cfg).catch(e => console.warn('menu_start', 
 // ٧٥٩: الإنعاش بالضغط المستمر — الحركة بتتقفل من player.js عن طريق holdAction
 // إعداد البوتات من modes: me = فريقي، vs = الفريق المقابل. side للعرض بس.
 // ٨٨٨: تصغير الخريطة حسب عدد اللاعبين — rescaleMap بتعيد بناء الچيومتري + الصناديق + BND من نفس المصدر
-on('map_scale', d => { try {
-  if(!MAPCTX || !d || !d.players) return;
-  rescaleMap(MAPCTX, d.players);
+// ٨٨٨: الدالة دي بتتنداه من ٣ أماكن: حدث map_scale، بداية الماتش، وتغيير عدد البوتات.
+// مهم: مفيش أي موديول بيطلق map_scale دلوقتي — عشان كده startMatch بينداها بنفسه.
+function applyMapScale(players){ try {
+  if(!MAPCTX || !players) return null;
+  const s = rescaleMap(MAPCTX, players);
   if(MAPCTX.BND) BND = MAPCTX.BND;
   if(MAPCTX.groundMat) GROUND_MAT = MAPCTX.groundMat;
-} catch(e){ logErr(e,'map_scale'); } });
+  return s;
+} catch(e){ logErr(e,'map_scale'); return null; } }
+on('map_scale', d => { if(d && d.players) applyMapScale(d.players); });
 on('bots_config', c => { try {
   const me=Math.max(0,(c&&c.me)|0), vs=Math.max(0,(c&&c.vs)|0), t=me+vs;
   if(!t) return;
   if(bots.length===t) return;                      // نفس العدد — مش هنعيد التوليد
   for(const b of bots) scene.remove(b.m); bots.length=0;
   spawnBotsNow(t, DIFF_LEVEL, vs/t);
+  applyMapScale(1 + bots.length);
 } catch(e){ logErr(e,'bots_config'); } });
 on('squad_revive_start', () => { try{holdAction('revive', true)}catch(e){} });
 on('squad_revive_cancel', () => { try{holdAction('revive', false)}catch(e){} });
@@ -1340,6 +1346,7 @@ window.__T={loadMap,setWeapon,P,W,loot,
       scale:+gun.scale.x.toFixed(2),rear:p(md.rear_sight_point),front:p(md.front_sight_point),muzzle:p(md.muzzle_point),
       stock:[0,0,md.bbox.max[2]]}},step:(n,dt)=>{for(let i=0;i<n;i++)step(dt);renderFrame()},
   ft:()=>window.__FT(),
+  mapScale:()=>MAPCTX?{s:MAPCTX.mapScale,players:MAPCTX.maxPlayers,bnd:typeof BND==='number'?+BND.toFixed(1):null}:null,
   proj:()=>{const v=a=>{const w=a.clone().applyMatrix4(gun.matrixWorld).project(cam);return [w.x,w.y]};
     gun.updateMatrixWorld(true);return {rear:v(REAR),front:v(FRONT)}},
   shoot,reload,switchSlot,takeWeapon,giveAmmo,pickup,addLoot,bots,setBots:(n,l)=>{const k=spawnBotsNow(n,l);return k},
