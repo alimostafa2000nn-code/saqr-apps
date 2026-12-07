@@ -341,6 +341,7 @@ export function createClient(opts) {
       return myMode;
     },
     get connected() { return joined; },
+    get seq() { return seq; },          // رقم آخر باكدج صوت (للتشخيص والقياس)
     players: () => [...players.values()].map(p => ({ ...p })),
     count: () => players.size,
     async connect(ip, port, prof) {

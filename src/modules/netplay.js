@@ -27,9 +27,25 @@ import { autoBridge, loopBridge, hasNative } from '../net/bridge.js';
 import { createMic, createEar } from '../net/voice.js';
 import { b64enc } from '../net/wire.js';
 import * as af from './audio_free.js';
+import * as menu from './menu.js';
 import { toast as hudToast } from './hud.js';
 
 const LS_KEY = 'maydan_net_v1';
+/* ألوان الفرق — نفس ألوان البوتات (عدو أحمر / صديق أخضر) */
+const TEAM_HEX = [0x2f7a3f, 0xb03426];
+const TEAM_ACCENT = ['#66d07a', '#ff6a4a'];
+const teamName = t => (t === 1 ? 'أحمر' : 'أخضر');
+
+/* اسم اللاعب الحقيقي: اللي كتبه في شاشة «اسمك وصورتك» في القائمة */
+function myName() {
+  try {
+    const p = menu.player ? menu.player() : null;
+    const n = p && p.name ? String(p.name).trim() : '';
+    if (n) return n.slice(0, 16);
+  } catch (e) {}
+  const c = cfg().name;
+  return (c && String(c).trim()) ? String(c).trim().slice(0, 16) : 'لاعب';
+}
 const MAX_HARD = 20;
 const DEF_PORT = 7777;
 
@@ -328,7 +344,10 @@ function renderList() {
     const mine = (S.role === 'host' && p.id === 0) || (S.role === 'client' && p.id === S.myId);
     const r = el('div', 'display:flex;justify-content:space-between;padding:8px 12px;border-radius:10px;' +
       'background:#ffffff10;font-size:14px');
-    r.appendChild(el('span', '', (mine ? 'أنت — ' : '') + (p.name || 'لاعب')));
+    const nm = el('span', 'display:flex;align-items:center;gap:7px');
+    nm.appendChild(el('span', 'width:9px;height:9px;border-radius:50%;background:' + TEAM_ACCENT[p.team === 1 ? 1 : 0]));
+    nm.appendChild(el('span', '', (mine ? 'أنت — ' : '') + (p.name || 'لاعب')));
+    r.appendChild(nm);
     r.appendChild(el('span', 'opacity:.6', mine ? '🎙️' : ''));
     L.appendChild(r);
   }
@@ -357,7 +376,7 @@ async function hostRoom(opts) {
   const bridge = useLoop ? loopBridge('host', o.room || S.roomName) : autoBridge('host', { room: o.room });
   if (!bridge) { setStatus('مفيش ناقل اتصال على الجهاز ده', true); return { err: 'no-bridge' }; }
   const room = createHost({
-    bridge, max: Math.min(MAX_HARD, cfg().max | 0 || 10), name: cfg().name,
+    bridge, max: Math.min(MAX_HARD, cfg().max | 0 || 10), name: myName(),
     char: charIndex(), room: o.room || S.roomName, map: o.map || currentMap(), onEvent: onRoomEvent,
   });
   const r = await room.start(o.port || cfg().port || DEF_PORT);
@@ -388,7 +407,7 @@ async function joinRoom(ip, port, opts) {
   S.room = room; S.role = 'client'; S.bridge = bridge; S.port = port | 0 || DEF_PORT;
   S.joinedAt = Date.now();
   setStatus('بجرّب أتصل بـ ' + ip + ':' + S.port + ' …');
-  const r = await room.connect(ip, S.port, { name: cfg().name, char: charIndex(), team: 0 });
+  const r = await room.connect(ip, S.port, { name: myName(), char: charIndex(), team: 0 });
   if (!r || r.err) {
     setStatus('مش لاقي الجهاز. اتأكد إنكم على نفس الهوت سبوت والرقم صح.', true);
     S.room = null; S.role = null; S.bridge = null;
@@ -540,7 +559,7 @@ function nameOf(id) {
 /* ================================================================== */
 /* اللاعبين التانيين: موديل + اسم + تنعيم                              */
 /* ================================================================== */
-function makeTag(name) {
+function makeTag(name, team) {
   const c = document.createElement('canvas');
   c.width = 256; c.height = 64;
   const g = c.getContext('2d');
@@ -552,6 +571,8 @@ function makeTag(name) {
   g.fillRect((256 - w) / 2, 12, w, 40);
   g.fillStyle = '#ffffff';
   g.fillText(name, 128, 33);
+  g.fillStyle = TEAM_ACCENT[team === 1 ? 1 : 0];
+  g.fillRect((256 - w) / 2, 46, w, 6);
   const tex = new THREE.CanvasTexture(c);
   const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
   const sp = new THREE.Sprite(mat);
@@ -570,11 +591,13 @@ function ensureAvatar(p) {
   try { g = chars.make(p.char | 0, { height: 1.75 }); } catch (e) { S.makeErr = String((e && e.message) || e); g = null; }
   if (!g) { if (!S.makeErr) S.makeErr = 'make-null'; return null; }
   try { chars.forget(g); } catch (e) {}          // إحنا اللي بنحرّكه ونختار الكليب
+  /* لون الفريق: عشان اللي بيشوفك يعرف انت أحمر ولا أخضر */
+  try { if (chars.setTeam) chars.setTeam(g, TEAM_HEX[p.team === 1 ? 1 : 0]); } catch (e) {}
   g.position.set(p.x || 0, (p.y || 1.7) - 1.7, p.z || 0);
   ctx.scene.add(g);
-  const tag = makeTag(p.name || 'لاعب');
+  const tag = makeTag(p.name || 'لاعب', p.team === 1 ? 1 : 0);
   ctx.scene.add(tag);
-  r = { g, tag, tgt: { x: p.x || 0, y: p.y || 1.7, z: p.z || 0, yaw: p.yaw || 0 }, anim: 'idle', dead: false, hp: 100, name: p.name };
+  r = { g, tag, tgt: { x: p.x || 0, y: p.y || 1.7, z: p.z || 0, yaw: p.yaw || 0 }, anim: 'idle', dead: false, hp: 100, name: p.name, team: p.team === 1 ? 1 : 0 };
   S.remotes.set(p.id, r);
   return r;
 }
@@ -855,7 +878,7 @@ try {
       remotes: [...S.remotes.keys()],
     }),
     remotes: () => [...S.remotes.entries()].map(([id, r]) => ({
-      id, x: +(r.g ? r.g.position.x : 0).toFixed(2), z: +(r.g ? r.g.position.z : 0).toFixed(2),
+      id, team: r.team | 0, x: +(r.g ? r.g.position.x : 0).toFixed(2), z: +(r.g ? r.g.position.z : 0).toFixed(2),
       visible: !!(r.g && r.g.visible), anim: r.g && r.g.userData && r.g.userData.rig ? r.g.userData.rig.cur : null,
       name: r.name,
     })),
@@ -864,7 +887,18 @@ try {
     picks: (ids) => (ids ? togglePick(ids | 0) : S.voicePicks.slice()),
     setPicks: (ids) => { S.voicePicks = (ids || []).map(x => x | 0); applyVoicePref(); paintVoice(); updateBadge(); return S.voicePicks.slice(); },
     team: () => (S.room && S.room.team != null ? S.room.team : 0),
+    myName: () => myName(),
     earPeek: (b64) => (S.ear ? S.ear.peek(b64) : 0),
+    /* لون شريط الفريق المرسوم فعلاً في لافتة اللاعب (تشخيص) */
+    tagPx: (id) => {
+      const r = S.remotes.get(id | 0);
+      const cv = r && r.tag && r.tag.material && r.tag.material.map && r.tag.material.map.image;
+      if (!cv || !cv.getContext) return '';
+      try {
+        const d = cv.getContext('2d').getImageData(Math.round(cv.width / 2), 49, 1, 1).data;
+        return '#' + [d[0], d[1], d[2]].map(v => v.toString(16).padStart(2, '0')).join('');
+      } catch (e) { return ''; }
+    },
     debug: () => ({
       charsReady: (() => { try { return !!chars.ready(); } catch (e) { return 'e'; } })(),
       hasCtx: !!S.ctx, hasScene: !!(S.ctx && S.ctx.scene), sceneKids: S.ctx && S.ctx.scene ? S.ctx.scene.children.length : -1,
