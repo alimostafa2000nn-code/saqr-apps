@@ -175,7 +175,7 @@ gun.add(prim);W.prim=prim;
 let REAR=new THREE.Vector3(0,.075,.1),FRONT=new THREE.Vector3(0,.075,-.7);
 let dir=new THREE.Vector3(),q=new THREE.Quaternion(),eA=new THREE.Euler(),pA=new THREE.Vector3();
 const sH=1,sA=1;                           // ٨٩٩: الـviewmodel سكيل ١.٠ — الميش متطبَّع بالمتر، فالحجم على الشاشة من المسافة والـFOV مش من السكيل (كان ٠.٣٦/٠.٤٦ = ضرب مزدوج)
-const pH=new THREE.Vector3(.25,-.20,-.40);
+const pH=new THREE.Vector3(.25,-.22,-.60);
 let eH=new THREE.Euler(.45,.46,-.18);
 setupPlayer({hud:updateHUD,toast,deathMsg:'متّ'});
 setupWeapons({setModel:setWeapon,hud:updateHUD,toast,sfx,
@@ -209,11 +209,22 @@ async function setWeapon(id){
   // (AKM ٠.٥٩م · M416 ٠.١٢م محليًا)، فكانت الأسلحة بتطلع بأحجام مختلفة على نفس الكاميرا.
   // الطول المرجعي = اللي في المانيفست (بندقية ٠.٩٧م · مسدس ٠.٢٦م).
   try{
-    const bb=new THREE.Box3().setFromObject(g,true), sz=bb.getSize(new THREE.Vector3());
-    const have=Math.max(sz.x,sz.y,sz.z);
+    // ٨٩٩: القياس في إطار الميش نفسه (مش world) — دوران الـviewmodel كان بيكبّر الـAABB
+    // فالتطبيع بيوقف قبل الطول المطلوب (AKM ٠.٨٢٣ بدل ٠.٩٧١). هنا بنقيس نسبة لإطار g
+    // وبعدين نصّح على طول المانيفست بالظبط.
     const bx=md.bbox;
     const want=bx&&bx.min&&bx.max?Math.max(bx.max[0]-bx.min[0],bx.max[1]-bx.min[1],bx.max[2]-bx.min[2]):0;
-    if(want>0.05&&have>1e-4){const f=want/have;if(Math.abs(f-1)>0.02)g.scale.multiplyScalar(f);}
+    if(want>0.05){
+      g.updateMatrixWorld(true);
+      const inv=new THREE.Matrix4().copy(g.matrixWorld).invert();
+      const b=new THREE.Box3(),tmp=new THREE.Box3(),mm=new THREE.Matrix4();
+      g.traverse(o=>{ if(!(o.isMesh||o.isSkinnedMesh)||!o.geometry)return;
+        if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();
+        const gb=o.geometry.boundingBox; if(!gb)return;
+        tmp.copy(gb); mm.multiplyMatrices(inv,o.matrixWorld); tmp.applyMatrix4(mm); b.union(tmp); });
+      const sz=b.getSize(new THREE.Vector3()), have=Math.max(sz.x,sz.y,sz.z);
+      if(have>1e-4&&isFinite(have)){const f=want/have;if(Math.abs(f-1)>0.02)g.scale.multiplyScalar(f);}
+    }
   }catch(e){}
   gun.add(g);W.model=g;
   if(md.rear_sight_point)REAR=new THREE.Vector3().fromArray(md.rear_sight_point);
