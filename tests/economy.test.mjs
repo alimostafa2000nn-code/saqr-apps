@@ -644,6 +644,18 @@ if (haveMats) {
   ok4(MC.money === 1000 && MC.c4 === 0, 'a refused C4 craft takes no money and adds no charge');
 }
 ok4(E.C4RECIPE.battery === 2 && E.C4RECIPE.gunpowder === 1 && E.C4RECIPE.money === 250, 'the approved C4 recipe is 2 battery + 1 gunpowder + 250');
+// العناصر مش في الأساس لسه: الصف هيفضل مقفول ومحدش هيعرف ليه من غير الرسالة دي
+if (!haveMats) ok4(true, 'NOTE: battery/gunpowder are not in this base yet — the C4 row stays locked until the loot branch merges');
+// الشحنة بتتحط من شريط القنابل: c4_placed بيخصم من العدّاد
+MC.c4 = 2;
+const { emit: emitEv } = await import('../src/shared.js');
+emitEv('c4_placed', { id: 1, x: 0, z: 0, team: 'player' });
+ok4(MC.c4 === 1, 'placing a C4 from the grenade bar takes one charge off the match counter');
+emitEv('c4_placed', { id: 2, x: 0, z: 0, team: 'bot' });
+ok4(MC.c4 === 1, 'a bot C4 does not eat the player charge');
+MC.c4 = 0;
+emitEv('c4_placed', { id: 3, x: 0, z: 0, team: 'player' });
+ok4(MC.c4 === 0, 'the charge counter never goes below zero');
 E.endMatchEconomy(false);
 
 console.log(fail ? '\n' + fail + ' FAILED, ' + pass + ' passed' : '\nALL ECONOMY TESTS PASSED (' + pass + ' passed)');

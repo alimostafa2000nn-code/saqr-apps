@@ -1973,6 +1973,7 @@ const LOOKS = { list: (CHARS && CHARS.variants) || [] };
 
 // اللعبة فيها ١٧ تركيبة من ٤٨ (٨ غطا × ٦ عتاد)، فمش كل اختيار موجود.
 // اللي اللاعب داس عليه هو اللي بيكسب، والتاني بيقرب له.
+// primary نص ('head'/'gear')، مش بوليان — متبعتش true.
 export function pickVariantId(list, want, currentId, primary) {
   const L = Array.isArray(list) ? list : [];
   if (!L.length) return null;
@@ -2333,7 +2334,7 @@ register('economy', {
         state: () => ({
           level: P.level, xp: P.xp, coins: P.coins, matches: P.stats.matches,
           history: P.history.length, missions: P.missions.daily.length + P.missions.weekly.length,
-          boxes: P.boxes, live: { kills: live.kills, shots: live.shots, hits: live.hits, on: live.on },
+          boxes: P.boxes, c4: M.c4, live: { kills: live.kills, shots: live.shots, hits: live.hits, on: live.on },
         }),
         weaponClass,
         look: applyLook, lookSkin, emote: playEmote, emoteItem, setLook, pickVariantId,
@@ -2390,6 +2391,15 @@ on(EV.PLAYER_DEATH, () => {
 on(EV.MATCH_START, d => {
   if (d && d.respawn && M.on) openBuy('respawn');
 });
+// ٦٢٦: C4 بتتحط من شريط القنابل — grenades.js بينده placeC4 وبيطلق c4_placed.
+// الشحنة اللي بتتحط بتتخصم من عدّاد الماتش، ومبتنزلش تحت الصفر.
+on('c4_placed', d => {
+  if (!M.on) return;
+  if (d && d.team && d.team !== 'player') return;
+  if (M.c4 > 0) M.c4 -= 1;
+  refreshChip();
+});
+
 // الهبوط في الكلاسيك: الشيت المؤجّل بيتفتح هنا (الحدث من descent.js)
 on('descent_land', () => {
   if (M.buyPending) { M.buyPending = 0; openBuy('land'); }
