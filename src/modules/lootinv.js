@@ -782,9 +782,43 @@ export function spawnMapLoot(j, rnd, opt) {
   }
   /* ٧٦٠ (طلب علي): البيوت كانت فاضية — ٩١ من ٩٨ نقطة لوت في falcon برة المباني.
      بنحط ٢-٤ عناصر جوّه كل بيت، جوه مساحة البيت مع هامش من الحيطة. */
-  const blds = (Array.isArray(j.buildings) ? j.buildings : []).filter((bd) =>
-    bd && bd.position && bd.size && (bd.size[0] / 2 - 0.9) > 0.8 && (bd.size[2] / 2 - 0.9) > 0.8);
+  /* ٧٦٠: الأوض الحقيقية اللي اللاعب بيدخلها بتيجي من interiors.js (window.__FLOORS)
+     مش من JSON — بعض المباني في الـJSON بتفضل صندوق مقفول، واللوت جواها يبقى مدفون.
+     الأرضيات دي إحداثيات عالم بعد التصغير، فمفيش أي تحويل مطلوب. */
   let inside = 0;
+  const walkFloors = [];
+  try {
+    const F = (typeof window !== 'undefined' && window.__FLOORS) || [];
+    for (const f of F) {
+      if (!f || !(f.w > 3) || !(f.d > 3)) continue;
+      if ((f.y || 0) > 0.6) continue;                    // الأرضي بس — مش سلالم ولا سطح
+      walkFloors.push(f);
+    }
+  } catch (e) {}
+  S.dbg = { floors: walkFloors.length, buildings: (j.buildings || []).length, at: (typeof performance !== 'undefined' ? Math.round(performance.now()) : 0) };
+  if (walkFloors.length) {
+    const budget = Math.min(CFG.interiorMax, walkFloors.length * 4);
+    const base = Math.floor(budget / walkFloors.length);
+    const kx = walkFloors.length ? (budget - base * walkFloors.length) / walkFloors.length : 0;
+    for (let fi = 0; fi < walkFloors.length; fi++) {
+      const f = walkFloors[fi];
+      const bonus = (Math.floor((fi + 1) * kx) > Math.floor(fi * kx)) ? 1 : 0;
+      const n = Math.max(2, Math.min(4, base + bonus));
+      const hw = f.w / 2 - 0.7, hd = f.d / 2 - 0.7;
+      const rot = f.r || 0, cr = Math.cos(rot), sr = Math.sin(rot);
+      for (let i = 0; i < n; i++) {
+        const lx = (rnd() * 2 - 1) * hw, lz = (rnd() * 2 - 1) * hd;
+        const x2 = f.x + lx * cr - lz * sr;
+        const z2 = f.z + lx * sr + lz * cr;
+        const r2 = rollWithCap('house', 'common', rnd, used);
+        const it2 = addWorld(r2.kind, r2.id, x2, z2, { tier: 'common', n: r2.n, y: (f.y || 0) + 0.02 });
+        if (it2) it2.indoor = true;
+        made++; inside++;
+      }
+    }
+  }
+  const blds = walkFloors.length ? [] : (Array.isArray(j.buildings) ? j.buildings : []).filter((bd) =>
+    bd && bd.position && bd.size && (bd.size[0] / 2 - 0.9) > 0.8 && (bd.size[2] / 2 - 0.9) > 0.8);
   /* الميزانية بتتوزّع على كل البيوت — مش أول ٤٢٠ بيت والبواقي فاضية (٧٦٠) */
   const budget = Math.min(CFG.interiorMax, blds.length * 4);
   const base = blds.length ? Math.floor(budget / blds.length) : 0;
@@ -1984,7 +2018,7 @@ export const api = {
   useItem, tickHeal, boostSpeed, canUse, itemLabel, buildingKind, rollItem,
   spawnMapLoot, addWorld, removeWorld, deathBag, airdropAt, dropSpot, makeDropContents,
   takeWorld, pickupNearby, autoPickup, openBag, openDrop, takeAllBag, takeBagItem,
-  damageNumber, hitMarker, toggleInv, renderInv, resetMatch, tick, worldLoot,
+  damageNumber, hitMarker, toggleInv, renderInv, resetMatch, tick, worldLoot, dbg: () => S.dbg, mapScaleNow,
   startUse, renderNear, openBox, repairBoth, saveLocal, loadLocal,
   wheelSlots, wheelPick, wheelOpen, wheelClose, wheelDrag, wheelUse, wheelState, wheelWhyNot, renderWheel, WHEEL_MAX,
 };
@@ -2003,7 +2037,7 @@ register('lootinv', {
        التوليد بعد ما المهمة المتزامنة تخلص (timeout ٠) وكمان بعد ٣٠٠ مللي احتياطي. */
     const redo = () => {
       const go = () => { try { respawnMapLoot(); } catch (e) { console.warn('[loot] respawn', e && e.message); } };
-      go(); try { setTimeout(go, 0); setTimeout(go, 300); } catch (e) {}
+      go(); try { for (const t of [0, 300, 1200, 2500]) setTimeout(go, t); } catch (e) {}
     };
     try { on(EV.MAP_LOADED, redo); } catch (e) {}
     try { on(EV.MATCH_START, redo); } catch (e) {}
