@@ -1043,8 +1043,9 @@ html.lefty #li-armor{left:auto;right:3vmin}
   color:#151a22;font-weight:800;font-family:inherit;font-size:14px}
 #li-med{position:absolute;right:14px;bottom:150px;width:50px;height:50px;border-radius:15px;background:#0b0b0bd9;
   border:1px solid #ffffff38;color:#fff;pointer-events:auto;touch-action:none;user-select:none;
-  display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800}
-#li-med .cap{position:absolute;bottom:2px;right:4px;font-size:9.5px;opacity:.75;font-weight:400}
+  display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;gap:1px}
+#li-med span{font-size:20px;font-weight:800;line-height:1}
+#li-med .cap{font-size:9.5px;opacity:.8;font-weight:400;font-style:normal;line-height:1}
 #li-med.act{border-color:#f0d68c;background:#2a2410e6}
 #li-wheel{position:absolute;left:50%;top:55%;width:300px;height:300px;margin:-150px 0 0 -150px;display:none;pointer-events:none}
 #li-wheel.on{display:block}
