@@ -444,5 +444,63 @@ registry.get('economy').init(ctx);
 ok4(E.__test.profile.stats.matches === 0 && E.__test.profile.level === 1, 'a missing save starts clean instead of crashing');
 ok4(Array.isArray(E.__test.profile.rivals) && E.__test.profile.prefs && E.__test.profile.prefs.autoBuy === true,
   'a fresh save has the new fields with sane defaults');
+/* ---------- ريجريشن ١٣: شكل الشخصية من اللبس المدفوع (٥٥٠ · ٥٦٠) ---------- */
+const skinEvents = [];
+on('character:skin', p => skinEvents.push(p));
+
+E.__test.setProfile({});
+ok4(E.lookSkin() === 'desert', 'no outfit bought means the default desert look');
+ok4(E.applyLook().sent === false, 'nothing is sent while we do not know which model is the player');
+
+E.__test.setProfile({ unlocks: { outfit: ['out_night'] }, equip: { outfit: 'out_night' } });
+ok4(E.lookSkin() === 'night', 'equipping the night outfit asks for the night skin');
+
+const fakePlayer = { isPlayer: true };
+globalThis.window.__PMODEL = () => fakePlayer;
+skinEvents.length = 0;
+const sentLook = E.applyLook();
+ok4(sentLook.sent === true && sentLook.skin === 'night', 'the look is sent once the player model is known');
+ok4(skinEvents.length === 1 && skinEvents[0].obj === fakePlayer && skinEvents[0].skin === 'night',
+  'the payload carries the model object and the skin, never the object alone');
+
+/* الموديل اتبنى من جديد (موت/رسبون) — لازم السكن يرجع تاني */
+skinEvents.length = 0;
+emit('character:built', { id: 'ch-3', obj: fakePlayer, index: 2, variant: 'char_03', skin: 'desert' });
+ok4(skinEvents.length === 1 && skinEvents[0].id === 'ch-3' && skinEvents[0].skin === 'night',
+  'a rebuilt player model gets the bought skin again, now addressed by id');
+
+/* لوب لانهائي: الحدث بيرجع ينبعث بعد الرسم — لو السكن صح مبنبعتش تاني */
+skinEvents.length = 0;
+emit('character:built', { id: 'ch-3', obj: fakePlayer, index: 2, variant: 'char_03', skin: 'night', reskin: true });
+ok4(skinEvents.length === 0, 're-emitting the same skin does not start a repaint loop');
+
+/* بوت اتبنى — مالوش دعوة بلبس اللاعب */
+skinEvents.length = 0;
+emit('character:built', { id: 'ch-9', obj: { bot: true }, index: 8, variant: 'char_09', skin: 'desert' });
+ok4(skinEvents.length === 0, 'a bot model is never repainted with the player outfit');
+
+/* من غير حدث character:skin خالص (فرع قديم) — مفيش كراش */
+delete globalThis.window.__PMODEL;
+const afterUnhook = E.applyLook();
+ok4(afterUnhook.sent === true && afterUnhook.skin === 'night',
+  'with the player id already known the look still goes out even when the model object is not exposed');
+
+/* زرار «غيّر شكلك» بيفتح شاشة الشخصيات بحدث موجود فعلاً */
+E.openPanel('items');
+const itemsBody = document.getElementById('eco-panel') ? document.getElementById('eco-panel').innerHTML : '';
+ok4(itemsBody.indexOf('data-openchar') >= 0, 'the items tab carries the change-look button');
+
+/* ---------- ريجريشن ١٤: الصندوق مينفعش يدّي سكن تحدّي ---------- */
+let boxGaveChallenge = null, boxDrops = 0;
+for (let seed = 0; seed < 400 && !boxGaveChallenge; seed++) {
+  E.__test.setProfile({});
+  const b = E.openBox(seed * 7919 + 13);
+  if (!b || !b.item) continue;
+  boxDrops++;
+  if (b.item.challenge) boxGaveChallenge = b.item.id;
+}
+ok4(boxDrops > 300, 'the box returns an item for nearly every seed');
+ok4(boxGaveChallenge === null, 'a box never hands out a kill-earned challenge skin (' + boxGaveChallenge + ')');
+
 console.log(fail ? '\n' + fail + ' FAILED, ' + pass + ' passed' : '\nALL ECONOMY TESTS PASSED (' + pass + ' passed)');
 process.exit(fail ? 1 : 0);

@@ -314,8 +314,11 @@ function pickRarity(seed) {
 
 export function openBox(seed) {
   const rar = pickRarity((seed == null ? Date.now() : seed) ^ 0x9e37);
-  let pool = ITEMS.filter(i => i.rarity === rar);
-  if (!pool.length) pool = ITEMS.slice();
+  // سكنات التحديات بتتفتح بالقتل بس — الصندوق مينفعش يدّيها، وإلا اللاعب بيخسر
+  // مكافأة القتل اللي كان المفروض يستلمها عند الحد.
+  const drop = ITEMS.filter(i => !i.challenge);
+  let pool = drop.filter(i => i.rarity === rar);
+  if (!pool.length) pool = drop;
   const owned = id => (P.unlocks[itemById(id) ? itemById(id).type : ''] || []).indexOf(id) >= 0;
   const fresh = pool.filter(i => !owned(i.id));
   const list = fresh.length ? fresh : pool;
@@ -372,9 +375,52 @@ export function equipItem(id) {
   P.equip[it.type] = id;
   save();
   emit('economy_equip', { type: it.type, id });
+  if (it.type === 'outfit') applyLook();   // ٥٥٠: اللبس المدفوع بيغيّر شكل الموديل
   return true;
 }
 export function owned(type) { return (P.unlocks[type] || []).slice(); }
+
+/* ============================== شكل الشخصية (٥٥٠ · ٥٦٠) ==============================
+   اللعبة فيها ٢٠ شخصية × ٣ سكنات (desert / night / city) في www/assets/chars/variants.json،
+   واللاعب بيغيّرهم من شاشة الشخصيات. اللي كان ناقص إن اللبس اللي بيتشرى من المتجر
+   مكانش بيعمل أي حاجة على الموديل. هنا بنربط الاتنين: اللبس المدفوع بيبعت السكن
+   لموديل اللاعب على حدث character:skin، والاختيار بيتبعت تاني لو الموديل اتبنى من جديد
+   (موت / رسبون). لو الحدث لسه مش في الفرع، مفيش حاجة بتحصل ومفيش كراش.
+*/
+const LOOK_SKIN = { out_sand: 'desert', out_night: 'night', out_red: 'night', out_season_desert: 'desert' };
+const LOOK_AR = { desert: 'صحراوي', night: 'ليلي', city: 'مدينة' };
+const MODEL = { playerId: null, pending: false, sent: 0 };
+
+export function lookSkin() {
+  const id = P && P.equip ? P.equip.outfit : null;
+  return (id && LOOK_SKIN[id]) || 'desert';
+}
+function playerObj() {
+  try {
+    return (typeof window !== 'undefined' && typeof window.__PMODEL === 'function') ? (window.__PMODEL() || null) : null;
+  } catch (e) { return null; }
+}
+// بيبعت السكن للموديل. بيرجّع {sent, skin}. لو مش عارفين مين موديل اللاعب، مبنبعتش
+// خالص (مش هنلوّن البوتات بالغلط) — بنستنى أول character:built يقولنا مين هو.
+export function applyLook() {
+  const skin = lookSkin();
+  const o = playerObj();
+  let payload = null;
+  if (MODEL.playerId) payload = { id: MODEL.playerId, skin };
+  else if (o) payload = { obj: o, skin };
+  if (!payload) { MODEL.pending = true; return { sent: false, skin }; }
+  MODEL.pending = false;
+  MODEL.sent++;
+  try { emit('character:skin', payload); } catch (e) {}
+  return { sent: true, skin };
+}
+function onCharacterBuilt(p) {
+  if (!p || !p.id) return;
+  const o = playerObj();
+  if (o && p.obj === o) MODEL.playerId = p.id;      // ده موديل اللاعب، مش بوت
+  if (p.skin && p.skin === lookSkin()) { MODEL.pending = false; return; }   // لابس الصح، مفيش لوب
+  if (MODEL.playerId && p.id === MODEL.playerId) applyLook();
+}
 
 /* ============================== سجل المباريات ============================== */
 function pushHistory(row) {
@@ -1340,6 +1386,17 @@ function tabMissions() {
     L.weekly.map(missionRow).join('');
 }
 
+function lookCard() {
+  const outfitId = P.equip && P.equip.outfit;
+  const it = outfitId ? itemById(outfitId) : null;
+  const want = lookSkin();
+  return '<div class="card"><div class="row"><b>' + tr('look_title', 'شكلك في الماتش') + '</b><span class="k">' +
+    (it ? it.name : tr('look_plain', 'اللبس الافتراضي')) + '</span></div>' +
+    '<div class="k" style="margin-top:6px">' + tr('look_skin', 'السكن') + ': ' + (LOOK_AR[want] || want) + '</div>' +
+    '<button class="btn" data-openchar="1" style="margin-top:8px;width:100%">' + tr('look_change', 'غيّر شكلك') + '</button>' +
+    '<div class="k" style="margin-top:6px">' + tr('look_hint', 'الخوذة واللبس والدقن بيتغيروا من شاشة الشخصيات — ٢٠ شكل، وكلهم مفتوحين.') + '</div></div>';
+}
+
 function tabItems() {
   const types = ['weapon', 'outfit', 'helmet', 'vehicle', 'frame', 'title', 'emote'];
   const names = {
@@ -1347,7 +1404,7 @@ function tabItems() {
     vehicle: tr('t_vehicle', 'دهان عربية'), frame: tr('t_frame', 'إطار'), title: tr('t_title', 'لقب'),
     emote: tr('t_emote', 'إيموت'),
   };
-  let out = '';
+  let out = lookCard();
   for (const tp of types) {
     const ids = owned(tp);
     if (!ids.length) continue;
@@ -1503,6 +1560,7 @@ function onPanelClick(e) {
   const t = hit || raw;
   if (!t || !t.dataset) return;
   if (t.dataset.close) { closePanel(); return; }
+  if (t.dataset.openchar) { try { emit('charselect_open', {}); } catch (e) {} closePanel(); return; }
   if (t.dataset.tab) { el.tab = t.dataset.tab; renderPanel(); return; }
   if (t.dataset.claim) {
     const r = claimMission(t.dataset.claim);
@@ -1602,6 +1660,7 @@ register('economy', {
   init(ctx) {
     CTX = ctx || null;
     P = read();
+    on('character:built', onCharacterBuilt);
     P.level = levelOf(P.xp);
     ensureMissions();
     ensureChallengeSkins();   // ملف قديم أو قتلات عدّت الحد قبل الميزة
@@ -1622,6 +1681,7 @@ register('economy', {
           boxes: P.boxes, live: { kills: live.kills, shots: live.shots, hits: live.hits, on: live.on },
         }),
         weaponClass,
+        look: applyLook, lookSkin,
         test: __test,
       };
     } catch (e) {}
