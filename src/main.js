@@ -618,6 +618,12 @@ function makeBot(i,team){
   return {m,team,hp:d.hp,max:d.hp,name:BOT_NAMES[(i+DIFF_LEVEL*3)%BOT_NAMES.length],d,
     nextThink:0,nextShot:0,burst:0,restUntil:0,lastSeen:0,seenX:0,seenZ:0,strafe:Math.random()<.5?1:-1,strafeUntil:0};
 }
+// ٧٩١: حدود الخريطة بمحورين — الساحة ٤٥×٧٨ مش مربّعة، فقصّ ±BND كان بيحبس البوتات في ±٢١٫٥
+// على المحور الطويل ومكانوش بيوصلوا القاعدتين. world.buildMapGeometry بيحط __MAP_BOUNDS.
+function mapHXZ(){
+  const mb = (typeof window !== 'undefined' && window.__MAP_BOUNDS) || null;
+  return mb ? { hx: mb.hx, hz: mb.hz } : { hx: BND, hz: BND };
+}
 function spawnBots(n,level,enemyShare=.7){
   for(const b of bots)scene.remove(b.m);
   bots.length=0;DIFF_LEVEL=Math.max(0,Math.min(4,level|0));
@@ -636,7 +642,8 @@ function placeBots(){
     for(let t=0;t<90&&!ok;t++){
       const a=(i*2.399+t*0.7), r=minP+4+((t*3.7+i*5)%24);
       x=P.x+Math.sin(a)*r; z=P.z-Math.cos(a)*r;
-      if(Math.abs(x)<BND-6&&Math.abs(z)<BND-6&&far(x,z,minP,minB))ok=true;
+      const {hx,hz}=mapHXZ();
+      if(Math.abs(x)<hx-6&&Math.abs(z)<hz-6&&far(x,z,minP,minB))ok=true;
     }
     b.m.position.set(x,1,z);b.m.visible=true;b.hp=b.max;
     b.grace=performance.now()+3000;placed.push([x,z]);
@@ -653,9 +660,9 @@ function botCanSee(b,tx,tz){
 function moveBot(b,dx,dz,dt){
   const len=Math.hypot(dx,dz)||1;const sp=b.d.spd*dt;
   const nx=b.m.position.x+dx/len*sp,nz=b.m.position.z+dz/len*sp;
-  const blocked=(x,z)=>Math.abs(x)>BND-1||Math.abs(z)>BND-1||boxes.some(bb=>{
+  const blocked=(x,z)=>{ const {hx,hz}=mapHXZ(); return Math.abs(x)>hx-1||Math.abs(z)>hz-1||boxes.some(bb=>{
     const ddx=x-bb.x,ddz=z-bb.z,c=Math.cos(bb.r),s2=Math.sin(bb.r);
-    const lx=ddx*c-ddz*s2,lz=ddx*s2+ddz*c;return Math.abs(lx)<bb.w/2+.4&&Math.abs(lz)<bb.d/2+.4});
+    const lx=ddx*c-ddz*s2,lz=ddx*s2+ddz*c;return Math.abs(lx)<bb.w/2+.4&&Math.abs(lz)<bb.d/2+.4});};
   if(!blocked(nx,b.m.position.z))b.m.position.x=nx;
   if(!blocked(b.m.position.x,nz))b.m.position.z=nz;
 }

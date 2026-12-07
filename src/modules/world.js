@@ -570,9 +570,10 @@ export function buildArena55(j, s) {
     W(0, sz * HD, HW * 0.66, PH, T, 'metal');
     W(HW * 0.66, sz * HD, HW * 0.68, PH, T, 'concrete');
   }
+  // الجانبين الطويلين: قطعتين بس، من الركن للركن — كان فيه فتحة ١٥٫٦م في النص
   for (const sx of [-1, 1]) {
-    W(sx * HW, -HD * 0.6, T, PH, HD * 0.8, 'concrete');
-    W(sx * HW, HD * 0.6, T, PH, HD * 0.8, 'metal');
+    W(sx * HW, -HD / 2, T, PH, HD, 'concrete');
+    W(sx * HW, HD / 2, T, PH, HD, 'metal');
   }
   for (const sz of [-1, 1]) SLAB(0, PH, sz * HD, HW * 2, 0.9, 0.08, 'metal');
   for (const sx of [-1, 1]) SLAB(sx * HW, PH, 0, 0.08, 0.9, HD * 2, 'metal');
@@ -596,11 +597,11 @@ export function buildArena55(j, s) {
     // عشة ٨×٦ جنب القاعدة بصناديق تطلعك على سطحها
     const sx = ze > 0 ? -1 : 1, bx = sx * 14.5, bz = ze * (HD - 15);
     const sw = 8, sd = 6, sh = 3.2;
-    W(bx, bz - ze * sd / 2, sw, sh, 0.3, 'sand');              // ضهر العشة (ناحية القاعدة)
-    W(bx - sw / 2, bz, 0.3, sh, sd, 'sand');
-    W(bx + sw / 2, bz, 0.3, sh, sd, 'sand');
-    SLAB(bx, sh, bz, sw + 0.4, 0.18, sd + 0.4, 'sand');
-    j.catwalk.push({ position: [bx, sh, bz], size: [sw, 0.1, sd], material: 'sand', solid: false, floor: true });
+    W(bx, bz - ze * sd / 2, sw, sh, 0.3, 'mud_brick');        // ضهر العشة (ناحية القاعدة)
+    W(bx - sw / 2, bz, 0.3, sh, sd, 'mud_brick');
+    W(bx + sw / 2, bz, 0.3, sh, sd, 'mud_brick');
+    SLAB(bx, sh, bz, sw + 0.4, 0.18, sd + 0.4, 'mud_brick');
+    j.catwalk.push({ position: [bx, sh, bz], size: [sw, 0.1, sd], material: 'mud_brick', solid: false, floor: true });
     // ٣ صناديق درج على جنب العشة
     for (let i = 0; i < 3; i++) { C(bx + (sx > 0 ? -1 : 1) * (sw / 2 + 0.7), bz + (i - 1) * 1.3, 1.2, 1.0 + i * 0.0, 1.2, 'crate', 0, i * 1.0); j.cover[j.cover.length - 1].material = 'wood'; }
   }
@@ -615,7 +616,7 @@ export function buildArena55(j, s) {
       W(-5.75, sz * d / 2, 5.5, h, 0.45, 'concrete');
       W(5.75, sz * d / 2, 5.5, h, 0.45, 'concrete');
     }
-    for (const cx of [-4, 4]) for (const cz of [-5, 5]) W(cx, cz, 0.4, h, 0.4, 'concrete');   // ٤ أعمدة
+    for (const cx of [-4, 4]) for (const cz of [-5, 5]) W(cx, cz, 0.4, h, 0.4, 'metal');      // ٤ أعمدة
     j.ground.push({ id: 'ar_wh_floor', position: [0, 0.03, 0], size: [w - 0.6, 0.06, d - 0.6], rotation_y: 0, type: 'ground', material: 'tile_grey' });
     SLAB(0, h, 0, w + 0.7, 0.2, d + 0.7, 'metal');               // السقف
     for (let i = 0; i < 6; i++) {                                // تروس بإطار أزرق
@@ -639,10 +640,10 @@ export function buildArena55(j, s) {
     SLAB(x, h, z, w, 0.12, d, mat);
     j.catwalk.push({ position: [x, h, z], size: [w, 0.1, d], material: 'metal', solid: false, floor: true });
   };
-  CONT('ar_cont_a', -13.5, -13.0, 'metal', 0);
-  CONT('ar_cont_b', 13.5, 13.0, 'metal', 0);
-  CONT('ar_cont_c', -13.5, 13.0, 'concrete', 90);
-  CONT('ar_cont_d', 13.5, -13.0, 'concrete', 90);
+  CONT('ar_cont_a', -13.5, -13.0, 'paint_blue', 0);
+  CONT('ar_cont_b', 13.5, 13.0, 'paint_blue', 0);
+  CONT('ar_cont_c', -13.5, 13.0, 'paint_orange', 90);
+  CONT('ar_cont_d', 13.5, -13.0, 'paint_orange', 90);
 
   // ---------- عربيات القطار ٨٫٥م — علامة الخريطة ----------
   const TRAIN = (x, z, r) => {
@@ -685,7 +686,9 @@ export function buildArena55(j, s) {
   const piece = (x, z, w, h, d, type, mat, r, y0) => {
     if (hits(x, z, w, d)) return;
     C(x, z, w, h, d, type, r || 0, y0 || 0);
-    if (mat) j.cover[j.cover.length - 1].material = mat;
+    // كل عنصر لازم يطلع بمادة معروفة — مفيش عنصر من غير مفتاح
+    const m = mat || (type === 'barrel' ? 'metal' : type === 'concrete' ? 'concrete' : type === 'block' ? 'block_beige' : type === 'table' ? 'wood' : 'wood');
+    j.cover[j.cover.length - 1].material = m;
   };
   // مجموعات متماثلة (كل عنصر وله نظير بالدوران ١٨٠° حول المركز)
   const MIRROR = [
@@ -726,7 +729,7 @@ export function buildArena55(j, s) {
   j.trees = [];
   for (let i = 0; i < 20; i++) {
     const a = (i / 20) * Math.PI * 2 + 0.3;
-    j.trees.push({ id: 'ar_t' + i, type: i % 4 === 0 ? 'dry' : 'palm', position: [+(Math.cos(a) * (HW + 5)).toFixed(2), 0, +(Math.sin(a) * (HD + 5)).toFixed(2)], height_m: 8 + (i % 4), canopy_m: 4.0, trunk_m: 0.55 });
+    j.trees.push({ id: 'ar_t' + i, type: i % 4 === 0 ? 'dry' : 'palm', material: 'wood', position: [+(Math.cos(a) * (HW + 5)).toFixed(2), 0, +(Math.sin(a) * (HD + 5)).toFixed(2)], height_m: 8 + (i % 4), canopy_m: 4.0, trunk_m: 0.55 });
   }
   for (let i = 0; i < 14; i++) {
     const a = (i / 14) * Math.PI * 2 + 0.2;
@@ -742,14 +745,14 @@ export function buildArena55(j, s) {
     o.sight = [+(-Math.sin(yr)).toFixed(3), +(-Math.cos(yr)).toFixed(3)];
   }
   j.loot_points = [
-    { position: [0, 0.9, -(HD - 4)], tier: 'common', kind: 'crate' },
-    { position: [0, 0.9, (HD - 4)], tier: 'common', kind: 'crate' },
-    { position: [0, 1.0, 0], tier: 'rare', kind: 'crate' },
-    { position: [-13.5, 2.59, -13.0], tier: 'rare', kind: 'armor' },
-    { position: [13.5, 2.59, 13.0], tier: 'rare', kind: 'armor' },
-    { position: [-11.5, 3.6, -21.5], tier: 'common', kind: 'crate' },
-    { position: [11.5, 3.6, 21.5], tier: 'common', kind: 'crate' },
-    { position: [3.5, 3.6, 24.5], tier: 'rare', kind: 'crate' }
+    { position: [0, 0.9, -(HD - 4)], tier: 'common', kind: 'crate', material: 'wood' },
+    { position: [0, 0.9, (HD - 4)], tier: 'common', kind: 'crate', material: 'wood' },
+    { position: [0, 1.0, 0], tier: 'rare', kind: 'crate', material: 'wood' },
+    { position: [-13.5, 2.59, -13.0], tier: 'rare', kind: 'armor', material: 'metal' },
+    { position: [13.5, 2.59, 13.0], tier: 'rare', kind: 'armor', material: 'metal' },
+    { position: [-11.5, 3.6, -21.5], tier: 'common', kind: 'crate', material: 'wood' },
+    { position: [11.5, 3.6, 21.5], tier: 'common', kind: 'crate', material: 'wood' },
+    { position: [3.5, 3.6, 24.5], tier: 'rare', kind: 'crate', material: 'wood' }
   ];
   if (typeof window !== 'undefined') {
     window.__CATWALK = { floors: j.catwalk.filter(o => o.floor).map(o => ({ x: o.position[0], z: o.position[2], w: o.size[0], d: o.size[2], r: o.rotation_y || 0, y: o.position[1] })) };
@@ -860,7 +863,7 @@ export function buildTrainingYard(j, s) {
     const p = o.position, yr = o.rotation_y * Math.PI / 180;
     o.sight = [+(-Math.sin(yr)).toFixed(3), +(-Math.cos(yr)).toFixed(3)];
   }
-  j.loot_points = (j.loot_points || []).concat([-20, -10, 10, 20].map(x => ({ position: [x, 0, 10], tier: 'common', kind: 'crate' })));
+  j.loot_points = (j.loot_points || []).concat([-20, -10, 10, 20].map(x => ({ position: [x, 0, 10], tier: 'common', kind: 'crate', material: 'wood' })));
   j.__clusters = [{ x: 0, z: 0, n: 1 }];
   return j;
 }
