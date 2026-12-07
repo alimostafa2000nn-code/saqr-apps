@@ -10,6 +10,7 @@ const mkEl = () => ({
   appendChild() {}, addEventListener() {}, removeEventListener() {}, insertBefore() {},
   querySelector: () => mkEl(), querySelectorAll: () => [], setAttribute() {},
   getBoundingClientRect: () => ({ left: 0, top: 0, width: 0, height: 0 }),
+  getContext: () => ({ createRadialGradient: () => ({ addColorStop() {} }), fillRect() {}, fillStyle: '' }),
 });
 globalThis.document = {
   createElement: mkEl, body: { appendChild() {} }, head: { appendChild() {} },
@@ -167,6 +168,21 @@ const sm = globalThis.__SPREADMUL && globalThis.__SPREADMUL('m416');
 ok(!!sm && typeof sm.h === 'number' && typeof sm.v === 'number', '__SPREADMUL بيرجّع مضاعف أفقي ورأسي');
 const fl = globalThis.__FALLOFF && globalThis.__FALLOFF('s686', 100);
 ok(fl != null && fl < 1 && fl >= 0.35, 'الشوزن بتضعف على ١٠٠م: ' + (fl || 0).toFixed(2));
+
+/* ---------- ١٠) وميض الفوهة مابيسرّبش material لما السلاح يتغيّر ---------- */
+const THREE = await import('three');
+let matDisposed = 0;
+const _smatDispose = THREE.SpriteMaterial.prototype.dispose;
+THREE.SpriteMaterial.prototype.dispose = function () { matDisposed++; return _smatDispose.apply(this, arguments); };
+W.model = new THREE.Object3D();
+W.mag = 30; ATT.update(0.016, 1000);
+W.id = 'ak47'; W.mag = 29; ATT.update(0.016, 1001);
+const f1 = globalThis.__ATTACH.flash();
+ok(!!f1 && f1.childOfModel === true, 'وميض الفوهة اتعمل على موديل السلاح');
+W.id = 'm416'; W.mag = 30; ATT.update(0.016, 1002);
+W.mag = 29; ATT.update(0.016, 1003);
+ok(matDisposed >= 1, 'material الوميض القديم اتعمله dispose عند تغيير السلاح (' + matDisposed + ')');
+THREE.SpriteMaterial.prototype.dispose = _smatDispose;
 
 console.log(fail ? '\n' + fail + ' FAILED' : '\nALL WEAPON TESTS PASSED', '(' + pass + ' passed)');
 process.exit(fail ? 1 : 0);

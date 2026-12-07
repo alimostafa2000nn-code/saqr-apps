@@ -244,6 +244,8 @@ function ensureFlash() {
   const id = W.id;
   if (S.flash && S.flash.parent === model && S.flashId === id) return S.flash;
   if (S.flash && S.flash.parent) { try { S.flash.parent.remove(S.flash); } catch (e) {} }
+  // الـmaterial القديم بيتشال — الـgeometry مشتركة عند كل الـSprites فمش بنلمسها، والتكستشر مشترك كمان
+  if (S.flash && S.flash.material && S.flash.material.dispose) { try { S.flash.material.dispose(); } catch (e) {} }
   const tex = flashTexture();
   const mat = new THREE.SpriteMaterial({
     map: tex || null, color: 0xffd27a, transparent: true, opacity: 0.9,
