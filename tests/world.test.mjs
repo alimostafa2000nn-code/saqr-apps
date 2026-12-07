@@ -89,9 +89,7 @@ ok(ctx3.mapScale === W.mapScaleFor(8), 'ctx.mapScale مطابق للدالة');
 /* ---------- مفاتيح خامات PBR المتفق عليها ---------- */
 for (const k of ['concrete_floor','brick_wall','metal','container_blue','plaster_orange','wood','dirt','sand'])
   ok(typeof W.MAT[k] === 'number', 'MAT فيه مفتاح ' + k);
-/* ٧٩٢: الخامات بقت ملفات مسطّحة www/textures/<file>_color.jpg — مفيش مجموعات ambientCG بالاسم.
-   التحقق من وجود الملفات على القرص بقى تحت في بلوك KEYS12. */
-ok(W.PBR_FOR.wood.file === 'wood' && W.PBR_FOR.brick_wall.file === 'mud_brick', 'كل مفتاح بيشاور على ملف خامة');
+/* ٨١٣: الخامات بقت www/textures/pbr/<file>_color.jpg + tile بالمتر */
 ok(W.pbrEnabled() === false && W.pbrMaterial('brick_wall') === null, 'من غير manifest الماتيريال مابيتغيّرش');
 ok(W.mcol('brick_wall') === W.MAT.brick_wall && W.mcol('nope') === W.MAT.default, 'mcol بيرجع لون المفتاح أو الافتراضي');
 
@@ -101,10 +99,15 @@ const KEYS12 = ['sand','concrete','metal','wood','tile_grey','rock','mud_brick',
 for (const k of KEYS12) ok(!!W.PBR_FOR[k], 'PBR_FOR فيه ' + k);
 for (const k of KEYS12) {
   const f = W.PBR_FOR[k].file;
-  ok(existsSync(`www/textures/${f}_color.jpg`), 'صورة اللون موجودة: ' + k);
-  ok(existsSync(`www/textures/${f}_normal.jpg`), 'النورمال موجود: ' + k);
-  ok(existsSync(`www/textures/${f}_rough.jpg`), 'الخشونة موجودة: ' + k);
+  ok(existsSync('www/textures/pbr/' + f + '_color.jpg'), 'صورة اللون موجودة: ' + k);
+  ok(existsSync('www/textures/pbr/' + f + '_normal.jpg'), 'النورمال موجود: ' + k);
+  ok(existsSync('www/textures/pbr/' + f + '_rough.jpg'), 'الخشونة موجودة: ' + k);
+  ok(W.PBR_FOR[k].tile > 0, 'حجم البلاطة بالمتر متسجل: ' + k);
 }
+ok(W.PBR_FOR.foliage.file === 'grass' && W.PBR_FOR.foliage.tile === 8, 'العشب: بلاطة ٨م');
+ok(W.PBR_FOR.concrete.tile === 4, 'الخرسانة: بلاطة ٤م');
+ok(W.PBR_FOR.wood.tile === 2, 'الخشب: بلاطة ٢م');
+ok(W.PBR_FOR.metal.metalMap === true && W.PBR_FOR.metal.metal === 1, 'المعدن: metalnessMap + metalness ١');
 ok(typeof W.MAT.brick_wall === 'number' && typeof W.MAT.tile_grey === 'number', 'MAT فيه مفاتيح الخرايط');
 ok(W.pbrEnabled() === false, 'قبل الـprobe الخامات مش شغالة');
 ok(W.pbrMaterial('concrete') === null, 'من غير probe مفيش ماتيريال');

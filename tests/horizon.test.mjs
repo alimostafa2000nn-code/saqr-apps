@@ -1,0 +1,20 @@
+// اختبار جبال الأفق (٨١٥) — بيقرا المصدر نصًا عشان worldart محتاج DOM
+import { readFileSync } from 'node:fs';
+let pass = 0, fail = 0;
+const ok = (c, m) => { if (c) { pass++; console.log('PASS ' + m); } else { fail++; console.log('FAIL ' + m); } };
+const src = readFileSync('src/modules/worldart.js', 'utf8');
+const m = src.match(/export const MTN_LAYERS = \[([\s\S]*?)\];/);
+ok(!!m, 'MTN_LAYERS موجودة ومصدّرة');
+const body = m ? m[1] : '';
+const cols = [...body.matchAll(/col: (0x[0-9A-Fa-f]{6})/g)].map(x => x[1].toUpperCase());
+ok(cols.length === 3, '٣ طبقات ألوان');
+ok(cols[0] === '0X7E93A6' && cols[1] === '0X93A6B5' && cols[2] === '0XA8B8C4', 'ألوان علي بالترتيب: ' + cols.join(' / '));
+const fars = [...body.matchAll(/farMul: ([\d.]+)/g)].map(x => +x[1]);
+ok(fars.length === 3 && fars[0] < fars[1] && fars[1] < fars[2], 'المسافة بتزيد للبعيد');
+ok(fars.every(f => f > 0.5 && f < 1), 'كل الطبقات جوه الـ far plane (٦٠٠م)');
+ok(/transparent: true, opacity: 1/.test(src), 'الماتيريال شفاف عشان يترسم بعد lighting_atmos');
+ok(/wa_mountains/.test(src) && /wa_mtn/.test(src), 'الأسماء اتسجلت في المشهد');
+ok(/fog: false/.test(src), 'الجبال مش متأثرة بالضباب');
+console.log('');
+console.log(fail === 0 ? 'ALL HORIZON TESTS PASSED (' + pass + ')' : 'HORIZON FAILED (' + pass + ' ok, ' + fail + ' fail)');
+if (fail) process.exitCode = 1;

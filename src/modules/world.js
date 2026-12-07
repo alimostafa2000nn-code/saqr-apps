@@ -105,56 +105,58 @@ export const MAT = {
   dirt: 0xa08f7e, paint_blue: 0x5a6470, block_beige: 0x86817a, tile_grey: 0x8b8683, paint_orange: 0xb07a58,
 };
 
-// ٧٩٢: خامات PBR حقيقية CC0 من ambientCG — ٥١٢×٥١٢ JPG في www/textures/
-// لكل مفتاح: <key>_color.jpg · <key>_normal.jpg · <key>_rough.jpg (المصدر: www/textures/CREDITS.txt)
+// ٨١٣: خامات PBR مصوّرة (ambientCG, CC0) — www/textures/pbr/<set>_<slot>.jpg
+// tile = حجم البلاطة بالمتر (من إرشاد علي): grass 8 · concrete 4 · wood 2 · metal 2 · ground 6 · rock 3
 export const PBR_FOR = {
-  sand:           { file: 'sand',          rep: 5,  tint: 0xffffff, rough: 0.95, metal: 0.00 },
-  concrete:       { file: 'concrete',      rep: 2,  tint: 0xffffff, rough: 0.92, metal: 0.00 },
-  metal:          { file: 'metal',         rep: 2,  tint: 0xffffff, rough: 0.62, metal: 0.30 },
-  wood:           { file: 'wood',          rep: 2,  tint: 0xffffff, rough: 0.78, metal: 0.00 },
-  tile_grey:      { file: 'tile_grey',     rep: 2,  tint: 0xffffff, rough: 0.88, metal: 0.00 },
-  rock:           { file: 'rock',          rep: 2,  tint: 0xffffff, rough: 0.94, metal: 0.00 },
-  mud_brick:      { file: 'mud_brick',     rep: 2,  tint: 0xffffff, rough: 0.95, metal: 0.00 },
-  block_beige:    { file: 'block_beige',   rep: 2,  tint: 0xffffff, rough: 0.95, metal: 0.00 },
-  dirt_road:      { file: 'dirt_road',     rep: 3,  tint: 0xffffff, rough: 0.96, metal: 0.00 },
-  paint_blue:     { file: 'paint_blue',    rep: 2,  tint: 0xffffff, rough: 0.82, metal: 0.10 },
-  paint_orange:   { file: 'paint_orange',  rep: 2,  tint: 0xffffff, rough: 0.84, metal: 0.10 },
-  foliage:        { file: 'foliage',       rep: 2,  tint: 0xffffff, rough: 0.85, metal: 0.00 },
-  concrete_floor: { file: 'concrete', rep: 2, tint: 0xffffff, rough: 0.90, metal: 0.00 },
-  brick_wall:     { file: 'mud_brick', rep: 2, tint: 0xffffff, rough: 0.95, metal: 0.00 },
-  container_blue: { file: 'metal', rep: 3, tint: 0x2f6fa8, rough: 0.78, metal: 0.30 },
-  plaster_orange: { file: 'paint_orange', rep: 3, tint: 0xc98a4a, rough: 0.92, metal: 0.00 },
-  dirt:           { file: 'dirt_road', rep: 6, tint: 0xffffff, rough: 0.95, metal: 0.00 },
+  sand:           { file: 'ground',   tile: 6, tint: 0xffffff, rough: 1.0, metal: 0.00 },
+  concrete:       { file: 'concrete', tile: 4, tint: 0xffffff, rough: 1.0, metal: 0.00 },
+  metal:          { file: 'metal',    tile: 2, tint: 0xffffff, rough: 1.0, metal: 1.00, metalMap: true },
+  wood:           { file: 'wood',     tile: 2, tint: 0xffffff, rough: 1.0, metal: 0.00 },
+  tile_grey:      { file: 'concrete', tile: 4, tint: 0xffffff, rough: 1.0, metal: 0.00 },
+  rock:           { file: 'rock',     tile: 3, tint: 0xffffff, rough: 1.0, metal: 0.00 },
+  mud_brick:      { file: 'concrete', tile: 4, tint: 0xd8cdbd, rough: 1.0, metal: 0.00 },
+  block_beige:    { file: 'concrete', tile: 4, tint: 0xd6cdb8, rough: 1.0, metal: 0.00 },
+  dirt_road:      { file: 'ground',   tile: 6, tint: 0xffffff, rough: 1.0, metal: 0.00 },
+  paint_blue:     { file: 'metal',    tile: 2, tint: 0x5a6470, rough: 1.0, metal: 1.00, metalMap: true },
+  paint_orange:   { file: 'metal',    tile: 2, tint: 0xc07a4a, rough: 1.0, metal: 1.00, metalMap: true },
+  foliage:        { file: 'grass',    tile: 8, tint: 0xffffff, rough: 1.0, metal: 0.00 },
+  concrete_floor: { file: 'concrete', tile: 4, tint: 0xffffff, rough: 1.0, metal: 0.00 },
+  brick_wall:     { file: 'concrete', tile: 4, tint: 0xd8cdbd, rough: 1.0, metal: 0.00 },
+  container_blue: { file: 'metal',    tile: 2, tint: 0x2f6fa8, rough: 1.0, metal: 1.00, metalMap: true },
+  plaster_orange: { file: 'metal',    tile: 2, tint: 0xc98a4a, rough: 1.0, metal: 1.00, metalMap: true },
+  dirt:           { file: 'ground',   tile: 6, tint: 0xffffff, rough: 1.0, metal: 0.00 },
 };
-const ASSET_PBR = 'textures/';
+const ASSET_PBR = 'textures/pbr/';
 const PBR_CACHE = {};
-function pbrFile(kind, slot) { return ASSET_PBR + ((PBR_FOR[kind] && PBR_FOR[kind].file) || kind) + '_' + slot + '.jpg'; }
+function pbrFile(kind, slot) { const c = PBR_FOR[kind]; return ASSET_PBR + ((c && c.file) || kind) + '_' + slot + '.jpg'; }
 function pbrTextures(kind) {
   const cfg = PBR_FOR[kind]; if (!cfg) return null;
   if (PBR_CACHE[kind]) return PBR_CACHE[kind];
   const L = new THREE.TextureLoader();
-  const rep = cfg.rep || 3, asp = cfg.aspect || 1;
+  const rep = cfg.rep || 1;
   const mk = (slot, srgb) => {
     const t = L.load(pbrFile(kind, slot));
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.repeat.set(rep, +(rep / asp).toFixed(3));
+    t.repeat.set(rep, rep);
     if (srgb && THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = 4;
+    t.anisotropy = 8;
     return t;
   };
   const o = { color: mk('color', true), normal: mk('normal', false), rough: mk('rough', false), cfg };
+  if (cfg.metalMap) o.metal = mk('metal', false);
   PBR_CACHE[kind] = o; return o;
 }
 export function pbrMaterial(kind) {
-  if (!PBR_ON || PBR_MISS[kind]) return null;
+  if (PBR_ON !== true || PBR_MISS[kind]) return null;
   const p = pbrTextures(kind); if (!p) return null;
   const m = new THREE.MeshStandardMaterial({
     vertexColors: false, map: p.color, normalMap: p.normal, roughnessMap: p.rough,
     color: p.cfg.tint == null ? 0xffffff : p.cfg.tint,
-    roughness: p.cfg.rough == null ? 0.9 : p.cfg.rough,
-    metalness: p.cfg.metal == null ? 0 : p.cfg.metal,
+    roughness: 1.0, metalness: p.cfg.metal == null ? 0 : p.cfg.metal,
   });
-  if (m.normalMap) m.normalScale = new THREE.Vector2(0.4, 0.4);
+  if (p.metal) m.metalnessMap = p.metal;
+  if (m.normalMap) m.normalScale = new THREE.Vector2(1.0, 1.0);
+  m.userData.pbrKind = kind;
   return m;
 }
 let PBR_ON = null;
@@ -172,7 +174,7 @@ export function pbrProbe() {
   }
   return Promise.all(checks).then(() => {
     PBR_ON = true;
-    try { console.log('[world] pbr textures ok:', Object.keys(PBR_FOR).length - Object.keys(PBR_MISS).length, '/', Object.keys(PBR_FOR).length, 'missing:', JSON.stringify(PBR_MISS)); } catch (e) {}
+    try { console.log('[world] pbr ok', Object.keys(PBR_FOR).length - Object.keys(PBR_MISS).length, '/', Object.keys(PBR_FOR).length, 'miss', JSON.stringify(PBR_MISS)); } catch (e) {}
     return true;
   }).catch(() => { PBR_ON = false; return false; });
 }

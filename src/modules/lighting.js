@@ -45,10 +45,10 @@ const TOD = [
   { h: 4.4,  sun: 0x1a2a48, sunI: 0.00, zen: 0x060a12, hor: 0x101a2a, gnd: 0x080a0e, hemiSky: 0x1a2540, hemiGnd: 0x0b0d12, fog: 0.0038, hemiI: 0.30, exp: 0.85 },
   { h: 6.0,  sun: 0xffb070, sunI: 1.30, zen: 0x2a4877, hor: 0xe6a678, gnd: 0x2a2018, hemiSky: 0x6a86b0, hemiGnd: 0x4a3a2a, fog: 0.0034, hemiI: 0.75, exp: 1.00 },
   // ٧٩٥: لوحة علي من فيديو ببجي — سماء رمادي وردي باهت #8E8282، فوقها #A8ACB8، هيز، تشبّع قليل
-  { h: 8.0,  sun: 0xfff3e6, sunI: 1.44, zen: 0xa8acb8, hor: 0x8e8282, gnd: 0x6f6a66, hemiSky: 0xb6b4b8, hemiGnd: 0x8e8282, fog: 0.0042, hemiI: 1.15, exp: 0.95 },
-  { h: 12.0, sun: 0xfff6ea, sunI: 1.52, zen: 0xa8acb8, hor: 0x8e8282, gnd: 0x6f6a66, hemiSky: 0xb8b8bc, hemiGnd: 0x8e8282, fog: 0.0038, hemiI: 1.10, exp: 0.94 },
+  { h: 8.0,  sun: 0xfff3e6, sunI: 1.44, zen: 0x9fb3c2, hor: 0xaaa79b, gnd: 0x6f6a66, hemiSky: 0xb6b4b8, hemiGnd: 0x8e8282, fog: 0.0042, hemiI: 1.15, exp: 0.95 },
+  { h: 12.0, sun: 0xfff6ea, sunI: 1.52, zen: 0x9db1c2, hor: 0xb0ada0, gnd: 0x6f6a66, hemiSky: 0xb8b8bc, hemiGnd: 0x8e8282, fog: 0.0038, hemiI: 1.10, exp: 0.94 },
   // ٧٧٢: الشمس كانت برتقالي فاقع (#ffc07a) فكل حاجة بتبان صفرا. أبيض دافي، وسماء وأرض محايدين.
-  { h: 16.6, sun: 0xfff2e4, sunI: 1.56, zen: 0xa4a8b4, hor: 0x8e8282, gnd: 0x6b6660, hemiSky: 0xb2b4ba, hemiGnd: 0x8a8078, fog: 0.0038, hemiI: 1.15, exp: 0.95 },
+  { h: 16.6, sun: 0xfff2e4, sunI: 1.56, zen: 0x9aacbd, hor: 0xb4ae9c, gnd: 0x6b6660, hemiSky: 0xb2b4ba, hemiGnd: 0x8a8078, fog: 0.0038, hemiI: 1.15, exp: 0.95 },
   { h: 18.3, sun: 0xff9c52, sunI: 1.85, zen: 0x2f5890, hor: 0xf0a862, gnd: 0x342418, hemiSky: 0x8aa4cc, hemiGnd: 0x8a5c34, fog: 0.0028, hemiI: 0.92, exp: 0.98 },
   { h: 19.4, sun: 0xff6a3a, sunI: 0.55, zen: 0x1c2c4c, hor: 0x9a5c44, gnd: 0x1e1610, hemiSky: 0x44567a, hemiGnd: 0x34281e, fog: 0.0034, hemiI: 0.55, exp: 1.00 },
   { h: 20.6, sun: 0x22304a, sunI: 0.05, zen: 0x080d16, hor: 0x141c2a, gnd: 0x0a0c10, hemiSky: 0x1c2842, hemiGnd: 0x0c0e14, fog: 0.0038, hemiI: 0.35, exp: 0.90 },
@@ -1266,7 +1266,7 @@ function occlusionPass(dt) {
   _occT = 0;
   const W = (typeof window !== 'undefined') ? window : null;
   const P = W && W.__PLAYER && W.__PLAYER.P;
-  const cam = S.cam || (W && W.__CAMOBJ), scene = S.scene;
+  const cam = (S && S.camera && S.camera.isCamera) ? S.camera : ((S.cam && S.cam.isCamera) ? S.cam : (W && W.__CAMOBJ)), scene = S.scene;
   if (!P || !cam || !scene) return;
   for (const h of _occHidden) { try { h.im.setMatrixAt(h.id, h.mat); h.im.instanceMatrix.needsUpdate = true; } catch (e) {} }
   _occHidden.length = 0;
@@ -1276,12 +1276,16 @@ function occlusionPass(dt) {
   const from = cam.position;
   const dir = target.clone().sub(from);
   const dist = dir.length();
+  try { W && (W.__OCCDBG = { camIs: !!cam.isCamera, dist: +dist.toFixed(2) }); } catch (e) {}
   if (dist < 1.5 || dist > 14) return;
   dir.normalize();
   _occRay.set(from, dir);
   _occRay.far = dist - 0.9;
   let hits = [];
-  try { hits = _occRay.intersectObjects(scene.children, true); } catch (e) { return; }
+  let _cand = [];
+  try { scene.traverse(o => { if ((o.isMesh || o.isInstancedMesh) && o.geometry && o.material && o.visible) _cand.push(o); }); } catch (e) {}
+  try { hits = _occRay.intersectObjects(_cand, false); } catch (e) { try { W && W.__OCCDBG && (W.__OCCDBG.err = String(e).slice(0,160)); } catch (_) {} return; }
+  try { W && W.__OCCDBG && (W.__OCCDBG.hits = hits.length); } catch (e) {}
   let n = 0;
   for (const h of hits) {
     if (n >= 6) break;

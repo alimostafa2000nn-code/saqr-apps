@@ -1091,7 +1091,12 @@ function buildGroundOverlay(j, B) {
       r = r * (1 - k2) + 0.90 * k2; g = g * (1 - k2) + 0.70 * k2; bl = bl * (1 - k2) + 0.42 * k2;
     }
     const big = noise(x * 0.075 + 21, z * 0.075 - 13);      // ٨٠٤: بقع كبيرة تكسر التكرار
-    lum *= 1 + (big > 0.15 ? 0.15 : big < -0.15 ? -0.15 : 0) + big * 0.06;
+    lum *= 1 + big * 0.34;                                   // ٨١٥: تباين على مقياس ٢–٥م (مرجع علي)
+    const patch = noise(x * 0.045 - 31, z * 0.045 + 17);     // بقع ترابية كبيرة #8A7A55
+    if (patch > 0.30) {
+      const k3 = Math.min(1, (patch - 0.30) * 1.8) * 0.85;
+      r = r * (1 - k3) + 0.541 * k3; g = g * (1 - k3) + 0.478 * k3; bl = bl * (1 - k3) + 0.333 * k3;
+    }
     // طرق ترابية: أفتح وأدفى مع حواف مهترية
     for (const rd of roads) {
       const dx = rd[2] - rd[0], dz = rd[3] - rd[1];
@@ -1113,13 +1118,29 @@ function buildGroundOverlay(j, B) {
     colArr[i * 3] = c.r; colArr[i * 3 + 1] = c.g; colArr[i * 3 + 2] = c.b;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colArr, 3));
-  const mat = new THREE.MeshLambertMaterial({
-    // ٧٦٨: طبقة الأرض الفاتحة كانت #efe3c8 على ٥٥٪ فوق الرمل → أصفر فاقع. وطّيناها ورَمّدناها
-    map: smoothGrass('#5a6b33', Math.max(2, Math.round(size / 160))),
+  // ٨١٣: عشب PBR حقيقي (ambientCG CC0) — بلاطة ٨م زي ما علي طلب
+  const _grep = Math.max(4, Math.round(size / 8));
+  const _L = new THREE.TextureLoader();
+  const _pbr = (slot, srgb) => {
+    const t = _L.load('textures/pbr/grass_' + slot + '.jpg');
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(_grep, _grep);
+    if (srgb && THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
+    try { t.anisotropy = S.renderer ? S.renderer.capabilities.getMaxAnisotropy() : 8; } catch (e) {}
+    return t;
+  };
+  const _gc = _pbr('color', true);
+  const mat = new THREE.MeshStandardMaterial({
+    map: _gc, normalMap: _pbr('normal', false),
+    normalScale: new THREE.Vector2(0.7, 0.7),
+    // ٨١٤: من غير roughnessMap — خريطة الخشونة بتاعة العشب بتعمل لمعة بيضا قوية
+    // على زاوية النظر القريبة (٤٤٪ من بكسلات الكادر تحت كانت أبيض ٢٤٦+)
+    roughness: 0.97, metalness: 0.0,
     vertexColors: true, transparent: true, opacity: 0.96, color: 0xffffff,
     depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
   });
+  ov_userData = { pbr: 'grass', rep: _grep };
   const ov = new THREE.Mesh(geo, mat);
+  ov.userData = Object.assign({}, ov_userData);
   ov.position.y = 0.035;
   ov.receiveShadow = true;
   ov.renderOrder = 1;
@@ -1127,18 +1148,115 @@ function buildGroundOverlay(j, B) {
   ov.userData.kind = 'foliage';
   S.scene.add(ov);
   S.overlay = ov;
+  // ٨١٥: ممرات ترابية بتكستشر ground_ وحواف ناعمة (alpha في vertex colors)
+  // ٨١٦: dirtPaths اتشالت — vertex alpha مش مدعوم على الماتيريال ده فكانت بتغطي العشب كله بالتراب
+  // ٨١٥: جبال الأفق — ٣ طبقات silhouette
+  try { const _m = horizonMountains(size); if (typeof window !== 'undefined') window.__MTN = { ok: true, kids: _m.children.length, r: _m.children.map(c => Math.round(c.geometry.boundingSphere ? 0 : 0)) }; }
+  catch (e) { console.log('[worldart] mountains FAILED', String(e)); if (typeof window !== 'undefined') window.__MTN = { ok: false, err: String(e).slice(0, 120) }; }
   return ov;
 }
 
-// ٧٩٩: أطلس الديكالز (كاوتش/زيت/شقوق/ثقوب رصاص) كان بيتحط كله على الأرض المستوية
-// (كل الـquads على y=0.045) — على الرمل بيبان كشبكة سودا مش ببجي. اتقفل.
-const DECALS_ON = false;
+// ممرات ترابية: نفس شبكة الأرض، alpha متدرّج حوالين الطرق، تكستشر ground_
+function dirtPaths(size, geo, roads) {
+  if (S.dirtPaths) { S.scene.remove(S.dirtPaths); S.dirtPaths.geometry = null; S.dirtPaths = null; }
+  if (!roads || !roads.length) return null;
+  const pos = geo.attributes.position;
+  const col = new Float32Array(pos.count * 4);
+  let any = false;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i);
+    let d = 1e9;
+    for (const rd of roads) {
+      const dx = rd[2] - rd[0], dz = rd[3] - rd[1];
+      const L = Math.hypot(dx, dz) || 1;
+      const t = Math.max(0, Math.min(1, ((x - rd[0]) * dx + (z - rd[1]) * dz) / (L * L)));
+      d = Math.min(d, Math.hypot(x - (rd[0] + dx * t), z - (rd[1] + dz * t)));
+    }
+    let a = (5.4 - d) / 3.2; a = Math.max(0, Math.min(1, a)); a = a * a * (3 - 2 * a);
+    col[i * 4] = 1; col[i * 4 + 1] = 1; col[i * 4 + 2] = 1; col[i * 4 + 3] = a * 0.94;
+    if (a > 0.05) any = true;
+  }
+  if (!any) return null;
+  const g2 = new THREE.BufferGeometry();
+  g2.setAttribute('position', pos);
+  if (geo.attributes.normal) g2.setAttribute('normal', geo.attributes.normal);
+  if (geo.attributes.uv) g2.setAttribute('uv', geo.attributes.uv);
+  if (geo.index) g2.setIndex(geo.index);
+  g2.setAttribute('color', new THREE.BufferAttribute(col, 4));
+  const L2 = new THREE.TextureLoader();
+  const rep = Math.max(4, Math.round(size / 6));
+  const mk = (slot, srgb) => {
+    const t = L2.load('textures/pbr/ground_' + slot + '.jpg');
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep);
+    if (srgb && THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
+    try { t.anisotropy = S.renderer ? S.renderer.capabilities.getMaxAnisotropy() : 8; } catch (e) {}
+    return t;
+  };
+  const m2 = new THREE.MeshStandardMaterial({
+    map: mk('color', true), normalMap: mk('normal', false), normalScale: new THREE.Vector2(0.8, 0.8),
+    roughness: 0.97, metalness: 0.0, vertexColors: true, transparent: true,
+    depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+  });
+  const pv = new THREE.Mesh(g2, m2);
+  pv.position.y = 0.05; pv.receiveShadow = true; pv.renderOrder = 2; pv.name = 'wa_dirt_paths';
+  S.scene.add(pv); S.dirtPaths = pv;
+  return pv;
+}
+
+// ٨١٥: جبال الأفق — ٣ طبقات (ألوان علي: #7E93A6 / #93A6B5 / #A8B8C4)
+export const MTN_LAYERS = [
+  { key: 'near', rMul: 0.92, farMul: 0.70, col: 0x7E93A6, hMin: 55,  hMax: 115, seg: 84, seed: 4411 },
+  { key: 'mid',  rMul: 1.02, farMul: 0.80, col: 0x93A6B5, hMin: 80,  hMax: 150, seg: 64, seed: 8821 },
+  { key: 'far',  rMul: 1.14, farMul: 0.90, col: 0xA8B8C4, hMin: 105, hMax: 190, seg: 48, seed: 1237 },
+];
+// جبال الأفق: ٣ طبقات silhouette باهتة (مرجع علي) — من غير ضباب عشان تفضل واضحة
+function horizonMountains(size) {
+  if (S.mountains) return S.mountains;
+  const far = (S.camera && S.camera.far) || 600;
+  // ٨١٦: مسافات ثابتة جوه الـfar plane (٦٠٠) — مش مربوطة بحجم الخريطة
+  const L = MTN_LAYERS.map(l => ({ r: Math.round(far * l.farMul), col: l.col, hMin: l.hMin, hMax: l.hMax, seg: l.seg, seed: l.seed }));
+  const grp = new THREE.Group(); grp.name = 'wa_mountains';
+  for (const lay of L) {
+    const rnd = rngOf(lay.seed);
+    const ph = [rnd() * 6.28, rnd() * 6.28, rnd() * 6.28];
+    const amp = (lay.hMax - lay.hMin) * 0.5, mid = (lay.hMax + lay.hMin) * 0.5;
+    const n = lay.seg;
+    const verts = new Float32Array((n + 1) * 2 * 3);
+    const idx = [];
+    for (let i = 0; i <= n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      const h = mid + amp * (Math.sin(a * 3 + ph[0]) * 0.55 + Math.sin(a * 5 + ph[1]) * 0.30 + Math.sin(a * 11 + ph[2]) * 0.15);
+      const x = Math.cos(a) * lay.r, z = Math.sin(a) * lay.r;
+      verts[i * 6 + 0] = x; verts[i * 6 + 1] = -80; verts[i * 6 + 2] = z;
+      verts[i * 6 + 3] = x; verts[i * 6 + 4] = h;   verts[i * 6 + 5] = z;
+    }
+    for (let i = 0; i < n; i++) {
+      const b0 = i * 2, t0 = i * 2 + 1, b1 = (i + 1) * 2, t1 = (i + 1) * 2 + 1;
+      idx.push(b0, b1, t1, b0, t1, t0);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+    g.setIndex(idx);
+    // ٨١٧: renderOrder ٦ = بعد lighting_atmos (٥) وقبل مفيش — depthTest شغال عشان المباني تغطّيها
+    // ٨١٨: transparent=true عشان تدخل pass الشفاف وتترسم بعد lighting_atmos (٥) — الأوبيك بيتحسب قبل الشفاف دايمًا
+    const m = new THREE.MeshBasicMaterial({ color: lay.col, fog: false, side: THREE.DoubleSide, depthWrite: false, transparent: true, opacity: 1 });
+    const mesh = new THREE.Mesh(g, m);
+    mesh.frustumCulled = false; mesh.renderOrder = 6; mesh.name = 'wa_mtn';
+    grp.add(mesh);
+  }
+  grp.renderOrder = 6;
+  S.scene.add(grp); S.mountains = grp;
+  try { console.log('[worldart] mountains built', grp.children.length, L.map(l => l.r).join('/'), 'sceneKids', S.scene.children.length); } catch (e) {}
+  return grp;
+}
+
 // أطلس ديكالز واحد (tyre / oil / crack / bullet / gravel) = draw call واحد
 function loadImg(url) {
   return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = url; });
 }
 // ٧٩٩: أطلس الديكالز (كاوتش/زيت/شقوق/ثقوب رصاص) كان بيتحط كله على الأرض المستوية
 // (كل الـquads على y=0.045) — على الرمل بيبان كشبكة سودا مش ببجي. اتقفل.
+const DECALS_ON = false;
 async function buildDecals(j, B) {
   if (!DECALS_ON) return 0;
   if (S.decals) { S.scene.remove(S.decals); S.decals.geometry.dispose(); S.decals.material.dispose(); S.decals = null; }
