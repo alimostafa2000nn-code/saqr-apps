@@ -165,5 +165,18 @@ tick(60);
 ok(Math.abs(P.y - yAfter) < 3, 'الوحدة مش بتتحكم في اللاعب بعد ما تخلص');
 
 console.log('');
+/* ---------- hold / cancel: مفيش بدء تلقائي ---------- */
+T.start({ seed: 11 });
+ok(T.state().phase === 'plane', 'start() بيبدأ النزول');
+T.cancel();
+ok(T.state().phase === 'idle', 'cancel() بيرجّع الوحدة idle');
+T.start({ seed: 12 });
+T.hold();
+ok(T.state().phase === 'idle', 'hold() بيوقف النزول');
+emit(EV.MAP_LOADED, { id: 'map_classic_falcon' });
+await new Promise(r => setTimeout(r, 20));
+ok(T.state().phase === 'idle', 'MAP_LOADED مش بيبدأ النزول لوحده');
+ok(T.S.pendingMap === 'map_classic_falcon', 'الخريطة اتسجلت للانتظار: ' + T.S.pendingMap);
+
 console.log((fail === 0 ? 'ALL DESCENT TESTS PASSED (' + pass + ' passed)' : 'DESCENT TESTS FAILED (' + pass + ' passed, ' + fail + ' failed)'));
 if (fail) process.exitCode = 1;

@@ -568,6 +568,29 @@ export function update(dt, now) {
   if (S.phase === 'plane') drawMap();
 }
 
+/* ------------------------------ إيقاف / انتظار ------------------------------ */
+export function cancel() {
+  // بتلغي أي نزول شغال وترجّع اللاعب زي ما كان (HUD والطيارة والمظلة بيختفوا)
+  S.phase = 'idle';
+  S.ready = false;
+  S.t = 0; S.cine = 0; S.dive = 0; S.boost = 0; S.jumps = 0; S.mark = null; S.path = null;
+  S.plane = null; S.chute = null;
+  if (S.planeMesh) S.planeMesh.visible = false;
+  if (S.chuteMesh) S.chuteMesh.visible = false;
+  try { setText('mqd-hud', ''); } catch (e) {}
+  try { show('mqd-hud', false); show('mqd-btns', false); show('mqd-map', false); } catch (e) {}
+  push('cancel');
+  return true;
+}
+
+export function hold() {
+  // انتظار: مفيش طيارة ومفيش HUD لحد ما حد ينادي start() بنفسه
+  S.pendingMap = null;
+  cancel();
+  S.phase = 'idle';
+  return true;
+}
+
 /* ------------------------------ الربط ------------------------------ */
 function beginDescent(id) {
   // النزول للخرايط الكلاسيك بس (الأوضاع السريعة بتفضل سبون أرضي)
@@ -581,14 +604,15 @@ register('descent', {
   init(ctx) {
     S.ctx = ctx;
     loadStrings();
-    try { on(EV.MAP_LOADED, d => { try { beginDescent(d && d.id); } catch (e) {} }); } catch (e) {}
+    // مفيش بدء تلقائي: بنسجّل الخريطة بس، والخارج (تدفق البداية) هو اللي بينادي start()
+    try { on(EV.MAP_LOADED, d => { S.pendingMap = d && d.id; S.phase = S.phase === 'idle' ? 'idle' : S.phase; }); } catch (e) {}
   },
   update
 });
 
 /* ------------------------------ بوابة تشخيص/اختبار ------------------------------ */
 export const __test = {
-  S, start, jumpOut, openChute, closeChute, land, update,
+  S, start, hold, cancel, jumpOut, openChute, closeChute, land, update,
   randomPath, floorAt, surfaceBelow, CHUTE_AUTO, ALT, EYE, LAND_LOCK, GLIDE, FALL_FAST,
   setCtx(c) { S.ctx = c; },
   state() {
@@ -604,7 +628,7 @@ export const __test = {
 
 if (typeof window !== 'undefined') {
   window.__DESC = {
-    state: () => __test.state(), start: (o) => start(o || {}), jump: () => jumpOut(false),
+    state: () => __test.state(), start: (o) => start(o || {}), hold: () => hold(), cancel: () => cancel(), jump: () => jumpOut(false),
     open: () => openChute(), close: () => closeChute(), skip: () => skipCine(),
     mark: (x, z) => { S.mark = { x: +x, z: +z }; return S.mark; }, reset: () => __test.reset(),
     // بوابة تشخيص بس (مش مستخدمة في اللعب): تحط اللاعب في نقطة معيّنة في الجو
