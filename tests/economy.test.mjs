@@ -428,5 +428,21 @@ const sumRank = E.recordMatch({ winner: 0, scoreboard: [{ human: true }], durati
   { kills: 7, deaths: 1, duration: 120, weaponKills: {} });
 ok4(sumRank.points > 599, 'rank points move with the match');
 ok4(sumRank.rankUp === 'فضي', 'crossing 600 points reports the new rank');
+
+/* ---------- ريجريشن ١٢: الشيت التلقائي + مفتاح حفظ مش موجود ---------- */
+E.__test.setProfile({ prefs: { autoBuy: false } });
+E.startMatchEconomy();
+ok4(!document.getElementById('eco-buy') || !document.getElementById('eco-buy').classList.contains('on'),
+  'the buy sheet does not auto-open when the player turned it off');
+E.__test.setProfile({ prefs: { autoBuy: true } });
+E.startMatchEconomy();
+ok4(document.getElementById('eco-buy').classList.contains('on'), 'the buy sheet auto-opens by default');
+ok4(E.__test.MATCH.buySeconds === 12, 'the buy window is 12 seconds');
+
+store.clear();
+registry.get('economy').init(ctx);
+ok4(E.__test.profile.stats.matches === 0 && E.__test.profile.level === 1, 'a missing save starts clean instead of crashing');
+ok4(Array.isArray(E.__test.profile.rivals) && E.__test.profile.prefs && E.__test.profile.prefs.autoBuy === true,
+  'a fresh save has the new fields with sane defaults');
 console.log(fail ? '\n' + fail + ' FAILED, ' + pass + ' passed' : '\nALL ECONOMY TESTS PASSED (' + pass + ' passed)');
 process.exit(fail ? 1 : 0);
