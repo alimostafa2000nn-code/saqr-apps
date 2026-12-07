@@ -420,6 +420,23 @@ function publishHooks() {
   };
 }
 
+/* ---------- ماتش جديد: الشنطة بترجع مليانة واللي فاضل من الماتش القديم بيتشال ---------- */
+function resetForMatch() {
+  for (const g of S.list) { try { if (g.m && g.m.parent) g.m.parent.remove(g.m); } catch (e) {} }
+  S.list.length = 0;
+  for (const f of S.fx) {
+    try { if (f.m && f.m.parent) f.m.parent.remove(f.m); } catch (e) {}
+    try { if (f.m && f.m.material) f.m.material.dispose(); } catch (e) {}
+  }
+  S.fx.length = 0;
+  S.smoke.length = 0; S.fire.length = 0;
+  S.cooking = 0; S.cookStart = 0; S.next = 0; S.nextBot = 0;
+  S.camp.x = 0; S.camp.z = 0; S.camp.t = 0; S.camp.next = 0;
+  for (const k of ORDER) S.count[k] = TYPES[k].n;
+  for (const k of Object.keys(S.info)) S.info[k] = 0;
+  paintChip();
+}
+
 register('grenades', {
   init(ctx) {
     S.ctx = ctx;
@@ -427,6 +444,10 @@ register('grenades', {
     // تسخين أول استخدام: التكستشر والصوت بيتجهّزوا وقت بداية الماتش مش وقت أول انفجار
     try { smokeTex(); } catch (e) {}
     try { preload(['explosions/explosion_1.ogg']); } catch (e) {}
+    // ماتش جديد (مش respawn): الشنطة ترجع مليانة والدخان/النار اللي فاضل من الماتش اللي فات يتشال
+    on(EV.MATCH_START, d => { if (!d || !d.respawn) resetForMatch(); });
+    if (S.uiBuilt) return;
+    S.uiBuilt = 1;
     try {
       makeUi();
       addEventListener('keydown', e => {
@@ -492,7 +513,13 @@ register('grenades', {
       f.m.scale.setScalar(r);
       f.m.material.opacity = f.opacity * Math.pow(1 - k, 1.4);
       if (f.rise) f.m.position.y += d * f.rise;
-      if (k >= 1) { ctx.scene.remove(f.m); f.m.geometry.dispose(); f.m.material.dispose(); S.fx.splice(i, 1); }
+      if (k >= 1) {
+        ctx.scene.remove(f.m);
+        // مهم: كل الـSprites في three بيشاركوا نفس الـgeometry — مينفعش نعملها dispose هنا
+        if (!f.m.isSprite && f.m.geometry) { try { f.m.geometry.dispose(); } catch (e) {} }
+        try { f.m.material.dispose(); } catch (e) {}
+        S.fx.splice(i, 1);
+      }
     }
     if (S.btn) S.btn.style.opacity = (t >= S.next && (S.count[S.type] || 0) > 0) ? '1' : '0.45';
   },

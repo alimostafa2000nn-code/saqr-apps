@@ -44,6 +44,7 @@ const S = {
   open: false, el: null, css: false, cards: {}, mo: null,
   pv: null, pvLoading: false, pvToken: 0, pvId: null,
   lastW: 0, lastH: 0,
+  pvOwned: [],   // geometry/material/texture بتاعة الموديل المعروض — بتتنضّف لما نحمّل غيره
 };
 
 function readSaved() {
@@ -203,6 +204,23 @@ function sizePreview() {
   p.cam.aspect = w / h; p.cam.updateProjectionMatrix();
 }
 
+// تنضيف الموديل اللي كان معروض: geometry + الماتيريال الأصلية واللي عملناها + تكستشرات الـGLB.
+// كل اللي بيدخل المشهد بيتسجل في S.pvOwned وقت التحميل، وبيتنضّف قبل تحميل اللي بعده.
+export function ownTextures(m, out) {
+  if (!m || !out) return out;
+  for (const k in m) { const v = m[k]; if (v && v.isTexture) out.push(v); }
+  return out;
+}
+// بينضّف كل حاجة في الليستة (geometry/material/texture) ويفضّيها — مش بيرمي حاجة مش ليها dispose
+export function disposeAll(list) {
+  if (!list) return 0;
+  let n = 0;
+  for (const o of list) { try { if (o && o.dispose) { o.dispose(); n++; } } catch (e) {} }
+  list.length = 0;
+  return n;
+}
+function disposePreviewModel() { disposeAll(S.pvOwned); }
+
 const gl = new GLTFLoader();
 function loadPreview(id) {
   const p = ensurePreview(); if (!p) return;
@@ -213,14 +231,20 @@ function loadPreview(id) {
   const st = p.host.querySelector('.st'); if (st) st.textContent = TXT.loading();
   gl.load('assets/wpn/' + entry.file, g => {
     if (tok !== S.pvToken) return;
+    disposePreviewModel();
     while (p.grp.children.length) p.grp.remove(p.grp.children[0]);
     const o = g.scene;
     o.traverse(n => {
       if (n.isMesh) {
-        const nm = (n.material && n.material.name) || '';
+        const om = n.material;
+        const nm = (om && om.name) || '';
+        if (n.geometry) S.pvOwned.push(n.geometry);
+        const oms = Array.isArray(om) ? om : [om];
+        for (const m of oms) { if (m) { S.pvOwned.push(m); ownTextures(m, S.pvOwned); } }
         n.material = new THREE.MeshPhongMaterial({
           color: WC[nm] || 0x3a3d40, specular: 0x9aa3ab, shininess: 42,
         });
+        S.pvOwned.push(n.material);
         n.frustumCulled = false;
       }
     });
@@ -320,6 +344,16 @@ register('loadout', {
         setWeapon: id => { S.saved = id; writeSaved(id); S.sel = id; paintSelection(); return id; },
         select, confirm: confirmPick, list: () => S.ids.slice(),
         state: () => ({ open: S.open, sel: S.sel, saved: S.saved, count: S.ids.length, pv: S.pvId }),
+        // قياس الذاكرة للبريفيو (اختبارات/مراجعة): عدد الـgeometries والـtextures على الـGPU
+        mem: () => (S.pv && S.pv.r ? {
+          geometries: S.pv.r.info.memory.geometries,
+          textures: S.pv.r.info.memory.textures,
+          programs: S.pv.r.info.programs ? S.pv.r.info.programs.length : -1,
+          frame: S.pv.r.info.render.frame,
+          owned: S.pvOwned.length,
+        } : null),
+        // بيرسم البريفيو كام فريم يدوي — الـrAF بيتخنق في المتصفح الهيدلس فالقياس محتاج ده
+        pump: n => { if (!S.pv) return 0; const k = Math.max(1, n | 0); for (let i = 0; i < k; i++) S.pv.r.render(S.pv.sc, S.pv.cam); return S.pv.r.info.render.frame; },
       };
     }
   },
