@@ -56,7 +56,8 @@
    "name": "لبس أحمر",
    "color": "#8e2b2b",
    "rarity": "rare",
-   "price": 450
+   "price": 450,
+   "hide": true
   },
   {
    "id": "hel_net",

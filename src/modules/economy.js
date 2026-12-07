@@ -388,7 +388,8 @@ export function owned(type) { return (P.unlocks[type] || []).slice(); }
    لموديل اللاعب على حدث character:skin، والاختيار بيتبعت تاني لو الموديل اتبنى من جديد
    (موت / رسبون). لو الحدث لسه مش في الفرع، مفيش حاجة بتحصل ومفيش كراش.
 */
-const LOOK_SKIN = { out_sand: 'desert', out_night: 'night', out_red: 'night', out_season_desert: 'desert' };
+// اللبس اللي ليه لون مقابل في variants.json بس. «لبس أحمر» ملهوش سكن أحمر، فاتشال من البيع.
+const LOOK_SKIN = { out_sand: 'desert', out_night: 'night', out_season_desert: 'desert' };
 const LOOK_AR = { desert: 'صحراوي', night: 'ليلي', city: 'مدينة' };
 const MODEL = { playerId: null, pending: false, sent: 0 };
 
@@ -406,13 +407,12 @@ function playerObj() {
 export function applyLook() {
   const skin = lookSkin();
   const o = playerObj();
-  let payload = null;
-  if (MODEL.playerId) payload = { id: MODEL.playerId, skin };
-  else if (o) payload = { obj: o, skin };
-  if (!payload) { MODEL.pending = true; return { sent: false, skin }; }
+  // المستهلك الوحيد للحدث (chargear.js) بياخد d.obj أو d.model — مش بيقرا id خالص.
+  // فلو مفيش موديل في إيدينا، بنستنى بدل ما نبعت نداء محدش هيرد عليه.
+  if (!o) { MODEL.pending = true; return { sent: false, skin }; }
   MODEL.pending = false;
   MODEL.sent++;
-  try { emit('character:skin', payload); } catch (e) {}
+  try { emit('character:skin', { obj: o, skin }); } catch (e) {}
   return { sent: true, skin };
 }
 function onCharacterBuilt(p) {
