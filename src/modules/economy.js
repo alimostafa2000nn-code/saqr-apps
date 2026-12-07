@@ -10,7 +10,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import STR from '../../www/assets/i18n/strings_economy.json';
 import CAT from '../../www/assets/economy/catalog.json';
 import CHARS from '../../www/assets/chars/variants.json';
-import { paintVariant } from './character.js';   // نفس تلوين السكن اللي اللعبة بتستخدمه   // تنويعات الشخصيات — بنقراها وقت البناء، مش fetch
+import { paintVariant, make as makeChar, forget as forgetChar } from './character.js';   // نفس مسار اللعبة: تلوين + تكستشرات العائلة + وش نضيف
 
 /* ============================== ثوابت ============================== */
 export const CFG = {
@@ -1540,6 +1540,7 @@ const PREV = { root: null, renderer: null, scene: null, cam: null, obj: null, ra
 export function closeModelPreview() {
   if (PREV.raf) { try { cancelAnimationFrame(PREV.raf); } catch (e) {} PREV.raf = 0; }
   try { if (PREV.renderer) PREV.renderer.dispose(); } catch (e) {}
+  try { if (PREV.obj) forgetChar(PREV.obj); } catch (e) {}   // من غير كده الموديل يفضل في قايمة تحريك اللعبة
   try { if (PREV.root && PREV.root.parent) PREV.root.parent.removeChild(PREV.root); } catch (e) {}
   PREV.root = null; PREV.renderer = null; PREV.scene = null; PREV.cam = null; PREV.obj = null;
   return true;
@@ -1572,30 +1573,37 @@ export function openModelPreview(itemId) {
   PREV.root = wrap;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
-  renderer.setSize(300, 300, false);
-  renderer.domElement.style.cssText = 'width:100%;height:100%;display:block';
+  // index.html عنده قاعدة عامة `canvas{position:fixed;inset:0;width:100%;height:100%}` — من
+  // غير التصفير ده كان كنفس المعاينة بيتمدّد على الشاشة كلها ويغطي اللعبة.
+  renderer.domElement.style.cssText = 'position:relative;inset:auto;left:auto;top:auto;width:100%;height:100%;display:block';
   holder.appendChild(renderer.domElement);
+  const hw = holder.clientWidth || 300, hh = holder.clientHeight || 300;
+  renderer.setSize(hw, hh, false);
   const scene = new THREE.Scene();
   scene.add(new THREE.HemisphereLight(0xffffff, 0x33405a, 2.4));
   const dl = new THREE.DirectionalLight(0xffffff, 2.2); dl.position.set(1.4, 2.6, 2.2); scene.add(dl);
   const dl2 = new THREE.DirectionalLight(0xffffff, 0.9); dl2.position.set(-2, 1.2, -1.6); scene.add(dl2);
-  const cam = new THREE.PerspectiveCamera(30, 1, 0.01, 50);
+  const cam = new THREE.PerspectiveCamera(30, (hw || 300) / (hh || 300), 0.01, 50);
   PREV.renderer = renderer; PREV.scene = scene; PREV.cam = cam;
   const skinId = LOOK_SKIN[it.id] || 'desert';
   const list = (CHARS && CHARS.variants) || [];
   const api = charApi();
   const cur = api && api.selected ? api.selected() : null;
   const vObj = list.find(x => x.id === (cur && cur.id)) || list[0] || null;
-  const url = 'assets/chars/humanoid/variants/char_01.glb';
-  new GLTFLoader().load(url, g => {
-    const root = g.scene;
+  // المعاينة بتبني الموديل بنفس دالة اللعبة (make) — يعني نفس التلوين ونفس تكستشرات
+  // العائلة ونفس الوش النضيف (face_clean) اللي اللاعب شايفه في الميدان، مش تقليد ليها.
+  const frame = root => {
     scene.add(root);
-    if (vObj) { try { paintVariant(root, vObj, skinId); } catch (e) {} }   // سكن حقيقي مش تخمين
     root.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(root);
     const size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
-    cam.position.set(c.x + size.y * 0.10, c.y + size.y * 0.16, c.z + size.y * 1.85);
-    cam.lookAt(c.x, c.y + size.y * 0.05, c.z);
+    // الكادر: نبعّد الكاميرا على قد أطول بُعد في الجسم عشان الكادر المربع يشيل الجسم كله
+    const span = size.y * 1.04;   // الطول هو المرجع — الجسم واقف مش مفرود
+    const dist = (span / 2) / Math.tan((cam.fov * Math.PI / 180) / 2) * 1.10;
+    cam.position.set(c.x, c.y + size.y * 0.04, c.z + dist);
+    cam.lookAt(c.x, c.y + size.y * 0.02, c.z);
+    cam.updateProjectionMatrix();
+    try { console.log('[eco-preview]', JSON.stringify({ made: !!root, h: +size.y.toFixed(2), w: +size.x.toFixed(2), d: +size.z.toFixed(2), cam: cam.position.toArray().map(v => +v.toFixed(2)), dist: +dist.toFixed(2) })); } catch (e) {}
     PREV.obj = root;
     const tick = () => {
       if (!PREV.obj) return;
@@ -1605,7 +1613,19 @@ export function openModelPreview(itemId) {
       PREV.raf = requestAnimationFrame(tick);
     };
     tick();
-  }, undefined, () => {});
+  };
+  const idx = Math.max(0, list.findIndex(x => vObj && x.id === vObj.id));
+  let root = null;
+  try { root = makeChar(idx, { skin: skinId, height: 1.75 }); } catch (e) { root = null; }
+  if (root) { frame(root); }
+  else {
+    // لو الموديلات لسه مش جاهزة (make بترجع null قبل التحميل) — نفس المسار القديم كاحتياطي
+    new GLTFLoader().load('assets/chars/humanoid/variants/char_01.glb', g => {
+      const r = g.scene;
+      if (vObj) { try { paintVariant(r, vObj, skinId); } catch (e) {} }
+      frame(r);
+    }, undefined, () => {});
+  }
   wrap.addEventListener('click', e => {
     if (e.target === wrap || e.target === x) closeModelPreview();
   });
