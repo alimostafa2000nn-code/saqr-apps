@@ -87,7 +87,8 @@ function saveStore(o) {
 const PRESETS = {
   small:  { id: 'small',  min: 2, max: 4,  def: 4,  name: '٢–٤ لاعبين',  map: 0.75 },
   medium: { id: 'medium', min: 5, max: 7,  def: 6,  name: '٥–٧ لاعبين',  map: 1.0 },
-  large:  { id: 'large',  min: 8, max: 10, def: 10, name: '٨–١٠ لاعبين', map: 1.25 }
+  large:  { id: 'large',  min: 8, max: 10, def: 10, name: '٨–١٠ لاعبين', map: 1.25 },
+  war:    { id: 'war',    min: 12, max: 24, def: 16, name: '١٢–٢٤ لاعب', map: 1.35 }
 };
 const TIMES = [3, 5, 10, 15];
 const TICKET_MAX = 40;      // سقف نقاط الإحياء
@@ -192,6 +193,23 @@ const MODES = {
     teamBased: false, teams: 1, teamsAllowed: [1],
     times: [0], time: 0, respawn: 'infinite', tickets: 0,
     zone: false, zoneDps: 0, scoreLimit: 30, win: 'score', record: false
+  },
+  /* 309: وار — فريقين كبار بتذاكر إحياء */
+  war: {
+    id: 'war', key: 'mode_war', name: 'وار', short: 'كبير',
+    desc: 'فريقين كبار (لحد ٢٤ لاعب) بتذاكر إحياء. أول فريق ياخد ١٠٠ قتلة أو يفضّل واقف.',
+    teamBased: true, teams: 2, teamsAllowed: [2],
+    times: [15], time: 15, respawn: 'tickets', tickets: TICKET_MAX, players: 16,
+    zone: false, zoneDps: 0, scoreLimit: 100, win: 'score', record: false
+  },
+  /* 315: عملية ليلية بخوذة رؤية ليلية */
+  nightOps: {
+    id: 'nightOps', key: 'mode_night_ops', name: 'عملية ليلية', short: 'ليل',
+    desc: 'ليل كامل وخوذة رؤية ليلية خضراء. اللي بيشيل الخوذة بيشوف أقل.',
+    teamBased: true, teams: 2, teamsAllowed: [2, 3, 4],
+    times: [10], time: 10, respawn: 'infinite', tickets: 0,
+    zone: false, zoneDps: 0, scoreLimit: 30, win: 'score', record: false,
+    weather: 'night', nvg: true
   },
   /* تدريب: مفيش خسارة */
   training: {
@@ -352,13 +370,13 @@ const MODES = {
     zone: false, zoneDps: 0, scoreLimit: 0, win: 'score', record: true
   }
 };
-const MODE_ORDER = ['classic', 'nozone', 'ffa', 'miniZone', 'control', 'tdm', 'tdm40', 'tdm50', 'tdmRounds', 'clash4v4', 'lonewolf1', 'lonewolf2', 'scoreRun', 'arena', 'sniper', 'shotgun',
+const MODE_ORDER = ['classic', 'nozone', 'ffa', 'miniZone', 'control', 'tdm', 'tdm40', 'tdm50', 'tdmRounds', 'clash4v4', 'lonewolf1', 'lonewolf2', 'scoreRun', 'war', 'nightOps', 'arena', 'sniper', 'shotgun',
   'pistol', 'knife', 'hardcore', 'gunGame', 'bomb', 'ctf', 'cash', 'extract', 'zombies', 'defend', 'solo',
   'challenge', 'training'];
 
 /* نصوص احتياطية (لو مفيش ctx.t) — نفس مفاتيح strings_ar.json */
 const FALLBACK = {
-  mode_classic: 'كلاسيك', mode_tdm_rounds: 'تيم ديث ماتش بجولات', mode_clash_4v4: 'كلاش ٤ ضد ٤', mode_lonewolf_1: 'لون وولف ١ ضد ١', mode_lonewolf_2: 'لون وولف ٢ ضد ٢', mode_score_run: 'عدّاد النقاط', mode_nozone: 'كلاسيك بلا زون', mode_ffa: 'ديث ماتش فردي', mode_arena: 'ساحة', mode_control: 'سيطرة',
+  mode_classic: 'كلاسيك', mode_tdm_rounds: 'تيم ديث ماتش بجولات', mode_clash_4v4: 'كلاش ٤ ضد ٤', mode_lonewolf_1: 'لون وولف ١ ضد ١', mode_lonewolf_2: 'لون وولف ٢ ضد ٢', mode_score_run: 'عدّاد النقاط', mode_war: 'وار', mode_night_ops: 'عملية ليلية', mode_nozone: 'كلاسيك بلا زون', mode_ffa: 'ديث ماتش فردي', mode_arena: 'ساحة', mode_control: 'سيطرة',
   mode_team_deathmatch: 'تيم ديث ماتش', mode_training: 'تدريب',
   mode_defend: 'دفاع عن النقطة', mode_solo_time: 'سولو ضد الزمن',
   mode_challenge_3: 'تحدي ٣ دقايق',
@@ -449,6 +467,7 @@ function normalize(cfg) {
     zoneDps: Math.max(0, num(cfg.zoneDps, def.zoneDps || 1)),
     zoneSpeed: Math.max(0.25, Math.min(4, num(cfg.zoneSpeed, 1))),   // 535
     noBots: !!cfg.noBots,                                            // 543: بلا بوتات (main هو اللي بيرمي البوتات)
+    nvg: cfg.nvg === undefined ? !!def.nvg : !!cfg.nvg,               // 315: خوذة رؤية ليلية
     waves: clamp(Math.round(num(cfg.waves, def.waves || 6)), 1, 20),
     countdown: clamp(num(cfg.countdown, 3), 0, 10),
     humans: clamp(Math.round(num(cfg.humans, 1)), 1, 4),
@@ -568,6 +587,7 @@ function create(ctx) {
     const mainParts = [], subParts = [];
     let title = name + (timed ? ' · ' + clockAr(S.timeLeft) : '');
 
+    try { tickMarks(ms); } catch (e) {}
     if (S.phase === 'countdown') {
       title = name;
       mainParts.push('البداية بعد ' + AD(Math.max(1, Math.ceil(S.countdown / 1000))));
@@ -1307,7 +1327,12 @@ function create(ctx) {
     if (c.mode === 'bomb') buildBomb();
     if (c.mode === 'ctf') buildCtf();
     clearFx();
+    applyNvg(false);
+    clearMarks();
     applyWeather(c.weather);
+    applyNvg(!!c.nvg);
+    try { if (ctx) ctx.maxPlayers = maxPlayersFor(c.mode || S.mode, c); } catch (e) {}
+    buildMarks();
     armHardcore();
     startRounds(c);
     S.phase = S.countdown > 0 ? 'countdown' : 'live';
@@ -1441,8 +1466,9 @@ function create(ctx) {
       rules: {
         weather: S.fx.weather || null,
         noBots: !!S.cfg.noBots,
+        nvg: !!S.cfg.nvg,
         redZone: S.fx.red ? { x: S.fx.red.x, z: S.fx.red.z, r: S.fx.red.r, warn: S.t < S.fx.red.warnUntil } : null,
-        airdrop: S.fx.drop ? { x: S.fx.drop.x, z: S.fx.drop.z, taken: S.fx.drop.taken } : null,
+        airdrop: S.fx.drop ? { x: S.fx.drop.x, z: S.fx.drop.z, taken: S.fx.drop.taken, locked: !!(S.fx.drop.lockedUntil && S.t < S.fx.drop.lockedUntil), lockLeft: Math.max(0, Math.round((S.fx.drop.lockedUntil || 0) - S.t)) } : null,
         rounds: S.rounds ? { cur: S.rounds.cur, total: S.rounds.total, wins: Object.assign({}, S.rounds.wins) } : null,
         hardcore: !!(S.cfg && S.cfg.hardcore),
         weaponClass: (S.cfg && S.cfg.weaponClass) || null,
@@ -1592,8 +1618,9 @@ function create(ctx) {
   }
 
   /* ---- 155/156: أردروب وفلير ---- */
-  function dropAirdrop() {
-    if (!S.cfg || !S.cfg.airdrop) return null;
+  function dropAirdrop(force) {
+    if (!S.cfg) return null;
+    if (!S.cfg.airdrop && !force) return null;
     if (S.fx.drop) return S.fx.drop;
     const half = Math.max(40, S.map.half * 0.4);
     const ang = Math.random() * Math.PI * 2, rad = Math.random() * half;
@@ -1610,12 +1637,39 @@ function create(ctx) {
       addMesh(smoke);
       S.fx.dropSmoke = smoke;
     }
-    S.fx.drop = { x, z, mesh, taken: false };
+    S.fx.drop = { x, z, mesh, taken: false, lockedUntil: S.t + CRATE_LOCK_MS, legendary: true };   // 307
     emit('airdrop', { x, z });
     return S.fx.drop;
   }
+  /* 156: فلير بيطلب أردروب — مرة واحدة في الماتش، والأردروب بينزل بعد ٣ ثواني */
+  function flare() {
+    if (!S.cfg) return null;
+    if (S.fx.flareUsed) return null;
+    S.fx.flareUsed = true;
+    S.fx.flareT = 3000;
+    emit('flare', { at: S.t });
+    try { if (ctx.hud && ctx.hud.toast) ctx.hud.toast('الفلير اتشعل — الأردروب جاي'); } catch (e) {}
+    return { delay: 3000 };
+  }
+
+  /* 307: صندوق السلاح الخارق مقفول ٢٥ ثانية بعد ما ينزل، وبعدها بيتفتح */
+  const CRATE_LOCK_MS = 25000;
+  function openCrate() {
+    const d = S.fx.drop;
+    if (!d) return 'none';
+    if (!d.taken && d.lockedUntil && S.t < d.lockedUntil) return 'locked';
+    d.taken = true;
+    emit('crate_open', { x: d.x, z: d.z, legendary: true });
+    return 'open';
+  }
+
   function tickAirdrop(ms) {
-    if (!S.cfg || !S.cfg.airdrop) return;
+    if (!S.cfg) return;
+    if (S.fx.flareT > 0) {
+      S.fx.flareT -= ms;
+      if (S.fx.flareT <= 0) { S.fx.flareT = 0; try { dropAirdrop(true); } catch (e) {} }
+    }
+    if (!S.cfg.airdrop && !S.fx.flareUsed) return;
     if (!S.fx.drop) {
       if (!S.fx.dropNext) S.fx.dropNext = S.t + 45000;
       if (S.t >= S.fx.dropNext) { S.fx.dropNext = 0; dropAirdrop(); }
@@ -1749,6 +1803,13 @@ function create(ctx) {
   /* ---- تدفق البداية: لوبي ← اختيار الوضع ← بدء ← طيارة ----
      كل الشاشات جوّه الملف ده (مفيش لمس menu.js)، وخطوة الطيارة بتنادي descent لو موجود. */
   const FLOW = { open: false, step: 1, mode: 'classic', faction: 'green', started: false, last: null };
+  /* ترجمة مفاتيح القوانين — الشاشة كانت بتعرض rules_mode بالحرف */
+  const RULE_LABELS = {
+    rules_mode: 'الوضع', rules_time: 'الوقت', rules_rounds: 'الجولات', rules_revive: 'الإحياء',
+    rules_players: 'اللاعبين', rules_zone: 'الدايرة', rules_weapon: 'السلاح', rules_weather: 'الجو',
+    rules_hardcore: 'هاردكور', rules_respawn: 'الرجوع', rules_score: 'حد النقاط', rules_bots: 'البوتات',
+    rules_class: 'الفئة', rules_ff: 'إصابة الزميل', rules_rounds_time: 'وقت الجولة'
+  };
   const FACTIONS = [{ id: 'green', name: 'الأخضر' }, { id: 'red', name: 'الأحمر' }];
 
   function flowState() {
@@ -1895,7 +1956,7 @@ function create(ctx) {
             for (const l of rl) {
               const row = document.createElement('div');
               row.style.cssText = 'display:flex;justify-content:space-between;font-size:12px';
-              const k = document.createElement('div'); k.textContent = l.k;
+              const k = document.createElement('div'); k.textContent = RULE_LABELS[l.k] || l.k;
               const v = document.createElement('div'); v.textContent = l.v; v.style.opacity = '.85';
               row.appendChild(k); row.appendChild(v);
               rbox.appendChild(row);
@@ -1933,7 +1994,12 @@ function create(ctx) {
         panel.appendChild(back);
       }
     };
-    if (open !== false) { panel.style.display = 'flex'; FLOW.open = true; }
+    if (open !== false) {
+      panel.style.display = 'flex'; FLOW.open = true;
+      /* لوحة النزول مش مكانها في اللوبي — بنقفل جلسة النزول ونخفي لوحتها */
+      try { const D = (typeof window !== 'undefined') ? window.__DESC : null; if (D) { if (typeof D.cancel === 'function') D.cancel(); else if (typeof D.reset === 'function') D.reset(); } } catch (e) {}
+      try { const mq = document.getElementById('mqd'); if (mq) mq.style.display = 'none'; } catch (e) {}
+    }
     paint();
     return panel;
   }
@@ -1992,6 +2058,119 @@ function create(ctx) {
       'justify-content:center;font-size:18px;z-index:8';
     b.addEventListener('pointerdown', () => picker());
     try { (document.body || document.documentElement).appendChild(b); } catch (e) {}
+  }
+
+  /* ---- علامة الفريق: مثيل واحد (InstancedMesh) لكل العلامات ----
+     الأعداء مفيش عليهم علامة خالص. العلامة بتختفي لو الزميل بعيد أو ورا حيطة. */
+  const MARKS = { mesh: null, max: 24, labels: [], next: 0, team: 0 };
+  const TEAM_COLOR = 0x35d05a;
+  const MARK_RANGE = 90;
+
+  /* سقف اللاعبين للوضع: بيقراه فريق الخرايط من ctx.maxPlayers عشان يصغّر الخريطة */
+  function maxPlayersFor(modeId, cfg) {
+    const d = MODES[modeId] || {};
+    const c = cfg || {};
+    const tc = num(c.teamCount, d.teamCount || 0);
+    const ts = num(d.teamSize, 0);
+    const cap = (ts > 0 && tc > 0) ? ts * tc : 0;
+    const pc = num(c.playerCount, 0);
+    return Math.max(2, Math.min(100, cap || pc || 20));
+  }
+
+  function buildMarks() {
+    clearMarks();
+    if (typeof THREE === 'undefined') return null;
+    const sc = sceneOf();
+    if (!sc) return null;
+    const geo = new THREE.ConeGeometry(0.34, 0.8, 4);
+    geo.rotateX(Math.PI);
+    const mat = new THREE.MeshBasicMaterial({ color: TEAM_COLOR, transparent: true, opacity: 0.95, depthWrite: false, depthTest: false });
+    const im = new THREE.InstancedMesh(geo, mat, MARKS.max);
+    im.frustumCulled = false;
+    im.renderOrder = 998;
+    im.count = 0;
+    try { sc.add(im); } catch (e) { return null; }
+    MARKS.mesh = im;
+    return im;
+  }
+
+  function clearMarks() {
+    const im = MARKS.mesh;
+    if (im) { try { if (im.parent) im.parent.remove(im); } catch (e) {} try { im.geometry.dispose(); } catch (e) {} }
+    MARKS.mesh = null;
+    for (const l of MARKS.labels) { try { if (l.parentNode) l.parentNode.removeChild(l); } catch (e) {} }
+    MARKS.labels.length = 0;
+  }
+
+  /* هل في حاجة بيني وبين الزميل؟ (فحص كل ٢٠٠ ملي بس) */
+  function blockedFor(x, z, boxes) {
+    if (!boxes || !boxes.length || !S.map) return false;
+    const px = S.players.find(p => p.id === S.humanId);
+    if (!px) return false;
+    const ax = px.x, az = px.z, bx = x, bz = z;
+    for (let i = 0; i < boxes.length; i++) {
+      const b = boxes[i];
+      if (!b) continue;
+      const minX = Math.min(b.minX, b.maxX), maxX = Math.max(b.minX, b.maxX);
+      const minZ = Math.min(b.minZ, b.maxZ), maxZ = Math.max(b.minZ, b.maxZ);
+      if (bx >= minX && bx <= maxX && bz >= minZ && bz <= maxZ) return false;   // الزميل جوه مبنى
+      const dx = bx - ax, dz = bz - az;
+      const len = Math.hypot(dx, dz) || 1;
+      const steps = 8;
+      for (let k = 1; k < steps; k++) {
+        const t = k / steps;
+        const sx = ax + dx * t, sz = az + dz * t;
+        if (sx > minX && sx < maxX && sz > minZ && sz < maxZ) return true;
+      }
+    }
+    return false;
+  }
+
+  function tickMarks(ms) {
+    if (!MARKS.mesh) {
+      if (S.phase === 'live' || S.phase === 'countdown') buildMarks();   // المشهد مكنش جاهز وقت البداية
+      if (!MARKS.mesh) return;
+    }
+    if (S.phase !== 'live' && S.phase !== 'countdown') { MARKS.mesh.count = 0; return; }
+    MARKS.next -= ms;
+    const recount = MARKS.next <= 0;
+    if (recount) MARKS.next = 200;
+    const list = (typeof ctx.entities === 'function') ? (ctx.entities() || []) : [];
+    const me = S.players.find(p => p.id === S.humanId);
+    const myTeam = me ? me.team : 0;
+    const boxes = recount ? ((typeof window !== 'undefined' && window.__DBG && window.__DBG.boxes) || null) : MARKS.boxes;
+    if (recount) MARKS.boxes = boxes;
+    const m = new THREE.Matrix4();
+    let n = 0;
+    for (const e of list) {
+      if (!e || e.id === S.humanId) continue;
+      if (e.team !== myTeam) continue;                       // الأعداء: مفيش علامة
+      if (e.alive === false) continue;
+      const dx = e.x - (me ? me.x : 0), dz = e.z - (me ? me.z : 0);
+      if (Math.hypot(dx, dz) > MARK_RANGE) continue;          // بعيد أوي
+      if (recount && blockedFor(e.x, e.z, boxes)) continue;   // ورا حيطة
+      m.makeTranslation(e.x, 2.75, e.z);
+      try { MARKS.mesh.setMatrixAt(n, m); } catch (err) { break; }
+      n++;
+      if (n >= MARKS.max) break;
+    }
+    MARKS.mesh.count = n;
+    try { MARKS.mesh.instanceMatrix.needsUpdate = true; } catch (e) {}
+  }
+
+  /* 315: خوذة الرؤية الليلية — طبقة خضراء فوق الشاشة (نفس فكرة #modes-fx) */
+  function applyNvg(on) {
+    if (typeof document === 'undefined') return null;
+    let el = document.getElementById('modes-nvg');
+    if (!on) { if (el && el.parentNode) el.parentNode.removeChild(el); return null; }
+    if (el) return el;
+    el = document.createElement('div');
+    el.id = 'modes-nvg';
+    el.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:6;' +
+      'background:radial-gradient(circle at 50% 45%, #3dff7a22 0%, #0b2b1422 55%, #000000cc 100%);' +
+      'box-shadow:inset 0 0 140px 40px #000000aa;mix-blend-mode:screen';
+    try { (document.body || document.documentElement).appendChild(el); } catch (e) { return null; }
+    return el;
   }
 
   /* ---- 165/310-321: فلوس ونقاط خروج ---- */
@@ -2225,9 +2404,9 @@ function create(ctx) {
     setEntities: applyEntities, setMap, setConfig, setTime, setPlayerCount, setTeams,
     spawnPoint, canRespawn, outside, zone: () => S.zone, rulesLines,
     applyWeather, dropAirdrop, startRedZone, spectateTargets, endRound, picker, flow, flowState, flowStart,
-    airstrike, ladderState, ladderAdvance, zoneTimeline, zonePlan: ZONE_PLAN,
-    MODE_ORDER,
-    flare: () => dropAirdrop(),
+    airstrike, ladderState, ladderAdvance, zoneTimeline, zonePlan: ZONE_PLAN, flare, openCrate, applyNvg, buildMarks, clearMarks, tickMarks, marksDebug: () => ({ mesh: !!MARKS.mesh, phase: S.phase, human: S.humanId, team: (S.players.find(p => p.id === S.humanId) || {}).team, ents: (typeof ctx.entities === 'function' ? (ctx.entities() || []).length : -1), scene: !!sceneOf(), blocks: MARKS.boxes ? MARKS.boxes.length : -1 }),
+    marksState: () => ({ count: MARKS.mesh ? MARKS.mesh.count : 0, max: MARKS.max, range: MARK_RANGE }),
+    MODE_ORDER, maxPlayersFor,
     points: () => S.points, waves: () => S.waves,
     on, off, destroy,
     config: () => (S.cfg ? Object.assign({}, S.cfg) : null),

@@ -361,7 +361,7 @@ function revive(byName) {
   const P = player();
   if (!P) return false;
   S.downed = false; S.dead = false;
-  S.bleed = 0; S.reviveT = 0; S.medicT = 0;
+  S.bleed = 0; S.reviveT = 0; S.revivingWho = null; S.medicT = 0;
   dropSprite(S.downSprite); S.downSprite = null;
   show('self', false); show('comeback', false);
   try { P.downSpeed = 1; P.hp = 45; P.dead = 0; P.crouch = 0; } catch (e) {}
@@ -639,8 +639,9 @@ function tick(dt) {
     // 178: الضغط المستمر لإحياء زميل مصاب
     if (S.reviveHeld && S.nearBot) {
       S.reviveT += dt * 1000;
-      if (S.reviveT >= reviveTimeFor(S.cfg.cls) * 1000) { S.reviveT = 0; reviveBot(S.nearBot, 50); S.nearBot = null; }
-    } else S.reviveT = 0;
+      S.revivingWho = S.nearBot ? (S.nearBot.id || S.nearBot.name || 'mate') : null;
+      if (S.reviveT >= reviveTimeFor(S.cfg.cls) * 1000) { S.reviveT = 0; S.revivingWho = null; reviveBot(S.nearBot, 50); S.nearBot = null; }
+    } else { S.reviveT = 0; S.revivingWho = null; }
   } else {
     // 178: هل فيه زميل مصاب جنبك؟
     S.nearBot = null;
@@ -651,8 +652,9 @@ function tick(dt) {
       show('revive', !!S.nearBot);
       if (S.nearBot && S.reviveHeld) {
         S.reviveT += dt * 1000;
-        if (S.reviveT >= reviveTimeFor(S.cfg.cls) * 1000) { S.reviveT = 0; reviveBot(S.nearBot, 50); }
-      } else if (!S.reviveHeld) S.reviveT = 0;
+        S.revivingWho = S.nearBot.id || S.nearBot.name || 'mate';
+        if (S.reviveT >= reviveTimeFor(S.cfg.cls) * 1000) { S.reviveT = 0; S.revivingWho = null; reviveBot(S.nearBot, 50); }
+      } else { S.reviveT = 0; S.revivingWho = null; }
     } else { show('revive', false); }
   }
 
