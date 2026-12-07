@@ -49,8 +49,10 @@ export function gradeFor(quality) {
 export const VIG_MAX = 0.15;
 export function vignetteFor(damage, hp) {
   const dm = (damage || 0) > 0 ? clamp(damage / 45, 0.15, 1) : 0;
-  const low = clamp(1 - (hp == null ? 100 : hp) / 100, 0, 1);
-  return clamp(Math.max(dm, low * 0.9), 0, 1) * VIG_MAX;
+  // hp = 0 أو مش رقم = مفيش «دم قليل» خالص. قبل كده كانت low بتطلع 1 → حافة ثابتة على 0.36.
+  const hpRaw = (typeof hp === 'number' && isFinite(hp)) ? hp : 100;
+  const low = hpRaw > 0 ? clamp(1 - hpRaw / 100, 0, 1) * 0.9 : 0;
+  return clamp(Math.max(dm, low), 0, 1) * VIG_MAX;
 }
 
 function ensureVignette() {
