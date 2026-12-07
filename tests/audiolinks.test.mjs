@@ -108,6 +108,20 @@ ok(T.ambFor('city_01') === 'day', 'خريطة مدينة = نهار');
 ok(T.ambFor(null) === 'wind', 'خريطة مش معروفة = ريح (الافتراضي)');
 ok(['wind', 'night', 'day'].indexOf(T.ambFor('x')) >= 0, 'النتيجة دايمًا من الثلاثة الموجودين');
 
+/* ---------- ١٢) وقف كل الصوت ---------- */
+ok(typeof A.stopAll === 'function', 'stopAll موجود في audio.js');
+ok(A.stopAll() === false, 'stopAll من غير سياق صوت بيرجع false ومش بيكسر');
+ok(typeof A.activeCount === 'function' && A.activeCount() === 0, 'activeCount صفر في الاختبار');
+
+/* ---------- ١٣) عقد الـregistry: اللي shared.js بينادي عليه فعلاً ---------- */
+const { registry } = await import('../src/shared.js');
+const reg = registry.get('audiofx');
+ok(!!reg, 'audiofx مسجّل في الـregistry');
+ok(reg && typeof reg.init === 'function', 'registry.get(audiofx).init دالة (shared.js:15 بينادي عليها)');
+ok(reg && typeof reg.update === 'function', 'registry.get(audiofx).update دالة (اللوب بينادي عليها)');
+const regMissing = ['init', 'update'].filter(k => !reg || typeof reg[k] !== 'function');
+ok(regMissing.length === 0, 'كل الدوال اللي المستهلك بيناديها موجودة على كائن الـregistry' + (regMissing.length ? ' — ناقص: ' + regMissing.join(',') : ''));
+
 console.log('');
 if (fail) { console.log('AUDIOLINKS TESTS FAILED (' + pass + ' passed, ' + fail + ' failed)'); process.exit(1); }
 console.log('ALL AUDIOLINKS TESTS PASSED (' + pass + ' passed)');

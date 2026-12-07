@@ -424,6 +424,8 @@ register('audiofx', {
     // مش أثناء التحميل — عشان على تليفون ضعيف فك ٢٤٣ ملف ميقفلش الخيط الرئيسي.
     // مفيش أي حاجة بتستنى S.warmPromise؛ اللعبة بتفتح والصوت بيلحق نفسه.
     const startWarm = () => {
+    // مفتاح تشخيص: window.__AUDIO_NO_WARM = true بيقفل التسخين — للاختبار بس
+    if (typeof window !== 'undefined' && window.__AUDIO_NO_WARM) return;
     try {
       if (A.warmAll && !S.warmStarted) {
         S.warmStarted = true;
@@ -455,6 +457,9 @@ register('audiofx', {
     });
     on(EV.MATCH_END, () => {
       try { AF.stopAmbience(900); } catch (e) { /* ignore */ }
+      // ٥٥٥: الصوت كان بيكمل بعد نهاية الماتش. بنسيب نغمة الفوز/الخسارة تخلص
+      // (٢.٦ ثانية) وبعدها بنقطع كل حاجة — مش فورًا عشان منقطعش النغمة نفسها.
+      setTimeout(() => { try { A.stopAll(0.25); } catch (e) { /* ignore */ } }, 2600);
     });
     // ٢٤٠: طيارة عند بداية الماتش
     on(EV.MATCH_START, () => {
