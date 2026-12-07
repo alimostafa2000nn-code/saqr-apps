@@ -1,8 +1,15 @@
+diff --git a/src/main.js b/src/main.js
+index 4df3d56..502e11f 100644
 --- a/src/main.js
 +++ b/src/main.js
-@@ -41,8 +41,9 @@
- // الأثر الثابت على الأسطح: الحفرة/البقعة (decals.js) — شغّال من EV.SHOT
+@@ -41,7 +41,9 @@ import './modules/interiors.js';
+ import './modules/scopemap.js';
+ import * as sm from './modules/scopemap.js';
+ import './modules/surfacesfx.js';
 -import './modules/decals.js';
 +// ٧٦٠ (قرار علي): الديكال اتشال من مسار الطلق — بقعة سودا شكلها حبر مرمي على الحيطة.
 +// الشرارة في impactfx.js كفاية. الملف سايب زي ما هو؛ بس مش مستدعى.
 +// import './modules/decals.js';
+ import './modules/impactfx.js';
+ import './modules/audiofx.js';   // ٥٨٠: الوحيد اللي بينادي warmAll — من غيره READY فاضية = صمت تام
+ import './modules/gfxlook.js';   // ٥٨٠: التدرّج اللوني والحافة الحمراء وظل العربيات وآثار الرمل والجبال
