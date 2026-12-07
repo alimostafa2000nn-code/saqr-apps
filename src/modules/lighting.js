@@ -984,8 +984,8 @@ function applyAtmos(p) {
   atmU.uBaseA.value = dayK * 0.96;
   if (dayK > 0.001) {
     // نهار: أفق شبه أبيض دافي ← أزرق مفكوك في الزنيت، وضباب عريض من غير حرف ظاهر
-    atmU.uBase.value.copy(_cA.setHex(0xa39a99));   // ٧٩٦: أفق رمادي-وردي باهت (ببجي) مش أبيض دافي
-    atmU.uBaseZen.value.copy(_cB.setHex(0x9a9496)); // وفوقه أغمق شوية — مش أزرق فاقع
+    atmU.uBase.value.copy(_cA.setHex(0xb3aaa5));   // ٧٩٦: أفق رمادي-وردي باهت (ببجي) مش أبيض دافي
+    atmU.uBaseZen.value.copy(_cB.setHex(0x6b6f7d)); // وفوقه أغمق شوية — مش أزرق فاقع
     atmU.uHazeK.value = 24 - 17.5 * dayK;
     atmU.uHazeA.value = 0.88 - 0.18 * dayK;
     atmU.uWarm.value.copy(p.hor).lerp(_cWh.setHex(0xfff2e0), 0.6);
