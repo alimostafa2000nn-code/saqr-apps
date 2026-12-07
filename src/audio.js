@@ -1,7 +1,21 @@
 // audio.js — كل أصوات ميدان صقر من ملفات محلية (assets/audio). مفيش أي طلب نت.
+//
+// زيادة على النسخة الأولى (كلها متوافقة للخلف — main.js بينادي نفس الأسماء):
+//   • buses: fx / ui / voice / amb / music — كل قناة ليها gain لوحدها (٢٠٤، ٢٤٧، ٥٩٦).
+//   • play(p,{lp,pan,delay,echo,bus}) — playF: بان وفلاتر وتأخير وصدى (٢٠٢، ٢٣٤، ٢٣٥، ٢٣٦، ٨٠٧).
+//   • echo: شبكة تأخير واحدة بتتغذى من fx، والوحدة audiofx بتحدد شدتها حسب انفتاح المكان (٢٣٥).
+//   • synth(): أصوات متولّدة — صفير الرصاصة، رفض الحقيبة، نغمة الحاجة النادرة، الفوز، تحذير الدايرة،
+//     الطيارة، المظلة، صفير الإشارة، نداء البوت، ومحرّك العربية (١٠٣، ٢٤١، ٤٦٢، ٢٤٤، ١٤٨، ٢٤٦، ٢٤٥، ٢٤٠، ٢٤٢، ٢٠٣، ٥٢٨، ٧٣٨).
+//   • engine(): محرّك بطبقات (رعشة + هارمونيك + سحب هوا) بيتغير بالسرعة والمسافة.
+//
+// مفيش موسيقى: البند ١٠٤ في REQS.md (طلب علي) "مفيش موسيقى في اللعبة خالص". اقتراح ٢٣٨/٢٣٩
+// بيتعارضوا مع الطلب ده، فمتسابين للتقرير ومش متعملين هنا.
 const BASE = 'assets/audio/';
 let ctx = null, master = null, muted = false;
 const cache = new Map();
+let BUS = null, ECHO = null, NOISE = null;
+
+const clamp01 = v => (v < 0 ? 0 : v > 1 ? 1 : v);
 
 export function initAudio() {
   if (ctx) return ctx;
@@ -9,11 +23,57 @@ export function initAudio() {
   if (!AC) return null;
   try { ctx = new AC(); } catch (e) { return null; }
   master = ctx.createGain(); master.gain.value = 0.85; master.connect(ctx.destination);
+  const mk = v => { const g = ctx.createGain(); g.gain.value = v; g.connect(master); return g; };
+  BUS = { fx: mk(1), ui: mk(0.9), voice: mk(1), amb: mk(0.8), music: mk(0.0) };
+  // شبكة الصدى: مدخل -> تأخير -> تغذية راجعة -> wet على قناة fx
+  const din = ctx.createGain(); din.gain.value = 0;
+  const dl = ctx.createDelay(0.7); dl.delayTime.value = 0.21;
+  const fb = ctx.createGain(); fb.gain.value = 0.34;
+  const wet = ctx.createGain(); wet.gain.value = 0.5;
+  din.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(BUS.fx);
+  ECHO = { in: din, delay: dl, fb, wet };
   return ctx;
 }
 export function resumeAudio() { if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {}); }
 export function setMuted(m) { muted = !!m; if (master) master.gain.value = m ? 0 : 0.85; }
 export function isMuted() { return muted; }
+export function getCtx() { return initAudio(); }
+export function buses() { initAudio(); return BUS; }
+export function setBusVolume(name, v) { if (!initAudio() || !BUS[name]) return false; BUS[name].gain.value = clamp01(v); return true; }
+export function busVolume(name) { return BUS && BUS[name] ? BUS[name].gain.value : 1; }
+export function setEcho(v) { if (!initAudio() || !ECHO) return false; ECHO.in.gain.value = clamp01(v); return true; }
+export function getEcho() { return ECHO ? ECHO.in.gain.value : 0; }
+export function setEchoTime(s) { if (!ECHO) return false; ECHO.delay.delayTime.value = Math.max(0.02, Math.min(0.69, s)); return true; }
+
+// ---------- التحميل والتسخين ----------
+// قاعدة (المدير، ١١:٠٦): play() ممنوع تعمل fetch وقت التشغيل. الملف لازم يكون متحمّل قبل الماتش،
+// والناقص يتسجل في __MISSING_AUDIO ويسكت — الصوت الناقص أرحم من تجميد.
+export const READY = new Map();      // الاسم -> AudioBuffer جاهز (ساعة التشغيل بتقرا منه بس)
+const MISSING = [];
+function noteMissing(p) {
+  if (MISSING.indexOf(p) >= 0) return;
+  MISSING.push(p);
+  try { (window.__MISSING_AUDIO = window.__MISSING_AUDIO || []).push(p); } catch (e) { /* ignore */ }
+}
+export function missing() { return MISSING.slice(); }
+export function isReady(p) { return READY.has(p); }
+export function readyCount() { return READY.size; }
+
+// كل الأصوات أحادية (mono) بعد الفك: أصوات المؤثرات مالهاش داعي ستيريو، والستيريو بياخد
+// ضعف الرام. البانينج في المشغل بيشتغل على المونو زي ما هو (أحسن كمان).
+function toMono(buf) {
+  if (!buf || buf.numberOfChannels < 2) return buf;
+  try {
+    const n = buf.numberOfChannels, len = buf.length;
+    const out = ctx.createBuffer(1, len, buf.sampleRate);
+    const o = out.getChannelData(0);
+    for (let c = 0; c < n; c++) {
+      const d = buf.getChannelData(c);
+      for (let i = 0; i < len; i++) o[i] += d[i] / n;
+    }
+    return out;
+  } catch (e) { return buf; }
+}
 
 function load(p) {
   if (!ctx) return Promise.resolve(null);
@@ -21,24 +81,286 @@ function load(p) {
   const pr = fetch(BASE + p)
     .then(r => (r.ok ? r.arrayBuffer() : Promise.reject(0)))
     .then(b => new Promise((res, rej) => ctx.decodeAudioData(b, res, rej)))
+    .then(buf => { buf = toMono(buf); if (buf) READY.set(p, buf); return buf; })
     .catch(() => null);
   cache.set(p, pr);
   return pr;
 }
 export function preload(list) { if (!initAudio()) return; for (const p of list) load(p); }
 
-export function play(p, { vol = 1, rate = 1, pan = 0, delay = 0 } = {}) {
-  if (!ctx || muted) return;
-  load(p).then(buf => {
-    if (!buf || muted || !ctx) return;
+// التسخين: بيفك ضغط كل الأصوات على دفعات (concurrency) عشان مفيش تجميد في أول طلقة.
+export const WARM_STAT = { total: 0, done: 0, ok: 0, failed: 0, bytes: 0, ms: 0, finished: false };
+export function warmAll(list, { concurrency = 4, onProgress } = {}) {
+  if (!initAudio()) return Promise.resolve(WARM_STAT);
+  const now = () => (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+  const t0 = now();
+  const files = (list || []).filter(Boolean);
+  WARM_STAT.total = files.length; WARM_STAT.done = 0; WARM_STAT.ok = 0; WARM_STAT.failed = 0;
+  WARM_STAT.bytes = 0; WARM_STAT.ms = 0; WARM_STAT.finished = false;
+  let i = 0;
+  const worker = () => new Promise(res => {
+    const next = () => {
+      if (i >= files.length) return res();
+      const p = files[i++];
+      load(p).then(buf => {
+        WARM_STAT.done++;
+        if (buf) { WARM_STAT.ok++; WARM_STAT.bytes += buf.length * 4 * (buf.numberOfChannels || 1); }
+        else WARM_STAT.failed++;
+        if (onProgress) { try { onProgress(WARM_STAT); } catch (e) { /* ignore */ } }
+        next();
+      });
+    };
+    next();
+  });
+  const n = Math.max(1, Math.min(concurrency | 0 || 4, files.length || 1));
+  return Promise.all(Array.from({ length: n }, worker)).then(() => {
+    WARM_STAT.ms = Math.round(now() - t0);
+    WARM_STAT.finished = true;
+    try { window.__AUDIO_WARM = WARM_STAT; } catch (e) { /* ignore */ }
+    return WARM_STAT;
+  });
+}
+
+function noiseBuffer() {
+  if (NOISE || !ctx) return NOISE;
+  const n = Math.floor(ctx.sampleRate * 1.0);
+  NOISE = ctx.createBuffer(1, n, ctx.sampleRate);
+  const d = NOISE.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  return NOISE;
+}
+
+// play: نفس السلوك القديم + بان/فلاتر/تأخير/صدى/قناة.
+export function play(p, { vol = 1, rate = 1, pan = 0, delay = 0, bus = 'fx', lp = 0, echo = 0, attack = 0 } = {}) {
+  if (!ctx || muted) return false;
+  const buf = READY.get(p);
+  if (!buf) {
+    // ممنوع fetch وقت التشغيل. لو الملف في قايمة التسخين فهو في الطريق (لسه بيتفك) —
+    // مش ناقص، فمش بنسجله؛ لو مش في القايمة خالص ده ملف ناقص فعلًا وبيتسجل.
+    if (!WARMED.has(p)) noteMissing(p);
+    return false;
+  }
+  {
+    const t0 = ctx.currentTime + Math.max(0, delay);
     const s = ctx.createBufferSource(); s.buffer = buf;
     s.playbackRate.value = rate;
-    const g = ctx.createGain(); g.gain.value = vol;
+    const g = ctx.createGain();
+    if (attack > 0) { g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(vol, t0 + attack); }
+    else g.gain.value = vol;
+    let node = s;
+    if (lp && ctx.createBiquadFilter) {
+      const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; f.Q.value = 0.7;
+      node.connect(f); node = f;
+    }
+    node.connect(g);
     let out = g;
-    if (ctx.createStereoPanner) { const pn = ctx.createStereoPanner(); pn.pan.value = pan; g.connect(pn); out = pn; }
-    s.connect(g); out.connect(master);
-    s.start(ctx.currentTime + delay);
-  });
+    if (pan && ctx.createStereoPanner) {
+      const pn = ctx.createStereoPanner(); pn.pan.value = Math.max(-1, Math.min(1, pan));
+      g.connect(pn); out = pn;
+    }
+    const b = (BUS && BUS[bus]) || master;
+    out.connect(b);
+    if (echo > 0 && ECHO) { const sg = ctx.createGain(); sg.gain.value = echo; out.connect(sg); sg.connect(ECHO.in); }
+    s.start(t0);
+  }
+  return true;
+}
+
+// ---------- أصوات متولّدة ----------
+function beep(t0, f, dur, { type = 'sine', vol = 0.3, pan = 0, bus = 'ui', glide = 0 } = {}) {
+  const A = ctx, o = A.createOscillator(), g = A.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t0);
+  if (glide) o.frequency.exponentialRampToValueAtTime(Math.max(30, glide), t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.001, vol), t0 + Math.min(0.012, dur * 0.2));
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  let out = g;
+  if (pan && A.createStereoPanner) { const pn = A.createStereoPanner(); pn.pan.value = pan; g.connect(pn); out = pn; }
+  o.connect(g); out.connect((BUS && BUS[bus]) || master);
+  o.start(t0); o.stop(t0 + dur + 0.02);
+}
+function burst(t0, dur, { f = 1200, q = 0.8, type = 'bandpass', vol = 0.3, pan = 0, bus = 'fx', sweepTo = 0, attack = 0.004 } = {}) {
+  const A = ctx, src = A.createBufferSource(), f1 = A.createBiquadFilter(), g = A.createGain();
+  src.buffer = noiseBuffer(); src.loop = true;
+  f1.type = type; f1.frequency.setValueAtTime(f, t0); f1.Q.value = q;
+  if (sweepTo) f1.frequency.exponentialRampToValueAtTime(Math.max(60, sweepTo), t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.linearRampToValueAtTime(Math.max(0.001, vol), t0 + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  let out = g;
+  if (pan && A.createStereoPanner) { const pn = A.createStereoPanner(); pn.pan.value = pan; g.connect(pn); out = pn; }
+  src.connect(f1); f1.connect(g); out.connect((BUS && BUS[bus]) || master);
+  src.start(t0); src.stop(t0 + dur + 0.02);
+}
+
+export const SYNTH = {
+  // ٢٣٦ — صفير رصاصة بتعدي جنبك
+  whizz(o = {}) {
+    if (!initAudio() || muted) return false;
+    const t = ctx.currentTime + (o.delay || 0), pan = o.pan || 0;
+    burst(t, 0.17, { f: 3400, sweepTo: 620, q: 2.4, vol: 0.30 * (o.vol ?? 1), pan, bus: 'fx' });
+    beep(t, 2600, 0.14, { type: 'sine', vol: 0.06 * (o.vol ?? 1), pan, bus: 'fx', glide: 900 });
+    return true;
+  },
+  // ٢٤٤ — الحقيبة مليانة: نغمة رفض قصيرة
+  deny(o = {}) {
+    if (!initAudio() || muted) return false;
+    const t = ctx.currentTime;
+    beep(t, 300, 0.09, { type: 'square', vol: 0.16 });
+    beep(t + 0.1, 220, 0.12, { type: 'square', vol: 0.16 });
+    return true;
+  },
+  // ١٤٨ — الحاجة النادرة
+  rare(o = {}) {
+    if (!initAudio() || muted) return false;
+    const t = ctx.currentTime;
+    [880, 1174, 1568].forEach((f, i) => beep(t + i * 0.075, f, 0.22, { type: 'triangle', vol: 0.13 }));
+    burst(t, 0.4, { f: 5200, q: 1.2, vol: 0.05, type: 'highpass' });
+    return true;
+  },
+  // ٢٤٦ — الفوز / الخسارة
+  win(o = {}) {
+    if (!initAudio() || muted) return false;
+    const t = ctx.currentTime;
+    [523, 659, 784, 1046].forEach((f, i) => beep(t + i * 0.12, f, 0.34, { type: 'triangle', vol: 0.17 }));
+    return true;
+  },
+  lose(o = {}) {
+    if (!initAudio() || muted) return false;
+    const t = ctx.currentTime;
+    [440, 349, 262].forEach((f, i) => beep(t + i * 0.16, f, 0.4, { type: 'sine', vol: 0.16 }));
+    return true;
+  },
+  // ٢٤٥ — تحذير قبل قفل الدايرة
+  zone(o = {}) {
+    if (!initAudio() || muted) return false;
+    const t = ctx.currentTime;
+    for (let i = 0; i < 3; i++) beep(t + i * 0.19, 700, 0.11, { type: 'square', vol: 0.12 });
+    return true;
+  },
+  // ٢٤٠ — طيارة الأردروب بتعدي فوق
+  plane(o = {}) {
+    if (!initAudio() || muted) return false;
+    const dur = o.dur || 11, t = ctx.currentTime + (o.delay || 0);
+    const A = ctx, src = A.createBufferSource(), f1 = A.createBiquadFilter(), g = A.createGain();
+    src.buffer = noiseBuffer(); src.loop = true;
+    f1.type = 'lowpass'; f1.frequency.setValueAtTime(280, t); f1.Q.value = 0.6;
+    f1.frequency.linearRampToValueAtTime(620, t + dur * 0.5);
+    f1.frequency.linearRampToValueAtTime(240, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.30, t + dur * 0.35);
+    g.gain.linearRampToValueAtTime(0.22, t + dur * 0.7);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    let out = g;
+    if (A.createStereoPanner) {
+      const pn = A.createStereoPanner(); pn.pan.setValueAtTime(-0.85, t);
+      pn.pan.linearRampToValueAtTime(0.85, t + dur); g.connect(pn); out = pn;
+    }
+    src.connect(f1); f1.connect(g); out.connect((BUS && BUS.amb) || master);
+    src.start(t); src.stop(t + dur + 0.05);
+    const o1 = A.createOscillator(), og = A.createGain();
+    o1.type = 'sawtooth'; o1.frequency.setValueAtTime(58, t); o1.frequency.linearRampToValueAtTime(74, t + dur * 0.5);
+    o1.frequency.linearRampToValueAtTime(52, t + dur);
+    og.gain.setValueAtTime(0.0001, t); og.gain.linearRampToValueAtTime(0.05, t + dur * 0.3);
+    og.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o1.connect(og); og.connect((BUS && BUS.amb) || master); o1.start(t); o1.stop(t + dur + 0.05);
+    return true;
+  },
+  // ٢٤٢ — قماش المظلة وقت الفتح
+  chute(o = {}) {
+    if (!initAudio() || muted) return false;
+    const t = ctx.currentTime;
+    burst(t, 0.16, { f: 900, q: 0.7, vol: 0.26, type: 'bandpass', sweepTo: 420 });
+    burst(t + 0.14, 0.22, { f: 700, q: 0.7, vol: 0.20, type: 'bandpass', sweepTo: 300 });
+    burst(t + 0.32, 0.30, { f: 520, q: 0.6, vol: 0.14, type: 'bandpass', sweepTo: 240 });
+    return true;
+  },
+  // ٢٠٣ — إشارة قصيرة بين اللاعبين (صفير / تصفيق) — أوفلاين، مفيش مايك
+  whistle(o = {}) {
+    if (!initAudio() || muted) return false;
+    const t = ctx.currentTime;
+    beep(t, 2100, 0.13, { type: 'sine', vol: 0.14, glide: 2400 });
+    beep(t + 0.16, 2300, 0.16, { type: 'sine', vol: 0.13, glide: 1900 });
+    return true;
+  },
+  clap(o = {}) {
+    if (!initAudio() || muted) return false;
+    const t = ctx.currentTime;
+    for (let i = 0; i < 3; i++) burst(t + i * 0.055, 0.05, { f: 2200, q: 0.9, vol: 0.16, type: 'bandpass' });
+    return true;
+  },
+  // ٥٢٨ — نداء البوت لما يرصدك (نبرة صوت قصيرة، مش كلام)
+  callout(o = {}) {
+    if (!initAudio() || muted) return false;
+    const t = ctx.currentTime + (o.delay || 0), pan = o.pan || 0, v = o.vol ?? 1;
+    const A = ctx, o1 = A.createOscillator(), g = A.createGain(), f1 = A.createBiquadFilter();
+    o1.type = 'sawtooth';
+    o1.frequency.setValueAtTime(150, t); o1.frequency.linearRampToValueAtTime(196, t + 0.12);
+    o1.frequency.linearRampToValueAtTime(132, t + 0.32);
+    f1.type = 'bandpass'; f1.frequency.value = 780; f1.Q.value = 3.2;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.22 * v, t + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.34);
+    let out = g;
+    if (A.createStereoPanner) { const pn = A.createStereoPanner(); pn.pan.value = pan; g.connect(pn); out = pn; }
+    o1.connect(f1); f1.connect(g); out.connect((BUS && BUS.voice) || master);
+    o1.start(t); o1.stop(t + 0.36);
+    return true;
+  },
+  // ٧٣٨ — ذيل مميز لأسلحة الصندوق (AWM / Groza / M249)
+  crateTail(o = {}) {
+    if (!initAudio() || muted) return false;
+    const t = ctx.currentTime + (o.delay || 0), pan = o.pan || 0;
+    beep(t, 92, 0.42, { type: 'sine', vol: 0.16, glide: 48, pan, bus: 'fx' });
+    burst(t + 0.02, 0.5, { f: 900, q: 0.5, vol: 0.10, pan, sweepTo: 200 });
+    return true;
+  },
+};
+
+export function synth(kind, o) { const f = SYNTH[kind]; return f ? f(o) : false; }
+
+// ---------- محرّك العربية: طبقات بتزيد مع السرعة ----------
+export function engine(opts = {}) {
+  if (!initAudio()) return null;
+  const A = ctx;
+  const out = A.createGain(); out.gain.value = 0;
+  const pan = A.createStereoPanner ? A.createStereoPanner() : null;
+  const lp = A.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700; lp.Q.value = 0.8;
+  if (pan) { lp.connect(out); out.connect(pan); pan.connect(BUS.fx); } else { lp.connect(out); out.connect(BUS.fx); }
+  const o1 = A.createOscillator(); o1.type = 'sawtooth'; o1.frequency.value = 44;
+  const g1 = A.createGain(); g1.gain.value = 0.20; o1.connect(g1); g1.connect(lp);
+  const o2 = A.createOscillator(); o2.type = 'square'; o2.frequency.value = 88;
+  const g2 = A.createGain(); g2.gain.value = 0.06; o2.connect(g2); g2.connect(lp);
+  const ns = A.createBufferSource(); ns.buffer = noiseBuffer(); ns.loop = true;
+  const nf = A.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 1500; nf.Q.value = 0.7;
+  const ng = A.createGain(); ng.gain.value = 0.03;
+  ns.connect(nf); nf.connect(ng); ng.connect(lp);
+  o1.start(); o2.start(); ns.start();
+  let dead = false;
+  return {
+    set(speed01, gain01, panv) {
+      if (dead) return;
+      const s = Math.max(0, Math.min(1, speed01 || 0));
+      const f = 40 + s * 118;
+      o1.frequency.setTargetAtTime(f, A.currentTime, 0.08);
+      o2.frequency.setTargetAtTime(f * 2.02, A.currentTime, 0.08);
+      nf.frequency.setTargetAtTime(1200 + s * 1400, A.currentTime, 0.1);
+      lp.frequency.setTargetAtTime(500 + s * 1300, A.currentTime, 0.1);
+      g1.gain.setTargetAtTime(0.16 + s * 0.16, A.currentTime, 0.1);
+      ng.gain.setTargetAtTime(0.02 + s * 0.05, A.currentTime, 0.1);
+      out.gain.setTargetAtTime(Math.max(0, Math.min(1, gain01 || 0)) * 0.55, A.currentTime, 0.08);
+      if (pan && panv != null) pan.pan.setTargetAtTime(Math.max(-1, Math.min(1, panv)), A.currentTime, 0.08);
+    },
+    stop() {
+      if (dead) return; dead = true;
+      try {
+        out.gain.setTargetAtTime(0, A.currentTime, 0.05);
+        const t = A.currentTime + 0.3;
+        o1.stop(t); o2.stop(t); ns.stop(t);
+      } catch (e) { /* ignore */ }
+    },
+    get dead() { return dead; },
+  };
 }
 
 // ---------------- weapon sound map ----------------
@@ -59,35 +381,309 @@ const CLASS = {
   knife: 'pistol', grenade: 'pistol',
 };
 export function weaponClass(id) { return CLASS[id] || 'rifle'; }
+const CRATE_WPN = { awm: 1, groza: 1, m249: 1, mk14: 1 };
 
 export const sfx = {
-  fire(id, suppressed, file) {
+  fire(id, suppressed, file, extra) {
     const n = WSFX[id] || id;
     const c = weaponClass(id);
-    const pan = (Math.random() - .5) * .12;
-    if (suppressed) { play('suppressed/suppressed_shot_1.ogg', { vol: .8, pan }); return; }
-    play(file || ('weapons/' + n + '.ogg'), { vol: c === 'pistol' ? .75 : .95, rate: .97 + Math.random() * .06, pan });
+    const pan = (extra && extra.pan) || (Math.random() - .5) * .12;
+    const o = extra || {};
+    if (suppressed) { play('suppressed/suppressed_shot_1.ogg', { vol: .8, pan, bus: o.bus || 'fx', lp: o.lp || 0, delay: o.delay || 0 }); return; }
+    play(file || ('weapons/' + n + '.ogg'), {
+      vol: c === 'pistol' ? .75 : .95, rate: .97 + Math.random() * .06, pan,
+      bus: o.bus || 'fx', lp: o.lp || 0, delay: o.delay || 0, echo: o.echo || 0,
+    });
+    // ٧٣٨: أسلحة الصندوق ليها ذيل مميز — اللاعب بيعرف من الصوت إن اللي قدامه شايل سلاح صندوق
+    if (CRATE_WPN[id]) synth('crateTail', { pan, delay: (o.delay || 0) + 0.02 });
   },
   dryFire() { play('handling/rifle_bolt_release.ogg', { vol: .5 }); },
   reload(id, quick, file) { play(file || ('handling/' + weaponClass(id) + '_reload_' + (quick ? 'quick' : 'full') + '.ogg'), { vol: .85 }); },
   swap(id) { play('handling/' + weaponClass(id) + '_swap.ogg', { vol: .7 }); },
   ads(id, on) { play('handling/' + weaponClass(id) + '_ads_' + (on ? 'in' : 'out') + '.ogg', { vol: .55 }); },
-  step(surface, running) {
+  step(surface, running, extra) {
     const s = SURF[surface] || 'concrete';
     const v = ['concrete', 'metal', 'asphalt', 'gravel'].includes(s);
     const n = 1 + Math.floor(Math.random() * 3);
+    const o = extra || {};
     play('footsteps/' + (v ? 'step_' + s + '_' + n : s + (running ? '_run' : '_walk')) + '.ogg',
-      { vol: running ? .55 : .35, rate: .95 + Math.random() * .12 });
+      { vol: (running ? .55 : .35) * (o.vol || 1), rate: .95 + Math.random() * .12, pan: o.pan || 0, lp: o.lp || 0, bus: o.bus || 'fx', delay: o.delay || 0 });
   },
-  hit(head) { play('hitmarkers/' + (head ? 'hit_headshot' : 'hit_body') + '.ogg', { vol: .8 }); },
-  kill() { play('hitmarkers/kill_confirm.ogg', { vol: .8 }); },
+  hit(head) { play('hitmarkers/' + (head ? 'hit_headshot' : 'hit_body') + '.ogg', { vol: .8, bus: 'ui' }); },
+  kill() { play('hitmarkers/kill_confirm.ogg', { vol: .8, bus: 'ui' }); },
   bullet(surface) { const m = { sand: 'sand', dirt: 'dirt', wood: 'wood', metal: 'metal', rock: 'concrete' }[surface] || 'concrete'; play('impacts/bullet_' + m + '.ogg', { vol: .5 }); },
-  ui(name) { play('ui/ui_' + (name || 'click') + '.ogg', { vol: .5 }); },
+  ui(name) { play('ui/ui_' + (name || 'click') + '.ogg', { vol: .5, bus: 'ui' }); },
   loot(open) { play('loot/crate_' + (open ? 'open' : 'close') + '.ogg', { vol: .7 }); },
-  death() { play('ui/death_cue.ogg', { vol: .8 }); },
+  death() { play('ui/death_cue.ogg', { vol: .8, bus: 'ui' }); },
 };
 const SURF = { sand: 'sand', dirt: 'dirt', mud_brick: 'concrete', concrete: 'concrete', stone: 'gravel',
   rock: 'gravel', metal: 'metal', wood: 'wood', paving: 'asphalt', asphalt: 'asphalt' };
+
+
+// كل الأصوات اللي ممكن تتعزف في ماتش — ٢٥٣ ملف (٢.٦ ميجا على القرص، ~٢٦ ميجا بعد فك الضغط).
+// audiofx بينادي warmAll(WARM_ALL) في init، قبل أول ماتش.
+export const WARM_ALL = [
+  'explosions/explosion_1.ogg',
+  'footsteps/asphalt_run.ogg',
+  'footsteps/asphalt_stop.ogg',
+  'footsteps/asphalt_walk.ogg',
+  'footsteps/concrete_run.ogg',
+  'footsteps/concrete_stop.ogg',
+  'footsteps/concrete_walk.ogg',
+  'footsteps/gravel_run.ogg',
+  'footsteps/gravel_stop.ogg',
+  'footsteps/gravel_walk.ogg',
+  'footsteps/metal_run.ogg',
+  'footsteps/metal_stop.ogg',
+  'footsteps/metal_walk.ogg',
+  'footsteps/sand_run.ogg',
+  'footsteps/sand_stop.ogg',
+  'footsteps/sand_walk.ogg',
+  'footsteps/step_asphalt_1.ogg',
+  'footsteps/step_asphalt_2.ogg',
+  'footsteps/step_asphalt_3.ogg',
+  'footsteps/step_concrete_1.ogg',
+  'footsteps/step_concrete_2.ogg',
+  'footsteps/step_concrete_3.ogg',
+  'footsteps/step_concrete_run_1.ogg',
+  'footsteps/step_concrete_run_2.ogg',
+  'footsteps/step_concrete_run_3.ogg',
+  'footsteps/step_concrete_walk_1.ogg',
+  'footsteps/step_concrete_walk_2.ogg',
+  'footsteps/step_concrete_walk_3.ogg',
+  'footsteps/step_dirt_run_1.ogg',
+  'footsteps/step_dirt_run_2.ogg',
+  'footsteps/step_dirt_run_3.ogg',
+  'footsteps/step_dirt_walk_1.ogg',
+  'footsteps/step_dirt_walk_2.ogg',
+  'footsteps/step_dirt_walk_3.ogg',
+  'footsteps/step_grass.ogg',
+  'footsteps/step_grass_run_1.ogg',
+  'footsteps/step_grass_run_2.ogg',
+  'footsteps/step_grass_run_3.ogg',
+  'footsteps/step_grass_walk_1.ogg',
+  'footsteps/step_grass_walk_2.ogg',
+  'footsteps/step_grass_walk_3.ogg',
+  'footsteps/step_gravel_1.ogg',
+  'footsteps/step_gravel_2.ogg',
+  'footsteps/step_gravel_3.ogg',
+  'footsteps/step_metal.ogg',
+  'footsteps/step_metal_1.ogg',
+  'footsteps/step_metal_2.ogg',
+  'footsteps/step_metal_3.ogg',
+  'footsteps/step_metal_run_1.ogg',
+  'footsteps/step_metal_run_2.ogg',
+  'footsteps/step_metal_run_3.ogg',
+  'footsteps/step_metal_walk_1.ogg',
+  'footsteps/step_metal_walk_2.ogg',
+  'footsteps/step_metal_walk_3.ogg',
+  'footsteps/step_sand.ogg',
+  'footsteps/step_sand_1.ogg',
+  'footsteps/step_sand_2.ogg',
+  'footsteps/step_sand_3.ogg',
+  'footsteps/step_sand_run_1.ogg',
+  'footsteps/step_sand_run_2.ogg',
+  'footsteps/step_sand_run_3.ogg',
+  'footsteps/step_sand_walk_1.ogg',
+  'footsteps/step_sand_walk_2.ogg',
+  'footsteps/step_sand_walk_3.ogg',
+  'footsteps/step_tallgrass_run_1.ogg',
+  'footsteps/step_tallgrass_run_2.ogg',
+  'footsteps/step_tallgrass_run_3.ogg',
+  'footsteps/step_tallgrass_walk_1.ogg',
+  'footsteps/step_tallgrass_walk_2.ogg',
+  'footsteps/step_tallgrass_walk_3.ogg',
+  'footsteps/step_wood.ogg',
+  'footsteps/step_wood_1.ogg',
+  'footsteps/step_wood_2.ogg',
+  'footsteps/step_wood_3.ogg',
+  'footsteps/step_wood_run_1.ogg',
+  'footsteps/step_wood_run_2.ogg',
+  'footsteps/step_wood_run_3.ogg',
+  'footsteps/step_wood_walk_1.ogg',
+  'footsteps/step_wood_walk_2.ogg',
+  'footsteps/step_wood_walk_3.ogg',
+  'footsteps/water_run.ogg',
+  'footsteps/water_stop.ogg',
+  'footsteps/water_walk.ogg',
+  'footsteps/wood_run.ogg',
+  'footsteps/wood_stop.ogg',
+  'footsteps/wood_walk.ogg',
+  'handling/bolt_catch.ogg',
+  'handling/charge_rifle.ogg',
+  'handling/charge_sniper.ogg',
+  'handling/dry_fire.ogg',
+  'handling/equip_pistol.ogg',
+  'handling/equip_rifle.ogg',
+  'handling/firemode_switch.ogg',
+  'handling/hmg_reload_full.ogg',
+  'handling/lmg_ads_in.ogg',
+  'handling/lmg_ads_out.ogg',
+  'handling/lmg_reload_full.ogg',
+  'handling/lmg_reload_quick.ogg',
+  'handling/lmg_swap.ogg',
+  'handling/mag_in_rifle.ogg',
+  'handling/mag_out_rifle.ogg',
+  'handling/pistol_ads_in.ogg',
+  'handling/pistol_ads_out.ogg',
+  'handling/pistol_bolt.ogg',
+  'handling/pistol_mag_in.ogg',
+  'handling/pistol_mag_out.ogg',
+  'handling/pistol_mag_slap.ogg',
+  'handling/pistol_reload_full.ogg',
+  'handling/pistol_reload_quick.ogg',
+  'handling/pistol_swap.ogg',
+  'handling/rifle_ads_in.ogg',
+  'handling/rifle_ads_out.ogg',
+  'handling/rifle_bolt.ogg',
+  'handling/rifle_mag_in.ogg',
+  'handling/rifle_mag_out.ogg',
+  'handling/rifle_mag_slap.ogg',
+  'handling/rifle_reload_full.ogg',
+  'handling/rifle_reload_quick.ogg',
+  'handling/rifle_swap.ogg',
+  'handling/scope_click.ogg',
+  'handling/scope_in.ogg',
+  'handling/scope_out.ogg',
+  'handling/shotgun_ads_in.ogg',
+  'handling/shotgun_ads_out.ogg',
+  'handling/shotgun_bolt.ogg',
+  'handling/shotgun_mag_in.ogg',
+  'handling/shotgun_mag_out.ogg',
+  'handling/shotgun_mag_slap.ogg',
+  'handling/shotgun_reload_full.ogg',
+  'handling/shotgun_reload_quick.ogg',
+  'handling/shotgun_swap.ogg',
+  'handling/smg_ads_in.ogg',
+  'handling/smg_ads_out.ogg',
+  'handling/smg_bolt.ogg',
+  'handling/smg_mag_in.ogg',
+  'handling/smg_mag_out.ogg',
+  'handling/smg_mag_slap.ogg',
+  'handling/smg_reload_full.ogg',
+  'handling/smg_reload_quick.ogg',
+  'handling/smg_swap.ogg',
+  'handling/sniper_ads_in.ogg',
+  'handling/sniper_ads_out.ogg',
+  'handling/sniper_bolt.ogg',
+  'handling/sniper_mag_in.ogg',
+  'handling/sniper_mag_out.ogg',
+  'handling/sniper_mag_slap.ogg',
+  'handling/sniper_reload_full.ogg',
+  'handling/sniper_reload_quick.ogg',
+  'handling/sniper_swap.ogg',
+  'handling/swap_in.ogg',
+  'handling/swap_out.ogg',
+  'handling/tact_reload_chamber.ogg',
+  'handling/tact_reload_mag_in.ogg',
+  'handling/tact_reload_mag_out.ogg',
+  'hitmarkers/hit_body.ogg',
+  'hitmarkers/hit_headshot.ogg',
+  'hitmarkers/kill_confirm.ogg',
+  'hitmarkers/revive.ogg',
+  'impacts/body_fall.ogg',
+  'impacts/bullet_body_1.ogg',
+  'impacts/bullet_body_2.ogg',
+  'impacts/bullet_concrete.ogg',
+  'impacts/bullet_dirt.ogg',
+  'impacts/bullet_metal.ogg',
+  'impacts/bullet_sand.ogg',
+  'impacts/bullet_wood.ogg',
+  'impacts/hit_arm.ogg',
+  'impacts/hit_leg.ogg',
+  'impacts/impact_glass.ogg',
+  'impacts/impact_ground.ogg',
+  'impacts/impact_metal.ogg',
+  'impacts/impact_wall.ogg',
+  'impacts/impact_wood.ogg',
+  'loot/crate_close.ogg',
+  'loot/crate_open.ogg',
+  'suppressed/shot_suppressed_pistol.ogg',
+  'suppressed/shot_suppressed_rifle.ogg',
+  'ui/death_cue.ogg',
+  'ui/team_ping.ogg',
+  'ui/ui_back.ogg',
+  'ui/ui_click.ogg',
+  'ui/ui_confirm.ogg',
+  'ui/ui_deny.ogg',
+  'ui/ui_menu_close.ogg',
+  'ui/ui_menu_open.ogg',
+  'ui/ui_slider.ogg',
+  'ui/ui_tab.ogg',
+  'weapons/akm.ogg',
+  'weapons/akm_supp.ogg',
+  'weapons/aug.ogg',
+  'weapons/aug_supp.ogg',
+  'weapons/awm.ogg',
+  'weapons/awm_supp.ogg',
+  'weapons/beryl.ogg',
+  'weapons/beryl_supp.ogg',
+  'weapons/bizon.ogg',
+  'weapons/bizon_supp.ogg',
+  'weapons/crowbar.ogg',
+  'weapons/deagle.ogg',
+  'weapons/deagle_supp.ogg',
+  'weapons/dp28.ogg',
+  'weapons/dp28_supp.ogg',
+  'weapons/groza.ogg',
+  'weapons/groza_supp.ogg',
+  'weapons/kar98.ogg',
+  'weapons/kar98_supp.ogg',
+  'weapons/m16a4.ogg',
+  'weapons/m16a4_supp.ogg',
+  'weapons/m24.ogg',
+  'weapons/m249.ogg',
+  'weapons/m249_supp.ogg',
+  'weapons/m24_supp.ogg',
+  'weapons/m416.ogg',
+  'weapons/m416_supp.ogg',
+  'weapons/machete.ogg',
+  'weapons/mg3.ogg',
+  'weapons/mg3_supp.ogg',
+  'weapons/mini14.ogg',
+  'weapons/mini14_supp.ogg',
+  'weapons/mk14.ogg',
+  'weapons/mk14_supp.ogg',
+  'weapons/mosin.ogg',
+  'weapons/mosin_supp.ogg',
+  'weapons/mp5k.ogg',
+  'weapons/mp5k_supp.ogg',
+  'weapons/p18c.ogg',
+  'weapons/p18c_supp.ogg',
+  'weapons/p1911.ogg',
+  'weapons/p1911_supp.ogg',
+  'weapons/p92.ogg',
+  'weapons/p92_supp.ogg',
+  'weapons/pan.ogg',
+  'weapons/qbu.ogg',
+  'weapons/qbu_supp.ogg',
+  'weapons/r45.ogg',
+  'weapons/r45_supp.ogg',
+  'weapons/s12k.ogg',
+  'weapons/s1897.ogg',
+  'weapons/s686.ogg',
+  'weapons/scarl.ogg',
+  'weapons/scarl_supp.ogg',
+  'weapons/sks.ogg',
+  'weapons/sks_supp.ogg',
+  'weapons/slr.ogg',
+  'weapons/slr_supp.ogg',
+  'weapons/tommy.ogg',
+  'weapons/tommy_supp.ogg',
+  'weapons/ump45.ogg',
+  'weapons/ump45_supp.ogg',
+  'weapons/uzi.ogg',
+  'weapons/uzi_supp.ogg',
+  'weapons/vector.ogg',
+  'weapons/vector_supp.ogg'
+];
+// تقسيم (المدير، ١١:١١): أصوات الماتش بس بتتسخّن قبل اللعب. الواجهة مش مستعجلة
+// (مفيش قتال في القوائم)، فبتتسخّن بعد ما الماتش يبدأ في وقت فراغ — توفير رام على جهاز ضعيف.
+export const WARM_MATCH = WARM_ALL.filter(p => p.indexOf('ui/') !== 0);
+export const WARM_UI = WARM_ALL.filter(p => p.indexOf('ui/') === 0);
+
+
+const WARMED = new Set(WARM_ALL);
 
 // preload the sounds the first minute of play needs
 export const WARM = ['ui/ui_click.ogg', 'ui/ui_confirm.ogg', 'hitmarkers/hit_body.ogg',

@@ -9,6 +9,11 @@ import { register } from '../shared.js';
 const S = {
   ctx: null, root: null, built: false, info: null,
   lod: [], lodAt: 0, lodPos: new THREE.Vector3(1e9, 1e9, 1e9), groups: 0,
+  // قياس وتكيّف
+  device: null, frames: [], lastT: 0, p50: 0, p95: 0, fps: 0,
+  worst: [], mark: null, markUntil: 0, scale: 1, post: true,
+  slowRuns: 0, fastRuns: 0, stage: 0, heatHint: false, capMs: 0, capAt: 0,
+  hist: { '<20': 0, '20-33': 0, '33-50': 0, '50+': 0 },
 };
 
 const LOD_R = 85;            // مدى ظهور الديكور الصغير (متر)
@@ -132,9 +137,113 @@ function applyLod(cam) {
   }
 }
 
+// ---------- قياس الجهاز ----------
+function classify(renderer) {
+  const d = { weak: false, why: [], gpu: '', cores: 0, mem: 0, dpr: 0, mobile: false };
+  try {
+    const gl = renderer && renderer.getContext ? renderer.getContext() : null;
+    if (gl) {
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      d.gpu = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : (gl.getParameter(gl.RENDERER) || ''));
+    }
+    if (typeof navigator !== 'undefined') {
+      d.cores = navigator.hardwareConcurrency || 0;
+      d.mem = navigator.deviceMemory || 0;
+      d.mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '');
+    }
+    d.dpr = (typeof devicePixelRatio !== 'undefined' ? devicePixelRatio : 1) || 1;
+  } catch (e) { /* ignore */ }
+  const g = d.gpu.toLowerCase();
+  // كروت الموبايل الضعيفة المعروفة (Mali-G5x وأقدم، Adreno 5xx، PowerVR)
+  if (/mali-?g[0-5][0-9]|mali-t|adreno.*[0-5][0-9][0-9]|powervr|videocore/.test(g)) { d.weak = true; d.why.push('gpu'); }
+  if (d.cores && d.cores <= 4) { d.weak = true; d.why.push('cores'); }
+  if (d.mem && d.mem <= 4) { d.weak = true; d.why.push('mem'); }
+  if (d.mobile && d.dpr >= 2.5) { d.weak = true; d.why.push('dpr'); }
+  return d;
+}
+
+// ---------- تطبيق مقياس الرزوليوشن ----------
+// لما البوست بروسيسنج مقفول بنقدر نصغّر بافر الريندر مباشرة (أكبر مكسب على موبايل ضعيف).
+// مع البوست شغال محتاج سطر من المهندس (composer.setSize) — مسجّل في PATCH.md.
+function applyScale(renderer, sc) {
+  if (!renderer || S.post) return false;
+  try {
+    const w = (typeof innerWidth !== 'undefined' ? innerWidth : 960);
+    const h = (typeof innerHeight !== 'undefined' ? innerHeight : 540);
+    renderer.setPixelRatio(Math.max(0.5, Math.min((typeof devicePixelRatio !== 'undefined' ? devicePixelRatio : 1), 2)) * sc);
+    renderer.setSize(w, h, false);
+    return true;
+  } catch (e) { return false; }
+}
+
+function setPost(on) {
+  S.post = !!on;
+  try { if (typeof window.__VP === 'function') window.__VP({ post: !!on, gtao: !!on, bloom: false }); } catch (e) {}
+}
+
+function setQuality(q) {
+  try { if (typeof window.__LIGHT === 'object' && window.__LIGHT.setQuality) window.__LIGHT.setQuality(q); } catch (e) {}
+}
+
+// خطوة نزول في الجودة — بالترتيب اللي بيكسب أكتر على موبايل ضعيف
+function stepDown() {
+  if (S.stage >= 4) { S.heatHint = true; return false; }   // آخر مستوى: مننزلش تاني
+  S.stage++;
+  if (S.stage === 1) { setPost(false); S.scale = 0.85; }
+  else if (S.stage === 2) { setQuality('low'); S.scale = 0.75; }
+  else if (S.stage === 3) { S.scale = 0.65; }
+  else if (S.stage === 4) { S.scale = 0.55; S.heatHint = true; }
+  if (S.ctx && S.ctx.renderer) applyScale(S.ctx.renderer, S.scale);
+  return true;
+}
+function stepUp() {
+  if (S.stage <= 0) return false;
+  S.stage--;
+  if (S.stage >= 2) S.scale = 0.75;
+  else if (S.stage === 1) S.scale = 0.85;
+  else S.scale = 1;
+  if (S.ctx && S.ctx.renderer) applyScale(S.ctx.renderer, S.scale);
+  return true;
+}
+
+function pct(arr, q) {
+  if (!arr.length) return 0;
+  const a = arr.slice().sort((x, y) => x - y);
+  const i = Math.min(a.length - 1, Math.max(0, Math.round((a.length - 1) * q)));
+  return a[i];
+}
+
+function sample(dt, now) {
+  const ms = (dt || 0) * 1000;
+  if (!(ms > 0) || ms > 2000) return;
+  const f = S.frames;
+  f.push(ms);
+  if (f.length > 120) f.shift();
+  if (ms < 20) S.hist['<20']++; else if (ms < 33) S.hist['20-33']++; else if (ms < 50) S.hist['33-50']++; else S.hist['50+']++;
+  if (ms > 50) {
+    S.worst.push({ ms: Math.round(ms), at: Math.round(now || 0), why: S.mark && now < S.markUntil ? S.mark : '' });
+    if (S.worst.length > 12) S.worst.shift();
+  }
+  S.p50 = pct(f, 0.5);
+  S.p95 = pct(f, 0.95);
+  S.fps = f.length ? Math.round(1000 / Math.max(1, S.p50)) : 0;
+  // قرار التكيّف كل ٦٠ فريم
+  if (f.length >= 60 && (now || 0) - S.lastT > 1000) {
+    S.lastT = now || 0;
+    if (S.p95 > 40) { S.slowRuns++; S.fastRuns = 0; } else if (S.p95 < 22) { S.fastRuns++; S.slowRuns = 0; } else { S.slowRuns = 0; S.fastRuns = 0; }
+    if (S.slowRuns >= 2) { if (stepDown()) S.slowRuns = 0; }
+    else if (S.fastRuns >= 4) { if (stepUp()) S.fastRuns = 0; }
+  }
+}
+
 register('perf', {
   init(ctx) {
     S.ctx = ctx;
+    S.device = classify(ctx && ctx.renderer);
+    // جهاز ضعيف: منقفل البوست بروسيسنج من الأول (GTAO/SMAA أثقل حاجة في الفريم) بدل ما
+    // نستنى ٤٥ فريم ونكتشف إن اللعبة سلايد شو.
+    if (S.device && S.device.weak) { S.stage = 1; setPost(false); S.scale = 0.85; }
+    if (ctx && ctx.renderer) applyScale(ctx.renderer, S.scale);
     S.built = false;
     S.lod.length = 0;
     S.lodPos.set(1e9, 1e9, 1e9);
@@ -150,6 +259,12 @@ register('perf', {
   update(dt, now) {
     const ctx = S.ctx;
     if (!ctx) return;
+    sample(dt, now);
+  // القرار بيتأكد كل ثانية: main.js بيعيد تفعيل البوست بعد الإقلاع في بعض المسارات
+  S.frameNo = (S.frameNo || 0) + 1;
+  if (S.stage >= 1 && S.frameNo % 60 === 0) {
+    try { const f = typeof window.__FT === 'function' ? window.__FT() : null; if (f && f.post) setPost(false); } catch (e) {}
+  }
     if (!S.built) {
       if (!ready(ctx)) return;
       try { build(ctx); S.built = true; } catch (e) { console.warn('[perf] build failed', e); return; }
@@ -163,7 +278,32 @@ register('perf', {
   },
 });
 
+function infoState() {
+  const r = S.ctx && S.ctx.renderer;
+  const i = r && r.info ? r.info : null;
+  const mem = (typeof performance !== 'undefined' && performance.memory) ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null;
+  return {
+    fps: S.fps, p50: +S.p50.toFixed(1), p95: +S.p95.toFixed(1),
+    worst: S.worst.slice(-5), hist: S.hist,
+    calls: i ? i.render.calls : null, tris: i ? i.render.triangles : null,
+    programs: i && i.programs ? i.programs.length : null,
+    textures: i && i.memory ? i.memory.textures : null, geometries: i && i.memory ? i.memory.geometries : null,
+    heapMB: mem, scale: S.scale, post: S.post, stage: S.stage,
+    device: S.device, heatHint: S.heatHint, instancing: S.info,
+  };
+}
+
 window.__PERF = {
   info: () => S.info,
   perf: () => { const r = S.ctx && S.ctx.renderer; return r ? { calls: r.info.render.calls, tris: r.info.render.triangles } : null; },
+  state: infoState,
+  // وسم: أي فريم أبطأ من ٥٠ مللي في الـ٢٠٠ فريم الجاية بيتسجل باسم الحدث ده
+  mark: (name) => { S.mark = String(name || ''); S.markUntil = (typeof performance !== 'undefined' ? performance.now() : Date.now()) + 20000; return S.mark; },
+  reset: () => { S.frames.length = 0; S.worst.length = 0; S.hist = { '<20': 0, '20-33': 0, '33-50': 0, '50+': 0 }; return true; },
+  // قفل الفريم على ٣٠/٦٠ (اختياري — بيقلل الحرارة والبطارية)
+  cap: (fps) => { S.capMs = fps ? 1000 / fps : 0; return S.capMs; },
+  scale: (v) => { S.scale = Math.max(0.5, Math.min(1, +v || 1)); if (S.ctx && S.ctx.renderer) applyScale(S.ctx.renderer, S.scale); return S.scale; },
+  stepDown, stepUp,
+  probe: (r) => classify(r),
+  quality: (q) => { setQuality(q); return q; },
 };

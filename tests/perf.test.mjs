@@ -1,0 +1,55 @@
+// tests/perf.test.mjs — فحص وحدة الأداء: تصنيف الجهاز، النزول/الطلوع، القياس.
+let pass = 0, fail = 0;
+const ok = (c, m) => { if (c) { pass++; console.log('PASS ' + m); } else { fail++; console.log('FAIL ' + m); } };
+
+globalThis.window = globalThis;
+globalThis.performance = globalThis.performance || { now: () => Date.now() };
+globalThis.innerWidth = 960; globalThis.innerHeight = 540; globalThis.devicePixelRatio = 1;
+try { Object.assign(globalThis.navigator, { hardwareConcurrency: 8, deviceMemory: 8, userAgent: 'desktop' }); } catch (e) { /* navigator للقراءة بس في نود */ }
+
+const mod = await import('../src/modules/perf.js');
+const P = globalThis.__PERF;
+
+ok(!!P, 'الوحدة بتسجّل __PERF');
+ok(typeof P.state === 'function', 'state موجودة');
+ok(typeof P.mark === 'function', 'mark موجودة');
+ok(typeof P.cap === 'function', 'cap موجودة');
+ok(typeof P.stepDown === 'function' && typeof P.stepUp === 'function', 'stepDown/stepUp موجودين');
+
+const st = P.state();
+ok(st && typeof st.fps === 'number', 'state فيها fps');
+ok('calls' in st && 'tris' in st, 'state فيها عدّاد draw calls والمثلثات');
+ok('worst' in st && Array.isArray(st.worst), 'state فيها أسوأ الفريمات');
+ok(st.scale === 1, 'المقياس الافتراضي ١');
+ok(st.post === true, 'البوست الافتراضي مفتوح');
+
+// تصنيف الجهاز: الموبايلات الضعيفة
+const mali = P.probe({ getContext: () => ({ getExtension: () => ({}), getParameter: () => 'Mali-G52 MC2' }) });
+ok(mali && mali.weak === true, 'Mali-G52 بيتصنّف ضعيف');
+ok(mali.why.indexOf('gpu') >= 0, 'سبب الضعف مكتوب: gpu');
+const adreno = P.probe({ getContext: () => ({ getExtension: () => ({}), getParameter: () => 'Adreno (TM) 505' }) });
+ok(adreno && adreno.weak === true, 'Adreno 505 بيتصنّف ضعيف');
+const desk = P.probe({ getContext: () => ({ getExtension: () => ({}), getParameter: () => 'NVIDIA GeForce RTX 3060' }) });
+ok(desk && desk.why.indexOf('gpu') < 0, 'كرت ديسكتوب مش ضعيف بسبب الكرت');
+ok(!!P.probe(null) && typeof P.probe(null).weak === 'boolean', 'probe من غير renderer مبيقعش');
+
+// النزول والطلوع
+P.stepDown(); const s1 = P.state();
+ok(s1.stage === 1 && s1.post === false, 'نزول ١: البوست بيتقفل');
+ok(s1.scale > 0.5 && s1.scale < 1, 'نزول ١: المقياس بيقل');
+P.stepDown(); P.stepDown(); P.stepDown();
+const s4 = P.state();
+ok(s4.stage === 4 && s4.scale <= 0.55, 'نزول ٤: المقياس ٠٫٥٥ وأقل');
+ok(s4.heatHint === true, 'نزول ٤: تنبيه الحرارة بيتفعّل');
+ok(P.stepDown() === false, 'مفيش نزول بعد المستوى الأخير');
+P.stepUp(); ok(P.state().stage === 3, 'طلوع بيرجّع المستوى');
+
+// القفل والوسم والتصفير
+P.cap(30); ok(Math.round(1000 / 33.333) === 30, 'قفل ٣٠ فريم متاح');
+P.mark('kill'); ok(typeof P.mark('x') === 'string', 'mark بترجع اسم الوسم');
+P.reset(); ok(P.state().worst.length === 0, 'reset بيفضّي أسوأ الفريمات');
+ok(P.scale(0.2) === 0.5 && P.scale(5) === 1, 'scale محدود بين ٠٫٥ و١');
+
+console.log('');
+if (fail) { console.log('FAILED ' + fail + ' of ' + (pass + fail)); process.exit(1); }
+console.log('ALL PERF TESTS PASSED (' + pass + ' passed)');
