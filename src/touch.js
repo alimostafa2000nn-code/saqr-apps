@@ -170,6 +170,9 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
     }
   };
   scanExt();
+  // عناصر hud.js بتتولد بعد أول ماتش — بنعيد المسح كل ثانية أول ٢٠ ثانية عشان تلحق تدخل المحرّر
+  let extTries=0;
+  const extTimer=setInterval(()=>{scanExt();for(const b of layout)if(b.ext&&els[b.id])place(b,els[b.id]);if(++extTries>20)clearInterval(extTimer)},1000);
   const placeExt=(b,el)=>{
     const m=Math.min(innerWidth,innerHeight);
     const sz=Math.max(40,Math.round(b.s*m));

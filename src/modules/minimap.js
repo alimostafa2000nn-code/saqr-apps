@@ -342,6 +342,10 @@ function drawPings(g, tx, tz, now) {
 }
 
 function drawNames(g, w, h, areas, flags, tx, tz, sc) {
+  // قرار ١٠:٠٧ — الميني-ماب من غير لافتات أسماء. ببجي بيعرض اسم المنطقة اللي إنت فيها بس،
+  // ولافتات كتير متراكبة بتخلي الخريطة مش مقروءة. اسم المنطقة بيظهر في شريط أعلى الخريطة.
+  return 0;
+  /* eslint-disable no-unreachable */
   if (!areas || !areas.length) return 0;
   const list = areas
     .filter(a => a && a.name_ar)
