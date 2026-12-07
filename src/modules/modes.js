@@ -101,6 +101,8 @@ const BOT_NAMES = ['فهد', 'صقر', 'نمر', 'ذئب', 'أسد', 'سيف', '
 /* سقف البوتات: ٢٠ (قرار علي النهائي ٣:٣٤ — من ٢ لـ٢٠ لاعب، الغالب ٦–١٥).
    التوليد الفعلي محدود كمان بـbotCap() في main.js وmaxBots في bots.js — الاتنين مش ملفي. */
 const MAX_BOTS = 20;
+/* ألوان السكواد: كل زميل لون ثابت وواضح (زي ببجي) */
+const SQ_COLORS = ['#d8b45a', '#6ea8fe', '#69db7c', '#ffa94d'];
 
 const MODES = {
   /* كلاسيك: منطقة بتضيق، آخر حي يكسب */
@@ -111,7 +113,7 @@ const MODES = {
     teamBased: true, teams: 1, teamsAllowed: [1, 2, 3, 4],
     times: [10, 15, 20, 32], time: 15, respawn: 'none', tickets: 0,   // 718: ٣٢ دقيقة كاملة
     zone: true, zoneDps: 1, scoreLimit: 0, win: 'survive', record: false,
-    squad: 4                                   // زي ببجي: ٤ في الفريق
+    squad: 4, bots: 15,                       // افتراضي: ١٦ لاعب (قرار ٣:٣٦)                                   // زي ببجي: ٤ في الفريق
   },
   /* 162: كلاسيك بلا زون — نفس قواعد البقاء من غير دايرة ولا ضرر برّة */
   nozone: {
@@ -313,7 +315,7 @@ const MODES = {
     teamBased: true, teams: 1, teamsAllowed: [1, 2, 3, 4],
     times: [8], time: 8, respawn: 'none', tickets: 0,
     zone: true, zoneDps: 2, scoreLimit: 0, win: 'survive', record: false, fastZone: 1.8,
-    squad: 4                                   // نفس السكواد في الماتش السريع
+    squad: 4, bots: 7,                        // افتراضي: ٨ لاعبين                                   // نفس السكواد في الماتش السريع
   },
   /* 163/316/331/356: موجات زومبي */
   zombies: {
@@ -2007,7 +2009,7 @@ function create(ctx) {
     try { friendsRemember(lobbyNames()); } catch (e) {}
     /* شاشة التحميل: قايمة السكواد + نصيحة الوضع */
     try {
-      const rs = (flowState().roster || []).map((p, i) => ({ name: p.name || ('لاعب ' + AD(i + 1)), color: i === 0 ? '#d8b45a' : '#6ea8fe', char: p.char || '', you: i === 0 }));
+      const rs = (flowState().roster || []).map((p, i) => ({ name: p.name || ('لاعب ' + AD(i + 1)), color: SQ_COLORS[i % SQ_COLORS.length], char: p.char || '', you: i === 0 }));
       if (rs.length) loadingscreen.setSquad(rs);
       const def = MODES[FLOW.mode];
       if (def && def.desc) loadingscreen.setTip(def.desc);
@@ -2141,7 +2143,7 @@ function create(ctx) {
           t2.textContent = def.short;
           t2.style.cssText = 'font-size:11px;opacity:.7';
           b.appendChild(t1); b.appendChild(t2);
-          b.addEventListener('pointerdown', () => { FLOW.mode = id; paint(); });
+          b.addEventListener('pointerdown', () => { FLOW.mode = id; const dm = MODES[id] && MODES[id].bots; if (dm != null) FLOW.bots = dm; paint(); });
           grid.appendChild(b);
         }
         panel.appendChild(grid);
@@ -2515,6 +2517,7 @@ function create(ctx) {
         NAMES.pool.push(el);
       }
       el.textContent = it.name || '';
+      if (it.color) el.style.color = it.color;
       el.style.display = it.name ? 'block' : 'none';
       el.style.left = p.x + 'px';
       el.style.top = p.y + 'px';
@@ -2563,7 +2566,7 @@ function create(ctx) {
       if (recount && blockedFor(e.x, e.z, boxes)) { MARKS.last.blocked++; continue; }   // ورا حيطة
       m.makeTranslation(e.x, 2.75, e.z);
       try { MARKS.mesh.setMatrixAt(n, m); } catch (err) { break; }
-      if (names.length < 8) names.push({ x: e.x, z: e.z, name: botName(e.id) });
+      if (names.length < 8) names.push({ x: e.x, z: e.z, name: botName(e.id), color: SQ_COLORS[n % SQ_COLORS.length] });
       n++;
       if (n >= MARKS.max) break;
     }
