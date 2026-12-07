@@ -198,5 +198,34 @@ for (let i = 0; i < 20; i++) squad.update(1 / 30);
 ok(S().bleed < b0, '177: the bleed timer counts down');
 api.revive('mate');
 
+/* ---- 178: دورة إحياء كاملة — الحدث لازم يطلع لحظة الإتمام (الباج اللي كان بيعلّق الحركة) ---- */
+const starts = [], cancels = [];
+on('squad_revive_start', (d) => starts.push(d));
+on('squad_revive_cancel', (d) => cancels.push(d));
+const P2 = { x: 0, z: 0, y: 1.7, hp: 100, dead: 0, crouch: 0, ads: 0, firing: 0 };
+const bots2 = [{ name: 'زميل', team: 0, hp: 0, alive: true, downed: 1, downT: 30000, m: { visible: true, position: { x: 1.5, z: 0, y: 0 } } }];
+squad.init({ P: P2, bots: bots2, scene: null, camera: null });
+const S2 = T.state;                     // مرجع للحالة الداخلية: reviveHeld بيتملى من زرار الإحياء بس
+ok(!!S2(), '178: internal state handle available (test hook)');
+S2().reviveHeld = true;
+for (let i = 0; i < 20; i++) squad.update(1 / 30);      // ~0.66s من 3.2s
+ok(starts.length === 1 && cancels.length === 0, '178: holding revive starts it and fires no cancel before it completes');
+for (let i = 0; i < 240 && cancels.length === 0; i++) squad.update(1 / 30);
+ok(cancels.length === 1, '178: finishing a revive fires squad_revive_cancel exactly once');
+ok(cancels[0] && cancels[0].done === true, '178: the completion event is marked done so the hold is released');
+ok(S2().revivingWho === null && S2().reviveT === 0, '178: revivingWho and reviveT are cleared when the revive completes');
+ok(bots2[0].downed === 0 && bots2[0].alive === true && bots2[0].hp > 0, '178: the mate is actually back up after the revive');
+
+/* ---- 178: إفلات الزرار في النص يلغي الإحياء (من غير done) ويرجّع العدّاد ---- */
+bots2[0].downed = 1; bots2[0].hp = 0; bots2[0].downT = 30000;
+S2().reviveHeld = true;
+for (let i = 0; i < 10; i++) squad.update(1 / 30);
+S2().reviveHeld = false;
+for (let i = 0; i < 3; i++) squad.update(1 / 30);
+const midCancel = cancels[cancels.length - 1];
+ok(cancels.length === 2 && midCancel && midCancel.done !== true, '178: releasing the hold mid-revive fires a cancel without done');
+ok(S2().revivingWho === null && S2().reviveT === 0, '178: release clears revivingWho and the revive timer');
+ok(bots2[0].downed === 1, '178: an interrupted revive leaves the mate still down');
+
 console.log((fail === 0 ? 'ALL SQUAD TESTS PASSED' : 'SQUAD TESTS FAILED') + ' (' + pass + ' passed, ' + fail + ' failed)');
 if (fail) process.exit(1);

@@ -918,6 +918,7 @@ try {
 
 export const __test = {
   DEFAULTS, CLASSES, PING_COLORS, QUICK, EMOTES, ROLES,
-  reviveTimeFor, zoneRule, reviveLifeAfter, encodeCode, applyCode, clamp, dist
+  reviveTimeFor, zoneRule, reviveLifeAfter, encodeCode, applyCode, clamp, dist,
+  state: () => S                       // مرجع للحالة الداخلية — للاختبارات بس
 };
 export default { init, update };
