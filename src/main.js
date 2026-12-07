@@ -23,7 +23,7 @@ import * as menu from './modules/menu.js';
 import * as settings from './modules/settings.js';
 import './modules/lighting.js';
 import * as botMod from './modules/bots.js';
-import {mapFor, MAT, mcol, loadMapInto, clearMapGeometry, surfaceAt as worldSurfaceAt} from './modules/world.js';
+import {mapFor, MAT, mcol, loadMapInto, clearMapGeometry, rescaleMap, surfaceAt as worldSurfaceAt} from './modules/world.js';
 import './modules/props.js';
 import './modules/worldart.js';
 import './modules/landmarks.js';
@@ -293,6 +293,13 @@ async function startMatch(cfg){
 on('menu_start', cfg => { startMatch(cfg).catch(e => console.warn('menu_start', e)); });
 // ٧٥٩: الإنعاش بالضغط المستمر — الحركة بتتقفل من player.js عن طريق holdAction
 // إعداد البوتات من modes: me = فريقي، vs = الفريق المقابل. side للعرض بس.
+// ٨٨٨: تصغير الخريطة حسب عدد اللاعبين — rescaleMap بتعيد بناء الچيومتري + الصناديق + BND من نفس المصدر
+on('map_scale', d => { try {
+  if(!MAPCTX || !d || !d.players) return;
+  rescaleMap(MAPCTX, d.players);
+  if(MAPCTX.BND) BND = MAPCTX.BND;
+  if(MAPCTX.groundMat) GROUND_MAT = MAPCTX.groundMat;
+} catch(e){ logErr(e,'map_scale'); } });
 on('bots_config', c => { try {
   const me=Math.max(0,(c&&c.me)|0), vs=Math.max(0,(c&&c.vs)|0), t=me+vs;
   if(!t) return;
@@ -312,13 +319,15 @@ async function loadMap(id){
   const p=_doLoad(id); _loadP=p;
   try{ return await p; } finally{ if(_loadP===p) _loadP=null; }
 }
+let MAPCTX=null;   // نفس الكائن اللي loadMapInto بيحط عليه mapJsonRaw — لازم لـrescaleMap
 async function _doLoad(id){
   const _pg=(v)=>{try{loadProgress(v)}catch(e){}};
   _pg(8);
   // تنضيف الخريطة القديمة قبل تحميل جديدة (كانت بتتراكم فوق بعضها)
   for(const it of loot)scene.remove(it.m);loot.length=0;
   for(const b of bots)scene.remove(b.m);bots.length=0;
-  const _map=await loadMapInto({scene,worldMeshes,boxes},id);
+  MAPCTX={scene,worldMeshes,boxes};
+  const _map=await loadMapInto(MAPCTX,id);
   _pg(45);
   const j=_map.json;
   MAPJSON=j;
