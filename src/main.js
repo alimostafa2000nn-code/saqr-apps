@@ -181,12 +181,10 @@ let eH=new THREE.Euler(.45,.46,-.18);
 setupPlayer({hud:updateHUD,toast,deathMsg:'متّ'});
 setupWeapons({setModel:setWeapon,hud:updateHUD,toast,sfx,
   dropWeapon:(id)=>{try{addLoot('weapon',id,P.x,P.z,'common')}catch(e){}}});
-function aim(){                            // rear sight onto the crosshair axis
-  dir.copy(FRONT).sub(REAR).normalize();
-  q.setFromUnitVectors(dir,new THREE.Vector3(0,0,-1));
-  eA.setFromQuaternion(q);
-  pA.set(0,0,-.20).sub(REAR.clone().multiplyScalar(sA).applyQuaternion(q));
-  eH=new THREE.Euler(eA.x,eA.y-.02,eA.z-.04);
+function aim(){   /* ٢٠:٢٤: وضع التصويب ثابت على محور الكاميرا — مشتق من نقط المنظار
+                     البدائي كان بيخلي السلاح مايل في ADS بعد ما الموديلات اتغيّرت. */
+  eA.set(0,0,0);
+  pA.set(0.05,-0.072,-0.62);
 }
 
 
