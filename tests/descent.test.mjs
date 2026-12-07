@@ -165,6 +165,26 @@ tick(60);
 ok(Math.abs(P.y - yAfter) < 3, 'الوحدة مش بتتحكم في اللاعب بعد ما تخلص');
 
 console.log('');
+/* ---------- لون المظلة من الاقتصاد (fallback للعشوائي) ---------- */
+{
+  const palette = T.CHUTE_COLORS;
+  globalThis.window = globalThis.window || {};
+  delete globalThis.window.__ECO;
+  T.start({ seed: 21 });
+  ok(palette.includes(T.state().color), 'من غير __ECO اللون من البالِت: ' + T.state().color);
+  globalThis.window.__ECO = { chutePaint: () => 0x123456 };
+  T.start({ seed: 22 });
+  ok(T.state().color === 0x123456, 'اللون المتنركب بيتاخد: ' + T.state().color);
+  globalThis.window.__ECO = { chutePaint: () => null };
+  T.start({ seed: 23 });
+  ok(palette.includes(T.state().color), 'لو رجّع null بيرجع للعشوائي: ' + T.state().color);
+  globalThis.window.__ECO = { chutePaint: () => { throw new Error('x'); } };
+  T.start({ seed: 24 });
+  ok(palette.includes(T.state().color), 'لو رمى exception بيرجع للعشوائي');
+  delete globalThis.window.__ECO;
+  T.cancel();
+}
+
 /* ---------- hold / cancel: مفيش بدء تلقائي ---------- */
 T.start({ seed: 11 });
 ok(T.state().phase === 'plane', 'start() بيبدأ النزول');
