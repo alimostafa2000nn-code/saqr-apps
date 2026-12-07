@@ -200,10 +200,19 @@ function bodyGear(kind, p, out) {
   const cloth = p.cloth, cloth2 = p.cloth2, web = p.web, leather = p.leather, metal = p.metal, team = p.team;
   // جاكيت/درع فوق الجسم: الميش الأصلي جواه جاكيت غامق مطبوع في التكستشر، وكان بيخلي
   // النص العلوي كتلة سودة من مسافة لعب. القشرة دي بتغطيه بلون الزي بتاع الشخصية.
-  const jk = shadeHex(cloth, 0.88);
-  out.rest.push(cyl(0.196, 0.206, 0.34, 0, CHEST_Y - 0.005, 0.0, jk, 18, 0, 0, 0, 1.10, 1.0, 0.90));
-  out.rest.push(cyl(0.200, 0.196, 0.06, 0, CHEST_Y + 0.185, 0.0, cloth2, 18, 0, 0, 0, 1.08, 1.0, 0.90));
-  for (const sd of [1, -1]) out.rest.push(sph(0.075, sd * 0.175, CHEST_Y + 0.175, 0.0, jk, 1.15, 0.72, 0.95, 12, 8));
+  // درع صدر/ضهر (plate carrier): بلاطة قدّام وبلاطة ورا + حمالات + بوشات.
+  // الجاكيت الأسطواني كان بيدفن الكامو ويبان كيس فاتح.
+  const plate = shadeHex(cloth2, 0.62);
+  const strap = shadeHex(web, 0.95);
+  out.rest.push(box(0.285, 0.30, 0.055, 0, CHEST_Y + 0.03, 0.145, plate));
+  out.rest.push(box(0.285, 0.30, 0.055, 0, CHEST_Y + 0.03, -0.145, plate));
+  for (const sd of [1, -1]) {
+    out.rest.push(box(0.045, 0.30, 0.30, sd * 0.145, CHEST_Y + 0.03, 0.0, strap));
+    out.rest.push(box(0.048, 0.19, 0.016, sd * 0.085, CHEST_Y + 0.16, 0.118, strap, 0, 0, sd * 0.10));
+    out.rest.push(box(0.048, 0.19, 0.016, sd * 0.085, CHEST_Y + 0.16, -0.118, strap, 0, 0, -sd * 0.10));
+  }
+  for (let i = 0; i < 3; i++) out.rest.push(box(0.062, 0.075, 0.045, (i - 1) * 0.072, CHEST_Y + 0.02, 0.185, shadeHex(plate, 0.9)));
+  out.rest.push(box(0.10, 0.05, 0.05, 0, CHEST_Y - 0.135, 0.165, shadeHex(plate, 0.85)));
   switch (kind) {
     case 'pack': {
       // شنطة ضهر كبيرة + حمالات رقيقة على الصدر
