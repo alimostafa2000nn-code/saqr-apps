@@ -99,25 +99,29 @@ export function preload() {
 // التنويعات المستقلة (char_01..char_20) بتتحمل في الخلفية؛ لحد ما توصل بنستخدم
 // الموديل الأساسي + التلوين القديم فمفيش كسر في الشاشة.
 function loadVariantFiles() {
-  let i = 0;
+  // Parallel with a small cap. Sequential loading was the reason only 5 of 20
+  // variants were ready after 57 s, which left players on the fallback body.
   const gl = new GLTFLoader();
-  const next = () => {
-    if (i >= variantsList.length) { try { window.__CHARVARS = { total: variantsList.length, loaded: varScenes.size }; } catch (e) {} return; }
-    const v = variantsList[i++];
-    if (!v || !v.file || varScenes.has(v.id)) { next(); return; }
-    gl.load(DIR + v.file, g => {
-      const sc = g.scene || g.scenes[0];
-      if (sc) {
-        sc.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; o.frustumCulled = false; } });
-        paintVariant(sc, v);
-        fixNormals(sc);
-        varScenes.set(v.id, sc);
-      }
-      try { window.__CHARVARS = { total: variantsList.length, loaded: varScenes.size }; } catch (e) {}
-      next();
-    }, undefined, () => next());
+  const todo = variantsList.filter(v => v && v.file && !varScenes.has(v.id));
+  let idx = 0, live = 0;
+  const bump = () => { try { window.__CHARVARS = { total: variantsList.length, loaded: varScenes.size }; } catch (e) {} };
+  const pump = () => {
+    while (live < 5 && idx < todo.length) {
+      const v = todo[idx++]; live++;
+      gl.load(DIR + v.file, g => {
+        const sc = g.scene || g.scenes[0];
+        if (sc) {
+          sc.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; o.frustumCulled = false; } });
+          paintVariant(sc, v);
+          fixNormals(sc);
+          varScenes.set(v.id, sc);
+        }
+        bump(); live--; pump();
+      }, undefined, () => { bump(); live--; pump(); });
+    }
+    if (idx >= todo.length && live === 0) bump();
   };
-  next();
+  pump();
 }
 
 export function variants() { return variantsList; }
