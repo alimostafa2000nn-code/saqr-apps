@@ -36,6 +36,10 @@ globalThis.addEventListener = () => {};
 const { registry, on, emit } = await import('../src/shared.js');
 await import('../src/modules/economy.js');
 const E = await import('../src/modules/economy.js');
+// الافتراضي المشحون: مفيش شرا ولا عملة في اللعب. التستات القديمة تحت بتغطي كود المتجر
+// (اللي بقى خامل) فبنشغّله هنا صريحًا، وفي آخر الملف بنرجع للافتراضي ونتأكد منه.
+const SHIPPED_NO_SHOP = E.NO_SHOP;
+E.setNoShop(false);
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { c ? (pass++, console.log('PASS', m)) : (fail++, console.log('FAIL', m)); };
@@ -693,6 +697,70 @@ E.endMatchEconomy(false);
   const missing = [...used].filter(n => block.indexOf(n) < 0);
   ok4(used.size > 0, 'other modules do call into __ECO (' + used.size + ' names found)');
   ok4(missing.length === 0, 'every __ECO.<fn> another module calls exists on the published object — missing: ' + (missing.join(', ') || 'none'));
+}
+
+/* ---------- شيت الشراء المؤجّل: كلاسيك يستنى الهبوط ---------- */
+{
+  const T = E.__test;
+  T.setModesState({ mode: 'classic', phase: 'live', players: 1 });
+  E.startMatchEconomy();
+  ok4(T.M.buyPending === 1, 'in classic the buy sheet is deferred at match start, not opened over the descent');
+  ok4(!document.getElementById('eco-buy') || !document.getElementById('eco-buy').classList.contains('on'), 'the sheet is not on screen while the match is live but the player has not landed');
+  // لسه في الجو
+  T.setCtx({ P: { x: 0, z: 0, grounded: 0 }, bots: [], W: {} });
+  T.tick(0.016, 1000);
+  ok4(T.M.buyPending === 1, 'still airborne: the sheet stays deferred');
+  // لمس الأرض
+  T.setCtx({ P: { x: 0, z: 0, grounded: 1 }, bots: [], W: {} });
+  T.tick(0.016, 1100);
+  ok4(T.M.buyPending === 0, 'on landing the deferred sheet is released');
+  E.hideBuy();
+  E.endMatchEconomy(false);
+  T.setModesState(null);
+  T.setCtx(null);
+}
+
+/* ---------- الساحة: شيت الشراء مايفتحش لوحده خالص ---------- */
+// الساحة بتشتري من شاشة العدة، فشيت «اشتري قبل ما تنزل» مكرر ومزعج.
+{
+  const T = E.__test;
+  T.setModesState({ mode: 'arena', phase: 'live', players: 1 });
+  T.setCtx({ P: { x: 0, z: 0, grounded: 1 }, bots: [], W: {} });
+  E.startMatchEconomy();
+  const on0 = !!(document.getElementById('eco-buy') && document.getElementById('eco-buy').classList.contains('on'));
+  ok4(!on0, 'arena: the buy sheet does not open at match start (buying happens on the loadout screen)');
+  let openedAt = -1;
+  for (let i = 1; i <= 30; i++) {
+    T.tick(0.016, 1000 + i * 1000);
+    const on = !!(document.getElementById('eco-buy') && document.getElementById('eco-buy').classList.contains('on'));
+    if (on) { openedAt = i; break; }
+  }
+  ok4(openedAt === -1, 'arena: the buy sheet stays closed for 30 seconds after spawn (it opened at second ' + openedAt + ')');
+  E.hideBuy();
+  E.endMatchEconomy(false);
+  T.setModesState(null);
+  T.setCtx(null);
+}
+
+/* ---------- الافتراضي المشحون: مفيش شراء ولا عملة في اللعب ---------- */
+{
+  const T = E.__test;
+  ok4(SHIPPED_NO_SHOP === true, 'shipped default: NO_SHOP is on — no weapon buying, no currency in play');
+  E.setNoShop(true);
+  T.setModesState({ mode: 'classic', phase: 'live', players: 1 });
+  T.setCtx({ P: { x: 0, z: 0, grounded: 1 }, bots: [], W: {} });
+  E.startMatchEconomy();
+  ok4(E.openBuy('start') === false, 'with NO_SHOP on, the buy sheet cannot be opened at all');
+  ok4(T.M.c4 === E.FREE_C4, 'C4 charges come free at match start (grenades.js reads M.c4 as its counter)');
+  ok4(!document.getElementById('eco-buy') || !document.getElementById('eco-buy').classList.contains('on'), 'no buy sheet on screen at match start');
+  const chip = document.getElementById('eco-chip');
+  ok4(!chip || chip.style.display === 'none', 'the currency chip is hidden during the match');
+  T.tick(0.016, 2000);
+  T.tick(0.016, 3000);
+  ok4(!document.getElementById('eco-buy') || !document.getElementById('eco-buy').classList.contains('on'), 'still no sheet after landing with NO_SHOP on');
+  E.endMatchEconomy(false);
+  T.setModesState(null);
+  T.setCtx(null);
 }
 
 console.log(fail ? '\n' + fail + ' FAILED, ' + pass + ' passed' : '\nALL ECONOMY TESTS PASSED (' + pass + ' passed)');

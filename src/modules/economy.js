@@ -582,6 +582,15 @@ export const MATCH = {
 // الشحنة بتعمل ٤٢٠ ضرر في ١٥م (grenades.js) = قتلة مؤكدة؛ قتلة واحدة بتدفع ٣٠٠،
 // فأي سعر فوق ٦٠٠ كان هيخلي مفيش حد يشتريها.
 export const C4RECIPE = { battery: 2, gunpowder: 1, money: 250 };
+/* ٦٢٦ + طلب «مفيش فلوس»: من غير متجر مفيش تصنيع C4، فالشحنات بتبقى مجانية في أول الماتش.
+   grenades.js بيقرا M.c4 كعدّاد الشحنات، فمن غير الرقم ده الشحنة كانت هتختفي من اللعب. */
+export const FREE_C4 = 2;
+
+// علي (٦:٢٣ م): «مش حابب السلاح بفلوس» — مفيش شراء ولا عملة في المسار الأساسي.
+// الكود كله لسه موجود ومتست (يقدر يرجع بتغيير السطر ده)، بس مفيش حاجة بتتنادى منه
+// جوّه اللعب: لا شيت «اشتري قبل ما تنزل»، ولا شريحة عملة، ولا عدّاد.
+export let NO_SHOP = true;
+export function setNoShop(v) { NO_SHOP = !!v; return NO_SHOP; }
 
 export const CONTRACTS = [
   { id: 'c_kill3', m: 'kills', goal: 3, money: 400, name: 'اقتل ٣ في الجولة' },
@@ -616,12 +625,17 @@ export function startMatchEconomy() {
   const st = modesState();
   const auto = !P.prefs || P.prefs.autoBuy !== false;
   M.buyPending = 0;
+  if (NO_SHOP) { M.c4 = FREE_C4; refreshChip(); return; }   // كل حاجة متاحة من أول الماتش — مفيش شرا
   if (!st || st.mode !== 'training') {
     if (!auto) refreshChip();      // اللاعب قافل الفتح التلقائي: الشيت بيتفتح بالضغط على الشريط
     else if (st && st.mode === 'classic') {
       // الكلاسيك بيبدأ بطيارة ونزول — الشيت بيغطي ٦٤% من الشاشة فوق الجويستيك وزرار الضرب،
       // فبنستنى الهبوط وبعدها بنفتحه (والعدّاد الـ١٢ ثانية بيبدأ من هنا مش من بدء الماتش).
       M.buyPending = 1;
+      refreshChip();
+    } else if (arenaNoBuy()) {
+      // الساحة بتشتري من شاشة العدة (٥ ثواني قبل النزول) — شيت «اشتري قبل ما تنزل»
+      // هنا مكرر وبيغطي ٦٤% من الشاشة أول ما اللاعب يوصل. الشريط بيفضل يفتحه بضغطة.
       refreshChip();
     } else openBuy('start');
   }
@@ -772,7 +786,9 @@ function startLive(map, mode) {
 
 let CTX = null;
 let stateCache = null, stateAt = 0;
+let STATE_OVERRIDE = null;   // تستات بس: تثبيت حالة الأوضاع من غير تشغيل ماتش
 function modesState() {
+  if (STATE_OVERRIDE) return STATE_OVERRIDE;
   const t = (typeof performance !== 'undefined' ? performance.now() : Date.now());
   if (stateCache && t - stateAt < 250) return stateCache;   // state() بيبني مصفوفات كل نداء، فبنكاش 4 مرات/ثانية
   stateAt = t;
@@ -1134,6 +1150,7 @@ function buyAllowed(reason) {
   return dead || reason === 'chip';
 }
 export function openBuy(reason) {
+  if (NO_SHOP) return false;    // مفيش شيت شرا في اللعب
   if (!M.on) return false;
   if (!buyAllowed(reason)) return false;
   if (reason !== 'respawn') _buyOnce = true;
@@ -1306,12 +1323,18 @@ function mkChip() {
 }
 
 function chipText() {
+  /* «مفيش فلوس» (علي ٦:٢٣): مفيش عدّاد عملة في الـHUD خالص — المستوى بس */
+  if (NO_SHOP) return '<span class="lv">' + tr('chip_level', 'مستوى') + ' ' + n(P.level) + '</span>';
   if (M.on) return bagIco() + '<span class="lv">' + moneyTxt(M.money) + '</span>' + (M.armor > 0 ? '<span>·</span><span>' + shieldIco() + n(M.armor) + '</span>' : '');
   return '<span class="lv">' + tr('chip_level', 'مستوى') + ' ' + n(P.level) + '</span><span>·</span><span class="lv">' + moneyTxt(P.coins) + '</span>';
 }
 function refreshChip() {
   const c = mkChip();
-  if (c) c.innerHTML = chipText();
+  if (c) {
+    if (NO_SHOP && M.on) { c.style.display = 'none'; refreshEmote(); return; }   // جوّه الماتش: مفيش عملة ولا عدّاد
+    c.style.display = '';
+    c.innerHTML = chipText();
+  }
   refreshEmote();
 }
 
@@ -2395,6 +2418,9 @@ export const __test = {
   CFG, blank, merge, dayKey, weekKey, xpForLevel, levelOf, xpInLevel,
   get profile() { return P; },
   setLooks(list) { LOOKS.list = Array.isArray(list) ? list : []; return LOOKS.list.length; },
+  setModesState(v) { STATE_OVERRIDE = v || null; return STATE_OVERRIDE; },
+  setNoShop,
+  setCtx(c) { CTX = c || null; return CTX; },
   setProfile(p) { P = merge(blank(), p || {}); P.level = levelOf(P.xp); save(); return P; },
   reset() { P = blank(); save(); refreshChip(); return P; },
   recordMatch, live, resetLive: resetLiveImpl, tick, missionList, claimMission, dailyLogin, openBox,
