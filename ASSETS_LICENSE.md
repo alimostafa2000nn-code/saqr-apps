@@ -206,6 +206,18 @@ For the icons, either copy the six SVGs into `www/assets/free/icons/` and use
 inherits `currentColor`). The sprite route is one HTTP request for all six icons and lets them take
 the HUD text colour directly.
 
+## Weapon shot sounds — `www/assets/audio/weapons/` (66 files) — source NOT documented
+
+The 66 per-weapon shot `.ogg` files in `www/assets/audio/weapons/` (plus `*_supp` variants) and the
+`handling/` and `impacts/` sets under `www/assets/audio/` were added in commit `310b8b8`
+("stage9: sound engine wired … 252 ogg in APK"). **Their source library and licence are not
+recorded anywhere in this repository.** They are NOT the files described in section 2 above (those
+live in `www/assets/free/audio/` and are the documented CC0 Free Firearm Sound Library cuts).
+
+Status: unverified. Do not describe these files as CC0, public domain, or covered by any licence
+until someone confirms where they came from. They are kept in place because they are what the game
+currently plays and because per-weapon variety depends on them.
+
 ## Not included / open items
 
 - **No modern CC0 LMG under 5,000 tris exists in the approved sources.** The Harrison1 model used
