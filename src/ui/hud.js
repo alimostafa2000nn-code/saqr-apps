@@ -417,8 +417,10 @@ function drawMapMarks(g, w, h, st) {
     const pTeam = (st.P && typeof st.P.team === 'number') ? st.P.team : 0;
     for (const b of st.bots) {
       const p = b && b.m && b.m.position;
-      const x = (b && typeof b.x === 'number') ? b.x : (p ? p.x : null);
-      const z = (b && typeof b.z === 'number') ? b.z : (p ? p.z : null);
+      // m.position هي الإحداثي العالمي. b.x/b.z قيم تانية مش عالمية — عشان كده
+      // النقط كانت بتطلع في الركن. الأولوية للـposition.
+      const x = (p && typeof p.x === 'number') ? p.x : ((b && typeof b.x === 'number') ? b.x : null);
+      const z = (p && typeof p.z === 'number') ? p.z : ((b && typeof b.z === 'number') ? b.z : null);
       if (x === null || z === null || !isFinite(x) || !isFinite(z)) continue;
       const team = (b && (b.team | 0)) || 0;
       const mate = team === pTeam;
