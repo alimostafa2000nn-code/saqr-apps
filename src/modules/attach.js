@@ -399,7 +399,11 @@ function ensureLight() {
   LIGHT = new THREE.SpotLight(0xfff2cc, 0, 30, Math.PI / 7, 0.45, 1.1);
   LIGHT.castShadow = false;
   LIGHT.position.set(0.22, -0.16, -0.28);
-  LIGHT.visible = false;
+  // التسخين: الضوء بيفضل ظاهر في المشهد بشدة 0 من أول تحميل الماتش.
+  // لو خليناه مخفي، أول ما اللاعب يولّعه بيتغير عدد الأضواء في المشهد وكل الـshaders بتتعاد
+  // (هزة في نص معركة). شدة 0 مش بتضيف إضاءة، بس بتخلّي البرنامج جاهز.
+  LIGHT.visible = true;
+  LIGHT.intensity = 0;
   LIGHT_TGT = new THREE.Object3D();
   LIGHT_TGT.position.set(0, 0, -1);
   try { cam.add(LIGHT); cam.add(LIGHT_TGT); } catch (e) { LIGHT = null; return null; }
@@ -410,7 +414,7 @@ function applyLight(id) {
   const on = !!effects(id || (W && W.id)).light;
   const l = ensureLight();
   if (!l) return false;
-  l.visible = on;
+  l.visible = true;                 // ظاهر دايماً (تسخين) — التشغيل/الإطفاء بالشدة بس
   l.intensity = on ? 26 : 0;
   return on;
 }
@@ -617,6 +621,7 @@ const api = {
   init(ctx) {
     S.ctx = ctx || null;
     publishHooks();
+    try { ensureLight(); } catch (e) {}      // تسخين الـSpotLight بدري: أول توليع مالوش هزة
     loadSaved();
     loadManifest();
     if (document.body) { build(); watchLoadout(); }
@@ -627,7 +632,7 @@ const api = {
         flash: () => (S.flash ? { visible: S.flash.visible, scale: S.flash.scale.x, childOfModel: S.flash.parent === (W && W.model) } : null),
         mods: (id) => mods(id),
         ecoLevel, isLocked, killsLeft, slotReq,
-        light: () => (LIGHT ? { visible: !!LIGHT.visible, intensity: LIGHT.intensity, spots: countSpots() } : null),
+        light: () => (LIGHT ? { visible: !!LIGHT.visible, on: LIGHT.intensity > 0, intensity: LIGHT.intensity, spots: countSpots() } : null),
         setLight: (id) => applyLight(id),
         state: () => ({ open: S.open, wid: S.wid, saved: S.saved, defMag: W && W.def ? W.def.mag : null }),
       };
@@ -638,7 +643,7 @@ const api = {
   get: getAtt,
   effects, mods,
   isSuppressed: (id) => effects(id || (W && W.id)).suppressed,
-  light: () => (LIGHT ? { visible: !!LIGHT.visible, intensity: LIGHT.intensity, spots: countSpots() } : null),
+  light: () => (LIGHT ? { visible: !!LIGHT.visible, on: LIGHT.intensity > 0, intensity: LIGHT.intensity, spots: countSpots() } : null),
   setLight: (id) => applyLight(id),
 };
 register('attach', api);

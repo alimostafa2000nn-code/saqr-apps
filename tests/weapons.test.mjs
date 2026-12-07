@@ -214,6 +214,8 @@ ok(ATTmod.isLocked('m416', 'laser') === false, 'بعد شيل الاقتصاد: 
   const sc = new THREE.Scene();
   ATT.init({ P, W, scene: sc, camera: cam, bots: [], boxes: [] });
   const wid = W.id || 'm416';
+  const L0 = ATT.light();
+  ok(!!L0 && L0.visible === true && L0.intensity === 0, 'الضوء متسخّن من أول تحميل: ظاهر بشدة 0 (مفيش recompile)');
   globalThis.__ECO = { weaponLevel: () => 6 };
   ok(ATT.set(wid, 'light', 'flashlight') === true, 'الكشاف بيركب على السلاح');
   const L1 = ATT.light();
@@ -221,7 +223,8 @@ ok(ATTmod.isLocked('m416', 'laser') === false, 'بعد شيل الاقتصاد: 
   ok(L1.spots === 1, 'SpotLight واحد بس في المشهد: ' + L1.spots);
   ok(ATT.effects(wid).light === true, 'effects بتقول الكشاف شغال');
   ATT.set(wid, 'light', null);
-  ok(ATT.light().visible === false, 'لما نشيل الملحق الضوء بيطفي');
+  const L2 = ATT.light(); ok(L2 && L2.on === false && L2.intensity === 0, 'لما نشيل الملحق الضوء بيطفي (شدة 0) → ' + JSON.stringify(L2));
+  ok(ATT.light().visible === true, 'بعد الإطفاء الضوء لسه في المشهد (تسخين)');
   ATT.set(wid, 'light', 'flashlight'); ATT.set(wid, 'light', null); ATT.set(wid, 'light', 'flashlight');
   ok(ATT.light().spots === 1, 'بعد تركيب وشيل ٣ مرات لسه SpotLight واحد: ' + ATT.light().spots);
   ATT.set(wid, 'light', null);
