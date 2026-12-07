@@ -10,16 +10,16 @@ const EYE = 1.7;
 // سلم: ١٣ درجة × ٠.٢٨ = ٣.٦٤م، كل درجة ٠.٥م عمق، بيتقدّم في اتجاه -z
 function stairs(top) {
   const F = [];
-  const n = Math.round(top / 0.28);
-  for (let i = 0; i < n; i++) F.push({ x: 0, z: -i * 0.5, y: 0.28 * (i + 1), w: 2, d: 0.5, r: 0 });
+  const RISE=0.4, DEPTH=0.35; const n = Math.round(top / RISE);
+  for (let i = 0; i < n; i++) F.push({ x: 0, z: -i * DEPTH, y: RISE * (i + 1), w: 2, d: DEPTH, r: 0 });
   return F;
 }
 
 // ١) طلوع: يمشي ٦ ثواني لفوق ويوصل منسوب أعلى درجة
-window.__FLOORS = stairs(3.6);
+window.__FLOORS = stairs(4.0);
 Object.assign(P, { x: 0, z: 2, y: EYE, yaw: 0, dead: 0, crouch: 0, prone: 0, vy: 0, grounded: 1, floorY: 0 });
 let top = 0;
-for (let i = 0; i < 120; i++) { move(1 / 60, { keys: { KeyW: 1 }, boxes: [], BND: 125 }); top = Math.max(top, P.y - EYE); }
+for (let i = 0; i < 90; i++) { move(1 / 20, { keys: { KeyW: 1 }, boxes: [], BND: 125 }); top = Math.max(top, P.y - EYE); }
 ok('سلم: يوصل منسوب أعلى درجة (٣.٦م)', top > 3.5, { top: +top.toFixed(2), z: +P.z.toFixed(2) });
 
 // ٢) نزول: يمشي لورا وينزل من غير ما يعلّق
