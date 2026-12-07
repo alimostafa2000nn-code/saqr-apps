@@ -266,5 +266,15 @@ ok(ATTmod.isLocked('m416', 'laser') === false, 'بعد شيل الاقتصاد: 
   ok(modesOf('mk47').join() === 'burst2,single', 'Mk47 محتفظ بأنماطه (رشقة ٢)');
 }
 
+/* ---------- ٦٣: وقت التلقيم (فاضي أطول من نص) ---------- */
+{
+  const {reloadTime} = await import('../src/modules/weapons.js');
+  const d = {reload: 2.4};
+  ok(reloadTime(d, 12) === 2.4, 'تلقيم وفيه طلقة = 2.4s');
+  ok(reloadTime(d, 0) === 2.85, 'تلقيم والمخزن فاضي = 2.85s (زيادة 0.45)');
+  ok(reloadTime({reload: 2.0, reloadEmpty: 0.7}, 0) === 2.7, 'السلاح يقدر يحدد زيادته بنفسه');
+  ok(reloadTime(null, 0) === 0, 'مفيش سلاح = 0');
+}
+
 console.log(fail ? '\n' + fail + ' FAILED' : '\nALL WEAPON TESTS PASSED', '(' + pass + ' passed)');
 process.exit(fail ? 1 : 0);
