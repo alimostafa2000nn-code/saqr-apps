@@ -416,6 +416,14 @@ function drawPlayer(g, P, tx, tz) {
   g.restore();
 }
 
+const LAST = { w: 0, h: 0, cx: 0, cz: 0, sc: 0 };
+
+/* من نقطة على الميني-ماب لإحداثيات العالم — للبينج باللمس (طلب علي ٥:٢٧) */
+export function screenToWorld(px, py) {
+  if (!LAST.sc) return null;
+  return { x: LAST.cx + (px - LAST.w / 2) / LAST.sc, z: LAST.cz - (py - LAST.h / 2) / LAST.sc };
+}
+
 export function draw(g, w, h, s) {
   if (!g || w < 2 || h < 2) return stats;
   s = s || {};
@@ -426,6 +434,7 @@ export function draw(g, w, h, s) {
   const bx1 = b && b.max ? b.max[0] : 125, bz1 = b && b.max ? b.max[1] : 125;
   const sc = Math.min(w / Math.max(1, bx1 - bx0), h / Math.max(1, bz1 - bz0));
   const cx = (bx0 + bx1) / 2, cz = (bz0 + bz1) / 2;
+  LAST.w = w; LAST.h = h; LAST.cx = cx; LAST.cz = cz; LAST.sc = sc;
   const tx = x => w / 2 + (x - cx) * sc;
   const tz = z => h / 2 - (z - cz) * sc;      // +Z فوق = شمال
 

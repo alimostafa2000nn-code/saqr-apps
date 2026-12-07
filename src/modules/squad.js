@@ -26,6 +26,7 @@ import { register, get, EV, on, emit, registry } from '../shared.js';
 // أرقام لاتينية في الـHUD (قرار ٥:١٢) — AD بتاعة shared.js لسه عربية لباقي الموديولات
 const AD = n => String(n);
 import STR from '../../www/assets/i18n/strings_squad.json';
+import * as MM from './minimap.js';
 
 /* ------------------------------ نصوص ------------------------------ */
 const FALLBACK = {
@@ -307,6 +308,8 @@ function buildHud() {
     (document.body || document.documentElement).appendChild(wrap);
     hud = { root: wrap, squad, rows, bleed, bleedFill, bleedTxt, bar, chat, btns: {}, pings: [] };
     buildButtons();
+    try { buildSquadFab(); } catch (e) {}
+    try { bindMinimap(); } catch (e) {}
     return hud;
   } catch (e) { return null; }
 }
@@ -323,6 +326,86 @@ function mkBtn(key, label, onTap, opts) {
   hud.btns[key] = b;
   return b;
 }
+/* ---------- ٥:٢٧: بينج بلمسة على الميني-ماب، وزرار «فريق» عايم ---------- */
+/* consumed by: لمسة على #ph-map في الـHUD */
+function minimapTap(ev) {
+  try {
+    const box = document.getElementById('ph-map');
+    if (!box) return;
+    const cv = box.querySelector('canvas');
+    const r = (cv || box).getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const w = cv ? cv.width : r.width, h = cv ? cv.height : r.height;
+    const px = (ev.clientX - r.left) * (w / r.width);
+    const py = (ev.clientY - r.top) * (h / r.height);
+    const wp = MM && MM.screenToWorld ? MM.screenToWorld(px, py) : null;
+    if (!wp) return;
+    if (ev.cancelable) ev.preventDefault();
+    ev.stopPropagation();
+    pingAt('enemy', wp.x, wp.z);
+  } catch (e) {}
+}
+/* consumed by: buildHud — بيربط اللمسة على الميني-ماب أول ما يظهر */
+function bindMinimap() {
+  if (typeof document === 'undefined') return false;
+  const box = document.getElementById('ph-map');
+  if (!box) return false;
+  if (box.dataset.sqPing === '1') return true;
+  box.dataset.sqPing = '1';
+  box.addEventListener('pointerdown', minimapTap, true);
+  return true;
+}
+/* زرار «فريق» ٥٢px فوق زرار الضرب: بيفتح بينج/شات/أمر ٤٦px ويقفل لوحده بعد ٤ ثواني */
+function buildSquadFab() {
+  if (typeof document === 'undefined' || !document.body) return null;
+  if (document.getElementById('sq-fab')) return document.getElementById('sq-fab');
+  const vw = () => (typeof window !== 'undefined' ? window.innerWidth : 900);
+  const vh = () => (typeof window !== 'undefined' ? window.innerHeight : 560);
+  const fab = el('div', 'position:fixed;z-index:9;width:52px;height:52px;border-radius:50%;background:#000000b0;border:2px solid #ffffff66;display:flex;align-items:center;justify-content:center;font:800 13px Cairo,sans-serif;color:#fff;pointer-events:auto;user-select:none', 'فريق');
+  fab.id = 'sq-fab';
+  const menu = el('div', 'position:fixed;z-index:9;display:none;gap:6px;pointer-events:auto');
+  menu.id = 'sq-fab-menu';
+  let tHide = 0;
+  const hide = () => { menu.style.display = 'none'; if (tHide) { clearTimeout(tHide); tHide = 0; } };
+  const show = () => { menu.style.display = 'flex'; if (tHide) clearTimeout(tHide); tHide = setTimeout(hide, 4000); };
+  const mk = (t, fn) => {
+    const b = el('div', 'width:46px;height:46px;border-radius:50%;background:#000000c0;border:1px solid #ffffff66;display:flex;align-items:center;justify-content:center;font:700 11px Cairo,sans-serif;color:#fff;user-select:none', t);
+    b.addEventListener('pointerdown', (e) => { if (e.cancelable) e.preventDefault(); e.stopPropagation(); fn(); hide(); });
+    menu.appendChild(b);
+    return b;
+  };
+  mk('بينج', () => ping(cyclePing()));
+  mk('شات', () => toggleChat());
+  mk('أمر', () => orderFollow());
+  const place = () => {
+    let right = 8, bottom = 150;
+    try {
+      const fr = document.querySelector('.ph-fl') || document.querySelector('.ph-a-fire') || document.querySelector('[data-id="fire"]');
+      if (fr) { const r = fr.getBoundingClientRect(); right = Math.max(6, vw() - r.right); bottom = Math.max(6, vh() - r.top + 10); }
+      else {
+        /* مفيش زرار ضرب (مش في ماتش) — نحطها تحت الميني-ماب على اليمين، مش فوق أزرار الحركة */
+        const mm = document.getElementById('ph-map');
+        if (mm) { const m = mm.getBoundingClientRect(); right = Math.max(6, vw() - m.right); bottom = Math.max(6, vh() - m.bottom - 66); }
+      }
+    } catch (e) {}
+    fab.style.right = right + 'px'; fab.style.bottom = bottom + 'px';
+    menu.style.right = right + 'px'; menu.style.bottom = (bottom + 58) + 'px';
+  };
+  fab.addEventListener('pointerdown', (e) => {
+    if (e.cancelable) e.preventDefault(); e.stopPropagation();
+    if (menu.style.display === 'flex') hide(); else show();
+  });
+  (document.body || document.documentElement).appendChild(fab);
+  (document.body || document.documentElement).appendChild(menu);
+  place();
+  try { addEventListener('resize', place); } catch (e) {}
+  /* أزرار اللمس بتتعمل بعد الهود — فبنعيد التموضع كل شوية (رخيص) */
+  /* الميني-ماب كمان بيتعمل بعد الهود — بنحاول نربط اللمسة في نفس المؤقت */
+  try { setInterval(() => { place(); bindMinimap(); }, 1200); } catch (e) {}
+  S.fabPlace = place;
+  return fab;
+}
+
 function buildButtons() {
   // 178: إحياء بالضغط المستمر (نقيس الضغط/الرفع)
   const rev = mkBtn('revive', T('sq_revive'), () => { S.reviveHeld = true; }, { hidden: true });
@@ -484,6 +567,12 @@ function ping(color) {
       x = P.x + dir.x * len; z = P.z + dir.z * len;
     } catch (e) {}
   }
+  return pingAt(c, x, z);
+}
+/* بينج في نقطة محددة في العالم — بتستخدمه لمسة الميني-ماب (٥:٢٧) */
+function pingAt(color, x, z) {
+  if (!S.cfg.pings) return false;
+  const c = PING_COLORS[color] ? color : 'enemy';
   const sp = makeSprite(PING_COLORS[c], 1.2);
   const p = { color: c, x, z, sp, at: clockMs(), label: T(c === 'enemy' ? 'sq_ping_enemy' : c === 'careful' ? 'sq_ping_careful' : 'sq_ping_move') };
   S.pings.push(p);
