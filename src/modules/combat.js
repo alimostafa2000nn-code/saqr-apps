@@ -510,7 +510,8 @@ export function bloodPool(x, z, r) {
   try {
     const tex = (_poolTex || (_poolTex = _tex('pool')));
     const geo = new THREE.CircleGeometry(1, 20);
-    const mat = new THREE.MeshBasicMaterial({ map: tex || null, color: tex ? 0xffffff : 0x6d0a06,
+    // اللون الأساسي أحمر واضح: لو التكستشر مااتعملش (كانفس مقفول) البركة تفضل حمرا مش بنّي غامق
+    const mat = new THREE.MeshBasicMaterial({ map: tex || null, color: tex ? 0xffffff : 0xa3120b,
       transparent: true, opacity: BLOODFX.poolAlpha, depthWrite: false });
     const m = new THREE.Mesh(geo, mat);
     const R = r || (BLOODFX.poolR[0] + Math.random() * (BLOODFX.poolR[1] - BLOODFX.poolR[0]));
@@ -568,7 +569,9 @@ export function hitFeedback(d) {
   // ٧٦٠: بقعة دم على جسم اللي اتضرب
   try {
     const bt = d.target ? botForTarget(d.target) : null;
-    if (bt && bt.m && pos) bloodStain(bt.m, pos, bt.max ? (bt.hp / bt.max) : 0.5);
+    // البوت بيترسم بموديل الشخصية _ch (bots.js:434) — m هو بروكسي الإصابة، الدم على _ch
+    const mdl = bt && (bt._ch || bt.m);
+    if (mdl && pos) bloodStain(mdl, pos, bt.max ? (bt.hp / bt.max) : 0.5);
   } catch (e) {}
   return { kill: !!d.kill, dmg, pos };
 }
