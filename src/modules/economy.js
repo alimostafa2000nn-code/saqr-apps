@@ -78,6 +78,7 @@ function blank() {
     boxes: 0,
     season: { id: 'S1', xp: 0, tier: 1, claimed: [] },
     points: 0,
+    rivals: [],
   };
 }
 
@@ -462,7 +463,10 @@ export function recordMatch(res, live) {
   addCoins(coins);
 
   // نقاط الرتبة (محلي، مفيش سيرفر)
+  const rankBefore = rankOf(P.points).name;
   P.points = Math.max(0, (P.points || 0) + (win ? 25 : -5) + kills * 3);
+  const rankAfter = rankOf(P.points).name;
+  const rankUp = rankBefore !== rankAfter ? rankAfter : null;
   // الموسم: خبرة المسار المجاني
   P.season.xp = (P.season.xp || 0) + xp;
   P.season.tier = seasonTier(P.season.xp);
@@ -480,6 +484,7 @@ export function recordMatch(res, live) {
   const summary = {
     xp, coins, levels, level: P.level, firstWin, drop, flawless, rank, win,
     assists, leftMoney: Math.max(0, Math.round(L.leftMoney || 0)), matchCoins: Math.max(0, Math.round(L.bonusCoins || 0)),
+    rankUp, points: P.points,
     skins: newSkins,
     missionsDone: doneDaily.concat(doneWeekly), row, ach,
     rankName: rankOf(P.points).name, seasonTier: P.season.tier,
@@ -996,6 +1001,9 @@ function injectCss() {
 #eco-panel .ico{width:26px;height:26px;flex:0 0 auto;opacity:.95}
 #eco-buy .mico,.mico{width:15px;height:15px;vertical-align:-2px;flex:0 0 auto}
 .mval{font-weight:700}
+#eco-panel .rin{width:100%;box-sizing:border-box;margin-top:6px;padding:8px 10px;border-radius:10px;
+ background:#ffffff12;border:1px solid #ffffff26;color:#f2eee2;font:inherit;font-size:14px}
+#eco-panel .card.on{border-color:#d8b45a;background:#d8b45a12}
 #eco-panel .ach{border-color:#ffffff1f}
 #eco-panel .ach.on{border-color:#d8b45a;background:#d8b45a14}
 #eco-panel .ach.on .nm{color:#f3d98d}
@@ -1120,6 +1128,14 @@ function accPct() {
   return s.shots > 0 ? Math.round(clamp(s.hits / s.shots, 0, 1) * 100) : 0;
 }
 
+function rankBar() {
+  const r = rankOf(P.points);
+  if (!r.next) return '<div class="bar"><i style="width:100%"></i></div>';
+  const span = Math.max(1, r.next - r.min);
+  const pct = Math.round(clamp((P.points - r.min) / span, 0, 1) * 100);
+  return '<div class="bar"><i style="width:' + pct + '%"></i></div>';
+}
+
 function tabProgress() {
   const need = xpForLevel(P.level), have = xpInLevel(P.xp);
   const pct = Math.round(clamp(have / need, 0, 1) * 100);
@@ -1145,7 +1161,8 @@ function tabProgress() {
     statLine(tr('best', 'أفضل مباراة'), n(s.bestKills) + ' ' + tr('kills', 'قتلات')) +
     '</div></div>' +
     '<div class="card"><div class="row"><b>' + tr('rank', 'الرتبة') + '</b><span class="k" style="color:' + rankOf(P.points).color + '">' +
-    rankOf(P.points).name + '</span></div><div class="k" style="margin-top:6px">' + n(P.points) + ' ' + tr('points', 'نقطة') +
+    rankOf(P.points).name + '</span></div>' + rankBar() +
+    '<div class="k" style="margin-top:6px">' + n(P.points) + ' ' + tr('points', 'نقطة') +
     (rankOf(P.points).next ? (' · ' + tr('next_rank', 'باقي') + ' ' + n(Math.max(0, rankOf(P.points).next - P.points))) : '') + '</div></div>' +
     '<div class="card"><div class="row"><b>' + tr('login', 'مكافأة الدخول') + '</b><span class="k">' +
     n(P.login.streak) + '/٧</span></div>' +
@@ -1331,6 +1348,63 @@ function tabItems() {
   return out + '<div class="card"><div class="row"><span>' + tr('boxes', 'صناديق اتفتحت') + '</span><b>' + n(P.boxes) + '</b></div></div>';
 }
 
+function rivalScore(r) {
+  const kd = (r.deaths || 0) > 0 ? (r.kills || 0) / r.deaths : (r.kills || 0);
+  return Math.round(kd * 100 + (r.acc || 0));
+}
+
+function myScore() {
+  const s = P.stats;
+  const kd = s.deaths > 0 ? s.kills / s.deaths : s.kills;
+  return Math.round(kd * 100 + accPct());
+}
+
+export function addRival(name, kills, deaths, acc) {
+  const nm = String(name || '').trim().slice(0, 14);
+  if (!nm) return { ok: false, why: 'name' };
+  const k = Math.max(0, Math.round(+kills || 0)), d = Math.max(0, Math.round(+deaths || 0));
+  const a = clamp(Math.round(+acc || 0), 0, 100);
+  if (!k && !d) return { ok: false, why: 'numbers' };
+  P.rivals = (Array.isArray(P.rivals) ? P.rivals : []).filter(r => r.name !== nm);
+  P.rivals.push({ name: nm, kills: k, deaths: d, acc: a, at: Date.now() });
+  P.rivals = P.rivals.slice(-3);      // ٣ أصحاب كفاية على نفس الجهاز
+  save();
+  return { ok: true };
+}
+export function removeRival(name) {
+  P.rivals = (Array.isArray(P.rivals) ? P.rivals : []).filter(r => r.name !== name);
+  save();
+  return true;
+}
+
+function tabFriends() {
+  const rivals = Array.isArray(P.rivals) ? P.rivals : [];
+  const me = { name: tr('you', 'إنت'), kills: P.stats.kills, deaths: P.stats.deaths, acc: accPct(), me: true };
+  const all = [me].concat(rivals).sort((a, b) => rivalScore(b) - rivalScore(a));
+  const rows = all.map((r, i) => {
+    const kd = (r.deaths || 0) > 0 ? nd(r.kills / r.deaths, 2) : n(r.kills);
+    return '<div class="card' + (r.me ? ' on' : '') + '"><div class="row"><div>' + n(i + 1) + '. ' + r.name + '</div>' +
+      (r.me ? '<span class="done">' + tr('you', 'إنت') + '</span>'
+        : '<button class="btn off" data-delrival="' + r.name + '">' + tr('remove', 'شيل') + '</button>') + '</div>' +
+      '<div class="k" style="margin-top:4px">' + n(r.kills) + ' ' + tr('kills', 'قتلات') + ' · ' + n(r.deaths) + ' ' + tr('deaths', 'موت') +
+      ' · ' + tr('kd', 'قتل/موت') + ' ' + kd + ' · ' + tr('acc', 'دقة') + ' ' + n(r.acc) + '٪</div></div>';
+  }).join('');
+  const cmp = rivals.map(r => {
+    const dk = P.stats.kills - r.kills, da = accPct() - r.acc;
+    const arrow = v => (v > 0 ? '<span style="color:#7ed07e">▲ ' + n(Math.abs(v)) + '</span>' : v < 0 ? '<span style="color:#e07a6a">▼ ' + n(Math.abs(v)) + '</span>' : '<span class="k">=</span>');
+    return '<div class="card"><div class="row"><div>' + tr('vs', 'ضد') + ' ' + r.name + '</div><span class="k">' + tr('kills', 'قتلات') + ' ' + arrow(dk) + ' · ' + tr('acc', 'دقة') + ' ' + arrow(da) + '</span></div></div>';
+  }).join('');
+  return '<div class="card"><div class="row"><b>' + tr('tab_friends', 'الأصحاب') + '</b><span class="k">' +
+    tr('friends_hint', 'أرقام على نفس الجهاز، من غير أي حساب أو إنترنت') + '</span></div></div>' + rows + cmp +
+    '<div class="card"><div class="row"><b>' + tr('add_rival', 'ضيف صاحبك') + '</b></div>' +
+    '<input class="rin" id="eco-rival-name" maxlength="14" placeholder="' + tr('rival_name', 'اسم صاحبك') + '">' +
+    '<div class="grid" style="margin-top:6px">' +
+    '<input class="rin" id="eco-rival-kills" inputmode="numeric" placeholder="' + tr('kills', 'قتلات') + '">' +
+    '<input class="rin" id="eco-rival-deaths" inputmode="numeric" placeholder="' + tr('deaths', 'موت') + '">' +
+    '<input class="rin" id="eco-rival-acc" inputmode="numeric" placeholder="' + tr('acc', 'دقة') + '٪">' +
+    '</div><button class="btn" data-addrival="1" style="margin-top:8px">' + tr('add', 'ضيف') + '</button></div>';
+}
+
 function tabHistory() {
   if (!P.history.length) return '<div class="card">' + tr('no_history', 'لسه مفيش مباريات مسجّلة.') + '</div>';
   return P.history.map((h, i) => {
@@ -1355,6 +1429,7 @@ function bodyFor(tab) {
   if (tab === 'items') return tabItems();
   if (tab === 'history') return tabHistory();
   if (tab === 'challenges') return tabChallenges();
+  if (tab === 'friends') return tabFriends();
   return tabProgress();
 }
 
@@ -1363,6 +1438,7 @@ function renderPanel() {
   const tabs = [['progress', tr('tab_progress', 'التقدم')], ['missions', tr('tab_missions', 'المهام')],
     ['shop', tr('tab_shop', 'المتجر')], ['ach', tr('tab_ach', 'الإنجازات')], ['season', tr('tab_season', 'الموسم')],
     ['weapons', tr('tab_weapons', 'الأسلحة')], ['challenges', tr('tab_challenges', 'تحديات الأسلحة')],
+    ['friends', tr('tab_friends', 'الأصحاب')],
     ['items', tr('tab_items', 'المقتنيات')], ['history', tr('tab_history', 'السجل')]];
   const head = '<div class="top"><div class="ttl">' + tr('title', 'التقدم والاقتصاد') + '</div>' +
     '<div class="x" data-close="1">✕</div></div>' +
@@ -1404,7 +1480,7 @@ export function closePanel() {
 function onPanelClick(e) {
   const raw = e.target;
   if (!raw) return;
-  const hit = raw.closest ? raw.closest('[data-close],[data-tab],[data-claim],[data-equip],[data-buy],[data-prev],[data-season]') : null;
+  const hit = raw.closest ? raw.closest('[data-close],[data-tab],[data-claim],[data-equip],[data-buy],[data-prev],[data-season],[data-addrival],[data-delrival]') : null;
   const t = hit || raw;
   if (!t || !t.dataset) return;
   if (t.dataset.close) { closePanel(); return; }
@@ -1421,6 +1497,13 @@ function onPanelClick(e) {
     renderPanel(); refreshChip(); return;
   }
   if (t.dataset.prev) { showPreview(t.dataset.prev); return; }
+  if (t.dataset.addrival) {
+    const g = id => { const e2 = el.root.querySelector && el.root.querySelector('#' + id); return e2 ? e2.value : ''; };
+    const r = addRival(g('eco-rival-name'), g('eco-rival-kills'), g('eco-rival-deaths'), g('eco-rival-acc'));
+    toastMsg(r.ok ? tr('rival_added', 'اتضاف') : tr('rival_bad', 'اكتب الاسم والأرقام'));
+    renderPanel(); return;
+  }
+  if (t.dataset.delrival) { removeRival(t.dataset.delrival); renderPanel(); return; }
   if (t.dataset.season) {
     const r = claimSeason(+t.dataset.season);
     if (r.ok) toastMsg(tr('claimed_toast', 'استلمت') + ' ' + n(r.coins));
@@ -1465,6 +1548,7 @@ function showSummary(sum) {
   if (r0.kills != null) lines.push('<div class="sc">' + n(r0.kills) + ' ' + tr('kills', 'قتلات') + ' · ' + n(r0.deaths || 0) + ' ' + tr('deaths', 'موت') +
     (sum.rank > 0 ? ' · ' + tr('rank_n', 'ترتيب') + ' ' + n(sum.rank) : '') + '</div>');
   lines.push('<div class="big">+' + n(sum.xp) + ' ' + tr('xp', 'خبرة') + ' · +' + n(sum.coins) + ' 🪙</div>');
+  if (sum.rankUp) lines.push('<div class="l">' + tr('rank_up', 'طلعت رتبة') + ': ' + sum.rankUp + '</div>');
   for (const sk of (sum.skins || [])) lines.push('<div class="l">' + tr('new_skin', 'سكن جديد') + ': ' + sk.name + '</div>');
   if (sum.leftMoney) lines.push('<div class="l">' + tr('left_money', 'فلوس الماتش') + ': ' + n(sum.leftMoney) + ' → +' + n(sum.matchCoins || 0) + ' 🪙</div>');
   if (sum.assists) lines.push('<div class="l">' + tr('assists', 'مساعدات') + ': ' + n(sum.assists) + '</div>');

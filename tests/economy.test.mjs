@@ -411,5 +411,22 @@ const ch2 = E.weaponChallenges();
 ok4(ch2[0].skins.filter(x => x.owned).length === 3, 'kills that passed a threshold earlier still grant the skin');
 ok4(ch2[0].next && ch2[0].next.kills === 50, 'the next skin is the first one not yet earned');
 ok4(ch2[0].next.kills > ch2[0].kills, 'the next skin threshold is always ahead of the current kills');
+
+/* ---------- ريجريشن ١١: الأصحاب (٥٨٨+٥٩٨) وترقية الرتبة (٢٧٧) ---------- */
+E.__test.setProfile({ stats: { kills: 40, deaths: 20, shots: 100, hits: 50 } });
+ok4(E.addRival('سيف', 60, 30, 40).ok === true, 'adding a rival works');
+ok4(E.__test.profile.rivals.length === 1, 'the rival is stored');
+ok4(E.addRival('', 5, 5, 10).ok === false, 'a rival without a name is refused');
+ok4(E.addRival('سيف', 10, 5, 20).ok === true && E.__test.profile.rivals.length === 1, 'the same name replaces, not duplicates');
+E.addRival('أحمد', 5, 5, 10); E.addRival('كريم', 8, 4, 30); E.addRival('مصطفى', 9, 3, 35);
+ok4(E.__test.profile.rivals.length === 3, 'only three rivals are kept');
+E.removeRival('أحمد');
+ok4(E.__test.profile.rivals.every(r => r.name !== 'أحمد'), 'removing a rival works');
+
+E.__test.setProfile({ points: 599 });
+const sumRank = E.recordMatch({ winner: 0, scoreboard: [{ human: true }], duration: 120 },
+  { kills: 7, deaths: 1, duration: 120, weaponKills: {} });
+ok4(sumRank.points > 599, 'rank points move with the match');
+ok4(sumRank.rankUp === 'فضي', 'crossing 600 points reports the new rank');
 console.log(fail ? '\n' + fail + ' FAILED, ' + pass + ' passed' : '\nALL ECONOMY TESTS PASSED (' + pass + ' passed)');
 process.exit(fail ? 1 : 0);
