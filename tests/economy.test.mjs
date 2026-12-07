@@ -327,5 +327,20 @@ const afterFirst = E.__test.profile.coins;
 const b2nd = E.buyItem('wpn_sand');
 ok4(b2nd.ok === false && b2nd.why === 'owned', 'buying the same item twice is refused as owned');
 ok4(E.__test.profile.coins === afterFirst, 'the refused second purchase charges nothing');
+
+/* ---------- ريجريشن ٦: الحاجز مايتدفعش لو ماتحطّش ---------- */
+E.startMatchEconomy();
+E.__test.M.money = 2000;
+const savedCtx = ctx;
+const noPlace = { P: ctx.P, W: ctx.W, bots: [] };   // من غير scene ولا boxes
+const prevCTX = globalThis.__CTX;
+ctx.boxes = undefined; ctx.scene = undefined;
+const cv = E.buy('cover');
+ok4(cv.ok === false && cv.why === 'no_place', 'cover refused when it cannot be placed');
+ok4(E.matchMoney().money === 2000, 'refused cover charges nothing');
+ctx.boxes = []; ctx.scene = {};
+const cv2 = E.buy('cover');
+ok4(cv2.ok === true && E.matchMoney().money === 1600, 'cover charges 400 when it is placed');
+ok4(ctx.boxes.length === 1, 'the cover collision box is in the world');
 console.log(fail ? '\n' + fail + ' FAILED, ' + pass + ' passed' : '\nALL ECONOMY TESTS PASSED (' + pass + ' passed)');
 process.exit(fail ? 1 : 0);

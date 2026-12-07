@@ -128,5 +128,6 @@
   "empty_slot": "فاضي",
   "no_armor": "مفيش درع",
   "carry": "اللي معاك",
-  "already_owned": "عندك أصلاً"
+  "already_owned": "عندك أصلاً",
+  "no_place": "مش عارف أحطه هنا"
 }

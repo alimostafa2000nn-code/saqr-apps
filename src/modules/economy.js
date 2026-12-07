@@ -566,7 +566,8 @@ export function buy(key) {
     const tp = (WEAP.def && WEAP.def.ammo) || '5.56';
     try { giveAmmo(tp, MATCH.ammoBox); } catch (e) {}
   } else if (key === 'cover') {
-    deployCover();
+    // لو الحاجز ماتحطّش فعلاً (مفيش مشهد ولا شبكة تصادم) مفيش دفع
+    if (!deployCover()) { toastMsg(tr('no_place', 'مش عارف أحطه هنا')); return { ok: false, why: 'no_place' }; }
   }
   matchAdd(-price);
   M.spent += price;
@@ -612,12 +613,13 @@ export function repeatLoadout() {
 
 function deployCover() {
   const ctx = CTX;
-  if (!ctx) return;
+  if (!ctx) return false;
   const P0 = ctx.P || { x: 0, z: 0, yaw: 0 };
   const d = 2.4;
   const x = (P0.x || 0) + Math.sin(P0.yaw || 0) * d, z = (P0.z || 0) + Math.cos(P0.yaw || 0) * d;
   const box = { x, z, w: 2.2, d: 0.5, r: (P0.yaw || 0), h: 1.1, k: 'sand' };
-  if (Array.isArray(ctx.boxes)) ctx.boxes.push(box);   // التصادم: شبكة spatial بتتبني تاني لما المصفوفة تتغير
+  let placed = false;
+  if (Array.isArray(ctx.boxes)) { ctx.boxes.push(box); placed = true; }   // التصادم: شبكة spatial بتتبني تاني لما المصفوفة تتغير
   try {
     if (ctx.scene && ctx.scene.add) {
       const m = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.1, 0.5), new THREE.MeshPhongMaterial({ color: 0x9a8a63 }));
@@ -626,9 +628,11 @@ function deployCover() {
       m.userData.kind = 'sand';
       ctx.scene.add(m);
       if (Array.isArray(ctx.worldMeshes)) ctx.worldMeshes.push(m);
+      placed = true;
     }
   } catch (e) {}
-  emit('economy_cover', { x, z });
+  if (placed) emit('economy_cover', { x, z });
+  return placed;
 }
 
 /* ============================== متابعة المباراة ============================== */
