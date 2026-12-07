@@ -1584,8 +1584,9 @@ export function damageNumber(worldPos, amount, kill) {
   const d = document.createElement('div');
   d.className = 'd' + (kill ? ' kill' : '');
   d.textContent = AD(amount | 0);
-  d.style.left = clamp(x, 4, 96) + '%';
-  d.style.top = clamp(y, 4, 92) + '%';
+  // بعيد شوية عن مركز الشاشة عشان رقم الضرر ما يغطّيش علامة الإصابة
+  d.style.left = clamp(x + 2, 4, 96) + '%';
+  d.style.top = clamp(y + 2, 4, 92) + '%';
   UI.dmg.appendChild(d);
   setTimeout(() => { if (d.parentNode) d.parentNode.removeChild(d); }, 800);
 }
