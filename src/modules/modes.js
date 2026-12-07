@@ -556,25 +556,32 @@ function create(ctx) {
       const dup = document.querySelectorAll('#modehud');
       for (let i = 0; i < dup.length; i++) if (dup[i].parentNode) dup[i].parentNode.removeChild(dup[i]);
     } catch (e) {}
-    const host = document.getElementById('hud') || document.body;
+    /* الجسم مش #hud: على ٧٤٠×٣٦٠ كان العنصر بيتزحزح لـx=-٩١ جوه #hud (بوكس الأب مش بعرض الشاشة)
+       وبيتقص من الشمال. fixed على body مستقل عن أي أب. */
+    const host = (typeof document !== 'undefined' && document.body) ? document.body : document.getElementById('hud');
     if (!host) return null;
     const el = document.createElement('div');
     el.id = 'modehud';
     /* سطر واحد صغير في الركن فوق-شمال، شفاف، من غير شكل أزرار —
        الكتلة القديمة (159×133 في نص الشاشة) كانت شكلها أزرار ومش HUD.
        ببجي مبتحطّش كتلة زي دي في نص الشاشة. */
-    el.style.cssText = 'position:absolute;left:6px;top:4px;display:flex;' +
+    /* ٧٤٠×٣٦٠: السطر كان بيلفّ سطرين وبيتلصّ من يمين الشاشة وبيقع فوق شريط «مستوى».
+       سطر واحد + أقصى عرض = الشاشة ناقص شريط المستوى (٩٠px) + ellipsis.
+       top: max(40px, 8.6vmin) — ٤٠px بتعدّي شريط «مستوى» (y≈٤٧)، والـvmin بيسيب هامشه على الشاشات الكبيرة. */
+    el.style.cssText = 'position:fixed;left:6px;right:auto;bottom:auto;display:flex;flex-wrap:nowrap;min-width:0;line-height:1.35;' +
+      'max-width:calc(100vw - 90px);overflow:hidden;white-space:nowrap;' +
       'flex-direction:row;align-items:baseline;gap:6px;direction:rtl;color:#fff;opacity:.72;' +
       'text-shadow:0 1px 2px #000;pointer-events:none;z-index:5;font-family:sans-serif;font-size:11px';
+    try { el.style.setProperty('top', 'max(40px, 8.6vmin)', 'important'); } catch (e) { el.style.top = '40px'; }
     const a = document.createElement('div');
     a.className = 'mh1';
-    a.style.cssText = 'font-size:11px;font-weight:700;background:none;padding:0;white-space:nowrap';
+    a.style.cssText = 'font-size:11px;font-weight:700;background:none;padding:0;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis';
     const b = document.createElement('div');
     b.className = 'mh2';
-    b.style.cssText = 'font-size:11px;background:none;padding:0;gap:6px;align-items:center';
+    b.style.cssText = 'font-size:11px;background:none;padding:0;gap:6px;align-items:center;display:flex;flex-wrap:nowrap;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis';
     const c = document.createElement('div');
     c.className = 'mh3';
-    c.style.cssText = 'font-size:11px;opacity:.85;background:none;padding:0;white-space:nowrap';
+    c.style.cssText = 'font-size:11px;opacity:.85;background:none;padding:0;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis';
     el.appendChild(a); el.appendChild(b); el.appendChild(c);
     host.appendChild(el);
     hudEl = { el, a, b, c };
