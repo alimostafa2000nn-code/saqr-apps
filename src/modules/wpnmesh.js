@@ -406,6 +406,8 @@ const WSTYLE = {
   steel_blued:         [0x3d4856, 0.90, 0.32],
   wood_walnut_dark:    [0x4a2f1c, 0.05, 0.58],
   wood_light_worn:     [0x8a6437, 0.05, 0.62],
+  wpn_skin:            [0xa9795a, 0.02, 0.78],
+  wpn_sleeve:          [0x39412f, 0.05, 0.90],
 };
 let _ENV = null, _ENV_TRIED = false;
 export function gunEnv(renderer) {
@@ -453,8 +455,8 @@ export function styleGun(root, renderer) {
    هنا بنبني نفس الأسلحة هندسيًا بحواف مشطوفة، ماسورة أسطوانية، حاضن مثقّب،
    مخزن منحني بقطاعات، أخمص أنبوبي، قبضة بزاوية، رِيل بفتحات، ومنظار حديدي.
    كل جزء بياخد اسم خامة (معدن/بوليمر/خشب/مطاط) وstyleGun بيلوّنه ويلمّعه. */
-const MATN = { metal: 'wpn_gunmetal', poly: 'wpn_polymer_black', wood: 'wpn_wood_walnut_dark', rubber: 'wpn_grip_rubber', steel: 'wpn_steel_polished' };
-const MATC = { wpn_gunmetal: 0x4e545a, wpn_polymer_black: 0x2a2d31, wpn_wood_walnut_dark: 0x4a2f1c, wpn_grip_rubber: 0x232529, wpn_steel_polished: 0x8b939b };
+const MATN = { metal: 'wpn_gunmetal', poly: 'wpn_polymer_black', wood: 'wpn_wood_walnut_dark', rubber: 'wpn_grip_rubber', steel: 'wpn_steel_polished', skin: 'wpn_skin', sleeve: 'wpn_sleeve' };
+const MATC = { wpn_gunmetal: 0x4e545a, wpn_polymer_black: 0x2a2d31, wpn_wood_walnut_dark: 0x4a2f1c, wpn_grip_rubber: 0x232529, wpn_steel_polished: 0x8b939b, wpn_skin: 0xa9795a, wpn_sleeve: 0x39412f };
 function _rr(w, h, r) {
   const s = new THREE.Shape(), x = -w / 2, y = -h / 2;
   r = Math.min(r, w * 0.45, h * 0.45);
@@ -479,6 +481,7 @@ export const ARSPEC = {
 export function buildAR(id, o = {}) {
   const S = ARSPEC[id] || ARSPEC.m416;
   const g = new THREE.Group();
+  const mtl = (k) => new THREE.MeshStandardMaterial({ name: MATN[k], color: MATC[MATN[k]] || 0x4e545a });
   const put = (geo, mat, x, y, z, rx, ry, rz) => {
     const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ name: MATN[mat], color: MATC[MATN[mat]] || 0x4e545a }));
     m.position.set(x || 0, y || 0, z || 0);
@@ -546,6 +549,20 @@ export function buildAR(id, o = {}) {
   put(bev(0.004, 0.026, 0.006, 0.001), 'metal', 0, 0.07, zF);
   // مقبض الإحكام الجانبي
   put(bev(0.012, 0.012, 0.05, 0.002), 'metal', W / 2 - 0.004, 0.03, zR0 - 0.04);
+  // ===== ٢٠:١٧: إيدين — يمين على المقبض، شمال على الحاضن، بأكمام =====
+  // (بلوكات بسيطة: كف + إبهام + ساعد؛ بتتحرك مع السلاح لأنها جواه)
+  const handR = new THREE.Group();
+  handR.position.set(0.008, -0.072, 0.036); handR.rotation.x = -0.30;
+  const fistR = new THREE.Mesh(bev(0.052, 0.075, 0.062, 0.012), mtl('skin')); handR.add(fistR);
+  const thumbR = new THREE.Mesh(bev(0.018, 0.05, 0.02, 0.008), mtl('skin')); thumbR.position.set(-0.03, 0.012, -0.012); handR.add(thumbR);
+  const armR = new THREE.Mesh(_cyl(0.026, 0.024, 0.24, 10), mtl('sleeve')); armR.rotation.x = 0.62; armR.position.set(0.012, -0.048, 0.125); handR.add(armR);
+  g.add(handR);
+  const handL = new THREE.Group();
+  handL.position.set(-0.004, -0.022, hgZ - 0.02);
+  const fistL = new THREE.Mesh(bev(0.05, 0.062, 0.10, 0.012), mtl('skin')); handL.add(fistL);
+  const thumbL = new THREE.Mesh(bev(0.016, 0.045, 0.05, 0.008), mtl('skin')); thumbL.position.set(0.028, 0.022, 0.0); handL.add(thumbL);
+  const armL = new THREE.Mesh(_cyl(0.024, 0.022, 0.26, 10), mtl('sleeve')); armL.rotation.x = -0.95; armL.rotation.z = 0.22; armL.position.set(-0.052, -0.032, 0.135); handL.add(armL);
+  g.add(handL);
   // نقطة الفوهة في إطار الموديل (قبل التطبيع) — الليزر بيرمي منها بالظبط
   g.userData.muzzleLocal = new THREE.Vector3(0, 0.006, zBar1 - 0.03);
   // تطبيع الطول الكلي على طول المانيفست
