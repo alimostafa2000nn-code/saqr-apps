@@ -41,6 +41,7 @@
    ========================================================================== */
 
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as character from './character.js';   // الجندي الحقيقي للوبي (char_01.glb + idle)
 import { game as SQ_GAME, on as busOn, emit as busEmit, EV as BUS_EV } from '../shared.js';
 import * as squad from './squad.js';
@@ -102,7 +103,7 @@ const BOT_NAMES = ['فهد', 'صقر', 'نمر', 'ذئب', 'أسد', 'سيف', '
 /* سقف البوتات: ٢٠ (قرار علي النهائي ٣:٣٤ — من ٢ لـ٢٠ لاعب، الغالب ٦–١٥).
    التوليد الفعلي محدود كمان بـbotCap() في main.js وmaxBots في bots.js — الاتنين مش ملفي. */
 const MAX_BOTS = 20;
-const MIN_BOTS = 0;                       // ٠ = مفيش بوتات (الافتراضي الجديد، علي ٤:٥٩)
+const MIN_BOTS = 2;                       // السلايدر: ٢–٢٠
 /* ألوان السكواد: كل زميل لون ثابت وواضح (زي ببجي) */
 const SQ_COLORS = ['#d8b45a', '#6ea8fe', '#69db7c', '#ffa94d'];
 const ENEMY_COLOR = '#ff4b3e';        // لون اسم العدو (٤:١١)
@@ -129,15 +130,6 @@ const MODES = {
     zone: true, zoneDps: 1, scoreLimit: 0, win: 'survive', record: false,
     squad: 4, bots: 15,                       // افتراضي: ١٦ لاعب (قرار ٣:٣٦)                                   // زي ببجي: ٤ في الفريق
   },
-  /* ميني: خريطة صغيرة كثيفة + قتال سريع + ماتش قصير (عكس الكلاسيك) */
-  mini: {
-    id: 'mini', key: 'mode_mini', name: 'ميني', short: 'سريع',
-    desc: 'خريطة صغيرة كثيفة، رجوع فوري، وماتش قصير ٥ دقايق. قتال من أول ثانية.',
-    descKey: 'mode_mini_desc',
-    teamBased: true, teams: 2, teamsAllowed: [1, 2],
-    times: [3, 5, 8], time: 5, respawn: 'infinite', tickets: 0,
-    zone: true, zoneDps: 2, scoreLimit: 30, win: 'score', record: true
-  },
   /* 162: كلاسيك بلا زون — نفس قواعد البقاء من غير دايرة ولا ضرر برّة */
   nozone: {
     id: 'nozone', key: 'mode_nozone', name: 'كلاسيك بلا زون', short: 'بلا زون',
@@ -163,6 +155,7 @@ const MODES = {
     times: [3, 5], time: 4, respawn: 'infinite', tickets: 0,
     zone: false, zoneDps: 0, scoreLimit: 25, win: 'score', record: false,
     squad: 4, bots: 7, mapSize: 'small',   // ٨ لاعبين ٤×٤ على خريطة صغيرة — قرار ٣:٥٢
+    difficulty: 1,                          // «سهل» (DIFF[1] في bots.js) — قرار علي ٥:٠٠: اللعبة سهلة مش صعبة
   },
   /* سيطرة: نقط بتتجمع */
   control: {
@@ -464,10 +457,7 @@ function normalize(cfg) {
   const preset = PRESETS[presetId];
   const pcRaw = cfg.playerCount !== undefined ? cfg.playerCount
     : (cfg.players !== undefined ? cfg.players : cfg.bots);
-  /* ماتش لوحده (لاعب واحد، صفر بوتات) لازم يبقى لاعب واحد — preset.min كان بيفرض ٢
-     فـmodes كانت بتسجّل لاعبين اتنين واللاعب في الماتش واحد (علي ٤:٥٩). */
-  const pcWant = Math.round(num(pcRaw, preset.def));
-  const playerCount = clamp(pcWant, pcWant <= 1 ? 1 : preset.min, preset.max);
+  const playerCount = clamp(Math.round(num(pcRaw, preset.def)), preset.min, preset.max);
 
   let teams = Math.round(num(cfg.teams, def.teams));
   if (def.coop) teams = 1;
@@ -594,43 +584,29 @@ function create(ctx) {
       const dup = document.querySelectorAll('#modehud');
       for (let i = 0; i < dup.length; i++) if (dup[i].parentNode) dup[i].parentNode.removeChild(dup[i]);
     } catch (e) {}
-    /* المالك الوحيد للستايل هو الملف ده — قاعدة #modehud القديمة في index.html اتشالت
-       (left:50% + translateX(-50%) كانت بتزحزح العنصر ٩٦.٥px لليسار). */
     const host = document.getElementById('hud') || document.body;
     if (!host) return null;
     const el = document.createElement('div');
     el.id = 'modehud';
-    /* سطر واحد صغير في الركن فوق-شمال، شفاف، من غير شكل أزرار —
-       الكتلة القديمة (159×133 في نص الشاشة) كانت شكلها أزرار ومش HUD.
-       ببجي مبتحطّش كتلة زي دي في نص الشاشة. */
-    /* ٧٤٠×٣٦٠: السطر كان بيلفّ سطرين وبيتلصّ من يمين الشاشة وبيقع فوق شريط «مستوى».
-       سطر واحد + أقصى عرض = الشاشة ناقص شريط المستوى (٩٠px) + ellipsis.
-       top: max(40px, 8.6vmin) — ٤٠px بتعدّي شريط «مستوى» (y≈٤٧)، والـvmin بيسيب هامشه على الشاشات الكبيرة. */
-    /* سطر واحد مضمون: بلوك + white-space:nowrap + أبناء inline — الـflex كان بيلفّ
-       السطر التاني على ٧٤٠×٣٦٠ مهما كان flex-wrap. left:94px = يمين #eco-chip (x 10..84). */
-    el.style.cssText = 'position:absolute;left:94px;right:auto;bottom:auto;transform:none;margin:0;display:block;' +
-      'max-width:calc(100vw - 104px);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:1.35;' +
-      'direction:rtl;color:#fff;opacity:.72;' +
-      'text-shadow:0 1px 2px #000;pointer-events:none;z-index:5;font-family:sans-serif;font-size:11px';
-    /* ٧٧٠px² تقاطع مع شريط «مستوى» (مرسوم على كانفس عند y≈٤٧) — ننزل لـ٦٠px */
-    try { el.style.setProperty('top', 'max(60px, 9.6vmin)', 'important'); } catch (e) { el.style.top = '60px'; }
-    try { el.style.setProperty('transform', 'none', 'important'); el.style.setProperty('margin-left', '0', 'important'); } catch (e) {}
+    el.style.cssText = 'position:absolute;left:50%;top:8px;transform:translateX(-50%);display:flex;' +
+      'flex-direction:column;align-items:center;gap:3px;direction:rtl;color:#fff;' +
+      'text-shadow:0 1px 3px #000;pointer-events:none;z-index:5;font-family:sans-serif';
     const a = document.createElement('div');
     a.className = 'mh1';
-    a.style.cssText = 'display:inline-block;vertical-align:baseline;font-size:11px;font-weight:700;background:none;padding:0;margin:0 6px 0 0;white-space:nowrap';
+    a.style.cssText = 'font-size:19px;font-weight:700;background:#00000099;padding:3px 12px;' +
+      'border-radius:12px;white-space:nowrap';
     const b = document.createElement('div');
     b.className = 'mh2';
-    b.style.cssText = 'display:inline-flex;vertical-align:baseline;font-size:11px;background:none;padding:0;margin:0 6px 0 0;gap:6px;align-items:center;flex-wrap:nowrap;white-space:nowrap';
+    b.style.cssText = 'font-size:15px;background:#00000066;padding:2px 10px;border-radius:10px;gap:8px;align-items:center';
     const c = document.createElement('div');
     c.className = 'mh3';
-    c.style.cssText = 'display:inline-flex;vertical-align:baseline;font-size:11px;opacity:.85;background:none;padding:0;margin:0 6px 0 0;gap:6px;align-items:center;flex-wrap:nowrap;white-space:nowrap';
+    c.style.cssText = 'font-size:13px;opacity:.92;background:#0000004d;padding:2px 9px;border-radius:9px;white-space:nowrap';
     el.appendChild(a); el.appendChild(b); el.appendChild(c);
     host.appendChild(el);
     hudEl = { el, a, b, c };
     return hudEl;
   }
-  /* مكان ثابت تحت البوصلة لمعلومات الدايرة (علي ٥:١٢): البوصلة #ph-comp
-     على top:1.4vmin وارتفاع 6.2vmin، فالسطر بيبدأ تحتها بـ٤px في نص الشاشة. */
+  /* مكان ثابت تحت البوصلة لمعلومات الدايرة (علي ٥:١٢). */
   let zoneEl = null;
   function ensureZone() {
     if (zoneEl || typeof document === 'undefined') return zoneEl;
@@ -655,8 +631,7 @@ function create(ctx) {
   /* كل سطر بيتقسم أجزاء، وكل جزء بيترسم في span لوحده جوه صف direction:rtl
      عشان ترتيب الكلام العربي يبقى مظبوط من غير أي لخبطة bidi. */
   function hudText() {
-    /* قرار علي (٥:١٢): كل أرقام الـHUD لاتينية زي سبيشال فورسز وببجي.
-       بنظلّل الدوال العربية محليًا عشان السطور اللي تحت كلها تطلع لاتيني. */
+    /* قرار علي (٥:١٢): كل أرقام الـHUD لاتينية زي سبيشال فورسز وببجي. */
     const AD = n => String(n);
     const clockAr = clock;
     const pct = v => String(Math.round(clamp(v, 0, 1) * 100));
@@ -670,10 +645,10 @@ function create(ctx) {
     let title = timed ? clockAr(S.timeLeft) : '';   /* اسم الوضع اتشال — معلومة لوبي (علي ٥:١٢) */
 
     if (S.phase === 'countdown') {
-      mainParts.push('البداية بعد ' + AD(Math.max(1, Math.ceil(S.countdown / 1000))));
+      /* العدّاد ده لوبي مش HUD (قرار علي ٥:٠٥) — مش بنبعته للهود */
     } else if (S.mode === 'tdm' || S.mode === 'control' || S.mode === 'arena' || (S.mode === 'classic' && S.cfg.teams > 1)) {
       for (const tm of S.teams) {
-        mainParts.push((S.cfg.teams === 1 ? '' : (TEAM_KEYS[tm.id] || String(tm.id + 1)) + ' ') + AD(Math.floor(tm.score)));
+        mainParts.push((S.cfg.teams === 1 ? '' : TEAM_KEYS[tm.id] + ' ') + AD(Math.floor(tm.score)));
       }
       if (S.cfg.respawn === 'tickets') {
         mainParts.push('إحياء ' + S.teams.map(x => AD(Math.max(0, x.tickets))).join('/'));
@@ -682,7 +657,7 @@ function create(ctx) {
 
     /* الأوضاع اللي هدفها عدد قتلات أو هدف خاص (قناصة/مسدسات/٤٠-٥٠/علم/قنبلة) */
     if (def && def.win === 'score' && !(S.mode === 'tdm' || S.mode === 'control' || S.mode === 'arena')) {
-      for (const tm of S.teams) mainParts.push((TEAM_KEYS[tm.id] || String(tm.id + 1)) + ' ' + AD(Math.floor(tm.score)));
+      for (const tm of S.teams) mainParts.push(TEAM_KEYS[tm.id] + ' ' + AD(Math.floor(tm.score)));
       mainParts.push('الهدف ' + AD(S.cfg.scoreLimit || 0));
     }
     if (S.rounds) subParts.push('جولة ' + AD(S.rounds.cur) + '/' + AD(S.rounds.total));
@@ -704,7 +679,7 @@ function create(ctx) {
     }
 
     if (S.mode === 'classic') {
-      /* «أحياء» اتشالت (معلومة لوبي)، والدايرة اتنقلت لمكانها الثابت تحت البوصلة (علي ٥:١٢) */
+      /* «أحياء» اتشالت (معلومة لوبي)، والدايرة اتنقلت تحت البوصلة (علي ٥:١٢) */
       if (S.zone) {
         if (S.zone.shrinking) zone = 'الدايرة بتضيق · ' + AD(Math.round(S.zone.r)) + ' م';
         else if (S.zone.nextAt > S.t) {
@@ -757,18 +732,16 @@ function create(ctx) {
   function fillRow(el, parts) {
     if (!el) return;
     el.textContent = '';
-    el.style.display = parts.length ? 'inline-flex' : 'none';
+    el.style.display = parts.length ? 'flex' : 'none';
     const stack = parts.some(x => x.charAt(0) === '\n');
-    /* سطر واحد إلا لو الجزء نفسه طالب سطر جديد: 'wrap' كان بيخلّي HUD الوضع سطرين
-       على ٧٤٠×٣٦٠ (١٩٣px عرض متاح) ويدخل تحت #eco-chip. */
-    el.style.flexWrap = stack ? 'wrap' : 'nowrap';
+    el.style.flexWrap = 'wrap';
     el.style.justifyContent = 'center';
     el.style.flexDirection = stack ? 'column' : 'row';
     el.style.alignItems = 'center';
     for (let i = 0; i < parts.length; i++) {
       const sp = document.createElement('span');
       sp.textContent = parts[i].charAt(0) === '\n' ? parts[i].slice(1) : parts[i];
-      sp.style.cssText = 'display:inline-block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%';
+      sp.style.cssText = 'display:inline-block;white-space:nowrap';
       el.appendChild(sp);
     }
   }
@@ -1267,12 +1240,6 @@ function create(ctx) {
     return { team: best, tie: tied.length > 1 };
   }
 
-  /* رقم فريق (٠ = فريق اللاعب) → لون. الفريق ٠ بياخد لون اللاعب المختار. */
-  function teamColorByIdx(t) {
-    const i0 = Math.max(0, TEAM_ORDER.indexOf(TEAM_PICK.color));
-    return TEAM_ORDER[(i0 + (t | 0)) % TEAM_ORDER.length];
-  }
-
   function scoreboard() {
     const rows = S.players.filter(p => !p.wave).map(p => ({
       id: p.id, name: p.name, team: p.team, kills: p.kills, deaths: p.deaths,
@@ -1442,11 +1409,6 @@ function create(ctx) {
     if (cfg && cfg.mapJson) S.map = readMap(cfg.mapJson);
     const c = normalize(cfg);
     S.cfg = c; S.mode = c.mode;
-    /* الساحة: FLOW.mode كان بيفضل 'classic'، فاللوبي وشاشة العدة كانوا بيتظبطوا
-       على وضع تاني. (مقصور على arena — باقي الأوضاع بتظبط FLOW.mode من زرار اللوبي،
-       وتست modes.test بيتأكد إن الـflow بيفتح على classic.) */
-    try { if (c.mode === 'arena') FLOW.mode = 'arena'; } catch (e) {}
-    try { FLOW.lobbySeconds = c.lobbySeconds; } catch (e) {}
     S.seed = (Date.now() & 0xffff) || 7;
     resetState();
     S.timeLeft = c.timeMinutes * 60000;
@@ -1504,11 +1466,6 @@ function create(ctx) {
     const next = Object.assign({}, S.cfg, patch || {});
     const c = normalize(next);
     S.cfg = c; S.mode = c.mode;
-    /* الساحة: FLOW.mode كان بيفضل 'classic'، فاللوبي وشاشة العدة كانوا بيتظبطوا
-       على وضع تاني. (مقصور على arena — باقي الأوضاع بتظبط FLOW.mode من زرار اللوبي،
-       وتست modes.test بيتأكد إن الـflow بيفتح على classic.) */
-    try { if (c.mode === 'arena') FLOW.mode = 'arena'; } catch (e) {}
-    try { FLOW.lobbySeconds = c.lobbySeconds; } catch (e) {}
     return settings();
   }
   function setTime(min) {
@@ -1589,15 +1546,12 @@ function create(ctx) {
   /* ---- الحالة ---- */
   function state() {
     const def = S.mode ? MODES[S.mode] : null;
-    /* S.cfg بيبقى null قبل أول startMatch — و main.js بينادي state() في أول نداء.
-       حارس واحد هنا بدل حراس على كل سطر (noBots/nvg كانوا من غير حارس). */
-    const cfg = S.cfg || {};
     return {
       phase: S.phase,
       mode: S.mode,
       name: def ? def.name : '',
       timeLeft: Math.max(0, S.timeLeft),
-      timeText: cfg.timeMinutes > 0 ? clockAr(S.timeLeft) : '',
+      timeText: S.cfg && S.cfg.timeMinutes > 0 ? clockAr(S.timeLeft) : '',
       elapsed: S.t,
       countdown: S.countdown,
       teams: S.teams.map(t => ({ id: t.id, name: t.name, score: Math.floor(t.score), kills: t.kills, deaths: t.deaths, tickets: t.tickets, alive: t.alive })),
@@ -1610,13 +1564,13 @@ function create(ctx) {
       result: S.result,
       rules: {
         weather: S.fx.weather || null,
-        noBots: !!cfg.noBots,
-        nvg: !!cfg.nvg,
+        noBots: !!(S.cfg && S.cfg.noBots),
+        nvg: !!(S.cfg && S.cfg.nvg),
         redZone: S.fx.red ? { x: S.fx.red.x, z: S.fx.red.z, r: S.fx.red.r, warn: S.t < S.fx.red.warnUntil } : null,
         airdrop: S.fx.drop ? { x: S.fx.drop.x, z: S.fx.drop.z, taken: S.fx.drop.taken, locked: !!(S.fx.drop.lockedUntil && S.t < S.fx.drop.lockedUntil), lockLeft: Math.max(0, Math.round((S.fx.drop.lockedUntil || 0) - S.t)) } : null,
         rounds: S.rounds ? { cur: S.rounds.cur, total: S.rounds.total, wins: Object.assign({}, S.rounds.wins) } : null,
-        hardcore: !!cfg.hardcore,
-        weaponClass: cfg.weaponClass || null,
+        hardcore: !!(S.cfg && S.cfg.hardcore),
+        weaponClass: (S.cfg && S.cfg.weaponClass) || null,
         bomb: S.bomb ? { site: S.bomb.site, planted: S.bomb.planted, plant: Math.round(S.bomb.plant),
           fuse: Math.max(0, Math.round(S.bomb.fuse)), defuse: Math.round(S.bomb.defuse),
           sites: S.bomb.sites.map(s => ({ x: s.x, z: s.z, r: s.r })) } : null,
@@ -1955,13 +1909,7 @@ function create(ctx) {
     } catch (e) {}
     return 0;
   }
-  /* تغيير السويتش بيأثر على FLOW فورًا (من غير إعادة تشغيل) */
-  try { busOn('bots_toggle', e => { FLOW.bots = (e && e.on) ? ((MODES['arena'] && MODES['arena'].bots) || 7) : 0; }); } catch (e) {}
-  const FLOW = { open: false, step: 1, mode: 'arena', faction: 'green', started: false, last: null,
-    // الساحة افتراضي (٣:٥٢) — والعدد من تعريف الوضع نفسه عشان ميتكررش رقم في مكانين
-    bots: botsFromSettings(), botsSide: 'both',   /* الافتراضي صفر بوتات — اللعب مع الجماعة (علي ٤:٥٩) */
-    /* عدد الفرق: ٢ = السلوك القديم، ٣/٤ = فرق حقيقية بألوانها (طلب علي ٤:٤٠) */
-    teams: 2 };
+  const FLOW = { open: false, step: 1, mode: 'arena', faction: 'green', started: false, last: null, bots: botsFromSettings(), botsSide: 'both' };   // صفر بوتات افتراضيًا (علي ٤:٥٩)   // الساحة هي الافتراضي (٣:٥٢)
   /* ترجمة مفاتيح القوانين — الشاشة كانت بتعرض rules_mode بالحرف */
   const RULE_LABELS = {
     rules_mode: 'الوضع', rules_time: 'الوقت', rules_rounds: 'الجولات', rules_revive: 'الإحياء',
@@ -1969,9 +1917,7 @@ function create(ctx) {
     rules_hardcore: 'هاردكور', rules_respawn: 'الرجوع', rules_score: 'حد النقاط', rules_bots: 'البوتات',
     rules_class: 'الفئة', rules_ff: 'إصابة الزميل', rules_rounds_time: 'وقت الجولة'
   };
-  /* اللوبي بيعرض لونين بس (علي ٤:٤٣). الكود قادر على ٤ — الزيادة مخفية ورا عدد الفرق. */
-  const SHOW_TEAM_COUNT = false;
-  const FACTIONS = TEAM_VISIBLE.map(id => ({ id, name: TEAM_LABELS[id] }));
+  const FACTIONS = [{ id: 'green', name: 'الأخضر' }, { id: 'red', name: 'الأحمر' }];
 
   function flowState() {
     let roster = [];
@@ -2105,12 +2051,7 @@ function create(ctx) {
   }
 
   function flowStart() {
-    /* lobbySeconds/countdown كانوا بيضيعوا هنا: flowStart بتبني cfg جديد وتنده start(cfg)،
-       فاللي اللاعب/الهارنيس محدده (lobbySeconds:3) بيرجع للافتراضي ١٥. */
-    const prev = S.cfg || {};
-    const cfg = { mode: FLOW.mode, playerCount: Math.max(2, (flowState().roster || []).length || 8), countdown: 3, faction: FLOW.faction, teams: num(FLOW.teams, 2), botCount: num(FLOW.bots, 0), botSide: FLOW.botsSide, mapSize: FLOW.mapSize || 'auto',
-      lobbySeconds: num(FLOW.lobbySeconds, num(prev.lobbySeconds, 15)),
-      countdown: num(prev.countdown, 3) };
+    const cfg = { mode: FLOW.mode, playerCount: Math.max(2, (flowState().roster || []).length || 8), countdown: 3, faction: FLOW.faction, botCount: num(FLOW.bots, 0), botSide: FLOW.botsSide, mapSize: FLOW.mapSize || 'auto' };
     let st = null;
     try { st = start(cfg); } catch (e) { st = null; }
     FLOW.started = true;
@@ -2146,107 +2087,9 @@ function create(ctx) {
         'flex-direction:column;gap:10px;padding:16px;overflow:auto;direction:rtl;font-family:Cairo,sans-serif;color:#fff';
       (document.body || document.documentElement).appendChild(panel);
     }
-    const paint = () => {
-      panel.textContent = '';
-      /* ٩٠٣: الپانل كان خلفية مصمتة #0d0f14 على z-index 99999، واللوبي الـ3D على 99998 —
-         يعني الشخصيات كانت بتترسم تحت پانل معتم ومحدش شايفها. في خطوة اللوبي بس بنسيب
-         النص فوق معتم والوسط شفاف عشان الشخصيات تبان، والخطوتين التانيتين مصمتين عادي. */
-      panel.style.background = FLOW.step === 1
-        ? 'linear-gradient(180deg,#0d0f14 0%,#0d0f14 26%,rgba(13,15,20,.82) 36%,rgba(13,15,20,.15) 48%,rgba(13,15,20,0) 58%,rgba(13,15,20,0) 84%,rgba(13,15,20,.92) 100%)'
-        : '#0d0f14';
-      panel.style.backdropFilter = FLOW.step === 1 ? 'none' : 'blur(6px)';
-      const head = document.createElement('div');
-      head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;font-size:17px;font-weight:700';
-      const title = document.createElement('div');
-      title.textContent = FLOW.step === 1 ? 'اللوبي' : FLOW.step === 2 ? 'اختيار الوضع' : 'ابدأ';
-      const close = document.createElement('div');
-      close.textContent = '✕';
-      close.style.cssText = 'padding:6px 12px;border-radius:10px;background:#ffffff22';
-      close.addEventListener('pointerdown', () => {
-        panel.style.display = 'none'; FLOW.open = false;
-        try { const D = (typeof window !== 'undefined') ? window.__DESC : null; if (D) { if (typeof D.cancel === 'function') D.cancel(); else if (typeof D.reset === 'function') D.reset(); } } catch (e) {}
-      });
-      head.appendChild(title); head.appendChild(close);
-      panel.appendChild(head);
-
-      const dots = document.createElement('div');
-      dots.style.cssText = 'display:flex;gap:6px;font-size:11px;opacity:.8';
-      for (let i = 1; i <= 3; i++) {
-        const d = document.createElement('div');
-        d.textContent = i === 1 ? '١ الفريق' : i === 2 ? '٢ الوضع' : '٣ البدء';
-        d.style.cssText = 'padding:3px 9px;border-radius:8px;background:' + (FLOW.step === i ? '#d8b45a' : '#ffffff18') + ';color:' + (FLOW.step === i ? '#111' : '#fff');
-        dots.appendChild(d);
-      }
-      panel.appendChild(dots);
-
-      if (FLOW.step === 1) {
-        const roster = flowState().roster || [];
-        const box = document.createElement('div');
-        box.style.cssText = 'display:flex;flex-direction:column;gap:6px';
-        const r1 = document.createElement('div');
-        r1.style.cssText = 'font-size:12px;opacity:.75';
-        r1.textContent = 'فريقك (' + AD(roster.length || 0) + ')';
-        box.appendChild(r1);
-        for (const m of roster) {
-          const row = document.createElement('div');
-          row.style.cssText = 'display:flex;justify-content:space-between;padding:8px 10px;border-radius:10px;background:#ffffff12';
-          const n = document.createElement('div');
-          n.textContent = (m.me ? '★ ' : '') + (m.name || 'بوت');
-          const h = document.createElement('div');
-          h.style.cssText = 'opacity:.75;font-size:12px';
-          h.textContent = m.dead ? 'خارج الماتش' : AD(Math.round(m.hp || 0)) + ' صحة';
-          row.appendChild(n); row.appendChild(h);
-          box.appendChild(row);
-        }
-        panel.appendChild(box);
-
-        const fac = document.createElement('div');
-        fac.style.cssText = 'display:flex;gap:8px';
-        for (const f of FACTIONS) {
-          const b = document.createElement('div');
-          b.textContent = 'فصيل ' + f.name;
-          b.style.cssText = 'flex:1;text-align:center;padding:10px;border-radius:12px;border:1px solid #ffffff2a;background:' +
-            (FLOW.faction === f.id ? (teamColorOf(f.id) + '55') : '#ffffff10');
-          b.addEventListener('pointerdown', () => { FLOW.faction = f.id; paint(); });
-          fac.appendChild(b);
-        }
-        panel.appendChild(fac);
-
-        /* «الأصدقاء»: آخر لعيبة لعبت معاهم + كود الغرفة — محلي، بلا سيرفر وبلا إشعارات */
-        try {
-          const rec = friendsLoad();
-          const fbox = document.createElement('div');
-          fbox.style.cssText = 'display:flex;flex-direction:column;gap:6px;margin-top:6px';
-          const fh = document.createElement('div');
-          fh.style.cssText = 'font-size:12px;opacity:.75';
-          fh.textContent = rec.length ? 'آخر لعيبة لعبت معاهم' : 'لسه مفيش لعيبة لعبت معاهم — أول ماتش هيتسجل هنا';
-          fbox.appendChild(fh);
-          const room = encodeRules({ mode: FLOW.mode, botCount: FLOW.bots, botSide: FLOW.botsSide, mapSize: FLOW.mapSize || 'auto' });
-          for (const p2 of rec.slice(0, 5)) {
-            const row = document.createElement('div');
-            row.style.cssText = 'display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:#ffffff12;font-size:12px';
-            const nm = document.createElement('div');
-            nm.textContent = p2.name;
-            nm.style.cssText = 'margin-inline-end:auto';
-            const mt = document.createElement('div');
-            mt.textContent = AD(num(p2.matches, 0)) + ' ماتش';
-            mt.style.cssText = 'opacity:.7';
-            const cp = document.createElement('div');
-            cp.textContent = 'كود الغرفة';
-            cp.style.cssText = 'padding:4px 10px;border-radius:9px;background:#ffffff22';
-            cp.addEventListener('pointerdown', () => { try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(room); } catch (e) {} cp.textContent = 'اتنسخ'; });
-            row.appendChild(nm); row.appendChild(mt); row.appendChild(cp);
-            fbox.appendChild(row);
-          }
-          panel.appendChild(fbox);
-        } catch (e) {}
-
-        const next = document.createElement('div');
-        next.textContent = 'التالي: اختيار الوضع';
-        next.style.cssText = 'margin-top:auto;text-align:center;padding:12px;border-radius:12px;background:#d8b45a;color:#111;font-weight:700';
-        next.addEventListener('pointerdown', () => { FLOW.step = 2; paint(); });
-        panel.appendChild(next);
-      } else if (FLOW.step === 2) {
+    /* الإعدادات المتقدمة (بوتات/لوحات أسماء/جنودك/القوانين) — بتترسم بس لما اللاعب يفتحها،
+       عشان شاشة اختيار الوضع تفضل بسيطة زي سبيشال فورسز ٢ (قرار علي ٥:٠٤). */
+    const renderAdvanced = (panel) => {
         const grid = document.createElement('div');
         grid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px';
         for (const id of MODE_ORDER) {
@@ -2261,7 +2104,7 @@ function create(ctx) {
           t2.textContent = def.short;
           t2.style.cssText = 'font-size:11px;opacity:.7';
           b.appendChild(t1); b.appendChild(t2);
-          b.addEventListener('pointerdown', () => { FLOW.mode = id; paint(); });   /* مبنغيرش عدد البوتات مع تغيير الوضع — الافتراضي صفر */
+          b.addEventListener('pointerdown', () => { FLOW.mode = id; const dm = MODES[id] && MODES[id].bots; if (dm != null) FLOW.bots = dm; paint(); });
           grid.appendChild(b);
         }
         panel.appendChild(grid);
@@ -2277,7 +2120,8 @@ function create(ctx) {
         next.addEventListener('pointerdown', () => { FLOW.step = 3; paint(); });
         row.appendChild(back); row.appendChild(next);
         panel.appendChild(row);
-      } else {
+      }
+      {
         const box = document.createElement('div');
         box.style.cssText = 'display:flex;flex-direction:column;gap:6px;font-size:13px;opacity:.9';
         /* 546: قوانين الوضع قبل ما تبدأ */
@@ -2314,7 +2158,7 @@ function create(ctx) {
             d.addEventListener('pointerdown', fn);
             return d;
           };
-          const minus = mk('−', () => { FLOW.bots = Math.max(MIN_BOTS, num(FLOW.bots, 0) - 1); paint(); });   // ٠–٢٠
+          const minus = mk('−', () => { FLOW.bots = Math.max(MIN_BOTS, num(FLOW.bots, 0) - 1); paint(); });   // ٢–٢٠ (قرار ٣:٤٨)
           const plus = mk('+', () => { FLOW.bots = Math.min(MAX_BOTS, num(FLOW.bots, 0) + 1); paint(); });
           const side = document.createElement('div');
           side.textContent = FLOW.botsSide === 'me' ? 'معايا' : FLOW.botsSide === 'both' ? 'الاتنين' : 'ضدي';
@@ -2419,7 +2263,7 @@ function create(ctx) {
         } catch (e) {}
         const lines = [
           'الوضع: ' + (MODES[FLOW.mode] ? MODES[FLOW.mode].name : FLOW.mode),
-          'الفصيل: ' + (TEAM_LABELS[FLOW.faction] || 'الأخضر'),
+          'الفصيل: ' + (FLOW.faction === 'green' ? 'الأخضر' : 'الأحمر'),
           'الفريق: ' + AD((flowState().roster || []).length || 0) + ' لاعب'
         ];
         for (const l of lines) {
@@ -2428,23 +2272,184 @@ function create(ctx) {
           box.appendChild(d);
         }
         panel.appendChild(box);
-        const go = document.createElement('div');
-        go.textContent = 'ابدأ الماتش';
-        go.style.cssText = 'margin-top:auto;text-align:center;padding:14px;border-radius:14px;background:#c0392b;color:#fff;font-weight:700;font-size:16px';
-        go.addEventListener('pointerdown', () => {
-          flowStart();
-          panel.style.display = 'none';
-          FLOW.open = false;
-        });
-        panel.appendChild(go);
-        const back = document.createElement('div');
-        back.textContent = 'رجوع';
-        back.style.cssText = 'text-align:center;padding:10px;border-radius:12px;background:#ffffff18';
-        back.addEventListener('pointerdown', () => {
-          try { const D = (typeof window !== 'undefined') ? window.__DESC : null; if (D) { if (typeof D.cancel === 'function') D.cancel(); else if (typeof D.reset === 'function') D.reset(); } } catch (e) {}
-          FLOW.step = 2; paint();
-        });
-        panel.appendChild(back);
+
+    };
+    const paint = () => {
+      panel.textContent = '';
+      const head = document.createElement('div');
+      head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;font-size:17px;font-weight:700';
+      const title = document.createElement('div');
+      title.textContent = FLOW.step === 1 ? 'اللوبي' : FLOW.step === 2 ? 'اختيار الوضع' : 'ابدأ';
+      const close = document.createElement('div');
+      close.textContent = '✕';
+      close.style.cssText = 'padding:6px 12px;border-radius:10px;background:#ffffff22';
+      close.addEventListener('pointerdown', () => {
+        panel.style.display = 'none'; FLOW.open = false;
+        try { const D = (typeof window !== 'undefined') ? window.__DESC : null; if (D) { if (typeof D.cancel === 'function') D.cancel(); else if (typeof D.reset === 'function') D.reset(); } } catch (e) {}
+      });
+      head.appendChild(title); head.appendChild(close);
+      panel.appendChild(head);
+
+      const dots = document.createElement('div');
+      dots.style.cssText = 'display:flex;gap:6px;font-size:11px;opacity:.8';
+      for (let i = 1; i <= 3; i++) {
+        const d = document.createElement('div');
+        d.textContent = i === 1 ? '١ الفريق' : i === 2 ? '٢ الوضع' : '٣ البدء';
+        d.style.cssText = 'padding:3px 9px;border-radius:8px;background:' + (FLOW.step === i ? '#d8b45a' : '#ffffff18') + ';color:' + (FLOW.step === i ? '#111' : '#fff');
+        dots.appendChild(d);
+      }
+      panel.appendChild(dots);
+
+      if (FLOW.step === 1) {
+        const roster = flowState().roster || [];
+        const box = document.createElement('div');
+        box.style.cssText = 'display:flex;flex-direction:column;gap:6px';
+        const r1 = document.createElement('div');
+        r1.style.cssText = 'font-size:12px;opacity:.75';
+        r1.textContent = 'فريقك (' + AD(roster.length || 0) + ')';
+        box.appendChild(r1);
+        for (const m of roster) {
+          const row = document.createElement('div');
+          row.style.cssText = 'display:flex;justify-content:space-between;padding:8px 10px;border-radius:10px;background:#ffffff12';
+          const n = document.createElement('div');
+          n.textContent = (m.me ? '★ ' : '') + (m.name || 'بوت');
+          const h = document.createElement('div');
+          h.style.cssText = 'opacity:.75;font-size:12px';
+          h.textContent = m.dead ? 'خارج الماتش' : AD(Math.round(m.hp || 0)) + ' صحة';
+          row.appendChild(n); row.appendChild(h);
+          box.appendChild(row);
+        }
+        panel.appendChild(box);
+
+        const fac = document.createElement('div');
+        fac.style.cssText = 'display:flex;gap:8px';
+        for (const f of FACTIONS) {
+          const b = document.createElement('div');
+          b.textContent = 'فصيل ' + f.name;
+          b.style.cssText = 'flex:1;text-align:center;padding:10px;border-radius:12px;border:1px solid #ffffff2a;background:' +
+            (FLOW.faction === f.id ? (f.id === 'green' ? '#2f6b3a' : '#6b2f2f') : '#ffffff10');
+          b.addEventListener('pointerdown', () => { FLOW.faction = f.id; paint(); });
+          fac.appendChild(b);
+        }
+        panel.appendChild(fac);
+
+        /* «الأصدقاء»: آخر لعيبة لعبت معاهم + كود الغرفة — محلي، بلا سيرفر وبلا إشعارات */
+        try {
+          const rec = friendsLoad();
+          const fbox = document.createElement('div');
+          fbox.style.cssText = 'display:flex;flex-direction:column;gap:6px;margin-top:6px';
+          const fh = document.createElement('div');
+          fh.style.cssText = 'font-size:12px;opacity:.75';
+          fh.textContent = rec.length ? 'آخر لعيبة لعبت معاهم' : 'لسه مفيش لعيبة لعبت معاهم — أول ماتش هيتسجل هنا';
+          fbox.appendChild(fh);
+          const room = encodeRules({ mode: FLOW.mode, botCount: FLOW.bots, botSide: FLOW.botsSide, mapSize: FLOW.mapSize || 'auto' });
+          for (const p2 of rec.slice(0, 5)) {
+            const row = document.createElement('div');
+            row.style.cssText = 'display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:#ffffff12;font-size:12px';
+            const nm = document.createElement('div');
+            nm.textContent = p2.name;
+            nm.style.cssText = 'margin-inline-end:auto';
+            const mt = document.createElement('div');
+            mt.textContent = AD(num(p2.matches, 0)) + ' ماتش';
+            mt.style.cssText = 'opacity:.7';
+            const cp = document.createElement('div');
+            cp.textContent = 'كود الغرفة';
+            cp.style.cssText = 'padding:4px 10px;border-radius:9px;background:#ffffff22';
+            cp.addEventListener('pointerdown', () => { try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(room); } catch (e) {} cp.textContent = 'اتنسخ'; });
+            row.appendChild(nm); row.appendChild(mt); row.appendChild(cp);
+            fbox.appendChild(row);
+          }
+          panel.appendChild(fbox);
+        } catch (e) {}
+
+        const next = document.createElement('div');
+        next.textContent = 'التالي: اختيار الوضع';
+        next.style.cssText = 'margin-top:auto;text-align:center;padding:12px;border-radius:12px;background:#d8b45a;color:#111;font-weight:700';
+        next.addEventListener('pointerdown', () => { FLOW.step = 2; paint(); });
+        panel.appendChild(next);
+      } else if (FLOW.step === 2) {
+
+        /* شاشة اختيار المود والخريطة — زي سبيشال فورسز ٢ (طلب علي ٥:٠٤):
+           مصغرات على الشمال، قايمة أوضاع في النص، وتلات أزرار تحت. الأوضاع: ساحة وتدريب وبس. */
+        const wrap = document.createElement('div');
+        wrap.style.cssText = 'display:flex;gap:10px;flex:1;min-height:0';
+
+        /* شمال: مصغرات الخرايط */
+        const maps = document.createElement('div');
+        maps.style.cssText = 'display:flex;flex-direction:column;gap:8px;width:146px;overflow:auto;padding-inline-end:2px';
+        const MAP_CHOICES = [['small', 'خريطة صغيرة'], ['medium', 'خريطة وسط'], ['large', 'خريطة كبيرة'], ['auto', 'تلقائي']];
+        for (const [mid, mname] of MAP_CHOICES) {
+          const on = (FLOW.mapSize || 'auto') === mid;
+          const card = document.createElement('div');
+          card.style.cssText = 'padding:6px;border-radius:11px;border:1px solid ' + (on ? '#ffd93d' : '#ffffff26') +
+            ';background:' + (on ? '#ffffff1f' : '#ffffff0d') + ';min-height:48px;box-sizing:border-box';
+          const th = document.createElement('div');
+          const g = mid === 'small' ? '64%' : mid === 'medium' ? '80%' : mid === 'large' ? '96%' : '86%';
+          th.style.cssText = 'height:50px;border-radius:7px;border:1px solid #00000066;background:' +
+            'radial-gradient(circle at 32% 34%,#6f7f4a 0 20%,transparent 21%),' +
+            'repeating-linear-gradient(90deg,#8a7a56 0 9px,#7d6e4c 9px 18px);background-size:' + g + ' ' + g + ',auto';
+          const nm = document.createElement('div');
+          nm.textContent = mname;
+          nm.style.cssText = 'font:700 11px Cairo,sans-serif;margin-top:5px;text-align:center;color:' + (on ? '#ffd93d' : '#e6e6e6');
+          card.appendChild(th); card.appendChild(nm);
+          card.addEventListener('pointerdown', () => { FLOW.mapSize = mid; paint(); });
+          maps.appendChild(card);
+        }
+
+        /* النص: قايمة الأوضاع — سطر لكل وضع */
+        const mids = document.createElement('div');
+        mids.style.cssText = 'flex:1;display:flex;flex-direction:column;gap:8px;min-width:0';
+        for (const mid of ['arena', 'training']) {
+          const def = MODES[mid];
+          if (!def) continue;
+          const on = (FLOW.mode || 'arena') === mid;
+          const row = document.createElement('div');
+          row.style.cssText = 'display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;min-height:56px;box-sizing:border-box;border:1px solid ' +
+            (on ? '#ffd93d' : '#ffffff26') + ';background:' + (on ? '#ffffff1f' : '#ffffff0d');
+          const dot = document.createElement('div');
+          dot.style.cssText = 'width:12px;height:12px;border-radius:50%;background:' + (on ? '#ffd93d' : '#ffffff44');
+          const txt = document.createElement('div');
+          txt.style.cssText = 'display:flex;flex-direction:column;line-height:1.35;min-width:0';
+          const t1 = document.createElement('div');
+          t1.textContent = def.name;
+          t1.style.cssText = 'font:800 16px Cairo,sans-serif';
+          const t2 = document.createElement('div');
+          t2.textContent = def.desc || '';
+          t2.style.cssText = 'font:600 11px Cairo,sans-serif;opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+          txt.appendChild(t1); txt.appendChild(t2);
+          row.appendChild(dot); row.appendChild(txt);
+          row.addEventListener('pointerdown', () => { FLOW.mode = mid; paint(); });
+          mids.appendChild(row);
+        }
+        /* إعدادات متقدمة — مقفولة افتراضي زي ما الشاشة تفضل بسيطة */
+        const advBtn = document.createElement('div');
+        advBtn.textContent = FLOW.adv ? 'إعدادات متقدمة ▴' : 'إعدادات متقدمة ▾';
+        advBtn.style.cssText = 'margin-top:auto;padding:10px 12px;border-radius:10px;background:#ffffff12;border:1px solid #ffffff22;font:700 12px Cairo,sans-serif;text-align:center;min-height:44px;box-sizing:border-box;display:flex;align-items:center;justify-content:center';
+        advBtn.addEventListener('pointerdown', () => { FLOW.adv = !FLOW.adv; paint(); });
+        mids.appendChild(advBtn);
+        wrap.appendChild(mids);
+        wrap.appendChild(maps);   /* المصغرات على شمال الشاشة زي المرجع (RTL: بتتضاف الآخر) */
+        panel.appendChild(wrap);
+
+        /* تلات أزرار تحت: ابدأ / الوضع / رجوع */
+        const bar = document.createElement('div');
+        bar.style.cssText = 'display:flex;gap:8px;align-items:stretch;margin-top:8px';
+        const begin = document.createElement('div');
+        begin.textContent = 'ابدأ';
+        begin.style.cssText = 'flex:2;display:flex;align-items:center;justify-content:center;min-height:56px;border-radius:12px;background:#ffd93d;color:#101010;font:800 22px Cairo,sans-serif;letter-spacing:1px';
+        begin.addEventListener('pointerdown', () => { flowStart(); panel.style.display = 'none'; FLOW.open = false; });
+        const modeBtn = document.createElement('div');
+        modeBtn.textContent = 'الوضع: ' + (MODES[FLOW.mode || 'arena'] ? MODES[FLOW.mode || 'arena'].name : 'ساحة');
+        modeBtn.style.cssText = 'flex:1.2;display:flex;align-items:center;justify-content:center;min-height:56px;border-radius:12px;background:#ffffff1c;border:1px solid #ffffff2a;font:700 13px Cairo,sans-serif';
+        modeBtn.addEventListener('pointerdown', () => { FLOW.mode = (FLOW.mode === 'training') ? 'arena' : 'training'; paint(); });
+        const back2 = document.createElement('div');
+        back2.textContent = 'رجوع';
+        back2.style.cssText = 'flex:1;display:flex;align-items:center;justify-content:center;min-height:56px;border-radius:12px;background:#ffffff14;border:1px solid #ffffff22;font:700 13px Cairo,sans-serif';
+        back2.addEventListener('pointerdown', () => { FLOW.step = 1; paint(); });
+        bar.appendChild(begin); bar.appendChild(modeBtn); bar.appendChild(back2);
+        panel.appendChild(bar);
+
+        if (FLOW.adv) { try { renderAdvanced(panel); } catch (e) {} }
       }
     };
     if (open !== false) {
@@ -2665,8 +2670,7 @@ function create(ctx) {
     if (NAMES.box || typeof document === 'undefined') return NAMES.box;
     const d = document.createElement('div');
     d.id = 'modes-names';
-    // ٩٠٢: كان z-index 9000 — أسماء اللاعبين كانت بتترسم فوق الپانلات وفوق زرار النار
-    d.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:6;overflow:hidden';
+    d.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:9000;overflow:hidden';
     (document.body || document.documentElement).appendChild(d);
     NAMES.box = d;
     return d;
@@ -2702,7 +2706,9 @@ function create(ctx) {
 
   /* ---------- تعديل أسماء وأشكال الجنود من شاشة البدء (طلب علي ٤:٢٨) ----------
      مفتاح كل جندي = الجهة + ترتيبه: 'mate0..2' لزمايلي، 'foe0..N' للأعداء. */
-  const MATE_NAMES = ['محمد', 'أحمد', 'كريم', 'يوسف'];
+  /* قرار علي ٥:٠٣: مفيش بوتات ومفيش أسماء وهمية في اللوبي — قايمة الفريق للاعبين الحقيقيين بس.
+     الأسماء دي بقت فاضية عمداً: أي مكان لسه بياخد fallback بيطلع من غير اسم بدل اسم بوت. */
+  const MATE_NAMES = ['', '', '', ''];
   const BOT_CUSTOM = { names: {}, variants: {} };
 
   /* consumed by: botName + لوحات الأسماء + صفوف التعديل + api.botLook */
@@ -2788,7 +2794,7 @@ function create(ctx) {
           if (Math.hypot(ex, ez) <= MARK_RANGE) {
             const cn = botCustomAt('foe' + foeSlot);
             foeSlot++;
-            names.push({ x: e.x, z: e.z, name: cn.name || botName(e.id), color: teamColorOf(teamColorByIdx(e.team)) });
+            names.push({ x: e.x, z: e.z, name: cn.name || botName(e.id), color: teamColorOf(rivalColorOf(TEAM_PICK.color)) });
           }
         }
         continue;                                            // الأعداء: مفيش علامة
@@ -2804,7 +2810,7 @@ function create(ctx) {
       if (names.length < 8) {
         const cn = botCustomAt('mate' + mateSlot, MATE_NAMES[mateSlot % MATE_NAMES.length]);
         mateSlot++;
-        names.push({ x: e.x, z: e.z, name: cn.name || botName(e.id), color: teamColorOf(teamColorByIdx(e.team)) });
+        names.push({ x: e.x, z: e.z, name: cn.name || botName(e.id), color: teamColorOf(TEAM_PICK.color) });
       }
       n++;
       if (n >= MARKS.max) break;
@@ -3019,41 +3025,15 @@ function create(ctx) {
     const ms = dt * 1000;
     now = num(now, nowMs());
     try { tickMarks(ms); } catch (e) {}
-    if (S.phase === 'loadout') {
-      S.loadoutLeft = Math.max(0, num(S.loadoutLeft, 0) - ms);
-      if (S.loadoutLeft <= 0) {
-        try {
-          const LO = (typeof window !== 'undefined') ? window.__LOADOUT : null;
-          const sel = (LO && LO.state && LO.state().sel) || 'm416';
-          if (LO && LO.setWeapon) LO.setWeapon(sel);
-          if (LO && LO.close) LO.close();
-        } catch (e) {}
-        S.phase = 'countdown';
-        S.countdown = Math.max(500, num(S.cfg && S.cfg.countdown, 3) * 1000);
-        /* الطيارة تفضل في الساحة — «ننزل من طيارة ببجي» هو اللي بيميّز اللعبة */
-        const pl = flowPlane();
-        FLOW.last = Object.assign({}, FLOW.last || {}, { plane: pl });
-        if (pl !== 'descent') { try { emit('flow_no_descent', FLOW.last); } catch (e) {} }
-      }
-      renderHud(now); return;
-    }
-
     if (S.phase === 'lobby') {
       let ready = false;
       try { ready = lobbyTick(ms); } catch (e) {}
       if (ready) {
-        /* الساحة: اختيار السلاح ٥ ثواني ثم ولادة — مفيش طيارة (زي ببجي) */
-        if (S.cfg && S.cfg.mode === 'arena') {
-          S.phase = 'loadout'; S.loadoutLeft = 5000;
-          /* كل الـ٥٣ — الـ١٩ في جدول EXTRA في weapons.js وregisterWeapons() بيدمجهم في WEAPONS */
-          try { const LO = window.__LOADOUT; if (LO && LO.open) LO.open(); } catch (e) {}
-        } else {
-          S.phase = 'countdown';
-          S.countdown = Math.max(500, num(S.cfg && S.cfg.countdown, 3) * 1000);
-          const pl = flowPlane();
-          FLOW.last = Object.assign({}, FLOW.last || {}, { plane: pl });
-          if (pl !== 'descent') { try { emit('flow_no_descent', FLOW.last); } catch (e) {} }
-        }
+        S.phase = 'countdown';
+        S.countdown = Math.max(500, num(S.cfg && S.cfg.countdown, 3) * 1000);
+        const pl = flowPlane();
+        FLOW.last = Object.assign({}, FLOW.last || {}, { plane: pl });
+        if (pl !== 'descent') { try { emit('flow_no_descent', FLOW.last); } catch (e) {} }
       }
       renderHud(now);
       return;
@@ -3092,158 +3072,263 @@ function create(ctx) {
   }
 
 
-  /* ---------- لوبي ٣D: ٤ شخصيات واقفين بيتنفسوا والكاميرا بتلف (قرار علي ٣:٥٣) ---------- */
-  const LOBBY3D = { box: null, renderer: null, scene: null, cam: null, figs: [], names: [], pads: [], raf: 0, t: 0, on: false, skip: false, w: 0, h: 0 };
+  /* ---------- لوبي زي ببجي: شخصية واحدة في النص + خلفية مشهد + واجهة (٤:٥٥) ---------- */
+  const LOBBY3D = {
+    box: null, renderer: null, scene: null, cam: null, fig: null, weapon: null,
+    pads: [], names: [], raf: 0, t: 0, on: false, skip: false, w: 0, h: 0,
+    modeName: 'ساحة', modeRank: 'غير مصنّف', roster: [], room: null, pname: ''
+  };
 
-  /* consumed by: lobbyBuild (أسماء وألوان الشخصيات الأربعة) + api.lobbyPlan للتست */
+  /* اسم اللاعب الحقيقي — بيتكتب في اللوبي وبيتحفظ على الجهاز (مفيش مكان تاني بيعرّفه) */
+  /* consumed by: صف اللاعب في اللوبي + api.playerName + api.lobbyPlan */
+  function playerName() {
+    /* الاسم الحقيقي بيتكتب في بروفايل اللاعب (menu.js: maydan_player_v1) — بنقراه من هناك */
+    try { const mn = get('menu'); const pl = mn && mn.player ? mn.player() : null; if (pl && pl.name && String(pl.name).trim()) return String(pl.name).trim().slice(0, 14); } catch (e) {}
+    try { const raw = localStorage.getItem('maydan_player_v1'); const pl = raw ? JSON.parse(raw) : null; if (pl && pl.name && String(pl.name).trim()) return String(pl.name).trim().slice(0, 14); } catch (e) {}
+    if (LOBBY3D.pname) return LOBBY3D.pname;
+    try { const v = localStorage.getItem('saqr.pname'); if (v && String(v).trim()) return String(v).trim().slice(0, 14); } catch (e) {}
+    return 'لاعب';
+  }
+  /* consumed by: خانة الاسم في اللوبي + api.setPlayerName */
+  function setPlayerName(n) {
+    const v = String(n == null ? '' : n).trim().slice(0, 14);
+    LOBBY3D.pname = v;
+    try { localStorage.setItem('saqr.pname', v); } catch (e) {}
+    try { const mn = get('menu'); if (mn && mn.setPlayer) mn.setPlayer({ name: v }); } catch (e) {}
+    renderLobbyTeam();
+    return v || 'لاعب';
+  }
+  /* اللاعبين المتصلين فعلاً: طبقة الشبكة (net.js) هي اللي بتملاها — مفيش شبكة في اللعبة لحد الآن.
+     consumed by: قايمة الفريق + api.setLobbyRoster */
+  function setLobbyRoster(list) {
+    LOBBY3D.roster = (Array.isArray(list) ? list : [])
+      .filter(p => p && (p.name || p.n))
+      .map(p => ({ name: String(p.name || p.n).trim().slice(0, 14) }));
+    renderLobbyTeam();
+    return LOBBY3D.roster.length;
+  }
+  /* بيانات الغرفة اللي زرار «دعوة للفريق» بيعرضها — بتيجي من نفس طبقة الشبكة.
+     consumed by: بانل الدعوة + api.setRoomInfo */
+  function setRoomInfo(info) {
+    LOBBY3D.room = (info && (info.code || info.ip)) ? {
+      code: String(info.code || '').slice(0, 12),
+      ip: String(info.ip || '').slice(0, 40),
+      port: String(info.port || '').slice(0, 6)
+    } : null;
+    renderRoomPanel();
+    return LOBBY3D.room;
+  }
+
+  /* consumed by: شاشة اللوبي + api.lobbyPlan */
   function lobbyPlan() {
-    const out = [];
-    try {
-      const rs = SQUAD_API ? SQUAD_API.squad() : [];
-      for (const p of rs) {
-        if (out.length >= 4) break;
-        const c = out.length === 0 ? null : botCustomAt('mate' + (out.length - 1), MATE_NAMES[(out.length - 1) % MATE_NAMES.length]);
-        out.push({ name: (c && c.name) || (p && p.name) || '', color: SQ_COLORS[out.length % SQ_COLORS.length] });
-      }
-    } catch (e) {}
-    const def = ['أنت', 'برق', 'رمزي', 'غيث'];
-    while (out.length < 4) {
-      const k = out.length;
-      /* أسماء الجنود المعدّلة بتغلب أي اسم افتراضي */
-      const c = k === 0 ? null : botCustomAt('mate' + (k - 1), MATE_NAMES[(k - 1) % MATE_NAMES.length]);
-      out.push({ name: (c && c.name) || def[k], color: SQ_COLORS[k % SQ_COLORS.length] });
+    const out = [{ name: playerName(), color: teamColorOf(TEAM_PICK.color), self: true, empty: false }];
+    const rs = LOBBY3D.roster || [];
+    for (let i = 0; i < rs.length && out.length < 4; i++) {
+      out.push({ name: rs[i].name, color: SQ_COLORS[out.length % SQ_COLORS.length], self: false, empty: false });
     }
+    while (out.length < 4) out.push({ name: '', color: '#ffffff33', self: false, empty: true });
     return out;
   }
 
+  /* consumed by: lobbyShow + setPlayerName + setLobbyRoster */
+  function renderLobbyTeam() {
+    const box = LOBBY3D.box;
+    if (!box) return 0;
+    const rows = box.querySelector('[data-team-rows]');
+    if (!rows) return 0;
+    while (rows.firstChild) rows.removeChild(rows.firstChild);
+    const plan = lobbyPlan();
+    const n = plan.filter(p => !p.empty).length;
+    const hc = box.querySelector('[data-team-count]');
+    if (hc) hc.textContent = AD(n) + '/٤';
+    plan.forEach((p, i) => {
+      const row = lobbyEl('div', 'display:flex;align-items:center;gap:8px;padding:4px 8px;border-radius:8px;background:' + (p.self ? '#ffffff18' : '#ffffff0d') + ';font:600 12px Cairo,sans-serif;' + (p.empty ? 'opacity:.45' : ''));
+      row.appendChild(lobbyEl('div', 'width:10px;height:10px;border-radius:50%;background:' + p.color));
+      row.appendChild(lobbyEl('div', 'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', p.empty ? 'بانتظار لاعب…' : p.name));
+      row.appendChild(lobbyEl('div', 'opacity:.55', p.self ? 'أنت' : (p.empty ? '' : '+')));
+      rows.appendChild(row);
+    });
+    return n;
+  }
+
+  /* بانل الدعوة: كود/عنوان الغرفة اللي صحابك يدخلوا بيه. مفيش بيانات = بنقول الحقيقة مش بنخترع كود. */
+  /* consumed by: زرار «دعوة للفريق» */
+  function renderRoomPanel(force) {
+    const box = LOBBY3D.box;
+    if (!box) return null;
+    let pn = box.querySelector('#modes-room');
+    const open = force === undefined ? !pn : !!force;
+    if (!open) { if (pn) pn.style.display = 'none'; return null; }
+    if (!pn) {
+      pn = lobbyEl('div', 'position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:330px;padding:16px;border-radius:14px;background:#0b0e14f2;border:1px solid #ffffff33;z-index:9;font-family:Cairo,sans-serif;color:#fff;text-align:center');
+      pn.id = 'modes-room';
+      box.appendChild(pn);
+    }
+    while (pn.firstChild) pn.removeChild(pn.firstChild);
+    pn.style.display = 'block';
+    const close = lobbyEl('div', 'position:absolute;top:8px;left:10px;opacity:.6;font:700 14px Cairo,sans-serif', '✕');
+    close.addEventListener('pointerdown', () => { pn.style.display = 'none'; });
+    pn.appendChild(close);
+    const r = LOBBY3D.room;
+    if (!r) {
+      pn.appendChild(lobbyEl('div', 'font:800 15px Cairo,sans-serif;color:#d8b45a;margin-bottom:10px', 'دعوة للفريق'));
+      pn.appendChild(lobbyEl('div', 'font:600 12px Cairo,sans-serif;line-height:1.7;color:#cfd6e2',
+        'لسه مفيش غرفة شبكة. اللعبة مفيهاش طبقة شبكة (net.js) لحد الآن، فمفيش كود غرفة أو عنوان يتعرض.'));
+      return pn;
+    }
+    pn.appendChild(lobbyEl('div', 'font:800 15px Cairo,sans-serif;color:#d8b45a;margin-bottom:10px', 'ادعُ صحابك'));
+    if (r.code) pn.appendChild(lobbyEl('div', 'font:800 30px Cairo,sans-serif;letter-spacing:4px;margin:6px 0', r.code));
+    if (r.ip) pn.appendChild(lobbyEl('div', 'font:700 13px Cairo,sans-serif;direction:ltr;margin:4px 0', r.ip + (r.port ? ':' + r.port : '')));
+    pn.appendChild(lobbyEl('div', 'font:600 11px Cairo,sans-serif;color:#aab4c4;line-height:1.7;margin-top:8px',
+      'خلّي صحابك على نفس شبكة الهوت سبوت، وبعدين يدخلوا العنوان ده عندهم.'));
+    const cp = lobbyEl('div', 'margin-top:12px;padding:9px;border-radius:9px;background:#ffd93d;color:#101010;font:800 13px Cairo,sans-serif', 'انسخ الكود');
+    cp.addEventListener('pointerdown', () => {
+      try { navigator.clipboard.writeText(r.code || (r.ip + (r.port ? ':' + r.port : ''))); cp.textContent = 'اتنسخ ✓'; } catch (e) {}
+    });
+    pn.appendChild(cp);
+    return pn;
+  }
+
+  /* احتياطي بسيط لو char_01.glb ما وصلش */
   function lobbyFigure(color) {
     const g = new THREE.Group();
     const mat = new THREE.MeshLambertMaterial({ color: new THREE.Color(color) });
     const dark = new THREE.MeshLambertMaterial({ color: 0x1b2230 });
-    const torso = THREE.CapsuleGeometry
-      ? new THREE.Mesh(new THREE.CapsuleGeometry(0.21, 0.5, 6, 12), mat)
-      : new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.18, 0.72, 12), mat);
+    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.21, 0.5, 6, 12), mat);
     torso.position.y = 1.08;
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 18, 14), mat);
     head.position.y = 1.62;
-    /* عينين بسيطتين عشان الشخصية تبان إنها بتبص قصادك مش ضهرها */
-    const eyeGeo = new THREE.SphereGeometry(0.026, 8, 6);
-    const eyeMat = new THREE.MeshBasicMaterial({ color: 0x10151f });
-    const eyeL = new THREE.Mesh(eyeGeo, eyeMat); eyeL.position.set(-0.055, 1.65, 0.145);
-    const eyeR = new THREE.Mesh(eyeGeo, eyeMat); eyeR.position.set(0.055, 1.65, 0.145);
     const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.7, 10), dark);
     legL.position.set(-0.1, 0.36, 0);
     const legR = legL.clone(); legR.position.x = 0.1;
-    const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.048, 0.56, 8), mat);
-    armL.position.set(-0.245, 1.05, 0.02); armL.rotation.z = 0.1; armL.rotation.x = -0.12;
-    const armR = armL.clone(); armR.position.x = 0.245; armR.rotation.z = -0.1;
-    const pad = new THREE.Mesh(new THREE.CircleGeometry(0.42, 24),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(color), transparent: true, opacity: 0.16, depthWrite: false }));
-    pad.rotation.x = -Math.PI / 2; pad.position.y = 0.02; pad.renderOrder = -1;
-    g.add(torso, head, legL, legR, armL, armR, pad, eyeL, eyeR);
-    g.userData = { torso, head, armL, armR };
+    g.add(torso, head, legL, legR);
+    g.userData = { torso, head };
     return g;
   }
 
-  /* consumed by: lobbyFrame (كاميرا + نَفَس + أسماء فوق الرأس) */
+  function lobbyEl(tag, css, text) {
+    const d = document.createElement(tag);
+    if (css) d.style.cssText = css;
+    if (text != null) d.textContent = text;
+    return d;
+  }
+
+  /* أرض + مبنى + سور + شجر + سما بغيوم — مش استوديو */
   function lobbyBuild() {
     LOBBY3D.w = (typeof window !== 'undefined' ? window.innerWidth : 900);
     LOBBY3D.h = (typeof window !== 'undefined' ? window.innerHeight : 560);
     LOBBY3D.scene = new THREE.Scene();
-    /* خلفية مش سودة: سما مغرب بدرجات + أرض رملية (CanvasTexture، مفيش ريكوست) */
+    LOBBY3D.cam = new THREE.PerspectiveCamera(30, LOBBY3D.w / LOBBY3D.h, 0.1, 200);
     try {
       const cv = document.createElement('canvas');
-      cv.width = 4; cv.height = 256;
+      cv.width = 512; cv.height = 256;
       const cx = cv.getContext('2d');
       const gr = cx.createLinearGradient(0, 0, 0, 256);
-      gr.addColorStop(0, '#26385c'); gr.addColorStop(0.35, '#5d7ba8');
-      gr.addColorStop(0.6, '#d79b64'); gr.addColorStop(0.78, '#f3c894'); gr.addColorStop(1, '#ffe3b8');
-      cx.fillStyle = gr; cx.fillRect(0, 0, 4, 256);
+      gr.addColorStop(0, '#2f5f96'); gr.addColorStop(0.45, '#6d9ecb'); gr.addColorStop(0.72, '#b9c9d2'); gr.addColorStop(1, '#e3d6bb');
+      cx.fillStyle = gr; cx.fillRect(0, 0, 512, 256);
+      /* غيوم */
+      cx.globalAlpha = 0.85;
+      for (let i = 0; i < 26; i++) {
+        const x = (i * 137) % 512, y = 20 + ((i * 61) % 110), r = 26 + ((i * 17) % 42);
+        const rg = cx.createRadialGradient(x, y, 1, x, y, r);
+        rg.addColorStop(0, 'rgba(255,255,255,.95)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
+        cx.fillStyle = rg;
+        cx.beginPath(); cx.arc(x, y, r, 0, 6.2832); cx.fill();
+      }
+      cx.globalAlpha = 1;
       const tex = new THREE.CanvasTexture(cv);
       tex.colorSpace = THREE.SRGBColorSpace;
-      const sky = new THREE.Mesh(new THREE.SphereGeometry(40, 24, 16),
+      const sky = new THREE.Mesh(new THREE.SphereGeometry(90, 24, 16),
         new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, depthWrite: false }));
       LOBBY3D.scene.add(sky);
-    } catch (e) { LOBBY3D.scene.background = new THREE.Color(0x16203a); }
-    LOBBY3D.cam = new THREE.PerspectiveCamera(42, LOBBY3D.w / LOBBY3D.h, 0.1, 100);
-    LOBBY3D.cam.position.set(0, 1.9, 5.4);
-    LOBBY3D.scene.add(new THREE.HemisphereLight(0xbcd8ff, 0x3a3226, 1.9));
-    const dir = new THREE.DirectionalLight(0xffdca8, 2.3);
-    dir.position.set(-9, 6, 6);
-    LOBBY3D.scene.add(dir);
-    const fill = new THREE.DirectionalLight(0xa9c8ff, 0.8); fill.position.set(-3, 2.5, -2); LOBBY3D.scene.add(fill);
-    /* أرضية واسعة توصل للأفق عشان مايبقاش فيه فراغ تحت المباني */
-    const ground = new THREE.Mesh(new THREE.CircleGeometry(70, 40), new THREE.MeshLambertMaterial({ color: 0xa98a5f }));
-    ground.rotation.x = -Math.PI / 2; ground.position.y = -0.02;
-    LOBBY3D.scene.add(ground);
-    const floor = new THREE.Mesh(new THREE.CircleGeometry(6.5, 48), new THREE.MeshLambertMaterial({ color: 0x6a5a44 }));
-    floor.rotation.x = -Math.PI / 2;
-    LOBBY3D.scene.add(floor);
-    /* خلفية مشهد: مباني + كثبان + شمس + ضباب (طلب علي ٤:٣٣) */
-    try {
-      LOBBY3D.scene.fog = new THREE.Fog(0xc9a878, 22, 62);
-      const sand = new THREE.MeshLambertMaterial({ color: 0xb08a58 });
-      const bld = new THREE.MeshLambertMaterial({ color: 0x4e4436 });
-      const bld2 = new THREE.MeshLambertMaterial({ color: 0x6a5c46 });
-      const add = (geo, mat, x, y, z, ry) => {
-        const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (ry) m.rotation.y = ry; LOBBY3D.scene.add(m); return m;
-      };
-      /* شمس + هالة */
-      add(new THREE.CircleGeometry(2.6, 32), new THREE.MeshBasicMaterial({ color: 0xffe9b0 }), -13, 7.5, -34);
-      add(new THREE.CircleGeometry(6.5, 32), new THREE.MeshBasicMaterial({ color: 0xffd08a, transparent: true, opacity: 0.22, depthWrite: false }), -13, 7.5, -34.2);
-      /* مباني بعيدة بأطوال مختلفة */
-      const blocks = [[-16, 6.5, -26, 4.2], [-9, 9.5, -30, 3.4], [-2.5, 5.2, -27, 5.0], [4, 8.2, -31, 3.8],
-        [10.5, 6.0, -26, 4.6], [16, 10.5, -32, 3.2], [-22, 7.5, -33, 4.0], [21, 5.5, -27, 4.4]];
-      for (const [x, h, z, w] of blocks) add(new THREE.BoxGeometry(w, h, w), (h > 8 ? bld : bld2), x, h / 2, z, x * 0.03);
-      /* برج مراقبة أقرب شوية */
-      add(new THREE.BoxGeometry(2.6, 7.5, 2.6), bld, -8.5, 3.75, -15);
-      add(new THREE.BoxGeometry(3.4, 0.5, 3.4), bld2, -8.5, 7.6, -15);
-      /* كثبان رمل */
-      const dune = new THREE.SphereGeometry(9, 16, 10);
-      add(dune, sand, -20, -5.5, -22).scale.set(1, 0.55, 1);
-      add(dune, sand, 19, -6.0, -24).scale.set(1.1, 0.5, 1);
-      add(dune, sand, 0, -7.0, -34).scale.set(1.6, 0.45, 1);
-      /* سور الساحة قصاد الكادر */
-      add(new THREE.BoxGeometry(30, 1.6, 0.5), bld2, 0, 0.8, -11.5);
-    } catch (e) {}
-    const plan = lobbyPlan();
-    LOBBY3D.figs = []; LOBBY3D.names = [];
-    lobbySpawn(lobbyPlan());
-    /* لو الـGLB لسه بيتحمّل: نستبدل الكبسولات بالجندي الحقيقي أول ما يوصل */
-    try {
-      const p = character.preload();
-      if (p && p.then) p.then(() => { if (LOBBY3D.on) lobbySpawn(lobbyPlan()); });
-    } catch (e) {}
+      LOBBY3D.scene.fog = new THREE.Fog(0xb9c8d4, 34, 130);
+    } catch (e) { LOBBY3D.scene.background = new THREE.Color(0x8fb4d6); }
+
+    LOBBY3D.scene.add(new THREE.HemisphereLight(0xcfe3ff, 0x4a4436, 1.0));
+    const sun = new THREE.DirectionalLight(0xfff2d0, 2.6);
+    sun.position.set(-6, 9, 7);
+    LOBBY3D.scene.add(sun);
+    const fill = new THREE.DirectionalLight(0xbcd2ff, 0.7);
+    fill.position.set(5, 4, -6);
+    LOBBY3D.scene.add(fill);
+
+    const add = (geo, mat, x, y, z, ry) => {
+      const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (ry) m.rotation.y = ry; LOBBY3D.scene.add(m); return m;
+    };
+    /* ضباب بيدمج الأرض البعيدة في السما — قبل كده كانت الخلفية شريط رمادي مسطّح */
+    try { LOBBY3D.scene.fog = new THREE.Fog(0xcfe0ec, 24, 78); } catch (e) {}
+    /* أرض رملية + بقعة عشب */
+    const ground = add(new THREE.CircleGeometry(80, 40), new THREE.MeshLambertMaterial({ color: 0x9a8a63 }), 0, 0, 0);
+    ground.rotation.x = -Math.PI / 2;
+    add(new THREE.CircleGeometry(16, 32), new THREE.MeshLambertMaterial({ color: 0x6f7f4a }), 0, 0.01, -4).rotation.x = -Math.PI / 2;
+    /* مبنى خرساني على الشمال + سور + برج */
+    const conc = new THREE.MeshLambertMaterial({ color: 0xa9a394 });
+    const conc2 = new THREE.MeshLambertMaterial({ color: 0x8d8778 });
+    add(new THREE.BoxGeometry(9, 7, 7), conc, -11.5, 3.5, -12);
+    add(new THREE.BoxGeometry(9.6, 0.4, 7.6), conc2, -11.5, 7.2, -12);
+    add(new THREE.BoxGeometry(0.3, 1.8, 1.3), conc2, -9.6, 4.6, -8.4);    // شباك
+    add(new THREE.BoxGeometry(0.3, 1.8, 1.3), conc2, -8.0, 4.6, -8.4);
+    add(new THREE.BoxGeometry(18, 2.6, 0.35), conc2, 4, 1.3, -13);         // سور
+    add(new THREE.BoxGeometry(0.35, 2.6, 12), conc2, 13, 1.3, -7);
+    add(new THREE.BoxGeometry(10, 3.6, 6), conc, 13.5, 1.8, -18);          // مبنى تاني على اليمين
+    add(new THREE.BoxGeometry(2.6, 7, 2.6), conc2, 8, 3.5, -16);           // برج
+    add(new THREE.BoxGeometry(3.4, 0.35, 3.4), conc, 8, 7.2, -16);
+    /* شجر: جذع + كتل ورق */
+    const trunk = new THREE.MeshLambertMaterial({ color: 0x6b5334 });
+    const leaf = new THREE.MeshLambertMaterial({ color: 0x4a6b34 });
+    const tree = (x, z, h) => {
+      add(new THREE.CylinderGeometry(0.16, 0.22, h, 8), trunk, x, h / 2, z);
+      add(new THREE.SphereGeometry(1.25, 10, 8), leaf, x, h + 0.55, z);
+      add(new THREE.SphereGeometry(0.95, 10, 8), leaf, x + 0.85, h + 0.15, z + 0.3);
+    };
+    tree(-4.6, -9.2, 2.6); tree(4.9, -10.4, 2.3); tree(-12.5, -7.5, 2.9); tree(12.2, -12.5, 2.6); tree(2.2, -15, 2.2);
+    /* صناديق على الأرض */
+    const crate = new THREE.MeshLambertMaterial({ color: 0x7a6142 });
+    add(new THREE.BoxGeometry(1.1, 1.1, 1.1), crate, 3.6, 0.55, -3.2, 0.4);
+    add(new THREE.BoxGeometry(1.1, 1.1, 1.1), crate, 4.4, 0.55, -4.1, 0.9);
+
+    lobbySpawn();
   }
 
-  /* consumed by: lobbyBuild + إعادة البناء بعد تحميل char_01.glb */
-  function lobbySpawn(plan) {
-    for (const f of LOBBY3D.figs) { try { LOBBY3D.scene.remove(f); } catch (e) {} }
-    for (const el of LOBBY3D.names) { try { el.remove(); } catch (e) {} }
-    for (const pad of LOBBY3D.pads || []) { try { LOBBY3D.scene.remove(pad); } catch (e) {} }
-    LOBBY3D.figs = []; LOBBY3D.names = []; LOBBY3D.pads = [];
-    plan.forEach((p, i) => {
-      let f = null;
-      try { f = character.make(i * 3, { height: 1.75 }); } catch (e) { f = null; }
-      if (!f) f = lobbyFigure(p.color);                 // احتياطي لو الـGLB ما اتحمّلش
-      f.position.set((i - 1.5) * 1.15, 0, Math.abs(i - 1.5) * 0.18);
-      f.rotation.y = (i - 1.5) * -0.1;
-      f.userData.phase = i * 1.7;
-      LOBBY3D.scene.add(f);
-      const pad = new THREE.Mesh(new THREE.CircleGeometry(0.46, 24),
-        new THREE.MeshBasicMaterial({ color: new THREE.Color(p.color), transparent: true, opacity: 0.3, depthWrite: false }));
-      pad.rotation.x = -Math.PI / 2;
-      pad.position.set(f.position.x, 0.02, 0);
-      LOBBY3D.scene.add(pad);
-      LOBBY3D.pads.push(pad);
-      LOBBY3D.figs.push(f);
-      const el = document.createElement('div');
-      el.textContent = p.name;
-      el.style.cssText = 'position:absolute;transform:translate(-50%,-100%);font:800 18px Cairo,sans-serif;color:' +
-        p.color + ';text-shadow:0 2px 8px #000,0 0 3px #000;white-space:nowrap;padding:1px 6px;border-radius:8px;background:#00000055';
-      LOBBY3D.box.appendChild(el);
-      LOBBY3D.names.push(el);
-    });
+  /* الجندي في النص + السلاح في إيده */
+  function lobbySpawn() {
+    if (LOBBY3D.fig) { try { LOBBY3D.scene.remove(LOBBY3D.fig); } catch (e) {} LOBBY3D.fig = null; }
+    let f = null;
+    try { f = character.make(0, { height: 1.75 }); } catch (e) { f = null; }
+    if (!f) f = lobbyFigure(SQ_COLORS[0]);
+    f.position.set(0, 0, 0);
+    f.rotation.y = 0;
+    LOBBY3D.scene.add(f);
+    LOBBY3D.fig = f;
+    /* لو الـGLB لسه بيتحمّل: نستبدل بالجندي الحقيقي أول ما يوصل */
+    try {
+      const pr = character.preload();
+      if (pr && pr.then) pr.then(() => { if (LOBBY3D.on && LOBBY3D.fig && !LOBBY3D.fig.userData.variant) lobbySpawn(); });
+    } catch (e) {}
+    lobbyWeapon(f);
+  }
+
+  /* السلاح: بنلاقي عظمة الإيد اليمين ونعلّق الموديل عليها (مش على الأرض) */
+  function lobbyWeapon(fig) {
+    if (!fig || typeof THREE === 'undefined') return;
+    try {
+      if (LOBBY3D.weapon && LOBBY3D.weapon.parent) LOBBY3D.weapon.parent.remove(LOBBY3D.weapon);
+      let hand = null;
+      fig.traverse(o => {
+        if (hand || !o.isBone) return;
+        const n = String(o.name || '').toLowerCase();
+        if (/(hand|wrist).*r\b|right.*hand|hand_r|handr/.test(n)) hand = o;
+      });
+      if (!hand) fig.traverse(o => { if (!hand && o.isBone && /hand/.test(String(o.name || '').toLowerCase())) hand = o; });
+      new GLTFLoader().load('assets/wpn/weapons/wpn_akm.glb', g => {
+        const m = g.scene;
+        m.scale.setScalar(0.62);
+        m.position.set(0.16, 1.02, 0.26);
+        m.rotation.set(0.12, 0.18, 0.62);
+        fig.add(m);          // مربوط بالشخصية: بيتحرك مع النَفَس
+        LOBBY3D.weapon = m;
+      }, undefined, () => {});
+    } catch (e) {}
   }
 
   /* consumed by: requestAnimationFrame في lobbyShow */
@@ -3252,28 +3337,17 @@ function create(ctx) {
     LOBBY3D.raf = requestAnimationFrame(lobbyFrame);
     LOBBY3D.t += 0.016;
     const t = LOBBY3D.t;
-    const a = -0.55 - Math.sin(t * 0.14) * 0.85, r = 6.4;   // قوس من اليمين للشمال ويرجع (الكادر بيفضل على المشهد)
-    LOBBY3D.cam.position.set(Math.sin(a) * r, 1.72 + Math.sin(t * 0.5) * 0.06, Math.cos(a) * r);
-    LOBBY3D.cam.lookAt(0, 0.95, 0);
+    /* كاميرا على مستوى الصدر/العين — الشخصية كاملة في النص */
+    const sway = Math.sin(t * 0.35) * 0.12;
+    LOBBY3D.cam.position.set(sway * 0.3, 1.2, 4.5);
+    LOBBY3D.cam.lookAt(0, 0.92, 0);
     try { character.update(0.016); } catch (e) {}
-    for (const f of LOBBY3D.figs) {
-      const ph = f.userData.phase || 0;
-      if (!f.userData.torso) continue;                 // الجندي الحقيقي بيتحرك بالأنيميشن
-      const breath = Math.sin(t * 1.9 + ph);
-      f.position.y = Math.sin(t * 1.5 + ph) * 0.018;
-      if (f.userData.torso) f.userData.torso.scale.set(1 + breath * 0.02, 1 + breath * 0.035, 1 + breath * 0.02);
-      if (f.userData.head) {
-        f.userData.head.position.y = 1.62 + breath * 0.012;
-        f.userData.head.rotation.y = Math.sin(t * 0.7 + ph) * 0.25;
-      }
-      if (f.userData.armL) f.userData.armL.rotation.z = 0.14 + Math.sin(t * 1.3 + ph) * 0.05;
-    }
-    for (let i = 0; i < LOBBY3D.figs.length; i++) {
-      const f = LOBBY3D.figs[i], el = LOBBY3D.names[i];
-      if (!el) continue;
-      const v = new THREE.Vector3(f.position.x, 2.0, f.position.z).project(LOBBY3D.cam);
-      el.style.left = ((v.x * 0.5 + 0.5) * LOBBY3D.w) + 'px';
-      el.style.top = ((-v.y * 0.5 + 0.5) * LOBBY3D.h) + 'px';
+    const f = LOBBY3D.fig;
+    if (f && f.userData && f.userData.torso) {
+      const breath = Math.sin(t * 1.9);
+      f.position.y = Math.sin(t * 1.5) * 0.012;
+      f.userData.torso.scale.set(1 + breath * 0.02, 1 + breath * 0.035, 1 + breath * 0.02);
+      if (f.userData.head) f.userData.head.rotation.y = Math.sin(t * 0.5) * 0.14;
     }
     LOBBY3D.renderer.render(LOBBY3D.scene, LOBBY3D.cam);
   }
@@ -3286,92 +3360,116 @@ function create(ctx) {
       box = document.createElement('div');
       box.id = 'modes-lobby3d';
       box.style.cssText = 'position:fixed;inset:0;z-index:99998;background:#0b0e14;direction:rtl;font-family:Cairo,sans-serif;color:#fff;overflow:hidden';
-      const ttl = document.createElement('div');
-      ttl.textContent = 'فريقك';
-      ttl.style.cssText = 'position:absolute;top:14px;right:16px;font:700 18px Cairo,sans-serif;color:#d8b45a;z-index:3';
-      box.appendChild(ttl);
-      const close = document.createElement('div');
-      close.textContent = '✕';
-      close.style.cssText = 'position:absolute;top:12px;left:14px;padding:6px 12px;border-radius:10px;background:#ffffff22;z-index:3';
+      const Z = 'z-index:3;';
+      const shadow = 'text-shadow:0 2px 6px #000;';
+
+      /* فوق يمين: صندوق المكافآت والعملات */
+      const top = lobbyEl('div', 'position:absolute;top:12px;right:14px;display:flex;gap:8px;align-items:center;' + Z);
+      const chip = (t) => lobbyEl('div', 'display:flex;align-items:center;gap:6px;min-height:44px;padding:6px 10px;border-radius:9px;background:#00000066;border:1px solid #ffffff2e;font:700 13px Cairo,sans-serif;' + shadow, t);
+      top.appendChild(chip('صندوق المكافآت'));
+      top.appendChild(chip('عملات ٠'));
+      top.appendChild(chip('جواهر ٠'));
+      box.appendChild(top);
+
+      /* فوق شمال: إغلاق */
+      const close = lobbyEl('div', 'position:absolute;top:12px;left:14px;padding:6px 12px;border-radius:10px;background:#00000066;border:1px solid #ffffff2e;' + Z, '✕');
       close.addEventListener('pointerdown', () => lobbyHide());
       box.appendChild(close);
-      /* اختيار الفريق: أخضر / أحمر — الاسم واللون بيتغيّروا قبل البدء */
-      const teams = document.createElement('div');
-      teams.style.cssText = 'position:absolute;bottom:76px;right:12px;display:flex;gap:6px;z-index:3;direction:rtl';
-      const mkTeam = (id, label, color) => {
-        const d = document.createElement('div');
-        d.textContent = label;
-        d.dataset.team = id;
-        d.style.cssText = 'padding:6px 12px;border-radius:9px;font:700 13px Cairo,sans-serif;background:' + color + '33;border:1px solid ' + color + ';color:' + color;
-        d.addEventListener('pointerdown', () => lobbyPickTeam(id));
-        return d;
-      };
-      TEAM_VISIBLE.forEach(c => teams.appendChild(mkTeam(c, TEAM_LABELS[c], TEAM_COLORS[c])));
-      box.appendChild(teams);
-      /* عدد الفرق — ٢ زي الأول، ٣/٤ فرق حقيقية بألوانها */
-      const teamN = document.createElement('div');
-      teamN.style.cssText = 'position:absolute;bottom:76px;left:12px;display:flex;gap:6px;z-index:3;direction:rtl';
-      [2, 3, 4].forEach(n => {
-        const d = document.createElement('div');
-        d.textContent = n + ' فرق';
-        d.dataset.teamcount = String(n);
-        d.style.cssText = 'padding:6px 10px;border-radius:9px;font:700 12px Cairo,sans-serif;background:#ffffff10;border:1px solid #ffffff33;color:#fff';
-        d.addEventListener('pointerdown', () => lobbyPickTeams(n));
-        teamN.appendChild(d);
+
+      /* شمال: قايمة الفريق */
+      /* max-height عشان قايمة الفريق ما تدخلش تحت START بعد ما الأزرار كبرت (٥:٠٥) */
+      const team = lobbyEl('div', 'position:absolute;top:54px;left:12px;width:212px;bottom:158px;overflow-y:auto;box-sizing:border-box;padding:8px;border-radius:12px;background:#00000055;border:1px solid #ffffff24;' + Z);
+      const th = lobbyEl('div', 'display:flex;justify-content:space-between;font:700 13px Cairo,sans-serif;color:#d8b45a;margin-bottom:8px');
+      th.appendChild(lobbyEl('div', null, 'الفريق'));
+      const hc = lobbyEl('div', null, '١/٤');
+      hc.setAttribute('data-team-count', '');
+      th.appendChild(hc);
+      team.appendChild(th);
+      /* اسم اللاعب الحقيقي — هو اللي بيظهر في القايمة بدل أي اسم وهمي */
+      const nmIn = document.createElement('input');
+      nmIn.value = playerName();
+      nmIn.maxLength = 14;
+      nmIn.placeholder = 'اسمك';
+      nmIn.setAttribute('dir', 'rtl');
+      nmIn.style.cssText = 'width:100%;box-sizing:border-box;margin-bottom:6px;padding:4px 8px;border-radius:8px;background:#00000066;border:1px solid #ffffff33;color:#fff;font:600 12px Cairo,sans-serif;direction:rtl;outline:none';
+      nmIn.addEventListener('input', () => setPlayerName(nmIn.value));
+      team.appendChild(nmIn);
+      const rows = lobbyEl('div', 'display:flex;flex-direction:column;gap:4px');
+      rows.setAttribute('data-team-rows', '');
+      team.appendChild(rows);
+      /* اختيار اللون (أحمر/أخضر) */
+      const teams = lobbyEl('div', 'display:flex;gap:6px;margin-top:6px');
+      TEAM_VISIBLE.forEach(c => {
+        const d = lobbyEl('div', 'flex:1;display:flex;align-items:center;justify-content:center;min-height:46px;text-align:center;padding:6px;border-radius:8px;font:700 13px Cairo,sans-serif;background:' + TEAM_COLORS[c] + '33;border:1px solid ' + TEAM_COLORS[c] + ';color:' + TEAM_COLORS[c], TEAM_LABELS[c]);
+        d.dataset.team = c;
+        d.addEventListener('pointerdown', () => lobbyPickTeam(c));
+        teams.appendChild(d);
       });
-      teamN.style.display = SHOW_TEAM_COUNT ? 'flex' : 'none';   /* مخفي: الافتراضي فريقين */
-      box.appendChild(teamN);
-      const go = document.createElement('div');
-      go.textContent = 'اختيار الوضع';
-      go.style.cssText = 'position:absolute;bottom:20px;left:50%;transform:translateX(-50%);padding:12px 26px;border-radius:12px;background:#d8b45a;color:#111;font-weight:700;z-index:3';
-      go.addEventListener('pointerdown', () => { LOBBY3D.skip = true; lobbyHide(); flow(true); });
-      box.appendChild(go);
+      team.appendChild(teams);   /* الألوان فوق الأزرار عشان ما تدخلش تحت START */
+      const acts = lobbyEl('div', 'display:flex;gap:6px;margin-top:6px');
+      /* معيار اللمس ٤٤px على الأقل (قرار علي ٥:٠٥) */
+      const act = (t) => lobbyEl('div', 'flex:1;display:flex;align-items:center;justify-content:center;min-height:46px;text-align:center;padding:6px;border-radius:10px;background:#ffffff1c;border:1px solid #ffffff2a;font:700 13px Cairo,sans-serif', t);
+      acts.appendChild(act('إضافة صديق'));
+      const inv = act('دعوة للفريق');
+      inv.style.cursor = 'pointer';
+      inv.addEventListener('pointerdown', () => renderRoomPanel());
+      acts.appendChild(inv);
+      team.appendChild(acts);
+      box.appendChild(team);
+
+      /* تحت شمال: START + سطر المود */
+      const bl = lobbyEl('div', 'position:absolute;bottom:12px;left:14px;display:flex;flex-direction:column;gap:6px;' + Z);
+      const start = lobbyEl('div', 'width:196px;padding:14px 0;text-align:center;border-radius:8px;background:#ffd93d;color:#101010;font:800 26px Cairo,sans-serif;letter-spacing:1px;box-shadow:0 4px 14px #0008', 'START');
+      start.addEventListener('pointerdown', () => { LOBBY3D.skip = true; FLOW.step = 2; lobbyHide(); flow(true); });
+      bl.appendChild(start);
+      const mode = lobbyEl('div', 'display:flex;align-items:center;gap:8px;padding:6px;border-radius:9px;background:#00000066;border:1px solid #ffffff24');
+      const thumb = lobbyEl('div', 'width:44px;height:32px;border-radius:5px;background:linear-gradient(135deg,#8a7a56,#5c5138);border:1px solid #ffffff33');
+      mode.appendChild(thumb);
+      const mt = lobbyEl('div', 'display:flex;flex-direction:column;line-height:1.25');
+      mt.appendChild(lobbyEl('div', 'font:800 13px Cairo,sans-serif;color:#fff', LOBBY3D.modeName));
+      mt.appendChild(lobbyEl('div', 'font:600 11px Cairo,sans-serif;color:#c9c2b2', LOBBY3D.modeRank));
+      /* مفيش وضع مصنّف خالص (قرار علي ٥:٠٠) — السطر فضل «ساحة / غير مصنّف» وبس */
+      mode.appendChild(mt);
+      bl.appendChild(mode);
+      box.appendChild(bl);
+
+      /* تحت يمين: MISSIONS / INVENTORY */
+      const br = lobbyEl('div', 'position:absolute;bottom:22px;right:16px;display:flex;gap:22px;' + Z);
+      br.appendChild(lobbyEl('div', 'font:800 15px Cairo,sans-serif;letter-spacing:1px;' + shadow, 'MISSIONS'));
+      br.appendChild(lobbyEl('div', 'font:800 15px Cairo,sans-serif;letter-spacing:1px;' + shadow, 'INVENTORY'));
+      box.appendChild(br);
+
       (document.body || document.documentElement).appendChild(box);
     }
     box.style.display = 'block';
     LOBBY3D.box = box;
+    renderLobbyTeam();
     try {
       if (!LOBBY3D.renderer) {
         LOBBY3D.renderer = new THREE.WebGLRenderer({ antialias: true });
         LOBBY3D.renderer.setPixelRatio(Math.min((typeof devicePixelRatio !== 'undefined' ? devicePixelRatio : 1), 2));
-        LOBBY3D.renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block';
+        LOBBY3D.renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1';
         box.appendChild(LOBBY3D.renderer.domElement);
       }
       LOBBY3D.renderer.setSize(LOBBY3D.w || (typeof window !== 'undefined' ? window.innerWidth : 900),
         LOBBY3D.h || (typeof window !== 'undefined' ? window.innerHeight : 560));
       if (!LOBBY3D.scene) lobbyBuild();
       LOBBY3D.on = true;
-      LOBBY3D.t = 0;
       if (!LOBBY3D.raf) lobbyFrame();
     } catch (e) {}
     return box;
   }
 
-  /* عدد الفرق في اللوبي: ٢ (القديم) / ٣ / ٤ */
-  function lobbyPickTeams(n) {
-    const k = Math.max(2, Math.min(4, n | 0));
-    FLOW.teams = k;
-    const box = LOBBY3D.box;
-    if (box) for (const d of box.querySelectorAll('[data-teamcount]')) {
-      const on = +d.dataset.teamcount === k;
-      d.style.background = on ? '#d8b45a33' : '#ffffff10';
-      d.style.borderColor = on ? '#d8b45a' : '#ffffff33';
-    }
-    try { emit('lobby_teams', { teams: k }); } catch (e) {}
-    return k;
-  }
-
-  /* consumed by: أزرار الفريق في اللوبي — بتضبط FLOW.faction ولوّن الدواير */
+  /* consumed by: أزرار اللون في اللوبي — بتضبط FLOW.faction ولوّن دواير الجنود */
   function lobbyPickTeam(id) {
     const team = TEAM_COLORS[id] ? id : 'green';
     LOBBY3D.team = team;
     TEAM_PICK.color = team;
-    /* اللون هو الفريق (طلب علي ٤:٤٠) — مفيش تحويل لفصيلين خلاص */
-    FLOW.faction = team;
+    FLOW.faction = team === 'green' ? 'green' : 'red';
     const col = teamColorOf(team);
     (LOBBY3D.pads || []).forEach((pad, i) => {
       try {
-        pad.material.color = new THREE.Color(i === 0 ? col : (TEAM_PICK.color === team ? col : SQ_COLORS[i % SQ_COLORS.length]));
+        pad.material.color = new THREE.Color(i === 0 ? col : SQ_COLORS[i % SQ_COLORS.length]);
         pad.material.opacity = i === 0 ? 0.55 : 0.3;
       } catch (e) {}
     });
@@ -3379,7 +3477,7 @@ function create(ctx) {
       const box = LOBBY3D.box;
       if (box) for (const d of box.querySelectorAll('[data-team]')) {
         const on = d.dataset.team === team;
-        d.style.background = (on ? '#ffffff22' : '#ffffff08');
+        d.style.background = (on ? '#ffffff26' : '#ffffff08');
         d.style.fontWeight = on ? '800' : '600';
       }
     } catch (e) {}
@@ -3408,9 +3506,9 @@ function create(ctx) {
     MODE_ORDER, maxPlayersFor,
     points: () => S.points, waves: () => S.waves,
     on, off, destroy,
-    botCustomAt, setBotName, setBotVariant, botLook, TEAM_COLORS, TEAM_ORDER, TEAM_VISIBLE, teamColorOf, rivalColorOf, teamColorByIdx, teamPick: () => TEAM_PICK.color,
+    botCustomAt, setBotName, setBotVariant, botLook, playerName, setPlayerName, setLobbyRoster, setRoomInfo, roomInfo: () => LOBBY3D.room, renderLobbyTeam, TEAM_COLORS, TEAM_ORDER, TEAM_VISIBLE, teamColorOf, rivalColorOf, teamPick: () => TEAM_PICK.color,
     nametags: (v) => { if (v === 'team' || v === 'all' || v === 'none') NAMETAGS.mode = v; return NAMETAGS.mode; },
-    lobby: lobbyShow, lobbyHide, lobbyPlan, lobbyPickTeam, lobby3dState: () => ({ on: LOBBY3D.on, figs: LOBBY3D.figs.length, names: LOBBY3D.names.map(e => e.textContent), t: LOBBY3D.t, camX: LOBBY3D.cam ? +LOBBY3D.cam.position.x.toFixed(2) : 0, headY: LOBBY3D.figs[0] && LOBBY3D.figs[0].userData.head ? +LOBBY3D.figs[0].userData.head.position.y.toFixed(3) : 0 }),
+    lobby: lobbyShow, lobbyHide, lobbyPlan, lobbyPickTeam, lobby3dState: () => ({ on: LOBBY3D.on, fig: !!LOBBY3D.fig, weapon: !!LOBBY3D.weapon, variant: LOBBY3D.fig && LOBBY3D.fig.userData ? (LOBBY3D.fig.userData.variant || null) : null, t: LOBBY3D.t, camX: LOBBY3D.cam ? +LOBBY3D.cam.position.x.toFixed(2) : 0 }),
     config: () => (S.cfg ? Object.assign({}, S.cfg) : null),
     phase: () => S.phase
   };

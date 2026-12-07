@@ -428,8 +428,8 @@ ok(api.MODES.arena.time >= 3 && api.MODES.arena.time <= 5, 'الساحة: جول
 /* لوبي ٣D: ٤ شخصيات و٤ ألوان مختلفة (٣:٥٣) */
 const lp = api.lobbyPlan();
 ok(lp.length === 4, 'اللوبي: ٤ شخصيات');
-ok(new Set(lp.map(p => p.color)).size === 4, 'اللوبي: كل شخصية لون مختلف');
-ok(lp.every(p => p.name && p.name.length), 'اللوبي: كل شخصية لها اسم');
+ok(lp.filter(p => !p.empty).length === 1 && lp[0].color === api.teamColorOf(api.teamPick()), 'اللوبي: لون اللاعب بلون فريقي');
+ok(lp[0].name.length > 0 && lp.slice(1).every(p => p.empty && p.name === ''), 'اللوبي: اسم حقيقي واحد والباقي خانات فاضية');
 
 /* الساحة ٤×٤ + خريطة صغيرة + اختيار الفريق (٣:٠٨) */
 const bp4 = api.botPlan({ mode: 'arena', botCount: 7, botSide: 'both', playerCount: 1, squadSize: 4 });
@@ -447,12 +447,18 @@ ok(api.nametags('none') === 'none' && api.nametags('team') === 'team', 'الأس
 
 /* تعديل أسماء وأشكال الجنود (٤:٢٨) */
 const bl0 = api.botLook(3);
-ok(bl0.length === 3 && bl0[0].name === 'محمد' && bl0[1].name === 'أحمد', 'الجنود: أسماء عربية افتراضية');
+ok(bl0.length === 3 && bl0[0].name === '' && bl0[1].name === '', 'الجنود: مفيش أسماء بوتات افتراضية');
+ok(api.playerName().length > 0 && api.lobbyPlan()[0].name === api.playerName(), 'اللوبي: صف اللاعب باسمه الحقيقي');
+ok(api.lobbyPlan().slice(1).every(p => p.empty), 'اللوبي: باقي الخانات فاضية مستنية لاعبين');
+ok(api.setPlayerName('علي') === 'علي' && api.lobbyPlan()[0].name === 'علي', 'اللوبي: اسم اللاعب بيتغيّر');
+ok(api.setLobbyRoster([{ name: 'سامح' }]) === 1 && api.lobbyPlan()[1].name === 'سامح' && !api.lobbyPlan()[1].empty, 'اللوبي: اللاعبين المتصلين بيظهروا');
+ok(api.setRoomInfo(null) === null && api.setRoomInfo({ code: '1234' }).code === '1234', 'الدعوة: بيانات الغرفة بتتقرا');
+api.setLobbyRoster([]); api.setRoomInfo(null); api.setPlayerName('');
 ok(api.setBotName('mate0', 'زياد').name === 'زياد', 'الجنود: تغيير اسم الجندي');
 ok(api.botLook(3)[0].name === 'زياد', 'الجنود: الاسم المعدّل بيتقرا في القايمة');
 ok(api.setBotVariant('mate1', 7).variant === 7, 'الجنود: تغيير شكل الجندي');
 ok(api.botLook(3)[1].variant === 7, 'الجنود: الشكل المعدّل بيتقرا');
-ok(api.setBotName('mate0', '').name === 'محمد', 'الجنود: اسم فاضي يرجّع الافتراضي');
+ok(api.setBotName('mate0', '').name === '', 'الجنود: اسم فاضي ما بيرجّعش اسم بوت');
 
 /* ٤ ألوان والفريق = اللون (٤:٣٣) */
 ok(api.TEAM_ORDER.length === 4 && api.TEAM_COLORS.blue === '#4b8bff', 'الفرق: أربع ألوان');

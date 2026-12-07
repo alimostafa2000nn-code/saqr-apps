@@ -312,7 +312,9 @@ function buildHud() {
 }
 function mkBtn(key, label, onTap, opts) {
   if (!hud) return null;
-  const b = el('div', 'padding:2px 4px;border-radius:10px;background:#00000099;border:1px solid #ffffff38;font-size:10px;line-height:1.2;text-align:center;user-select:none;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis', label);
+  /* معيار اللمس (قرار علي ٥:٠٥): ٤٦px على الموبايل و٥٢px على الشاشات الكبيرة — قبل كده كانت ١٨px */
+  const SZ = (typeof window !== 'undefined' && window.innerWidth >= 915) ? 52 : 46;
+  const b = el('div', 'min-width:' + SZ + 'px;min-height:' + SZ + 'px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;padding:6px 10px;border-radius:12px;background:#000000a8;border:1px solid #ffffff45;font-size:15px;font-weight:700;text-align:center;user-select:none', label);
   b.dataset.k = key;
   b.style.display = (opts && opts.hidden) ? 'none' : 'block';
   const fire = (ev) => { if (ev && ev.preventDefault) ev.preventDefault(); onTap(); };
@@ -329,31 +331,13 @@ function buildButtons() {
     rev.addEventListener('pointercancel', () => { S.reviveHeld = false; S.reviveT = 0; });
     rev.addEventListener('pointerleave', () => { S.reviveHeld = false; S.reviveT = 0; });
   }
-  // ٩: إيموجي مضمونة على أندرويد قديم — نص قصير بدل الرموز.
-  mkBtn('ping', 'موقع', () => ping(cyclePing()), { hidden: true });
-  mkBtn('chat', 'شات', () => toggleChat(), { hidden: true });
-  mkBtn('follow', 'أمر', () => orderFollow(), { hidden: true });
+  /* ٥:٠٥: شبكة الأزرار الرمادية (بينج/شات/أمر/ماركر/نجمة) اتشالت من اللعب — مش حاجة اللاعب محتاجها
+     وهي كانت بتدخل على قايمة الفريق. الوظايف نفسها لسه موجودة كدوال (ping/chat/orderFollow/useAbility)
+     بس مفيش زرار دائم على الشاشة. الأزرار السياقية بس هي اللي بتظهر وقت الحاجة. */
   mkBtn('self', T('sq_self'), () => selfRevive(), { hidden: true });
   mkBtn('tower', 'برج', () => useTower(), { hidden: true });
-  const _bl = mkBtn('balloon', 'ماركر', () => callBalloon(), { hidden: true });
-  if (_bl) markerStyle(_bl);
+  mkBtn('balloon', 'بالون', () => callBalloon(), { hidden: true });
   mkBtn('comeback', T('sq_comeback'), () => startComeback(), { hidden: true });
-  mkBtn('ability', 'نجمة', () => useAbility(), { hidden: true });
-}
-// زرار «ماركر» (نداء البالون) — دايرة صغيرة تحت يمين جنب القنابل، بعلم مش نص
-function markerStyle(b) {
-  b.textContent = '';
-  b.style.cssText = 'position:fixed;right:25.8vmin;bottom:6vmin;width:10vmin;height:10vmin;border-radius:50%;'
-    + 'background:#0000008c;border:1px solid #ffffff4d;display:none;pointer-events:auto;z-index:7;'
-    + 'padding:0;overflow:visible;text-align:center;line-height:0';
-  const pole = document.createElement('i');
-  pole.style.cssText = 'position:absolute;left:50%;top:50%;width:2px;height:5vmin;background:#fff;'
-    + 'border-radius:1px;transform:translate(-1px,-2.6vmin)';
-  const flag = document.createElement('i');
-  flag.style.cssText = 'position:absolute;left:50%;top:50%;width:0;height:0;'
-    + 'border-top:1.5vmin solid transparent;border-bottom:1.5vmin solid transparent;'
-    + 'border-right:2.4vmin solid #ffd34d;transform:translate(0,-2.6vmin)';
-  b.appendChild(pole); b.appendChild(flag);
 }
 function show(key, on) {
   if (!hud || !hud.btns[key]) return;
