@@ -23,6 +23,7 @@ public class MainActivity extends Activity {
   private WebView wv;
   private NetPump pump = new NetPump();
   private PermissionRequest pendingAudio;
+  private boolean roomActive = false;   // فيه غرفة لعب جماعي شغالة؟
 
   public NetPump pump() { return pump; }
 
@@ -141,10 +142,43 @@ public class MainActivity extends Activity {
     }
   }
 
-  @Override protected void onDestroy() { try { pump.stop(); } catch (Throwable t) { } super.onDestroy(); }
+  @Override protected void onDestroy() {
+    try { pump.stop(); } catch (Throwable t) { }
+    try { RoomService.stop(this); } catch (Throwable t) { }
+    super.onDestroy();
+  }
 
   @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) immersive(); }
   @Override public void onBackPressed() { }
-  @Override protected void onPause() { super.onPause(); if (wv != null) wv.onPause(); }
-  @Override protected void onResume() { super.onResume(); if (wv != null) wv.onResume(); }
+  /** وقت الغرفة: الخدمة الأمامية بتشتغل، والويب فيو مبيتعملوش pause عشان الصوت ما يقفش. */
+  public void setRoomActive(final boolean on) {
+    roomActive = on;
+    runOnUiThread(new Runnable() { public void run() {
+      try {
+        if (on) {
+          RoomService.start(MainActivity.this);
+          if (android.os.Build.VERSION.SDK_INT >= 33 &&
+              checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{ "android.permission.POST_NOTIFICATIONS" }, 72);
+          }
+        } else {
+          RoomService.stop(MainActivity.this);
+        }
+      } catch (Throwable t) { }
+    }});
+  }
+
+  @Override protected void onPause() {
+    super.onPause();
+    // لو فيه غرفة بنسيب الويب فيو شغال — من غيره الصوت بيتقطع أول ما الشاشة تقفل.
+    if (!roomActive && wv != null) wv.onPause();
+  }
+
+  @Override protected void onResume() {
+    super.onResume();
+    if (wv != null) {
+      try { wv.onResume(); } catch (Throwable t) { }
+      try { wv.evaluateJavascript("try{window.dispatchEvent(new Event('maydan_resume'))}catch(e){}", null); } catch (Throwable t) { }
+    }
+  }
 }

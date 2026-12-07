@@ -29,11 +29,24 @@ public class Bridge {
   /** فتح غرفة. بيرجّع البورت اللي اشتغل فعلاً، أو -1. */
   @android.webkit.JavascriptInterface public int netHost(int port) {
     NetPump p = pump();
-    return p == null ? -1 : p.host(port);
+    int r = p == null ? -1 : p.host(port);
+    if (r > 0) setRoom(true);
+    return r;
+  }
+
+  /* خدمة أمامية وقت الغرفة: من غيرها أندرويد بيجمّد التطبيق والصوت بيقف */
+  private void setRoom(boolean on) {
+    try { ((MainActivity) act).setRoomActive(on); } catch (Throwable t) { }
   }
 
   /** الدخول على غرفة بعنوان IP محلي. */
   @android.webkit.JavascriptInterface public boolean netJoin(String ip, int port) {
+    boolean jok = netJoin0(ip, port);
+    if (jok) setRoom(true);
+    return jok;
+  }
+
+  private boolean netJoin0(String ip, int port) {
     NetPump p = pump();
     return p != null && p.join(ip, port);
   }
@@ -55,6 +68,7 @@ public class Bridge {
   }
 
   @android.webkit.JavascriptInterface public void netStop() {
+    setRoom(false);
     NetPump p = pump();
     if (p != null) p.stop();
   }
