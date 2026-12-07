@@ -237,7 +237,26 @@ export function buildMapGeometry(ctx, j) {
     ctx.worldMeshes.push(m);
     ctx.scene.add(m);
   }
-  for (const o of j.buildings) addBox(ctx, batch, o, mcol(o.material), true, o.material || 'default');
+  // مباني البلدة اللي اللاعب هيدخلها: interiors.js بتبنيها كهيكل كامل (حوائط بباب + سقف + أرضية)
+  // بنفس البصمة بالحرف. الباقي بيفضل صندوق زي ما هو.
+  {
+    const cand = (j.buildings || []).filter(o => o.size[1] >= 2.6 && o.size[0] >= 6 && o.size[2] >= 6);
+    cand.sort((a, b) => Math.hypot(a.position[0], a.position[2]) - Math.hypot(b.position[0], b.position[2]));
+    const TOWN_HOUSES_N = 21;   // عدد مباني البلدة اللي اللاعب يدخلها
+    ctx.townHouses = cand.slice(0, TOWN_HOUSES_N).map(o => ({
+      id: o.id, x: o.position[0], z: o.position[2], w: o.size[0], d: o.size[2], h: o.size[1],
+      r: (o.rotation_y || 0) * Math.PI / 180, mat: o.material
+    }));
+    const shelled = new Set(ctx.townHouses.map(t => t.x + '|' + t.z));
+    // الباقي: واجهة بس (solid:false) — مباني الخريطة مش الحيطان
+    ctx.townFacades = (j.buildings || []).filter(o => !shelled.has(o.position[0] + '|' + o.position[2]))
+      .map(o => ({ id: o.id, x: o.position[0], z: o.position[2], w: o.size[0], d: o.size[2], h: o.size[1], r: (o.rotation_y || 0) * Math.PI / 180 }));
+  }
+  for (const o of j.buildings) {
+    if ((ctx.townHouses || []).some(t => t.x === o.position[0] && t.z === o.position[2])) continue;
+    addBox(ctx, batch, o, mcol(o.material), true, o.material || 'default');
+  }
+  if (typeof window !== 'undefined') window.__BOXES = ctx.boxes;
   for (const o of j.walls) addBox(ctx, batch, o, mcol(o.material), true, o.material || 'stone');
 
   // مفيش غطا في وش اللاعب أول ما يبدأ
