@@ -205,14 +205,21 @@ function bodyGear(kind, p, out) {
   // الجاكيت الأسطواني كان بيدفن الكامو ويبان كيس فاتح.
   const plate = shadeHex(cloth2, 0.62);
   const strap = shadeHex(web, 0.95);
-  out.rest.push(box(0.285, 0.30, 0.055, 0, CHEST_Y + 0.03, 0.145, plate));
-  out.rest.push(box(0.285, 0.30, 0.055, 0, CHEST_Y + 0.03, -0.145, plate));
+  // بلاطة أضيق وبحواف مدورة: البلاطة العريضة كانت بتتقري كرتونة
+  out.rest.push(box(0.212, 0.215, 0.040, 0, CHEST_Y + 0.055, 0.126, plate));
+  out.rest.push(sph(0.120, 0, CHEST_Y + 0.055, 0.098, plate, 0.94, 0.96, 0.36, 14, 10));
+  out.rest.push(box(0.212, 0.215, 0.040, 0, CHEST_Y + 0.055, -0.126, shadeHex(plate, 0.92)));
+  out.rest.push(sph(0.120, 0, CHEST_Y + 0.055, -0.098, shadeHex(plate, 0.92), 0.94, 0.96, 0.36, 14, 10));
   for (const sd of [1, -1]) {
-    out.rest.push(box(0.045, 0.30, 0.30, sd * 0.145, CHEST_Y + 0.03, 0.0, strap));
+    out.rest.push(box(0.038, 0.27, 0.26, sd * 0.128, CHEST_Y + 0.03, 0.0, strap));
     out.rest.push(box(0.048, 0.19, 0.016, sd * 0.085, CHEST_Y + 0.16, 0.118, strap, 0, 0, sd * 0.10));
     out.rest.push(box(0.048, 0.19, 0.016, sd * 0.085, CHEST_Y + 0.16, -0.118, strap, 0, 0, -sd * 0.10));
   }
-  for (let i = 0; i < 3; i++) out.rest.push(box(0.062, 0.075, 0.045, (i - 1) * 0.072, CHEST_Y + 0.02, 0.185, shadeHex(plate, 0.9)));
+  for (let i = 0; i < 3; i++) out.rest.push(box(0.052, 0.056, 0.034, (i - 1) * 0.060, CHEST_Y - 0.015, 0.163, shadeHex(plate, 0.86)));
+  // خطوط قاطعة رقيقة على البلاطة: بتكسر السطح المستوي من غير ما تحوّله لألواح خشب
+  const seam = shadeHex(plate, 0.80);
+  for (let i = 0; i < 2; i++) out.rest.push(box(0.214, 0.007, 0.044, 0, CHEST_Y + 0.115 - i * 0.115, 0.130, seam));
+  out.rest.push(box(0.007, 0.20, 0.044, 0, CHEST_Y + 0.055, 0.130, seam));
   out.rest.push(box(0.10, 0.05, 0.05, 0, CHEST_Y - 0.135, 0.165, shadeHex(plate, 0.85)));
   switch (kind) {
     case 'pack': {
@@ -233,8 +240,8 @@ function bodyGear(kind, p, out) {
       out.rest.push(box(0.18, 0.14, 0.075, 0.185, HIP_Y + 0.02, 0.02, leather));
       out.rest.push(box(0.185, 0.045, 0.08, 0.185, HIP_Y + 0.085, 0.02, cloth2));
       out.rest.push(box(0.032, 0.055, 0.012, 0.185, HIP_Y + 0.02, 0.06, metal));
-      out.rest.push(box(0.040, 0.52, 0.012, 0.01, CHEST_Y + 0.02, 0.152, web, 0, 0, 0.50));
-      out.rest.push(box(0.040, 0.30, 0.012, 0.01, CHEST_Y + 0.02, -0.152, web, 0, 0, 0.50));
+      out.rest.push(box(0.026, 0.52, 0.010, 0.01, CHEST_Y + 0.02, 0.150, web, 0, 0, 0.50));
+      out.rest.push(box(0.026, 0.30, 0.010, 0.01, CHEST_Y + 0.02, -0.150, web, 0, 0, 0.50));
       break;
     }
     case 'belt': {
