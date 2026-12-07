@@ -213,7 +213,7 @@ ok(armC.some(x => x.kind === 'ballistic' || x.id === 'medkit'), 'وفيها حا
 ok(flareAt(0, 0, 'blue') === null, 'الفلير من غير مشهد مابيكسرش (بيرجع null)');
 
 /* ---- شكل سطر الذخيرة: الاسم الأول والكمية بعده ---- */
-ok(itemLabel({ kind: 'ammo', id: '5.56', n: 30 }) === 'عيار ٥.٥٦ ' + String(30).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]) + ' طلقة', 'الذخيرة: الاسم الأول وبعده الكمية: ' + itemLabel({ kind: 'ammo', id: '5.56', n: 30 }));
+ok(itemLabel({ kind: 'ammo', id: '5.56', n: 30 }) === 'عيار 5.56 ' + String(30).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]) + ' طلقة', 'الذخيرة: الاسم الأول وبعده الكمية: ' + itemLabel({ kind: 'ammo', id: '5.56', n: 30 }));
 ok(itemLabel({ kind: 'bag' }) === 'شنطة', 'الشنطة اسمها في اللافتة');
 
 
@@ -225,12 +225,12 @@ ok(tn.count === 0 && tn.hurt === 0, 'من غير squad: صفر ومابتكسر�
 
 /* ---- سطر العنصر: الاسم الأول والكمية بعده، كل واحد لوحده ---- */
 const pp1 = itemParts({ kind: 'ammo', id: '5.56', n: 60 });
-ok(pp1.name === 'عيار ٥.٥٦' && pp1.qty === '٦٠ طلقة', 'الذخيرة: الاسم الأول وبعده الكمية بكلمة واضحة');
+ok(pp1.name === 'عيار 5.56' && pp1.qty === '٦٠ طلقة', 'الذخيرة: الاسم الأول وبعده الكمية بكلمة واضحة');
 const pp2 = itemParts({ kind: 'med', id: 'medkit', n: 1 });
 ok(pp2.name === 'شنطة إسعاف' && pp2.qty === '', 'علاج واحد: مفيش كمية');
 const pp3 = itemParts({ kind: 'med', id: 'bandage', n: 3 });
 ok(pp3.name === 'باندج' && pp3.qty === '×٣', 'الكمية بعد الاسم لما تكون أكتر من واحد');
-ok(itemLabel({ kind: 'ammo', id: '5.56', n: 60 }) === 'عيار ٥.٥٦ ٦٠ طلقة', 'itemLabel زي الأول للّي بيستخدمها');
+ok(itemLabel({ kind: 'ammo', id: '5.56', n: 60 }) === 'عيار 5.56 ٦٠ طلقة', 'itemLabel زي الأول للّي بيستخدمها');
 
 
 /* ---- الشنطة: العنصر اللي ما دخلش يفضل في الشنطة (باج اللعب الحقيقي) ---- */
@@ -286,6 +286,12 @@ addItem('medkit', 1, { force: true });
 ok(wouldOverflow('medkit', 1) === true, 'لما السقف يتقفل، العنصر التقيل بيتعلّم قبل الأخذ');
 ok(overflowTag('medkit', 1).indexOf('السقف') > 0, 'العلامة بتقول ليه: ' + overflowTag('medkit', 1));
 CFG.packWeight[0] = saveP0;
+
+
+/* ---- شكل الأسماء: العيار لاتيني والسلاح بحروف كبيرة ---- */
+ok(itemParts({ kind:'ammo', id:'5.56', n:30 }).name === 'عيار 5.56', 'العيار لاتيني: ' + itemParts({ kind:'ammo', id:'5.56', n:30 }).name);
+ok(itemParts({ kind:'ammo', id:'9mm', n:30 }).name.indexOf('٩') < 0, 'مفيش أرقام عربية في العيار: ' + itemParts({ kind:'ammo', id:'9mm', n:30 }).name);
+ok(itemParts({ kind:'weapon', id:'m416', n:1 }).name === 'M416', 'السلاح بحروف كبيرة: ' + itemParts({ kind:'weapon', id:'m416', n:1 }).name);
 
 console.log('\n' + (fail ? 'FAILED ' + fail + ' / ' : 'ALL LOOTINV TESTS PASSED (') + (pass + fail) + (fail ? '' : ' passed)'));
 process.exit(fail ? 1 : 0);
