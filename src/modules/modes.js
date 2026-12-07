@@ -1803,7 +1803,7 @@ function create(ctx) {
   /* ---- شاشة اختيار الأوضاع (كل الأوضاع في مكان واحد) ---- */
   /* ---- تدفق البداية: لوبي ← اختيار الوضع ← بدء ← طيارة ----
      كل الشاشات جوّه الملف ده (مفيش لمس menu.js)، وخطوة الطيارة بتنادي descent لو موجود. */
-  const FLOW = { open: false, step: 1, mode: 'classic', faction: 'green', started: false, last: null };
+  const FLOW = { open: false, step: 1, mode: 'classic', faction: 'green', started: false, last: null, bots: 0, botsSide: 'vs' };
   /* ترجمة مفاتيح القوانين — الشاشة كانت بتعرض rules_mode بالحرف */
   const RULE_LABELS = {
     rules_mode: 'الوضع', rules_time: 'الوقت', rules_rounds: 'الجولات', rules_revive: 'الإحياء',
@@ -1818,6 +1818,7 @@ function create(ctx) {
     try { roster = SQUAD_API ? SQUAD_API.squad() : []; } catch (e) { roster = []; }
     return {
       open: FLOW.open, step: FLOW.step, mode: FLOW.mode, faction: FLOW.faction,
+      bots: num(FLOW.bots, 0), botsSide: FLOW.botsSide, botsPlan: botPlan({ botCount: FLOW.bots, botSide: FLOW.botsSide, playerCount: Math.max(1, (FLOW.roster || []).length || 1) }),
       started: FLOW.started, last: FLOW.last, modes: MODE_ORDER.slice(), roster
     };
   }
@@ -1911,10 +1912,11 @@ function create(ctx) {
   }
 
   function flowStart() {
-    const cfg = { mode: FLOW.mode, playerCount: Math.max(2, (flowState().roster || []).length || 8), countdown: 3, faction: FLOW.faction };
+    const cfg = { mode: FLOW.mode, playerCount: Math.max(2, (flowState().roster || []).length || 8), countdown: 3, faction: FLOW.faction, botCount: num(FLOW.bots, 0), botSide: FLOW.botsSide };
     let st = null;
     try { st = start(cfg); } catch (e) { st = null; }
     FLOW.started = true;
+    try { emit('bots_config', botPlan(S.cfg || cfg)); } catch (e) {}
     const lobbySecs = num(S.cfg && S.cfg.lobbySeconds, 15);
     if (lobbyStart(lobbySecs)) {
       FLOW.last = { mode: FLOW.mode, faction: FLOW.faction, plane: 'lobby', started: !!st };
@@ -2051,6 +2053,30 @@ function create(ctx) {
             box.appendChild(rbox);
           }
         } catch (e) {}
+        /* إعداد البوتات: ٠–٢٠ والجهة */
+        try {
+          const bp = botPlan({ botCount: FLOW.bots, botSide: FLOW.botsSide, playerCount: Math.max(1, (flowState().roster || []).length || 1) });
+          const brow = document.createElement('div');
+          brow.style.cssText = 'display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:#ffffff10;font-size:13px';
+          const lab = document.createElement('div');
+          lab.textContent = 'البوتات: ' + AD(bp.count) + (bp.me && bp.vs ? ' (معاك ' + AD(bp.me) + ' · ضدك ' + AD(bp.vs) + ')' : '');
+          lab.style.cssText = 'margin-inline-end:auto';
+          const mk = (txt, fn) => {
+            const d = document.createElement('div');
+            d.textContent = txt;
+            d.style.cssText = 'padding:4px 12px;border-radius:9px;background:#ffffff22;font-weight:700';
+            d.addEventListener('pointerdown', fn);
+            return d;
+          };
+          const minus = mk('−', () => { FLOW.bots = Math.max(0, num(FLOW.bots, 0) - 1); paint(); });
+          const plus = mk('+', () => { FLOW.bots = Math.min(20, num(FLOW.bots, 0) + 1); paint(); });
+          const side = document.createElement('div');
+          side.textContent = FLOW.botsSide === 'me' ? 'معايا' : FLOW.botsSide === 'both' ? 'الاتنين' : 'ضدي';
+          side.style.cssText = 'padding:4px 12px;border-radius:9px;background:#d8b45a;color:#111;font-weight:700';
+          side.addEventListener('pointerdown', () => { FLOW.botsSide = FLOW.botsSide === 'vs' ? 'me' : FLOW.botsSide === 'me' ? 'both' : 'vs'; paint(); });
+          brow.appendChild(lab); brow.appendChild(minus); brow.appendChild(plus); brow.appendChild(side);
+          box.appendChild(brow);
+        } catch (e) {}
         const lines = [
           'الوضع: ' + (MODES[FLOW.mode] ? MODES[FLOW.mode].name : FLOW.mode),
           'الفصيل: ' + (FLOW.faction === 'green' ? 'الأخضر' : 'الأحمر'),
@@ -2153,6 +2179,20 @@ function create(ctx) {
   const TEAM_COLOR = 0x35d05a;
   const MARK_RANGE = 90;
 
+  /* خطة البوتات: ٠–٢٠، معايا/ضدي/الاتنين، والسقف الكلي ٢٠ مع اللاعبين الحقيقيين */
+  function botPlan(cfgIn) {
+    const c = cfgIn || S.cfg || {};
+    const humans = Math.max(1, num(c.playerCount, 1));
+    const want = Math.max(0, Math.min(20, num(c.botCount, 0)));
+    const n = Math.max(0, Math.min(want, 20 - humans));
+    const side = (c.botSide === 'me' || c.botSide === 'vs' || c.botSide === 'both') ? c.botSide : 'vs';
+    let me = 0, vs = 0;
+    if (side === 'me') me = n;
+    else if (side === 'vs') vs = n;
+    else { me = Math.floor(n / 2); vs = n - me; }
+    return { count: n, side, me, vs, humans, total: humans + n };
+  }
+
   /* سقف اللاعبين للوضع: بيقراه فريق الخرايط من ctx.maxPlayers عشان يصغّر الخريطة */
   function maxPlayersFor(modeId, cfg) {
     const d = MODES[modeId] || {};
@@ -2161,7 +2201,8 @@ function create(ctx) {
     const ts = num(d.teamSize, 0);
     const cap = (ts > 0 && tc > 0) ? ts * tc : 0;
     const pc = num(c.playerCount, 0);
-    return Math.max(2, Math.min(100, cap || pc || 20));
+    const base = Math.max(2, Math.min(100, cap || pc || 20));
+    try { return Math.min(100, botPlan(c).total || base); } catch (e) { return base; }
   }
 
   function buildMarks() {
@@ -2570,7 +2611,7 @@ function create(ctx) {
     setEntities: applyEntities, setMap, setConfig, setTime, setPlayerCount, setTeams,
     spawnPoint, canRespawn, outside, zone: () => S.zone, rulesLines,
     applyWeather, dropAirdrop, startRedZone, spectateTargets, endRound, picker, flow, flowState, flowStart,
-    lobbyStart, lobbyTick, lobbyStep, lobbyState: () => ({ on: LOBBY.on, left: LOBBY.left, done: LOBBY.done, secs: LOBBY.secs }), flowPlane,
+    botPlan, lobbyStart, lobbyTick, lobbyStep, lobbyState: () => ({ on: LOBBY.on, left: LOBBY.left, done: LOBBY.done, secs: LOBBY.secs }), flowPlane,
     airstrike, ladderState, ladderAdvance, zoneTimeline, zonePlan: ZONE_PLAN, flare, openCrate, applyNvg, buildMarks, clearMarks, tickMarks, marksDebug: () => ({ mesh: !!MARKS.mesh, phase: S.phase, human: S.humanId, team: (S.players.find(p => p.id === S.humanId) || {}).team, ents: (typeof ctx.entities === 'function' ? (ctx.entities() || []).length : -1), scene: !!sceneOf(), blocks: MARKS.boxes ? MARKS.boxes.length : -1, last: MARKS.last || null }),
     namesState: () => ({ shown: NAMES.pool.filter(e => e.style.display === 'block').length, cam: !!camOf() }),
     marksState: () => ({ count: MARKS.mesh ? MARKS.mesh.count : 0, max: MARKS.max, range: MARK_RANGE }),
