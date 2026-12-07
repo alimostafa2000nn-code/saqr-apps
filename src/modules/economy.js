@@ -1125,16 +1125,13 @@ function buyAllowed(reason) {
   if (st.phase === 'over') return false;                 // شاشة النتيجة
   const key = String(st.mode || '') + ':' + (st.map || '');
   if (key !== _buyMatch) { _buyMatch = key; _buyOnce = false; }
+  /* الفتح التلقائي (بداية الماتش/النزول) ملغي خالص — قرار علي: الشيت ما يغطّيش اللعب.
+     يفتح بس لما اللاعب يطلبه بنفسه (الشريحة) مرة في الماتش، أو وقت الإحياء. */
   if (reason === 'respawn') return true;
+  if (reason === 'start' || reason === 'land') return false;
   if (_buyOnce) return false;
-  if (st.phase === 'countdown') return true;
-  if (st.phase === 'live') {
-    const mins = (st.cfg && st.cfg.timeMinutes) || 0;
-    const elapsed = mins > 0 && st.timeLeft != null ? (mins * 60 - st.timeLeft) : 0;
-    let dead = false; try { dead = !!(CTX && CTX.P && CTX.P.dead); } catch (e) {}
-    if (elapsed <= 12 || dead) return true;
-  }
-  return false;
+  let dead = false; try { dead = !!(CTX && CTX.P && CTX.P.dead); } catch (e) {}
+  return dead || reason === 'chip';
 }
 export function openBuy(reason) {
   if (!M.on) return false;
