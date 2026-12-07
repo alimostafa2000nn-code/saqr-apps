@@ -199,7 +199,11 @@ export function hitDamage(W, point, bot, opts) {
 
 // رد فعل الجسم عند الإصابة (57)
 export function flinch(bot, dir) {
-  if (!bot || !bot.m) return;
+  if (!bot || !bot.m || !dir) return;
+  // ضربة واحدة = رجّة واحدة: لو مسارين نادوا (main.js + الحدث) مش بيتضاعف
+  const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+  if (bot._flinchT && now - bot._flinchT < 90) return;
+  bot._flinchT = now;
   try {
     const yaw = Math.atan2(dir.x, dir.z) - (bot.m.rotation.y || 0);
     bot.m.rotation.y += clamp(Math.sin(yaw) * 0.09, -0.12, 0.12);
@@ -222,7 +226,9 @@ export function shake(kind) {
 }
 
 /* ---------- الضرب بالإيد (631) ---------- */
+// TODO(631): المقلاة — سلاح مشي بيصد الرصاص. بعد ما melee يشتغل في اللعب. (طلب 12:43)
 export function melee(ctx) {
+  ctx = ctx || S_CTX || {};
   const now = performance.now();
   if (now < R.punchAt) return false;
   R.punchAt = now + CFG.punchCd;
@@ -252,6 +258,14 @@ export function melee(ctx) {
 /* ---------- علامة الإصابة وأرقام الضرر (58) ---------- */
 // بتقرا حمولة EV.HIT اللي main.js بيطلقها: {target, damage, by, head}
 // (وgrenades.js بيبعت point كمان، فلو موجود بنستخدمه)
+// target: 'bot3' → البوت نفسه من موديول البوتات
+export function botForTarget(target) {
+  const m = /^bot(\d+)$/.exec(String(target || ''));
+  if (!m) return null;
+  try { const bm = get('bots'); if (bm && typeof bm.at === 'function') return bm.at(+m[1]); } catch (e) {}
+  return null;
+}
+
 export function hitFeedback(d) {
   if (!d) return null;
   if (d.by && d.by !== 'player') return null;
@@ -441,7 +455,7 @@ export function adsFov(base, adsMix) {
 
 export const api = {
   CFG, R, pattern, spreadFor, recoilFor, applyRecoil, tickRecoil, dropDir, zoneOf, botArmor,
-  hitDamage, flinch, shake, melee, hitMarker, hitFeedback, pierceWood, adsFov, resetCombat, tick,
+  hitDamage, flinch, shake, melee, hitMarker, hitFeedback, botForTarget, pierceWood, adsFov, resetCombat, tick,
   tracer, shotTracer, normalizeShot, TRACER, canThrowFromCover,
 };
 
@@ -463,7 +477,21 @@ register('combat', {
     } catch (e) {}
     try { on(EV.PLAYER_HIT, d => { if (d && d.damage >= 25) shake('boom'); }); } catch (e) {}
     // علامة الإصابة ورقم الضرر: EV.HIT بيتطلق من main.js أصلاً، فالاشتراك هنا مش تصادم
-    try { on(EV.HIT, d => { const h = hitFeedback(d); if (h) hitMarker(h.kill, h.dmg, h.pos); }); } catch (e) {}
+    try {
+      on(EV.HIT, d => {
+        const h = hitFeedback(d);
+        if (!h) return;
+        hitMarker(h.kill, h.dmg, h.pos);
+        // 57: البوت بيتلوى في اتجاه الإصابة
+        const b = botForTarget(d && d.target);
+        const bp = b && b.m && b.m.position;
+        if (bp && h.pos) {
+          const dx = h.pos.x - bp.x, dz = h.pos.z - bp.z;
+          const len = Math.hypot(dx, dz) || 1;
+          flinch(b, { x: dx / len, z: dz / len });
+        }
+      });
+    } catch (e) {}
     try { on(EV.MAP_LOADED, () => resetCombat()); } catch (e) {}
   },
   update(dt, now) { try { tick(dt, S_CTX, now || performance.now()); } catch (e) {} },
