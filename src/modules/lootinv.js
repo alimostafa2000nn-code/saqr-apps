@@ -1099,12 +1099,12 @@ html.lefty #li-armor{left:auto;right:3vmin}
 #li-wheel{width:108px;height:108px;margin:-54px 0 0 -54px;
   transition:width 160ms ease,height 160ms ease,margin 160ms ease}
 #li-wheel.big{width:180px;height:180px;margin:-90px 0 0 -90px}
-#li-wheel .hub{width:44px;height:44px;margin:-22px 0 0 -22px;
+#li-wheel .hub{box-sizing:border-box;width:44px;height:44px;margin:-22px 0 0 -22px;
   transition:width 160ms ease,height 160ms ease,margin 160ms ease;padding:2px;gap:0}
-#li-wheel.big .hub{width:84px;height:84px;margin:-42px 0 0 -42px;padding:6px;gap:2px}
+#li-wheel.big .hub{box-sizing:border-box;width:84px;height:84px;margin:-42px 0 0 -42px;padding:6px;gap:2px}
 #li-wheel .hub b,#li-wheel .hub i{display:none}
 #li-wheel.big .hub b,#li-wheel.big .hub i{display:block}
-#li-wheel .sl{width:28px;height:28px;min-width:0;padding:0;border-radius:50%;font-size:13px;font-weight:800;
+#li-wheel .sl{box-sizing:border-box;width:28px;height:28px;min-width:0;padding:0;border-radius:50%;font-size:13px;font-weight:800;
   display:flex;align-items:center;justify-content:center;
   transition:width 160ms ease,height 160ms ease,border-radius 160ms ease,padding 160ms ease}
 #li-wheel.big .sl{width:auto;height:auto;min-width:52px;padding:3px 6px;border-radius:10px;font-size:10.5px;

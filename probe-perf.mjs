@@ -13,7 +13,7 @@ await p.evaluateOnNewDocument(()=>{try{localStorage.setItem('maydan_firstrun_v1'
 await p.goto(`http://127.0.0.1:${PORT}/index.html`,{waitUntil:'load',timeout:60000});
 await p.waitForFunction('window.__START_MATCH',{timeout:120000,polling:500});
 const ft0=await p.evaluate(()=>window.__FT());
-await p.evaluate(async()=>await Promise.race([window.__START_MATCH('map_classic_falcon',{bots:4}),new Promise(r=>setTimeout(r,90000))]));
+await p.evaluate(async()=>await Promise.race([window.__START_MATCH('map_classic_falcon',{bots:20}),new Promise(r=>setTimeout(r,90000))]));
 await new Promise(r=>setTimeout(r,9000));
 // 20 قراءة متتالية -> متوسط/وسيط/أقصى (فريمات مختلفة بتضم باسات مختلفة)
 const samples=[]; for(let i=0;i<20;i++){ samples.push(await p.evaluate(()=>({c:window.__CALLS().calls,t:window.__CALLS().tris}))); await new Promise(r=>setTimeout(r,120)); }
