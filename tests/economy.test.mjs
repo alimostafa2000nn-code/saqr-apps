@@ -1,0 +1,364 @@
+// اختبارات economy.js من غير متصفح. شغّله من جذر الريبو: node tests/economy.test.mjs
+import { register as registerLoader } from 'node:module';
+registerLoader('./json-loader.mjs', import.meta.url);
+
+/* ---------- شيم DOM + localStorage ---------- */
+const mkEl = () => {
+  const e = {
+    style: {}, dataset: {}, children: [], textContent: '', innerHTML: '', id: '',
+    classList: { _s: new Set(), add(c) { this._s.add(c); }, remove(c) { this._s.delete(c); }, contains(c) { return this._s.has(c); }, toggle() {} },
+    appendChild(c) { this.children.push(c); return c; },
+    addEventListener() {}, removeEventListener() {},
+    querySelector: () => null, querySelectorAll: () => [],
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 0, height: 0 }),
+  };
+  return e;
+};
+const byId = new Map();
+globalThis.document = {
+  createElement: mkEl,
+  head: { appendChild() {} },
+  body: { appendChild(el) { if (el && el.id) byId.set(el.id, el); } },
+  getElementById: id => byId.get(id) || null,
+  querySelector: () => null, querySelectorAll: () => [],
+  addEventListener() {},
+};
+const store = new Map();
+globalThis.localStorage = {
+  getItem: k => (store.has(k) ? store.get(k) : null),
+  setItem: (k, v) => store.set(k, String(v)),
+  removeItem: k => store.delete(k),
+  clear: () => store.clear(),
+};
+globalThis.window = globalThis;
+globalThis.addEventListener = () => {};
+
+const { registry, on, emit } = await import('../src/shared.js');
+await import('../src/modules/economy.js');
+const E = await import('../src/modules/economy.js');
+
+let pass = 0, fail = 0;
+const ok = (c, m) => { c ? (pass++, console.log('PASS', m)) : (fail++, console.log('FAIL', m)); };
+
+const mod = registry.get('economy');
+ok(!!mod && typeof mod.init === 'function', 'economy module registered');
+
+/* ---------- حساب المستوى ---------- */
+ok(E.xpForLevel(1) === 300 && E.xpForLevel(2) === 450 && E.xpForLevel(3) === 600, 'XP ladder 300/450/600');
+ok(E.levelOf(0) === 1 && E.levelOf(299) === 1, 'level 1 below the first step');
+ok(E.levelOf(300) === 2 && E.levelOf(750) === 3, 'level 2 at 300, level 3 at 750');
+ok(E.xpInLevel(750) === 0 && E.xpInLevel(800) === 50, 'XP inside the level');
+
+/* ---------- التشغيل ---------- */
+const bots = [];
+const ctx = {
+  P: { x: 0, z: 0, hp: 100, dead: 0 },
+  W: { id: 'm416', mag: 30 },
+  bots,
+  scene: {}, camera: {}, boxes: [], worldMeshes: [], loot: [],
+};
+mod.init(ctx);
+const hook = globalThis.__ECO;
+ok(!!hook, '__ECO hook exists');
+ok(hook.state().level === 1, 'fresh profile starts at level 1');
+ok(hook.state().coins === 50, 'init grants the daily login reward (50)');
+
+/* ---------- مكافأة الدخول ---------- */
+const d2 = E.dailyLogin();
+ok(d2.newDay === false && d2.coins === 0, 'second login the same day pays nothing');
+E.__test.setProfile({ login: { streak: 0, lastDay: '', day: 0 }, coins: 0 });
+const d1 = E.dailyLogin();
+ok(d1.newDay === true && d1.streak === 1 && d1.coins === 50, 'first login of the day pays 50');
+E.__test.setProfile({ login: { streak: 3, lastDay: E.__test.dayKey(new Date(Date.now() - 86400000)), day: 0 }, coins: 0 });
+const d3 = E.dailyLogin();
+ok(d3.streak === 4 && d3.coins === 80, 'consecutive days raise the reward (day 4 = 80)');
+
+/* ---------- تسجيل مباراة ---------- */
+const live1 = { kills: 4, deaths: 2, damage: 420, hits: 12, shots: 30, headshots: 2, weaponKills: { m416: 4 }, map: 'map_classic_falcon', mode: 'classic', duration: 240 };
+const res1 = { winner: 0, draw: false, duration: 240, mode: 'classic', scoreboard: [{ human: false }, { human: true }] };
+const s1 = E.recordMatch(res1, live1);
+ok(s1.win === true && s1.firstWin === true, 'win + first win of the day');
+ok(s1.coins === 20 + 4 * 10 + 40 + 150, 'coins: base + kills + win + first-win bonus (got ' + s1.coins + ')');
+ok(s1.xp > 40 + 4 * 25, 'XP includes kills and the win bonus');
+ok(s1.row.acc === 40, 'accuracy 12/30 = 40%');
+ok(hook.state().matches === 1 && hook.profile().stats.wins === 1, 'stats: 1 match, 1 win');
+ok(hook.profile().history.length === 1, 'match saved in history');
+
+const s1b = E.recordMatch(res1, live1);
+ok(s1b.firstWin === false, 'first-win bonus only once per day');
+
+/* ---------- مهام ---------- */
+const L = E.missionList();
+ok(L.daily.length === 3 && L.weekly.length === 3, '3 daily + 3 weekly missions');
+// مهمة معروفة: اقتل ٥
+E.__test.setProfile({
+  missions: {
+    day: E.__test.dayKey(), week: E.__test.weekKey(),
+    daily: [{ id: 'd_kill5', metric: 'kills', goal: 5, coins: 80, xp: 50, prog: 0, claimed: false }],
+    weekly: [{ id: 'w_kill20', metric: 'kills', goal: 20, coins: 250, xp: 180, prog: 0, claimed: false }],
+  },
+});
+E.recordMatch({ winner: 0, draw: false, duration: 120, scoreboard: [{ human: true }] },
+  { kills: 3, deaths: 1, shots: 10, hits: 5, duration: 120, weaponKills: { m416: 3 } });
+let mm = E.missionList().daily[0];
+ok(mm.prog === 3, 'kill mission counts match kills (3/5)');
+ok(E.claimMission('d_kill5').ok === false, 'cannot claim an unfinished mission');
+E.recordMatch({ winner: 0, draw: false, duration: 120, scoreboard: [{ human: true }] },
+  { kills: 2, deaths: 1, shots: 10, hits: 5, duration: 120, weaponKills: { m416: 2 } });
+mm = E.missionList().daily[0];
+ok(mm.prog === 5, 'mission caps at its goal');
+const beforeCoins = hook.profile().coins;
+const c = E.claimMission('d_kill5');
+ok(c.ok === true && hook.profile().coins === beforeCoins + 80, 'claim pays the mission coins');
+ok(E.claimMission('d_kill5').ok === false, 'mission cannot be claimed twice');
+ok(E.missionList().weekly[0].prog === 5, 'weekly mission tracks the same kills');
+
+/* ---------- الصندوق والمقتنيات ---------- */
+ok(hook.profile().boxes >= 1, 'match end opens a reward box');
+const box = E.openBox(12345);
+ok(!!box && !!box.item, 'box opens to a cosmetic item');
+ok(hook.profile().boxes >= 2, 'opened-box counter keeps rising');
+
+/* ---------- سجل ٢٠ ---------- */
+for (let i = 0; i < 25; i++) E.recordMatch({ winner: 1, draw: false, duration: 60, scoreboard: [{ human: true }] }, { kills: 1, deaths: 1, shots: 4, hits: 2, duration: 60, weaponKills: {} });
+ok(hook.profile().history.length === 20, 'history keeps the last 20 matches');
+
+/* ---------- المستوى ---------- */
+const beforeLv = hook.profile().level;
+E.__test.setProfile(Object.assign(hook.profile(), { xp: 0, level: 1 }));
+const up = E.recordMatch({ winner: 0, draw: false, duration: 600, scoreboard: [{ human: true }] }, { kills: 20, deaths: 0, damage: 2000, hits: 60, shots: 80, headshots: 6, duration: 600, weaponKills: { m416: 20 } });
+ok(up.levels.length > 0 && up.level > 1, 'big match levels the player up');
+ok(hook.profile().stats.flawless >= 1, 'flawless match counted');
+
+/* ---------- سلاح ---------- */
+const wp = hook.profile().weapons.m416;
+ok(!!wp && wp.kills >= 20, 'weapon kill counter follows kills');
+ok(wp.level >= 3, 'weapon level up every 10 kills');
+
+/* ---------- متابعة المباراة: القتل والطلقات ---------- */
+E.resetLive();
+bots.length = 0;
+bots.push({ alive: true, hp: 100, m: { visible: true } });
+emit('hit', { target: 'bot0', damage: 40, head: false, by: 'player' });
+ok(E.liveState().damage === 40 && E.liveState().hits === 1, 'hit event feeds damage and hits');
+ctx.W.mag = 30;
+E.tickLive(0.016, performance.now());
+ctx.W.mag = 27;
+E.tickLive(0.016, performance.now());
+ok(E.liveState().shots === 3, 'shots counted from magazine drops');
+bots[0].m.visible = false;
+E.tickLive(0.016, performance.now());
+ok(E.liveState().kills === 1, 'bot going down after a hit counts as a kill');
+emit('player_death', {});
+ok(E.liveState().deaths === 1 && E.liveState().flawless === false, 'death counted, flawless lost');
+
+/* ---------- الحفظ ---------- */
+const raw = localStorage.getItem('maydan_economy_v1');
+ok(!!raw && JSON.parse(raw).stats.matches > 0, 'profile saved to localStorage');
+
+/* ---------- الواجهة ---------- */
+const opened = hook.open('missions');
+ok(opened === true, 'panel opens');
+ok(typeof document.getElementById('eco-chip').innerHTML === 'string', 'chip renders');
+
+
+
+/* ---------- الدفعة ٢: رتب، موسم، إنجازات، متجر ---------- */
+const ok2 = (c, m) => { c ? (pass++, console.log('PASS', m)) : (fail++, console.log('FAIL', m)); };
+ok2(E.rankOf(0).name === 'برونزي' && E.rankOf(1500).name === 'ذهبي', 'rank tiers by points');
+ok2(E.seasonTier(0) === 1 && E.seasonTier(500) === 2 && E.seasonTier(9999) === 20, 'season tier from XP');
+E.__test.setProfile({ points: 0, season: { id: 'S1', xp: 0, tier: 1, claimed: [] }, ach: {}, coins: 0, unlocks: { weapon: [], outfit: [], helmet: [], vehicle: [], frame: [], title: [], emote: [] } });
+const r2 = E.recordMatch({ winner: 0, draw: false, duration: 300, scoreboard: [{ human: true }] },
+  { kills: 6, deaths: 0, damage: 700, hits: 20, shots: 40, headshots: 2, duration: 300, weaponKills: { m416: 6 } });
+ok2(hook.profile().points === 25 + 18, 'rank points: win 25 + 3 per kill');
+ok2(hook.profile().season.xp > 0 && hook.profile().season.tier >= 1, 'season XP follows the match');
+ok2(r2.ach.indexOf('a_first_blood') >= 0, 'first kill unlocks its achievement');
+ok2(r2.ach.indexOf('a_h_life3') >= 0, 'hidden achievement (3 kills, no death) unlocks');
+ok2(!!hook.profile().ach.a_first_win, 'first win achievement stored');
+const beforeAch = hook.profile().coins;
+E.recordMatch({ winner: 1, draw: false, duration: 60, scoreboard: [{ human: true }] }, { kills: 1, deaths: 1, shots: 4, hits: 2, duration: 60, weaponKills: {} });
+ok2(hook.profile().coins > beforeAch, 'achievement pays coins');
+const shopList = E.shopToday();
+ok2(shopList.length === 6, 'shop rotates 6 items');
+E.__test.setProfile({ coins: 50, unlocks: { weapon: [], outfit: [], helmet: [], vehicle: [], frame: [], title: [], emote: [] } });
+ok2(E.buyItem('wpn_sand').ok === false, 'cannot buy without coins');
+E.__test.setProfile({ coins: 5000, unlocks: { weapon: [], outfit: [], helmet: [], vehicle: [], frame: [], title: [], emote: [] } });
+const bought = E.buyItem('wpn_sand');
+ok2(bought.ok === true && hook.profile().coins === 4850, 'buy deducts the price');
+ok2(E.buyItem('wpn_sand').ok === false, 'cannot buy twice');
+ok2(hook.profile().unlocks.weapon.indexOf('wpn_sand') >= 0, 'bought item is unlocked');
+E.__test.setProfile({ season: { id: 'S1', xp: 1600, tier: 4, claimed: [] }, coins: 0 });
+const cs = E.claimSeason(2);
+ok2(cs.ok === true && hook.profile().coins === 100, 'season tier pays its coins');
+ok2(E.claimSeason(2).ok === false, 'season tier claimed once');
+ok2(E.claimSeason(19).ok === false, 'cannot claim an unreached tier');
+
+/* ---------- الدفعة ٣: اقتصاد وسط الماتش ---------- */
+const ok3 = (c, m) => { c ? (pass++, console.log('PASS', m)) : (fail++, console.log('FAIL', m)); };
+const { W: WEAP } = await import('../src/modules/weapons.js');
+ctx.P = { x: 0, z: 0, hp: 100, dead: 0, yaw: 0 };
+E.startMatchEconomy();
+ok3(E.matchMoney().money === 1000, 'match starts with 1000');
+ok3(E.weaponPrice('m416') === 800 && E.weaponPrice('p92') === 200, 'weapon prices by tier');
+ok3(E.buy('w:m416').ok === true, 'buy an M416');
+ok3(E.matchMoney().money === 200, 'price deducted');
+ok3(WEAP.slots.indexOf('m416') >= 0, 'weapon actually given to the player');
+ok3(E.buy('armor').ok === false, 'cannot buy without money');
+E.__test.M.money = 2000;
+ok3(E.buy('armor').ok === true && E.matchMoney().armor === 50, 'armor bought');
+ctx.P.hp = 60;
+emit('player_hit', { damage: 40, hp: 20 });
+ok3(ctx.P.hp === 80 && E.matchMoney().armor === 30, 'armor absorbs half the damage');
+const hp0 = ctx.P.hp;
+ok3(E.buy('med').ok === true && ctx.P.hp === Math.min(100, hp0 + 50), 'medkit heals');
+const beforeSell = E.matchMoney().money;
+const sold = E.buy('sell');
+ok3(sold.ok === true && E.matchMoney().money > beforeSell, 'selling gear returns money');
+E.__test.M.money = 5000;
+E.buy('w:ump45');
+E.__test.M.money = 5000;
+const rep = E.repeatLoadout();
+ok3(rep.ok === true && rep.count > 0, 'last loadout repeats the purchase');
+E.__test.M.money = 8900;
+E.buy('w:m416');
+ok3(E.matchMoney().money <= 9000, 'money is capped');
+const beforeDeath = E.matchMoney().money;
+emit('player_death', {});
+ok3(E.matchMoney().money === beforeDeath - 200, 'death costs money');
+E.__test.M.money = 1000;
+const cBefore = E.matchMoney().money;
+E.__test.M.contract = { id: 'c_kill3', m: 'kills', goal: 1, money: 400, name: 'اقتل ١' };
+E.__test.M.contractProg = 0;
+E.resetLive();
+bots.length = 0;
+bots.push({ alive: true, hp: 100, m: { visible: true } });
+emit('hit', { target: 'bot0', damage: 40, head: false, by: 'player' });
+E.tickLive(0.016, performance.now());
+bots[0].m.visible = false;
+E.tickLive(0.016, performance.now());
+ok3(E.matchMoney().money === cBefore + 300 + 400 && E.matchMoney().contract === null, 'kill pays 300 and the contract pays 400');
+E.endMatchEconomy(true);
+ok3(E.matchMoney().money >= 0 && !E.__test.M.on, 'match economy closes at the end');
+
+/* ---------- الحفظ بيرجّع الإنجازات والأسلحة (كانت بتضيع في الدمج) ---------- */
+const keepAch = { a_first_blood: 111, a_h_life3: 222 };
+const keepWpn = { m416: { kills: 12, level: 2 } };
+E.__test.setProfile({ ach: keepAch, weapons: keepWpn, unlocks: { weapon: ['wpn_sand'], outfit: [], helmet: [], vehicle: [], frame: [], title: [], emote: [] } });
+ok(hook.profile().ach.a_first_blood === 111, 'achievements survive the profile merge');
+ok(hook.profile().weapons.m416.kills === 12, 'weapon counters survive the profile merge');
+ok(hook.profile().unlocks.weapon.indexOf('wpn_sand') >= 0, 'unlocks survive the profile merge');
+
+/* ---------- ريجريشن: باجات لقيتها في مراجعة كودي ---------- */
+const ok4 = (c, m) => { c ? (pass++, console.log('PASS', m)) : (fail++, console.log('FAIL', m)); };
+E.startMatchEconomy();
+E.openBuy('start');
+const buyDom = document.getElementById('eco-buy');
+ok4(!!buyDom && buyDom.classList.contains('on'), 'buy sheet opens');
+E.__test.M.buyUntil = Date.now() - 10;
+E.tickLive(0.016, performance.now());
+ok4(!!buyDom && !buyDom.classList.contains('on'), 'buy sheet closes when its 15s run out');
+// البيع لازم يشيل السلاح من الإيد
+const Wm = (await import('../src/modules/weapons.js')).W;
+Wm.slots = ['m416', 'ump45']; Wm.mags = [30, 25]; Wm.slot = 0; Wm.id = 'm416';
+E.__test.M.money = 100;
+const sld = E.buy('sell');
+ok4(sld.ok === true && Wm.slots.indexOf('m416') < 0, 'selling removes the sold weapon from the slots');
+ok4(Wm.slots.indexOf('ump45') >= 0, 'the other slot weapon stays in hand');
+ok4(E.matchMoney().money === 100 + 400, 'selling an M416 returns half its price (400)');
+
+/* ---------- ريجريشن ٢: منع الشرا اللي مالوش لازمة ومنع «حيّ وميّت» ---------- */
+E.startMatchEconomy();
+E.__test.M.money = 3000;
+ctx.P.hp = 100; ctx.P.dead = 0;
+ok4(E.buy('med').ok === false, 'medkit refused at full health');
+ctx.P.hp = 40;
+ok4(E.buy('med').ok === true && ctx.P.hp === 90, 'medkit heals 50 when hurt');
+ctx.P.hp = 0; ctx.P.dead = 1;
+ok4(E.buy('med').ok === false, 'medkit never heals a dead player');
+ctx.P.dead = 0; ctx.P.hp = 100;
+E.buy('armor');
+ok4(E.matchMoney().armor === 50, 'armor bought once');
+ok4(E.buy('armor').ok === false, 'second armor refused (already at max)');
+
+/* ---------- ريجريشن ٣: شريط «اللي معاك» في شيت الشرا ---------- */
+Wm.slots = ['m416', 'ump45']; Wm.mags = [18, 22]; Wm.slot = 1;
+const strip = E.__test.loadoutStrip();
+ok4(strip.indexOf('M416') >= 0 && strip.indexOf('UMP45') >= 0, 'loadout strip lists both weapons in hand');
+ok4(strip.indexOf('18/30') >= 0 || strip.indexOf('\u0661\u0668/\u0663\u0660') >= 0, 'strip shows rounds in the magazine');
+ok4(strip.indexOf('cur') >= 0, 'strip marks the weapon currently in hand');
+Wm.slots = [null, null]; Wm.mags = [0, 0];
+ok4(E.__test.loadoutStrip().indexOf('off') >= 0, 'empty slots read as empty, not blank');
+
+/* ---------- ريجريشن ٤: فلوس بداية الماتش + عدّاد الطلقات عند التبديل ---------- */
+E.startMatchEconomy();
+ok4(E.matchMoney().money === 1000, 'match starts with 1000');
+E.__test.M.money = 1000;
+const b1 = E.buy('w:m416');
+ok4(b1.ok === true, 'M416 (800) is affordable at match start');
+ok4(E.buy('ammo').ok === true, 'ammo (150) still affordable right after the rifle');
+ok4(E.matchMoney().money === 50, 'start money covers rifle + ammo (950 of 1000)');
+E.__test.M.money = 1000;
+ok4(E.buy('armor').ok === true && E.matchMoney().money === 500, 'armor (500) leaves 500');
+
+ctx.W.id = 'm416'; ctx.W.mag = 30;
+E.__test.tick(0.016, 1000);
+ctx.W.mag = 26;
+E.__test.tick(0.016, 1016);
+const shotsFired = E.liveState ? E.liveState().shots : E.__test.live.shots;
+ok4(shotsFired === 4, 'four rounds fired count as four shots');
+ctx.W.id = 'm24'; ctx.W.mag = 5;   // تبديل لسلاح مخزنه ٥
+E.__test.tick(0.016, 1032);
+ok4(E.__test.live.shots === 4, 'switching to a smaller magazine is not counted as shots');
+
+/* ---------- ريجريشن ٥: ملف محفوظ باظ + شرا مرتين ---------- */
+const bad = E.__test.merge(E.__test.blank(), { history: null, stats: null, unlocks: { weapon: 'x' }, xp: '120', coins: 5, season: [] });
+ok4(Array.isArray(bad.history), 'corrupt save cannot turn the history array into null');
+ok4(bad.stats && typeof bad.stats.matches === 'number', 'corrupt stats keep the profile usable');
+ok4(Array.isArray(bad.unlocks.weapon), 'corrupt unlocks stay an array');
+ok4(bad.xp === 0, 'wrong-typed xp is ignored, not copied');
+ok4(bad.coins === 5, 'a valid number still merges');
+ok4(Array.isArray(bad.season) === false, 'corrupt season object is not replaced by an array');
+
+E.__test.setProfile({ coins: 5000 });
+const coinsBefore = E.__test.profile.coins;
+const b1st = E.buyItem('wpn_sand');
+ok4(b1st.ok === true && E.__test.profile.coins < coinsBefore, 'first purchase works and charges coins');
+const afterFirst = E.__test.profile.coins;
+const b2nd = E.buyItem('wpn_sand');
+ok4(b2nd.ok === false && b2nd.why === 'owned', 'buying the same item twice is refused as owned');
+ok4(E.__test.profile.coins === afterFirst, 'the refused second purchase charges nothing');
+
+/* ---------- ريجريشن ٦: الحاجز مايتدفعش لو ماتحطّش ---------- */
+E.startMatchEconomy();
+E.__test.M.money = 2000;
+const savedCtx = ctx;
+const noPlace = { P: ctx.P, W: ctx.W, bots: [] };   // من غير scene ولا boxes
+const prevCTX = globalThis.__CTX;
+ctx.boxes = undefined; ctx.scene = undefined;
+const cv = E.buy('cover');
+ok4(cv.ok === false && cv.why === 'no_place', 'cover refused when it cannot be placed');
+ok4(E.matchMoney().money === 2000, 'refused cover charges nothing');
+ctx.boxes = []; ctx.scene = {};
+const cv2 = E.buy('cover');
+ok4(cv2.ok === true && E.matchMoney().money === 1600, 'cover charges 400 when it is placed');
+ok4(ctx.boxes.length === 1, 'the cover collision box is in the world');
+
+/* ---------- ريجريشن ٧: لاعب أول مرة وفلوسه خلصت ---------- */
+E.startMatchEconomy();
+E.__test.M.money = 0;
+const noMoney = E.buy('w:m416');
+ok4(noMoney.ok === false && noMoney.why === 'money', 'tapping a buy button with no money is refused');
+ok4(E.matchMoney().money === 0, 'a refused purchase never goes negative');
+E.__test.M.money = 1000;
+const body0 = E.__test.buyBody();
+ok4(body0.indexOf('bpoor') < 0, 'no low-money warning when the player can afford something');
+E.__test.M.money = 50;
+const body1 = E.__test.buyBody();
+ok4(body1.indexOf('bpoor') >= 0, 'low-money warning shows when nothing is affordable');
+ok4(E.__test.cheapestPrice() === 150, 'cheapest buyable thing is the 150 ammo box');
+/* شرا حاجة بالعملة: الحاجة بتتسجل قبل الخصم */
+E.__test.setProfile({ coins: 2000 });
+E.buyItem('wpn_sand');
+ok4(E.__test.owned('weapon').indexOf('wpn_sand') >= 0, 'bought item is owned before the coins are deducted');
+console.log(fail ? '\n' + fail + ' FAILED, ' + pass + ' passed' : '\nALL ECONOMY TESTS PASSED (' + pass + ' passed)');
+process.exit(fail ? 1 : 0);

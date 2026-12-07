@@ -1,0 +1,133 @@
+{
+  "v": 1,
+  "_note": "كتالوج المقتنيات الشكلية لوحدة الاقتصاد. كل حاجة شكل بس، مفيش أي رقم في اللعب.",
+  "items": [
+    {
+      "id": "wpn_sand",
+      "type": "weapon",
+      "name": "سلاح رملي",
+      "color": "#c8a76a",
+      "rarity": "common",
+      "price": 150
+    },
+    {
+      "id": "wpn_olive",
+      "type": "weapon",
+      "name": "سلاح زيتوني",
+      "color": "#6d7a45",
+      "rarity": "common",
+      "price": 150
+    },
+    {
+      "id": "wpn_night",
+      "type": "weapon",
+      "name": "سلاح ليلي",
+      "color": "#2f3540",
+      "rarity": "rare",
+      "price": 400
+    },
+    {
+      "id": "wpn_gold",
+      "type": "weapon",
+      "name": "سلاح ذهبي",
+      "color": "#d4af37",
+      "rarity": "epic",
+      "price": 900
+    },
+    {
+      "id": "out_sand",
+      "type": "outfit",
+      "name": "لبس صحراوي",
+      "color": "#b99a63",
+      "rarity": "common",
+      "price": 200
+    },
+    {
+      "id": "out_night",
+      "type": "outfit",
+      "name": "لبس ليلي",
+      "color": "#333a44",
+      "rarity": "rare",
+      "price": 450
+    },
+    {
+      "id": "out_red",
+      "type": "outfit",
+      "name": "لبس أحمر",
+      "color": "#8e2b2b",
+      "rarity": "rare",
+      "price": 450
+    },
+    {
+      "id": "hel_net",
+      "type": "helmet",
+      "name": "خوذة بشبكة",
+      "color": "#5a6b3f",
+      "rarity": "rare",
+      "price": 380
+    },
+    {
+      "id": "veh_sand",
+      "type": "vehicle",
+      "name": "دهان رمال",
+      "color": "#c2a878",
+      "rarity": "common",
+      "price": 250
+    },
+    {
+      "id": "frm_bronze",
+      "type": "frame",
+      "name": "إطار نحاسي",
+      "color": "#b87333",
+      "rarity": "common",
+      "price": 120
+    },
+    {
+      "id": "frm_gold",
+      "type": "frame",
+      "name": "إطار ذهبي",
+      "color": "#d4af37",
+      "rarity": "epic",
+      "price": 800
+    },
+    {
+      "id": "ttl_marksman",
+      "type": "title",
+      "name": "قناص",
+      "rarity": "rare",
+      "price": 350
+    },
+    {
+      "id": "ttl_ghost",
+      "type": "title",
+      "name": "شبح",
+      "rarity": "epic",
+      "price": 700
+    },
+    {
+      "id": "emt_wave",
+      "type": "emote",
+      "name": "إشارة سلام",
+      "rarity": "common",
+      "price": 100
+    },
+    {
+      "id": "wpn_season_desert",
+      "type": "weapon",
+      "name": "سلاح موسم الصحرا",
+      "color": "#c9a227",
+      "rarity": "epic",
+      "price": 1100,
+      "seasonal": true
+    },
+    {
+      "id": "out_season_desert",
+      "type": "outfit",
+      "name": "لبس موسم الصحرا",
+      "color": "#a8863f",
+      "rarity": "rare",
+      "price": 600,
+      "seasonal": true
+    }
+  ]
+}
