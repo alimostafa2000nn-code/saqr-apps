@@ -137,5 +137,23 @@ const afterThrow = window.__GREN.count('frag');
 emit(EV.MATCH_START, { respawn: true });
 ok(window.__GREN.count('frag') === afterThrow, 'الـrespawn مش بيرجّع القنابل (' + afterThrow + ')');
 
+/* ---------- C4: ضرر بالمسافة، حد أقصى، وضع وتفجير (٦٣٦ · ٦٣٧ · ٧٣٠) ---------- */
+{
+  const M = await import('../src/modules/grenades.js');
+  ok(M.c4BlastDamage(0, 15, [420, 60]) === 420, 'C4 في مركز الانفجار = 420');
+  ok(M.c4BlastDamage(15, 15, [420, 60]) === 60, 'C4 على حرف المدى = 60');
+  ok(M.c4BlastDamage(16, 15, [420, 60]) === 0, 'C4 بره المدى = 0');
+  ok(M.c4BlastDamage(7.5, 15, [420, 60]) > 60 && M.c4BlastDamage(7.5, 15, [420, 60]) < 420, 'C4 بين النص والحرف = بين الرقمين');
+  ok(M.c4CanPlace(3) === true && M.c4CanPlace(4) === false, 'حد أقصى ٤ شحنات');
+  ok(typeof M.placeC4 === 'function', 'API placeC4(x,z,team) موجودة لفريق القتال');
+  const before = M.c4List().length;
+  const id = M.placeC4(12, -7, 'player');
+  ok(id != null, 'الشحنة اتحطت ورجّعت id: ' + id);
+  ok(M.c4List().length === before + 1, 'الشحنة ظاهرة في القايمة');
+  ok(M.detonateC4(id) === true, 'الشحنة اتفجّرت بأمر');
+  ok(M.c4List().length === before, 'بعد التفجير اتمسحت من القايمة');
+  ok(M.detonateC4(999999) === false, 'تفجير شحنة مش موجودة بيرجع false');
+}
+
 console.log(fail ? '\n' + fail + ' FAILED' : '\nALL GRENADE TESTS PASSED', '(' + pass + ' passed)');
 process.exit(fail ? 1 : 0);
