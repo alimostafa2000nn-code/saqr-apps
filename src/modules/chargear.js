@@ -206,8 +206,9 @@ function bodyGear(kind, p, out) {
   const plate = shadeHex(cloth2, 0.62);
   const strap = shadeHex(web, 0.95);
   // بلاطة أضيق وبحواف مدورة: البلاطة العريضة كانت بتتقري كرتونة
-  out.rest.push(box(0.212, 0.215, 0.040, 0, CHEST_Y + 0.055, 0.126, plate));
-  out.rest.push(sph(0.120, 0, CHEST_Y + 0.055, 0.098, plate, 0.94, 0.96, 0.36, 14, 10));
+  out.rest.push(box(0.206, 0.208, 0.036, 0, CHEST_Y + 0.055, 0.126, plate));
+  out.rest.push(sph(0.118, 0, CHEST_Y + 0.062, 0.100, shadeHex(plate, 1.10), 0.96, 0.97, 0.34, 16, 12));
+  out.rest.push(sph(0.108, 0, CHEST_Y + 0.008, 0.104, shadeHex(plate, 0.90), 0.94, 0.62, 0.30, 16, 10));
   out.rest.push(box(0.212, 0.215, 0.040, 0, CHEST_Y + 0.055, -0.126, shadeHex(plate, 0.92)));
   out.rest.push(sph(0.120, 0, CHEST_Y + 0.055, -0.098, shadeHex(plate, 0.92), 0.94, 0.96, 0.36, 14, 10));
   for (const sd of [1, -1]) {
@@ -216,10 +217,6 @@ function bodyGear(kind, p, out) {
     out.rest.push(box(0.048, 0.19, 0.016, sd * 0.085, CHEST_Y + 0.16, -0.118, strap, 0, 0, -sd * 0.10));
   }
   for (let i = 0; i < 3; i++) out.rest.push(box(0.052, 0.056, 0.034, (i - 1) * 0.060, CHEST_Y - 0.015, 0.163, shadeHex(plate, 0.86)));
-  // خطوط قاطعة رقيقة على البلاطة: بتكسر السطح المستوي من غير ما تحوّله لألواح خشب
-  const seam = shadeHex(plate, 0.80);
-  for (let i = 0; i < 2; i++) out.rest.push(box(0.214, 0.007, 0.044, 0, CHEST_Y + 0.115 - i * 0.115, 0.130, seam));
-  out.rest.push(box(0.007, 0.20, 0.044, 0, CHEST_Y + 0.055, 0.130, seam));
   out.rest.push(box(0.10, 0.05, 0.05, 0, CHEST_Y - 0.135, 0.165, shadeHex(plate, 0.85)));
   switch (kind) {
     case 'pack': {
