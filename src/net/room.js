@@ -28,6 +28,27 @@ export const SERVER_VERSION = '1.0';
 const noop = () => {};
 
 /* قايمة المختارين: أرقام لاعبين صح، مفيش تكرار، ومفيش صاحب الصوت نفسه */
+/* ------------------------------------------------------------------ */
+/* رمز الغرفة                                                          */
+/*   آخر أوكتيتين من عنوان المضيف = ٤ أرقام. العميل بيبني العنوان من     */
+/*   الرمز + أول أوكتيتين من عنوانه هو (نفس الهوت سبوت = نفس الشبكة).    */
+/* ------------------------------------------------------------------ */
+export function codeFromIp(ip) {
+  const p = String(ip || '').split('.').map(x => parseInt(x, 10));
+  if (p.length !== 4 || p.some(n => !isFinite(n) || n < 0 || n > 255)) return '';
+  return String(p[2]).padStart(2, '0') + String(p[3]).padStart(2, '0');
+}
+
+export function ipFromCode(code, myIp) {
+  const d = String(code == null ? '' : code).replace(/\D/g, '');
+  if (d.length !== 4) return '';
+  const mp = String(myIp || '').split('.').map(x => parseInt(x, 10));
+  if (mp.length !== 4 || mp.some(n => !isFinite(n) || n < 0 || n > 255)) return '';
+  const a = parseInt(d.slice(0, 2), 10), b = parseInt(d.slice(2), 10);
+  if (!isFinite(a) || !isFinite(b) || a > 255 || b > 255) return '';
+  return mp[0] + '.' + mp[1] + '.' + a + '.' + b;
+}
+
 export function cleanPicks(k, self) {
   const out = [];
   const arr = Array.isArray(k) ? k : [];
@@ -42,7 +63,7 @@ export function cleanPicks(k, self) {
   return out;
 }
 
-const normMode = m => (m === 'all' ? 'all' : (m === 'pick' ? 'pick' : 'team'));
+const normMode = m => (m === 'all' ? 'all' : (m === 'pick' ? 'pick' : (m === 'enemy' ? 'enemy' : 'team')));
 
 /* مين يسمع مين؟ الفلترة على المضيف — الرسالة ما بتتبعتش أصلاً للي مش مسموح له.
    • المتكلم على «الكل» → الكل بيسمعه.
@@ -53,6 +74,8 @@ function canHear(from, to, toId) {
   if (!from || !to) return false;
   if (from.mode === 'all' || to.mode === 'all') return true;
   if (from.mode === 'pick') return (from.picks || []).indexOf(toId) >= 0;
+  if (from.mode === 'enemy') return to.team !== from.team;      // المتكلم بيكلم الخصم بس
+  if (to.mode === 'enemy') return from.team !== to.team;        // المستقبل عايز يسمع الخصم بس
   return to.team === from.team;
 }
 
@@ -63,6 +86,7 @@ export function createHost(opts) {
   const o = opts || {};
   const bridge = o.bridge;
   const max = Math.max(2, Math.min(20, o.max | 0 || 10));
+  let time = Math.max(1, Math.min(120, o.time | 0 || 30));   // دقايق الماتش (٣٠ افتراضي)
   const map = String(o.map || 'map_classic_falcon');
   const onEvent = o.onEvent || noop;
   const players = new Map();          // id -> player
@@ -81,9 +105,14 @@ export function createHost(opts) {
     id: p.id, n: p.name, c: p.char, tm: p.team, v: p.mode || 'team',
   }));
 
+  function broadcast(msg) {
+    const line = encode(msg);
+    for (const id of players.keys()) { try { bridge.sendTo(id, line); } catch (e) {} }
+  }
+
   function sendWelcome(id) {
     bridge.sendTo(id, encode({
-      t: 'welcome', id, room: String(o.room || ''), max, map, srv: SERVER_VERSION,
+      t: 'welcome', id, room: String(o.room || ''), max, map, time, srv: SERVER_VERSION,
       pl: wirePlayers(),
     }));
   }
@@ -126,6 +155,12 @@ export function createHost(opts) {
   function handle(conn, m) {
     rx[m.t] = (rx[m.t] || 0) + 1;
     switch (m.t) {
+      case 'time': {                         // المضيف غيّر وقت الماتش
+        time = Math.max(1, Math.min(120, m.m | 0 || 30));
+        broadcast({ t: 'time', m: time });
+        onEvent({ type: 'time', time });
+        break;
+      }
       case 'hello': {
         if (players.size >= max) {
           bridge.sendTo(conn, encode({ t: 'err', c: 'full' }));
@@ -182,7 +217,7 @@ export function createHost(opts) {
         const from = players.get(conn);
         if (!from) return;
         // المتكلم بيقول وضعه مع كل باكدج: «الفريق بس» أو «الكل» أو «مختار»
-        if (m.m === 'all' || m.m === 'team' || m.m === 'pick') {
+        if (m.m === 'all' || m.m === 'team' || m.m === 'pick' || m.m === 'enemy') {
           from.mode = m.m;
           if (m.m === 'pick' && Array.isArray(m.k)) from.picks = cleanPicks(m.k, conn);
         }
@@ -214,6 +249,13 @@ export function createHost(opts) {
   return {
     role: 'host',
     max,
+    get time() { return time; },
+    setTime(m) {
+      time = Math.max(1, Math.min(120, m | 0 || 30));
+      try { broadcast({ t: 'time', m: time }); } catch (e) {}
+      onEvent({ type: 'time', time });
+      return time;
+    },
     get port() { return port; },
     get up() { return up; },
     players: () => [...players.values()].map(p => ({ ...p })),
@@ -310,14 +352,18 @@ export function createClient(opts) {
       case 'welcome': {
         myId = m.id | 0; hellos = 99;
         players.clear();
-        for (const p of (m.pl || [])) players.set(p.id | 0, { id: p.id | 0, name: cleanName(p.n), char: p.c | 0, team: p.tm | 0, mode: p.v === 'all' ? 'all' : 'team', x: 0, y: 0, z: 0, yaw: 0, pitch: 0, anim: 'idle', hp: 100, dead: false });
+        for (const p of (m.pl || [])) players.set(p.id | 0, { id: p.id | 0, name: cleanName(p.n), char: p.c | 0, team: p.tm | 0, mode: normMode(p.v), x: 0, y: 0, z: 0, yaw: 0, pitch: 0, anim: 'idle', hp: 100, dead: false });
         { const me = players.get(myId); myTeam = me ? me.team : 0; if (me) myMode = me.mode || myMode; }
-        onEvent({ type: 'welcome', id: myId, max: m.max | 0, map: m.map, room: m.room, count: players.size });
+        onEvent({ type: 'welcome', id: myId, max: m.max | 0, map: m.map, room: m.room, time: m.time | 0 || 30, count: players.size });
+        break;
+      }
+      case 'time': {                       // المضيف غيّر وقت الماتش
+        onEvent({ type: 'time', time: m.m | 0 || 30 });
         break;
       }
       case 'join': {
         const p = m.p || {};
-        players.set(p.id | 0, { id: p.id | 0, name: cleanName(p.n), char: p.c | 0, team: p.tm | 0, mode: p.v === 'all' ? 'all' : 'team', x: 0, y: 0, z: 0, yaw: 0, pitch: 0, anim: 'idle', hp: 100, dead: false });
+        players.set(p.id | 0, { id: p.id | 0, name: cleanName(p.n), char: p.c | 0, team: p.tm | 0, mode: normMode(p.v), x: 0, y: 0, z: 0, yaw: 0, pitch: 0, anim: 'idle', hp: 100, dead: false });
         onEvent({ type: 'join', id: p.id | 0, name: cleanName(p.n), count: players.size });
         break;
       }

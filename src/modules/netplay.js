@@ -22,7 +22,7 @@ import { register, get, on, emit, EV, AD } from '../shared.js';
 import * as chars from './character.js';
 import { damage as damagePlayer } from './player.js';
 import { WEAPONS } from '../data.js';
-import { createHost, createClient } from '../net/room.js';
+import { createHost, createClient, codeFromIp, ipFromCode } from '../net/room.js';
 import { autoBridge, loopBridge, hasNative } from '../net/bridge.js';
 import { createMic, createEar } from '../net/voice.js';
 import { b64enc } from '../net/wire.js';
@@ -51,7 +51,7 @@ const DEF_PORT = 7777;
 
 const S = {
   ready: false, role: null, room: null, bridge: null,
-  ip: '', port: DEF_PORT, myId: -1, max: 10, count: 1,
+  ip: '', port: DEF_PORT, myId: -1, max: 10, count: 1, code: '', time: 30,
   remotes: new Map(),          // id -> {g, tag, tgt:{x,y,z,yaw}, anim, name, hp, dead, last}
   mic: null, ear: null, talking: false, micReady: false, micErr: '', openMic: false,
   anim: 'idle', px: 0, pz: 0, speed: 0,
@@ -138,8 +138,18 @@ function buildUI() {
     'border-radius:14px;padding:12px');
   const hostAddr = el('div', 'font-size:22px;font-weight:700;text-align:center;letter-spacing:1px;direction:ltr', '—');
   const hostHint = el('div', 'font-size:12px;opacity:.85;text-align:center;line-height:1.6', '');
-  const copyBtn = el('div', 'text-align:center;padding:8px;border-radius:10px;background:#ffffff22;cursor:pointer;font-size:13px', 'انسخ العنوان');
-  hostBox.appendChild(hostAddr); hostBox.appendChild(hostHint); hostBox.appendChild(copyBtn);
+  const copyBtn = el('div', 'text-align:center;padding:8px;border-radius:10px;background:#ffffff22;cursor:pointer;font-size:13px', 'انسخ الرمز');
+  const hostIpLine = el('div', 'font-size:11px;opacity:.7;text-align:center;direction:ltr', '');
+  const timeRow = el('div', 'display:flex;gap:6px;align-items:center;justify-content:center');
+  timeRow.appendChild(el('span', 'font-size:12px;opacity:.8', 'وقت الماتش'));
+  const timeBtns = {};
+  for (const m of [15, 30, 45]) {
+    const bb = el('div', 'padding:6px 12px;border-radius:10px;border:1px solid #ffffff44;font-size:13px;cursor:pointer', AD(m) + 'د');
+    bb.addEventListener('click', () => { try { S.room.setTime(m); } catch (e) {} paintTime(); });
+    timeBtns[m] = bb; timeRow.appendChild(bb);
+  }
+  hostBox.appendChild(hostAddr); hostBox.appendChild(hostIpLine); hostBox.appendChild(hostHint);
+  hostBox.appendChild(timeRow); hostBox.appendChild(copyBtn);
 
   const joinBox = el('div', 'display:none;flex-direction:column;gap:8px');
   const ipIn = el('input', 'padding:12px;border-radius:12px;border:1px solid #ffffff40;background:#ffffff12;color:#fff;' +
@@ -203,7 +213,7 @@ function buildUI() {
   const micMenu = el('div', 'position:fixed;left:0;top:150px;width:60px;background:#0d0d0fdd;border:1px solid #ffffff33;' +
     'border-radius:14px;padding:6px;display:none;flex-direction:column;gap:4px;pointer-events:auto;z-index:9');
   const micRows = {};
-  for (const k of ['team', 'all', 'pick', 'off']) {
+  for (const k of ['team', 'all', 'enemy', 'pick', 'off']) {
     const row = el('div', 'position:relative;padding:8px;border-radius:10px;color:#fff;cursor:pointer;display:flex;' +
       'align-items:center;justify-content:center;min-height:40px');
     row.setAttribute('data-mic', k);
@@ -218,7 +228,7 @@ function buildUI() {
   root.appendChild(micBtn); root.appendChild(micMenu);
   document.body.appendChild(root);
 
-  S.ui = { root, btn, badge, panel, hostBox, hostAddr, hostHint, copyBtn, joinBox, ipIn, portIn, bGo, status, list, ptt,
+  S.ui = { root, btn, badge, panel, hostBox, hostAddr, hostIpLine, hostHint, copyBtn, timeBtns, joinBox, ipIn, portIn, bGo, status, list, ptt,
     voiceBox, bTeam, bAll, bPick, pickBox, bMic, teamBox, bGreen, bRed, micBtn, micMenu, micRows };
 
   bHost.addEventListener('click', () => hostRoom());
@@ -309,6 +319,10 @@ function micSvg(kind, size) {
   } else if (kind === 'all') {
     extra = '<path d="M17.4 9.4a4.6 4.6 0 0 1 0 6.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' +
       '<path d="M20 7a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>';
+  } else if (kind === 'enemy') {
+    /* سهمين في اتجاهين متعاكسين = بكلم الناحية التانية */
+    extra = '<path d="M17.6 8.4h4.2m0 0l-1.8-1.8m1.8 1.8l-1.8 1.8" fill="none" stroke="#ff9b6a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="M21.8 17.6h-4.2m0 0l1.8-1.8m-1.8 1.8l1.8 1.8" fill="none" stroke="#ff9b6a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>';
   } else if (kind === 'pick') {
     extra = '<circle cx="19.2" cy="20.6" r="3.6" fill="none" stroke="#c9a6ff" stroke-width="1.9"/>' +
       '<circle cx="19.2" cy="20.6" r="1.4" fill="#c9a6ff"/>';
@@ -322,6 +336,7 @@ function micTint(kind) {
   if (kind === 'off') return { bg: 'rgba(120,24,14,.72)', bd: '#ff5b46' };
   if (kind === 'team') return { bg: 'rgba(18,74,38,.72)', bd: '#5ee08a' };
   if (kind === 'pick') return { bg: 'rgba(70,42,110,.72)', bd: '#c9a6ff' };
+  if (kind === 'enemy') return { bg: 'rgba(90,44,16,.72)', bd: '#ff9b6a' };
   return { bg: 'rgba(0,0,0,.55)', bd: 'rgba(255,255,255,.55)' };
 }
 
@@ -358,7 +373,11 @@ function placeMic(l, t) {
 /* اسم الوضع للتشخيص/اللوج بس — الزرار نفسه أيقونة */
 function micLabel() { return micKind(); }
 
-function micKind() { return S.micMuted ? 'off' : (S.voiceMode === 'all' ? 'all' : (S.voiceMode === 'pick' ? 'pick' : 'team')); }
+function micKind() {
+  if (S.micMuted) return 'off';
+  const m = S.voiceMode;
+  return (m === 'all' || m === 'pick' || m === 'enemy') ? m : 'team';
+}
 
 function paintMic() {
   const u = S.ui;
@@ -405,7 +424,7 @@ function chooseMic(kind) {
     try { togglePanel(true); } catch (e) {}
     toast('اختار مين يسمعك من اللوحة');
   } else {
-    setVoiceMode(kind === 'all' ? 'all' : 'team');
+    setVoiceMode(kind === 'all' ? 'all' : (kind === 'enemy' ? 'enemy' : 'team'));
   }
   ensureMicLazy();
   paintMic(); updateBadge();
@@ -470,11 +489,12 @@ function paintMyTeamColor() {
 }
 
 function setVoiceMode(m) {
-  S.voiceMode = (m === 'all') ? 'all' : (m === 'pick' ? 'pick' : 'team');
+  S.voiceMode = (m === 'all' || m === 'pick' || m === 'enemy') ? m : 'team';
   try { localStorage.setItem('maydan_voice_mode', S.voiceMode); } catch (e) {}
   applyVoicePref();
   paintVoice(); updateBadge();
   if (S.voiceMode === 'all') toast('الصوت: الكل');
+  else if (S.voiceMode === 'enemy') toast('الصوت: الخصم بس');
   else if (S.voiceMode === 'pick') {
     toast(S.voicePicks.length ? 'الصوت: ' + AD(S.voicePicks.length) + ' مختار' : 'اختار مين يسمعك من القايمة');
   } else toast('الصوت: الفريق بس');
@@ -484,7 +504,7 @@ function setVoiceMode(m) {
 /* بنقول للغرفة وضعنا وقايمة المختارين — الفلترة بتحصل على المضيف */
 function applyVoicePref() {
   try {
-    if (S.room && S.room.setMode) S.room.setMode(S.voiceMode, S.voicePicks);
+    if (S.room && S.room.setMode) S.room.setMode(S.voiceMode === 'enemy' ? 'enemy' : S.voiceMode, S.voicePicks);
   } catch (e) {}
 }
 
@@ -617,9 +637,10 @@ function updateBadge() {
   b.style.display = 'block';
   const mic = S.micMuted ? 'المايك مقفول' : (S.talking ? 'يتكلم' : (S.micReady ? 'جاهز' : 'استنى'));
   const ch = S.voiceMode === 'all' ? 'الكل'
-    : (S.voiceMode === 'pick' ? AD(S.voicePicks.length) + ' مختار' : 'الفريق');
+    : (S.voiceMode === 'pick' ? AD(S.voicePicks.length) + ' مختار'
+      : (S.voiceMode === 'enemy' ? 'الخصم' : 'الفريق'));
   const myTeam = (S.room && S.room.team === 1) ? 1 : 0;
-  const txt = (S.role === 'host' ? 'غرفة ' : '') + AD(S.count) + '/' + AD(S.max) + ' · ' + mic + ' · ' + ch;
+  const txt = (S.role === 'host' ? 'غرفة ' : '') + AD(S.count) + '/' + AD(S.max) + ' · ' + AD(S.time || 30) + 'د · ' + mic + ' · ' + ch;
   b.style.borderColor = myTeam === 1 ? '#ff6a4a' : '#66d07a';   // لون الفريق على إطار الشارة
   if (txt !== S.lastBadge) { b.textContent = txt; S.lastBadge = txt; }
 }
@@ -636,7 +657,8 @@ async function hostRoom(opts) {
   if (!bridge) { setStatus('مفيش ناقل اتصال على الجهاز ده', true); return { err: 'no-bridge' }; }
   const room = createHost({
     bridge, max: Math.min(MAX_HARD, cfg().max | 0 || 10), name: myName(), team: S.teamPick,
-    char: charIndex(), room: o.room || S.roomName, map: o.map || currentMap(), onEvent: onRoomEvent,
+    char: charIndex(), room: o.room || S.roomName, map: o.map || currentMap(),
+    time: S.time | 0 || 30, onEvent: onRoomEvent,
   });
   const r = await room.start(o.port || cfg().port || DEF_PORT);
   if (!r || r.err || !r.port) {
@@ -647,6 +669,7 @@ async function hostRoom(opts) {
   S.room = room; S.role = 'host'; S.bridge = bridge; S.port = r.port; S.myId = 0;
   S.max = room.max; S.count = room.count(); S.joinedAt = Date.now();
   S.ip = (bridge.ip && bridge.ip()) || '127.0.0.1';
+  S.code = codeFromIp(S.ip) || '4321';     // رمز الغرفة من عنوان المضيف (آخر أوكتيتين)
   S.voicePicks = []; S.picksRestored = false;   // اختيار جديد لكل غرفة (بيرجع من الأسماء لو محفوظ)
   startOwnLoop();
   showHostBox();
@@ -658,10 +681,17 @@ async function joinRoom(ip, port, opts) {
   const o = opts || {};
   if (S.room) return { err: 'busy' };
   buildUI();
-  if (!ip) { setStatus('اكتب عنوان الجهاز اللي بيعمل استضافة (زي 192.168.43.1)', true); return { err: 'no-ip' }; }
+  if (!ip) { setStatus('اكتب رمز الغرفة اللي المضيف قاله (٤ أرقام)', true); return { err: 'no-ip' }; }
   const useLoop = !!o.loop || (!hasNative() && typeof BroadcastChannel !== 'undefined');
   const bridge = useLoop ? loopBridge('client', o.room || S.roomName) : autoBridge('client', { room: o.room });
   if (!bridge) { setStatus('مفيش ناقل اتصال على الجهاز ده', true); return { err: 'no-bridge' }; }
+  /* لو اللي اتكتب ٤ أرقام يبقى رمز غرفة: نبني العنوان من رمز المضيف + أول أوكتيتين من عنواننا */
+  if (/^\d{4}$/.test(String(ip).trim())) {
+    const mine = (bridge.ip && bridge.ip()) || '';
+    const real = ipFromCode(ip, mine);
+    if (!real) { setStatus('مش عارف أطلع عنوان الغرفة من الرمز ده. جرّب تكتب العنوان كامل.', true); try { bridge.close(); } catch (e) {} return { err: 'bad-code' }; }
+    ip = real;
+  }
   const room = createClient({ bridge, onEvent: onRoomEvent });
   S.room = room; S.role = 'client'; S.bridge = bridge; S.port = port | 0 || DEF_PORT;
   S.joinedAt = Date.now();
@@ -681,16 +711,29 @@ async function joinRoom(ip, port, opts) {
   return { ok: true };
 }
 
+/* وقت الماتش: الزرار المختار بيبان ملوّن */
+function paintTime() {
+  const t = S.ui.timeBtns; if (!t) return;
+  const cur = (S.room && S.room.time) || S.time || 30;
+  for (const k of Object.keys(t)) {
+    const on = (+k === +cur);
+    t[k].style.background = on ? 'rgba(255,255,255,.28)' : 'transparent';
+    t[k].style.borderColor = on ? '#ffffffaa' : '#ffffff44';
+  }
+}
+
 function showHostBox() {
   const u = S.ui;
   if (!u.hostAddr) return;
   u.hostBox.style.display = 'flex';
   u.joinBox.style.display = 'none';
-  u.hostAddr.textContent = S.ip + ':' + S.port;
+  u.hostAddr.textContent = S.code || S.ip;
+  try { paintTime(); } catch (e) {}
+  if (u.hostIpLine) u.hostIpLine.textContent = S.ip + ':' + S.port;
   const loop = S.bridge && S.bridge.kind === 'loop';
-  u.hostHint.textContent = loop
+  if (u.hostHint) u.hostHint.textContent = loop
     ? 'وضع التجربة على المتصفح (نفس الجهاز). على الموبايل هيظهر عنوان الهوت سبوت زي 192.168.43.1'
-    : 'خلي أصحابك يعملوا دخول بالعنوان ده — نفس الهوت سبوت أو نفس الواي فاي، من غير نت.';
+    : 'قول الرمز لأصحابك — نفس الهوت سبوت أو نفس الواي فاي، من غير نت.';
 }
 
 function leaveRoom(silent) {
@@ -764,8 +807,13 @@ function charIndex() {
 function onRoomEvent(ev) {
   if (!ev) return;
   switch (ev.type) {
+    case 'time':
+      S.time = ev.time | 0 || 30;
+      updateBadge(); paintTime();
+      break;
     case 'welcome':
       S.myId = ev.id | 0; S.max = ev.max || S.max;
+      if (ev.time) S.time = ev.time | 0;
       S.count = (S.room && S.room.count()) || 1;
       setStatus('اتصلت. مستني باقي اللاعبين.');
       enterMatch();
