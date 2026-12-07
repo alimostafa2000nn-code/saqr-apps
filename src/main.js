@@ -279,14 +279,14 @@ async function startMatch(cfg){
   const mid = MENU_MODE[cfg.mode || ''] || mapMode(id);
   if (j) { modes.setMap(j);
     classicEnded = 0; graceUntil = performance.now() + 3000;
-    spawnBotsNow(cfg.bots || 8, (cfg.level || 1) - 1);
-    // الهوك بينادي الماتش مباشرة: لو الوضع لسه ما بدأش (شاشة اللوبي)، نبدأه هنا
+    // البوتات بتيجي من bots_config (me/vs) اللي modes بتبعتها جوّه start — والتوليد المباشر fallback بس
+    const _mstart=(m)=>{try{return modes.start({mode:m,playerCount:cfg.players||1,botCount:cfg.bots||0,botSide:cfg.botSide||'vs',countdown:0,host:true})}catch(e){return null}};
     try {
       const ph0=(modes.state()||{}).phase;
-      if(ph0!=='live'&&ph0!=='countdown') modes.start({mode:mid,playerCount:cfg.bots||8,countdown:0,host:true});
-      // بعض الأوضاع بترفض البداية لوحدها (محتاجة إعداد أوسع) — نرجع لكلاسيك عشان الهوك يطلّع ماتش حيّ دايماً
-      if((modes.state()||{}).phase!=='live'&&(modes.state()||{}).phase!=='countdown') modes.start({mode:'classic',playerCount:cfg.bots||8,countdown:0,host:true});
-    } catch (e) { try{modes.start({mode:'classic',playerCount:cfg.bots||8,countdown:0,host:true})}catch(_){} }
+      if(ph0!=='live'&&ph0!=='countdown') _mstart(mid);
+      if((modes.state()||{}).phase!=='live'&&(modes.state()||{}).phase!=='countdown') _mstart('classic');
+    } catch (e) { _mstart('classic'); }
+    if(!bots.length) spawnBotsNow(cfg.bots || 8, (cfg.level || 1) - 1);
   }
   return {map:id,mode:mid,phase:modePhase()||null};
 }
