@@ -1106,6 +1106,34 @@ function toast(msg) {
 }
 
 // 217: الشريط بيتحدّث كل فريم من غير DOM جديد
+// 194: تنبيه لحظة ما الزميل يتسقط — بنقارن حالة الفريق باللي شفناه آخر مرة
+let teamSeen = {};
+export function teamDownedEvents(list, prev) {
+  const out = [];
+  for (const m of (list || [])) {
+    if (!m || m.me || !m.name) continue;
+    const was = prev && prev[m.name];
+    const now = m.dead ? 'dead' : m.downed ? 'downed' : 'up';
+    if (now === 'downed' && was !== 'downed' && was !== 'dead') out.push({ name: m.name, kind: 'downed' });
+    if (now === 'dead' && was !== 'dead') out.push({ name: m.name, kind: 'dead' });
+  }
+  return out;
+}
+function watchTeamDowned() {
+  try {
+    const sq = get('squad');
+    const st = sq && sq.state ? sq.state() : null;
+    const list = (st && st.squad) || [];
+    if (!list.length) return 0;
+    const ev = teamDownedEvents(list, teamSeen);
+    const next = {};
+    for (const m of list) if (m && m.name) next[m.name] = m.dead ? 'dead' : m.downed ? 'downed' : 'up';
+    teamSeen = next;
+    for (const e of ev) toast(e.kind === 'downed' ? e.name + ' اتسقط — محتاج إحياء' : e.name + ' مات');
+    return ev.length;
+  } catch (e) { return 0; }
+}
+
 export function renderArmor() {
   const el2 = UI.armor; if (!el2) return 0;
   const v = INV.equip.vest;
@@ -1459,6 +1487,7 @@ export function tick(dt, now) {
   }
 
   renderArmor();
+  watchTeamDowned();
   autoPickup(now);
   watchBotDeaths();
   updateDrops(dt, now);
