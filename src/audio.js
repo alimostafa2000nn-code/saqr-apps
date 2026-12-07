@@ -315,6 +315,8 @@ export function play(p, { vol = 1, rate = 1, pan = 0, delay = 0, bus = 'fx', lp 
     if (!warming) fallbackLoad(p, arguments[1] || {});
     return false;
   }
+  PLAYLOG.push(p);
+  if (PLAYLOG.length > 400) PLAYLOG.shift();
   {
     const t0 = ctx.currentTime + Math.max(0, delay);
     const s = ctx.createBufferSource(); s.buffer = buf;
@@ -562,6 +564,9 @@ const WSFX = {
   rifle: 'm16a4', smg: 'mp5k', shotgun: 's686', sniper: 'm24', pistol: 'p92', lmg: 'm249',
   knife: 'machete', m762: 'beryl', scar_l: 'scarl', kar98k: 'kar98', pp19: 'bizon',
   r1895: 'r45', sawed_off: 's1897', qbz: 'qbu',
+  // أسلحة البوتات (bots.js:317 BOT_GUNS) اللي ملهاش ملف صوت في weapons/ — أقرب صوت متاح
+  // بنفس العيار، عشان مفيش بوت يضرب في صمت
+  g36c: 'm416', mk47: 'beryl', p90: 'mp5k',
 };
 const CLASS = {
   rifle: 'rifle', m416: 'rifle', m16a4: 'rifle', scar_l: 'rifle', qbz: 'rifle', aug: 'rifle',
@@ -575,16 +580,35 @@ const CLASS = {
 export function weaponClass(id) { return CLASS[id] || 'rifle'; }
 const CRATE_WPN = { awm: 1, groza: 1, m249: 1, mk14: 1 };
 
+// مسار الطلقة لكل سلاح: لو اللعبة بعتت ملف جاهز بنستخدمه، وإلا اسم السلاح في weapons/
+export function firePath(id, file) {
+  const raw = typeof id === 'string' ? id : (id && typeof id.id === 'string' ? id.id : '');
+  if (file) return file;
+  // القنبلة مش طلقة: صوتها الانفجار، مش ملف في weapons/
+  if (raw === 'grenade') return 'explosions/explosion_1.ogg';
+  return 'weapons/' + (WSFX[raw] || raw || 'm416') + '.ogg';
+}
+export function reloadPath(id, quick, file) {
+  if (file) return file;
+  return 'handling/' + weaponClass(id) + '_reload_' + (quick ? 'quick' : 'full') + '.ogg';
+}
+export function swapPath(id) { return 'handling/' + weaponClass(id) + '_swap.ogg'; }
+export function adsPath(id, on) { return 'handling/' + weaponClass(id) + '_ads_' + (on ? 'in' : 'out') + '.ogg'; }
+
+// سجل آخر الأصوات اللي اشتغلت فعلًا (مسار الملف) — عشان نقيس: كل سلاح بينادي ملف إيه
+const PLAYLOG = [];
+export function playLog(clear) { const out = PLAYLOG.slice(); if (clear) PLAYLOG.length = 0; return out; }
+try { if (typeof window !== 'undefined') window.__PLAYLOG = playLog; } catch (e) { /* ignore */ }
+
 export const sfx = {
   fire(id, suppressed, file, extra) {
     // حرس: لو وصل أوبجكت بدل id ميبنيش [object Object].ogg
     const raw = typeof id === 'string' ? id : (id && typeof id.id === 'string' ? id.id : '');
-    const n = WSFX[raw] || raw || 'm416';
     const c = weaponClass(id);
     const pan = (extra && extra.pan) || (Math.random() - .5) * .12;
     const o = extra || {};
     if (suppressed) { play('suppressed/suppressed_shot_1.ogg', { vol: .8, pan, bus: o.bus || 'fx', lp: o.lp || 0, delay: o.delay || 0 }); return; }
-    play(file || ('weapons/' + n + '.ogg'), {
+    play(firePath(raw, file), {
       vol: c === 'pistol' ? .75 : .95, rate: .97 + Math.random() * .06, pan,
       bus: o.bus || 'fx', lp: o.lp || 0, delay: o.delay || 0, echo: o.echo || 0,
     });
@@ -592,9 +616,9 @@ export const sfx = {
     if (CRATE_WPN[id]) synth('crateTail', { pan, delay: (o.delay || 0) + 0.02 });
   },
   dryFire() { play('handling/rifle_bolt_release.ogg', { vol: .5 }); },
-  reload(id, quick, file) { play(file || ('handling/' + weaponClass(id) + '_reload_' + (quick ? 'quick' : 'full') + '.ogg'), { vol: .85 }); },
-  swap(id) { play('handling/' + weaponClass(id) + '_swap.ogg', { vol: .7 }); },
-  ads(id, on) { play('handling/' + weaponClass(id) + '_ads_' + (on ? 'in' : 'out') + '.ogg', { vol: .55 }); },
+  reload(id, quick, file) { play(reloadPath(id, quick, file), { vol: .85 }); },
+  swap(id) { play(swapPath(id), { vol: .7 }); },
+  ads(id, on) { play(adsPath(id, on), { vol: .55 }); },
   step(surface, running, extra) {
     const s = SURF[surface] || 'concrete';
     const v = ['concrete', 'metal', 'asphalt', 'gravel'].includes(s);
@@ -610,6 +634,8 @@ export const sfx = {
   loot(open) { play('loot/crate_' + (open ? 'open' : 'close') + '.ogg', { vol: .7 }); },
   death() { play('ui/death_cue.ogg', { vol: .8, bus: 'ui' }); },
 };
+// مفتاح تشخيص: من الكونسول/القياس نقدر نطلب صوت سلاح معيّن ونشوف الملف اللي اشتغل
+try { if (typeof window !== 'undefined') { window.__SFX = sfx; window.__PLAYLOG = playLog; } } catch (e) { /* ignore */ }
 const SURF = { sand: 'sand', dirt: 'dirt', mud_brick: 'concrete', concrete: 'concrete', stone: 'gravel',
   rock: 'gravel', metal: 'metal', wood: 'wood', paving: 'asphalt', asphalt: 'asphalt' };
 

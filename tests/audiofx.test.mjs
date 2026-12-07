@@ -86,6 +86,8 @@ const SFXMAP = { rifle: 'm16a4', smg: 'mp5k', shotgun: 's686', sniper: 'm24', pi
 const pathOf = id => 'weapons/' + (SFXMAP[id] || id) + '.ogg';
 ok(T.botWeapon({ wpn: { id: 'akm', dmgMul: 1, rpmMul: 1 } }, 0) === 'akm', 'بوت شايل أوبجكت سلاح بيرجّع id نص');
 ok(T.botWeapon({ wpn: 'm416' }, 0) === 'm416', 'بوت شايل id نص بيرجّعه زي ما هو');
+ok(T.botWeapon({ wpnId: 'ump45', wpn: { id: 'akm' } }, 0) === 'ump45', 'السلاح الحقيقي (wpnId) بيغلب لودأوت المسافة — مش كل بوت AKM');
+ok(T.botWeapon({ wpnId: 'kar98k' }, 3) === 'kar98k', 'wpnId لسلاح قناص بيرجع زي ما هو');
 const sids = [...new Set([...Object.keys(SFXMAP), ...Object.values(SFXMAP),
   T.botWeapon({}, 0), T.botWeapon({ wpn: { id: 'groza' } }, 1), T.botWeapon({ wpn: { id: 'qbu' } }, 2)])];
 const badPaths = sids.map(pathOf).filter(p => !/\.(ogg|mp3|wav)$/.test(p) || p.indexOf('[object') >= 0);
