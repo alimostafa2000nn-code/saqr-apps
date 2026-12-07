@@ -225,6 +225,30 @@ for (const [type, want] of [['uaz_open', [2.0, 4.1]], ['uaz_closed', [2.0, 4.1]]
   ok(T.fireRule('rifle').pistolOnly === true, 'القاعدة بتقول للسواق: مسدس بس');
   T.V.driving = null;
 }
+/* ---------- 649: عتاد الميكانيكي (إصلاح تدريجي) ---------- */
+{
+  const spec = T.SPEC.pickup;
+  const built = T.buildModel(T.PROC.uaz_open(spec), spec);
+  const v = T.addVehicle(spec, { x: 0, z: 0, yaw: 0 }, built.root, built);
+  ok(v.kits === 2, 'العربية معاها ٢ أطقم إصلاح: ' + v.kits);
+  ok(T.repairVehicle(v) === false, 'هيكل كامل: مفيش إصلاح ومفيش طقم بيتهدر');
+  ok(v.kits === 2, 'الطقم ما اتصرفش على عربية سليمة');
+  v.hp = Math.round(v.hpMax * 0.3);
+  const before = v.hp;
+  ok(T.repairVehicle(v) === true, 'بدء جلسة إصلاح على عربية متضررة');
+  ok(v.kits === 1, 'الطقم اتصرف عند بدء الجلسة: ' + v.kits);
+  ok(v.hp === before, 'الإصلاح مش فوري — الهيكل ما اتغيرش في نفس اللحظة');
+  T.driveVehicle(v, 1.0, 0, 0);
+  ok(v.hp > before, 'الهيكل بيرجع بالتدريج بعد ثانية: ' + before + ' → ' + Math.round(v.hp));
+  ok(v.hp < v.hpMax, 'الإصلاح مش بيتم في ثانية واحدة');
+  v.speed = 12;
+  T.driveVehicle(v, 0.05, 0, 0);
+  ok(!v.repairing, 'لو اتحركت، جلسة الإصلاح بتتلغي');
+  v.speed = 0; v.hp = 1; v.kits = 0;
+  ok(T.repairVehicle(v) === false, 'مفيش أطقم: مفيش إصلاح');
+  v.speed = 20; v.kits = 2;
+  ok(T.repairVehicle(v) === false, 'وانت ماشي بسرعة: مفيش إصلاح');
+}
 T.V.list.length = 0;
 console.log(fail ? '\n' + fail + ' FAILED' : '\nALL VEHICLE EXTRAS PASSED', '(' + pass + ' passed)');
 process.exit(fail ? 1 : 0);

@@ -370,7 +370,7 @@ function buildUI() {
     'pointer-events:auto;user-select:none;-webkit-user-select:none';
   const spd = document.createElement('div');
   spd.id = 'vehspd';
-  spd.style.cssText = 'position:absolute;left:10px;top:104px;display:none;color:#f6e6b8;font:700 14px Cairo,sans-serif;' +
+  spd.style.cssText = 'position:absolute;left:10px;top:186px;display:none;color:#f6e6b8;font:700 14px Cairo,sans-serif;' +
     'text-shadow:0 1px 3px #000;direction:rtl;text-align:right;line-height:1.55;padding:6px 10px;' +
     'border-radius:10px;background:#00000066;border:1px solid #d8b45a55;min-width:74px' +
     ';white-space:pre-line';
@@ -382,12 +382,14 @@ function buildUI() {
   const rgt = mkBtn(root, 'vehrgt', '▶', 'left:21vmin;bottom:6vmin;width:13vmin;height:13vmin;line-height:13vmin;font-size:5vmin;background:#00000070;border-color:#d8b45a99;color:#f6e6b8');
   /* 449: تبديل الكرسي — 110: قلب العربية — يظهروا وقت الحاجة بس */
   const seatB = mkBtn(root, 'vehseat', tv('veh_seat', 'كرسي'), 'left:50%;bottom:3vmin;transform:translateX(-50%);padding:1.6vmin 3vmin;font-size:3.4vmin');
+  const repB = mkBtn(root, 'vehrep', tv('veh_repair', 'إصلاح'), 'left:6vmin;bottom:40vmin;padding:1.6vmin 3vmin;font-size:3.4vmin;background:#000000a8;border-color:#d8b45a99;color:#f6e6b8');
   const flipB = mkBtn(root, 'vehflip', tv('veh_flip', 'اقلب'), 'left:50%;top:48%;transform:translate(-50%,-50%);padding:2vmin 4vmin;background:#c9a227e0;font-size:4.2vmin');
   document.body.appendChild(root);
-  V.ui = { root, btn, spd, gas, brk, lft, rgt, seatB, flipB };
+  V.ui = { root, btn, spd, gas, brk, lft, rgt, seatB, flipB, repB };
   const tap = (e) => { e.preventDefault(); e.stopPropagation(); toggle(); };
   btn.addEventListener('touchstart', tap, { passive: false });
   btn.addEventListener('mousedown', tap);
+  hold(repB, () => { repairVehicle(V.driving); }, () => { stopRepair(V.driving); });
   hold(gas, () => { V.in.gas = 1; }, () => { V.in.gas = 0; });
   hold(brk, () => { V.in.brake = 1; }, () => { V.in.brake = 0; });
   hold(lft, () => { V.in.left = 1; }, () => { V.in.left = 0; });
@@ -415,11 +417,17 @@ function uiText() {
     s.textContent = AD(Math.round(Math.abs(v.speed) * 3.6)) + ' كم/س' +
       '\n' + tv('veh_fuel', 'وقود') + ' ' + AD(pct) + '%' +
       '\n' + tv('veh_hp', 'هيكل') + ' ' + AD(hpPct) + '%' +
-      (v.tyres && v.tyres.some((t2) => t2) ? '\n' + tv('veh_tyre', 'كاوتش ضرب') : '');
+      (v.tyres && v.tyres.some((t2) => t2) ? '\n' + tv('veh_tyre', 'كاوتش ضرب') : '') +
+      (V.seat === 0 && !v.spec.bike ? '\n' + tv('veh_pistol_only', 'مسدس بس وانت سايق') : '') +
+      (v.repairing ? '\n' + tv('veh_repairing', 'جاري الإصلاح…') : '');
     s.style.whiteSpace = 'pre-line';
     show(u.gas, true); show(u.brk, true); show(u.lft, true); show(u.rgt, true);
     show(u.seatB, seats(v).length > 1);
     show(u.flipB, !!v.flipped);
+    /* 649: زرار الإصلاح — وانت واقف تقريبًا وفيه طقم وفيه حاجة تتصلح */
+    const canRep = V.seat === 0 && v.kits > 0 && v.hp < v.hpMax && Math.abs(v.speed) < 2;
+    show(u.repB, canRep);
+    if (canRep) u.repB.textContent = tv('veh_repair', 'إصلاح') + ' ' + AD(v.kits);
   } else {
     const near = V.off ? null : nearest();
     if (near) {
@@ -429,7 +437,7 @@ function uiText() {
     } else b.style.display = 'none';
     s.style.display = 'none';
     show(u.gas, false); show(u.brk, false); show(u.lft, false); show(u.rgt, false);
-    show(u.seatB, false); show(u.flipB, false);
+    show(u.seatB, false); show(u.flipB, false); show(u.repB, false);
   }
 }
 
@@ -544,6 +552,7 @@ function addVehicle(spec, s, root, built) {
     /* جديدة */
     occ: [], y: 0, vy: 0, air: 0, roll: 0, flipped: false, dead: false,
     hp: spec.hp || 1500, hpMax: spec.hp || 1500,
+    kits: spec.kits == null ? 2 : spec.kits,   /* 649: عتاد الميكانيكي — أطقم إصلاح */
     fuelMax: spec.fuelMax || 100, fuel: spec.fuelMax || 100,
     tyres: [false, false, false, false], bump: 0, surf: 1, surfT: 0,
     smokeT: 0, floor: null, trk: null, top: (spec.h || 1.6),
@@ -1117,6 +1126,16 @@ function driveVehicle(v, dt, th, st) {
   else v.fuel = Math.max(0, v.fuel - 0.01 * dt);
   if (!hasFuel && v.speed > 0) { /* العربية بتفصل: بتبطّأ لحد ما تقف */ }
 
+  /* 649: الإصلاح بالتدريج — ٦٪ من الهيكل في الثانية، ولازم تفضل واقف */
+  if (v.repairing) {
+    if (Math.abs(v.speed) < 2 && v.hp < v.hpMax) {
+      const heal = Math.min(v.repairing.left, v.hpMax * 0.06 * dt);
+      v.hp = Math.min(v.hpMax, v.hp + heal);
+      v.repairing.left -= heal;
+      if (v.repairing.left <= 0.01 || v.hp >= v.hpMax) { v.repairing = null; try { emit('vehicle_repair', { vehicle: v, done: true, hp: v.hp }); } catch (e) { } }
+    } else v.repairing = null;
+  }
+
   /* 677: كاوتش ضارب — العربية بتسحب ناحية واحدة وبتفقد سرعة */
   const punct = v.tyres ? v.tyres.reduce((n, x) => n + (x ? 1 : 0), 0) : 0;
   const pull = v.tyres ? ((v.tyres[0] || v.tyres[2]) ? -1 : 0) + ((v.tyres[1] || v.tyres[3]) ? 1 : 0) : 0;
@@ -1248,6 +1267,19 @@ function drive(dt) {
 /* ================= الضرر والانفجار (100 · 101 · 679 · 826) ================= */
 const SHOT_DMG = { awm: 60, kar98: 45, m24: 40, sks: 22, mini14: 20, m416: 14, akm: 16, beryl: 16, scar: 13, ump: 12, vector: 9, tommy: 10, dp28: 15, m249: 15, s12k: 8, s686: 8 };
 
+/* 649: عتاد الميكانيكي — طقم إصلاح بيرجّع ربع الهيكل، والعربية معاها عدد محدود */
+function repairVehicle(v) {
+  if (!v || v.dead || v.hp >= v.hpMax) return false;
+  if (!(v.kits > 0)) return false;
+  if (Math.abs(v.speed) >= 2) return false;          /* لازم تكون واقف تقريبًا */
+  if (v.repairing) return true;                      /* جلسة شغالة خلاص */
+  v.kits--;
+  v.repairing = { left: v.hpMax * 0.4 };             /* الطقم بيرجّع ٤٠٪ كحد أقصى، بالتدريج */
+  try { emit('vehicle_repair', { vehicle: v, start: true, kits: v.kits }); } catch (e) { }
+  uiText();
+  return true;
+}
+function stopRepair(v) { if (v && v.repairing) { v.repairing = null; uiText(); } }
 function hurtVehicle(v, dmg, why) {
   if (!v || v.dead || dmg <= 0) return;
   v.hp = Math.max(0, v.hp - dmg);
@@ -1931,7 +1963,7 @@ const MOD = {
 register('vehicles', MOD);
 
 /* هوك اختبار (مش بيتنادى في اللعب): يخلي الفيزيكس والتصادم قابلين للاختبار من غير متصفح */
-export const __test = { V, SPEC, PROC, ensureWheel, driveCam, repaintVehicle, paintOfPlayer, fireRule, addVehicle, buildModel, driveVehicle, collide, botStep, placeAll, applyManifest,
+export const __test = { V, SPEC, PROC, ensureWheel, driveCam, repaintVehicle, paintOfPlayer, fireRule, repairVehicle, stopRepair, addVehicle, buildModel, driveVehicle, collide, botStep, placeAll, applyManifest,
   seats, freeSeat, enter, exitVehicle, switchSeat, hurtVehicle, explodeVehicle, boomAt, rightSelf,
   puncture, stepTracks, publishFloors, playerOn, stepBoxes, mantle, placeCans, stepCans, surfAt, seatWorld, nearest,
   parkedCarMesh };
