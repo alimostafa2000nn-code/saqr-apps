@@ -23,6 +23,26 @@ index 0fa7139..57b2073 100644
    if (slot === 'optic') return OPTIC_ORDER.filter(o => list.indexOf(o) >= 0);
    return list.filter(a => SLOT_OF[a] === slot);
  }
+diff --git a/src/modules/descent.js b/src/modules/descent.js
+index d5ba748..e177b9c 100644
+--- a/src/modules/descent.js
++++ b/src/modules/descent.js
+@@ -328,7 +328,14 @@ export function start(opts) {
+   S.vel = { x: 0, z: 0, vy: 0 };
+   // اللاعب بيركب الطيارة فورًا (مكان وارتفاع)، من غير ما نستنى أول فريم
+   if (ctx.P) { ctx.P.x = S.pos.x; ctx.P.z = S.pos.z; ctx.P.y = ALT0 + EYE; ctx.P.grounded = 0; ctx.P.vy = 0; }
+-  S.chute = { open: false, color: CHUTE_COLORS[Math.floor(rand() * CHUTE_COLORS.length)], t: 0 };
++  // ٥٥١: سكن المظلة من الاقتصاد لو اللاعب مركّب واحد، وإلا اللون العشوائي زي الأول
++  const ecoChute = (() => {
++    try {
++      const e = (typeof window !== 'undefined') ? window.__ECO : null;
++      return (e && typeof e.chutePaint === 'function') ? e.chutePaint() : null;
++    } catch (_) { return null; }
++  })();
++  S.chute = { open: false, color: ecoChute == null ? CHUTE_COLORS[Math.floor(rand() * CHUTE_COLORS.length)] : ecoChute, t: 0 };
+   try { const m = JSON.parse(localStorage.getItem(STORE + '_mark') || 'null'); if (m && isFinite(m.x)) S.mark = m; } catch (e) {}
+   const pm = planeMesh();
+   if (pm && ctx.scene && !pm.parent) ctx.scene.add(pm);
 diff --git a/src/modules/vehicles.js b/src/modules/vehicles.js
 index 955b43c..d37ff5e 100644
 --- a/src/modules/vehicles.js

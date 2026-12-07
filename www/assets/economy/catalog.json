@@ -1437,6 +1437,46 @@
    "challenge": {
     "kills": 75
    }
+  },
+  {
+   "id": "chute_orange",
+   "type": "chute",
+   "name": "مظلة برتقالي",
+   "color": "#ff7a1a",
+   "rarity": "common",
+   "price": 150
+  },
+  {
+   "id": "chute_yellow",
+   "type": "chute",
+   "name": "مظلة أصفر",
+   "color": "#ffd21e",
+   "rarity": "common",
+   "price": 200
+  },
+  {
+   "id": "chute_cyan",
+   "type": "chute",
+   "name": "مظلة سماوي",
+   "color": "#25c2ff",
+   "rarity": "rare",
+   "price": 300
+  },
+  {
+   "id": "chute_red",
+   "type": "chute",
+   "name": "مظلة أحمر",
+   "color": "#ff2f5e",
+   "rarity": "rare",
+   "price": 400
+  },
+  {
+   "id": "chute_green",
+   "type": "chute",
+   "name": "مظلة أخضر",
+   "color": "#3ddc84",
+   "rarity": "rare",
+   "price": 500
   }
  ]
 }

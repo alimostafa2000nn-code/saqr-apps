@@ -1216,6 +1216,14 @@ export function weaponLevel(id) {
   const w = (P && P.weapons) ? P.weapons[id] : null;
   return w && w.level ? (w.level | 0) : 1;
 }
+export function chutePaint() {
+  const id = P && P.equip ? P.equip.chute : null;
+  if (!id) return null;
+  const it = itemById(id);
+  const c = it && it.color ? String(it.color) : '';
+  if (!/^#[0-9a-fA-F]{6}$/.test(c)) return null;
+  return parseInt(c.slice(1), 16);
+}
 export function vehiclePaint() {
   const id = P && P.equip ? P.equip.vehicle : null;
   if (!id) return null;
@@ -1284,6 +1292,7 @@ const ICON = {
   frame: '<path fill-rule="evenodd" d="M3 3h18v18H3zm2.5 2.5v13h13v-13z"/>',
   title: '<path d="M4 3h16v7l-4.5 3.5L20 17v4H4v-4l4.5-3.5L4 10z"/>',
   emote: '<path d="M7.5 13.5V5.2a1.7 1.7 0 0 1 3.4 0v6.3h.9V4a1.7 1.7 0 0 1 3.4 0v7.5h.9V6a1.7 1.7 0 0 1 3.4 0v9.2A6.3 6.3 0 0 1 13.2 21h-1A6.3 6.3 0 0 1 6 14.7v-1.2z"/>',
+  chute: '<path d="M12 3c-4.6 0-8.4 3.4-9 7.8h6.2L12 21l2.8-10.2H21C20.4 6.4 16.6 3 12 3z"/>',
 };
 function iconOf(type, color) {
   const d = ICON[type] || ICON.frame;
@@ -1598,10 +1607,10 @@ function lookChip(part, val, cur, label) {
 }
 
 function tabItems() {
-  const types = ['weapon', 'outfit', 'helmet', 'vehicle', 'frame', 'title', 'emote'];
+  const types = ['weapon', 'outfit', 'helmet', 'chute', 'vehicle', 'frame', 'title', 'emote'];
   const names = {
     weapon: tr('t_weapon', 'سكن سلاح'), outfit: tr('t_outfit', 'لبس'), helmet: tr('t_helmet', 'خوذة'),
-    vehicle: tr('t_vehicle', 'دهان عربية'), frame: tr('t_frame', 'إطار'), title: tr('t_title', 'لقب'),
+    chute: tr('t_chute', 'مظلة'), vehicle: tr('t_vehicle', 'دهان عربية'), frame: tr('t_frame', 'إطار'), title: tr('t_title', 'لقب'),
     emote: tr('t_emote', 'إيموت'),
   };
   let out = lookCard();
@@ -1889,7 +1898,7 @@ register('economy', {
         }),
         weaponClass,
         look: applyLook, lookSkin, emote: playEmote, emoteItem, setLook, pickVariantId,
-        weaponLevel, vehiclePaint,
+        weaponLevel, vehiclePaint, chutePaint,
         test: __test,
       };
     } catch (e) {}

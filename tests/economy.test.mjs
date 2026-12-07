@@ -569,5 +569,13 @@ E.__test.setProfile({ unlocks: { vehicle: ['veh_sand'] }, equip: { vehicle: 'veh
 const vp = E.vehiclePaint();
 ok4(vp === parseInt('c2a878', 16), 'the equipped paint comes back as the exact hex number vehicles.js expects');
 
+/* ---------- ريجريشن ١٩: سكن المظلة (٥٥١) ---------- */
+E.__test.setProfile({});
+ok4(E.chutePaint() === null, 'with no parachute skin the game keeps its own random colour');
+E.__test.setProfile({ unlocks: { chute: ['chute_cyan'] }, equip: { chute: 'chute_cyan' } });
+ok4(E.chutePaint() === parseInt('25c2ff', 16), 'the equipped parachute colour is the hex the descent code expects');
+ok4(E.__test.ITEMS.filter(i => i.type === 'chute').length >= 5, 'the catalog sells five parachute skins');
+ok4(E.__test.ITEMS.filter(i => i.type === 'chute').every(i => i.price > 0), 'parachute skins cost coins like the rest');
+
 console.log(fail ? '\n' + fail + ' FAILED, ' + pass + ' passed' : '\nALL ECONOMY TESTS PASSED (' + pass + ' passed)');
 process.exit(fail ? 1 : 0);
