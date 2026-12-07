@@ -1,0 +1,49 @@
+diff --git a/src/main.js b/src/main.js
+index 5824e05..78bc2c7 100644
+--- a/src/main.js
++++ b/src/main.js
+@@ -702,7 +702,9 @@ function shoot(){
+       let _dm=d.dmg*(head?(d.hs||2):(zone==='leg'?0.78:(zone==='arm'?0.82:1)));
+       // درع البوت (مستوى البوت، البوتات مش بتلبس عتاد حقيقي)
+       try{if(CB&&CB.botArmor){const ar=CB.botArmor(b,zone);if(ar&&ar.red)_dm*=(1-ar.red)}}catch(e){}
+-      _dm=Math.max(1,Math.round(_dm));
++      // ٧٦٠ (علي ٤:٣٣): مفيش صديق بيضرب صديق — رصاص على الزميل = صفر ضرر
++      try{const BM=get('bots');if(BM&&BM.sameTeam&&BM.sameTeam({team:0},b))_dm=0}catch(e){}
++      _dm=Math.max(0,Math.round(_dm));
+       b.hp-=_dm;
+       b._dmg=(b._dmg||0)+_dm;   // إجمالي ضرر اللاعب على البوت ده — بيتسجّل في modes وقت القتل
+       sfx.hit(head);try{af.hit()}catch(e){};
+diff --git a/src/modules/grenades.js b/src/modules/grenades.js
+index 376c019..5b79a1d 100644
+--- a/src/modules/grenades.js
++++ b/src/modules/grenades.js
+@@ -103,7 +103,9 @@ function segHitsSmoke(x0, z0, x1, z1, now) {
+    الكيلفيد، إعادة التوليد) وبيعملها بنفسه أول فريم يشوف hp<=0.
+    لو عملناها هنا كنا بنطلع سطرين في الكيلفيد ونحسب القتل مرتين. */
+ function hurtBotBy(b, dmg) {
+-  if (!b || typeof b.hp !== 'number') return;
++  if (!b || typeof b.hp !== 'number') return false;
++  // ٧٦٠ (علي ٤:٣٣): الانفجار والحرق كمان مابيأذوش الزميل — بنرجّع false عشان اللي بينادي مايحسبش إصابة
++  try { const BM = get('bots'); if (BM && BM.sameTeam && BM.sameTeam({ team: 0 }, b)) return false; } catch (e) {}
+   const was = b.hp;
+   b.hp = was - dmg;
+   if (was > 0 && b.hp <= 0) S.info.kills++;   // عدّاد محلي للعرض بس
+@@ -177,7 +179,7 @@ function explodeAt(p, spec) {
+     if (d > t.r) continue;
+     const k = 1 - d / t.r;
+     const dmg = Math.round(t.dmg[1] + (t.dmg[0] - t.dmg[1]) * k * k);
+-    hurtBotBy(b, dmg);
++    if (hurtBotBy(b, dmg) === false) continue;
+     S.info.hits++;
+     // نفس عقد main.js: target نص، و by عشان السكوربورد يحسب الضرر للاعب
+     try { emit(EV.HIT, { target: 'bot' + bots.indexOf(b), damage: dmg, by: 'player', point: b.m.position.clone(), head: false }); } catch (e) {}
+@@ -562,7 +564,8 @@ register('grenades', {
+           if (!b || !b.m || !b.m.visible) continue;
+           if (Math.hypot(b.m.position.x - f.x, b.m.position.z - f.z) > f.r) continue;
+           const dmg = TYPES.molotov.dmg[1];
+-          hurtBotBy(b, dmg); S.info.burned++;
++          if (hurtBotBy(b, dmg) === false) continue;
++          S.info.burned++;
+           try { emit(EV.HIT, { target: 'bot' + (ctx.bots || []).indexOf(b), damage: dmg, by: 'player', point: b.m.position.clone(), head: false }); } catch (e) {}
+         }
+         const P = ctx.P;

@@ -1418,6 +1418,7 @@ function noteKiller(b) {
 function hurtPlayer(dmg, from) {
   const P = S.player;
   if (!P || P.dead) return;
+  if (from && sameTeam(from, { team: PLAYER_TEAM })) return;   // ٧٦٠: بوت من فريقي مش بيأذيني
   if (typeof S.ctx.hurt === 'function') { try { S.ctx.hurt(dmg, from); return; } catch (e) { /* ignore */ } }
   if (typeof S.ctx.onPlayerHit === 'function') { try { S.ctx.onPlayerHit(dmg, from); return; } catch (e) { /* ignore */ } }
   P.hp = (P.hp || 0) - dmg;
@@ -1430,6 +1431,17 @@ function hurtPlayer(dmg, from) {
   }
 }
 
+/* ٧٦٠ (طلب علي ٤:٣٣): مفيش صديق بيضرب صديق — الرصاص/الانفجار على الزميل مابيعملش ضرر.
+   اللاعب فريقه ٠ (أخضر) زي ما bots.js بيولّد الفرق: ٠ صديق / ١ عدو. */
+export const PLAYER_TEAM = 0;
+function teamOf(o) { return (o && typeof o.team === 'number') ? o.team : null; }
+export function sameTeam(a, b) {
+  const ta = teamOf(a), tb = teamOf(b);
+  if (ta == null || tb == null) return false;
+  if (S.cfg && S.cfg.ffa) return false;      // FFA: كل واحد عدو، مفيش فكرة «زميل»
+  return ta === tb;
+}
+
 export function damageBot(b, dmg, from) {
   if (!S || !b || !b.alive) return;
   if (from) b.lastHitBy = from;
@@ -1438,6 +1450,7 @@ export function damageBot(b, dmg, from) {
 
 function hurtBot(victim, dmg, attacker) {
   if (!victim || !victim.alive) return;
+  if (attacker && sameTeam(attacker, victim)) return;   // ٧٦٠: زميل — صفر ضرر
   if (attacker) victim.lastHitBy = attacker;   // عشان القتلة تتحسب لصاحبها
   victim.hp -= dmg;
   const now = clk();
@@ -1881,7 +1894,7 @@ export function update(dt, arg) {
 }
 // مسجّل بالاسم عشان أي موديول يوصله من غير import مباشر
 try {
-  register('bots', { at, list, spawn, clear, stats, damageBot, hearShot, hearNoise,
+  register('bots', { at, list, spawn, clear, stats, damageBot, hearShot, hearNoise, sameTeam, PLAYER_TEAM,
     setLevel, getLevel, setEnabled, setPlayer, setConfig, vehicles, update, init });
 } catch (e) {}
 

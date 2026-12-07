@@ -35,6 +35,7 @@ ok('مدى الشوزن أقصر', bots.__test.wpnRange(b0) <= 14, bots.__test.w
 
 /* ٥) نسبة القتلة: بوت قتل بوت → مش اللاعب */
 const victim = bots.list()[1], killer = bots.list()[2];
+victim.team = 0; killer.team = 1;   // ٧٦٠: لازم يكونوا أعداء — الزميل مابيقتلش زميله
 victim.hp = 5;
 bots.damageBot(victim, 999, killer);
 ok('البوت مات', victim.alive === false && victim.hp === 0, { alive: victim.alive, hp: victim.hp });
@@ -90,6 +91,24 @@ ok('nade: مفيش هوك ولا موديول → window.__GREN.throwAt', (() =>
 })());
 ok('nade: مفيش أي مسار → false', bots.nadeAt(b514, 3, 3, {}, () => null) === false);
 ok('nade: موديول بيرمي استثناء مش بيوقع اللعبة', bots.nadeAt(b514, 3, 3, {}, () => { throw new Error('x'); }) === false);
+
+
+/* ٧٦٠ (علي ٤:٣٣): مفيش صديق بيضرب صديق */
+ok('PLAYER_TEAM = ٠', bots.PLAYER_TEAM === 0);
+ok('sameTeam: صديق', bots.sameTeam({ team: 0 }, { team: 0 }) === true);
+ok('sameTeam: عدو', bots.sameTeam({ team: 0 }, { team: 1 }) === false);
+ok('sameTeam: من غير فريق = مش صديق', bots.sameTeam({}, { team: 0 }) === false);
+const ally = bots.list().find(b => b.team === 0) || bots.list()[0];
+const foe = bots.list().find(b => b.team !== ally.team) || bots.list()[1];
+ally.team = 0; foe.team = 1; ally.alive = true; foe.alive = true;
+ally.hp = 100; foe.hp = 100;
+bots.damageBot(ally, 40, { team: 0, x: 0, z: 0 });
+ok('الزميل مابيتأذيش من الرصاص', ally.hp === 100, ally.hp);
+bots.damageBot(foe, 40, { team: 0, x: 0, z: 0 });
+ok('العدو بيتأذى عادي', foe.hp === 60, foe.hp);
+ally.hp = 100;
+bots.damageBot(ally, 40, null);
+ok('ضرر من غير مصدر (منطقة/سقوط) بيشتغل على الزميل', ally.hp === 60, ally.hp);
 
 console.log('bots: ' + pass + ' pass, ' + fail + ' fail');
 if (fail) process.exit(1);
