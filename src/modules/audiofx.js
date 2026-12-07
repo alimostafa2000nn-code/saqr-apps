@@ -83,7 +83,7 @@ const S = {
   ctx: null, t: 0, acc: 0, ready: false,
   botPrev: new Map(), vehPrev: new Map(), engines: [],
   zoneWarnAt: new Map(), lastZoneWarn: -1e9, warnedStage: -1,
-  voiceOn: true, botVoice: true, stepsOn: true, fxOn: true, ambOn: true,
+  voiceOn: true, botVoice: true, stepsOn: true, fxOn: true, ambOn: true, warmStarted: false,
   planeAt: -1, chuteArmed: false, lastY: 0, lastLandT: 0,
   settingsAt: 0, lastCallout: new Map(), stats: { botShots: 0, whizz: 0, steps: 0, callouts: 0, engines: 0 },
 };
@@ -414,8 +414,13 @@ register('audiofx', {
     // بعد كده play() مش بتعمل fetch خالص؛ الناقص بيتسجل في __MISSING_AUDIO ويسكت.
     // (المدير، ١١:١١): أصوات الماتش بس في التسخين — ٢٤٣ ملف. الواجهة (١٠ ملفات) بتتسخّن
     // بعد بداية الماتش في وقت فراغ، عشان أول ثانية لعب تبقى أخف على جهاز ضعيف.
+    // ٥٥٤ (المدير، ١٢:٥١): الصوت ميمنعش اللعب أبدًا. التسخين بيبدأ بعد أول وقت فراغ،
+    // مش أثناء التحميل — عشان على تليفون ضعيف فك ٢٤٣ ملف ميقفلش الخيط الرئيسي.
+    // مفيش أي حاجة بتستنى S.warmPromise؛ اللعبة بتفتح والصوت بيلحق نفسه.
+    const startWarm = () => {
     try {
-      if (A.warmAll) {
+      if (A.warmAll && !S.warmStarted) {
+        S.warmStarted = true;
         const pr = A.warmAll(A.WARM_MATCH || A.WARM_ALL || [], { concurrency: 4 });
         S.warmPromise = pr;
         // وعد جاهز للمهندس: await window.__AUDIO_READY قبل ما شاشة التحميل تقفل
@@ -423,6 +428,11 @@ register('audiofx', {
         try { window.__AUDIO_READY = pr; } catch (e) { /* ignore */ }
       }
     } catch (e) { /* ignore */ }
+    };
+    try {
+      if (typeof requestIdleCallback === 'function') requestIdleCallback(startWarm, { timeout: 3000 });
+      else setTimeout(startWarm, 1200);
+    } catch (e) { setTimeout(startWarm, 1200); }
     // تسخين الواجهة في وقت فراغ بعد ما الماتش يبدأ (أو بعد ٢٠ ثانية لو مفيش ماتش)
     const warmUiLater = () => {
       if (S.uiWarmed) return;
