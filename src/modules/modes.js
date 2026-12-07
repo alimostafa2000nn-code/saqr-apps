@@ -1236,6 +1236,12 @@ function create(ctx) {
     return { team: best, tie: tied.length > 1 };
   }
 
+  /* رقم فريق (٠ = فريق اللاعب) → لون. الفريق ٠ بياخد لون اللاعب المختار. */
+  function teamColorByIdx(t) {
+    const i0 = Math.max(0, TEAM_ORDER.indexOf(TEAM_PICK.color));
+    return TEAM_ORDER[(i0 + (t | 0)) % TEAM_ORDER.length];
+  }
+
   function scoreboard() {
     const rows = S.players.filter(p => !p.wave).map(p => ({
       id: p.id, name: p.name, team: p.team, kills: p.kills, deaths: p.deaths,
@@ -1912,7 +1918,9 @@ function create(ctx) {
      كل الشاشات جوّه الملف ده (مفيش لمس menu.js)، وخطوة الطيارة بتنادي descent لو موجود. */
   const FLOW = { open: false, step: 1, mode: 'arena', faction: 'green', started: false, last: null,
     // الساحة افتراضي (٣:٥٢) — والعدد من تعريف الوضع نفسه عشان ميتكررش رقم في مكانين
-    bots: (MODES['arena'] && MODES['arena'].bots) || 7, botsSide: 'both' };
+    bots: (MODES['arena'] && MODES['arena'].bots) || 7, botsSide: 'both',
+    /* عدد الفرق: ٢ = السلوك القديم، ٣/٤ = فرق حقيقية بألوانها (طلب علي ٤:٤٠) */
+    teams: 2 };
   /* ترجمة مفاتيح القوانين — الشاشة كانت بتعرض rules_mode بالحرف */
   const RULE_LABELS = {
     rules_mode: 'الوضع', rules_time: 'الوقت', rules_rounds: 'الجولات', rules_revive: 'الإحياء',
@@ -1920,7 +1928,8 @@ function create(ctx) {
     rules_hardcore: 'هاردكور', rules_respawn: 'الرجوع', rules_score: 'حد النقاط', rules_bots: 'البوتات',
     rules_class: 'الفئة', rules_ff: 'إصابة الزميل', rules_rounds_time: 'وقت الجولة'
   };
-  const FACTIONS = [{ id: 'green', name: 'الأخضر' }, { id: 'red', name: 'الأحمر' }];
+  /* كل لون فريق (طلب علي ٤:٤٠) — الفصيل مش لونين خلاص */
+  const FACTIONS = TEAM_ORDER.map(id => ({ id, name: TEAM_LABELS[id] }));
 
   function flowState() {
     let roster = [];
@@ -2057,7 +2066,7 @@ function create(ctx) {
     /* lobbySeconds/countdown كانوا بيضيعوا هنا: flowStart بتبني cfg جديد وتنده start(cfg)،
        فاللي اللاعب/الهارنيس محدده (lobbySeconds:3) بيرجع للافتراضي ١٥. */
     const prev = S.cfg || {};
-    const cfg = { mode: FLOW.mode, playerCount: Math.max(2, (flowState().roster || []).length || 8), countdown: 3, faction: FLOW.faction, botCount: num(FLOW.bots, 0), botSide: FLOW.botsSide, mapSize: FLOW.mapSize || 'auto',
+    const cfg = { mode: FLOW.mode, playerCount: Math.max(2, (flowState().roster || []).length || 8), countdown: 3, faction: FLOW.faction, teams: num(FLOW.teams, 2), botCount: num(FLOW.bots, 0), botSide: FLOW.botsSide, mapSize: FLOW.mapSize || 'auto',
       lobbySeconds: num(FLOW.lobbySeconds, num(prev.lobbySeconds, 15)),
       countdown: num(prev.countdown, 3) };
     let st = null;
@@ -2155,7 +2164,7 @@ function create(ctx) {
           const b = document.createElement('div');
           b.textContent = 'فصيل ' + f.name;
           b.style.cssText = 'flex:1;text-align:center;padding:10px;border-radius:12px;border:1px solid #ffffff2a;background:' +
-            (FLOW.faction === f.id ? (f.id === 'green' ? '#2f6b3a' : '#6b2f2f') : '#ffffff10');
+            (FLOW.faction === f.id ? (teamColorOf(f.id) + '55') : '#ffffff10');
           b.addEventListener('pointerdown', () => { FLOW.faction = f.id; paint(); });
           fac.appendChild(b);
         }
@@ -2368,7 +2377,7 @@ function create(ctx) {
         } catch (e) {}
         const lines = [
           'الوضع: ' + (MODES[FLOW.mode] ? MODES[FLOW.mode].name : FLOW.mode),
-          'الفصيل: ' + (FLOW.faction === 'green' ? 'الأخضر' : 'الأحمر'),
+          'الفصيل: ' + (TEAM_LABELS[FLOW.faction] || 'الأخضر'),
           'الفريق: ' + AD((flowState().roster || []).length || 0) + ' لاعب'
         ];
         for (const l of lines) {
@@ -2737,7 +2746,7 @@ function create(ctx) {
           if (Math.hypot(ex, ez) <= MARK_RANGE) {
             const cn = botCustomAt('foe' + foeSlot);
             foeSlot++;
-            names.push({ x: e.x, z: e.z, name: cn.name || botName(e.id), color: teamColorOf(rivalColorOf(TEAM_PICK.color)) });
+            names.push({ x: e.x, z: e.z, name: cn.name || botName(e.id), color: teamColorOf(teamColorByIdx(e.team)) });
           }
         }
         continue;                                            // الأعداء: مفيش علامة
@@ -2753,7 +2762,7 @@ function create(ctx) {
       if (names.length < 8) {
         const cn = botCustomAt('mate' + mateSlot, MATE_NAMES[mateSlot % MATE_NAMES.length]);
         mateSlot++;
-        names.push({ x: e.x, z: e.z, name: cn.name || botName(e.id), color: teamColorOf(TEAM_PICK.color) });
+        names.push({ x: e.x, z: e.z, name: cn.name || botName(e.id), color: teamColorOf(teamColorByIdx(e.team)) });
       }
       n++;
       if (n >= MARKS.max) break;
@@ -3257,6 +3266,18 @@ function create(ctx) {
       };
       TEAM_ORDER.forEach(c => teams.appendChild(mkTeam(c, TEAM_LABELS[c], TEAM_COLORS[c])));
       box.appendChild(teams);
+      /* عدد الفرق — ٢ زي الأول، ٣/٤ فرق حقيقية بألوانها */
+      const teamN = document.createElement('div');
+      teamN.style.cssText = 'position:absolute;bottom:76px;left:12px;display:flex;gap:6px;z-index:3;direction:rtl';
+      [2, 3, 4].forEach(n => {
+        const d = document.createElement('div');
+        d.textContent = n + ' فرق';
+        d.dataset.teamcount = String(n);
+        d.style.cssText = 'padding:6px 10px;border-radius:9px;font:700 12px Cairo,sans-serif;background:#ffffff10;border:1px solid #ffffff33;color:#fff';
+        d.addEventListener('pointerdown', () => lobbyPickTeams(n));
+        teamN.appendChild(d);
+      });
+      box.appendChild(teamN);
       const go = document.createElement('div');
       go.textContent = 'اختيار الوضع';
       go.style.cssText = 'position:absolute;bottom:20px;left:50%;transform:translateX(-50%);padding:12px 26px;border-radius:12px;background:#d8b45a;color:#111;font-weight:700;z-index:3';
@@ -3283,13 +3304,27 @@ function create(ctx) {
     return box;
   }
 
+  /* عدد الفرق في اللوبي: ٢ (القديم) / ٣ / ٤ */
+  function lobbyPickTeams(n) {
+    const k = Math.max(2, Math.min(4, n | 0));
+    FLOW.teams = k;
+    const box = LOBBY3D.box;
+    if (box) for (const d of box.querySelectorAll('[data-teamcount]')) {
+      const on = +d.dataset.teamcount === k;
+      d.style.background = on ? '#d8b45a33' : '#ffffff10';
+      d.style.borderColor = on ? '#d8b45a' : '#ffffff33';
+    }
+    try { emit('lobby_teams', { teams: k }); } catch (e) {}
+    return k;
+  }
+
   /* consumed by: أزرار الفريق في اللوبي — بتضبط FLOW.faction ولوّن الدواير */
   function lobbyPickTeam(id) {
     const team = TEAM_COLORS[id] ? id : 'green';
     LOBBY3D.team = team;
     TEAM_PICK.color = team;
-    /* اللعبة نفسها لسه فصيلين (أخضر/أحمر) — اللون الزايد بيتحوّل للفصيل المقابل */
-    FLOW.faction = team === 'green' ? 'green' : 'red';
+    /* اللون هو الفريق (طلب علي ٤:٤٠) — مفيش تحويل لفصيلين خلاص */
+    FLOW.faction = team;
     const col = teamColorOf(team);
     (LOBBY3D.pads || []).forEach((pad, i) => {
       try {
@@ -3330,7 +3365,7 @@ function create(ctx) {
     MODE_ORDER, maxPlayersFor,
     points: () => S.points, waves: () => S.waves,
     on, off, destroy,
-    botCustomAt, setBotName, setBotVariant, botLook, TEAM_COLORS, TEAM_ORDER, teamColorOf, rivalColorOf, teamPick: () => TEAM_PICK.color,
+    botCustomAt, setBotName, setBotVariant, botLook, TEAM_COLORS, TEAM_ORDER, teamColorOf, rivalColorOf, teamColorByIdx, teamPick: () => TEAM_PICK.color,
     nametags: (v) => { if (v === 'team' || v === 'all' || v === 'none') NAMETAGS.mode = v; return NAMETAGS.mode; },
     lobby: lobbyShow, lobbyHide, lobbyPlan, lobbyPickTeam, lobby3dState: () => ({ on: LOBBY3D.on, figs: LOBBY3D.figs.length, names: LOBBY3D.names.map(e => e.textContent), t: LOBBY3D.t, camX: LOBBY3D.cam ? +LOBBY3D.cam.position.x.toFixed(2) : 0, headY: LOBBY3D.figs[0] && LOBBY3D.figs[0].userData.head ? +LOBBY3D.figs[0].userData.head.position.y.toFixed(3) : 0 }),
     config: () => (S.cfg ? Object.assign({}, S.cfg) : null),

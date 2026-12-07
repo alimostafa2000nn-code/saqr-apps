@@ -145,6 +145,8 @@ let S = null;   // الحالة النشطة (نسخة واحدة)
 
 const DEF_CFG = {
   enemyShare: 0.5,      // نسبة الأعداء من عدد البوتات
+  teams: 2,             // عدد الفرق (٢ = السلوك القديم بالحرف، ٣/٤ = فرق حقيقية)
+  teamColors: null,     // باليت ألوان الفرق (أرقام hex) — بييجي من modes عن طريق main
   respawnSec: 0,        // ٠ = البوت الميت بيفضل ميت (المود بيقرر)
   friendlyFire: false,
   nameTags: true,
@@ -329,10 +331,24 @@ function botGunMesh(gunId) {
 }
 
 function teamColor(team) {
+  const pal = S.cfg.teamColors;
+  if (Array.isArray(pal) && pal.length > 2 && team >= 0 && team < 10) {
+    const c = pal[team % pal.length];
+    if (typeof c === 'number') return c;
+  }
   if (S.cfg.ffa) return team % 2 ? 0xb03426 : 0x8a5a20;
   return team === 1 ? 0xb03426 : 0x2f7a3f;   // عدو أحمر / صديق أخضر
 }
 function teamAccent(team) {
+  const pal = S.cfg.teamColors;
+  if (Array.isArray(pal) && pal.length > 2 && team >= 0 && team < 10) {
+    const c = pal[team % pal.length];
+    if (typeof c === 'number') {
+      /* نفس لون الفريق بس أفتح — لمعة الفريق */
+      const r = Math.min(255, ((c >> 16) & 255) + 60), g = Math.min(255, ((c >> 8) & 255) + 60), b = Math.min(255, (c & 255) + 60);
+      return (r << 16) | (g << 8) | b;
+    }
+  }
   if (S.cfg.ffa) return 0xd0d0d0;
   return team === 1 ? 0xff6a4a : 0x66d07a;
 }
@@ -650,10 +666,12 @@ function playerPos() {
   return { x: 0, z: 0 };
 }
 
+const SPAWN_KEYS = ['team_a', 'team_b', 'team_c', 'team_d'];
 function teamSpawn(team, i) {
   const sp = S.spawns;
   if (!sp) return null;
-  const list = team === 1 ? (sp.team_b || sp.team_a) : (sp.team_a || sp.team_b);
+  const tk = SPAWN_KEYS[Math.max(0, team | 0) % SPAWN_KEYS.length];
+  const list = sp[tk] || sp.team_a || sp.team_b;
   if (!list || !list.length) return null;
   const s = list[i % list.length];
   if (!s || !s.position) return null;
@@ -745,13 +763,12 @@ function spawnBots(n, level, opts) {
   if (o.nameTags !== undefined) S.cfg.nameTags = !!o.nameTags;
   if (o.respawnSec !== undefined) S.cfg.respawnSec = +o.respawnSec || 0;
   if (o.enemyShare !== undefined) S.cfg.enemyShare = clamp(+o.enemyShare, 0, 1);
+  if (o.teams !== undefined) S.cfg.teams = clamp(o.teams | 0, 1, 4);
+  if (o.teamColors !== undefined) S.cfg.teamColors = (Array.isArray(o.teamColors) && o.teamColors.length > 2) ? o.teamColors.slice(0, 4) : null;
   if (o.useMapSpawns !== undefined) S.cfg.useMapSpawns = !!o.useMapSpawns;
   clearAll();
   const total = clamp(n | 0, 0, S.cfg.maxBots);
   if (!total) return 0;
-  let ne = Math.max(0, Math.round(total * S.cfg.enemyShare));
-  if (S.cfg.enemyShare > 0 && ne === 0 && total > 0) ne = 1;   // نسبة أعداء > ٠ يبقى فيه عدو واحد على الأقل
-  const nf = Math.max(0, total - ne);
   const used = new Set();
   const pick = () => {
     const pool = BOT_NAMES.filter(x => !used.has(x));
@@ -762,6 +779,27 @@ function spawnBots(n, level, opts) {
   const pp = playerPos();
   const ring = S.cfg.spawnRing;
   const buddy = S.cfg.buddyRing;
+  /* ٣+ فرق: البوتات بتتوزّع بالتناوب على الفرق، واللاعب فريقه ٠ (اللون اللي اختاره).
+     teams=2 بيمشي على المسار القديم بالحرف — السلوك القديم مش بيتغير. */
+  const nTeams = clamp(S.cfg.teams | 0, 1, 4);
+  if (nTeams > 2) {
+    for (let i = 0; i < total; i++) {
+      const team = i % nTeams;
+      const b = makeBot(team, S.level, STYLE_KEYS[Math.floor(rnd() * STYLE_KEYS.length)], pick());
+      const sp = S.cfg.useMapSpawns ? teamSpawn(team, i) : null;
+      if (sp) { b.x = b.lastX = sp.x; b.z = b.lastZ = sp.z; syncMesh(b); placeBot(b, sp.x, sp.z, 0, 6); }
+      else if (S.cfg.spawnRing) placeBot(b, pp.x, pp.z, ring[0], ring[1]);
+      else { const sp2 = sectorSpawn(i, total, S.bounds, S.bots); b.x = b.lastX = sp2.x; b.z = b.lastZ = sp2.z; }
+      b.yaw = Math.atan2(pp.x - b.x, pp.z - b.z);
+      syncMesh(b);
+      b.thinkAt = clk() + (i % 3) * 37;
+    }
+    ensureVehicles();
+    return S.bots.length;
+  }
+  let ne = Math.max(0, Math.round(total * S.cfg.enemyShare));
+  if (S.cfg.enemyShare > 0 && ne === 0 && total > 0) ne = 1;   // نسبة أعداء > ٠ يبقى فيه عدو واحد على الأقل
+  const nf = Math.max(0, total - ne);
   for (let i = 0; i < ne; i++) {
     const b = makeBot(1, S.level, STYLE_KEYS[Math.floor(rnd() * STYLE_KEYS.length)], pick());
     const sp = S.cfg.useMapSpawns ? teamSpawn(1, i) : null;
@@ -923,7 +961,7 @@ function perceive(b, now, opts) {
     if (!best || dist < best.dist) best = hit;
   };
   const p = S.player;
-  if (p && !p.dead && b.team === 1) consider(p, 'player', p.x, p.z);
+  if (p && !p.dead && b.team !== 0) consider(p, 'player', p.x, p.z);   // اللاعب فريقه ٠ — أي فريق تاني عدوه
   for (const o of S.bots) {
     if (o === b || !o.alive || !isEnemy(b, o)) continue;
     consider(o, 'bot', o.x, o.z);
@@ -1438,7 +1476,7 @@ function maybeRespawn(b, now) {
   b.wp = null; b.wpT = 0;
   b.m.visible = true;
   if (b.tag && b.tag.sprite) b.tag.sprite.visible = true;
-  const sp = teamSpawn(b.team === 1 ? 1 : 0, b.id) || playerPos();
+  const sp = teamSpawn(b.team, b.id) || playerPos();
   placeBot(b, sp.x, sp.z, 4, 14);
   b.yaw = Math.atan2(playerPos().x - b.x, playerPos().z - b.z);
   syncMesh(b);
