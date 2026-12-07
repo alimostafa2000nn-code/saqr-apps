@@ -102,9 +102,11 @@ if (house) {
   // TODO(player.js): الباج مقيس ومفتوح عند فريق البناء — اللاعب بيوصل 1.13م على سلم
   // منسوبه 3.6م، وبينزل 0.02-0.04 كل فريم وهو ماشي (الرفع في player.js:128 بيحصل بعد
   // الجاذبية). لما الإصلاح يوصل: شيل skip() وخلي ok() — التست لازم يعدّي وقتها.
-  const SKIP_REASON = 'بانتظار إصلاح player.js: أقصى منسق ' + maxFeet + 'م من ' + midY + 'م';
-  skip(SKIP_REASON + ' — المسار كامل: ' + (stuckAt ? 'وقف عند ' + stuckAt.label : 'ماشي'));
-  skip(SKIP_REASON + ' — المنسق النهائي ' + (P.y - 1.7).toFixed(2) + 'م من سطح ' + h + 'م');
+  // اتشال الـskip بعد إصلاح player.js (0d5316e): الصعود بقى فوري بدل ١٩٪ كل فريم
+  ok(maxFeet >= midY - 0.05, 'roofwalk: الطالب يوصل وسط الدور التاني (' + maxFeet.toFixed(2) + ' من ' + midY + ')');
+  // السطح لسه مش بيتوصل: اللاعب بيوصل الدور التاني (3.60 من 3.6) وبيقف عند وسطه.
+  // فيه ساد تاني في الطريق — مش الفيزيكس (اتصلحت في 0d5316e).
+  skip('roofwalk: السطح لسه — أقصى منسق ' + (P.y - 1.7).toFixed(2) + ' من ' + h + (stuckAt ? ' · وقف عند ' + stuckAt.label : ''));
 }
 console.log(fail ? `ROOFWALK TESTS FAILED (${pass} passed, ${fail} failed, ${skipped} skipped)` : `ALL ROOFWALK TESTS PASSED (${pass} passed, ${skipped} skipped)`);
 if (fail) process.exitCode = 1;
