@@ -1995,6 +1995,26 @@ function create(ctx) {
     return true;
   }
 
+  /* شاشة العدة بتقرا manifest.json (٥٣ موديل). ١٩ منهم معندهمش سجل في WEAPONS
+     (موديل 3D بلا dmg/rpm/mag) — نخفيهم لحد ما wpn_specs.json يتكتب لهم. */
+  function loadoutOpenFiltered() {
+    const LO = (typeof window !== 'undefined') ? window.__LOADOUT : null;
+    if (!LO || typeof LO.open !== 'function') return false;
+    try { LO.open(); } catch (e) { return false; }
+    try {
+      const ids = (typeof LO.list === 'function') ? LO.list() : [];
+      const grid = (typeof document !== 'undefined') ? document.querySelector('#lo .grid') : null;
+      if (grid && ids.length) {
+        for (let i = 0; i < grid.children.length && i < ids.length; i++) {
+          if (!WEAPONS[ids[i]]) grid.children[i].style.display = 'none';
+        }
+      }
+      const st = (LO.state && LO.state()) || {};
+      if (st.sel && !WEAPONS[st.sel]) { try { LO.setWeapon('m416'); } catch (e) {} }
+    } catch (e) {}
+    return true;
+  }
+
   function flowPlane() {
     let plane = 'no-descent';
     try {
@@ -2023,6 +2043,11 @@ function create(ctx) {
     const lobbySecs = num(S.cfg && S.cfg.lobbySeconds, 15);
     if (lobbyStart(lobbySecs)) {
       FLOW.last = { mode: FLOW.mode, faction: FLOW.faction, plane: 'lobby', started: !!st };
+      return FLOW.last;
+    }
+    if (S.cfg && S.cfg.mode === 'arena') {
+      /* الساحة: لا طيارة — الشاشة والعدّ بيتولّوا من بلوك phase='loadout' في الحلقة */
+      FLOW.last = { mode: FLOW.mode, faction: FLOW.faction, plane: 'none', started: !!st };
       return FLOW.last;
     }
     const plane = flowPlane();
@@ -2782,15 +2807,37 @@ function create(ctx) {
     const ms = dt * 1000;
     now = num(now, nowMs());
     try { tickMarks(ms); } catch (e) {}
+    if (S.phase === 'loadout') {
+      S.loadoutLeft = Math.max(0, num(S.loadoutLeft, 0) - ms);
+      if (S.loadoutLeft <= 0) {
+        try {
+          const LO = (typeof window !== 'undefined') ? window.__LOADOUT : null;
+          const sel = (LO && LO.state && LO.state().sel) || 'm416';
+          if (LO && LO.setWeapon) LO.setWeapon(sel);
+          if (LO && LO.close) LO.close();
+        } catch (e) {}
+        S.phase = 'countdown';
+        S.countdown = Math.max(500, num(S.cfg && S.cfg.countdown, 3) * 1000);
+        /* مفيش flowPlane هنا: الساحة بتولد على الأرض */
+      }
+      renderHud(now); return;
+    }
+
     if (S.phase === 'lobby') {
       let ready = false;
       try { ready = lobbyTick(ms); } catch (e) {}
       if (ready) {
-        S.phase = 'countdown';
-        S.countdown = Math.max(500, num(S.cfg && S.cfg.countdown, 3) * 1000);
-        const pl = flowPlane();
-        FLOW.last = Object.assign({}, FLOW.last || {}, { plane: pl });
-        if (pl !== 'descent') { try { emit('flow_no_descent', FLOW.last); } catch (e) {} }
+        /* الساحة: اختيار السلاح ٥ ثواني ثم ولادة — مفيش طيارة (زي ببجي) */
+        if (S.cfg && S.cfg.mode === 'arena') {
+          S.phase = 'loadout'; S.loadoutLeft = 5000;
+          try { loadoutOpenFiltered(); } catch (e) {}
+        } else {
+          S.phase = 'countdown';
+          S.countdown = Math.max(500, num(S.cfg && S.cfg.countdown, 3) * 1000);
+          const pl = flowPlane();
+          FLOW.last = Object.assign({}, FLOW.last || {}, { plane: pl });
+          if (pl !== 'descent') { try { emit('flow_no_descent', FLOW.last); } catch (e) {} }
+        }
       }
       renderHud(now);
       return;
