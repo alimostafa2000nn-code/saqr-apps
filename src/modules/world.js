@@ -81,7 +81,7 @@ export function mapFor(kind,rep){
   if(kind==='mud_brick')cv=brickCanvas();
   else if(kind==='paving')cv=tileCanvas();
   else if(kind==='stone')cv=noiseCanvas('#c2ad86',70,.5);
-  else if(kind==='sand')cv=noiseCanvas('#d8bd86',50,.35);
+  else if(kind==='sand')cv=noiseCanvas('#c2a878',50,.35);
   else if(kind==='concrete')cv=noiseCanvas('#c3c0b8',40,.3);
   else if(kind==='dirt_road')cv=noiseCanvas('#bda072',60,.4);
   else if(kind==='wood')cv=plankCanvas();
@@ -94,7 +94,7 @@ export function mapFor(kind,rep){
   t.anisotropy=8;
   TEXCACHE[k]=t;return t;
 }
-export const MAT = {sand:0xd8bd86,paving:0xb9b0a0,stone:0xc9b48a,mud_brick:0xb5936a,concrete:0xbfbcb4,
+export const MAT = {sand:0xc2a878,paving:0xb9b0a0,stone:0xc9b48a,mud_brick:0xb5936a,concrete:0xbfbcb4,
  dirt_road:0xc0a878,metal:0x8f9498,wood:0x9a6f43,rock:0xa89a86,water:0x3d7d99,default:0xb8a27a};
 export const mcol = m => MAT[m] || MAT.default;
 
@@ -378,22 +378,7 @@ export function scaleTiny(j, s, variant) {
   j.vehicle_spawns = (j.vehicle_spawns || []).slice(0, 2).map((v, i) => { const pv = v.position || v; const a = i ? Math.PI : 0; if (pv) { pv[0] = +(Math.cos(a) * half * 0.45).toFixed(2); pv[2] = +(Math.sin(a) * half * 0.45).toFixed(2); } return v; });
   for (const g of (j.ground || [])) { mul(g.position); if (g.size && g.id !== 'ground_main') { g.size[0] = +(g.size[0] * s).toFixed(2); g.size[2] = +(g.size[2] * s).toFixed(2); } }
   for (const team of Object.values(j.spawns || {})) for (const sp of (team || [])) mul(sp.position || sp);
-  // ===== الساحة: السبانات على حلقة ١٣٫٥م حوالين المباني (مش في الخلا) وبتبص على النص =====
-  if (V === 1) {
-    const ring = (team, a0, a1) => {
-      const arr = (j.spawns && j.spawns[team]) || [];
-      arr.forEach((sp, i) => {
-        const t = arr.length > 1 ? i / (arr.length - 1) : 0.5;
-        const a = (a0 + (a1 - a0) * t) * Math.PI / 180;
-        const pv = sp.position || sp;
-        pv[0] = +(Math.cos(a) * 13.5).toFixed(2);
-        pv[2] = +(Math.sin(a) * 13.5).toFixed(2);
-        if (sp.rotation_y != null) sp.rotation_y = +((Math.atan2(-pv[0], -pv[2]) * 180 / Math.PI).toFixed(1));
-      });
-    };
-    ring('team_a', 100, 260);
-    ring('team_b', 280, 440);
-  }
+  placeSpawnsNearBuildings(j);   // الساحة: ٩–١١م من وش مبنى
   // ===== النسخة ٢: ساحة مفتوحة في النص، الملاحق متباعدة، غطا ونقاط بداية مختلفة =====
   if (V === 2) {
     j.cover = (j.cover || []).slice(0, 18).map((o, i) => {
@@ -615,30 +600,6 @@ export function buildValleyMap(j, s) {
   for (let i = 0; i < 14; i++) dryTree(-33 + (i % 2) * 66 + (i % 3) * 2, -90 + i * 13);
 
   // ---------- نقاط البداية: شمال/جنوب على طرفي الوادي ----------
-  // صندوق تصادم تقريبي (بدون دوران) لكل حاجة صلبة — عشان السبانات تطلع فاضية
-  const solids = [];
-  for (const b of blds) solids.push([b.position[0], b.position[2], b.size[0] / 2, b.size[2] / 2]);
-  for (const w of j.walls) if (w.solid !== false) solids.push([w.position[0], w.position[2], w.size[0] / 2, w.size[2] / 2]);
-  for (const c of j.cover) solids.push([c.position[0], c.position[2], c.size[0] / 2, c.size[2] / 2]);
-  const clearAt = (x, z) => {
-    for (const s2 of solids) {
-      if (Math.abs(x - s2[0]) < s2[2] + 1.4 && Math.abs(z - s2[1]) < s2[3] + 1.4) return false;
-    }
-    return Math.abs(x) < half - 2 && Math.abs(z) < half - 2;
-  };
-  for (const [team, zz] of [['team_a', 88], ['team_b', -88]]) {
-    const arr = (j.spawns && j.spawns[team]) || [];
-    arr.forEach((sp, i) => {
-      const pv = sp.position || sp;
-      let px = X(-28 + i * 8), pz = X(zz), ok = false;
-      for (let t = 0; t < 14 && !ok; t++) {
-        const cand = [[px, pz], [px, pz - (zz > 0 ? 1 : -1) * (3 + t * 2)], [px + (t % 2 ? 6 : -6), pz], [px + (t % 2 ? -9 : 9), pz - (zz > 0 ? 1 : -1) * 6]];
-        for (const c2 of cand) { if (clearAt(c2[0], c2[1])) { px = c2[0]; pz = c2[1]; ok = true; break; } }
-      }
-      pv[0] = +px.toFixed(2); pv[2] = +pz.toFixed(2);
-      if (sp.rotation_y != null) sp.rotation_y = zz > 0 ? 180 : 0;
-    });
-  }
   // ---------- لوت: ٤٨ نقطة موزعة على المناطق التلاتة ----------
   j.loot_points = (j.loot_points || []).slice(0, 48).map((lp, i) => {
     const pv = lp && lp.position ? lp.position : lp;
@@ -666,6 +627,7 @@ export function buildValleyMap(j, s) {
   j.__mapScale = s; j.__mapVariant = 3;
   j.__townR = half * 0.9;
   j.__clusters = [{ x: 0, z: X(72), n: 8 }, { x: X(18), z: X(16), n: 3 }, { x: X(0), z: X(-72), n: 5 }];
+  placeSpawnsNearBuildings(j);   // الوادي: ٩–١١م من وش مبنى (بعد ما المباني النهائية اتحددت)
   if (typeof window !== 'undefined') window.__SCALED_MAP = j;
   return j;
 }
@@ -809,31 +771,6 @@ export function buildCoastMap(j, s) {
   for (let i = 0; i < 22; i++) palm(-56 + (i % 11) * 11, 20 + Math.floor(i / 11) * 6);
   for (let i = 0; i < 12; i++) dryTree(-54 + i * 9, -34 + (i % 4) * 9);
 
-  // ---------- السبانات: شمال جوه البلد + غرب على الشط، جنب مباني ----------
-  const solids = [];
-  for (const b of blds) solids.push([b.position[0], b.position[2], b.size[0] / 2, b.size[2] / 2]);
-  for (const w of j.walls) if (w.solid !== false) solids.push([w.position[0], w.position[2], w.size[0] / 2, w.size[2] / 2]);
-  for (const c of j.cover) solids.push([c.position[0], c.position[2], c.size[0] / 2, c.size[2] / 2]);
-  const clearAt = (x, z) => {
-    for (const s2 of solids) if (Math.abs(x - s2[0]) < s2[2] + 1.4 && Math.abs(z - s2[1]) < s2[3] + 1.4) return false;
-    return Math.abs(x) < half - 2 && Math.abs(z) < half - 2;
-  };
-  const place = (team, base, rot) => {
-    const arr = (j.spawns && j.spawns[team]) || [];
-    arr.forEach((sp, i) => {
-      const pv = sp.position || sp;
-      let px = X(base[0] + i * base[2]), pz = X(base[1]), ok = false;
-      for (let t = 0; t < 12 && !ok; t++) {
-        const cand = [[px, pz], [px, pz + (t % 2 ? 4 : -4) * (1 + t)], [px + (t % 2 ? 5 : -5), pz], [px, pz + 7]];
-        for (const c2 of cand) if (clearAt(c2[0], c2[1])) { px = c2[0]; pz = c2[1]; ok = true; break; }
-      }
-      pv[0] = +px.toFixed(2); pv[2] = +pz.toFixed(2);
-      if (sp.rotation_y != null) sp.rotation_y = rot;
-    });
-  };
-  place('team_a', [-40, -62, 10], 0);      // شمال جوه البلد
-  place('team_b', [-46, 4, 9], 90);        // غرب عند بيوت الصيادين
-
   // ---------- لوت ٤٨ + عربيات ----------
   j.loot_points = (j.loot_points || []).slice(0, 48).map((lp, i) => {
     const pv = lp && lp.position ? lp.position : lp;
@@ -860,7 +797,90 @@ export function buildCoastMap(j, s) {
   j.__mapScale = s; j.__mapVariant = 4;
   j.__townR = half * 0.9;
   j.__clusters = [{ x: X(0), z: X(8), n: 10 }, { x: X(0), z: X(34), n: 3 }, { x: X(0), z: X(-62), n: 6 }];
+  placeSpawnsNearBuildings(j);   // الساحل: ٩–١١م من وش مبنى
   if (typeof window !== 'undefined') window.__SCALED_MAP = j;
+  return j;
+}
+
+
+// ===========================================================================
+// سبانات اللاعبين: كل سبان قدام وش مبنى حقيقي على ٩–١١ متر، والوش ناحية المبنى.
+// بيتنادى في آخر أي تحويل خريطة عشان المسافة تتحسب على المقاسات النهائية.
+// ===========================================================================
+export function placeSpawnsNearBuildings(j, teams) {
+  const bs = (j.buildings || []).filter(b => b && b.size && b.size[0] > 4 && b.size[2] > 4);
+  if (!bs.length || !j.spawns) return j;
+  const names = teams || Object.keys(j.spawns).filter(t => Array.isArray(j.spawns[t]) && j.spawns[t].length);
+  // مراسي السبانات: أكبر المباني القريبة من مركز البلدة (مش أي مبنى بعيد)
+  let tcx = 0, tcz = 0;
+  for (const b of bs) { tcx += b.position[0]; tcz += b.position[2]; }
+  tcx /= bs.length; tcz /= bs.length;
+  const anchors = bs.slice()
+    .sort((a, b) => (Math.hypot(a.position[0] - tcx, a.position[2] - tcz) - Math.min(a.size[0], a.size[2]) * 0.5)
+                   - (Math.hypot(b.position[0] - tcx, b.position[2] - tcz) - Math.min(b.size[0], b.size[2]) * 0.5))
+    .slice(0, 8);
+  const solids = [];
+  for (const b of bs) solids.push([b.position[0], b.position[2], b.size[0] / 2, b.size[2] / 2]);
+  for (const w of (j.walls || [])) if (w.solid !== false && w.size) solids.push([w.position[0], w.position[2], w.size[0] / 2, w.size[2] / 2]);
+  for (const c of (j.cover || [])) if (c.size) solids.push([c.position[0], c.position[2], c.size[0] / 2, c.size[2] / 2]);
+  const clear = (x, z) => { for (const s2 of solids) if (Math.abs(x - s2[0]) < s2[2] + 1.2 && Math.abs(z - s2[1]) < s2[3] + 1.2) return false; return true; };
+  // أقرب مبنى (مسافة من الوش) — عشان السبان مايبقاش لازق في مبنى تاني
+  const nearestBld = (x, z) => {
+    let best = 1e9;
+    for (const b of bs) {
+      const ex = Math.max(0, Math.abs(x - b.position[0]) - b.size[0] / 2);
+      const ez = Math.max(0, Math.abs(z - b.position[2]) - b.size[2] / 2);
+      const d = Math.hypot(ex, ez);
+      if (d < best) best = d;
+    }
+    return best;
+  };
+  const half = (j.bounds && j.bounds.max && j.bounds.max[0]) ? j.bounds.max[0] - 1.5 : 1e9;
+  names.forEach((team, ti) => {
+    const arr = j.spawns[team] || [];
+    arr.forEach((sp, i) => {
+      const a = anchors[(ti * 3 + Math.floor(i / 4)) % anchors.length];
+      const ry = (a.rotation_y || 0) * Math.PI / 180;
+      const cs = Math.cos(ry), sn = Math.sin(ry);
+      const side = i % 4;
+      const off = (i < 4 ? -0.3 : 0.3) * ((side % 2) ? a.size[2] : a.size[0]) / 2;
+      let lx = 0, lz = 0, nx = 0, nz = 0;
+      if (side === 0) { lz = a.size[2] / 2; nz = 1; lx = off; }
+      else if (side === 1) { lx = a.size[0] / 2; nx = 1; lz = off; }
+      else if (side === 2) { lz = -a.size[2] / 2; nz = -1; lx = off; }
+      else { lx = -a.size[0] / 2; nx = -1; lz = off; }
+      const wx = lx * cs + lz * sn, wz = -lx * sn + lz * cs;
+      const wnx = nx * cs + nz * sn, wnz = -nx * sn + nz * cs;
+      let px = a.position[0] + wx + wnx * 9.5, pz = a.position[2] + wz + wnz * 9.5, ok = false;
+      for (let d = 8.5; d <= 12.0 && !ok; d += 0.25) {
+        const cx2 = +(a.position[0] + wx + wnx * d).toFixed(2), cz2 = +(a.position[2] + wz + wnz * d).toFixed(2);
+        if (!clear(cx2, cz2) || Math.abs(cx2) > half || Math.abs(cz2) > half) continue;
+        const nd = nearestBld(cx2, cz2);
+        if (nd >= 8.5 && nd <= 11.5) { px = cx2; pz = cz2; ok = true; }
+      }
+      if (!ok) {
+        // مفيش مكان مظبوط على الوش ده: ندور على أي مبنى تاني وعلى ٣٦ زاوية × ٤ أنصاف أقطار
+        for (let ai = 0; ai < anchors.length && !ok; ai++) {
+          const b2 = anchors[(ai + ti * 3 + Math.floor(i / 4)) % anchors.length];
+          for (let k = 0; k < 36 && !ok; k++) {
+            const ang = (k / 36) * Math.PI * 2;
+            for (const rr3 of [9, 9.75, 10.5, 11.25]) {
+              const cx2 = +(b2.position[0] + Math.cos(ang) * (b2.size[0] / 2 + rr3)).toFixed(2);
+              const cz2 = +(b2.position[2] + Math.sin(ang) * (b2.size[2] / 2 + rr3)).toFixed(2);
+              if (!clear(cx2, cz2) || Math.abs(cx2) > half || Math.abs(cz2) > half) continue;
+              const nd = nearestBld(cx2, cz2);
+              if (nd >= 8.5 && nd <= 11.5) { px = cx2; pz = cz2; ok = true; break; }
+            }
+          }
+        }
+      }
+      const pv = sp.position || sp;
+      pv[0] = +px.toFixed(2); pv[2] = +pz.toFixed(2);
+      const dx = a.position[0] - px, dz = a.position[2] - pz;
+      const yaw = +(Math.atan2(-dx, -dz) * 180 / Math.PI).toFixed(1);
+      if (sp && typeof sp === 'object') sp.rotation_y = yaw;
+    });
+  });
   return j;
 }
 
@@ -1004,29 +1024,7 @@ export function scaleSmall(j, s, variant) {
     j.bounds.min = [-half, -half]; j.bounds.max = [half, half];
     if (Array.isArray(j.bounds.size_m)) { j.bounds.size_m[0] = +(900 * s).toFixed(2); j.bounds.size_m[1] = +(900 * s).toFixed(2); }
   }
-  // سبان آمن: مفيش نقطة سبان جوه مبنى/حيطة
-  if (Array.isArray(j.spawns)) {
-    for (const team of Object.values(j.spawns)) {
-      for (const sp of (team || [])) {
-        const pv = sp.position || sp;
-        for (let t = 0; t < 8; t++) {
-          let hit = null;
-          for (const b of j.buildings) {
-            const dx = pv[0] - b.position[0], dz = pv[2] - b.position[2];
-            if (Math.abs(dx) < b.size[0] / 2 + 1.5 && Math.abs(dz) < b.size[2] / 2 + 1.5) { hit = b; break; }
-          }
-          if (!hit) break;
-          // يبعد شعاعياً عن مركز المبنى لحد ما يطلع بره بصُفّة أمان
-          let ax = pv[0] - hit.position[0], az = pv[2] - hit.position[2];
-          const L = Math.hypot(ax, az) || 1;
-          ax /= L; az /= L;
-          const need = Math.max(hit.size[0], hit.size[2]) / 2 + 3.5;
-          pv[0] = +(hit.position[0] + ax * need).toFixed(2);
-          pv[2] = +(hit.position[2] + az * need).toFixed(2);
-        }
-      }
-    }
-  }
+  placeSpawnsNearBuildings(j);   // ٩–١١م من وش مبنى، والوش ناحية المبنى
   j.__townR = townRadius(j);
   j.__droppedBuildings = bs.length - j.buildings.length;
   if (typeof window !== 'undefined') window.__SCALED_MAP = j;
@@ -1095,6 +1093,7 @@ export function scaleMapJson(j, s, variant) {
     sc2(j.bounds.min); sc2(j.bounds.max);
     if (Array.isArray(j.bounds.size_m)) { j.bounds.size_m[0] = +(j.bounds.size_m[0] * s).toFixed(2); j.bounds.size_m[1] = +(j.bounds.size_m[1] * s).toFixed(2); }
   }
+  placeSpawnsNearBuildings(j);   // كان بيحط السبانات في الركن بعد الضغط — دلوقتي قدام وش مبنى
   return j;
 }
 

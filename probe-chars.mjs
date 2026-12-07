@@ -8,10 +8,10 @@ const srv=http.createServer((q,r)=>{let u=decodeURIComponent(q.url.split('?')[0]
 await new Promise(res=>srv.listen(PORT,res));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',protocolTimeout:240000,
-  args:['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader','--window-size=412,915']});
+  args:['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader','--window-size=915,412']});
 const errs=[];
 try{
-  const p=await b.newPage(); await p.setViewport({width:412,height:915,hasTouch:true,isMobile:true});
+  const p=await b.newPage(); await p.setViewport({width:915,height:412,hasTouch:true,isMobile:true});
   p.on('pageerror',e=>errs.push(String(e.message).slice(0,120)));
   await p.evaluateOnNewDocument(()=>{try{localStorage.setItem('maydan_firstrun_v1',JSON.stringify({done:true,step:99}));localStorage.setItem('maydan_tutorial_v1',JSON.stringify({done:true,at:99}));localStorage.setItem('maydan_view','tps');}catch(e){}});
   await p.goto(`http://127.0.0.1:${PORT}/index.html`,{waitUntil:'domcontentloaded',timeout:90000});
@@ -44,8 +44,8 @@ try{
     await sleep(1600);
     fs.writeFileSync(`/downloads/chars-${TAG}-${name}.png`,Buffer.from(await p.screenshot({encoding:'base64'}),'base64'));
   };
-  await shot(3.4,'far');
-  await shot(1.7,'near');
+  await shot(2.6,'land');
+
   const after=await p.evaluate(()=>{
     const bots=window.__BOTS?window.__BOTS():[];
     return {bots:bots.slice(0,6),cam:window.__CAM?window.__CAM():null,errs:window.__ERRORS?window.__ERRORS.length:null};

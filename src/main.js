@@ -403,10 +403,17 @@ async function _doLoad(id){
   const sp=j.spawns.team_a[0];
   const _sp=(pickSpawn(j.spawns.team_a)||[sp.position[0],sp.position[2]]);
   SPAWN=[_sp[0],_sp[1]];
-  P.x=SPAWN[0];P.z=SPAWN[1];P.yaw=(sp.rotation_y||0)*Math.PI/180-Math.PI/2;
-  // اللاعب بيبدأ ووشه ناحية مركز الميدان (مش ناحية حدود الخريطة)
-  {const dx=0-SPAWN[0], dz=0-SPAWN[1], L=Math.hypot(dx,dz)||1;
-   P.yaw=Math.atan2(-dx/L,-dz/L);}
+  P.x=SPAWN[0];P.z=SPAWN[1];
+  /* اتجاه وش اللاعب = rotation_y بتاع السبان المختار نفسه (world.js بيحسبه بـatan2(-dx,-dz)
+     ناحية البلدة). قبل كده كنا بنرميه ونتجه للمركز، فاللاعب كان بيقف بضهره للمباني.
+     لو السبان ملوش rotation_y، نرجع للمركز زي الأول. */
+  { const _sa=j.spawns.team_a||[];
+    let _sel=null;
+    for(const _s of _sa){ if(_s&&_s.position&&Math.abs(_s.position[0]-SPAWN[0])<0.01&&Math.abs(_s.position[2]-SPAWN[1])<0.01){_sel=_s;break;} }
+    const _ry=(_sel&&_sel.rotation_y!=null)?_sel.rotation_y:(sp&&sp.rotation_y);
+    if(_ry!=null && isFinite(_ry)) P.yaw=(+_ry)*Math.PI/180;
+    else { const dx=0-SPAWN[0], dz=0-SPAWN[1], L=Math.hypot(dx,dz)||1;
+           P.yaw=Math.atan2(-dx/L,-dz/L); } }
 
   initBots(j);
   spawnMapLoot(j);

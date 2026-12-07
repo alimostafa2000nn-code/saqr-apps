@@ -57,7 +57,7 @@ const COLORS = ['#d8b45a', '#3fae6b', '#3d8ee0', '#d94040', '#9b59d0', '#e08b2c'
 const NAMES = ['فهد', 'صقر', 'نمر', 'ذئب', 'أسد', 'سيف', 'خالد', 'عمر', 'رمزي', 'جبل',
   'حر', 'شاهين', 'باز', 'ضرغام', 'طارق', 'زياد', 'منصور', 'يوسف', 'أنس', 'رفعت'];
 
-const DEF_CFG = { map: 'map_classic_falcon', bots: 8, level: 2, relation: 'against', team: 'green', weapon: 'm416' };
+const DEF_CFG = { map: 'map_classic_falcon', bots: 0, level: 2, relation: 'against', team: 'green', weapon: 'm416' };
 const DEF_PLAYER = { name: '', glyph: 'emblem', color: '#d8b45a' };
 
 // ---------- نصوص ----------
@@ -161,7 +161,7 @@ function readCfg() {
   // ترقية: أي حد متخزّن عنده الخريطة الصغيرة القديمة يتنقل للكبيرة الافتراضية
   if (c && c.map === 'map_arena_yard') c.map = DEF_CFG.map;
   if (MAPS.some(m => m.id === c.map)) d.map = c.map;
-  if (typeof c.bots === 'number') d.bots = clamp(Math.round(c.bots), 2, 20);
+  if (typeof c.bots === 'number') d.bots = clamp(Math.round(c.bots), 0, 20);
   if (typeof c.level === 'number') d.level = clamp(Math.round(c.level), 0, 4);
   if (['with', 'against', 'both'].indexOf(c.relation) >= 0) d.relation = c.relation;
   if (c.team === 'green' || c.team === 'red') d.team = c.team;
