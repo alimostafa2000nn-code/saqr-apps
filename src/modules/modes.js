@@ -2033,11 +2033,6 @@ function create(ctx) {
       FLOW.last = { mode: FLOW.mode, faction: FLOW.faction, plane: 'lobby', started: !!st };
       return FLOW.last;
     }
-    if (S.cfg && S.cfg.mode === 'arena') {
-      /* الساحة: لا طيارة — الشاشة والعدّ بيتولّوا من بلوك phase='loadout' في الحلقة */
-      FLOW.last = { mode: FLOW.mode, faction: FLOW.faction, plane: 'none', started: !!st };
-      return FLOW.last;
-    }
     const plane = flowPlane();
     FLOW.last = { mode: FLOW.mode, faction: FLOW.faction, plane, started: !!st };
     if (plane !== 'descent') { try { emit('flow_no_descent', FLOW.last); } catch (e) {} }
@@ -2806,7 +2801,10 @@ function create(ctx) {
         } catch (e) {}
         S.phase = 'countdown';
         S.countdown = Math.max(500, num(S.cfg && S.cfg.countdown, 3) * 1000);
-        /* مفيش flowPlane هنا: الساحة بتولد على الأرض */
+        /* الطيارة تفضل في الساحة — «ننزل من طيارة ببجي» هو اللي بيميّز اللعبة */
+        const pl = flowPlane();
+        FLOW.last = Object.assign({}, FLOW.last || {}, { plane: pl });
+        if (pl !== 'descent') { try { emit('flow_no_descent', FLOW.last); } catch (e) {} }
       }
       renderHud(now); return;
     }
