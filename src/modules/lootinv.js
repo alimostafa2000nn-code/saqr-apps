@@ -515,8 +515,15 @@ export function itemParts(it) {
   if (it.kind === 'drop') return { name: 'صندوق رعاية', qty: '' };
   if (it.kind === 'box') return { name: 'صندوق', qty: '' };
   // العيار بالنص مش رقم خام: «عيار ٥.٥٦» — كده مفيش لبس لو الأرقام اتقلبت في العرض
-  if (it.kind === 'ammo') return { name: 'عيار ' + ((AMMO[it.id] || {}).ar || it.id), qty: AD(it.n || 30) + ' طلقة' };
-  if (it.kind === 'weapon') return { name: (WEAPONS[it.id] || {}).ar || it.id, qty: '' };
+  // العيار بأرقام لاتينية: ٥.٥٦ العربي بيتقري ٠.٠٦ على الشاشة — «عيار 5.56» مفيش لبس فيه
+  if (it.kind === 'ammo') {
+    const ar = (AMMO[it.id] || {}).ar || it.id;
+    return { name: 'عيار ' + ar.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)), qty: AD(it.n || 30) + ' طلقة' };
+  }
+  if (it.kind === 'weapon') {
+    const ar = (WEAPONS[it.id] || {}).ar || it.id;
+    return { name: /^[\x20-\x7e]+$/.test(ar) ? ar.toUpperCase() : ar, qty: '' };   // m416 → M416
+  }
   if (def) return { name: def.ar, qty: (it.n || 1) > 1 ? '×' + AD(it.n) : '' };
   return { name: it.id, qty: '' };
 }
@@ -861,6 +868,8 @@ export function openBag(it) {
   if (!list.length) return '';
   it.open = true;
   UI.bag = it;
+  // لافتة العنصر في العالم بتتشال وانت جوّه اللوحة — كانت بتطلع «شنطة» ضخمة ورا القايمة
+  hideWorldLabel(it);
   renderBag();
   return 'شنطة';
 }
@@ -978,10 +987,11 @@ const CSS = `
 #li-bag h5{margin:0 0 7px;font-size:14px}
 #li-bag .row{display:flex;justify-content:space-between;gap:8px;background:#ffffff0d;border:1px solid #ffffff1c;
   border-radius:10px;padding:7px 10px;margin-bottom:5px;font-size:13px}
-#li-bag .l{display:flex;align-items:baseline;gap:6px;min-width:0}
+#li-bag .l{display:flex;align-items:baseline;gap:6px;min-width:0;flex-wrap:wrap}
 #li-bag .over,#li-near .over{color:#e8b45a}
 #li-bag .row.over,#li-near .row.over{border-color:#e8b45a55}
 #li-bag .over,#li-near .over{font-style:normal;font-size:11px;opacity:.95}
+#li-bag .l .over{flex-basis:100%;line-height:1.3}
 #li-bag .q{font-style:normal;opacity:.8;font-size:12px}
 #li-bag .all{width:100%;min-height:40px;border:0;border-radius:11px;background:linear-gradient(180deg,#f0d68c,#d8b45a);
   color:#151a22;font-weight:800;font-family:inherit;font-size:14px}
@@ -998,6 +1008,19 @@ const CSS = `
 `;
 
 const UI = { root: null, near: null, inv: null, slots: null, eq: null, cap: null, wt: null, eqt: null, bagEl: null, dmg: null, hit: null, bag: null, open: false, drag: null, nearKey: '' };
+
+// لافتة عالم مخفية مؤقتاً — بترجع تظهر لما اللوحة تتقفل
+const hiddenLabels = [];
+function hideWorldLabel(it) {
+  try {
+    const sp = it && it.label;
+    if (!sp) return;
+    if (hiddenLabels.indexOf(sp) < 0) { hiddenLabels.push(sp); sp.visible = false; }
+  } catch (e) {}
+}
+function restoreWorldLabels() {
+  while (hiddenLabels.length) { const sp = hiddenLabels.pop(); try { sp.visible = true; } catch (e) {} }
+}
 
 function el(tag, cls, parent) {
   const e = document.createElement(tag);
@@ -1210,7 +1233,7 @@ export function teamNeeds() {
 export function renderBag() {
   if (!UI.bagEl) return;
   const it = UI.bag;
-  if (!it) { UI.bagEl.style.display = 'none'; UI.bagEl.innerHTML = ''; return; }
+  if (!it) { UI.bagEl.style.display = 'none'; UI.bagEl.innerHTML = ''; restoreWorldLabels(); return; }
   const list = it.bagItems || it.bag || [];
   UI.bagEl.style.display = 'block';
   UI.bagEl.innerHTML = '';
@@ -1235,7 +1258,7 @@ export function renderBag() {
       const tag = el('s', 'team', row); tag.textContent = 'لفريقك';
     }
     const ovb = overflowTag(r.id, r.n || 1);
-    if (ovb) { const w = el('s', 'over', row); w.textContent = ovb; row.classList.add('over'); }
+    if (ovb) { const w = el('s', 'over', lp); w.textContent = ovb; row.classList.add('over'); }
     const b = el('b', '', row); b.textContent = 'خد';
     row.addEventListener('click', e => { e.preventDefault(); takeBagItem(i); });
   });
