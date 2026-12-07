@@ -85,7 +85,7 @@ export function preload() {
     clips = gltf.animations || [];
     baseHeight = measure(base);
     // البوت نفسه (الكابسولة) هي اللي بترمي الظل، فالجلد ما يرميش ظل تاني (توفير draw calls)
-    base.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; o.frustumCulled = false; } });
+    base.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
     variantsList = (json && json.variants) || [];
     try { loadVariantFiles(); } catch (e) {}
     return { ok: true, height: baseHeight, variants: variantsList.length, clips: clips.length };
@@ -111,7 +111,7 @@ function loadVariantFiles() {
       gl.load(DIR + v.file, g => {
         const sc = g.scene || g.scenes[0];
         if (sc) {
-          sc.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; o.frustumCulled = false; } });
+          sc.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
           paintVariant(sc, v);
           fixNormals(sc);
           varScenes.set(v.id, sc);
@@ -192,7 +192,7 @@ function mergeSkinned(root) {
   sk.bindMode = parts[0].bindMode || 'attached';
   parent.add(sk);
   try { sk.bind(skel, parts[0].bindMatrix); } catch (e) {}
-  sk.frustumCulled = false; sk.castShadow = false; sk.receiveShadow = true;
+  sk.frustumCulled = false; sk.castShadow = true; sk.receiveShadow = true;
   for (const p of parts) { if (p.parent) p.parent.remove(p); }
   root.userData.merged = true;
   root.userData.mergedCount = parts.length;
