@@ -158,11 +158,11 @@ function showFlash(ms) {
 }
 
 /* ---------- الانفجار (٦٧) ---------- */
-function explodeAt(p) {
+function explodeAt(p, spec) {
   const ctx = S.ctx;
   if (!ctx) return;
   S.info.boom++;
-  const t = TYPES.frag;
+  const t = spec || TYPES.frag;
   try { play('explosions/explosion_1.ogg', { vol: 1, rate: 0.94 + Math.random() * 0.12 }); } catch (e) {}
   fxSprite(p, 1.2, 6.0, 0xffe08a, 240, 1.0, true, 0);
   fxSprite(p, 0.9, 5.0, 0xff7a1f, 480, 0.9, true, 0.5);
@@ -187,6 +187,72 @@ function explodeAt(p) {
   if (P && !P.dead && (ctx.hurt || window.__HURT)) {
     const d = Math.hypot(P.x - p.x, P.z - p.z);
     if (d < t.r) hurtP(Math.round((t.dmg[1] + (t.dmg[0] - t.dmg[1]) * (1 - d / t.r) ** 2) * 0.6));
+  }
+}
+
+/* ---------- C4 (٦٢٦ · ٦٣٦ · ٦٣٧ · ٦٣٨ + API ٧٣٠) ---------- */
+// C4 مش قنبلة بترميها: بتتحط في مكان، بتسلّح بعد لحظة، وبتفجّر بعد ١٦ ثانية أو بأمر من اللي حطها.
+// نفس مسار انفجار القنبلة، بس بمدى وضرر أكبر.
+const C4 = { fuse: 16000, arm: 800, r: 15, dmg: [420, 60], max: 4, list: [], seq: 0, geo: null, mat: null };
+
+// ضرر الانفجار على مسافة معيّنة — صافية عشان تتست من غير مشهد
+export function c4BlastDamage(d, r, dmg) {
+  const rr = r || C4.r, dd = dmg || C4.dmg;
+  if (!(d >= 0)) return 0;
+  if (d > rr) return 0;
+  const k = 1 - d / rr;
+  return Math.round(dd[1] + (dd[0] - dd[1]) * k * k);
+}
+export function c4CanPlace(n) { return (n | 0) < C4.max; }
+export function c4List() {
+  const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  return C4.list.map(c => ({ id: c.id, x: +c.x.toFixed(2), z: +c.z.toFixed(2), team: c.team, boomIn: Math.max(0, Math.round(c.boomAt - now)) }));
+}
+
+function c4Mesh() {
+  if (!C4.geo) {
+    C4.geo = new THREE.BoxGeometry(0.34, 0.12, 0.24);
+    C4.mat = new THREE.MeshLambertMaterial({ color: 0x2b2b2b });
+  }
+  return new THREE.Mesh(C4.geo, C4.mat);
+}
+
+// ٧٣٠: نفس شكل throwAt — فريق القتال يحط شحنة في إحداثيات
+export function placeC4(x, z, team) {
+  const ctx = S.ctx;
+  if (!ctx || !ctx.scene || !isFinite(x) || !isFinite(z)) return null;
+  if (!c4CanPlace(C4.list.length)) return null;
+  const y = (ctx.P && isFinite(ctx.P.y)) ? ctx.P.y - 1.25 : 0.4;
+  const m = c4Mesh();
+  m.position.set(x, y, z);
+  ctx.scene.add(m);
+  const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  const c = { id: ++C4.seq, x, z, y, team: team || 'player', m, placedAt: now, armAt: now + C4.arm, boomAt: now + C4.fuse };
+  C4.list.push(c);
+  try { emit('c4_placed', { id: c.id, x, z, team: c.team }); } catch (e) {}
+  return c.id;
+}
+
+export function detonateC4(id) {
+  const i = C4.list.findIndex(c => c.id === id);
+  if (i < 0) return false;
+  const c = C4.list[i];
+  C4.list.splice(i, 1);
+  try { if (S.ctx && S.ctx.scene) S.ctx.scene.remove(c.m); } catch (e) {}
+  explodeAt(new THREE.Vector3(c.x, c.y + 0.2, c.z), { ar: 'C4', r: C4.r, dmg: C4.dmg });
+  try { emit('c4_boom', { id: c.id, x: c.x, z: c.z, team: c.team }); } catch (e) {}
+  return true;
+}
+
+export function detonateTeam(team) {
+  let n = 0;
+  for (const c of C4.list.slice()) if (!team || c.team === team) n += detonateC4(c.id) ? 1 : 0;
+  return n;
+}
+
+function c4Tick(now) {
+  for (let i = C4.list.length - 1; i >= 0; i--) {
+    if (now >= C4.list[i].boomAt) detonateC4(C4.list[i].id);
   }
 }
 
@@ -409,6 +475,10 @@ function publishHooks() {
     throw: (t) => throwNow(t || S.type), cook: () => startCook(), release: () => releaseCook(),
     boomAt: (x, z) => explodeAt(new THREE.Vector3(x, 0.6, z)),
     throwAt: (x, z, team) => throwAt(x, z, team),
+    placeC4: (x, z, team) => placeC4(x, z, team),
+    detonateC4: (id) => detonateC4(id),
+    detonateTeam: (team) => detonateTeam(team),
+    c4: () => c4List(),
     smokeAt: (x, z) => spawnSmoke(new THREE.Vector3(x, 0.8, z)),
     fireAt: (x, z) => spawnFire(new THREE.Vector3(x, 0.6, z)),
     flashAt: (x, z) => flashAt(new THREE.Vector3(x, 1.2, z)),
@@ -466,6 +536,7 @@ register('grenades', {
     const d = Math.min(dt || 0.016, 0.2);
     const t = now || performance.now();
 
+    c4Tick(t);
     for (let i = S.list.length - 1; i >= 0; i--) {
       const g = S.list[i];
       let rem = d;
