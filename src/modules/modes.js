@@ -41,6 +41,7 @@
    ========================================================================== */
 
 import * as THREE from 'three';
+import * as character from './character.js';   // الجندي الحقيقي للوبي (char_01.glb + idle)
 import { game as SQ_GAME, on as busOn, emit as busEmit, EV as BUS_EV } from '../shared.js';
 import * as squad from './squad.js';
 import * as descent from './descent.js';
@@ -2833,7 +2834,7 @@ function create(ctx) {
 
 
   /* ---------- لوبي ٣D: ٤ شخصيات واقفين بيتنفسوا والكاميرا بتلف (قرار علي ٣:٥٣) ---------- */
-  const LOBBY3D = { box: null, renderer: null, scene: null, cam: null, figs: [], names: [], raf: 0, t: 0, on: false, skip: false, w: 0, h: 0 };
+  const LOBBY3D = { box: null, renderer: null, scene: null, cam: null, figs: [], names: [], pads: [], raf: 0, t: 0, on: false, skip: false, w: 0, h: 0 };
 
   /* consumed by: lobbyBuild (أسماء وألوان الشخصيات الأربعة) + api.lobbyPlan للتست */
   function lobbyPlan() {
@@ -2884,24 +2885,61 @@ function create(ctx) {
     LOBBY3D.w = (typeof window !== 'undefined' ? window.innerWidth : 900);
     LOBBY3D.h = (typeof window !== 'undefined' ? window.innerHeight : 560);
     LOBBY3D.scene = new THREE.Scene();
-    LOBBY3D.scene.background = new THREE.Color(0x0b0e14);
+    /* خلفية مش سودة: سما مغرب بدرجات + أرض رملية (CanvasTexture، مفيش ريكوست) */
+    try {
+      const cv = document.createElement('canvas');
+      cv.width = 4; cv.height = 256;
+      const cx = cv.getContext('2d');
+      const gr = cx.createLinearGradient(0, 0, 0, 256);
+      gr.addColorStop(0, '#1b2b4a'); gr.addColorStop(0.4, '#4a6699');
+      gr.addColorStop(0.62, '#c08a5c'); gr.addColorStop(1, '#e8cfa4');
+      cx.fillStyle = gr; cx.fillRect(0, 0, 4, 256);
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const sky = new THREE.Mesh(new THREE.SphereGeometry(40, 24, 16),
+        new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, depthWrite: false }));
+      LOBBY3D.scene.add(sky);
+    } catch (e) { LOBBY3D.scene.background = new THREE.Color(0x16203a); }
     LOBBY3D.cam = new THREE.PerspectiveCamera(42, LOBBY3D.w / LOBBY3D.h, 0.1, 100);
     LOBBY3D.cam.position.set(0, 1.9, 5.4);
-    LOBBY3D.scene.add(new THREE.HemisphereLight(0x9fc4ff, 0x141a24, 1.15));
-    const dir = new THREE.DirectionalLight(0xffe0a8, 1.05);
+    LOBBY3D.scene.add(new THREE.HemisphereLight(0xbcd8ff, 0x3a3226, 1.9));
+    const dir = new THREE.DirectionalLight(0xfff0d0, 1.9);
     dir.position.set(2.5, 5, 3);
     LOBBY3D.scene.add(dir);
-    const floor = new THREE.Mesh(new THREE.CircleGeometry(6.5, 48), new THREE.MeshLambertMaterial({ color: 0x131a26 }));
+    const fill = new THREE.DirectionalLight(0xa9c8ff, 0.8); fill.position.set(-3, 2.5, -2); LOBBY3D.scene.add(fill);
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(6.5, 48), new THREE.MeshLambertMaterial({ color: 0x6a5a44 }));
     floor.rotation.x = -Math.PI / 2;
     LOBBY3D.scene.add(floor);
     const plan = lobbyPlan();
     LOBBY3D.figs = []; LOBBY3D.names = [];
+    lobbySpawn(lobbyPlan());
+    /* لو الـGLB لسه بيتحمّل: نستبدل الكبسولات بالجندي الحقيقي أول ما يوصل */
+    try {
+      const p = character.preload();
+      if (p && p.then) p.then(() => { if (LOBBY3D.on) lobbySpawn(lobbyPlan()); });
+    } catch (e) {}
+  }
+
+  /* consumed by: lobbyBuild + إعادة البناء بعد تحميل char_01.glb */
+  function lobbySpawn(plan) {
+    for (const f of LOBBY3D.figs) { try { LOBBY3D.scene.remove(f); } catch (e) {} }
+    for (const el of LOBBY3D.names) { try { el.remove(); } catch (e) {} }
+    for (const pad of LOBBY3D.pads || []) { try { LOBBY3D.scene.remove(pad); } catch (e) {} }
+    LOBBY3D.figs = []; LOBBY3D.names = []; LOBBY3D.pads = [];
     plan.forEach((p, i) => {
-      const f = lobbyFigure(p.color);
-      f.position.set((i - 1.5) * 0.85, 0, 0);
-      f.rotation.y = (i - 1.5) * -0.12;
+      let f = null;
+      try { f = character.make(i * 3, { height: 1.75 }); } catch (e) { f = null; }
+      if (!f) f = lobbyFigure(p.color);                 // احتياطي لو الـGLB ما اتحمّلش
+      f.position.set((i - 1.5) * 1.05, 0, 0);
+      f.rotation.y = (i - 1.5) * -0.1;
       f.userData.phase = i * 1.7;
       LOBBY3D.scene.add(f);
+      const pad = new THREE.Mesh(new THREE.CircleGeometry(0.46, 24),
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(p.color), transparent: true, opacity: 0.3, depthWrite: false }));
+      pad.rotation.x = -Math.PI / 2;
+      pad.position.set(f.position.x, 0.02, 0);
+      LOBBY3D.scene.add(pad);
+      LOBBY3D.pads.push(pad);
       LOBBY3D.figs.push(f);
       const el = document.createElement('div');
       el.textContent = p.name;
@@ -2918,11 +2956,13 @@ function create(ctx) {
     LOBBY3D.raf = requestAnimationFrame(lobbyFrame);
     LOBBY3D.t += 0.016;
     const t = LOBBY3D.t;
-    const a = t * 0.28, r = 5.4;
-    LOBBY3D.cam.position.set(Math.sin(a) * r, 1.85 + Math.sin(t * 0.5) * 0.08, Math.cos(a) * r);
-    LOBBY3D.cam.lookAt(0, 1.05, 0);
+    const a = t * 0.22, r = 4.6;
+    LOBBY3D.cam.position.set(Math.sin(a) * r, 1.6 + Math.sin(t * 0.5) * 0.07, Math.cos(a) * r);
+    LOBBY3D.cam.lookAt(0, 1.0, 0);
+    try { character.update(0.016); } catch (e) {}
     for (const f of LOBBY3D.figs) {
       const ph = f.userData.phase || 0;
+      if (!f.userData.torso) continue;                 // الجندي الحقيقي بيتحرك بالأنيميشن
       const breath = Math.sin(t * 1.9 + ph);
       f.position.y = Math.sin(t * 1.5 + ph) * 0.018;
       if (f.userData.torso) f.userData.torso.scale.set(1 + breath * 0.02, 1 + breath * 0.035, 1 + breath * 0.02);
@@ -2935,7 +2975,7 @@ function create(ctx) {
     for (let i = 0; i < LOBBY3D.figs.length; i++) {
       const f = LOBBY3D.figs[i], el = LOBBY3D.names[i];
       if (!el) continue;
-      const v = new THREE.Vector3(f.position.x, 2.05, f.position.z).project(LOBBY3D.cam);
+      const v = new THREE.Vector3(f.position.x, 2.0, f.position.z).project(LOBBY3D.cam);
       el.style.left = ((v.x * 0.5 + 0.5) * LOBBY3D.w) + 'px';
       el.style.top = ((-v.y * 0.5 + 0.5) * LOBBY3D.h) + 'px';
     }
