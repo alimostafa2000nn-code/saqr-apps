@@ -1074,6 +1074,196 @@
    "explosion_radius_m": 8.0,
    "sound_explode": "explosions/explosion_frag.ogg",
    "note_ar": "ضرر انفجار ١٥٠ في المركز على نصف قطر ٨ م؛ sound_fire = سحب الفتيل، والانفجار explosions/explosion_frag.ogg."
+  },
+  {
+   "id": "akm",
+   "name_ar": "AKM",
+   "name_en": "AKM",
+   "category_en": "ar",
+   "range_m": 350,
+   "falloff": 0.75,
+   "recoil_vertical": 2.2,
+   "recoil_horizontal": 1.4
+  },
+  {
+   "id": "famas",
+   "name_ar": "FAMAS",
+   "name_en": "FAMAS",
+   "category_en": "ar",
+   "range_m": 300,
+   "falloff": 0.72,
+   "recoil_vertical": 1.6,
+   "recoil_horizontal": 1.0
+  },
+  {
+   "id": "g36c",
+   "name_ar": "G36C",
+   "name_en": "G36C",
+   "category_en": "ar",
+   "range_m": 400,
+   "falloff": 0.78,
+   "recoil_vertical": 1.5,
+   "recoil_horizontal": 0.9
+  },
+  {
+   "id": "p90",
+   "name_ar": "P90",
+   "name_en": "P90",
+   "category_en": "smg",
+   "range_m": 200,
+   "falloff": 0.65,
+   "recoil_vertical": 1.2,
+   "recoil_horizontal": 0.8
+  },
+  {
+   "id": "mp5k",
+   "name_ar": "MP5K",
+   "name_en": "MP5K",
+   "category_en": "smg",
+   "range_m": 180,
+   "falloff": 0.62,
+   "recoil_vertical": 1.1,
+   "recoil_horizontal": 0.7
+  },
+  {
+   "id": "s12k",
+   "name_ar": "S12K",
+   "name_en": "S12K",
+   "category_en": "shotgun",
+   "range_m": 60,
+   "falloff": 0.3,
+   "recoil_vertical": 3.0,
+   "recoil_horizontal": 1.6
+  },
+  {
+   "id": "s1897",
+   "name_ar": "S1897",
+   "name_en": "S1897",
+   "category_en": "shotgun",
+   "range_m": 70,
+   "falloff": 0.32,
+   "recoil_vertical": 3.2,
+   "recoil_horizontal": 1.8
+  },
+  {
+   "id": "o12",
+   "name_ar": "O12",
+   "name_en": "O12",
+   "category_en": "shotgun",
+   "range_m": 60,
+   "falloff": 0.3,
+   "recoil_vertical": 2.8,
+   "recoil_horizontal": 1.5
+  },
+  {
+   "id": "dbs",
+   "name_ar": "DBS",
+   "name_en": "DBS",
+   "category_en": "shotgun",
+   "range_m": 60,
+   "falloff": 0.3,
+   "recoil_vertical": 2.9,
+   "recoil_horizontal": 1.6
+  },
+  {
+   "id": "mosin",
+   "name_ar": "Mosin",
+   "name_en": "Mosin",
+   "category_en": "sniper",
+   "range_m": 700,
+   "falloff": 0.85,
+   "recoil_vertical": 3.4,
+   "recoil_horizontal": 0.9
+  },
+  {
+   "id": "win94",
+   "name_ar": "Win94",
+   "name_en": "Win94",
+   "category_en": "sniper",
+   "range_m": 500,
+   "falloff": 0.8,
+   "recoil_vertical": 3.0,
+   "recoil_horizontal": 0.8
+  },
+  {
+   "id": "vss",
+   "name_ar": "VSS",
+   "name_en": "VSS",
+   "category_en": "sniper",
+   "range_m": 380,
+   "falloff": 0.78,
+   "recoil_vertical": 1.8,
+   "recoil_horizontal": 0.7
+  },
+  {
+   "id": "slr",
+   "name_ar": "SLR",
+   "name_en": "SLR",
+   "category_en": "sniper",
+   "range_m": 600,
+   "falloff": 0.82,
+   "recoil_vertical": 2.6,
+   "recoil_horizontal": 1.0
+  },
+  {
+   "id": "mk47",
+   "name_ar": "Mk47",
+   "name_en": "Mk47",
+   "category_en": "ar",
+   "range_m": 380,
+   "falloff": 0.74,
+   "recoil_vertical": 2.4,
+   "recoil_horizontal": 1.2
+  },
+  {
+   "id": "mg3",
+   "name_ar": "MG3",
+   "name_en": "MG3",
+   "category_en": "lmg",
+   "range_m": 400,
+   "falloff": 0.7,
+   "recoil_vertical": 2.6,
+   "recoil_horizontal": 1.6
+  },
+  {
+   "id": "lynx",
+   "name_ar": "Lynx AMR",
+   "name_en": "Lynx AMR",
+   "category_en": "sniper",
+   "range_m": 900,
+   "falloff": 0.9,
+   "recoil_vertical": 3.6,
+   "recoil_horizontal": 1.1
+  },
+  {
+   "id": "p18c",
+   "name_ar": "P18C",
+   "name_en": "P18C",
+   "category_en": "pistol",
+   "range_m": 80,
+   "falloff": 0.5,
+   "recoil_vertical": 1.0,
+   "recoil_horizontal": 0.6
+  },
+  {
+   "id": "skorpion",
+   "name_ar": "Skorpion",
+   "name_en": "Skorpion",
+   "category_en": "pistol",
+   "range_m": 80,
+   "falloff": 0.5,
+   "recoil_vertical": 0.9,
+   "recoil_horizontal": 0.55
+  },
+  {
+   "id": "r45",
+   "name_ar": "R45",
+   "name_en": "R45",
+   "category_en": "pistol",
+   "range_m": 120,
+   "falloff": 0.6,
+   "recoil_vertical": 2.0,
+   "recoil_horizontal": 0.8
   }
  ]
 }
