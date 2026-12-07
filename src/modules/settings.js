@@ -11,7 +11,7 @@
 //
 // اللي بيستخدمها من بره: getSettings(), setSetting(key, val), openSettings(), closeSettings().
 // الأحداث: 'settings_change' {key,val,settings} — 'gfx_change' — 'lang_change' {lang}.
-import { register, on, emit, AD } from '../shared.js';
+import { register, on, emit, AD, get } from '../shared.js';
 import { t } from '../strings.js';
 import { setMuted, sfx } from '../audio.js';
 // نصوص الواجهة الخاصة بالوحدة (بند ١١٤: نصوص كل فريق في ملفه، مش في strings_ar.json)
@@ -22,7 +22,7 @@ const LS_GFX = 'maydan_gfx';
 const LS_LANG = 'maydan_lang';
 
 const DEF = { gfx: 'mid', fps: false, crosshair: true,
-  sound: { on: true, fx: true, steps: true, ambient: true }, lang: 'ar',
+  sound: { on: true, fx: true, steps: true, ambient: true, volume: .85 }, lang: 'ar',
   vib: { on: true, fire: true, strength: 2 }, fov: 70,
   sens: { g: 1, s: 1 }, lefty: false, hud: true };
 
@@ -46,7 +46,7 @@ const EN = {
 
 // عربي لسه مش في strings_ar.json (طلبته من المهندس يضيفه)
 const FB = {
-  settings_sound_master: 'الصوت', reset_confirm: 'اضغط تاني للتأكيد', saved: 'اتحفظ',
+  settings_sound_master: 'الصوت', settings_volume: 'مستوى الصوت', reset_confirm: 'اضغط تاني للتأكيد', saved: 'اتحفظ',
   reset_done: 'الإعدادات رجعت للوضع الافتراضي', on: 'مفعّل', off: 'معطّل',
   gfx_note: 'جودة الرسوم بتتغير على طول.',
   settings_vibration: 'الاهتزاز', settings_vib_hit: 'اهتزاز عند الإصابة', settings_vib_fire: 'اهتزاز عند الضرب',
@@ -206,7 +206,7 @@ function applyAll() {
 
 const CSS = `
 #mset{position:fixed;inset:0;z-index:45;display:none;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;
- background:#000000c8;backdrop-filter:blur(3px);font-family:system-ui,sans-serif;padding:10px;overflow-x:hidden;overflow-y:auto}
+ background:#000000c8;backdrop-filter:blur(3px);font-family:'Cairo',system-ui,sans-serif;padding:10px;overflow-x:hidden;overflow-y:auto}
 #mset.on{display:flex}
 #mset .sheet{flex:0 0 auto;width:min(94vw,520px);max-width:94vw;min-width:0;max-height:min(86vh,calc(100vh - 124px));margin:auto;overflow-x:hidden;display:flex;flex-direction:column;
  background:linear-gradient(#14161c,#0c0e12);border:1px solid #ffffff24;border-radius:20px;color:#f2eee2;
@@ -309,8 +309,8 @@ function sliderRow(label, val, min, max, step, onPick) {
   rng.type = 'range';
   rng.min = String(min); rng.max = String(max); rng.step = String(step);
   rng.value = String(val);
-  const out = h('b', 'fovv', String(val));
-  rng.addEventListener('input', () => { out.textContent = rng.value; });
+  const out = h('b', 'fovv', AD(String(val)));
+  rng.addEventListener('input', () => { out.textContent = AD(String(rng.value)); });
   rng.addEventListener('change', () => onPick(+rng.value));
   r.appendChild(rng); r.appendChild(out);
   return r;
@@ -339,6 +339,7 @@ function renderBody() {
     const s = h('div', 'sec');
     s.appendChild(h('div', 'lbl', tr('settings_sound')));
     s.appendChild(toggleRow(tr('settings_sound_master'), S.sound.on, v => setSetting('sound.on', v)));
+    s.appendChild(sliderRow(tr('settings_volume'), Math.round((S.sound.volume != null ? S.sound.volume : .85) * 100), 0, 100, 5, v => setSetting('sound.volume', v / 100)));
     s.appendChild(toggleRow(tr('settings_sound_fx'), S.sound.fx, v => setSetting('sound.fx', v)));
     s.appendChild(toggleRow(tr('settings_sound_footsteps'), S.sound.steps, v => setSetting('sound.steps', v)));
     s.appendChild(toggleRow(tr('settings_sound_ambient'), S.sound.ambient, v => setSetting('sound.ambient', v)));
@@ -426,6 +427,15 @@ function build() {
 
 export function getSettings() { return clone(S); }
 
+// مستوى الصوت: بنحفظه في الإعدادات، وبنحاول نوصّله لموديول الصوت لو عنده دالة مستوى.
+// في الشجرة الحالية audio.js عنده setMuted بس (gain ثابت ٠.٨٥)، فبنستنى الدالة منه.
+function applyVolume() {
+  const v = S.sound.on ? Math.max(0, Math.min(1, S.sound.volume)) : 0;
+  try { const a = get('audio'); if (a && typeof a.setMasterVolume === 'function') { a.setMasterVolume(v); return; } } catch (e) {}
+  try { if (typeof window !== 'undefined' && window.__AUDIO && typeof window.__AUDIO.setMasterVolume === 'function') { window.__AUDIO.setMasterVolume(v); return; } } catch (e) {}
+  try { if (typeof window !== 'undefined' && window.__AUDIOFREE && typeof window.__AUDIOFREE.setVolume === 'function') { window.__AUDIOFREE.setVolume(v); } } catch (e) {}
+}
+
 export function setSetting(key, val) {
   if (key === 'sound.on' || key === 'sound.fx' || key === 'sound.steps' || key === 'sound.ambient') {
     S.sound[key.slice(6)] = !!val;
@@ -451,6 +461,11 @@ export function setSetting(key, val) {
     const n = Math.round(+val * 10) / 10;
     if (!(n >= .4 && n <= 2)) return;
     S.sens[key.slice(5)] = n;
+  } else if (key === 'sound.volume') {
+    const n = Math.max(0, Math.min(1, +val));
+    if (!isFinite(n)) return;
+    S.sound.volume = Math.round(n * 100) / 100;
+    applyVolume();
   } else if (key === 'lefty' || key === 'hud') {
     S[key] = !!val;
   } else return;

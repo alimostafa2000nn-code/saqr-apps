@@ -25,7 +25,7 @@ try { const _v = localStorage.getItem('maydan_view'); if (_v === 'tps' || _v ===
 
 const CSS = `
 #modehud{top:8.6vmin !important}
-#ph{position:fixed;inset:0;pointer-events:none;z-index:6;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;direction:rtl}
+#ph{position:fixed;inset:0;pointer-events:none;z-index:6;font-family:'Cairo',system-ui,-apple-system,'Segoe UI',sans-serif;direction:rtl}
 #ph .pn{position:absolute;background:#00000066;border:1px solid #ffffff2e;border-radius:10px;backdrop-filter:blur(2px)}
 #ph-map{right:2vmin;top:2vmin;width:27vmin;height:27vmin;border-radius:12px;overflow:hidden}
 #ph-map canvas{display:block;width:100%;height:100%}
@@ -106,6 +106,7 @@ function mk(tag, id, css) {
 }
 
 import * as af from '../modules/audio_free.js';
+import { on, get } from '../shared.js';
 import * as mm from '../modules/minimap.js';
 
 export function initHud(opts) {
@@ -348,6 +349,118 @@ function updateAim(s) {
   }
 }
 
+
+// ---------- إشعارات اللعب ----------
+// الـHUD كان فيه صفر مستمع للأحداث، فكل إعلان في اللعبة (الدايرة بتصغّر، أردروب،
+// زميل واقع، XP) كان بيضيع. هنا مستمع واحد لكل حدث + طابور إشعارات: واحد ظاهر في
+// الوقت، الأهم بيقطع الأقل أهمية، وكل إشعار بيختفي لوحده.
+const NOTE_CSS = `
+#ph-note{position:fixed;left:50%;top:calc(7.2vmin + env(safe-area-inset-top));transform:translateX(-50%);
+  z-index:9;display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none;max-width:78vw}
+.ph-nt{background:#0b0f14e0;border:1px solid #ffffff2b;color:#f4f0e4;border-radius:12px;padding:7px 14px;
+  font:600 2.7vmin/1.25 system-ui,sans-serif;text-align:center;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;max-width:78vw;box-shadow:0 8px 20px #0009;opacity:0;transform:translateY(-7px);
+  transition:opacity .16s ease,transform .16s ease}
+.ph-nt.on{opacity:1;transform:translateY(0)}
+.ph-nt.hi{background:#3d1a12e8;border-color:#ff8a5e99;color:#ffe9df}
+.ph-nt.lo{font:600 2.3vmin/1.2 system-ui,sans-serif;padding:5px 11px;background:#0b0f14c4}
+body.scoped #ph-note{opacity:0!important}
+`;
+const NT = { hi: [], mid: [], lo: [], cur: null, until: 0, txt: '', at: 0 };
+let _ntBox = null, _ntStyle = false;
+const ND = v => String(v).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[+d]);
+
+function noteBox() {
+  if (_ntBox && _ntBox.isConnected) return _ntBox;
+  if (!_ntStyle) {
+    _ntStyle = true;
+    const st = document.createElement('style'); st.id = 'ph-note-css'; st.textContent = NOTE_CSS;
+    document.head.appendChild(st);
+  }
+  _ntBox = document.createElement('div'); _ntBox.id = 'ph-note';
+  document.body.appendChild(_ntBox);
+  return _ntBox;
+}
+// pr: 2 مهم (الدايرة/أردروب/قنبلة) · 1 عادي · 0 خفيف (XP)
+function notify(text, pr) {
+  if (!text) return;
+  const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  if (text === NT.txt && now - NT.at < 4000) return;      // مفيش تكرار
+  const p = pr === 2 ? 'hi' : pr === 0 ? 'lo' : 'mid';
+  if (NT.cur && NT.cur.pr > (pr || 1)) { (NT[p]).push({ text, pr: pr || 1 }); return; }
+  NT.txt = text; NT.at = now;
+  NT.cur = { text, pr: pr || 1 };
+  NT.until = now + (pr === 2 ? 3000 : 2400);
+  const box = noteBox();
+  box.innerHTML = '';
+  const d = document.createElement('div');
+  d.className = 'ph-nt ' + p;
+  d.textContent = text;
+  box.appendChild(d);
+  requestAnimationFrame(() => d.classList.add('on'));
+}
+function tickNotes() {
+  const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  if (NT.cur && now >= NT.until) { NT.cur = null; if (_ntBox) _ntBox.innerHTML = ''; }
+  if (!NT.cur) {
+    const next = NT.hi.shift() || NT.mid.shift() || NT.lo.shift();
+    if (next) notify(next.text, next.pr);
+  }
+}
+
+function hideDeathScreen() {
+  try {
+    const ds = get('deathscreen');
+    if (ds && typeof ds.hide === 'function') { ds.hide(); return; }
+  } catch (e) {}
+  try { if (typeof window !== 'undefined' && window.__DS && window.__DS.hide) { window.__DS.hide(); return; } } catch (e) {}
+  try { const r = document.getElementById('ds-root'); if (r) r.classList.remove('on'); } catch (e) {}
+}
+
+let _wired = false;
+export function wireHudEvents() {
+  if (_wired) return; _wired = true;
+  const sub = (ev, fn) => { try { on(ev, fn); } catch (e) {} };
+  // --- modes: الأهم ---
+  sub('zone_shrink', d => notify('الدايرة بتصغّر · مرحلة ' + ND((d && d.stage) || 1) + '/' + ND((d && d.stages) || 1), 2));
+  sub('airdrop', () => notify('عدو نزّل أردروب — شوف الخريطة', 2));
+  sub('crate_open', d => notify((d && d.legendary) ? 'صندوق أسطوري اتفتح' : 'صندوق اتفتح', 2));
+  sub('red_zone', () => notify('قصف جوي جاي — ابعد عن المنطقة الحمرا', 2));
+  sub('red_zone_end', () => notify('القصف خلص', 1));
+  sub('airstrike_incoming', d => notify('ضربة جوية بعد ' + ND((d && d.seconds) || 4) + ' ثانية', 2));
+  sub('airstrike_hit', () => notify('الضربة الجوية ضربت', 1));
+  sub('bomb_planted', () => notify('القنبلة اتزرعت', 2));
+  sub('bomb_defused', () => notify('القنبلة اتفكّت', 2));
+  sub('bomb_exploded', () => notify('القنبلة انفجرت', 2));
+  sub('point_under_attack', () => notify('نقطتنا بتتهاجم', 2));
+  sub('point_capture', d => notify('نقطة اتأخدت' + (d && d.label ? ' · ' + d.label : ''), 1));
+  sub('point_contested', () => notify('نقطة متنازع عليها', 0));
+  sub('flag_taken', () => notify('الفريق التاني خد العلم', 2));
+  sub('flag_scored', () => notify('الفريق التاني سجّل', 1));
+  sub('wave_spawn', d => notify('موجة ' + ND((d && d.wave) || 1) + '/' + ND((d && d.total) || 1) + ' · ' + ND((d && d.count) || 0) + ' عدو', 1));
+  sub('wave_cleared', d => notify('الموجة ' + ND((d && d.wave) || 1) + ' خلصت', 1));
+  sub('round_start', d => notify('الجولة ' + ND((d && d.round) || 1) + ' من ' + ND((d && d.total) || 1), 1));
+  sub('round_end', d => notify('الجولة ' + ND((d && d.round) || 1) + ' خلصت', 1));
+  sub('teamkill', () => notify('قتلت زميل — خد بالك', 2));
+  sub('respawn', d => { hideDeathScreen(); if (d && d.human) notify('رجعت للميدان', 1); });
+  // --- squad ---
+  sub('squad_down', () => notify('زميل واقع — عايز إسعاف', 2));
+  sub('squad_dead', () => notify('زميل مات', 2));
+  sub('squad_revived', d => notify('زميل رجع' + (d && d.by ? ' · ' + d.by : ''), 1));
+  sub('squad_bot_revived', d => notify((d && d.name ? d.name : 'زميل') + ' رجع', 0));
+  sub('squad_ping', () => notify('زميلك علّم على مكان', 1));
+  sub('squad_chat', d => notify(((d && d.who) || 'زميل') + ': ' + ((d && d.text) || ''), 1));
+  sub('squad_toast', d => notify((d && d.text) || '', 1));
+  // --- economy: خفيف ---
+  sub('economy_level', d => notify('مستوى جديد: ' + ND((d && d.level) || 0), 1));
+  sub('economy_kill', () => notify('قتل · XP', 0));
+  sub('economy_assist', () => notify('مساعدة · XP', 0));
+  sub('economy_claim', d => notify('مكافأة · ' + ND((d && d.coins) || 0) + ' عملة', 1));
+  sub('economy_daily', d => notify('مكافأة اليوم · ' + ND((d && d.coins) || 0) + ' عملة', 1));
+  sub('economy_box', d => notify('صندوق ' + ((d && d.rarity) || ''), 0));
+  if (typeof window !== 'undefined') window.__NOTE = notify; // للاختبار البصري
+}
+
 export function updateHud(s) {
   if (!s || !el.hpFill) return;
   if (s.P) lastP = s.P;
@@ -378,9 +491,13 @@ export function updateHud(s) {
     b.classList.toggle('on', !!(s.W && s.W.slot === i));
   }
   updateAim(s);
+  try { tickNotes(); } catch (e) {}
   if (el.acrouch) el.acrouch.style.opacity = '1';
   if (el.ajump) el.ajump.style.opacity = (s.grounded === false) ? '.45' : '1';
 
   drawMap(s);
   drawCompass(s);
 }
+
+// الاشتراك في أحداث اللعبة بيبدأ مع تحميل الموديول (مش محتاج تعديل في main.js)
+try { if (typeof document !== 'undefined') wireHudEvents(); } catch (e) { console.warn('[hud] wire', e); }

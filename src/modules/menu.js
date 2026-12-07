@@ -189,7 +189,7 @@ const relName = r => tr('relation_' + r);
 
 // ---------- CSS ----------
 const CSS = `
-#mm{position:fixed;inset:0;z-index:40;display:none;color:#f2eee2;font-family:system-ui,sans-serif;
+#mm{position:fixed;inset:0;z-index:40;display:none;color:#f2eee2;font-family:'Cairo',system-ui,sans-serif;
  background:linear-gradient(#05070a66,#05070acc),url(assets/brand/bg-menu-1920x1080.png) center/cover no-repeat,#0a0c10;overflow:hidden}
 #mm.on{display:block}
 #mm .wm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
