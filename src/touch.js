@@ -58,6 +58,7 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
   const els={};
   // بند ٢٢٥: اليد الشمال بتعكس مكان كل زر (والعصا) على المحور الأفقي، والنص بيفضل مقروء.
   const place=(b,el)=>{
+    if(b.ext){placeExt(b,el);return}
     const m=Math.min(innerWidth,innerHeight);
     const sz=Math.max(40,Math.round(b.s*m));   // قرار: ممنوع زر يبقى أصغر من ٤٠px (مش قابل للمس)
     b.s=sz/m;
@@ -92,6 +93,7 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
   placeStick();
   for(const b of layout){
     if(b.id==='stick'){els.stick=base;continue}
+    if(b.ext)continue;
     const el=document.createElement('div');
     el.innerHTML=ICON[b.id]||b.t;
     el.dataset.id=b.id;
@@ -147,6 +149,42 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
     const r=els[b.id].getBoundingClientRect();
     b.x=(r.x+r.width/2)/innerWidth;
     b.y=(r.y+r.height/2)/innerHeight;
+  };
+  // ===== عناصر hud.js تدخل المحرّر كمان (كانت CSS ثابت) =====
+  const EXT=[
+    ['jump','#ph-a-jump'],['crouch','#ph-a-crouch'],['use','#ph-a-use'],
+    ['med','#ph-a-med'],['grenade','#ph-a-grenade'],['bag','#ph-a-inventory'],
+    ['map','#ph-map'],['slots','#ph-slots'],['ammo','#ph-ammo'],['hp','#sq-hp'],
+  ];
+  const scanExt=()=>{
+    for(const [id,sel] of EXT){
+      const e=document.querySelector(sel); if(!e)continue;
+      els[id]=e;
+      if(!layout.find(b=>b.id===id)){
+        const r=e.getBoundingClientRect(); if(r.width<6)continue;
+        const m=Math.min(innerWidth,innerHeight);
+        const sv=(()=>{try{return (JSON.parse(localStorage.getItem(KEY)||'{}'))[id]||{}}catch(e){return {}}})();
+        layout.push(Object.assign({id, t:id, ext:true, x:(r.x+r.width/2)/innerWidth, y:(r.y+r.height/2)/innerHeight,
+          s:Math.max(40,Math.min(r.width,r.height))/m, o:1, w0:r.width, h0:r.height}, sv));
+      }
+    }
+  };
+  scanExt();
+  const placeExt=(b,el)=>{
+    const m=Math.min(innerWidth,innerHeight);
+    const sz=Math.max(40,Math.round(b.s*m));
+    const ratio=(b.w0&&b.h0)?(b.h0/b.w0):1;
+    const w=sz, h=Math.max(9,Math.round(sz*ratio));
+    const cx=(isLefty()?1-b.x:b.x)*innerWidth, cy=b.y*innerHeight;
+    el.style.setProperty('position','fixed','important');
+    el.style.setProperty('left',(cx-w/2)+'px','important');
+    el.style.setProperty('top',(cy-h/2)+'px','important');
+    el.style.setProperty('right','auto','important');
+    el.style.setProperty('bottom','auto','important');
+    el.style.setProperty('width',w+'px','important');
+    el.style.setProperty('height',h+'px','important');
+    el.style.setProperty('opacity',String(b.o==null?1:b.o),'important');
+    b.s=sz/m;
   };
   const byId=id=>layout.find(b=>b.id===id);
   const hit=(t)=>{
@@ -245,6 +283,7 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
   root.addEventListener('touchend',endSafe);root.addEventListener('touchcancel',endSafe);
 
   const setEdit=on=>{
+    if(on){scanExt(); for(const b of layout)if(b.ext&&els[b.id]&&b.x==null)place(b,els[b.id]);}
     editing=!!on;
     root.style.background=editing?'#00000022':'';
     done.style.display=editing?'flex':'none';
@@ -259,7 +298,7 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
   };
   // سحب بالماوس (للتجربة على الديسكتوب) — اللمس شغال من الـtouchstart فوق
   let mdrag=null;
-  root.addEventListener('pointerdown',e=>{
+  document.addEventListener('pointerdown',e=>{
     if(!editing||e.pointerType==='touch')return;
     const b=hit({clientX:e.clientX,clientY:e.clientY});
     if(!b)return; select(b); seedXY(b); mdrag={b,x0:e.clientX,y0:e.clientY,ox:b.x,oy:b.y}; e.preventDefault();
@@ -276,7 +315,8 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
   const stopEdit=e=>{e.preventDefault();e.stopPropagation();setEdit(false)};
   done.addEventListener('touchstart',stopEdit,{passive:false});
   done.addEventListener('click',stopEdit);
-  window.__LAYOUT={toggle:()=>setEdit(!editing),set:setEdit,isEditing:()=>editing};
+  for(const b of layout)if(b.ext&&els[b.id])place(b,els[b.id]);
+  window.__LAYOUT={toggle:()=>setEdit(!editing),set:setEdit,isEditing:()=>editing,apply:()=>{for(const b of layout)if(els[b.id])place(b,els[b.id])}};
 
   addEventListener('resize',()=>{for(const b of layout)place(b,els[b.id])});
   addEventListener('saqr:layout',()=>{placeStick();for(const b of layout)place(b,els[b.id])});
