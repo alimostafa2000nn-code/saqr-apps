@@ -476,7 +476,7 @@ export function recordMatch(res, live) {
 
 /* ============================== اقتصاد الماتش (428-446) ============================== */
 export const MATCH = {
-  start: 800, cap: 9000, buySeconds: 15,
+  start: 1000, cap: 9000, buySeconds: 15,
   kill: 300, head: 50, death: -200, survival: 100, survivalEvery: 60,
   winBonus: 500, lossBonus: 200,
   prices: { armor: 500, medkit: 300, ammo: 150, cover: 400 },
@@ -632,13 +632,13 @@ function deployCover() {
 /* ============================== متابعة المباراة ============================== */
 const live = {
   on: false, kills: 0, deaths: 0, damage: 0, hits: 0, shots: 0, headshots: 0,
-  weaponKills: {}, flawless: true, t0: 0, hitAt: {}, lastMag: 0, lastResult: null, map: '', mode: '',
+  weaponKills: {}, flawless: true, t0: 0, hitAt: {}, lastMag: 0, lastWid: '', lastResult: null, map: '', mode: '',
 };
 let prevAlive = [];
 
 function resetLiveImpl() {
   live.on = false; live.kills = 0; live.deaths = 0; live.damage = 0; live.hits = 0; live.shots = 0;
-  live.headshots = 0; live.weaponKills = {}; live.flawless = true; live.hitAt = {}; live.lastMag = 0;
+  live.headshots = 0; live.weaponKills = {}; live.flawless = true; live.hitAt = {}; live.lastMag = 0; live.lastWid = '';
   prevAlive = [];
 }
 function startLive(map, mode) {
@@ -670,8 +670,10 @@ function tick(dt, now) {
   if (!ctx) return;
   const W = ctx.W;
   if (W && typeof W.mag === 'number') {
-    const mag = W.mag | 0;
-    if (live.lastMag && mag < live.lastMag) live.shots += live.lastMag - mag;
+    const mag = W.mag | 0, wid = W.id || '';
+    // التبديل بيغيّر حجم المخزن (٣٠ → ٥)، وده كان بيتحسب طلقات مضايعة ويهبد الدقة
+    if (live.lastWid === wid && live.lastMag && mag < live.lastMag) live.shots += live.lastMag - mag;
+    live.lastWid = wid;
     live.lastMag = mag;
   }
   const bots = ctx.bots || [];

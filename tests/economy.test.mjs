@@ -198,10 +198,10 @@ const ok3 = (c, m) => { c ? (pass++, console.log('PASS', m)) : (fail++, console.
 const { W: WEAP } = await import('../src/modules/weapons.js');
 ctx.P = { x: 0, z: 0, hp: 100, dead: 0, yaw: 0 };
 E.startMatchEconomy();
-ok3(E.matchMoney().money === 800, 'match starts with 800');
+ok3(E.matchMoney().money === 1000, 'match starts with 1000');
 ok3(E.weaponPrice('m416') === 800 && E.weaponPrice('p92') === 200, 'weapon prices by tier');
 ok3(E.buy('w:m416').ok === true, 'buy an M416');
-ok3(E.matchMoney().money === 0, 'price deducted');
+ok3(E.matchMoney().money === 200, 'price deducted');
 ok3(WEAP.slots.indexOf('m416') >= 0, 'weapon actually given to the player');
 ok3(E.buy('armor').ok === false, 'cannot buy without money');
 E.__test.M.money = 2000;
@@ -288,5 +288,26 @@ ok4(strip.indexOf('18/30') >= 0 || strip.indexOf('\u0661\u0668/\u0663\u0660') >=
 ok4(strip.indexOf('cur') >= 0, 'strip marks the weapon currently in hand');
 Wm.slots = [null, null]; Wm.mags = [0, 0];
 ok4(E.__test.loadoutStrip().indexOf('off') >= 0, 'empty slots read as empty, not blank');
+
+/* ---------- ريجريشن ٤: فلوس بداية الماتش + عدّاد الطلقات عند التبديل ---------- */
+E.startMatchEconomy();
+ok4(E.matchMoney().money === 1000, 'match starts with 1000');
+E.__test.M.money = 1000;
+const b1 = E.buy('w:m416');
+ok4(b1.ok === true, 'M416 (800) is affordable at match start');
+ok4(E.buy('ammo').ok === true, 'ammo (150) still affordable right after the rifle');
+ok4(E.matchMoney().money === 50, 'start money covers rifle + ammo (950 of 1000)');
+E.__test.M.money = 1000;
+ok4(E.buy('armor').ok === true && E.matchMoney().money === 500, 'armor (500) leaves 500');
+
+ctx.W.id = 'm416'; ctx.W.mag = 30;
+E.__test.tick(0.016, 1000);
+ctx.W.mag = 26;
+E.__test.tick(0.016, 1016);
+const shotsFired = E.liveState ? E.liveState().shots : E.__test.live.shots;
+ok4(shotsFired === 4, 'four rounds fired count as four shots');
+ctx.W.id = 'm24'; ctx.W.mag = 5;   // تبديل لسلاح مخزنه ٥
+E.__test.tick(0.016, 1032);
+ok4(E.__test.live.shots === 4, 'switching to a smaller magazine is not counted as shots');
 console.log(fail ? '\n' + fail + ' FAILED, ' + pass + ' passed' : '\nALL ECONOMY TESTS PASSED (' + pass + ' passed)');
 process.exit(fail ? 1 : 0);
