@@ -282,5 +282,17 @@ ok(Math.abs(api.mapScale({ playerCount: 4, botCount: 0, mapSize: 'large' }) - 0.
 ok(api.mapScale({ playerCount: 4, botCount: 16, mapSize: 'auto' }) === 0.6, 'map: bots count towards the map size');
 ok(api.mapScaleFor(1) >= 0.2, 'map: the scale never drops below the floor');
 
+/* ---- الزون: بيتحرك وبيصغّر وأحداثه على الباص الرئيسي ---- */
+let shrinks = 0, lastShrink = null;
+busOn('zone_shrink', (d) => { shrinks++; lastShrink = d; });
+const apiZ3 = M.init({ player: { damage: () => {} }, entities: () => [{ id: 'player', team: 0, x: 0, z: 0, alive: true }] });
+apiZ3.start({ mode: 'classic', playerCount: 6, countdown: 0, timeMinutes: 32 });
+const zr0 = apiZ3.state().zone.r;
+for (let i = 0; i < 900; i++) apiZ3.update(0.5, performance.now());
+const z3 = apiZ3.state().zone;
+ok(z3.r < zr0, 'zone: the circle keeps shrinking as the match runs');
+ok(z3.stage >= 1 && shrinks >= 1, 'zone: each shrink advances the stage and fires zone_shrink on the shared bus');
+ok(!!lastShrink && lastShrink.to < lastShrink.from, 'zone: the shrink event carries the radius before and after');
+
 console.log((fail === 0 ? 'ALL MODES TESTS PASSED' : 'MODES TESTS FAILED') + ' (' + pass + ' passed, ' + fail + ' failed)');
 if (fail) process.exit(1);

@@ -249,7 +249,7 @@ function buildHud() {
     const wrap = el('div', 'position:fixed;inset:0;pointer-events:none;z-index:7;direction:rtl;font-family:Cairo,sans-serif;color:#fff');
     wrap.id = 'sq-root';
     // شريط الفريق (175/185)
-    const squad = el('div', 'position:absolute;left:8px;top:104px;display:flex;flex-direction:column;gap:4px;font-size:12px;text-shadow:0 1px 3px #000');
+    const squad = el('div', 'position:absolute;left:8px;top:140px;width:100px;display:flex;flex-direction:column;gap:3px;font-size:11px;text-shadow:0 1px 3px #000');
     squad.id = 'sq-squad';
     // الإنعاش / النزيف (176/177/178)
     const bleed = el('div', 'position:absolute;left:50%;bottom:132px;transform:translateX(-50%);width:min(64vw,300px);display:none;text-align:center');
@@ -261,7 +261,7 @@ function buildHud() {
     bleedTxt.id = 'sq-bleedtxt';
     bleed.appendChild(bleedTxt); bleed.appendChild(bleedBar);
     // أزرار الفريق (178/180/184/187/198/750)
-    const bar = el('div', 'position:absolute;left:8px;bottom:96px;display:flex;flex-direction:column;gap:6px;pointer-events:auto');
+    const bar = el('div', 'position:absolute;left:8px;top:190px;width:100px;max-height:84px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;pointer-events:auto');
     bar.id = 'sq-btns';
     // شات
     const chat = el('div', 'position:absolute;left:8px;bottom:8px;width:min(52vw,260px);font-size:12px;display:flex;flex-direction:column;gap:2px');
@@ -275,7 +275,7 @@ function buildHud() {
 }
 function mkBtn(key, label, onTap, opts) {
   if (!hud) return null;
-  const b = el('div', 'padding:9px 12px;border-radius:12px;background:#000000a8;border:1px solid #ffffff45;font-size:13px;text-align:center;user-select:none;min-width:74px', label);
+  const b = el('div', 'padding:5px 8px;border-radius:10px;background:#000000a8;border:1px solid #ffffff45;font-size:12px;text-align:center;user-select:none;min-width:64px', label);
   b.dataset.k = key;
   b.style.display = (opts && opts.hidden) ? 'none' : 'block';
   const fire = (ev) => { if (ev && ev.preventDefault) ev.preventDefault(); onTap(); };
