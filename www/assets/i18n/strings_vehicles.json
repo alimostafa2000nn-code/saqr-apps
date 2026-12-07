@@ -18,5 +18,8 @@
   "veh_flipped": "العربية اتقلبت — دوس اقلب",
   "veh_boom": "العربية فرقعت",
   "veh_water": "العربية بتعوم",
-  "veh_air": "طيران"
+  "veh_air": "طيران",
+  "veh_repair": "إصلاح",
+  "veh_pistol_only": "مسدس بس وانت سايق",
+  "veh_repairing": "جاري الإصلاح…"
 }
