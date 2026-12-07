@@ -1973,6 +1973,8 @@ const MOD = {
       fireRule: (weaponId) => fireRule(weaponId),
       /* تشخيص: ضبط البنزين مباشرة عشان نفصل الفيزيكس عن توصيل الإدخال */
       gas: (on) => { V.in.gas = on ? 1 : 0; return V.in.gas; },
+      /* تشخيص: صناديق التصادم اللي الموديول شايفها (للتصادم/التخطي) */
+      boxes: () => (V.ctx.boxes || []).map((b) => ({ x: b.x, z: b.z, w: b.w, d: b.d, r: b.r || 0 })),
       state: () => ({
         ready: V.ready, err: V.err, placed: V.placed, src: V.src, off: V.off,
         driving: V.driving ? V.driving.spec.ar : null,
