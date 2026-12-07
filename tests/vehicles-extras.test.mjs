@@ -249,6 +249,29 @@ for (const [type, want] of [['uaz_open', [2.0, 4.1]], ['uaz_closed', [2.0, 4.1]]
   v.speed = 20; v.kits = 2;
   ok(T.repairVehicle(v) === false, 'وانت ماشي بسرعة: مفيش إصلاح');
 }
+/* ---------- العقد الجماعي: parkedCarsMesh(list) ---------- */
+{
+  const im = T.parkedCarsMesh([{ x: 10, z: 20, ry: 0.5 }, { x: -5, z: 8, ry: 0 }]);
+  ok(!!im && im.isInstancedMesh, 'parkedCarsMesh بترجّع InstancedMesh');
+  ok(im.count === 2, 'عدد النسخ = عدد المواقع: ' + (im && im.count));
+  ok(T.parkedCarsMesh([]) === null, 'قايمة فاضية بترجّع null');
+  ok(T.parkedCarsMesh(null) === null, 'null بترجّع null');
+  let meshes = 0; im.traverse((o) => { if (o.isMesh) meshes++; });
+  ok(meshes === 1, 'العربيات كلها ميش واحد: ' + meshes);
+}
+
+/* ---------- عقد parkedCarMesh مع فريق الخرايط ---------- */
+{
+  const m = T.parkedCarMesh(5, 7, 1.2);
+  ok(!!m && m.isObject3D, 'parkedCarMesh بترجّع Object3D');
+  ok(m.position.x === 5 && m.position.z === 7 && m.position.y === 0, 'العربية اتحطت على (5,7) والأرض 0');
+  ok(Math.abs(m.rotation.y - 1.2) < 1e-6, 'الدوران اللي اتبعت اتطبق');
+  let meshes = 0; m.traverse((o) => { if (o.isMesh) meshes++; });
+  ok(meshes === 1, 'العربية المركونة ميش واحد بس (draw call واحد): ' + meshes);
+  const m2 = T.parkedCarMesh(5, 7, 1.2);
+  ok(m2.material === m.material, 'المادة مشتركة بين كل العربيات المركونة');
+}
+
 /* ---------- عربيات واقفة (parkedCarMesh موصولة بالعالم) ---------- */
 {
   const n = T.placeParked();
