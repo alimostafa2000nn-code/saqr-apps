@@ -58,6 +58,7 @@ import './modules/squad.js';
 import './modules/audiodiag.js';   // زرار «اختبار الصوت» + سطر التشخيص (فريق الصوت)
 
 import './modules/loadingscreen.js';
+import {setProgress as loadProgress} from './modules/loadingscreen.js';   // شريط التحميل: مراحل البناء
 // botselect: الملف عمره ما وصل الفرع (كان بيوقف الـbuild). شاشة البوتات موجودة أصلاً في menu.js (العدد 2-20 + 5 مستويات)
 // import './modules/botselect.js';
 import {initHud as initPhud, updateHud as updatePhud, pushKill} from './ui/hud.js';
@@ -312,10 +313,13 @@ async function loadMap(id){
   try{ return await p; } finally{ if(_loadP===p) _loadP=null; }
 }
 async function _doLoad(id){
+  const _pg=(v)=>{try{loadProgress(v)}catch(e){}};
+  _pg(8);
   // تنضيف الخريطة القديمة قبل تحميل جديدة (كانت بتتراكم فوق بعضها)
   for(const it of loot)scene.remove(it.m);loot.length=0;
   for(const b of bots)scene.remove(b.m);bots.length=0;
   const _map=await loadMapInto({scene,worldMeshes,boxes},id);
+  _pg(45);
   const j=_map.json;
   MAPJSON=j;
   BND=_map.BND; GROUND_MAT=_map.groundMat;
@@ -329,11 +333,14 @@ async function _doLoad(id){
   initBots(j);
   spawnMapLoot(j);
   spawnEpic(id,j);
+  _pg(70);
   const props=await spawnEnv(j);
+  _pg(92);
   applyGfx(GFX);
   // جو الصوت حسب الخريطة: ليل لو الخريطة ليلية، وإلا ريح الصحرا نهار
   try{const night=/night|ليل/i.test(id)||(j.meta&&String(j.meta.time||'').toLowerCase()==='night');af.ambience(night?'night':'wind');}catch(e){}
   try{emit(EV.MAP_LOADED,{id})}catch(e){}
+  _pg(100);
   return {b:j.buildings.length,w:j.walls.length,c:j.cover.length,t:j.trees.length,loot:loot.length,name:j.meta.name_ar,props};
 }
 
