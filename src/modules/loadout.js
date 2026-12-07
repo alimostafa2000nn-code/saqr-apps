@@ -357,6 +357,11 @@ register('loadout', {
       };
     }
   },
+  // main.js:1328 بينادي get('loadout').weapon() — كانت مش على الـMOD فالسلاح المختار كان بيتجاهل ويرجع m416
+  weapon: () => weapon(),
+  open: () => open(),
+  close: () => close(),
+  isOpen: () => isOpen(),
   update(dt) {
     if (!S.open || !S.pv) return;
     sizePreview();

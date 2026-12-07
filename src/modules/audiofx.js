@@ -89,7 +89,13 @@ const S = {
 };
 
 const BOT_WPN = ['m416', 'akm', 'ump45', 'm762', 'scarl', 'm249', 's686', 'kar98k'];
-function botWeapon(b, i) { return b.wpn || b.weapon || BOT_WPN[(i + (b.name ? b.name.length : 0)) % BOT_WPN.length]; }
+function botWeapon(b, i) {
+  // ٤٠٤ /assets/audio/weapons/[object Object].ogg: b.wpn عند bots.js:1029 أوبجكت سلاح مش id،
+  // فكان المسار بيتبني من الأوبجكت نفسه. لازم نرجّع id نص دايمًا.
+  const w = b.wpn || b.weapon;
+  const id = typeof w === 'string' ? w : (w && typeof w.id === 'string' ? w.id : '');
+  return id || BOT_WPN[(i + (b.name ? b.name.length : 0)) % BOT_WPN.length];
+}
 
 function readSettings() {
   try {

@@ -25,8 +25,10 @@ export const TYPES = {
   smoke:   { ar: 'دخان',    n: 14, fuse: 1500, r: 6,  life: 14000, cool: 1500 },
   flash:   { ar: 'صوت',     n: 12, fuse: 1400, r: 9,  blind: 2600, cool: 1500 },
   molotov: { ar: 'مولوتوف', n: 16, fuse: 900,  r: 5,  life: 9000, dmg: [26, 8], cool: 1800 },
+  // ٦٣٨: نوع خامس — بيتحط مش بيترمى (place: true)، فالشريط بيلف عليه عادي
+  c4:      { ar: 'C4',      n: 2,  fuse: 16000, r: 15, dmg: [420, 60], cool: 2500, place: true },
 };
-const ORDER = ['frag', 'smoke', 'flash', 'molotov'];
+export const ORDER = ['frag', 'smoke', 'flash', 'molotov', 'c4'];
 
 const S = {
   ctx: null, list: [], fx: [], smoke: [], fire: [],
@@ -60,14 +62,19 @@ function smokeTex() {
   return SMOKE_TEX;
 }
 
-function fxSprite(pos, s0, s1, color, life, opacity, additive, rise) {
+// أوبجكت مش ٨ وسائط موضعية: بوليان في النص كان بيزحزح اللي بعده بصمت
+// (نفس فئة باج الترابيزة اللي ظهر في السلم). أي وسيط جديد بيبقى بالاسم.
+function fxSprite(pos, o) {
+  if (!o || typeof o !== 'object') return;
+  const s0 = o.s0, s1 = o.s1, color = o.color, life = o.life, opacity = o.opacity;
+  const additive = !!o.additive, rise = o.rise || 0;
   const m = new THREE.Sprite(new THREE.SpriteMaterial({
     map: smokeTex(), color, transparent: true, opacity, depthWrite: false,
     blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
   }));
   m.position.copy(pos); m.scale.setScalar(s0); m.renderOrder = 3;
   S.ctx.scene.add(m);
-  S.fx.push({ m, t: 0, life, r0: s0, r1: s1, opacity, kind: 'sprite', rise: rise || 0 });
+  S.fx.push({ m, t: 0, life, r0: s0, r1: s1, opacity, kind: 'sprite', rise });
 }
 
 /* ---------- الدخان (٦٣٤ / ٨٣٠ / ٨٩٢) ---------- */
@@ -79,7 +86,7 @@ function spawnSmoke(p) {
   S.info.smoked++;
   for (let i = 0; i < 16; i++) {
     const q = p.clone().add(new THREE.Vector3((Math.random() - .5) * t.r * 1.1, 0.5 + Math.random() * 1.8, (Math.random() - .5) * t.r * 1.1));
-    fxSprite(q, 1.4, 4.6 + Math.random() * 2.4, 0xdadfe2, t.life * 0.9, 0.62, false, 0.25);
+    fxSprite(q, { s0: 1.4, s1: 4.6 + Math.random() * 2.4, color: 0xdadfe2, life: t.life * 0.9, opacity: 0.62, additive: false, rise: 0.25 });
   }
   return cloud;
 }
@@ -115,15 +122,15 @@ function spawnFire(p) {
   S.fire.push({ x: p.x, z: p.z, r: t.r, until: performance.now() + t.life, tick: 0 });
   for (let i = 0; i < 10; i++) {
     const q = p.clone().add(new THREE.Vector3((Math.random() - .5) * t.r, 0.25, (Math.random() - .5) * t.r));
-    fxSprite(q, 1.0, 2.6, 0xff7a1f, t.life * 0.8, 0.8, true, 1.1);
+    fxSprite(q, { s0: 1.0, s1: 2.6, color: 0xff7a1f, life: t.life * 0.8, opacity: 0.8, additive: true, rise: 1.1 });
   }
 }
 
 /* ---------- الفلاش (٦٣٥ / ٨٠٩ / ٨٩٣) ---------- */
 function flashAt(p) {
   const t = TYPES.flash, now = performance.now();
-  fxSprite(p, 1.0, 7.0, 0xffffff, 260, 1, true, 0);
-  fxSprite(p, 0.8, 4.0, 0xfff2c0, 420, 0.85, true, 0);
+  fxSprite(p, { s0: 1.0, s1: 7.0, color: 0xffffff, life: 260, opacity: 1, additive: true, rise: 0 });
+  fxSprite(p, { s0: 0.8, s1: 4.0, color: 0xfff2c0, life: 420, opacity: 0.85, additive: true, rise: 0 });
   const bots = (S.ctx && S.ctx.bots) || [];
   for (const b of bots) {
     if (!b || !b.m || !b.m.visible) continue;
@@ -164,11 +171,11 @@ function explodeAt(p, spec) {
   S.info.boom++;
   const t = spec || TYPES.frag;
   try { play('explosions/explosion_1.ogg', { vol: 1, rate: 0.94 + Math.random() * 0.12 }); } catch (e) {}
-  fxSprite(p, 1.2, 6.0, 0xffe08a, 240, 1.0, true, 0);
-  fxSprite(p, 0.9, 5.0, 0xff7a1f, 480, 0.9, true, 0.5);
+  fxSprite(p, { s0: 1.2, s1: 6.0, color: 0xffe08a, life: 240, opacity: 1.0, additive: true, rise: 0 });
+  fxSprite(p, { s0: 0.9, s1: 5.0, color: 0xff7a1f, life: 480, opacity: 0.9, additive: true, rise: 0.5 });
   for (let i = 0; i < 6; i++) {
     const q = p.clone().add(new THREE.Vector3((Math.random() - .5) * 2.4, 0.4 + Math.random() * 1.2, (Math.random() - .5) * 2.4));
-    fxSprite(q, 0.8, 3.0 + Math.random() * 1.6, 0x8c8378, 900 + Math.random() * 500, 0.5, false, 0.8);
+    fxSprite(q, { s0: 0.8, s1: 3.0 + Math.random() * 1.6, color: 0x8c8378, life: 900 + Math.random() * 500, opacity: 0.5, additive: false, rise: 0.8 });
   }
   const bots = ctx.bots || [];
   for (const b of bots) {
@@ -204,6 +211,27 @@ export function c4BlastDamage(d, r, dmg) {
   return Math.round(dd[1] + (dd[0] - dd[1]) * k * k);
 }
 export function c4CanPlace(n) { return (n | 0) < C4.max; }
+// عدّاد الشحنات: الاقتصاد هو مصدر الحقيقة لو صدّره (c4Charges() أو M.c4)،
+// وإلا عدّاد الشريط المحلي. القرار (نسمح ولا لأ) بيفضل هنا في الشريط.
+export function c4Charges() {
+  try {
+    const e = get('economy');
+    if (e) {
+      if (typeof e.c4Charges === 'function') { const v = e.c4Charges(); if (typeof v === 'number' && isFinite(v)) return Math.max(0, v); }
+      if (e.M && typeof e.M.c4 === 'number' && isFinite(e.M.c4)) return Math.max(0, e.M.c4);
+    }
+  } catch (_) {}
+  return Math.max(0, (S.count && S.count.c4) | 0);
+}
+// تحطيط بنتيجة مفهومة بدل بوليـان صامت
+export function c4TryPlace(x, z, team) {
+  const tm = team || 'player';
+  if (tm === 'player' && c4Charges() <= 0) return { ok: false, why: 'no_charge' };
+  if (!c4CanPlace(C4.list.length)) return { ok: false, why: 'max_charges' };
+  const id = placeC4(x, z, tm);
+  if (id == null) return { ok: false, why: 'no_scene' };
+  return { ok: true, id };
+}
 export function c4List() {
   const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
   return C4.list.map(c => ({ id: c.id, x: +c.x.toFixed(2), z: +c.z.toFixed(2), team: c.team, boomIn: Math.max(0, Math.round(c.boomAt - now)) }));
@@ -221,6 +249,8 @@ function c4Mesh() {
 export function placeC4(x, z, team) {
   const ctx = S.ctx;
   if (!ctx || !ctx.scene || !isFinite(x) || !isFinite(z)) return null;
+  // اللاعب مش بيحط شحنة من غير عدّاد (فريق القتال بيمرّر team تانية فمش بيتأثر)
+  if ((team || 'player') === 'player' && c4Charges() <= 0) return null;
   if (!c4CanPlace(C4.list.length)) return null;
   const y = (ctx.P && isFinite(ctx.P.y)) ? ctx.P.y - 1.25 : 0.4;
   const m = c4Mesh();
@@ -296,6 +326,19 @@ function startCook() {
 }
 function releaseCook() {
   if (!S.cookStart) return false;
+  // C4 مش بترمى: بتنزل عند رجلين اللاعب في مكانه
+  if ((TYPES[S.type] || {}).place) {
+    S.cookStart = 0; S.cooking = 0;
+    const P = S.ctx && S.ctx.P;
+    if (!P) return false;
+    const r = c4TryPlace(P.x, P.z, 'player');
+    if (!r.ok) { S.lastC4Refuse = r.why; paintChip(); return false; }   // no_charge / max_charges
+    S.lastC4Refuse = null;
+    S.count.c4 = Math.max(0, (S.count.c4 || 0) - 1);
+    S.next = performance.now() + 900;
+    paintChip();
+    return true;
+  }
   const held = performance.now() - S.cookStart;
   S.cookStart = 0;
   const fuse = (TYPES[S.type] || TYPES.frag).fuse;
@@ -466,6 +509,9 @@ function makeUi() {
   paintChip();
 }
 
+// للاختبارات: الوصول لحالة الشريط الداخلية من غير مشهد
+export const __test = { S, C4 };
+
 /* ---------- الهوكس ---------- */
 function publishHooks() {
   if (typeof window === 'undefined') return;
@@ -476,6 +522,8 @@ function publishHooks() {
     boomAt: (x, z) => explodeAt(new THREE.Vector3(x, 0.6, z)),
     throwAt: (x, z, team) => throwAt(x, z, team),
     placeC4: (x, z, team) => placeC4(x, z, team),
+    c4TryPlace: (x, z, team) => c4TryPlace(x, z, team),
+    c4Charges: () => c4Charges(),
     detonateC4: (id) => detonateC4(id),
     detonateTeam: (team) => detonateTeam(team),
     c4: () => c4List(),
@@ -488,7 +536,7 @@ function publishHooks() {
     state: () => ({ type: S.type, count: { ...S.count }, thrown: S.info.thrown, boom: S.info.boom,
       hits: S.info.hits, kills: S.info.kills, blinded: S.info.blinded, smoked: S.info.smoked,
       burned: S.info.burned, live: S.list.length, smoke: S.smoke.length, fire: S.fire.length,
-      fx: S.fx.length, next: Math.round(S.next), cooking: S.cooking }),
+      fx: S.fx.length, next: Math.round(S.next), cooking: S.cooking, c4Charges: c4Charges(), c4Refuse: S.lastC4Refuse || null }),
     canThrow: () => performance.now() >= S.next,
   };
 }
@@ -597,4 +645,8 @@ register('grenades', {
     }
     if (S.btn) S.btn.style.opacity = (t >= S.next && (S.count[S.type] || 0) > 0) ? '1' : '0.45';
   },
+  // main.js:1100 بينادي get('grenades').throwAt — كانت مش على الـMOD فقنابل البوتات كانت بتتشال بصمت
+  throwAt: (x, z, team) => throwAt(x, z, team),
+  state: () => ({ type: S.type, live: S.list.length, smoke: S.smoke.length, fire: S.fire.length }),
+  type: t => { if (t && TYPES[t]) { S.type = t; paintChip(); } return S.type; },
 });

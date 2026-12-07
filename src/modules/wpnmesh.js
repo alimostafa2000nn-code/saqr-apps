@@ -13,6 +13,7 @@
 // المحور: الماسورة على -Z، فوق +Y، المقبض عند نقطة الأصل، بالمتر — نفس اتفاقية المانيفست.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { register } from '../shared.js';
 
 const MAT = {
   metal: new THREE.MeshLambertMaterial({ color: 0x2b2c30 }),
@@ -346,6 +347,9 @@ export function row(ids) {
   });
   return list.length;
 }
+
+// bots.js بينادي get('wpnmesh').build — قبل كده كان فيه __WPNMESH بس، والـregistry بيرجّع undefined
+register('wpnmesh', { build, meshIdFor, row, preload, glbLoaded, setAliases });
 
 if (typeof window !== 'undefined') {
   window.__WPNMESH = { build, meshIdFor, row, preload, glbLoaded, setAliases, SPEC, PROCEDURAL_ONLY };
