@@ -644,6 +644,7 @@ function shoot(){
     ray.set(origin,v);
     const h=ray.intersectObjects(live)[0];
     if(h){nearest=Math.min(nearest,h.distance);if(wh&&h.distance>=wh.distance)continue;const b=bots.find(b=>b.m===h.object);
+      if(!b)continue;
       if(performance.now()<(b.grace||0))continue;
       const head=h.point.y>(b.m.position.y+1.35);const _dm=d.dmg*(head?(d.hs||2):1);b.hp-=_dm;sfx.hit(head);try{af.hit()}catch(e){};try{emit(EV.HIT,{target:'bot'+bots.indexOf(b),damage:_dm,by:'player',head:head})}catch(e){}
       if(b.hp<=0){b.m.visible=false;sfx.kill();toast('إصابة قاتلة');try{pushKill('أنت',b.name||'بوت',head)}catch(e){}}}
@@ -844,7 +845,9 @@ function step(dt){
   const _ox=P.x,_oz=P.z;
   playerMove(dt,{keys,boxes,BND});
   const _md=(()=>{try{return modes.state()||{}}catch(e){return {}}})();
-  if(!(P.dead&&_md.mode==='classic')){if(tickRespawn(now,SPAWN))graceUntil=now+3000}
+  // الكلاسيك كان بيوقف الريسبون: اللاعب يموت مرة ويقعد ميت للأبد — الحركة ميتة والنار شغالة (زر النار بينادي shoot مباشرة).
+  // القرار: كل الأوضاع فيها ريسبون، والكلاسيك بتتحسم بالدايرة والنقاط.
+  {if(tickRespawn(now,SPAWN))graceUntil=now+3000}
   if(!P.dead){if(P.firing)shoot();updateLootPanel()}
   if(botApi){ try{ botApi.update(dt,{x:P.x,z:P.z,y:P.y,hp:P.hp,dead:!!P.dead,team:0,isPlayer:true}); }catch(e){}
     syncBots(); dressBots(); }
