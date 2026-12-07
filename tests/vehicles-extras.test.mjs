@@ -255,6 +255,23 @@ for (const [type, want] of [['uaz_open', [2.0, 4.1]], ['uaz_closed', [2.0, 4.1]]
   v.speed = 20; v.kits = 2;
   ok(T.repairVehicle(v) === false, 'وانت ماشي بسرعة: مفيش إصلاح');
 }
+/* ---------- الفيزيكس الأساسية: التعجيل ---------- */
+{
+  const car = mk('pickup', 70, 70);
+  car.yaw = 0;
+  let sp40 = 0, sp80 = 0;
+  for (let i = 0; i < 120; i++) {
+    T.driveVehicle(car, 1 / 60, 1, 0);
+    T.collide(car);
+    if (i === 39) sp40 = car.speed;
+    if (i === 79) sp80 = car.speed;
+  }
+  ok(sp40 > 4, 'بعد 0.67 ثانية السرعة > 4 م/ث: ' + sp40.toFixed(1));
+  ok(sp80 > sp40 + 2, 'السرعة بتزيد مع الوقت: ' + sp40.toFixed(1) + ' → ' + sp80.toFixed(1));
+  ok(car.speed > 12, 'بعد ثانيتين السرعة > 12 م/ث: ' + car.speed.toFixed(1));
+  ok(car.z < 68, 'العربية اتحركت لقدام: z=' + car.z.toFixed(1));
+}
+
 /* ---------- التصادم على السرعة العالية: مفيش تخطّي للحيطة ---------- */
 {
   const wall = { x: 0, z: -60, w: 10, d: 2, r: 0 };
