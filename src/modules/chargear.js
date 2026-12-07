@@ -404,6 +404,55 @@ function armBand(p, out) {
   }
 }
 
+// أطراف إجرائية: كبسولة لكل عظمة، متولدة من **مواضع العظام الحقيقية** (BONE_POS)
+// مش من أرقام مكتوبة. الكبسولة بتتمدد من العظمة لعظمتها الابنة، فطولها واتجاهها
+// مظبوطين مهما كانت النسب. الميش الأصلي للدراع/الرجل لوح مسطح، والكبسولة دي
+// بتغطيه (نصف قطر أكبر من نصف سماكة اللوح) فالشكل النهائي أسطواني.
+function capsuleBetween(a, b, r, hex) {
+  const av = new THREE.Vector3(a[0], a[1], a[2]);
+  const bv = new THREE.Vector3(b[0], b[1], b[2]);
+  const dir = bv.clone().sub(av);
+  const len = dir.length();
+  if (!(len > 0.02)) return null;
+  const g = new THREE.CapsuleGeometry(r, Math.max(len - r * 1.2, 0.02), 6, 12);
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+  g.applyQuaternion(q);
+  const mid = av.clone().add(bv).multiplyScalar(0.5);
+  g.translate(mid.x, mid.y, mid.z);
+  return colored(g, hex);
+}
+
+const LIMB_PAIRS = [
+  // [عظمة, عظمة الابنة, نصف القطر]
+  // نصف القطر أصغر من الكم، فالكبسولة بتفضل جواه. لونها غامق بنفس درجة الكم
+  // عشان متبانش كسجق فاتح في وضع التصويب.
+  ['upperarm_l', 'forearm_l', 0.048], ['upperarm_r', 'forearm_r', 0.048],
+  ['forearm_l', 'hand_l', 0.036], ['forearm_r', 'hand_r', 0.036],
+  ['thigh_l', 'shin_l', 0.055], ['thigh_r', 'shin_r', 0.055],
+  ['shin_l', 'foot_l', 0.044], ['shin_r', 'foot_r', 0.044],
+];
+
+function limbs(p, out) {
+  if (!BONE_POS) return;
+  // نفس درجة القميص الغامق اللي على الميش (مش درجة الزي الفاتحة)
+  // درجة الجاكيت الغامق اللي على الميش — لو أخدناها من لوحة التنويعة بتطلع
+  // فاتحة أوي جنب القميص، فاللون ثابت غامق ومش بيتغيّر مع الزي.
+  // لون الكم كما بيظهر في الرندر فعلاً. قراءة اللون من التكستشر بالـUV طلعت
+  // بيج (منطقة الكامو الفاتح)، واللون الغامق جاي من مادة الجسم نفسها، فبناخد
+  // اللون النهائي المقاس من اللوح الغامق مباشرة.
+  const cloth = '#0a0e15';   // لون الكم الغامق كما بيظهر في الرندر (غامق شوية عن الكم عشان يندمج)
+  for (const [a, b, r] of LIMB_PAIRS) {
+    const pa = BONE_POS[a], pb = BONE_POS[b];
+    if (!pa || !pb) continue;
+    const leg = /^(thigh|shin)/.test(a);
+    const hex = leg ? shadeHex(cloth, 1.10) : cloth;
+    const g = capsuleBetween(pa, pb, r, hex);
+    if (!g) continue;
+    g.userData.__bone = a;          // ربط صريح بالعظمة، مش أقرب عظمة
+    out.rest.push(g);
+  }
+}
+
 // اتجربت واتشالت: الأسطوانة المربوطة بعظمة العضد بتلف مع العظمة صح، بس في وضعية
 // idle (الدراع متقاطع قدام) بتطلع أفقية بره الجسم — أسوأ من اللوح المسطح.
 function armSleeve(p, out) {
@@ -536,6 +585,7 @@ function piecesFor(spec, skin) {
   if (!COVERED_HEAD[spec.head]) eyes(p, out);   // العيون جيومتري للوش المكشوف بس
   facehair(spec.face || 'clean', p, out);
   bodyGear(spec.gear || 'vest', p, out);
+  limbs(p, out);
   armBand(p, out);
   gloves(p, out);
   legGear(p, out);
@@ -621,6 +671,11 @@ export function build(spec, skin, boneIndex) {
         if (y < minY) minY = y;
       }
       cx /= pos.count; cy /= pos.count; cz /= pos.count;
+      if (g.userData && g.userData.__bone && BUCKET_OF[g.userData.__bone]) {
+        g.userData.__team = isTeam;
+        bucket[BUCKET_OF[g.userData.__bone]].push(g);
+        continue;
+      }
       if (BONE_POS) {
         // ٠٫٢٢ هو نص عرض الصدر تقريبًا: أقل من كده القطعة على الجسم، أكثر منه على الدراع
         const nb = nearestBone(cx, cy, cz, Math.abs(cx) > 0.22);
