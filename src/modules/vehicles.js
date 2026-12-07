@@ -364,7 +364,7 @@ function buildUI() {
   root.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:7;font-family:Cairo,sans-serif;direction:rtl';
   const btn = document.createElement('div');
   btn.id = 'vehbtn';
-  btn.style.cssText = 'position:absolute;left:50%;top:62%;transform:translate(-50%,-50%);display:none;' +
+  btn.style.cssText = 'position:absolute;right:6vmin;bottom:48vmin;display:none;' +
     'min-width:24vmin;padding:2vmin 4.5vmin;border-radius:3vmin;text-align:center;color:#fff;' +
     'font:700 4.4vmin Cairo,sans-serif;background:#d8b45ae0;border:2px solid #fff8;text-shadow:0 1px 3px #0008;' +
     'pointer-events:auto;user-select:none;-webkit-user-select:none';
@@ -1138,8 +1138,16 @@ function driveVehicle(v, dt, th, st) {
   v.yaw += yawRate * dt;
   if (pull) v.yaw += pull * 0.30 * dt * clamp(Math.abs(v.speed) / 8, 0, 1);
 
-  v.x += -Math.sin(v.yaw) * v.speed * dt;
-  v.z += -Math.cos(v.yaw) * v.speed * dt;
+  /* انزلاق جانبي: على الرمل القبضة الجانبية أقل، فالعربية بتزحلق لبرّه في المنحنى */
+  const latNeed = Math.abs(yawRate * v.speed);
+  const latMax = (spec.glat || 8) * (v.surf < 0.9 ? 0.55 : 1);
+  if (latNeed > latMax && Math.abs(v.speed) > 3 && !v.air) {
+    v.slip = (v.slip || 0) - Math.sign(yawRate) * (latNeed - latMax) * dt * 0.9;
+  }
+  v.slip = (v.slip || 0) * Math.max(0, 1 - dt * (v.surf < 0.9 ? 1.6 : 3.0));
+  v.slip = clamp(v.slip || 0, -6, 6);
+  v.x += -Math.sin(v.yaw) * v.speed * dt - Math.cos(v.yaw) * v.slip * dt;
+  v.z += -Math.cos(v.yaw) * v.speed * dt + Math.sin(v.yaw) * v.slip * dt;
   collide(v);
 
   /* 109: طيران بسيط — جاذبية وقفزة، وبتبطّأ شوية وانت في الهوا */
@@ -1164,9 +1172,13 @@ function driveVehicle(v, dt, th, st) {
   v.mesh.position.set(v.x, v.y, v.z);
   v.mesh.rotation.set(0, v.yaw, v.flipped ? Math.sign(v.roll) * 1.45 : -v.steer * 0.06 * spdK * dir + v.roll);
 
+  /* wheelspin: على الرمل وانت بتعجّل، العجل بيلف أسرع من العربية */
+  const spinK = (thr > 0 && v.surf < 0.9 && !v.air)
+    ? 1 + 1.5 * clamp((spec.max * 0.6 - Math.abs(v.speed)) / Math.max(1, spec.max * 0.6), 0, 1)
+    : 1;
   for (const w of v.wheels) {
     const front = /fl|fr|front/.test(w.name || '');
-    w.userData.spin = (w.userData.spin || 0) + (v.speed * dt) / (v.spec.wr || 0.4);
+    w.userData.spin = (w.userData.spin || 0) + (v.speed * spinK * dt) / (v.spec.wr || 0.4);
     w.rotation.set(w.userData.spin, front ? v.steer * 0.9 : 0, 0, 'YXZ');
   }
 
@@ -1708,6 +1720,12 @@ function driveCam(dt) {
     /* طارة الدركسيون قدام السواق في العربية بس، وبتلف مع الدريكسيون */
     if (V.seat === 0 && !v.spec.bike) {
       wm3d.visible = true;
+      /* حجم الدركسيون نسبة من عرض الشاشة (٣٥٪) على أي مقاس — بورتريه أو لاندسكيب */
+      const tanV = Math.tan(((cam.fov || 70) * Math.PI / 180) / 2);
+      const aspect = cam.aspect || 1.6;
+      const sc = clamp((0.35 * tanV * aspect * 0.44) / 0.18, 0.10, 1.15);
+      wm3d.scale.setScalar(sc);
+      wm3d.position.set(0, -0.30 + 0.10 * sc, -0.44);
       V.wheelSpin.rotation.z = -v.steer * 2.4;
     }
   } else {
