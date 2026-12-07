@@ -104,5 +104,26 @@ ok(CB.adsFov(70, 0) === 70 && CB.adsFov(70, 1) < 70, 'التصويب بيقلل 
   ok(Math.abs(rP.y) < Math.abs(rC.y), 'ارتداد الانبطاح أقل: ' + Math.abs(rP.y).toFixed(4) + ' < ' + Math.abs(rC.y).toFixed(4));
 }
 
+
+/* ---- 54: رصاص متوهج كل تالت طلقة ---- */
+CB.resetCombat();
+const fakeScene = { add() {}, remove() {} };
+const shot = { origin: { x: 0, y: 1.6, z: 0 }, dir: { x: 0, y: 0, z: 1 }, hit: { distance: 20 } };
+ok(CB.shotTracer(shot, { scene: fakeScene }) === null, 'الطلقة ١ مش متوهجة');
+ok(CB.shotTracer(shot, { scene: fakeScene }) === null, 'الطلقة ٢ مش متوهجة');
+const tr3 = CB.shotTracer(shot, { scene: fakeScene });
+ok(!!tr3 && tr3.visible === true, 'الطلقة ٣ متوهجة (خط ضوء ظهر)');
+const tr4 = CB.shotTracer(shot, { scene: fakeScene });
+ok(tr4 === null, 'الطلقة ٤ رجعت عادية');
+ok(Math.abs(tr3.position.z - 10) < 0.5, 'الخط في نص المسافة: z=' + tr3.position.z.toFixed(1));
+ok(Math.abs(tr3.scale.y - 19.45) < 0.6, 'طول الخط = مسافة الإصابة: ' + tr3.scale.y.toFixed(2));
+ok(CB.TRACER.pool.length === 1, 'الميش بتتعاد من الـpool مش بتتعمل كل طلقة: ' + CB.TRACER.pool.length);
+CB.tick(0.02, { P: null, camera: null }, 0);
+ok(tr3.visible === true, 'الخط لسه ظاهر بعد ٢٠ مللي');
+CB.tick(0.06, { P: null, camera: null }, 0);
+ok(tr3.visible === false, 'الخط اختفى بعد ٨٠ مللي');
+CB.resetCombat();
+ok(CB.TRACER.n === 0, 'عدّاد التوهج بيرجع صفر مع الماتش');
+
 console.log('\n' + (fail ? 'FAILED ' + fail + ' / ' : 'ALL COMBAT TESTS PASSED (') + (pass + fail) + (fail ? '' : ' passed)'));
 process.exit(fail ? 1 : 0);

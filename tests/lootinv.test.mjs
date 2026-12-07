@@ -9,7 +9,7 @@ const ok = (c, m) => { c ? (pass++, console.log('PASS', m)) : (fail++, console.l
 
 const { INV, ITEMS, CFG, capacity, used, free, addItem, removeItem, count, setBackpack,
   equipArmor, absorb, repairArmor, useItem, tickHeal, boostSpeed, canUse, buildingKind,
-  makeDropContents, dropSpot } = LI;
+  makeDropContents, dropSpot, levelColor, itemLabel, syncGearVisual, weightUsed, weightCap, overweight, kgOf, splitStack, tickEquip } = LI;
 
 /* ---- السعة ومستويات الشنطة (129، 140، 413، 645) ---- */
 LI.resetMatch();
@@ -116,6 +116,81 @@ for (let i = 0; i < 4000; i++) {
 ok(outside > 0, 'الصندوق ممكن يقع بره الحدود (734): ' + outside);
 ok(roof > 0, 'الصندوق ممكن يقع على سطح: ' + roof);
 ok(inside > 0, 'وغالبًا على الأرض: ' + inside);
+
+/* ---- الذخيرة كانت مش متسجلة أصلاً (باج) ---- */
+LI.resetMatch(); setBackpack(3);
+const gotAmmo = addItem('5.56', 60);
+ok(gotAmmo === 60, 'الذخيرة بتتاخد من الأرض: ' + gotAmmo + '/60');
+ok(count('5.56') === 60, 'الذخيرة في الشنطة: ' + count('5.56'));
+ok(used() > 0 && used() < 6, '٦٠ طلقة بتاخد ' + used().toFixed(2) + ' خانة (٢٠ طلقة/خانة)');
+
+/* ---- 145: حدود الوزن بالكيلو ---- */
+LI.resetMatch();
+ok(weightUsed() === 0, 'أول الماتش الوزن صفر');
+ok(weightCap() === CFG.weightCap, 'سقف الوزن من غير شنطة: ' + weightCap() + ' كجم');
+setBackpack(3);
+ok(weightCap() === CFG.weightCap + 14, 'شنطة ٣ بتزود السقف لـ' + weightCap() + ' كجم');
+LI.resetMatch(); setBackpack(3);
+addItem('5.56', 180);
+ok(Math.abs(weightUsed() - 2.16) < 0.01, '١٨٠ طلقة = ' + weightUsed().toFixed(2) + ' كجم');
+const capW = weightCap();
+let took = 0;
+for (let i = 0; i < 40; i++) took += addItem('5.56', 180);   // لغاية السقف
+ok(weightUsed() <= capW + 0.001, 'الوزن مش بيعدي السقف: ' + weightUsed().toFixed(1) + '/' + capW + ' كجم');
+ok(took < 40 * 180, 'السقف بيمنع زيادة (' + took + ' طلقة بس)');
+// الدرع بيتلبس مش بيتشحن، فمسموح حتى لو تقيل
+ok(addItem('vest3', 1) === 1, 'الدرع التقيل بيتلبس عادي مش بيتزنق في الوزن');
+// القسري بيتعدى سقف الوزن (سقف ضيّق مؤقت عشان الخانات متبقاش هي اللي بتمنع)
+LI.resetMatch();
+const savedCap = CFG.weightCap;
+CFG.weightCap = 1;
+ok(addItem('medkit', 2) === 0, 'سقف الوزن بيرفض الشنطة التقيلة (٣.٢ كجم > ١)');
+ok(addItem('medkit', 2, { force: true }) === 2, 'القسري بيتعدى سقف الوزن');
+ok(overweight() === true, 'overweight() بتقر الوزن الزيادة');
+CFG.weightCap = savedCap;
+
+/* ---- 765: تقسيم الذخيرة ---- */
+LI.resetMatch(); setBackpack(3);
+addItem('5.56', 100);
+const before100 = count('5.56'), slotsBefore = INV.slots.length;
+const took2 = splitStack(0, 30);
+ok(took2 === 30, 'التقسيم طلّع ' + took2 + ' طلقة لخانة تانية');
+ok(count('5.56') === before100, 'الكمية الكلية ما اتغيرتش: ' + count('5.56'));
+ok(INV.slots.length === slotsBefore + 1, 'بقى فيه خانة زيادة: ' + INV.slots.length);
+ok(INV.slots[0].n === 70 && INV.slots[1].n === 30, 'التقسيم ١٠٠ → ٧٠ + ٣٠');
+ok(splitStack(0) === 35, 'التقسيم من غير رقم = نص الكمية (٣٥)');
+ok(splitStack(0, 999) === 34 && INV.slots[0].n === 1, 'التقسيم بيسيب طلقة على الأقل في الخانة الأصلية');
+addItem('bandage', 1);
+const bi = INV.slots.findIndex(x => x.id === 'bandage');
+ok(splitStack(bi) === 0, 'خانة فيها واحد مش بتتقسّم');
+
+/* ---- 779: الدرع بيتلبس بوقت ---- */
+LI.resetMatch();
+INV.equipTask = { kind: 'vest', id: 'vest2', opts: {}, t: 0, dur: CFG.equipDur };
+const fakeP = { speedMul: 1, dead: false };
+ok(tickEquip(CFG.equipDur * 0.5, fakeP) === null, 'نص الوقت: اللبس لسه ما تمّش');
+ok(INV.equip.vest === null, 'السترة لسه مش متلبسة في نص الوقت');
+ok(Math.abs(fakeP.speedMul - CFG.equipMoveMul) < 1e-6, 'أثناء اللبس الحركة أبطأ: ' + fakeP.speedMul);
+const doneEq = tickEquip(CFG.equipDur, fakeP);
+ok(doneEq && doneEq.done === true, 'اللبس خلص بعد الوقت');
+ok(INV.equip.vest && INV.equip.vest.id === 'vest2', 'السترة اتلبست: ' + (INV.equip.vest || {}).id);
+ok(INV.equipTask === null, 'مفيش لبس معلّق بعد ما خلص');
+
+
+/* ---- 427: العتاد على الأرض باين مستواه ---- */
+ok(itemLabel({ kind: 'vest', id: 'vest2', n: 1 }) === 'سترة ٢', 'اللافتة بتقول اسم السترة ومستواها: ' + itemLabel({ kind: 'vest', id: 'vest2', n: 1 }));
+ok(levelColor('vest', 3) === 0xe8c060, 'سترة ٣ دهبي');
+ok(levelColor('vest', 2) === 0x9b6bff, 'سترة ٢ بنفسجي');
+ok(levelColor('vest', 1) === 0x8d8d8d, 'سترة ١ رمادي');
+ok(levelColor('helmet', 3) !== levelColor('helmet', 1), 'الخوذة كمان بلون المستوى');
+ok(levelColor('med', 0) === 0xe6e6e6, 'الأدوية لونها ثابت مش لون مستوى');
+
+
+/* ---- 414: مزامنة شكل العتاد مع الموديل (آمنة لو الموديل مش موجود) ---- */
+ok(syncGearVisual(null) === 0, 'من غير موديل syncGearVisual بترجع ٠ ومابتكسرش');
+const fakeModel = { userData: {}, scale: { y: 1 }, add() {}, traverse() {}, updateMatrixWorld() {} };
+ok(typeof syncGearVisual(fakeModel) === 'number', 'لو character مش مسجّل بترجع رقم مش استثناء');
+ok(INV.gearDirty === true || INV.gearDirty === false, 'gearDirty موجودة كحالة');
 
 console.log('\n' + (fail ? 'FAILED ' + fail + ' / ' : 'ALL LOOTINV TESTS PASSED (') + (pass + fail) + (fail ? '' : ' passed)'));
 process.exit(fail ? 1 : 0);

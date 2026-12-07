@@ -22,34 +22,41 @@ const LS = 'maydan_combat_v1';
 /* ============================ بيانات العناصر ============================ */
 // w = وحدات السعة (الخانة). n = أقصى كمية في خانة واحدة.
 export const ITEMS = {
-  bandage:    { ar: 'باندج',          w: 1, n: 8,  kind: 'med',   heal: { cap: 75,  amt: 12,  dur: 4.0 } },
-  firstaid:   { ar: 'إسعاف أولي',      w: 2, n: 4,  kind: 'med',   heal: { cap: 75,  amt: 75,  dur: 6.0 } },
-  medkit:     { ar: 'شنطة إسعاف',     w: 4, n: 2,  kind: 'med',   heal: { cap: 100, amt: 100, dur: 8.0 } },
-  injection:  { ar: 'حقنة',           w: 1, n: 3,  kind: 'med',   heal: { cap: 100, amt: 100, dur: 2.5 } },
-  energy:     { ar: 'مشروب طاقة',      w: 1, n: 6,  kind: 'boost', boost: 40,  dur: 4.0, regen: 0.5 },
-  painkiller: { ar: 'مسكن',           w: 1, n: 4,  kind: 'boost', boost: 60,  dur: 6.0, regen: 0.6 },
-  adrenaline: { ar: 'أدرينالين',       w: 1, n: 2,  kind: 'boost', boost: 100, dur: 3.0, regen: 0.9 },
+  bandage:    { ar: 'باندج',          w: 1, n: 8, kg: 0.15,  kind: 'med',   heal: { cap: 75,  amt: 12,  dur: 4.0 } },
+  firstaid:   { ar: 'إسعاف أولي',      w: 2, n: 4, kg: 0.6,  kind: 'med',   heal: { cap: 75,  amt: 75,  dur: 6.0 } },
+  medkit:     { ar: 'شنطة إسعاف',     w: 4, n: 2, kg: 1.6,  kind: 'med',   heal: { cap: 100, amt: 100, dur: 8.0 } },
+  injection:  { ar: 'حقنة',           w: 1, n: 3, kg: 0.1,  kind: 'med',   heal: { cap: 100, amt: 100, dur: 2.5 } },
+  energy:     { ar: 'مشروب طاقة',      w: 1, n: 6, kg: 0.5,  kind: 'boost', boost: 40,  dur: 4.0, regen: 0.5 },
+  painkiller: { ar: 'مسكن',           w: 1, n: 4, kg: 0.05,  kind: 'boost', boost: 60,  dur: 6.0, regen: 0.6 },
+  adrenaline: { ar: 'أدرينالين',       w: 1, n: 2, kg: 0.1,  kind: 'boost', boost: 100, dur: 3.0, regen: 0.9 },
   // عتاد تكتيكي
-  repairkit:  { ar: 'شنطة إصلاح',      w: 3, n: 1,  kind: 'gear', uses: 5, repairs: true },
-  emt:        { ar: 'طقم إسعاف متقدم', w: 2, n: 1,  kind: 'gear', emt: true },
-  tacticalpack:{ ar: 'حزام تكتيكي',    w: 0, n: 1,  kind: 'gear', pack: 2 },
-  chipdetector:{ ar: 'كاشف شريحة',     w: 1, n: 1,  kind: 'gear', detect: 50 },
-  jammer:     { ar: 'جامر',           w: 1, n: 1,  kind: 'gear', jam: true },
-  mechkit:    { ar: 'طقم ميكانيكي',    w: 2, n: 1,  kind: 'gear', fixcar: true },
+  repairkit:  { ar: 'شنطة إصلاح',      w: 3, n: 1, kg: 2.5,  kind: 'gear', uses: 5, repairs: true },
+  emt:        { ar: 'طقم إسعاف متقدم', w: 2, n: 1, kg: 1.2,  kind: 'gear', emt: true },
+  tacticalpack:{ ar: 'حزام تكتيكي',    w: 0, n: 1, kg: 0.8,  kind: 'gear', pack: 2 },
+  chipdetector:{ ar: 'كاشف شريحة',     w: 1, n: 1, kg: 0.4,  kind: 'gear', detect: 50 },
+  jammer:     { ar: 'جامر',           w: 1, n: 1, kg: 1.2,  kind: 'gear', jam: true },
+  mechkit:    { ar: 'طقم ميكانيكي',    w: 2, n: 1, kg: 3,  kind: 'gear', fixcar: true },
   // دروع وشنط (العتاد اللي بيتلبس)
-  helmet1:    { ar: 'خوذة ١', w: 2, n: 1, kind: 'helmet', lvl: 1, dur: 45 },
-  helmet2:    { ar: 'خوذة ٢', w: 2, n: 1, kind: 'helmet', lvl: 2, dur: 75 },
-  helmet3:    { ar: 'خوذة ٣', w: 2, n: 1, kind: 'helmet', lvl: 3, dur: 110 },
-  vest1:      { ar: 'سترة ١', w: 3, n: 1, kind: 'vest',   lvl: 1, dur: 55 },
-  vest2:      { ar: 'سترة ٢', w: 3, n: 1, kind: 'vest',   lvl: 2, dur: 90 },
-  vest3:      { ar: 'سترة ٣', w: 3, n: 1, kind: 'vest',   lvl: 3, dur: 130 },
-  backpack1:  { ar: 'شنطة ١', w: 0, n: 1, kind: 'backpack', lvl: 1 },
-  backpack2:  { ar: 'شنطة ٢', w: 0, n: 1, kind: 'backpack', lvl: 2 },
-  backpack3:  { ar: 'شنطة ٣', w: 0, n: 1, kind: 'backpack', lvl: 3 },
-  ghillie:    { ar: 'بدلة تمويه', w: 2, n: 1, kind: 'ghillie' },
-  pan:        { ar: 'طاسة', w: 2, n: 1, kind: 'pan' },
-  ballistic:  { ar: 'درع بالستي', w: 4, n: 1, kind: 'ballistic' },
+  helmet1:    { ar: 'خوذة ١', w: 2, n: 1, kg: 1.6, kind: 'helmet', lvl: 1, dur: 45 },
+  helmet2:    { ar: 'خوذة ٢', w: 2, n: 1, kg: 1.9, kind: 'helmet', lvl: 2, dur: 75 },
+  helmet3:    { ar: 'خوذة ٣', w: 2, n: 1, kg: 2.3, kind: 'helmet', lvl: 3, dur: 110 },
+  vest1:      { ar: 'سترة ١', w: 3, n: 1, kg: 4.5, kind: 'vest',   lvl: 1, dur: 55 },
+  vest2:      { ar: 'سترة ٢', w: 3, n: 1, kg: 5.5, kind: 'vest',   lvl: 2, dur: 90 },
+  vest3:      { ar: 'سترة ٣', w: 3, n: 1, kg: 7, kind: 'vest',   lvl: 3, dur: 130 },
+  backpack1:  { ar: 'شنطة ١', w: 0, n: 1, kg: 0.8, kind: 'backpack', lvl: 1 },
+  backpack2:  { ar: 'شنطة ٢', w: 0, n: 1, kg: 1.1, kind: 'backpack', lvl: 2 },
+  backpack3:  { ar: 'شنطة ٣', w: 0, n: 1, kg: 1.5, kind: 'backpack', lvl: 3 },
+  ghillie:    { ar: 'بدلة تمويه', w: 2, n: 1, kg: 2.2, kind: 'ghillie' },
+  pan:        { ar: 'طاسة', w: 2, n: 1, kg: 1.2, kind: 'pan' },
+  ballistic:  { ar: 'درع بالستي', w: 4, n: 1, kg: 8, kind: 'ballistic' },
 };
+
+// الذخيرة: كل نوع في AMMO بيتسجل كعنصر. من غير ده addItem بترفض أي ذخيرة
+// (كانت الباجات اللي بتنزل من البوتات مش بتتاخد من الأرض خالص).
+// w = 0.05 يعني ٢٠ طلقة بتاخد خانة واحدة.
+for (const k in AMMO) {
+  if (!ITEMS[k]) ITEMS[k] = { ar: (AMMO[k] && AMMO[k].ar) || k, w: 0.05, n: (AMMO[k] && AMMO[k].stack) || 180, kind: 'ammo' };
+}
 
 // نسبة تقليل الضرر لكل مستوى درع (الدرع بيقلل مش بيمنع — 898)
 export const ARMOR_RED = { helmet: [0, 0.30, 0.40, 0.55], vest: [0, 0.30, 0.40, 0.55] };
@@ -63,6 +70,11 @@ export const CFG = {
   panelRadius: 4.5,           // مسافة قائمة اللوت
   overfullSlow: 0.92,         // فوق ٩٠٪ من السعة: حركة أبطأ شوية (768)
   healMoveMul: 0.35,          // العلاج بيقفل الجري (419)
+  weightCap: 28,              // 145: سقف الوزن بالكيلو بديل/مكمّل للخانات
+  packWeight: [0, 6, 10, 14], // الشنطة ١/٢/٣ بتزود سقف الوزن
+  equipMoveMul: 0.5,          // 779: وقت لبس الدرع — بتبقى أبطأ
+  equipDur: 1.2,              // ثانية لبس السترة/الخوذة
+  splitMin: 2,                // 765: أقل كمية تسمح بالتقسيم
 };
 
 /* ============================ حالة الشنطة ============================ */
@@ -72,6 +84,8 @@ export const INV = {
   boost: 0,                  // شريط الطاقة 0..100
   boostRate: 0,              // صحة/ثانية من آخر مشروب
   heal: null,                // {id, t, dur, cap, amt, slot}
+  equipTask: null,           // {kind, id, t, dur} — الدرع بيتلبس بوقت (779)
+  gearDirty: true,           // 414: العتاد اتغيّر والموديل محتاج تحديث
   hp: 100,
   gear: {},                  // عتاد تكتيكي مشغول: {repairkit:{uses}, emt:true, ...}
   seenBags: [],              // شنط الموت اللي اتولدت (عشان منكررهاش)
@@ -82,7 +96,30 @@ function defaultInv() {
   INV.slots = [];
   INV.equip = { helmet: null, vest: null, backpack: 0, pan: false, ghillie: false, tactical: null, ballistic: false };
   INV.boost = 0; INV.boostRate = 0; INV.heal = null; INV.gear = {};
+  INV.equipTask = null;      // 779: لبس الدرع المعلّق
+  INV.gearDirty = true;      // 414: الموديل لازم يتحدّث
 }
+
+/* ============================ الوزن (145) ============================ */
+// كل عنصر ليه وزن بالكيلو: الذخيرة بالطلقة، والباقي بوحداته
+export function kgOf(id, n) {
+  const it = ITEMS[id]; if (!it) return 0;
+  n = n || 1;
+  if (it.kind === 'ammo') return n * 0.012;
+  if (it.kg != null) return it.kg * n;
+  return (it.w || 1) * 0.9 * n;
+}
+export function weightCap() {
+  const pack = CFG.packWeight[INV.equip.backpack | 0] || 0;
+  const tac = INV.equip.tactical === 'tacticalpack' ? 3 : 0;
+  return CFG.weightCap + pack + tac;
+}
+export function weightUsed() {
+  let w = 0;
+  for (const s of INV.slots) w += kgOf(s.id, s.n || 1);
+  return w;
+}
+export function overweight() { return weightUsed() > weightCap() + 0.001; }
 
 /* ============================ السعة ============================ */
 export function capacity() {
@@ -104,6 +141,10 @@ export function addItem(id, n, opts) {
   n = n || 1; opts = opts || {};
   const it = ITEMS[id];
   if (!it) return 0;
+  // 145: سقف الوزن — العنصر اللي هيخرّجنا عن السقف ما بيتاخدش (إلا لو قسري)
+  if (!opts.force && it.kind !== 'helmet' && it.kind !== 'vest') {
+    if (weightUsed() + kgOf(id, n) > weightCap() + 0.001) return 0;
+  }
   let added = 0;
   // عتاد بيتلبس: بيتحط في خانة العتاد على طول
   if (it.kind === 'helmet' || it.kind === 'vest') {
@@ -111,9 +152,9 @@ export function addItem(id, n, opts) {
     return 0;
   }
   if (it.kind === 'backpack') { if (setBackpack(it.lvl)) return 1; return 0; }
-  if (it.kind === 'pan') { INV.equip.pan = true; return 1; }
-  if (it.kind === 'ghillie') { INV.equip.ghillie = true; return 1; }
-  if (it.kind === 'ballistic') { INV.equip.ballistic = true; return 1; }
+  if (it.kind === 'pan') { INV.equip.pan = true; INV.gearDirty = true; return 1; }
+  if (it.kind === 'ghillie') { INV.equip.ghillie = true; INV.gearDirty = true; return 1; }
+  if (it.kind === 'ballistic') { INV.equip.ballistic = true; INV.gearDirty = true; return 1; }
   if (it.kind === 'gear') {
     if (INV.gear[id]) return 0;
     if (free() < it.w) return 0;
@@ -125,7 +166,8 @@ export function addItem(id, n, opts) {
   // عناصر عادية: بتتكدس في خانة موجودة الأول، وكل حاجة بتاخد w من السعة
   while (n > 0) {
     const maxStack = it.n || 1;
-    const canTake = Math.min(n, Math.floor(free() / Math.max(1, it.w)));
+    const unit = it.w > 0 ? it.w : 1;
+    const canTake = Math.min(n, Math.floor(free() / unit + 1e-6));
     if (canTake < 1) break;
     let stack = null;
     for (const s of INV.slots) {
@@ -164,6 +206,7 @@ export function count(id) {
 }
 
 export function setBackpack(lvl) {
+  INV.gearDirty = true;   // 414
   lvl = clamp(lvl | 0, 0, 3);
   const old = INV.equip.backpack | 0;
   if (lvl === old) return false;
@@ -174,6 +217,7 @@ export function setBackpack(lvl) {
 }
 
 export function equipArmor(kind, id, opts) {
+  opts = opts || {};
   const it = ITEMS[id]; if (!it) return false;
   const cur = INV.equip[kind];
   if (cur && !opts.force) {
@@ -181,8 +225,60 @@ export function equipArmor(kind, id, opts) {
     if (it.lvl < cur.lvl) return false;
     if (it.lvl === cur.lvl && cur.dur >= it.dur * 0.9) return false;
   }
-  INV.equip[kind] = { id, lvl: it.lvl, dur: opts.dur != null ? opts.dur : it.dur, max: it.dur, broken: false };
+  // 779: اللبس بياخد وقت واللاعب بيبقى أبطأ وهو بيلبس (إلا لو قسري/خارج الماتش)
+  const live = !opts.instant && !opts.force && S.ctx && S.ctx.P && !S.ctx.P.dead;
+  if (live) {
+    INV.equipTask = { kind, id, opts: { dur: opts.dur }, t: 0, dur: CFG.equipDur };
+    return true;
+  }
+  applyEquip(kind, id, opts);
   return true;
+}
+
+// بيتم اللبس بعد ما الوقت يخلص
+function applyEquip(kind, id, opts) {
+  const it = ITEMS[id]; if (!it) return false;
+  INV.equip[kind] = { id, lvl: it.lvl, dur: opts && opts.dur != null ? opts.dur : it.dur, max: it.dur, broken: false };
+  INV.gearDirty = true;   // 414
+  return true;
+}
+
+// تقدّم لبس الدرع — بيتنادى كل فريم من tick
+export function tickEquip(dt, P) {
+  const q = INV.equipTask;
+  if (!q) return null;
+  q.t += dt;
+  if (P && !P.dead) P.speedMul = Math.min(P.speedMul || 1, CFG.equipMoveMul);
+  if (q.t >= q.dur) { applyEquip(q.kind, q.id, q.opts); INV.equipTask = null; return { done: true, kind: q.kind, id: q.id }; }
+  return null;
+}
+
+// ---- 414: العتاد اللي لابسه بيبان على الموديل ----
+// بيبعت حالة العتاد لـcharacter.js. الموديل بيتجاب من window.__PMODEL (هانك واحد في main.js)
+// أو بيتبعت جاهز. لو الموديل لسه مش موجود بترجع ٠ وبنجرب تاني بعد نص ثانية.
+export function syncGearVisual(root) {
+  try {
+    const m = root || (typeof window !== 'undefined' && window.__PMODEL ? window.__PMODEL() : null);
+    if (!m) return 0;
+    const ch = get('character');
+    if (!ch || !ch.attachGearVisual) return 0;
+    return ch.attachGearVisual(m, INV.equip) | 0;
+  } catch (e) { return 0; }
+}
+
+// ---- 765: تقسيم كمية من خانة لخانة تانية ----
+export function splitStack(idx, n) {
+  const s = INV.slots[idx];
+  if (!s) return 0;
+  const total = s.n || 1;
+  if (total < CFG.splitMin) return 0;
+  const take = n == null ? Math.floor(total / 2) : Math.max(1, Math.min(total - 1, n | 0));
+  if (take < 1 || take >= total) return 0;
+  const uw = ITEMS[s.id] && ITEMS[s.id].w > 0 ? ITEMS[s.id].w : 1;
+  if (free() + 1e-6 < uw) return 0;
+  s.n = total - take;
+  INV.slots.push({ id: s.id, n: take, dur: s.dur, broken: s.broken, uses: s.uses });
+  return take;
 }
 
 /* ============================ الدروع والضرر ============================ */
@@ -326,6 +422,7 @@ function mat(color) {
 // شكل العنصر على الأرض: صندوق صغير + شريط ملوّن حسب النوع (427: يتقرا من مسافة)
 const G_ITEM = new THREE.BoxGeometry(0.34, 0.22, 0.34);
 const G_LABEL = new THREE.PlaneGeometry(0.9, 0.24);
+const G_BEAM = new THREE.CylinderGeometry(0.035, 0.035, 0.95, 6, 1, true);   // 427: عمود ضوء
 
 function labelTex(text, color) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 68;
@@ -343,6 +440,22 @@ function labelTex(text, color) {
   return t;
 }
 
+// 427: لون العتاد على الأرض بيقول مستواه من بعيد (٣ = دهبي، ٢ = بنفسجي، ١ = رمادي)
+export function levelColor(kind, lvl) {
+  lvl = lvl | 0;
+  if (kind === 'helmet' || kind === 'vest') {
+    if (lvl >= 3) return 0xe8c060;
+    if (lvl === 2) return 0x9b6bff;
+    return 0x8d8d8d;
+  }
+  if (kind === 'backpack') return 0x8a6a3f;
+  if (kind === 'ghillie') return 0x4c6b3c;
+  if (kind === 'pan') return 0xb0b0b0;
+  return COLOR[kind] || 0x9a9a9a;
+}
+
+const ARMOR_KINDS = { helmet: 1, vest: 1, backpack: 1, ghillie: 1, pan: 1, ballistic: 1 };
+
 export function itemLabel(it) {
   const def = ITEMS[it.id];
   if (it.kind === 'ammo') return '+' + (it.n || 30) + ' ' + ((AMMO[it.id] || {}).ar || it.id);
@@ -357,15 +470,33 @@ export function addWorld(kind, id, x, z, opts) {
   const loot = S.loot || (S.ctx && S.ctx.loot);
   if (!loot || !S.scene) return null;
   const n = opts.n || 1;
-  const color = COLOR[kind] || 0x9a9a9a;
+  const def = ITEMS[id];
+  const armor = !!ARMOR_KINDS[kind];
+  // 427: العتاد لونه بيقول مستواه، وباين من مسافة
+  const color = armor ? levelColor(kind, def && def.lvl) : (COLOR[kind] || 0x9a9a9a);
   const g = new THREE.Group();
   const box = new THREE.Mesh(G_ITEM, mat(color));
   box.position.y = 0.18; g.add(box);
-  const def = ITEMS[id];
+  if (armor) box.scale.set(1.25, 1.25, 1.25);
   let label = null;
   try {
-    label = new THREE.Mesh(G_LABEL, new THREE.MeshBasicMaterial({ map: labelTex(itemLabel({ kind, id, n }), color), transparent: true, depthWrite: false }));
-    label.position.set(0, 0.52, 0); label.rotation.x = -0.55; g.add(label);
+    const tex = labelTex(itemLabel({ kind, id, n }), color);
+    if (armor) {
+      // لافتة بتلف على الكاميرا (Sprite) عشان تبان من أي زاوية
+      label = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+      label.scale.set(1.5, 0.4, 1);
+      // ارتفاع متبادل عشان لافتات العتاد اللي جنب بعض ما تتراكبش من بعيد
+      label.position.set(0, (S.loot || []).length % 2 ? 1.18 : 0.72, 0);
+      g.add(label);
+      // عمود ضوء رفيع فوق العتاد — أسهل حاجة تتشاف من بعيد
+      const beam = new THREE.Mesh(G_BEAM,
+        new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.45, depthWrite: false, blending: THREE.AdditiveBlending }));
+      beam.position.y = 0.55;
+      g.add(beam);
+    } else {
+      label = new THREE.Mesh(G_LABEL, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+      label.position.set(0, 0.52, 0); label.rotation.x = -0.55; g.add(label);
+    }
   } catch (e) {}
   const y = opts.y || 0;
   g.position.set(x, y, z);
@@ -710,6 +841,12 @@ const CSS = `
 #li-inv h4 .x{background:#ffffff14;border:1px solid #ffffff2b;border-radius:9px;padding:3px 9px;font-size:12px;color:#fff}
 #li-cap{height:7px;border-radius:4px;background:#ffffff1f;overflow:hidden;margin-bottom:8px}
 #li-cap i{display:block;height:100%;background:linear-gradient(90deg,#d8b45a,#f0d68c)}
+#li-wt{font-size:10.5px;opacity:.8;margin:-4px 0 8px;text-align:right}
+#li-wt.over{color:#ff6b6b;opacity:1}
+#li-eqt{display:none;font-size:10.5px;margin-bottom:8px;text-align:right}
+#li-eqt.on{display:block}
+#li-eqt .b{height:5px;border-radius:3px;background:#ffffff22;overflow:hidden;margin-top:3px}
+#li-eqt .b i{display:block;height:100%;background:#7fc7ff}
 #li-eq{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:7px;min-width:0}
 #li-eq .e{background:#ffffff0d;border:1px solid #ffffff1c;border-radius:10px;padding:5px 7px;font-size:11.5px;min-height:34px;min-width:0;overflow:hidden}
 #li-eq .e b{display:block;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -749,7 +886,7 @@ const CSS = `
 #li-hit.kill:before,#li-hit.kill:after{background:#ff5a4d}
 `;
 
-const UI = { root: null, near: null, inv: null, slots: null, eq: null, cap: null, bagEl: null, dmg: null, hit: null, bag: null, open: false, drag: null, nearKey: '' };
+const UI = { root: null, near: null, inv: null, slots: null, eq: null, cap: null, wt: null, eqt: null, bagEl: null, dmg: null, hit: null, bag: null, open: false, drag: null, nearKey: '' };
 
 function el(tag, cls, parent) {
   const e = document.createElement(tag);
@@ -777,6 +914,9 @@ function buildUI() {
   const x = el('button', 'x', h); x.type = 'button'; x.textContent = 'رجوع';
   x.addEventListener('click', e => { e.preventDefault(); toggleInv(false); });
   UI.cap = el('div', '', inv); UI.cap.id = 'li-cap'; UI.cap.innerHTML = '<i></i>';
+  UI.wt = el('div', '', inv); UI.wt.id = 'li-wt';          // 145: الوزن
+  UI.eqt = el('div', '', inv); UI.eqt.id = 'li-eqt';       // 779: وقت لبس الدرع
+  UI.eqt.innerHTML = '<span></span><div class="b"><i></i></div>';
   UI.eq = el('div', '', inv); UI.eq.id = 'li-eq';
   UI.slots = el('div', '', inv); UI.slots.id = 'li-slots';
   UI.inv = inv;
@@ -816,6 +956,21 @@ export function renderInv() {
   const cap = capacity(), u = used();
   const bar = UI.cap.querySelector('i'); if (bar) bar.style.width = Math.min(100, (u / Math.max(1, cap)) * 100) + '%';
   UI.cap.title = u + '/' + cap;
+  // 145: الوزن بالكيلو جنب الخانات
+  if (UI.wt) {
+    const w = weightUsed(), wc = weightCap();
+    UI.wt.textContent = 'الوزن ' + w.toFixed(1) + ' من ' + wc + ' كجم';
+    UI.wt.classList.toggle('over', w > wc + 0.001);
+  }
+  // 779: شريط وقت لبس الدرع
+  if (UI.eqt) {
+    const q = INV.equipTask;
+    UI.eqt.classList.toggle('on', !!q);
+    if (q) {
+      const t = UI.eqt.querySelector('span'); if (t) t.textContent = (q.kind === 'vest' ? 'بيلبس السترة' : 'بيلبس الخوذة') + '…';
+      const b = UI.eqt.querySelector('i'); if (b) b.style.width = Math.min(100, (q.t / q.dur) * 100) + '%';
+    }
+  }
   const eq = INV.equip;
   UI.eq.innerHTML = '';
   const helm = eq.helmet, vest = eq.vest;
@@ -844,6 +999,11 @@ export function renderInv() {
     if (s) {
       const def = ITEMS[s.id] || { ar: s.id };
       const nm = el('div', 'n', d); nm.textContent = (def.ar || s.id) + ((s.n || 1) > 1 ? ' ×' + s.n : '');
+      if ((s.n || 1) >= CFG.splitMin && def.kind === 'ammo') {
+        // 765: تقسيم الذخيرة لخانتين
+        const b = el('button', 'u', d); b.type = 'button'; b.textContent = 'قسّم';
+        b.addEventListener('click', e => { e.preventDefault(); if (splitStack(INV.slots.indexOf(s))) renderInv(); });
+      }
       if (def.kind === 'med' || def.kind === 'boost') {
         const b = el('button', 'u', d); b.type = 'button'; b.textContent = 'استخدم';
         b.addEventListener('click', e => { e.preventDefault(); startUse(s.id); });
@@ -967,13 +1127,31 @@ export function hitMarker(kill) {
 }
 
 /* ============================ التحديث ============================ */
-let dropSpawned = false, dropClock = 0;
+let dropSpawned = false, dropClock = 0, gearClock = 0;
 
 export function resetMatch() {
   defaultInv();
   dropSpawned = false; dropClock = 0;
   if (S.drop) { removeWorld(S.drop); S.drop = null; }
   UI.bag = null; renderBag();
+}
+
+// 427: لافتة العتاد بتكبر مع المسافة عشان تفضل مقروءة (نفس حجم الشاشة تقريبًا)
+export function tickLabels(P) {
+  const loot = S.loot || (S.ctx && S.ctx.loot);
+  if (!loot || !P) return 0;
+  let n = 0;
+  for (const it of loot) {
+    const sp = it && it.label;
+    if (!sp || !sp.isSprite) continue;
+    const dx = it.m.position.x - P.x, dz = it.m.position.z - P.z;
+    const d = Math.hypot(dx, dz);
+    const k = clamp(d / 9, 1, 2.4);
+    sp.scale.set(1.5 * k, 0.4 * k, 1);
+    sp.visible = d < 70;
+    n++;
+  }
+  return n;
 }
 
 function updateDrops(dt, now) {
@@ -1042,10 +1220,20 @@ export function tick(dt, now) {
   if (INV.hp > P.hp) applyHeal(P, INV.hp);
   // السعة الزايدة بتبطّأ الحركة شوية (768)
   if (used() >= capacity() * 0.9) P.speedMul *= CFG.overfullSlow;
+  // 145: فوق سقف الوزن كمان
+  if (overweight()) P.speedMul *= 0.88;
+  // 779: وقت لبس الدرع
+  tickEquip(dt, P);
+  // 414: تحديث شكل العتاد على الموديل (بعد ما الموديل يبقى موجود)
+  if (INV.gearDirty) {
+    gearClock += dt;
+    if (gearClock > 0.5) { gearClock = 0; if (syncGearVisual()) INV.gearDirty = false; }
+  }
 
   autoPickup(now);
   watchBotDeaths();
   updateDrops(dt, now);
+  tickLabels(P);
 
   // الصندوق: بينزل في نص الماتش وآخر واحد قبل المرحلة الأخيرة (721، 740)
   let phase = null, t = 0;
@@ -1087,6 +1275,7 @@ export function tick(dt, now) {
 export const api = {
   ITEMS, INV, CFG, AUTO, AUTO_USED_AMMO_ONLY,
   capacity, used, free, addItem, removeItem, count, setBackpack, equipArmor, absorb, repairArmor,
+  kgOf, weightUsed, weightCap, overweight, splitStack, tickEquip, levelColor, tickLabels, syncGearVisual,
   useItem, tickHeal, boostSpeed, canUse, itemLabel, buildingKind, rollItem,
   spawnMapLoot, addWorld, removeWorld, deathBag, airdropAt, dropSpot, makeDropContents,
   takeWorld, pickupNearby, autoPickup, openBag, openDrop, takeAllBag, takeBagItem,
