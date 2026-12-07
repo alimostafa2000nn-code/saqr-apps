@@ -141,7 +141,7 @@ const MODES = {
     teamBased: true, teams: 2, teamsAllowed: [2, 4],
     times: [3, 5], time: 4, respawn: 'infinite', tickets: 0,
     zone: false, zoneDps: 0, scoreLimit: 25, win: 'score', record: false,
-    squad: 4, bots: 7,                     // ٨ لاعبين (٢×٤) — قرار ٣:٥٢
+    squad: 4, bots: 7, mapSize: 'small',   // ٨ لاعبين ٤×٤ على خريطة صغيرة — قرار ٣:٥٢
   },
   /* سيطرة: نقط بتتجمع */
   control: {
@@ -2910,6 +2910,22 @@ function create(ctx) {
     const floor = new THREE.Mesh(new THREE.CircleGeometry(6.5, 48), new THREE.MeshLambertMaterial({ color: 0x6a5a44 }));
     floor.rotation.x = -Math.PI / 2;
     LOBBY3D.scene.add(floor);
+    /* خلفية مشهد (مش سما فاضية): سور الساحة + برج + صناديق، بعيدة وضبابية بالضباب */
+    try {
+      LOBBY3D.scene.fog = new THREE.Fog(0x9a8a70, 14, 40);
+      const wallMat = new THREE.MeshLambertMaterial({ color: 0x8a7b62 });
+      const darkMat = new THREE.MeshLambertMaterial({ color: 0x5c5240 });
+      const add = (geo, mat, x, y, z, ry) => {
+        const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (ry) m.rotation.y = ry; LOBBY3D.scene.add(m); return m;
+      };
+      add(new THREE.BoxGeometry(30, 2.4, 0.6), wallMat, 0, 1.2, -11);
+      add(new THREE.BoxGeometry(0.6, 2.4, 22), wallMat, -14, 1.2, -2);
+      add(new THREE.BoxGeometry(0.6, 2.4, 22), wallMat, 14, 1.2, -2);
+      add(new THREE.BoxGeometry(2.6, 5.6, 2.6), darkMat, -9, 2.8, -9);
+      add(new THREE.BoxGeometry(1.2, 1.2, 1.2), darkMat, 6.5, 0.6, -6.5, 0.4);
+      add(new THREE.BoxGeometry(1.2, 1.2, 1.2), darkMat, 7.4, 0.6, -7.2, 0.9);
+      add(new THREE.BoxGeometry(1.6, 0.9, 1.2), darkMat, -5.6, 0.45, -6.8, -0.3);
+    } catch (e) {}
     const plan = lobbyPlan();
     LOBBY3D.figs = []; LOBBY3D.names = [];
     lobbySpawn(lobbyPlan());
@@ -2930,7 +2946,7 @@ function create(ctx) {
       let f = null;
       try { f = character.make(i * 3, { height: 1.75 }); } catch (e) { f = null; }
       if (!f) f = lobbyFigure(p.color);                 // احتياطي لو الـGLB ما اتحمّلش
-      f.position.set((i - 1.5) * 1.05, 0, 0);
+      f.position.set((i - 1.5) * 1.15, 0, Math.abs(i - 1.5) * 0.18);
       f.rotation.y = (i - 1.5) * -0.1;
       f.userData.phase = i * 1.7;
       LOBBY3D.scene.add(f);
@@ -2943,8 +2959,8 @@ function create(ctx) {
       LOBBY3D.figs.push(f);
       const el = document.createElement('div');
       el.textContent = p.name;
-      el.style.cssText = 'position:absolute;transform:translate(-50%,-100%);font:700 13px Cairo,sans-serif;color:' +
-        p.color + ';text-shadow:0 2px 6px #000;white-space:nowrap';
+      el.style.cssText = 'position:absolute;transform:translate(-50%,-100%);font:800 18px Cairo,sans-serif;color:' +
+        p.color + ';text-shadow:0 2px 8px #000,0 0 3px #000;white-space:nowrap;padding:1px 6px;border-radius:8px;background:#00000055';
       LOBBY3D.box.appendChild(el);
       LOBBY3D.names.push(el);
     });
@@ -2956,9 +2972,9 @@ function create(ctx) {
     LOBBY3D.raf = requestAnimationFrame(lobbyFrame);
     LOBBY3D.t += 0.016;
     const t = LOBBY3D.t;
-    const a = t * 0.22, r = 4.6;
-    LOBBY3D.cam.position.set(Math.sin(a) * r, 1.6 + Math.sin(t * 0.5) * 0.07, Math.cos(a) * r);
-    LOBBY3D.cam.lookAt(0, 1.0, 0);
+    const a = -0.55 - t * 0.1, r = 6.4;   // تبدأ من يمين الفريق وتلف على الشمال (٣:٠٨)
+    LOBBY3D.cam.position.set(Math.sin(a) * r, 1.72 + Math.sin(t * 0.5) * 0.06, Math.cos(a) * r);
+    LOBBY3D.cam.lookAt(0, 0.95, 0);
     try { character.update(0.016); } catch (e) {}
     for (const f of LOBBY3D.figs) {
       const ph = f.userData.phase || 0;
@@ -2999,6 +3015,20 @@ function create(ctx) {
       close.style.cssText = 'position:absolute;top:12px;left:14px;padding:6px 12px;border-radius:10px;background:#ffffff22;z-index:3';
       close.addEventListener('pointerdown', () => lobbyHide());
       box.appendChild(close);
+      /* اختيار الفريق: أخضر / أحمر — الاسم واللون بيتغيّروا قبل البدء */
+      const teams = document.createElement('div');
+      teams.style.cssText = 'position:absolute;bottom:20px;right:16px;display:flex;gap:8px;z-index:3';
+      const mkTeam = (id, label, color) => {
+        const d = document.createElement('div');
+        d.textContent = label;
+        d.dataset.team = id;
+        d.style.cssText = 'padding:8px 14px;border-radius:10px;font:700 14px Cairo,sans-serif;background:' + color + '33;border:1px solid ' + color + ';color:' + color;
+        d.addEventListener('pointerdown', () => lobbyPickTeam(id));
+        return d;
+      };
+      teams.appendChild(mkTeam('green', 'الفريق الأخضر', '#35d05a'));
+      teams.appendChild(mkTeam('red', 'الفريق الأحمر', '#ff4b3e'));
+      box.appendChild(teams);
       const go = document.createElement('div');
       go.textContent = 'اختيار الوضع';
       go.style.cssText = 'position:absolute;bottom:20px;left:50%;transform:translateX(-50%);padding:12px 26px;border-radius:12px;background:#d8b45a;color:#111;font-weight:700;z-index:3';
@@ -3025,6 +3055,29 @@ function create(ctx) {
     return box;
   }
 
+  /* consumed by: أزرار الفريق في اللوبي — بتضبط FLOW.faction ولوّن الدواير */
+  function lobbyPickTeam(id) {
+    const team = id === 'red' ? 'red' : 'green';
+    LOBBY3D.team = team;
+    FLOW.faction = team;
+    const col = team === 'red' ? '#ff4b3e' : '#35d05a';
+    (LOBBY3D.pads || []).forEach((pad, i) => {
+      try {
+        pad.material.color = new THREE.Color(i === 0 ? col : SQ_COLORS[i % SQ_COLORS.length]);
+        pad.material.opacity = i === 0 ? 0.55 : 0.3;
+      } catch (e) {}
+    });
+    try {
+      const box = LOBBY3D.box;
+      if (box) for (const d of box.querySelectorAll('[data-team]')) {
+        const on = d.dataset.team === team;
+        d.style.background = (on ? '#ffffff22' : '#ffffff08');
+        d.style.fontWeight = on ? '800' : '600';
+      }
+    } catch (e) {}
+    return team;
+  }
+
   function lobbyHide() {
     LOBBY3D.on = false;
     if (LOBBY3D.raf) { try { cancelAnimationFrame(LOBBY3D.raf); } catch (e) {} LOBBY3D.raf = 0; }
@@ -3047,7 +3100,7 @@ function create(ctx) {
     MODE_ORDER, maxPlayersFor,
     points: () => S.points, waves: () => S.waves,
     on, off, destroy,
-    lobby: lobbyShow, lobbyHide, lobbyPlan, lobby3dState: () => ({ on: LOBBY3D.on, figs: LOBBY3D.figs.length, names: LOBBY3D.names.map(e => e.textContent), t: LOBBY3D.t, camX: LOBBY3D.cam ? +LOBBY3D.cam.position.x.toFixed(2) : 0, headY: LOBBY3D.figs[0] && LOBBY3D.figs[0].userData.head ? +LOBBY3D.figs[0].userData.head.position.y.toFixed(3) : 0 }),
+    lobby: lobbyShow, lobbyHide, lobbyPlan, lobbyPickTeam, lobby3dState: () => ({ on: LOBBY3D.on, figs: LOBBY3D.figs.length, names: LOBBY3D.names.map(e => e.textContent), t: LOBBY3D.t, camX: LOBBY3D.cam ? +LOBBY3D.cam.position.x.toFixed(2) : 0, headY: LOBBY3D.figs[0] && LOBBY3D.figs[0].userData.head ? +LOBBY3D.figs[0].userData.head.position.y.toFixed(3) : 0 }),
     config: () => (S.cfg ? Object.assign({}, S.cfg) : null),
     phase: () => S.phase
   };

@@ -430,3 +430,11 @@ const lp = api.lobbyPlan();
 ok(lp.length === 4, 'اللوبي: ٤ شخصيات');
 ok(new Set(lp.map(p => p.color)).size === 4, 'اللوبي: كل شخصية لون مختلف');
 ok(lp.every(p => p.name && p.name.length), 'اللوبي: كل شخصية لها اسم');
+
+/* الساحة ٤×٤ + خريطة صغيرة + اختيار الفريق (٣:٠٨) */
+const bp4 = api.botPlan({ mode: 'arena', botCount: 7, botSide: 'both', playerCount: 1, squadSize: 4 });
+ok(bp4.me === 3 && bp4.vs === 4, 'الساحة: ٧ بوتات = ٣ معايا و٤ ضدي (٤×٤)');
+ok(api.MODES.arena.mapSize === 'small', 'الساحة: خريطة صغيرة افتراضيًا');
+ok(api.lobbyPickTeam('red') === 'red', 'اللوبي: اختيار الفريق الأحمر');
+ok(api.flowState().faction === 'red', 'اللوبي: الفريق بيتحفظ في FLOW');
+api.lobbyPickTeam('green');
