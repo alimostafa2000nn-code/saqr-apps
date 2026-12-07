@@ -271,16 +271,22 @@ function mapMode(id){
   if(/^map_training/.test(id)) return 'training';
   return 'classic';
 }
-on('menu_start', cfg => { (async () => {
-  try {
-    const id = (cfg && cfg.map) || 'map_arena_yard';
-    const j = await loadMap(id);
-    const mid = MENU_MODE[(cfg && cfg.mode) || ''] || mapMode(id);
-    if (j) { modes.setMap(j);
-      classicEnded = 0; graceUntil = performance.now() + 3000;
-      spawnBotsNow((cfg && cfg.bots) || 8, ((cfg && cfg.level) || 1) - 1); }
-  } catch (e) { console.warn('menu_start', e); }
-})(); });
+async function startMatch(cfg){
+  cfg = cfg || {};
+  const id = cfg.map || 'map_arena_yard';
+  const j = await loadMap(id);
+  const mid = MENU_MODE[cfg.mode || ''] || mapMode(id);
+  if (j) { modes.setMap(j);
+    classicEnded = 0; graceUntil = performance.now() + 3000;
+    spawnBotsNow(cfg.bots || 8, (cfg.level || 1) - 1);
+    // الهوك بينادي الماتش مباشرة: لو الوضع لسه ما بدأش (شاشة اللوبي)، نبدأه هنا
+    try { const ph=(modes.state()||{}).phase; if(ph!=='live'&&ph!=='countdown') modes.start({mode:mid,playerCount:cfg.bots||8,countdown:0,host:true}); } catch (e) {}
+  }
+  return {map:id,mode:mid,phase:(function(){try{return (modes.state()||{}).phase}catch(e){return null}})()};
+}
+on('menu_start', cfg => { startMatch(cfg).catch(e => console.warn('menu_start', e)); });
+// هوك للفرق: تشغيل ماتش كامل في متصفح بلا واجهة بدون المرور على المنيو
+window.__START_MATCH = (mapId, opts) => startMatch(Object.assign({}, opts || {}, {map: mapId || (opts && opts.map) || 'map_arena_yard'}));
 
 let _loadP=null;
 async function loadMap(id){
