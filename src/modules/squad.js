@@ -251,7 +251,7 @@ function buildHud() {
     // شريط الفريق (175/185)
     // ٣: پانل واحد — الأسماء فوق والأزرار تحت في نفس الكونتينر (كانوا كونتينرين متراكبين ٢٤px).
     // max-height بـvmin عشان ما يوصلش لعصا الحركة على أي ارتفاع شاشة (عصا الحركة bottom:6vmin + 26vmin).
-    const squad = el('div', 'position:absolute;left:8px;top:92px;width:100px;max-height:42vmin;overflow-y:auto;display:flex;flex-direction:column;gap:3px;font-size:11px;text-shadow:0 1px 3px #000;pointer-events:none');
+    const squad = el('div', 'position:absolute;left:8px;top:92px;width:120px;max-height:42vmin;overflow-y:auto;display:flex;flex-direction:column;gap:3px;font-size:11px;text-shadow:0 1px 3px #000;pointer-events:none');
     squad.id = 'sq-squad';
     const rows = el('div', 'display:flex;flex-direction:column;gap:3px;min-width:0');
     rows.id = 'sq-rows';
@@ -778,7 +778,7 @@ function renderHud() {
       const row = el('div', 'display:flex;gap:6px;align-items:center;background:#00000066;border-radius:8px;padding:2px 7px;min-width:0;white-space:nowrap;overflow:hidden');
       // النقطة دايرة CSS مش جليف — ●/✚/☠ بيطلعوا مربع فاضي على خطوط الأندرويد القديمة
       row.appendChild(el('span', 'flex:0 0 auto;width:7px;height:7px;border-radius:50%;background:' + col + ';display:inline-block'));
-      row.appendChild(el('span', 'flex:1 1 auto;min-width:30px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', x.name || '—'));
+      row.appendChild(el('span', 'flex:1 1 auto;min-width:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', x.name || '—'));
       row.appendChild(el('span', 'opacity:.65;font-size:10px;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', role));
       row.appendChild(el('span', 'opacity:.8;flex:0 0 auto', x.dead ? T('sq_dead') : x.down ? T('sq_down') : AD(Math.round(x.hp || 0))));
       hud.rows.appendChild(row);
