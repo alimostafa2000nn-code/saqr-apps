@@ -14,6 +14,7 @@ class FakeAC {
   resume() { return Promise.resolve(); }
 }
 globalThis.AudioContext = FakeAC;
+globalThis.__AUDIO_NO_AUTOWARM = true;   // الاختبار بيشغّل التسخين بنفسه
 
 const A = await import('../src/audio.js');
 let pass = 0, fail = 0;
@@ -24,6 +25,7 @@ ok(A.WARM_ALL.length >= 250, 'WARM_ALL lists every shipped sound (' + A.WARM_ALL
 
 // ١) قبل التسخين: play ممنوع يعمل fetch، وبيسجل الناقص
 fetchCalls = 0;
+A.WARM_STAT.total = 253; A.WARM_STAT.finished = false;   // التسخين شغال
 const r = A.play('weapons/m416.ogg', {});
 ok(r === false, 'play() refuses a sound that is not warm yet');
 ok(fetchCalls === 0, 'play() did NOT fetch at runtime');
@@ -39,6 +41,22 @@ ok(fetchCalls === 1, 'warmAll is the only place that fetches');
 ok(A.isReady('weapons/m416.ogg') === true, 'file is ready after warm-up');
 ok(A.play('weapons/m416.ogg', { vol: 0.5 }) === true, 'play() works with no fetch after warm-up');
 ok(st.bytes > 0 && st.ms >= 0, 'warm stats carry bytes and time');
+
+// ٢ب) شبكة الأمان: لو التسخين خلص والملف لسه مش جاهز، بيحمّله مرة واحدة بدل السكوت
+A.WARM_STAT.finished = true;
+fetchCalls = 0;
+A.play('weapons/ak47.ogg', {});
+await new Promise(r => setTimeout(r, 20));
+ok(fetchCalls === 1, 'fallback loads a not-ready sound once when warm is done');
+
+// ٣) تشخيص
+const d = A.diag();
+ok(d && d.ctx === 'running' && d.base === 'assets/audio/', 'diag() بيرجّع حالة السياق والأساس');
+ok(typeof d.ready === 'number' && Array.isArray(d.errors), 'diag() فيه عدد الجاهز والأخطاء');
+
+// ٢ج) اختبار مسموع بدون ملفات
+const tt = A.testTone();
+ok(tt && tt.ok === true && tt.state === 'running', 'testTone بيشتغل من غير أي ملف صوت');
 
 // ٣) ملف مش في قايمة التسخين = ناقص حقيقي
 A.play('does/not/exist.ogg', {});

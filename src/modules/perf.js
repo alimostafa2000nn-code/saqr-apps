@@ -303,6 +303,18 @@ window.__PERF = {
   // قفل الفريم على ٣٠/٦٠ (اختياري — بيقلل الحرارة والبطارية)
   cap: (fps) => { S.capMs = fps ? 1000 / fps : 0; return S.capMs; },
   scale: (v) => { S.scale = Math.max(0.5, Math.min(1, +v || 1)); if (S.ctx && S.ctx.renderer) applyScale(S.ctx.renderer, S.scale); return S.scale; },
+  // تقرير قصير قابل للنسخ — رسالة واحدة تتبعت لما اللعبة تتجمّد
+  report: () => {
+    const st = infoState();
+    const worst = st.worst.slice(-3).map(x => Math.round(x.ms) + 'ms' + (x.why ? '(' + x.why + ')' : '')).join(' ') || '—';
+    let lk = null;
+    try { lk = (typeof window.__LIGHT === 'object' && window.__LIGHT.stats) ? window.__LIGHT.stats() : null; } catch (e) {}
+    return 'fps ' + st.fps + ' · p50 ' + st.p50 + 'ms · p95 ' + st.p95 + 'ms · أسوأ ' + worst +
+      ' · calls ' + st.calls + ' · tris ' + st.tris +
+      ' · مواد ' + (lk ? lk.newMats : '؟') + ' · تكستشرات ' + st.textures +
+      ' · scale ' + st.scale + ' · post ' + (st.post ? 'on' : 'off') +
+      ' · جهاز ' + (st.device && st.device.gpu ? st.device.gpu.slice(0, 40) : '؟');
+  },
   stepDown, stepUp,
   probe: (r) => classify(r),
   quality: (q) => { setQuality(q); return q; },

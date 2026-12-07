@@ -11,6 +11,15 @@
 // مفيش موسيقى: البند ١٠٤ في REQS.md (طلب علي) "مفيش موسيقى في اللعبة خالص". اقتراح ٢٣٨/٢٣٩
 // بيتعارضوا مع الطلب ده، فمتسابين للتقرير ومش متعملين هنا.
 const BASE = 'assets/audio/';
+
+// ---------- سجل أخطاء الصوت (بيظهر في __AUDIO_DIAG) ----------
+const ERRORS = [];
+function logErr(where, e) {
+  const msg = String((e && e.message) || e || '');
+  try { ERRORS.push({ at: Date.now(), where, msg }); if (ERRORS.length > 40) ERRORS.shift(); } catch (_) {}
+  try { (window.__ERRORS = window.__ERRORS || []).push({ at: Date.now(), where: 'audio:' + where, msg }); } catch (_) {}
+  try { console.warn('[audio]', where, msg); } catch (_) {}
+}
 let ctx = null, master = null, muted = false;
 const cache = new Map();
 let BUS = null, ECHO = null, NOISE = null;
@@ -32,7 +41,35 @@ export function initAudio() {
   const wet = ctx.createGain(); wet.gain.value = 0.5;
   din.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(BUS.fx);
   ECHO = { in: din, delay: dl, fb, wet };
+  armResume();
+  // التسخين بيبدأ من هنا لوحده — مش مستني أي وحدة تانية تناديه.
+  // (لو audiofx مش متستورد في البيلد، الصوت كان بيبقى صامت تماماً؛ ده اللي بيمنع التكرار)
+  try { startWarm(); } catch (e) { logErr('startWarm', e); }
   return ctx;
+}
+
+// محاولة فك القفل على كل لمسة/ضغطة لحد ما الحالة تبقى running — مش مرة واحدة بس.
+let armed = false, resumeTimer = null;
+function armResume() {
+  if (armed) return;
+  armed = true;
+  const tryIt = () => {
+    // لو السياق لسه مااتعملش (يعني أول لمسة حصلت قبل ما main.js يربط مستمعيه)،
+    // بنعمله هنا — إحنا جوه اللمسة نفسها، فالسياق بيبدأ running مش suspended.
+    if (!ctx) { try { initAudio(); } catch (e) { logErr('initInGesture', e); } }
+    if (!ctx) return;
+    if (ctx.state === 'running') { if (resumeTimer) { clearInterval(resumeTimer); resumeTimer = null; } return; }
+    try {
+      const pr = ctx.resume();
+      if (pr && pr.catch) pr.catch(e => logErr('resume', e));
+    } catch (e) { logErr('resume', e); }
+  };
+  try {
+    const evs = ['pointerdown', 'touchstart', 'touchend', 'mousedown', 'click', 'keydown'];
+    for (const ev of evs) window.addEventListener(ev, tryIt, { passive: true, capture: true });
+    document.addEventListener('visibilitychange', tryIt);
+    resumeTimer = setInterval(tryIt, 1500);
+  } catch (e) { logErr('armResume', e); }
 }
 export function resumeAudio() { if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {}); }
 export function setMuted(m) { muted = !!m; if (master) master.gain.value = m ? 0 : 0.85; }
@@ -121,6 +158,78 @@ export function warmAll(list, { concurrency = 4, onProgress } = {}) {
   });
 }
 
+// ---------- شبكة أمان التحميل ----------
+let fbInflight = 0, fbTotal = 0;
+const FB_MAX_INFLIGHT = 2, FB_MAX_TOTAL = 40;
+function fallbackLoad(p, opts) {
+  if (fbTotal >= FB_MAX_TOTAL || fbInflight >= FB_MAX_INFLIGHT) return false;
+  if (cache.has(p) && READY.has(p)) return false;
+  fbTotal++; fbInflight++;
+  load(p).then(buf => {
+    fbInflight--;
+    if (buf) { try { play(p, opts); } catch (e) { logErr('fallbackPlay', e); } }
+  }).catch(e => { fbInflight--; logErr('fallbackLoad', e); });
+  return true;
+}
+
+// التسخين بيبدأ مرة واحدة بس، سواء من هنا أو من audiofx
+let warmStarted = false;
+export function startWarm(list) {
+  if (warmStarted || !ctx) return false;
+  try { if (typeof window !== 'undefined' && window.__AUDIO_NO_AUTOWARM) return false; } catch (e) { /* ignore */ }
+  warmStarted = true;
+  warmAll(list || WARM_MATCH, { concurrency: 3 });
+  return true;
+}
+
+// ---------- تشخيص ----------
+export function diag() {
+  return {
+    proto: (typeof location !== 'undefined' ? location.protocol : '?'),
+    base: BASE,
+    ctx: ctx ? ctx.state : 'none',
+    sampleRate: ctx ? ctx.sampleRate : null,
+    time: ctx ? +ctx.currentTime.toFixed(2) : null,
+    muted: !!muted,
+    ready: READY.size,
+    warm: { total: WARM_STAT.total, ok: WARM_STAT.ok, failed: WARM_STAT.failed, finished: WARM_STAT.finished, ms: WARM_STAT.ms },
+    missing: MISSING.slice(0, 12),
+    fallbackLoads: fbTotal,
+    errors: ERRORS.slice(-6),
+  };
+}
+try { if (typeof window !== 'undefined') window.__AUDIO_DIAG = diag; } catch (e) { /* ignore */ }
+
+
+// ---------- اختبار مسموع بدون أي ملفات ----------
+// بيفرّق بين مشكلتين: (أ) السياق نفسه ميّت/مقفول  (ب) السياق شغال والملفات هي المشكلة.
+export function testTone(freq = 660, dur = 0.45) {
+  const c = initAudio();
+  if (!c) return { ok: false, why: 'no-ctx' };
+  try {
+    const t = c.currentTime;
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.5, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(t); o.stop(t + dur + 0.05);
+    return { ok: true, state: c.state, at: +t.toFixed(2), freq };
+  } catch (e) { logErr('testTone', e); return { ok: false, why: String((e && e.message) || e) }; }
+}
+try {
+  if (typeof window !== 'undefined') {
+    window.__AUDIO_TEST = testTone;
+    // __AUDIO_TEST_LOOP(true) — صفير كل ٢ ثانية لحد ما تقفله؛ بيشتغل من غير أي ملف صوت
+    window.__AUDIO_TEST_LOOP = (on) => {
+      if (window.__ATL) { clearInterval(window.__ATL); window.__ATL = null; }
+      if (on) window.__ATL = setInterval(() => testTone(660, 0.2), 2000);
+      return !!window.__ATL;
+    };
+  }
+} catch (e) { /* ignore */ }
+
 function noiseBuffer() {
   if (NOISE || !ctx) return NOISE;
   const n = Math.floor(ctx.sampleRate * 1.0);
@@ -172,6 +281,12 @@ export function play(p, { vol = 1, rate = 1, pan = 0, delay = 0, bus = 'fx', lp 
     // ممنوع fetch وقت التشغيل. لو الملف في قايمة التسخين فهو في الطريق (لسه بيتفك) —
     // مش ناقص، فمش بنسجله؛ لو مش في القايمة خالص ده ملف ناقص فعلًا وبيتسجل.
     if (!WARMED.has(p)) noteMissing(p);
+    // شبكة أمان: بدل السكوت الكامل لو التسخين اتأخر أو ماشتغلش، بنحمّل الملف مرة واحدة
+    // بسقف صارم (٢ في نفس الوقت، ٤٠ في الجلسة) وبعدها بنشغّله.
+    // شبكة الأمان بتشتغل بس لو التسخين مش شغال (مابدأش أو خلص) — أثناء التسخين
+    // بنسكت زي الأصل، عشان مفيش فك على المين ثريد وسط الماتش.
+    const warming = !!(WARM_STAT.total && !WARM_STAT.finished);
+    if (!warming) fallbackLoad(p, arguments[1] || {});
     return false;
   }
   {
@@ -746,3 +861,8 @@ export const WARM = ['ui/ui_click.ogg', 'ui/ui_confirm.ogg', 'hitmarkers/hit_bod
   'handling/rifle_ads_out.ogg', 'handling/smg_reload_full.ogg', 'handling/pistol_reload_full.ogg',
   'handling/sniper_reload_full.ogg', 'handling/shotgun_reload_full.ogg', 'handling/lmg_reload_full.ogg',
   'weapons/m416.ogg', 'weapons/mp5k.ogg', 'weapons/s686.ogg', 'weapons/p92.ogg', 'weapons/m24.ogg', 'weapons/m249.ogg'];
+
+// المستمعين بيتحطوا وقت تحميل الموديول نفسه، مش جوه initAudio:
+// main.js بيربط unlockAudio بـ{once:true}، فلو أول لمسة حصلت قبل ما السكريبت يخلص،
+// unlockAudio بيضيع للأبد والسياق مااتعملش خالص = صمت تام. ده مش هيحصل هنا.
+try { if (typeof window !== 'undefined') armResume(); } catch (e) { /* ignore */ }

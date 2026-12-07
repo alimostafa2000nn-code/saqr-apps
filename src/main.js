@@ -49,6 +49,7 @@ import './modules/deathscreen.js';
 import './modules/descent.js';
 import './modules/economy.js';
 import './modules/squad.js';
+import './modules/audiodiag.js';   // زرار «اختبار الصوت» + سطر التشخيص (فريق الصوت)
 
 import './modules/loadingscreen.js';
 // botselect: الملف عمره ما وصل الفرع (كان بيوقف الـbuild). شاشة البوتات موجودة أصلاً في menu.js (العدد 2-20 + 5 مستويات)
