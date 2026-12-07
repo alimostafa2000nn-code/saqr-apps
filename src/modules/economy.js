@@ -1410,8 +1410,72 @@ export function playEmote() {
   m.bub.innerHTML = iconOf('emote', it.color || '#ffe9b0');
   m.bub.classList.add('on');
   emoteT = Date.now() + EMOTE_MS;
+  try { playEmoteOn(playerObj()); } catch (e) {}   // الرقصة على الموديل لو موجود
   emit('economy_emote', { id: it.id });
   return true;
+}
+
+/* ============================== رقصة على الموديل (٥٥٤ في اللوبي) ==============================
+   اللعبة مفيهاش كليب رقص في الأصول (١٨ كليب كلهم حركة/قتال)، فبنعمل الرقصة بالعضم نفسه:
+   نرفع الإيدين ونهزّ الحوض والصدر ٢.٦ ثانية وبعدها نرجّع كل عظمة زي ما كانت.
+   أي فريق عنده موديل (اللوبي مثلاً) بينادي `__ECO.playEmoteOn(model)` وخلاص. */
+const DANCE_MS = 2600;
+const DANCE_BONES = ['hips', 'spine', 'chest', 'head', 'upperarm_l', 'upperarm_r', 'forearm_l', 'forearm_r'];
+const DANCE = { obj: null, t0: 0, timer: 0, saved: [] };
+
+function danceBones(obj) {
+  const found = {};
+  try {
+    obj.traverse(o => { if (o.isBone && DANCE_BONES.indexOf(o.name) >= 0 && !found[o.name]) found[o.name] = o; });
+  } catch (e) {}
+  return found;
+}
+
+export function stopEmote() {
+  if (DANCE.timer) { try { clearTimeout(DANCE.timer); } catch (e) {} DANCE.timer = 0; }
+  for (const s of DANCE.saved) {
+    try { s.bone.quaternion.copy(s.q); s.bone.position.copy(s.p); } catch (e) {}
+  }
+  DANCE.saved = []; DANCE.obj = null;
+  return true;
+}
+
+export function playEmoteOn(obj) {
+  if (!obj) return { ok: false, why: 'no-obj' };
+  if (typeof THREE === 'undefined') return { ok: false, why: 'no-three' };
+  const b = danceBones(obj);
+  const names = Object.keys(b);
+  if (!names.length) return { ok: false, why: 'no-bones' };
+  stopEmote();
+  DANCE.saved = names.map(n => ({ bone: b[n], q: b[n].quaternion.clone(), p: b[n].position.clone() }));
+  DANCE.obj = obj; DANCE.t0 = Date.now();
+  const q = new THREE.Quaternion(), ax = new THREE.Vector3();
+  const turn = (bone, axis, a) => {
+    if (!bone) return;
+    ax.set(axis === 'x' ? 1 : 0, axis === 'y' ? 1 : 0, axis === 'z' ? 1 : 0);
+    q.setFromAxisAngle(ax, a);
+    bone.quaternion.multiply(q);
+  };
+  const step = () => {
+    if (!DANCE.obj) return;
+    const t = (Date.now() - DANCE.t0) / 1000;
+    if (t * 1000 >= DANCE_MS) { stopEmote(); return; }
+    for (const s of DANCE.saved) { s.bone.quaternion.copy(s.q); s.bone.position.copy(s.p); }
+    const w = Math.sin(t * 7.6);          // الإيقاع السريع
+    const slow = Math.sin(t * 3.8);       // التمايل
+    turn(b.upperarm_l, 'z', 0.95 + 0.22 * w);    // رفع الإيد + نطر
+    turn(b.upperarm_r, 'z', -(0.95 + 0.22 * -w));
+    turn(b.forearm_l, 'x', -0.5 + 0.35 * w);
+    turn(b.forearm_r, 'x', -0.5 - 0.35 * w);
+    turn(b.spine, 'y', 0.18 * slow);
+    turn(b.chest, 'y', -0.12 * slow);
+    turn(b.head, 'y', 0.10 * slow);
+    turn(b.head, 'x', 0.06 * w);
+    if (b.hips) b.hips.position.y = (DANCE.saved.find(s => s.bone === b.hips) || {}).p.y + 0.035 * Math.abs(w);
+    DANCE.timer = setTimeout(step, 16);
+  };
+  step();
+  return { ok: true, ms: DANCE_MS, bones: names.length };
 }
 
 function refreshEmote() {
@@ -2024,7 +2088,7 @@ register('economy', {
         }),
         weaponClass,
         look: applyLook, lookSkin, emote: playEmote, emoteItem, setLook, pickVariantId,
-        weaponLevel, vehiclePaint, chutePaint, applyBadge, ensureBadge,
+        weaponLevel, vehiclePaint, chutePaint, applyBadge, ensureBadge, playEmoteOn, stopEmote,
         test: __test,
       };
     } catch (e) {}

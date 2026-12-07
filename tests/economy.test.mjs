@@ -613,5 +613,8 @@ ok4(bone.children.filter(c => c.name === 'eco_shoulder_badge').length === 1, 'ap
 ok4(E.applyBadge(new THREE.Group()).ok === false, 'a model with no shoulder bone is a quiet no-op, not a crash');
 
 ok4(E.ensureBadge() === false, 'ensureBadge is a quiet no-op when there is no player model in hand');
+ok4(E.playEmoteOn(null).ok === false, 'playEmoteOn with no model is a quiet no-op');
+ok4(E.playEmoteOn(new THREE.Group()).why === 'no-bones', 'playEmoteOn on a model with no rig bones says so instead of crashing');
+ok4(E.stopEmote() === true, 'stopEmote is safe to call when nothing is dancing');
 console.log(fail ? '\n' + fail + ' FAILED, ' + pass + ' passed' : '\nALL ECONOMY TESTS PASSED (' + pass + ' passed)');
 process.exit(fail ? 1 : 0);
