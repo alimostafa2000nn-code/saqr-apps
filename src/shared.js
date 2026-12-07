@@ -3,7 +3,9 @@
 
 // ---------- registry ----------
 // DEV: كاشف الوصول لدوال مش موجودة. true في التطوير، false في الباندل (build.sh).
-export const DEV = true;
+/* الافتراضي true في التطوير. build.sh بينزّله بـ --define:__DEV__=false.
+   الـProxy بيلوّج 'is not provided' — ده اللي مسك character.init. */
+export const DEV = typeof __DEV__ !== 'undefined' ? __DEV__ : true;
 
 const RAW = new Map();
 const CACHE = new WeakMap();
