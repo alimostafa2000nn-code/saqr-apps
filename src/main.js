@@ -1224,6 +1224,7 @@ let FPS_CAP=0;try{FPS_CAP=Math.max(0,+(localStorage.getItem('maydan_fps_cap')||0
 let CAP_SKIPS=0;
 // ٨٢٢: شاشة اختيار الشخصية أو الإعدادات مفتوحة = الحركة والإدخال بيقفوا، الرسم بيكمل
 function uiPaused(){try{return !!((charselect.isCharSelectOpen&&charselect.isCharSelectOpen())||(settings.isSettingsOpen&&settings.isSettingsOpen()))}catch(e){return false}}
+window.__PAUSED=()=>uiPaused();
 function loop(n){
   // التسجيل في أول الحلقة مش في آخرها: أي استثناء جوه الفريم ما يوقفش اللوب للأبد.
   requestAnimationFrame(loop);
