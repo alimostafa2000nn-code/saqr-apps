@@ -1033,21 +1033,24 @@ function smoothGrass(base, rep) {
   x.fillStyle = base; x.fillRect(0, 0, N, N);
   const rnd = rngOf(9137);
   const cols = ['#4a5a28', '#5a6b33', '#647539', '#42521f', '#6b7d42'];
+  const W9 = (px, py, fn) => { for (const dx of [-N, 0, N]) for (const dy of [-N, 0, N]) fn(px + dx, py + dy); };
   for (let i = 0; i < 2600; i++) {
     x.fillStyle = cols[(rnd() * cols.length) | 0];
     x.globalAlpha = 0.35 + rnd() * 0.45;
-    x.beginPath(); x.arc(rnd() * N, rnd() * N, 1.5 + rnd() * 6, 0, 6.29); x.fill();
+    const px = rnd() * N, py = rnd() * N, rr2 = 1.5 + rnd() * 6;
+    W9(px, py, (qx, qy) => { x.beginPath(); x.arc(qx, qy, rr2, 0, 6.29); x.fill(); });
   }
   x.globalAlpha = 1;
   for (let i = 0; i < 5200; i++) {
     const px = rnd() * N, py = rnd() * N, ln = 1.5 + rnd() * 4, a = (rnd() - 0.5) * 0.8 - Math.PI / 2;
     x.strokeStyle = rnd() > 0.5 ? '#7d9a4a' : '#3f5726';
     x.lineWidth = 0.8;
-    x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * ln, py + Math.sin(a) * ln); x.stroke();
+    W9(px, py, (qx, qy) => { x.beginPath(); x.moveTo(qx, qy); x.lineTo(qx + Math.cos(a) * ln, qy + Math.sin(a) * ln); x.stroke(); });
   }
   for (let i = 0; i < 90; i++) {
     x.fillStyle = 'rgba(120,96,62,' + (0.10 + rnd() * 0.18).toFixed(2) + ')';
-    x.beginPath(); x.arc(rnd() * N, rnd() * N, 2 + rnd() * 7, 0, 6.29); x.fill();
+    const px = rnd() * N, py = rnd() * N, rr3 = 2 + rnd() * 7;
+    W9(px, py, (qx, qy) => { x.beginPath(); x.arc(qx, qy, rr3, 0, 6.29); x.fill(); });
   }
   const t = new THREE.CanvasTexture(cv);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;

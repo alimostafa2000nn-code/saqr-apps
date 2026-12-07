@@ -45,10 +45,10 @@ const TOD = [
   { h: 4.4,  sun: 0x1a2a48, sunI: 0.00, zen: 0x060a12, hor: 0x101a2a, gnd: 0x080a0e, hemiSky: 0x1a2540, hemiGnd: 0x0b0d12, fog: 0.0038, hemiI: 0.30, exp: 0.85 },
   { h: 6.0,  sun: 0xffb070, sunI: 1.30, zen: 0x2a4877, hor: 0xe6a678, gnd: 0x2a2018, hemiSky: 0x6a86b0, hemiGnd: 0x4a3a2a, fog: 0.0034, hemiI: 0.75, exp: 1.00 },
   // ٧٩٥: لوحة علي من فيديو ببجي — سماء رمادي وردي باهت #8E8282، فوقها #A8ACB8، هيز، تشبّع قليل
-  { h: 8.0,  sun: 0xfff3e6, sunI: 1.80, zen: 0xa8acb8, hor: 0x8e8282, gnd: 0x6f6a66, hemiSky: 0xb6b4b8, hemiGnd: 0x8e8282, fog: 0.0042, hemiI: 1.15, exp: 0.95 },
-  { h: 12.0, sun: 0xfff6ea, sunI: 1.90, zen: 0xa8acb8, hor: 0x8e8282, gnd: 0x6f6a66, hemiSky: 0xb8b8bc, hemiGnd: 0x8e8282, fog: 0.0038, hemiI: 1.10, exp: 0.94 },
+  { h: 8.0,  sun: 0xfff3e6, sunI: 1.44, zen: 0xa8acb8, hor: 0x8e8282, gnd: 0x6f6a66, hemiSky: 0xb6b4b8, hemiGnd: 0x8e8282, fog: 0.0042, hemiI: 1.15, exp: 0.95 },
+  { h: 12.0, sun: 0xfff6ea, sunI: 1.52, zen: 0xa8acb8, hor: 0x8e8282, gnd: 0x6f6a66, hemiSky: 0xb8b8bc, hemiGnd: 0x8e8282, fog: 0.0038, hemiI: 1.10, exp: 0.94 },
   // ٧٧٢: الشمس كانت برتقالي فاقع (#ffc07a) فكل حاجة بتبان صفرا. أبيض دافي، وسماء وأرض محايدين.
-  { h: 16.6, sun: 0xfff2e4, sunI: 1.95, zen: 0xa4a8b4, hor: 0x8e8282, gnd: 0x6b6660, hemiSky: 0xb2b4ba, hemiGnd: 0x8a8078, fog: 0.0038, hemiI: 1.15, exp: 0.95 },
+  { h: 16.6, sun: 0xfff2e4, sunI: 1.56, zen: 0xa4a8b4, hor: 0x8e8282, gnd: 0x6b6660, hemiSky: 0xb2b4ba, hemiGnd: 0x8a8078, fog: 0.0038, hemiI: 1.15, exp: 0.95 },
   { h: 18.3, sun: 0xff9c52, sunI: 1.85, zen: 0x2f5890, hor: 0xf0a862, gnd: 0x342418, hemiSky: 0x8aa4cc, hemiGnd: 0x8a5c34, fog: 0.0028, hemiI: 0.92, exp: 0.98 },
   { h: 19.4, sun: 0xff6a3a, sunI: 0.55, zen: 0x1c2c4c, hor: 0x9a5c44, gnd: 0x1e1610, hemiSky: 0x44567a, hemiGnd: 0x34281e, fog: 0.0034, hemiI: 0.55, exp: 1.00 },
   { h: 20.6, sun: 0x22304a, sunI: 0.05, zen: 0x080d16, hor: 0x141c2a, gnd: 0x0a0c10, hemiSky: 0x1c2842, hemiGnd: 0x0c0e14, fog: 0.0038, hemiI: 0.35, exp: 0.90 },
@@ -828,7 +828,7 @@ function applyTOD(h) {
     else if (S.scene.background && S.scene.background.isColor) S.scene.background.copy(p.hor);
     else S.scene.background = p.hor.clone();
   }
-  if (S.renderer) S.renderer.toneMappingExposure = S.preset.exposure * p.exp * 1.06 * expoK();
+  if (S.renderer) S.renderer.toneMappingExposure = S.preset.exposure * p.exp * 0.85 * expoK();
   // ٧٩٦: تشبّع المشهد −٣٥٪ (ببجي باهتة) — فلتر على الكانفس، الـHUD مش متأثر
   try { const cv = S.renderer && S.renderer.domElement; if (cv && cv.style.filter !== 'saturate(0.65)') cv.style.filter = 'saturate(0.65)'; } catch (e) {}
   try { applyAtmos(p); } catch (e) { console.warn('[lighting] atmos', e && e.message || e); }
@@ -984,8 +984,8 @@ function applyAtmos(p) {
   atmU.uBaseA.value = dayK * 0.96;
   if (dayK > 0.001) {
     // نهار: أفق شبه أبيض دافي ← أزرق مفكوك في الزنيت، وضباب عريض من غير حرف ظاهر
-    atmU.uBase.value.copy(_cA.setHex(0xa9b2b8));   // ٧٩٦: أفق رمادي-وردي باهت (ببجي) مش أبيض دافي
-    atmU.uBaseZen.value.copy(_cB.setHex(0x7d93ad)); // وفوقه أغمق شوية — مش أزرق فاقع
+    atmU.uBase.value.copy(_cA.setHex(0x9aa3a8));   // ٧٩٦: أفق رمادي-وردي باهت (ببجي) مش أبيض دافي
+    atmU.uBaseZen.value.copy(_cB.setHex(0x6e7f8c)); // وفوقه أغمق شوية — مش أزرق فاقع
     atmU.uHazeK.value = 24 - 17.5 * dayK;
     atmU.uHazeA.value = 0.88 - 0.18 * dayK;
     atmU.uWarm.value.copy(p.hor).lerp(_cWh.setHex(0xfff2e0), 0.6);
@@ -1232,7 +1232,7 @@ function init(ctx) {
         sunEl: +(Math.asin(clamp(S.sunDir.y, -1, 1)) * 180 / Math.PI).toFixed(1),
         fps: +S.fps.toFixed(1), meshes: S.meshes, textures: S.texCount,
         shadow: !!S.preset.shadow, shadowSize: S.preset.shadowSize, tex: S.preset.tex,
-        casters: S.casters || null,
+        occ: (_occHidden.length + _occFaded.length), casters: S.casters || null,
         fog: S.scene && S.scene.fog ? +(((S.scene.fog.density == null ? 0 : S.scene.fog.density)).toFixed(4)) : null, dust: S.preset.dust, queued: S.queue.length,
         live: S.live, frameMs: +S.frameMs.toFixed(1), newMats: S.newMats, matReuse: S.matReuse,
         upgradesLive: S.upgradesLive, deferred: S.deferred.length,
@@ -1256,8 +1256,54 @@ function init(ctx) {
   }
 }
 
+// ٨١٢: أي حاجة بين الكاميرا واللاعب بتتشال من الكادر (instanced: المثيل نفسه)
+const _occRay = new THREE.Raycaster();
+const _occHidden = [], _occFaded = [];
+let _occT = 0;
+function occlusionPass(dt) {
+  _occT += (dt || 0.016);
+  if (_occT < 0.12) return;
+  _occT = 0;
+  const W = (typeof window !== 'undefined') ? window : null;
+  const P = W && W.__PLAYER && W.__PLAYER.P;
+  const cam = S.cam || (W && W.__CAMOBJ), scene = S.scene;
+  if (!P || !cam || !scene) return;
+  for (const h of _occHidden) { try { h.im.setMatrixAt(h.id, h.mat); h.im.instanceMatrix.needsUpdate = true; } catch (e) {} }
+  _occHidden.length = 0;
+  for (const m of _occFaded) { try { m.opacity = 1; m.transparent = !!m.__t0; m.__occ = 0; } catch (e) {} }
+  _occFaded.length = 0;
+  const target = new THREE.Vector3(P.x, (P.y || 0) + 0.9, P.z);
+  const from = cam.position;
+  const dir = target.clone().sub(from);
+  const dist = dir.length();
+  if (dist < 1.5 || dist > 14) return;
+  dir.normalize();
+  _occRay.set(from, dir);
+  _occRay.far = dist - 0.9;
+  let hits = [];
+  try { hits = _occRay.intersectObjects(scene.children, true); } catch (e) { return; }
+  let n = 0;
+  for (const h of hits) {
+    if (n >= 6) break;
+    const o = h.object;
+    if (!o || o.name === 'lighting_atmos' || (S.sky && o === S.sky)) continue;
+    if (o.isInstancedMesh && h.instanceId != null) {
+      const m4 = new THREE.Matrix4(); o.getMatrixAt(h.instanceId, m4);
+      _occHidden.push({ im: o, id: h.instanceId, mat: m4.clone() });
+      o.setMatrixAt(h.instanceId, new THREE.Matrix4().makeScale(0, 0, 0));
+      o.instanceMatrix.needsUpdate = true;
+      n++;
+    } else {
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      for (const m of mats) { if (!m || m.__occ) continue; m.__occ = 1; m.__t0 = m.transparent; _occFaded.push(m); m.transparent = true; m.opacity = 0.25; }
+      n++;
+    }
+  }
+}
+
 function update(dt, now) {
   if (!S.ready) return;
+  try { occlusionPass(dt); } catch (e) {}
   S.frame++;
   const ms = (dt || 0) * 1000;
   S.frameMs = S.frameMs ? S.frameMs * 0.9 + ms * 0.1 : ms;
