@@ -108,6 +108,11 @@ ok(T.ambFor('city_01') === 'day', 'خريطة مدينة = نهار');
 ok(T.ambFor(null) === 'wind', 'خريطة مش معروفة = ريح (الافتراضي)');
 ok(['wind', 'night', 'day'].indexOf(T.ambFor('x')) >= 0, 'النتيجة دايمًا من الثلاثة الموجودين');
 
+/* ---------- ١٢) وقف كل الصوت ---------- */
+ok(typeof A.stopAll === 'function', 'stopAll موجود في audio.js');
+ok(A.stopAll() === false, 'stopAll من غير سياق صوت بيرجع false ومش بيكسر');
+ok(typeof A.activeCount === 'function' && A.activeCount() === 0, 'activeCount صفر في الاختبار');
+
 console.log('');
 if (fail) { console.log('AUDIOLINKS TESTS FAILED (' + pass + ' passed, ' + fail + ' failed)'); process.exit(1); }
 console.log('ALL AUDIOLINKS TESTS PASSED (' + pass + ' passed)');

@@ -96,6 +96,21 @@ export function setEchoTime(s) { if (!ECHO) return false; ECHO.delay.delayTime.v
 // ---------- التحميل والتسخين ----------
 // قاعدة (المدير، ١١:٠٦): play() ممنوع تعمل fetch وقت التشغيل. الملف لازم يكون متحمّل قبل الماتش،
 // والناقص يتسجل في __MISSING_AUDIO ويسكت — الصوت الناقص أرحم من تجميد.
+// ٥٥٥: المصادر الشغالة — عشان نقدر نوقف كل الصوت بنهاية الماتش.
+// (audio_free.js:384 stopAll كان صفر نداء، وaudio.js مفيهاش stopAll أصلاً)
+const ACTIVE = new Set();
+export function stopAll(fade = 0.12) {
+  if (!ctx) return false;
+  const now = ctx.currentTime;
+  let n = 0;
+  for (const s of ACTIVE) {
+    try { s.stop(now + Math.max(0, fade)); n++; } catch (e) { /* اتوقف قبل كده */ }
+  }
+  ACTIVE.clear();
+  return n > 0;
+}
+export function activeCount() { return ACTIVE.size; }
+
 export const READY = new Map();      // الاسم -> AudioBuffer جاهز (ساعة التشغيل بتقرا منه بس)
 const MISSING = [];
 function noteMissing(p) {
@@ -325,6 +340,8 @@ export function play(p, { vol = 1, rate = 1, pan = 0, delay = 0, bus = 'fx', lp 
     const dur = (buf.duration || 0.5) / Math.max(0.01, Math.abs(rate)) + 0.15;
     trackVoice(s, nodes, t0 + dur);
     s.start(t0);
+    ACTIVE.add(s);
+    s.onended = () => { ACTIVE.delete(s); };
   }
   return true;
 }
