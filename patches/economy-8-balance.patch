@@ -1,0 +1,139 @@
+From 902b35c010e7df8d97a5a3dcb8343e84be1863ce Mon Sep 17 00:00:00 2001
+From: economy-agent <agent@local>
+Date: Mon, 7 Dec 2026 11:12:12 +0200
+Subject: [PATCH] =?UTF-8?q?economy:=20=D8=A8=D8=AF=D8=A7=D9=8A=D8=A9=20?=
+ =?UTF-8?q?=D8=A7=D9=84=D9=85=D8=A7=D8=AA=D8=B4=20=D9=A1=D9=A0=D9=A0=D9=A0?=
+ =?UTF-8?q?=D8=8C=20=D8=AA=D8=B5=D8=AD=D9=8A=D8=AD=20=D8=B9=D8=AF=D9=91?=
+ =?UTF-8?q?=D8=A7=D8=AF=20=D8=A7=D9=84=D8=B7=D9=84=D9=82=D8=A7=D8=AA=20?=
+ =?UTF-8?q?=D8=B9=D9=86=D8=AF=20=D8=AA=D8=A8=D8=AF=D9=8A=D9=84=20=D8=A7?=
+ =?UTF-8?q?=D9=84=D8=B3=D9=84=D8=A7=D8=AD=D8=8C=20=D8=AA=D8=B3=D8=AC=D9=8A?=
+ =?UTF-8?q?=D9=84=20=D8=AA=D8=AD=D8=B3=D9=8A=D9=86=20=D8=A7=D9=84=D8=B4?=
+ =?UTF-8?q?=D9=86=D8=B7=D8=A9?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ patches/economy-PATCH.md | 11 ++++++++---
+ src/modules/economy.js   | 12 +++++++-----
+ tests/economy.test.mjs   | 25 +++++++++++++++++++++++--
+ 3 files changed, 38 insertions(+), 10 deletions(-)
+
+diff --git a/patches/economy-PATCH.md b/patches/economy-PATCH.md
+index 14a868d..e2f18cb 100644
+--- a/patches/economy-PATCH.md
++++ b/patches/economy-PATCH.md
+@@ -108,9 +108,9 @@
+ | M24 | ٤ | ١٢٠٠ | | | | |
+ | M249 | ٤ | ١٢٠٠ | | | | |
+ 
+-**دخل الماتش:** يبدأ بـ٨٠٠ · قتلة +٣٠٠ · هيدشوت +٥٠ · موت −٢٠٠ · +١٠٠ كل ٦٠ ثانية حي · فوز +٥٠٠ / خسارة +٢٠٠ · لوت ٦٠/١٥٠/٣٥٠ · عقد ٣٠٠–٥٠٠ · السقف ٩٠٠٠.
+-**متوسط ماتش** (٦ قتلات، ٣ موت، ٥ دقايق، فوز، عقد، ٢ لوت): ≈ ٣٦٢٠.
+-**أول الماتش بـ٨٠٠:** M416 (٨٠٠) أو UMP45+P92 (٧٠٠) أو درع+P92 (٧٠٠). M24/M249 (١٢٠٠) مستحيلين قبل أول موت/عقد.
++**دخل الماتش:** يبدأ بـ١٠٠٠ · قتلة +٣٠٠ · هيدشوت +٥٠ · موت −٢٠٠ · +١٠٠ كل ٦٠ ثانية حي · فوز +٥٠٠ / خسارة +٢٠٠ · لوت ٦٠/١٥٠/٣٥٠ · عقد ٣٠٠–٥٠٠ · السقف ٩٠٠٠.
++**متوسط ماتش** (٦ قتلات، ٣ موت، ٥ دقايق، فوز، عقد، ٢ لوت): ≈ ٣٨٢٠.
++**أول الماتش بـ١٠٠٠:** M416+ذخيرة (٩٥٠) · M416+P92 (١٠٠٠) · UMP45+درع (١٠٠٠) · درع+P92+ذخيرة (٨٥٠). **M416+درع = ١٣٠٠ مش متاح**؛ M24/M249 (١٢٠٠) برضه لأ قبل أول موت/عقد.
+ 
+ **عملة المتجر (الشكل):** ٢٠ + ١٠×قتلة + ٤٠ فوز (+١٥٠ أول فوز في اليوم). فوز بـ٦ قتلات ≈ ١٢٠ → أرخص سكن سلاح ١٥٠، أغلى حاجة ١١٠٠ ≈ ٩ ماتشات.
+ 
+@@ -122,6 +122,11 @@
+ 5. شريط المستوى كان بيفضل على المستوى القديم بعد الترقية → `refreshChip()` بعد `recordMatch`.
+ 6. شريط «اللي معاك» جديد جوه شيت الشرا: السلاحين + مخزن كل واحد + الدرع، والسلاح اللي في إيدك متحدد.
+ 
++
++**باج اتصلح بعد كده:** عدّاد الطلقات كان بيحسب **الفرق بين مخزن السلاح القديم والجديد** كطلقـات. تنتقل من M416 (٣٠) لقناصة (٥) → ٢٥ «طلقة» وهمية، والدقة تنزل من غير ما تضرب. بقى بيتحسب بس لو نفس السلاح في إيدك.
++
++**تحسين مستقبلي (مسجل بقرار من علي، مش شغل دلوقتي):** الإسعاف والذخيرة بيتصرفوا فورًا وقت الشرا. الأفضل زي ببجي: تتشال في الشنطة وتتستخدم في وقتها، ومحتاج زرار استخدام + عدّاد في الـHUD.
++
+ ## جرد انتقالات الحالة (صحة / موت / حذف عنصر)
+ 
+ الوحدة **عمرها ما بتكتب `dead`**. بتقراه بس. كل كتابة على الصحة أو على عنصر في الجدول:
+diff --git a/src/modules/economy.js b/src/modules/economy.js
+index eb98da9..f8c1f12 100644
+--- a/src/modules/economy.js
++++ b/src/modules/economy.js
+@@ -476,7 +476,7 @@ export function recordMatch(res, live) {
+ 
+ /* ============================== اقتصاد الماتش (428-446) ============================== */
+ export const MATCH = {
+-  start: 800, cap: 9000, buySeconds: 15,
++  start: 1000, cap: 9000, buySeconds: 15,
+   kill: 300, head: 50, death: -200, survival: 100, survivalEvery: 60,
+   winBonus: 500, lossBonus: 200,
+   prices: { armor: 500, medkit: 300, ammo: 150, cover: 400 },
+@@ -632,13 +632,13 @@ function deployCover() {
+ /* ============================== متابعة المباراة ============================== */
+ const live = {
+   on: false, kills: 0, deaths: 0, damage: 0, hits: 0, shots: 0, headshots: 0,
+-  weaponKills: {}, flawless: true, t0: 0, hitAt: {}, lastMag: 0, lastResult: null, map: '', mode: '',
++  weaponKills: {}, flawless: true, t0: 0, hitAt: {}, lastMag: 0, lastWid: '', lastResult: null, map: '', mode: '',
+ };
+ let prevAlive = [];
+ 
+ function resetLiveImpl() {
+   live.on = false; live.kills = 0; live.deaths = 0; live.damage = 0; live.hits = 0; live.shots = 0;
+-  live.headshots = 0; live.weaponKills = {}; live.flawless = true; live.hitAt = {}; live.lastMag = 0;
++  live.headshots = 0; live.weaponKills = {}; live.flawless = true; live.hitAt = {}; live.lastMag = 0; live.lastWid = '';
+   prevAlive = [];
+ }
+ function startLive(map, mode) {
+@@ -670,8 +670,10 @@ function tick(dt, now) {
+   if (!ctx) return;
+   const W = ctx.W;
+   if (W && typeof W.mag === 'number') {
+-    const mag = W.mag | 0;
+-    if (live.lastMag && mag < live.lastMag) live.shots += live.lastMag - mag;
++    const mag = W.mag | 0, wid = W.id || '';
++    // التبديل بيغيّر حجم المخزن (٣٠ → ٥)، وده كان بيتحسب طلقات مضايعة ويهبد الدقة
++    if (live.lastWid === wid && live.lastMag && mag < live.lastMag) live.shots += live.lastMag - mag;
++    live.lastWid = wid;
+     live.lastMag = mag;
+   }
+   const bots = ctx.bots || [];
+diff --git a/tests/economy.test.mjs b/tests/economy.test.mjs
+index a620613..284c094 100644
+--- a/tests/economy.test.mjs
++++ b/tests/economy.test.mjs
+@@ -198,10 +198,10 @@ const ok3 = (c, m) => { c ? (pass++, console.log('PASS', m)) : (fail++, console.
+ const { W: WEAP } = await import('../src/modules/weapons.js');
+ ctx.P = { x: 0, z: 0, hp: 100, dead: 0, yaw: 0 };
+ E.startMatchEconomy();
+-ok3(E.matchMoney().money === 800, 'match starts with 800');
++ok3(E.matchMoney().money === 1000, 'match starts with 1000');
+ ok3(E.weaponPrice('m416') === 800 && E.weaponPrice('p92') === 200, 'weapon prices by tier');
+ ok3(E.buy('w:m416').ok === true, 'buy an M416');
+-ok3(E.matchMoney().money === 0, 'price deducted');
++ok3(E.matchMoney().money === 200, 'price deducted');
+ ok3(WEAP.slots.indexOf('m416') >= 0, 'weapon actually given to the player');
+ ok3(E.buy('armor').ok === false, 'cannot buy without money');
+ E.__test.M.money = 2000;
+@@ -288,5 +288,26 @@ ok4(strip.indexOf('18/30') >= 0 || strip.indexOf('\u0661\u0668/\u0663\u0660') >=
+ ok4(strip.indexOf('cur') >= 0, 'strip marks the weapon currently in hand');
+ Wm.slots = [null, null]; Wm.mags = [0, 0];
+ ok4(E.__test.loadoutStrip().indexOf('off') >= 0, 'empty slots read as empty, not blank');
++
++/* ---------- ريجريشن ٤: فلوس بداية الماتش + عدّاد الطلقات عند التبديل ---------- */
++E.startMatchEconomy();
++ok4(E.matchMoney().money === 1000, 'match starts with 1000');
++E.__test.M.money = 1000;
++const b1 = E.buy('w:m416');
++ok4(b1.ok === true, 'M416 (800) is affordable at match start');
++ok4(E.buy('ammo').ok === true, 'ammo (150) still affordable right after the rifle');
++ok4(E.matchMoney().money === 50, 'start money covers rifle + ammo (950 of 1000)');
++E.__test.M.money = 1000;
++ok4(E.buy('armor').ok === true && E.matchMoney().money === 500, 'armor (500) leaves 500');
++
++ctx.W.id = 'm416'; ctx.W.mag = 30;
++E.__test.tick(0.016, 1000);
++ctx.W.mag = 26;
++E.__test.tick(0.016, 1016);
++const shotsFired = E.liveState ? E.liveState().shots : E.__test.live.shots;
++ok4(shotsFired === 4, 'four rounds fired count as four shots');
++ctx.W.id = 'm24'; ctx.W.mag = 5;   // تبديل لسلاح مخزنه ٥
++E.__test.tick(0.016, 1032);
++ok4(E.__test.live.shots === 4, 'switching to a smaller magazine is not counted as shots');
+ console.log(fail ? '\n' + fail + ' FAILED, ' + pass + ' passed' : '\nALL ECONOMY TESTS PASSED (' + pass + ' passed)');
+ process.exit(fail ? 1 : 0);
+-- 
+2.34.1
+

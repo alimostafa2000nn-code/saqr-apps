@@ -1,0 +1,414 @@
+From eac577bbd2cd8f65b6898987cd39ad139466747a Mon Sep 17 00:00:00 2001
+From: economy-agent <agent@local>
+Date: Mon, 7 Dec 2026 12:07:46 +0200
+Subject: [PATCH] =?UTF-8?q?economy:=20=D9=A2=D9=A8=D9=A5=20=D9=86=D9=82?=
+ =?UTF-8?q?=D8=A7=D8=B7=20=D9=85=D8=B3=D8=A7=D8=B9=D8=AF=D8=A9=D8=8C=20?=
+ =?UTF-8?q?=D9=A4=D9=A3=D9=A2=20=D9=81=D9=84=D9=88=D8=B3=20=D8=A8=D8=A7?=
+ =?UTF-8?q?=D9=84=D9=85=D8=B1=D9=83=D8=B2=20=D9=88=D8=AA=D8=AD=D9=88=D9=8A?=
+ =?UTF-8?q?=D9=84=20=D8=A7=D9=84=D8=A8=D8=A7=D9=82=D9=8A=20=D8=B9=D9=85?=
+ =?UTF-8?q?=D9=84=D8=A9=D8=8C=20=D9=A4=D9=A4=D9=A6=20=D9=85=D9=8A=D8=B2?=
+ =?UTF-8?q?=D8=A7=D9=86=D9=8A=D8=A9=20=D8=A7=D9=84=D9=81=D8=B1=D9=8A=D9=82?=
+ =?UTF-8?q?=D8=8C=20=D9=A5=D9=A6=D9=A2=20=D9=85=D8=B9=D8=A7=D9=8A=D9=86?=
+ =?UTF-8?q?=D8=A9=20=D9=82=D8=A8=D9=84=20=D8=A7=D9=84=D8=B4=D8=B1=D8=A7?=
+ =?UTF-8?q?=D8=A1?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ patches/economy-PATCH.md             |  12 +--
+ src/modules/economy.js               | 132 +++++++++++++++++++++++----
+ tests/economy.test.mjs               |  24 +++++
+ www/assets/i18n/strings_economy.json |   7 +-
+ 4 files changed, 148 insertions(+), 27 deletions(-)
+
+diff --git a/patches/economy-PATCH.md b/patches/economy-PATCH.md
+index 584bb77..b05bb04 100644
+--- a/patches/economy-PATCH.md
++++ b/patches/economy-PATCH.md
+@@ -48,10 +48,14 @@
+ | 558 | اتعمل | المتجر بيدور كل يوم (٦ حاجات) |
+ | 587 | اتعمل | شارة ماتش بلا موت |
+ | 597 | اتعمل | سجل محفوظ على الجهاز |
++| 285 | اتعمل | نقاط مساعدة: ضربته وماتش بضربتك = +٨ نقاط +١٢٠ فلوس، ومساعدات ظاهرة في الإحصائيات |
++| 432 | اتعمل | الفلوس بتتحدد بالمركز (١: ٥٠٠، ٢: ٣٥٠، ٣: ٢٥٠، غير كده ٥٠٠/٢٠٠)، **والباقي بيتحول عملة** ١ لكل ١٠٠ بسقف ٦٠ |
++| 446 | اتعمل | «فلوسك» في الهيدر جانب «فلوس الفريق» في الفوتر، الفرق واضح |
++| 562 | اتعمل | معاينة كاملة: الأيقونة بلون الحاجة بحجم كبير + الاسم + الندرة + النوع + «شكل بس» + زرار شرا/«عندك» |
+ | 549 | اتعمل قبل كده | ألوان ملابس الفريق |
+ | 559 | اتعمل قبل كده | شخصيات بأشكال مختلفة |
+ 
+-**جزئي (١٩):**
++**جزئي (١٦):**
+ 
+ | # | إزاي وناقص إيه |
+ |---|---|
+@@ -61,9 +65,7 @@
+ | 281 | عدّاد قتلات لكل سلاح ومستويات؛ فتح مرفقات مش من ملفي |
+ | 286 | مستويات سلاح كل ١٠ قتلات؛ ربطها بمرفقات محتاج weapons/attach |
+ | 335 | ١٦ حاجة في الكتالوج منها ٦ سكنات سلاح، مش ١١٤ |
+-| 432 | الفلوس بالنتيجة والبقاء؛ اللعبة مفيهاش جولات، فمفيش «فلوس الجولة» |
+ | 436 | رقم فلوس الفريق تقديري (فلوسك + حصة ثابتة للرفاق) |
+-| 446 | نفس السبب: ميزانية الفريق تقديرية |
+ | 548 | السكن بيتفتح بالشرا أو الصندوق؛ مش مربوط بعدد قتلات محدد |
+ | 550 | جاهز في الكتالوج (خوذة)؛ لمس الموديل محتاج character.js (فرق الشخصيات) |
+ | 551 | جاهز في الكتالوج؛ اللعبة مفيهاش مظلة أصلاً |
+@@ -71,12 +73,10 @@
+ | 554 | إيموت في الكتالوج؛ الأنيميشن محتاج character.js |
+ | 560 | لبس وألوان من الكتالوج؛ مفيش محرر وش/شعر |
+ | 561 | شارة كتف في الكتالوج؛ ربطها بالموديل محتاج character.js |
+-| 562 | زرار معاينة بيوري الاسم؛ معاينة على الشخصية نفسها محتاجة الموديل |
+ | 588 | مقارنة برتبتك ونقاطك؛ مقارنة بصاحبك محتاجة قايمة أصحاب |
+ | 598 | ترتيب محلي على الجهاز ليك؛ قايمة أصحاب مش موجودة |
+ 
+-**مش اتعمل (٢):**
+-- 285 نقاط مساعدة: محتاج رصد «سقوط العدو على إيد زميل» من فرق القتال، مفيش حدث على الباص المشترك.
++**مش اتعمل (١):**
+ - 553 حركة في اللوبي: محتاجة menu.js وcharacter.js، مش من ملفي.
+ 
+ **مستحيل أوفلاين:** ماتش ١٠٠ لاعب، ماتش ٣٠ دقيقة أونلاين، واي فاي محلي، شات صوتي، متجر بفلوس حقيقية، ترتيب عالمي على سيرفر. النسخ المحلية منها اتعملت (رتب، متجر بعملة، باس مجاني).
+diff --git a/src/modules/economy.js b/src/modules/economy.js
+index 38adae9..8872c8b 100644
+--- a/src/modules/economy.js
++++ b/src/modules/economy.js
+@@ -18,6 +18,7 @@ export const CFG = {
+   loginCoins: [50, 60, 70, 80, 90, 100, 150],
+   historyMax: 20,
+   boxRarity: { common: 60, rare: 30, epic: 10 },
++  assistPoints: 8,
+ };
+ 
+ export const RANKS = [
+@@ -65,7 +66,7 @@ function blank() {
+   return {
+     v: 1,
+     xp: 0, level: 1, coins: 0,
+-    stats: { matches: 0, wins: 0, kills: 0, deaths: 0, damage: 0, shots: 0, hits: 0, headshots: 0, playMs: 0, bestKills: 0, flawless: 0 },
++    stats: { matches: 0, wins: 0, kills: 0, deaths: 0, damage: 0, shots: 0, hits: 0, headshots: 0, playMs: 0, bestKills: 0, flawless: 0, assists: 0 },
+     history: [],
+     missions: { day: '', daily: [], week: '', weekly: [] },
+     ach: {},
+@@ -394,6 +395,7 @@ export function recordMatch(res, live) {
+   const hits = Math.max(0, Math.round(L.hits || 0));
+   const dur = Math.max(0, Math.round(r.duration != null ? r.duration : (L.duration || 0)));
+   const acc = shots > 0 ? clamp(hits / shots, 0, 1) : 0;
++  const assists = Math.max(0, Math.round(L.assists || 0));
+   const flawless = deaths === 0 && kills > 0;
+   const rows = Array.isArray(r.scoreboard) ? r.scoreboard : [];
+   const rank = Math.max(0, rows.findIndex(x => x && x.human) + 1);
+@@ -403,7 +405,7 @@ export function recordMatch(res, live) {
+   // خبرة وعملة
+   let xp = CFG.matchXp + kills * CFG.killXp + hs * CFG.headXp + (win ? CFG.winXp : 0)
+     + Math.min(CFG.minuteXpMax, Math.round(dur / 60) * CFG.minuteXp);
+-  let coins = CFG.matchCoins + kills * CFG.killCoins + (win ? CFG.winCoins : 0);
++  let coins = CFG.matchCoins + kills * CFG.killCoins + (win ? CFG.winCoins : 0) + Math.max(0, Math.round(L.bonusCoins || 0));
+ 
+   // أول فوز في اليوم
+   let firstWin = false;
+@@ -419,6 +421,7 @@ export function recordMatch(res, live) {
+   st.matches += 1;
+   if (win) st.wins += 1;
+   st.kills += kills; st.deaths += deaths; st.damage += dmg;
++  st.assists = (st.assists || 0) + assists;
+   st.shots += shots; st.hits += hits; st.headshots += hs;
+   st.playMs += dur * 1000;
+   st.bestKills = Math.max(st.bestKills || 0, kills);
+@@ -426,7 +429,7 @@ export function recordMatch(res, live) {
+ 
+   // تقدّم المهام
+   const metrics = {
+-    matches: 1, wins: win ? 1 : 0, kills, deaths, headshots: hs, damage: dmg,
++    matches: 1, wins: win ? 1 : 0, kills, deaths, headshots: hs, damage: dmg, assists,
+     flawless: flawless ? 1 : 0,
+   };
+   const wk = (L.weaponKills || {});
+@@ -458,8 +461,8 @@ export function recordMatch(res, live) {
+   P.season.tier = seasonTier(P.season.xp);
+ 
+   const row = {
+-    at: Date.now(), mode, map, win, rank, kills, deaths, damage: dmg,
+-    acc: Math.round(acc * 100), hs, dur, xp, coins,
++    at: Date.now(), mode, map, win, rank, kills, deaths, damage: dmg, assists,
++    acc: Math.round(acc * 100), hs, dur, xp, coins, leftMoney: Math.max(0, Math.round(L.leftMoney || 0)),
+   };
+   pushHistory(row);
+   const lastForAch = { kills, deaths, hs, win, damage: dmg };
+@@ -469,6 +472,7 @@ export function recordMatch(res, live) {
+   refreshChip();   // المستوى والعملة بيتغيروا هنا، والشريط كان بيفضل على القيمة القديمة
+   const summary = {
+     xp, coins, levels, level: P.level, firstWin, drop, flawless, rank, win,
++    assists, leftMoney: Math.max(0, Math.round(L.leftMoney || 0)), matchCoins: Math.max(0, Math.round(L.bonusCoins || 0)),
+     missionsDone: doneDaily.concat(doneWeekly), row, ach,
+     rankName: rankOf(P.points).name, seasonTier: P.season.tier,
+   };
+@@ -480,7 +484,8 @@ export function recordMatch(res, live) {
+ export const MATCH = {
+   start: 1000, cap: 9000, buySeconds: 15,
+   kill: 300, head: 50, death: -200, survival: 100, survivalEvery: 60,
+-  winBonus: 500, lossBonus: 200,
++  winBonus: 500, lossBonus: 200, secondBonus: 350, thirdBonus: 250,
++  coinPer: 100, coinCap: 60, assist: 120,
+   prices: { armor: 500, medkit: 300, ammo: 150, cover: 400 },
+   armorHp: 50, heal: 50, ammoBox: 60, sellRate: 0.5,
+   loot: { common: 60, rare: 150, epic: 350 },
+@@ -520,12 +525,19 @@ export function startMatchEconomy() {
+   if (!st || st.mode !== 'training') openBuy('start');   // التدريب بيبدأ من غير شيت شرا، عشان ميعطّلش الدليل
+ 
+ }
+-export function endMatchEconomy(win) {
+-  if (!M.on) return;
+-  matchAdd(win ? MATCH.winBonus : MATCH.lossBonus);
++export function endMatchEconomy(win, rank) {
++  if (!M.on) return null;
++  const r = Math.max(0, Math.round(rank || 0));
++  // الفلوس بتتحدد بالنتيجة: الأول أكتر، والتالت برضه أحسن من الخسارة العادية
++  const bonus = r === 1 ? MATCH.winBonus : r === 2 ? MATCH.secondBonus : r === 3 ? MATCH.thirdBonus
++    : (win ? MATCH.winBonus : MATCH.lossBonus);
++  matchAdd(bonus);
++  const left = M.money;
++  const coins = Math.min(MATCH.coinCap, Math.floor(left / MATCH.coinPer));   // الباقي بيتحول عملة، مش بيضيع
+   M.on = false;
+   M.buyUntil = 0;
+   hideBuy();
++  return { bonus, left, coins };
+ }
+ function contractTick(metric, amount) {
+   if (!M.on || !M.contract || M.contract.m !== metric) return;
+@@ -638,13 +650,13 @@ function deployCover() {
+ /* ============================== متابعة المباراة ============================== */
+ const live = {
+   on: false, kills: 0, deaths: 0, damage: 0, hits: 0, shots: 0, headshots: 0,
+-  weaponKills: {}, flawless: true, t0: 0, hitAt: {}, lastMag: 0, lastWid: '', lastResult: null, map: '', mode: '',
++  weaponKills: {}, flawless: true, t0: 0, hitAt: {}, dmgTo: {}, assists: 0, lastMag: 0, lastWid: '', lastResult: null, map: '', mode: '',
+ };
+ let prevAlive = [];
+ 
+ function resetLiveImpl() {
+   live.on = false; live.kills = 0; live.deaths = 0; live.damage = 0; live.hits = 0; live.shots = 0;
+-  live.headshots = 0; live.weaponKills = {}; live.flawless = true; live.hitAt = {}; live.lastMag = 0; live.lastWid = '';
++  live.headshots = 0; live.weaponKills = {}; live.flawless = true; live.hitAt = {}; live.dmgTo = {}; live.assists = 0; live.lastMag = 0; live.lastWid = '';
+   prevAlive = [];
+ }
+ function startLive(map, mode) {
+@@ -694,7 +706,16 @@ function tick(dt, now) {
+         live.weaponKills[wid] = (live.weaponKills[wid] || 0) + 1;
+         if (M.on) { matchAdd(MATCH.kill); contractTick('kills', 1); refreshChip(); }
+         emit('economy_kill', { kills: live.kills, weapon: wid });
++      } else if ((live.dmgTo[i] || 0) > 0) {
++        // ضربته وماتش بضربتي: مساعدة. الدعم بقى ليه مكافأة
++        live.assists += 1;
++        P.points = Math.max(0, (P.points || 0) + CFG.assistPoints);
++        if (M.on) { matchAdd(MATCH.assist); refreshChip(); }
++        toastMsg(tr('assist_toast', 'مساعدة') + ' · +' + n(MATCH.assist));
++        save();
++        emit('economy_assist', { assists: live.assists });
+       }
++      live.dmgTo[i] = 0; live.hitAt[i] = 0;
+     }
+     prevAlive[i] = a;
+   }
+@@ -748,7 +769,10 @@ function tick(dt, now) {
+         flawless: live.flawless, map: live.map, mode: st.mode || live.mode,
+         duration: Math.round((Date.now() - live.t0) / 1000),
+       };
+-      endMatchEconomy(!!(st.result && !st.result.draw && st.result.winner === 0));
++      const rows0 = Array.isArray(st.result && st.result.scoreboard) ? st.result.scoreboard : [];
++      const place = Math.max(0, rows0.findIndex(x => x && x.human) + 1);
++      const pay = endMatchEconomy(!!(st.result && !st.result.draw && st.result.winner === 0), place);
++      if (pay) { L.bonusCoins = pay.coins; L.leftMoney = pay.left; L.place = place; }
+       const sum = recordMatch(st.result, L);
+       showSummary(sum);
+       resetLiveImpl();
+@@ -756,6 +780,55 @@ function tick(dt, now) {
+   }
+ }
+ 
++
++/* ============================== معاينة قبل الشراء ============================== */
++let prevEl = null;
++
++function ensurePrev() {
++  if (typeof document === 'undefined') return null;
++  if (prevEl) return prevEl;
++  injectCss();
++  const d = document.createElement('div');
++  d.id = 'eco-prev';
++  d.addEventListener('click', e => {
++    const raw = e.target; if (!raw) return;
++    const t = (raw.closest && raw.closest('[data-prevbuy],[data-prevclose]')) || raw;
++    if (!t || !t.dataset) return;
++    if (t.dataset.prevclose) { hidePreview(); return; }
++    if (t.dataset.prevbuy) {
++      const r = buyItem(t.dataset.prevbuy);
++      toastMsg(r.ok ? tr('bought', 'اتشرى') : (r.why === 'owned' ? tr('already_owned', 'عندك أصلاً') : tr('no_coins', 'العملة مش كفاية')));
++      renderPanel(); refreshChip();
++      showPreview(t.dataset.prevbuy);   // المعاينة تتحدّث لحالة «عندك»
++    }
++  });
++  for (const ev of ['touchstart', 'mousedown', 'pointerdown']) d.addEventListener(ev, e => e.stopPropagation(), { passive: true });
++  document.body.appendChild(d);
++  prevEl = d;
++  return d;
++}
++
++export function showPreview(id) {
++  const it = itemById(id);
++  if (!it) return false;
++  const el2 = ensurePrev();
++  if (!el2) return false;
++  const has = (P.unlocks[it.type] || []).indexOf(id) >= 0;
++  el2.innerHTML = '<div class="pcard">' +
++    '<div class="pbig">' + iconOf(it.type, it.color) + '</div>' +
++    '<div class="pname">' + it.name + '</div>' +
++    '<div class="k">' + tr('r_' + it.rarity, it.rarity) + ' · ' + tr('t_' + it.type, it.type) + '</div>' +
++    '<div class="pnote">' + tr('cosmetic_only', 'شكل بس، مفيش أي تأثير على اللعب') + '</div>' +
++    '<div class="prow">' +
++    (has ? '<span class="done">' + tr('owned', 'عندك') + '</span>'
++      : '<button class="btn' + (P.coins >= it.price ? '' : ' off') + '" data-prevbuy="' + it.id + '">' + n(it.price) + ' 🪙</button>') +
++    '<button class="btn off" data-prevclose="1">' + tr('close', 'قفل') + '</button></div>' +
++    '</div>';
++  el2.classList.add('on');
++  return true;
++}
++export function hidePreview() { if (prevEl) prevEl.classList.remove('on'); }
++
+ /* ============================== شاشة الشرا ============================== */
+ let buyEl = null;
+ 
+@@ -803,7 +876,8 @@ function buyBody() {
+   const st = modesState();
+   const team = M.money + 800 * ((st && st.players ? Math.max(0, st.players - 1) : 0) > 0 ? 1 : 0);
+   let html = '<div class="bhead"><div class="ttl">' + tr('buy_title', 'اشترِ قبل ما تنزل') + '</div>' +
+-    '<div class="bmon">' + moneyTxt(M.money) + (M.armor > 0 ? ' · ' + shieldIco() + n(M.armor) : '') + '</div></div>' +
++    '<div class="bmon"><span class="k">' + tr('your_money', 'فلوسك') + '</span> ' + moneyTxt(M.money) +
++    (M.armor > 0 ? ' · ' + shieldIco() + n(M.armor) : '') + '</div></div>' +
+     '<div class="bbar"><i style="width:100%"></i></div>';
+   html += '<div class="bbody">';
+   if (M.contract) {
+@@ -869,7 +943,8 @@ function renderBuyTimer() {
+   const bar = b.querySelector('.bbar i');
+   if (bar) bar.style.width = Math.round((left / MATCH.buySeconds) * 100) + '%';
+   const mon = b.querySelector('.bmon');
+-  if (mon) mon.innerHTML = moneyTxt(M.money) + (M.armor > 0 ? ' · ' + shieldIco() + n(M.armor) : '') + ' · ' + n(left) + 'ث';
++  if (mon) mon.innerHTML = '<span class="k">' + tr('your_money', 'فلوسك') + '</span> ' + moneyTxt(M.money) +
++    (M.armor > 0 ? ' · ' + shieldIco() + n(M.armor) : '') + ' · ' + n(left) + 'ث';
+ }
+ 
+ /* ============================== واجهة ============================== */
+@@ -958,6 +1033,20 @@ function injectCss() {
+ #eco-buy .bbtn.off{background:#ffffff1a;color:#ffffff9e;border:1px solid #ffffff26}
+ #eco-buy .bfoot{display:flex;gap:6px}
+ #eco-buy .bfoot .bbtn{flex:1 1 0;background:#ffffff14;color:#f2eee2;border:1px solid #ffffff2e}
++#eco-prev{position:fixed;inset:0;z-index:52;display:none;align-items:center;justify-content:center;
++ background:#000000b8;font-family:'Cairo',sans-serif;direction:rtl}
++#eco-prev.on{display:flex}
++#eco-prev .pcard{background:#101317;border:1px solid #d8b45a77;border-radius:18px;padding:18px 22px;
++ text-align:center;color:#f2eee2;min-width:240px;max-width:86vw}
++#eco-prev .pbig{display:flex;align-items:center;justify-content:center;height:120px}
++#eco-prev .pbig svg{width:104px;height:104px}
++#eco-prev .pname{font-size:18px;font-weight:700;margin-top:6px}
++#eco-prev .pnote{font-size:12px;opacity:.65;margin-top:8px}
++#eco-prev .prow{display:flex;gap:8px;justify-content:center;align-items:center;margin-top:14px}
++#eco-prev .btn{padding:8px 16px;border-radius:12px;background:#d8b45a;color:#1a1a1a;font-weight:700;
++ font-size:14px;border:0;font-family:'Cairo',sans-serif}
++#eco-prev .btn.off{background:#ffffff1a;color:#ffffff9e;border:1px solid #ffffff2e}
++#eco-prev .done{color:#7ed07e;font-weight:700;font-size:14px}
+ #eco-sum{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:46;display:none;
+  background:#0b0b0bf2;border:1px solid #d8b45a88;border-radius:16px;padding:14px 22px;color:#fff;
+  font-family:'Cairo',sans-serif;direction:rtl;min-width:260px;max-width:min(86vw,420px);text-align:center;
+@@ -1044,6 +1133,7 @@ function tabProgress() {
+     statLine(tr('damage', 'ضرر'), n(s.damage)) +
+     statLine(tr('acc', 'دقة'), n(accPct()) + '٪') +
+     statLine(tr('hs', 'هيدشوت'), n(s.headshots)) +
++    statLine(tr('assists', 'مساعدات'), n(s.assists || 0)) +
+     statLine(tr('best', 'أفضل مباراة'), n(s.bestKills) + ' ' + tr('kills', 'قتلات')) +
+     '</div></div>' +
+     '<div class="card"><div class="row"><b>' + tr('rank', 'الرتبة') + '</b><span class="k" style="color:' + rankOf(P.points).color + '">' +
+@@ -1255,11 +1345,7 @@ function onPanelClick(e) {
+       : (r.why === 'owned' ? tr('already_owned', 'عندك أصلاً') : tr('no_coins', 'العملة مش كفاية')));
+     renderPanel(); refreshChip(); return;
+   }
+-  if (t.dataset.prev) {
+-    const it = itemById(t.dataset.prev);
+-    if (it) toastMsg(tr('preview', 'معاينة') + ': ' + it.name);
+-    return;
+-  }
++  if (t.dataset.prev) { showPreview(t.dataset.prev); return; }
+   if (t.dataset.season) {
+     const r = claimSeason(+t.dataset.season);
+     if (r.ok) toastMsg(tr('claimed_toast', 'استلمت') + ' ' + n(r.coins));
+@@ -1304,6 +1390,8 @@ function showSummary(sum) {
+   if (r0.kills != null) lines.push('<div class="sc">' + n(r0.kills) + ' ' + tr('kills', 'قتلات') + ' · ' + n(r0.deaths || 0) + ' ' + tr('deaths', 'موت') +
+     (sum.rank > 0 ? ' · ' + tr('rank_n', 'ترتيب') + ' ' + n(sum.rank) : '') + '</div>');
+   lines.push('<div class="big">+' + n(sum.xp) + ' ' + tr('xp', 'خبرة') + ' · +' + n(sum.coins) + ' 🪙</div>');
++  if (sum.leftMoney) lines.push('<div class="l">' + tr('left_money', 'فلوس الماتش') + ': ' + n(sum.leftMoney) + ' → +' + n(sum.matchCoins || 0) + ' 🪙</div>');
++  if (sum.assists) lines.push('<div class="l">' + tr('assists', 'مساعدات') + ': ' + n(sum.assists) + '</div>');
+   if (sum.firstWin) lines.push('<div class="l">' + tr('first_win', 'أول فوز النهاردة، بونص زيادة') + '</div>');
+   if (sum.levels && sum.levels.length) lines.push('<div class="l">' + tr('level_up', 'طلعت مستوى') + ' ' + n(sum.level) + '</div>');
+   if (sum.drop && sum.drop.item) lines.push('<div class="l">' + tr('box_drop', 'من الصندوق:') + ' ' + sum.drop.item.name +
+@@ -1377,7 +1465,11 @@ on(EV.HIT, d => {
+   if (d.head) live.headshots += 1;
+   if (M.on) { contractTick('damage', dmg); if (d.head) { contractTick('headshots', 1); matchAdd(MATCH.head); } }
+   const m = /^bot(\d+)$/.exec(String(d.target || ''));
+-  if (m) live.hitAt[+m[1]] = (typeof performance !== 'undefined' ? performance.now() : Date.now());
++  if (m) {
++    const bi = +m[1];
++    live.hitAt[bi] = (typeof performance !== 'undefined' ? performance.now() : Date.now());
++    live.dmgTo[bi] = (live.dmgTo[bi] || 0) + dmg;   // ضرر مسجّل عشان المساعدة تتحسب
++  }
+ });
+ on(EV.PLAYER_HIT, d => {
+   if (!M.on || M.armor <= 0) return;
+diff --git a/tests/economy.test.mjs b/tests/economy.test.mjs
+index 1146164..9b9a65a 100644
+--- a/tests/economy.test.mjs
++++ b/tests/economy.test.mjs
+@@ -360,5 +360,29 @@ ok4(E.__test.cheapestPrice() === 150, 'cheapest buyable thing is the 150 ammo bo
+ E.__test.setProfile({ coins: 2000 });
+ E.buyItem('wpn_sand');
+ ok4(E.__test.owned('weapon').indexOf('wpn_sand') >= 0, 'bought item is owned before the coins are deducted');
++
++/* ---------- ريجريشن ٨: نقاط المساعدة + فلوس آخر الماتش ---------- */
++E.startMatchEconomy();
++ctx.bots = [{ alive: true }];
++E.__test.tick(0.016, 5000);
++emit('hit', { target: 'bot0', damage: 40 });
++ok4(E.__test.live.dmgTo[0] === 40, 'damage on a bot is recorded for assists');
++E.__test.live.hitAt[0] = 0;              // ضربته من زمان، حد تاني خلص عليه
++ctx.bots[0].alive = false;
++const ptsBefore = E.__test.profile.points, moneyBefore = E.matchMoney().money;
++E.__test.tick(0.016, 20000);
++ok4(E.__test.live.assists === 1, 'finishing a bot someone else killed counts as an assist');
++ok4(E.__test.profile.points === ptsBefore + 8, 'an assist gives rank points');
++ok4(E.matchMoney().money === moneyBefore + 120, 'an assist gives match money');
++ctx.bots = [];
++
++const pay = E.endMatchEconomy(false, 1);
++ok4(pay && pay.bonus === 500, 'first place pays the win bonus');
++ok4(pay.coins === Math.min(60, Math.floor(pay.left / 100)), 'leftover match money turns into coins');
++ok4(E.__test.M.on === false, 'match economy closes at the end');
++const pay2 = (E.startMatchEconomy(), E.__test.M.money = 1000, E.endMatchEconomy(false, 3));
++ok4(pay2.bonus === 250, 'third place still pays more than a plain loss');
++const pay3 = (E.startMatchEconomy(), E.__test.M.money = 9000, E.endMatchEconomy(false, 1));
++ok4(pay3.coins === 60, 'coin conversion is capped');
+ console.log(fail ? '\n' + fail + ' FAILED, ' + pass + ' passed' : '\nALL ECONOMY TESTS PASSED (' + pass + ' passed)');
+ process.exit(fail ? 1 : 0);
+diff --git a/www/assets/i18n/strings_economy.json b/www/assets/i18n/strings_economy.json
+index cd77c27..9be3627 100644
+--- a/www/assets/i18n/strings_economy.json
++++ b/www/assets/i18n/strings_economy.json
+@@ -134,5 +134,10 @@
+   "need_more": "ناقص",
+   "poor_line": "معاك",
+   "poor_hint": "أرخص حاجة بـ",
+-  "poor_how": "اقتل حد أو خلّص عقد وارجع للشيت"
++  "poor_how": "اقتل حد أو خلّص عقد وارجع للشيت",
++  "assist_toast": "مساعدة",
++  "assists": "مساعدات",
++  "left_money": "فلوس الماتش",
++  "your_money": "فلوسك",
++  "close": "قفل"
+ }
+\ No newline at end of file
+-- 
+2.34.1
+

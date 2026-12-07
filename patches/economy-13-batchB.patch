@@ -1,0 +1,1890 @@
+From a40183fb65dbe026345db3a8d5e0759545f618ef Mon Sep 17 00:00:00 2001
+From: economy-agent <agent@local>
+Date: Mon, 7 Dec 2026 12:09:42 +0200
+Subject: [PATCH] =?UTF-8?q?economy:=20=D9=A2=D9=A8=D9=A1+=D9=A5=D9=A4?=
+ =?UTF-8?q?=D9=A8=20=D8=B3=D9=83=D9=86=D8=A7=D8=AA=20=D8=A8=D8=AA=D8=AA?=
+ =?UTF-8?q?=D9=81=D8=AA=D8=AD=20=D8=A8=D8=A7=D9=84=D9=82=D8=AA=D9=84=D8=8C?=
+ =?UTF-8?q?=20=D9=A3=D9=A3=D9=A5=20=D9=83=D8=AA=D8=A7=D9=84=D9=88=D8=AC=20?=
+ =?UTF-8?q?=D9=A1=D9=A1=D9=A4=20=D8=B3=D9=83=D9=86=D8=8C=20=D9=A2=D9=A7?=
+ =?UTF-8?q?=D9=A6=20=D9=86=D8=B3=D8=A8=20=D8=A7=D9=84=D8=B5=D9=86=D8=A7?=
+ =?UTF-8?q?=D8=AF=D9=8A=D9=82=D8=8C=20=D9=A2=D9=A7=D9=A2=20=D8=AA=D9=88?=
+ =?UTF-8?q?=D8=B6=D9=8A=D8=AD=20=D8=A7=D9=84=D9=85=D9=88=D8=B3=D9=85=D8=8C?=
+ =?UTF-8?q?=20=D9=A2=D9=A8=D9=A6=20=D9=85=D8=B1=D9=81=D9=82=D8=A7=D8=AA=20?=
+ =?UTF-8?q?=D8=A7=D9=84=D9=85=D8=B3=D8=AA=D9=88=D9=89=20=D8=A7=D9=84=D8=AC?=
+ =?UTF-8?q?=D8=A7=D9=8A?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ patches/economy-PATCH.md             |   12 +-
+ src/modules/economy.js               |   87 +-
+ tests/economy.test.mjs               |   27 +
+ www/assets/economy/catalog.json      | 1570 +++++++++++++++++++++++---
+ www/assets/i18n/strings_economy.json |   15 +-
+ 5 files changed, 1568 insertions(+), 143 deletions(-)
+
+diff --git a/patches/economy-PATCH.md b/patches/economy-PATCH.md
+index b05bb04..f769bca 100644
+--- a/patches/economy-PATCH.md
++++ b/patches/economy-PATCH.md
+@@ -48,6 +48,11 @@
+ | 558 | اتعمل | المتجر بيدور كل يوم (٦ حاجات) |
+ | 587 | اتعمل | شارة ماتش بلا موت |
+ | 597 | اتعمل | سجل محفوظ على الجهاز |
++| 281 | اتعمل | تحديات سلاح: كل سلاح بيفتح سكناته بعدد قتلاته (١٠/١٥/٢٥/٣٥/٥٠/٦٠/٧٥) وكلهم شكل بس |
++| 335 | اتعمل | الكتالوج بقى ١١٤ سكن سلاح لـ٢٦ سلاح (١٢٥ حاجة إجمالًا) |
++| 548 | اتعمل | السكن بيتفتح باللعب مش بالشرا: عدّاد قتلات لكل سلاح + استدراك لأي قتلات عدّت الحد |
++| 272 | اتعمل | مسار موسم مجاني ٢٠ مستوى (عملات + صندوق كل ٥)، والمكتوب صراحة إن مفيش مسار بفلوس حقيقية |
++| 276 | اتعمل | الصندوق مجاني بعد كل مباراة + نسبه مكتوبة (٦٠/٣٠/١٠) في المتجر |
+ | 285 | اتعمل | نقاط مساعدة: ضربته وماتش بضربتك = +٨ نقاط +١٢٠ فلوس، ومساعدات ظاهرة في الإحصائيات |
+ | 432 | اتعمل | الفلوس بتتحدد بالمركز (١: ٥٠٠، ٢: ٣٥٠، ٣: ٢٥٠، غير كده ٥٠٠/٢٠٠)، **والباقي بيتحول عملة** ١ لكل ١٠٠ بسقف ٦٠ |
+ | 446 | اتعمل | «فلوسك» في الهيدر جانب «فلوس الفريق» في الفوتر، الفرق واضح |
+@@ -55,18 +60,13 @@
+ | 549 | اتعمل قبل كده | ألوان ملابس الفريق |
+ | 559 | اتعمل قبل كده | شخصيات بأشكال مختلفة |
+ 
+-**جزئي (١٦):**
++**جزئي (١١):**
+ 
+ | # | إزاي وناقص إيه |
+ |---|---|
+-| 272 | مسار موسم مجاني ٢٠ مستوى؛ المسار المدفوع مستحيل أوفلاين |
+-| 276 | صندوق مجاني بعد المباراة؛ شرا صناديق بفلوس حقيقية مستحيل ومش منصوح بيه |
+ | 277 | نقاط ورتب محلية؛ مفيش مطابقة على سيرفر |
+-| 281 | عدّاد قتلات لكل سلاح ومستويات؛ فتح مرفقات مش من ملفي |
+ | 286 | مستويات سلاح كل ١٠ قتلات؛ ربطها بمرفقات محتاج weapons/attach |
+-| 335 | ١٦ حاجة في الكتالوج منها ٦ سكنات سلاح، مش ١١٤ |
+ | 436 | رقم فلوس الفريق تقديري (فلوسك + حصة ثابتة للرفاق) |
+-| 548 | السكن بيتفتح بالشرا أو الصندوق؛ مش مربوط بعدد قتلات محدد |
+ | 550 | جاهز في الكتالوج (خوذة)؛ لمس الموديل محتاج character.js (فرق الشخصيات) |
+ | 551 | جاهز في الكتالوج؛ اللعبة مفيهاش مظلة أصلاً |
+ | 552 | جاهز في الكتالوج؛ الدهان على العربية محتاج vehicles.js |
+diff --git a/src/modules/economy.js b/src/modules/economy.js
+index 8872c8b..12f4987 100644
+--- a/src/modules/economy.js
++++ b/src/modules/economy.js
+@@ -335,7 +335,7 @@ export function openBox(seed) {
+ 
+ export function shopToday() {
+   const seed = hash('shop' + dayKey());
+-  const base = ITEMS.filter(i => !i.seasonal);
++  const base = ITEMS.filter(i => !i.seasonal && !i.challenge);   // سكنات التحديات بتتفتح باللعب مش بالشرا
+   const arr = base.slice();
+   const r = (function (x) { let s0 = x >>> 0 || 1; return () => { s0 = (s0 * 1103515245 + 12345) & 0x7fffffff; return s0 / 0x7fffffff; }; })(seed);
+   for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
+@@ -433,6 +433,7 @@ export function recordMatch(res, live) {
+     flawless: flawless ? 1 : 0,
+   };
+   const wk = (L.weaponKills || {});
++  const newSkins = [];
+   for (const id in wk) {
+     metrics['weapon:' + id] = (metrics['weapon:' + id] || 0) + wk[id];
+     const w = WEAPONS[id];
+@@ -441,9 +442,15 @@ export function recordMatch(res, live) {
+       metrics['class:' + cls] = (metrics['class:' + cls] || 0) + wk[id];
+     }
+     const wp = P.weapons[id] || (P.weapons[id] = { kills: 0, level: 1 });
++    const hadKills = wp.kills;
+     wp.kills += wk[id];
+     const nl = 1 + Math.floor(wp.kills / 10);
+     if (nl > wp.level) { wp.level = nl; emit('economy_wpnlevel', { id, level: nl }); }
++    // (٢٨١ + ٥٤٨) سكن بيتفتح بعدد قتلات بالسلاح نفسه
++    for (const sk of ITEMS) {
++      if (sk.weapon !== id || !sk.challenge) continue;
++      if (hadKills < sk.challenge.kills && wp.kills >= sk.challenge.kills && unlockItem(sk.id)) newSkins.push(sk);
++    }
+   }
+   const doneDaily = bump(P.missions.daily, metrics);
+   const doneWeekly = bump(P.missions.weekly, metrics);
+@@ -473,6 +480,7 @@ export function recordMatch(res, live) {
+   const summary = {
+     xp, coins, levels, level: P.level, firstWin, drop, flawless, rank, win,
+     assists, leftMoney: Math.max(0, Math.round(L.leftMoney || 0)), matchCoins: Math.max(0, Math.round(L.bonusCoins || 0)),
++    skins: newSkins,
+     missionsDone: doneDaily.concat(doneWeekly), row, ach,
+     rankName: rankOf(P.points).name, seasonTier: P.season.tier,
+   };
+@@ -1176,7 +1184,9 @@ function tabShop() {
+   return '<div class="card"><div class="row"><b>' + tr('shop', 'المتجر') + '</b><span class="k">' + n(P.coins) + ' 🪙</span></div>' +
+     '<div class="k" style="margin-top:4px">' + tr('shop_hint', 'بيتغير كل يوم. كله بعملة اللعب، مفيش فلوس حقيقية.') + '</div></div>' +
+     rows +
+-    '<div class="card"><div class="row"><span>' + tr('wpn_skins', 'سكنات سلاح متاحة') + '</span><b>' + n(skins) + '</b></div></div>';
++    '<div class="card"><div class="row"><span>' + tr('wpn_skins', 'سكنات سلاح متاحة') + '</span><b>' + n(skins) + '</b></div></div>' +
++    '<div class="card"><div class="row"><b>' + tr('box_odds', 'نسب الصندوق') + '</b><span class="k">' + tr('box_free', 'مجاني، مش بيتشرى') + '</span></div>' +
++    '<div class="k" style="margin-top:6px">' + tr('box_odds_line', 'شائع ٦٠٪ · نادر ٣٠٪ · ملحمي ١٠٪ — صندوق واحد بعد كل مباراة، ومفيش أي شرا بفلوس حقيقية.') + '</div></div>';
+ }
+ 
+ function tabAch() {
+@@ -1208,9 +1218,67 @@ function tabSeason() {
+   }
+   return '<div class="card"><div class="row"><b>' + tr('season', 'باس الموسم') + '</b><span class="k">' + tr('tier', 'مستوى') + ' ' + n(tier) + '</span></div>' +
+     '<div class="k" style="margin-top:4px">' + tr('season_hint', 'مسار مجاني بالخبرة بس. مفيش مسار مدفوع في لعبة أوفلاين.') + '</div>' +
++    '<div class="k" style="margin-top:2px">' + tr('season_free_only', 'كل المكافآت بتتفتح باللعب — مفيش حاجة بتتباع بفلوس حقيقية.') + '</div>' +
+     '<div class="bar"><i style="width:' + Math.round(((P.season.xp % SEASON.step) / SEASON.step) * 100) + '%"></i></div></div>' + rows;
+ }
+ 
++// اللي قتلاته عدّت الحد قبل ما الميزة تتولد (أو ملف قديم) لازم ياخد سكناته، مش تفضل مقفولة للأبد
++function ensureChallengeSkins() {
++  let got = 0;
++  for (const wid of Object.keys(P.weapons || {})) {
++    const kills = (P.weapons[wid] || {}).kills || 0;
++    if (!kills) continue;
++    for (const sk of ITEMS) {
++      if (sk.weapon !== wid || !sk.challenge) continue;
++      if (kills < sk.challenge.kills) continue;
++      if ((P.unlocks.weapon || []).indexOf(sk.id) >= 0) continue;
++      if (unlockItem(sk.id)) got++;
++    }
++  }
++  return got;
++}
++
++export function weaponChallenges() {
++  ensureChallengeSkins();
++  const out = [];
++  for (const wid of Object.keys(P.weapons || {})) {
++    const kills = (P.weapons[wid] || {}).kills || 0;
++    const skins = ITEMS.filter(i => i.weapon === wid && i.challenge)
++      .sort((a, b) => a.challenge.kills - b.challenge.kills)
++      .map(i => ({ id: i.id, name: i.name, kills: i.challenge.kills, color: i.color, owned: (P.unlocks.weapon || []).indexOf(i.id) >= 0 }));
++    if (!skins.length) continue;
++    const next = skins.filter(s => !s.owned)[0] || null;
++    out.push({ weapon: wid, ar: (WEAPONS[wid] || { ar: wid }).ar, kills, skins, next });
++  }
++  out.sort((a, b) => b.kills - a.kills);
++  return out;
++}
++
++function tabChallenges() {
++  const list = weaponChallenges();
++  if (!list.length) return '<div class="card">' + tr('no_challenges', 'لسه مفيش قتلات بأي سلاح، العب ماتش وهتلاقي تحديات هنا.') + '</div>';
++  return '<div class="card"><div class="row"><b>' + tr('tab_challenges', 'تحديات الأسلحة') + '</b><span class="k">' +
++    tr('challenges_hint', 'كل سلاح بيفتح سكنات بعدد قتلاته، شكل بس') + '</span></div></div>' +
++    list.map(w => {
++      const nx = w.next;
++      const pct = nx ? Math.round(Math.min(1, w.kills / nx.kills) * 100) : 100;
++      return '<div class="card"><div class="row"><div>' + w.ar + '</div><span class="k">' + n(w.kills) + ' ' + tr('kills', 'قتلات') + '</span></div>' +
++        '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
++        '<div class="k" style="margin-top:6px">' +
++        (nx ? tr('next_skin', 'السكن الجاي') + ': ' + nx.name + ' · ' + tr('at_kills', 'عند') + ' ' + n(nx.kills) + ' (' + tr('left_n', 'باقي') + ' ' + n(Math.max(0, nx.kills - w.kills)) + ')'
++           : tr('all_skins', 'كل السكنات اتفتحت')) +
++        '</div></div>';
++    }).join('');
++}
++
++function nextSkinLine(id) {
++  const sk = ITEMS.filter(i => i.weapon === id && i.challenge)
++    .sort((a, b) => a.challenge.kills - b.challenge.kills)
++    .filter(i => (P.unlocks.weapon || []).indexOf(i.id) < 0)[0];
++  if (!sk) return '';
++  return '<div class="k" style="margin-top:2px">' + tr('unlocks_skin', 'بيفتح سكن') + ': ' + sk.name + ' · ' + tr('at_kills', 'عند') + ' ' + n(sk.challenge.kills) + '</div>';
++}
++
+ function tabWeapons() {
+   const ids = Object.keys(P.weapons || {});
+   if (!ids.length) return '<div class="card">' + tr('no_wpn', 'لسه مفيش قتلات بأي سلاح.') + '</div>';
+@@ -1221,7 +1289,8 @@ function tabWeapons() {
+     const next = 10 - (w.kills % 10);
+     return '<div class="card"><div class="row"><div>' + (def.ar || id) + '</div><span class="k">' + tr('lvl', 'المستوى') + ' ' + n(w.level) + '</span></div>' +
+       '<div class="bar"><i style="width:' + Math.round(((w.kills % 10) / 10) * 100) + '%"></i></div>' +
+-      '<div class="k" style="margin-top:6px">' + n(w.kills) + ' ' + tr('kills', 'قتلات') + ' · ' + tr('next_lvl', 'باقي') + ' ' + n(next) + '</div></div>';
++      '<div class="k" style="margin-top:6px">' + n(w.kills) + ' ' + tr('kills', 'قتلات') + ' · ' + tr('next_lvl', 'باقي') + ' ' + n(next) + '</div>' +
++      nextSkinLine(id) + '</div>';
+   }).join('');
+ }
+ 
+@@ -1285,6 +1354,7 @@ function bodyFor(tab) {
+   if (tab === 'weapons') return tabWeapons();
+   if (tab === 'items') return tabItems();
+   if (tab === 'history') return tabHistory();
++  if (tab === 'challenges') return tabChallenges();
+   return tabProgress();
+ }
+ 
+@@ -1292,11 +1362,16 @@ function renderPanel() {
+   if (!el.root) return;
+   const tabs = [['progress', tr('tab_progress', 'التقدم')], ['missions', tr('tab_missions', 'المهام')],
+     ['shop', tr('tab_shop', 'المتجر')], ['ach', tr('tab_ach', 'الإنجازات')], ['season', tr('tab_season', 'الموسم')],
+-    ['weapons', tr('tab_weapons', 'الأسلحة')], ['items', tr('tab_items', 'المقتنيات')], ['history', tr('tab_history', 'السجل')]];
++    ['weapons', tr('tab_weapons', 'الأسلحة')], ['challenges', tr('tab_challenges', 'تحديات الأسلحة')],
++    ['items', tr('tab_items', 'المقتنيات')], ['history', tr('tab_history', 'السجل')]];
+   const head = '<div class="top"><div class="ttl">' + tr('title', 'التقدم والاقتصاد') + '</div>' +
+     '<div class="x" data-close="1">✕</div></div>' +
+     '<div class="tabs">' + tabs.map(t => '<div class="tab' + (el.tab === t[0] ? ' on' : '') + '" data-tab="' + t[0] + '">' + t[1] + '</div>').join('') + '</div>';
+   el.root.innerHTML = head + '<div class="body">' + bodyFor(el.tab) + '</div>';
++  try {
++    const on = el.root.querySelector && el.root.querySelector('.tab.on');
++    if (on && on.scrollIntoView) on.scrollIntoView({ inline: 'center', block: 'nearest' });
++  } catch (e) {}
+ }
+ 
+ export function openPanel(tab) {
+@@ -1390,6 +1465,7 @@ function showSummary(sum) {
+   if (r0.kills != null) lines.push('<div class="sc">' + n(r0.kills) + ' ' + tr('kills', 'قتلات') + ' · ' + n(r0.deaths || 0) + ' ' + tr('deaths', 'موت') +
+     (sum.rank > 0 ? ' · ' + tr('rank_n', 'ترتيب') + ' ' + n(sum.rank) : '') + '</div>');
+   lines.push('<div class="big">+' + n(sum.xp) + ' ' + tr('xp', 'خبرة') + ' · +' + n(sum.coins) + ' 🪙</div>');
++  for (const sk of (sum.skins || [])) lines.push('<div class="l">' + tr('new_skin', 'سكن جديد') + ': ' + sk.name + '</div>');
+   if (sum.leftMoney) lines.push('<div class="l">' + tr('left_money', 'فلوس الماتش') + ': ' + n(sum.leftMoney) + ' → +' + n(sum.matchCoins || 0) + ' 🪙</div>');
+   if (sum.assists) lines.push('<div class="l">' + tr('assists', 'مساعدات') + ': ' + n(sum.assists) + '</div>');
+   if (sum.firstWin) lines.push('<div class="l">' + tr('first_win', 'أول فوز النهاردة، بونص زيادة') + '</div>');
+@@ -1415,7 +1491,7 @@ export const __test = {
+   recordMatch, live, resetLive: resetLiveImpl, tick, missionList, claimMission, dailyLogin, openBox,
+   unlockItem, equipItem, owned, itemById, weaponClass,
+   MATCH, M, startMatchEconomy, endMatchEconomy, buy, repeatLoadout, openBuy, hideBuy, weaponPrice, matchMoney,
+-  loadoutStrip, buyBody, cheapestPrice, WEAP,
++  loadoutStrip, buyBody, cheapestPrice, ITEMS, WEAP,
+ };
+ 
+ /* ============================== تسجيل الوحدة ============================== */
+@@ -1425,6 +1501,7 @@ register('economy', {
+     P = read();
+     P.level = levelOf(P.xp);
+     ensureMissions();
++    ensureChallengeSkins();   // ملف قديم أو قتلات عدّت الحد قبل الميزة
+     const d = dailyLogin();
+     if (typeof document !== 'undefined') { injectCss(); refreshChip(); }
+     if (d.newDay) setTimeout(() => toastMsg(tr('daily_toast', 'مكافأة اليوم') + ': ' + n(d.coins) + ' (يوم ' + n(d.streak) + ')'), 1200);
+diff --git a/tests/economy.test.mjs b/tests/economy.test.mjs
+index 9b9a65a..abe5fde 100644
+--- a/tests/economy.test.mjs
++++ b/tests/economy.test.mjs
+@@ -384,5 +384,32 @@ const pay2 = (E.startMatchEconomy(), E.__test.M.money = 1000, E.endMatchEconomy(
+ ok4(pay2.bonus === 250, 'third place still pays more than a plain loss');
+ const pay3 = (E.startMatchEconomy(), E.__test.M.money = 9000, E.endMatchEconomy(false, 1));
+ ok4(pay3.coins === 60, 'coin conversion is capped');
++
++/* ---------- ريجريشن ٩: سكنات التحديات (٢٨١ + ٥٤٨) والكتالوج (٣٣٥) ---------- */
++const allWeaponSkins = E.__test.ITEMS.filter(i => i.type === 'weapon');
++ok4(allWeaponSkins.length >= 114, 'catalog has 114+ weapon skins');
++ok4(E.shopToday().every(i => !i.challenge), 'challenge skins never show up in the shop');
++E.__test.setProfile({});
++const sumSkin = E.recordMatch({ winner: 0, scoreboard: [{ human: true }], duration: 200 },
++  { kills: 12, deaths: 1, weaponKills: { m416: 12 }, duration: 200 });
++ok4(sumSkin.skins.length === 1, 'crossing 10 kills with a weapon unlocks its first skin');
++ok4(sumSkin.skins[0].weapon === 'm416', 'the unlocked skin belongs to that weapon');
++ok4(E.__test.owned('weapon').indexOf(sumSkin.skins[0].id) >= 0, 'the unlocked skin is owned');
++const chs = E.weaponChallenges();
++ok4(chs.length === 1 && chs[0].kills === 12, 'weapon challenges track kills per weapon');
++ok4(chs[0].next && chs[0].next.kills === 15, 'the next skin is the 15-kill one');
++const sumSkin2 = E.recordMatch({ winner: 0, scoreboard: [{ human: true }], duration: 200 },
++  { kills: 2, deaths: 1, weaponKills: { m416: 2 }, duration: 200 });
++ok4(sumSkin2.skins.length === 0, 'replaying below the next threshold unlocks nothing new');
++const sumSkin3 = E.recordMatch({ winner: 0, scoreboard: [{ human: true }], duration: 200 },
++  { kills: 1, deaths: 0, weaponKills: { m416: 1 }, duration: 200 });
++ok4(sumSkin3.skins.length === 1, 'crossing the 15-kill mark unlocks the next skin');
++
++/* ---------- ريجريشن ١٠: قتلات عدّت الحد قبل الميزة ماتتعملش تضيع ---------- */
++E.__test.setProfile({ weapons: { m416: { kills: 34, level: 4 } } });
++const ch2 = E.weaponChallenges();
++ok4(ch2[0].skins.filter(x => x.owned).length === 3, 'kills that passed a threshold earlier still grant the skin');
++ok4(ch2[0].next && ch2[0].next.kills === 50, 'the next skin is the first one not yet earned');
++ok4(ch2[0].next.kills > ch2[0].kills, 'the next skin threshold is always ahead of the current kills');
+ console.log(fail ? '\n' + fail + ' FAILED, ' + pass + ' passed' : '\nALL ECONOMY TESTS PASSED (' + pass + ' passed)');
+ process.exit(fail ? 1 : 0);
+diff --git a/www/assets/economy/catalog.json b/www/assets/economy/catalog.json
+index a3971a7..f4057b0 100644
+--- a/www/assets/economy/catalog.json
++++ b/www/assets/economy/catalog.json
+@@ -1,133 +1,1441 @@
+ {
+-  "v": 1,
+-  "_note": "كتالوج المقتنيات الشكلية لوحدة الاقتصاد. كل حاجة شكل بس، مفيش أي رقم في اللعب.",
+-  "items": [
+-    {
+-      "id": "wpn_sand",
+-      "type": "weapon",
+-      "name": "سلاح رملي",
+-      "color": "#c8a76a",
+-      "rarity": "common",
+-      "price": 150
+-    },
+-    {
+-      "id": "wpn_olive",
+-      "type": "weapon",
+-      "name": "سلاح زيتوني",
+-      "color": "#6d7a45",
+-      "rarity": "common",
+-      "price": 150
+-    },
+-    {
+-      "id": "wpn_night",
+-      "type": "weapon",
+-      "name": "سلاح ليلي",
+-      "color": "#2f3540",
+-      "rarity": "rare",
+-      "price": 400
+-    },
+-    {
+-      "id": "wpn_gold",
+-      "type": "weapon",
+-      "name": "سلاح ذهبي",
+-      "color": "#d4af37",
+-      "rarity": "epic",
+-      "price": 900
+-    },
+-    {
+-      "id": "out_sand",
+-      "type": "outfit",
+-      "name": "لبس صحراوي",
+-      "color": "#b99a63",
+-      "rarity": "common",
+-      "price": 200
+-    },
+-    {
+-      "id": "out_night",
+-      "type": "outfit",
+-      "name": "لبس ليلي",
+-      "color": "#333a44",
+-      "rarity": "rare",
+-      "price": 450
+-    },
+-    {
+-      "id": "out_red",
+-      "type": "outfit",
+-      "name": "لبس أحمر",
+-      "color": "#8e2b2b",
+-      "rarity": "rare",
+-      "price": 450
+-    },
+-    {
+-      "id": "hel_net",
+-      "type": "helmet",
+-      "name": "خوذة بشبكة",
+-      "color": "#5a6b3f",
+-      "rarity": "rare",
+-      "price": 380
+-    },
+-    {
+-      "id": "veh_sand",
+-      "type": "vehicle",
+-      "name": "دهان رمال",
+-      "color": "#c2a878",
+-      "rarity": "common",
+-      "price": 250
+-    },
+-    {
+-      "id": "frm_bronze",
+-      "type": "frame",
+-      "name": "إطار نحاسي",
+-      "color": "#b87333",
+-      "rarity": "common",
+-      "price": 120
+-    },
+-    {
+-      "id": "frm_gold",
+-      "type": "frame",
+-      "name": "إطار ذهبي",
+-      "color": "#d4af37",
+-      "rarity": "epic",
+-      "price": 800
+-    },
+-    {
+-      "id": "ttl_marksman",
+-      "type": "title",
+-      "name": "قناص",
+-      "rarity": "rare",
+-      "price": 350
+-    },
+-    {
+-      "id": "ttl_ghost",
+-      "type": "title",
+-      "name": "شبح",
+-      "rarity": "epic",
+-      "price": 700
+-    },
+-    {
+-      "id": "emt_wave",
+-      "type": "emote",
+-      "name": "إشارة سلام",
+-      "rarity": "common",
+-      "price": 100
+-    },
+-    {
+-      "id": "wpn_season_desert",
+-      "type": "weapon",
+-      "name": "سلاح موسم الصحرا",
+-      "color": "#c9a227",
+-      "rarity": "epic",
+-      "price": 1100,
+-      "seasonal": true
+-    },
+-    {
+-      "id": "out_season_desert",
+-      "type": "outfit",
+-      "name": "لبس موسم الصحرا",
+-      "color": "#a8863f",
+-      "rarity": "rare",
+-      "price": 600,
+-      "seasonal": true
+-    }
+-  ]
++ "v": 1,
++ "_note": "كتالوج المقتنيات الشكلية لوحدة الاقتصاد. كل حاجة شكل بس، مفيش أي رقم في اللعب.",
++ "items": [
++  {
++   "id": "wpn_sand",
++   "type": "weapon",
++   "name": "سلاح رملي",
++   "color": "#c8a76a",
++   "rarity": "common",
++   "price": 150
++  },
++  {
++   "id": "wpn_olive",
++   "type": "weapon",
++   "name": "سلاح زيتوني",
++   "color": "#6d7a45",
++   "rarity": "common",
++   "price": 150
++  },
++  {
++   "id": "wpn_night",
++   "type": "weapon",
++   "name": "سلاح ليلي",
++   "color": "#2f3540",
++   "rarity": "rare",
++   "price": 400
++  },
++  {
++   "id": "wpn_gold",
++   "type": "weapon",
++   "name": "سلاح ذهبي",
++   "color": "#d4af37",
++   "rarity": "epic",
++   "price": 900
++  },
++  {
++   "id": "out_sand",
++   "type": "outfit",
++   "name": "لبس صحراوي",
++   "color": "#b99a63",
++   "rarity": "common",
++   "price": 200
++  },
++  {
++   "id": "out_night",
++   "type": "outfit",
++   "name": "لبس ليلي",
++   "color": "#333a44",
++   "rarity": "rare",
++   "price": 450
++  },
++  {
++   "id": "out_red",
++   "type": "outfit",
++   "name": "لبس أحمر",
++   "color": "#8e2b2b",
++   "rarity": "rare",
++   "price": 450
++  },
++  {
++   "id": "hel_net",
++   "type": "helmet",
++   "name": "خوذة بشبكة",
++   "color": "#5a6b3f",
++   "rarity": "rare",
++   "price": 380
++  },
++  {
++   "id": "veh_sand",
++   "type": "vehicle",
++   "name": "دهان رمال",
++   "color": "#c2a878",
++   "rarity": "common",
++   "price": 250
++  },
++  {
++   "id": "frm_bronze",
++   "type": "frame",
++   "name": "إطار نحاسي",
++   "color": "#b87333",
++   "rarity": "common",
++   "price": 120
++  },
++  {
++   "id": "frm_gold",
++   "type": "frame",
++   "name": "إطار ذهبي",
++   "color": "#d4af37",
++   "rarity": "epic",
++   "price": 800
++  },
++  {
++   "id": "ttl_marksman",
++   "type": "title",
++   "name": "قناص",
++   "rarity": "rare",
++   "price": 350
++  },
++  {
++   "id": "ttl_ghost",
++   "type": "title",
++   "name": "شبح",
++   "rarity": "epic",
++   "price": 700
++  },
++  {
++   "id": "emt_wave",
++   "type": "emote",
++   "name": "إشارة سلام",
++   "rarity": "common",
++   "price": 100
++  },
++  {
++   "id": "wpn_season_desert",
++   "type": "weapon",
++   "name": "سلاح موسم الصحرا",
++   "color": "#c9a227",
++   "rarity": "epic",
++   "price": 1100,
++   "seasonal": true
++  },
++  {
++   "id": "out_season_desert",
++   "type": "outfit",
++   "name": "لبس موسم الصحرا",
++   "color": "#a8863f",
++   "rarity": "rare",
++   "price": 600,
++   "seasonal": true
++  },
++  {
++   "id": "sk_m416_0",
++   "type": "weapon",
++   "weapon": "m416",
++   "name": "M416 · رملي",
++   "color": "#c8a76a",
++   "rarity": "common",
++   "price": 150,
++   "challenge": {
++    "kills": 10
++   }
++  },
++  {
++   "id": "sk_m416_1",
++   "type": "weapon",
++   "weapon": "m416",
++   "name": "M416 · ليلي",
++   "color": "#2f3540",
++   "rarity": "rare",
++   "price": 400,
++   "challenge": {
++    "kills": 25
++   }
++  },
++  {
++   "id": "sk_m416_2",
++   "type": "weapon",
++   "weapon": "m416",
++   "name": "M416 · ذهبي",
++   "color": "#d4af37",
++   "rarity": "epic",
++   "price": 900,
++   "challenge": {
++    "kills": 50
++   }
++  },
++  {
++   "id": "sk_m416_3",
++   "type": "weapon",
++   "weapon": "m416",
++   "name": "M416 · زيتوني",
++   "color": "#6d7a45",
++   "rarity": "common",
++   "price": 150,
++   "challenge": {
++    "kills": 15
++   }
++  },
++  {
++   "id": "sk_m16a4_4",
++   "type": "weapon",
++   "weapon": "m16a4",
++   "name": "M16A4 · رملي",
++   "color": "#c8a76a",
++   "rarity": "common",
++   "price": 150,
++   "challenge": {
++    "kills": 10
++   }
++  },
++  {
++   "id": "sk_m16a4_5",
++   "type": "weapon",
++   "weapon": "m16a4",
++   "name": "M16A4 · ليلي",
++   "color": "#2f3540",
++   "rarity": "rare",
++   "price": 400,
++   "challenge": {
++    "kills": 25
++   }
++  },
++  {
++   "id": "sk_m16a4_6",
++   "type": "weapon",
++   "weapon": "m16a4",
++   "name": "M16A4 · ذهبي",
++   "color": "#d4af37",
++   "rarity": "epic",
++   "price": 900,
++   "challenge": {
++    "kills": 50
++   }
++  },
++  {
++   "id": "sk_m16a4_7",
++   "type": "weapon",
++   "weapon": "m16a4",
++   "name": "M16A4 · أزرق",
++   "color": "#2b4a72",
++   "rarity": "rare",
++   "price": 400,
++   "challenge": {
++    "kills": 35
++   }
++  },
++  {
++   "id": "sk_scar_l_8",
++   "type": "weapon",
++   "weapon": "scar_l",
++   "name": "SCAR-L · رملي",
++   "color": "#c8a76a",
++   "rarity": "common",
++   "price": 150,
++   "challenge": {
++    "kills": 10
++   }
++  },
++  {
++   "id": "sk_scar_l_9",
++   "type": "weapon",
++   "weapon": "scar_l",
++   "name": "SCAR-L · ليلي",
++   "color": "#2f3540",
++   "rarity": "rare",
++   "price": 400,
++   "challenge": {
++    "kills": 25
++   }
++  },
++  {
++   "id": "sk_scar_l_10",
++   "type": "weapon",
++   "weapon": "scar_l",
++   "name": "SCAR-L · ذهبي",
++   "color": "#d4af37",
++   "rarity": "epic",
++   "price": 900,
++   "challenge": {
++    "kills": 50
++   }
++  },
++  {
++   "id": "sk_scar_l_11",
++   "type": "weapon",
++   "weapon": "scar_l",
++   "name": "SCAR-L · رمادي",
++   "color": "#6b7076",
++   "rarity": "common",
++   "price": 150,
++   "challenge": {
++    "kills": 15
++   }
++  },
++  {
++   "id": "sk_qbz_12",
++   "type": "weapon",
++   "weapon": "qbz",
++   "name": "QBZ · رملي",
++   "color": "#c8a76a",
++   "rarity": "common",
++   "price": 150,
++   "challenge": {
++    "kills": 10
++   }
++  },
++  {
++   "id": "sk_qbz_13",
++   "type": "weapon",
++   "weapon": "qbz",
++   "name": "QBZ · ليلي",
++   "color": "#2f3540",
++   "rarity": "rare",
++   "price": 400,
++   "challenge": {
++    "kills": 25
++   }
++  },
++  {
++   "id": "sk_qbz_14",
++   "type": "weapon",
++   "weapon": "qbz",
++   "name": "QBZ · ذهبي",
++   "color": "#d4af37",
++   "rarity": "epic",
++   "price": 900,
++   "challenge": {
++    "kills": 50
++   }
++  },
++  {
++   "id": "sk_qbz_15",
++   "type": "weapon",
++   "weapon": "qbz",
++   "name": "QBZ · أخضر غامق",
++   "color": "#3d5a3d",
++   "rarity": "rare",
++   "price": 400,
++   "challenge": {
++    "kills": 35
++   }
++  },
++  {
++   "id": "sk_aug_16",
++   "type": "weapon",
++   "weapon": "aug",
++   "name": "AUG · رملي",
++   "color": "#c8a76a",
++   "rarity": "common",
++   "price": 150,
++   "challenge": {
++    "kills": 10
++   }
++  },
++  {
++   "id": "sk_aug_17",
++   "type": "weapon",
++   "weapon": "aug",
++   "name": "AUG · ليلي",
++   "color": "#2f3540",
++   "rarity": "rare",
++   "price": 400,
++   "challenge": {
++    "kills": 25
++   }
++  },
++  {
++   "id": "sk_aug_18",
++   "type": "weapon",
++   "weapon": "aug",
++   "name": "AUG · ذهبي",
++   "color": "#d4af37",
++   "rarity": "epic",
++   "price": 900,
++   "challenge": {
++    "kills": 50
++   }
++  },
++  {
++   "id": "sk_aug_19",
++   "type": "weapon",
++   "weapon": "aug",
++   "name": "AUG · كروم",
++   "color": "#c9ced6",
++   "rarity": "epic",
++   "price": 900,
++   "challenge": {
++    "kills": 60
++   }
++  },
++  {
++   "id": "sk_m762_20",
++   "type": "weapon",
++   "weapon": "m762",
++   "name": "Beryl M762 · رملي",
++   "color": "#c8a76a",
++   "rarity": "common",
++   "price": 150,
++   "challenge": {
++    "kills": 10
++   }
++  },
++  {
++   "id": "sk_m762_21",
++   "type": "weapon",
++   "weapon": "m762",
++   "name": "Beryl M762 · ليلي",
++   "color": "#2f3540",
++   "rarity": "rare",
++   "price": 400,
++   "challenge": {
++    "kills": 25
++   }
++  },
++  {
++   "id": "sk_m762_22",
++   "type": "weapon",
++   "weapon": "m762",
++   "name": "Beryl M762 · ذهبي",
++   "color": "#d4af37",
++   "rarity": "epic",
++   "price": 900,
++   "challenge": {
++    "kills": 50
++   }
++  },
++  {
++   "id": "sk_m762_23",
++   "type": "weapon",
++   "weapon": "m762",
++   "name": "Beryl M762 · أحمر",
++   "color": "#a83a3a",
++   "rarity": "epic",
++   "price": 900,
++   "challenge": {
++    "kills": 60
++   }
++  },
++  {
++   "id": "sk_groza_24",
++   "type": "weapon",
++   "weapon": "groza",
++   "name": "Groza · رملي",
++   "color": "#c8a76a",
++   "rarity": "common",
++   "price": 150,
++   "challenge": {
++    "kills": 10
++   }
++  },
++  {
++   "id": "sk_groza_25",
++   "type": "weapon",
++   "weapon": "groza",
++   "name": "Groza · ليلي",
++   "color": "#2f3540",
++   "rarity": "rare",
++   "price": 400,
++   "challenge": {
++    "kills": 25
++   }
++  },
++  {
++   "id": "sk_groza_26",
++   "type": "weapon",
++   "weapon": "groza",
++   "name": "Groza · ذهبي",
++   "color": "#d4af37",
++   "rarity": "epic",
++   "price": 900,
++   "challenge": {
++    "kills": 50
++   }
++  },
++  {
++   "id": "sk_groza_27",
++   "type": "weapon",
++   "weapon": "groza",
++   "name": "Groza · برونزي",
++   "color": "#a9714b",
++   "rarity": "rare",
++   "price": 400,
++   "challenge": {
++    "kills": 35
++   }
++  },
++  {
++   "id": "sk_ump45_28",
++   "type": "weapon",
++   "weapon": "ump45",
++   "name": "UMP45 · رملي",
++   "color": "#c8a76a",
++   "rarity": "common",
++   "price": 150,
++   "challenge": {
++    "kills": 10
++   }
++  },
++  {
++   "id": "sk_ump45_29",
++   "type": "weapon",
++   "weapon": "ump45",
++   "name": "UMP45 · ليلي",
++   "color": "#2f3540",
++   "rarity": "rare",
++   "price": 400,
++   "challenge": {
++    "kills": 25
++   }
++  },
++  {
++   "id": "sk_ump45_30",
++   "type": "weapon",
++   "weapon": "ump45",
++   "name": "UMP45 · ذهبي",
++   "color": "#d4af37",
++   "rarity": "epic",
++   "price": 900,
++   "challenge": {
++    "kills": 50
++   }
++  },
++  {
++   "id": "sk_ump45_31",
++   "type": "weapon",
++   "weapon": "ump45",
++   "name": "UMP45 · أبيض جليدي",
++   "color": "#dfe6ec",
++   "rarity": "rare",
++   "price": 400,
++   "challenge": {
++    "kills": 35
++   }
++  },
++  {
++   "id": "sk_uzi_32",
++   "type": "weapon",
++   "weapon": "uzi",
++   "name": "UZI · رملي",
++   "color": "#c8a76a",
++   "rarity": "common",
++   "price": 150,
++   "challenge": {
++    "kills": 10
++   }
++  },
++  {
++   "id": "sk_uzi_33",
++   "type": "weapon",
++   "weapon": "uzi",
++   "name": "UZI · ليلي",
++   "color": "#2f3540",
++   "rarity": "rare",
++   "price": 400,
++   "challenge": {
++    "kills": 25
++   }
++  },
++  {
++   "id": "sk_uzi_34",
++   "type": "weapon",
++   "weapon": "uzi",
++   "name": "UZI · ذهبي",
++   "color": "#d4af37",
++   "rarity": "epic",
++   "price": 900,
++   "challenge": {
++    "kills": 50
++   }
++  },
++  {
++   "id": "sk_uzi_35",
++   "type": "weapon",
++   "weapon": "uzi",
++   "name": "UZI · زيتوني",
++   "color": "#6d7a45",
++   "rarity": "common",
++   "price": 150,
++   "challenge": {
++    "kills": 15
++   }
++  },
++  {
++   "id": "sk_vector_36",
++   "type": "weapon",
++   "weapon": "vector",
++   "name": "Vector · رملي",
++   "color": "#c8a76a",
++   "rarity": "common",
++   "price": 150,
++   "challenge": {
++    "kills": 10
++   }
++  },
++  {
++   "id": "sk_vector_37",
++   "type": "weapon",
++   "weapon": "vector",
++   "name": "Vector · ليلي",
++   "color": "#2f3540",
++   "rarity": "rare",
++   "price": 400,
++   "challenge": {
++    "kills": 25
++   }
++  },
++  {
++   "id": "sk_vector_38",
++   "type": "weapon",
++   "weapon": "vector",
++   "name": "Vector · ذهبي",
++   "color": "#d4af37",
++   "rarity": "epic",
++   "price": 900,
++   "challenge": {
++    "kills": 50
++   }
++  },
++  {
++   "id": "sk_vector_39",
++   "type": "weapon",
++   "weapon": "vector",
++   "name": "Vector · أزرق",
++   "color": "#2b4a72",
++   "rarity": "rare",
++   "price": 400,
++   "challenge": {
++    "kills": 35
++   }
++  },
++  {
++   "id": "sk_pp19_40",
++   "type": "weapon",
++   "weapon": "pp19",
++   "name": "PP-19 Bizon · رملي",
++   "color": "#c8a76a",
++   "rarity": "common",
++   "price": 150,
++   "challenge": {
++    "kills": 10
++   }
++  },
++  {
++   "id": "sk_pp19_41",
++   "type": "weapon",
++   "weapon": "pp19",
++   "name": "PP-19 Bizon · ليلي",
++   "color": "#2f3540",
++   "rarity": "rare",
++   "price": 400,
++   "challenge": {
++    "kills": 25
++   }
++  },
++  {
++   "id": "sk_pp19_42",
++   "type": "weapon",
++   "weapon": "pp19",
++   "name": "PP-19 Bizon · ذهبي",
++   "color": "#d4af37",
++   "rarity": "epic",
++   "price": 900,
++   "challenge": {
++    "kills": 50
++   }
++  },
++  {
++   "id": "sk_pp19_43",
++   "type": "weapon",
++   "weapon": "pp19",
++   "name": "PP-19 Bizon · رمادي",
++   "color": "#6b7076",
++   "rarity": "common",
++   "price": 150,
++   "challenge": {
++    "kills": 15
++   }
++  },
++  {
++   "id": "sk_tommy_44",
++   "type": "weapon",
++   "weapon": "tommy",
++   "name": "Tommy Gun · رملي",
++   "color": "#c8a76a",
++   "rarity": "common",
++   "price": 150,
++   "challenge": {
++    "kills": 10
++   }
++  },
++  {
++   "id": "sk_tommy_45",
++   "type": "weapon",
++   "weapon": "tommy",
++   "name": "Tommy Gun · ليلي",
++   "color": "#2f3540",
++   "rarity": "rare",
++   "price": 400,
++   "challenge": {
++    "kills": 25
++   }
++  },
++  {
++   "id": "sk_tommy_46",
++   "type": "weapon",
++   "weapon": "tommy",
++   "name": "Tommy Gun · ذهبي",
++   "color": "#d4af37",
++   "rarity": "epic",
++   "price": 900,
++   "challenge": {
++    "kills": 50
++   }
++  },
++  {
++   "id": "sk_tommy_47",
++   "type": "weapon",
++   "weapon": "tommy",
++   "name": "Tommy Gun · أخضر غامق",
++   "color": "#3d5a3d",
++   "rarity": "rare",
++   "price": 400,
++   "challenge": {
++    "kills": 35
++   }
++  },
++  {
++   "id": "sk_m249_48",
++   "type": "weapon",
++   "weapon": "m249",
++   "name": "M249 · رملي",
++   "color": "#c8a76a",
++   "rarity": "common",
++   "price": 150,
++   "challenge": {
++    "kills": 10
++   }
++  },
++  {
++   "id": "sk_m249_49",
++   "type": "weapon",
++   "weapon": "m249",
++   "name": "M249 · ليلي",
++   "color": "#2f3540",
++   "rarity": "rare",
++   "price": 400,
++   "challenge": {
++    "kills": 25
++   }
++  },
++  {
++   "id": "sk_m249_50",
++   "type": "weapon",
++   "weapon": "m249",
++   "name": "M249 · ذهبي",
++   "color": "#d4af37",
++   "rarity": "epic",
++   "price": 900,
++   "challenge": {
++    "kills": 50
++   }
++  },
++  {
++   "id": "sk_m249_51",
++   "type": "weapon",
++   "weapon": "m249",
++   "name": "M249 · كروم",
++   "color": "#c9ced6",
++   "rarity": "epic",
++   "price": 900,
++   "challenge": {
++    "kills": 60
++   }
++  },
++  {
++   "id": "sk_dp28_52",
++   "type": "weapon",
++   "weapon": "dp28",
++   "name": "DP-28 · رملي",
++   "color": "#c8a76a",
++   "rarity": "common",
++   "price": 150,
++   "challenge": {
++    "kills": 10
++   }
++  },
++  {
++   "id": "sk_dp28_53",
++   "type": "weapon",
++   "weapon": "dp28",
++   "name": "DP-28 · ليلي",
++   "color": "#2f3540",
++   "rarity": "rare",
++   "price": 400,
++   "challenge": {
++    "kills": 25
++   }
++  },
++  {
++   "id": "sk_dp28_54",
++   "type": "weapon",
++   "weapon": "dp28",
++   "name": "DP-28 · ذهبي",
++   "color": "#d4af37",
++   "rarity": "epic",
++   "price": 900,
++   "challenge": {
++    "kills": 50
++   }
++  },
++  {
++   "id": "sk_dp28_55",
++   "type": "weapon",
++   "weapon": "dp28",
++   "name": "DP-28 · أحمر",
++   "color": "#a83a3a",
++   "rarity": "epic",
++   "price": 900,
++   "challenge": {
++    "kills": 60
++   }
++  },
++  {
++   "id": "sk_sks_56",
++   "type": "weapon",
++   "weapon": "sks",
++   "name": "SKS · رملي",
++   "color": "#c8a76a",
++   "rarity": "common",
++   "price": 150,
++   "challenge": {
++    "kills": 10
++   }
++  },
++  {
++   "id": "sk_sks_57",
++   "type": "weapon",
++   "weapon": "sks",
++   "name": "SKS · ليلي",
++   "color": "#2f3540",
++   "rarity": "rare",
++   "price": 400,
++   "challenge": {
++    "kills": 25
++   }
++  },
++  {
++   "id": "sk_sks_58",
++   "type": "weapon",
++   "weapon": "sks",
++   "name": "SKS · ذهبي",
++   "color": "#d4af37",
++   "rarity": "epic",
++   "price": 900,
++   "challenge": {
++    "kills": 50
++   }
++  },
++  {
++   "id": "sk_sks_59",
++   "type": "weapon",
++   "weapon": "sks",
++   "name": "SKS · برونزي",
++   "color": "#a9714b",
++   "rarity": "rare",
++   "price": 400,
++   "challenge": {
++    "kills": 35
++   }
++  },
++  {
++   "id": "sk_mini14_60",
++   "type": "weapon",
++   "weapon": "mini14",
++   "name": "Mini 14 · رملي",
++   "color": "#c8a76a",
++   "rarity": "common",
++   "price": 150,
++   "challenge": {
++    "kills": 10
++   }
++  },
++  {
++   "id": "sk_mini14_61",
++   "type": "weapon",
++   "weapon": "mini14",
++   "name": "Mini 14 · ليلي",
++   "color": "#2f3540",
++   "rarity": "rare",
++   "price": 400,
++   "challenge": {
++    "kills": 25
++   }
++  },
++  {
++   "id": "sk_mini14_62",
++   "type": "weapon",
++   "weapon": "mini14",
++   "name": "Mini 14 · ذهبي",
++   "color": "#d4af37",
++   "rarity": "epic",
++   "price": 900,
++   "challenge": {
++    "kills": 50
++   }
++  },
++  {
++   "id": "sk_mini14_63",
++   "type": "weapon",
++   "weapon": "mini14",
++   "name": "Mini 14 · أبيض جليدي",
++   "color": "#dfe6ec",
++   "rarity": "rare",
++   "price": 400,
++   "challenge": {
++    "kills": 35
++   }
++  },
++  {
++   "id": "sk_mk14_64",
++   "type": "weapon",
++   "weapon": "mk14",
++   "name": "Mk14 · رملي",
++   "color": "#c8a76a",
++   "rarity": "common",
++   "price": 150,
++   "challenge": {
++    "kills": 10
++   }
++  },
++  {
++   "id": "sk_mk14_65",
++   "type": "weapon",
++   "weapon": "mk14",
++   "name": "Mk14 · ليلي",
++   "color": "#2f3540",
++   "rarity": "rare",
++   "price": 400,
++   "challenge": {
++    "kills": 25
++   }
++  },
++  {
++   "id": "sk_mk14_66",
++   "type": "weapon",
++   "weapon": "mk14",
++   "name": "Mk14 · ذهبي",
++   "color": "#d4af37",
++   "rarity": "epic",
++   "price": 900,
++   "challenge": {
++    "kills": 50
++   }
++  },
++  {
++   "id": "sk_mk14_67",
++   "type": "weapon",
++   "weapon": "mk14",
++   "name": "Mk14 · زيتوني",
++   "color": "#6d7a45",
++   "rarity": "common",
++   "price": 150,
++   "challenge": {
++    "kills": 15
++   }
++  },
++  {
++   "id": "sk_kar98k_68",
++   "type": "weapon",
++   "weapon": "kar98k",
++   "name": "Kar98k · رملي",
++   "color": "#c8a76a",
++   "rarity": "common",
++   "price": 150,
++   "challenge": {
++    "kills": 10
++   }
++  },
++  {
++   "id": "sk_kar98k_69",
++   "type": "weapon",
++   "weapon": "kar98k",
++   "name": "Kar98k · ليلي",
++   "color": "#2f3540",
++   "rarity": "rare",
++   "price": 400,
++   "challenge": {
++    "kills": 25
++   }
++  },
++  {
++   "id": "sk_kar98k_70",
++   "type": "weapon",
++   "weapon": "kar98k",
++   "name": "Kar98k · ذهبي",
++   "color": "#d4af37",
++   "rarity": "epic",
++   "price": 900,
++   "challenge": {
++    "kills": 50
++   }
++  },
++  {
++   "id": "sk_kar98k_71",
++   "type": "weapon",
++   "weapon": "kar98k",
++   "name": "Kar98k · أزرق",
++   "color": "#2b4a72",
++   "rarity": "rare",
++   "price": 400,
++   "challenge": {
++    "kills": 35
++   }
++  },
++  {
++   "id": "sk_m24_72",
++   "type": "weapon",
++   "weapon": "m24",
++   "name": "M24 · رملي",
++   "color": "#c8a76a",
++   "rarity": "common",
++   "price": 150,
++   "challenge": {
++    "kills": 10
++   }
++  },
++  {
++   "id": "sk_m24_73",
++   "type": "weapon",
++   "weapon": "m24",
++   "name": "M24 · ليلي",
++   "color": "#2f3540",
++   "rarity": "rare",
++   "price": 400,
++   "challenge": {
++    "kills": 25
++   }
++  },
++  {
++   "id": "sk_m24_74",
++   "type": "weapon",
++   "weapon": "m24",
++   "name": "M24 · ذهبي",
++   "color": "#d4af37",
++   "rarity": "epic",
++   "price": 900,
++   "challenge": {
++    "kills": 50
++   }
++  },
++  {
++   "id": "sk_m24_75",
++   "type": "weapon",
++   "weapon": "m24",
++   "name": "M24 · رمادي",
++   "color": "#6b7076",
++   "rarity": "common",
++   "price": 150,
++   "challenge": {
++    "kills": 15
++   }
++  },
++  {
++   "id": "sk_awm_76",
++   "type": "weapon",
++   "weapon": "awm",
++   "name": "AWM · رملي",
++   "color": "#c8a76a",
++   "rarity": "common",
++   "price": 150,
++   "challenge": {
++    "kills": 10
++   }
++  },
++  {
++   "id": "sk_awm_77",
++   "type": "weapon",
++   "weapon": "awm",
++   "name": "AWM · ليلي",
++   "color": "#2f3540",
++   "rarity": "rare",
++   "price": 400,
++   "challenge": {
++    "kills": 25
++   }
++  },
++  {
++   "id": "sk_awm_78",
++   "type": "weapon",
++   "weapon": "awm",
++   "name": "AWM · ذهبي",
++   "color": "#d4af37",
++   "rarity": "epic",
++   "price": 900,
++   "challenge": {
++    "kills": 50
++   }
++  },
++  {
++   "id": "sk_awm_79",
++   "type": "weapon",
++   "weapon": "awm",
++   "name": "AWM · أخضر غامق",
++   "color": "#3d5a3d",
++   "rarity": "rare",
++   "price": 400,
++   "challenge": {
++    "kills": 35
++   }
++  },
++  {
++   "id": "sk_s686_80",
++   "type": "weapon",
++   "weapon": "s686",
++   "name": "S686 · رملي",
++   "color": "#c8a76a",
++   "rarity": "common",
++   "price": 150,
++   "challenge": {
++    "kills": 10
++   }
++  },
++  {
++   "id": "sk_s686_81",
++   "type": "weapon",
++   "weapon": "s686",
++   "name": "S686 · ليلي",
++   "color": "#2f3540",
++   "rarity": "rare",
++   "price": 400,
++   "challenge": {
++    "kills": 25
++   }
++  },
++  {
++   "id": "sk_s686_82",
++   "type": "weapon",
++   "weapon": "s686",
++   "name": "S686 · ذهبي",
++   "color": "#d4af37",
++   "rarity": "epic",
++   "price": 900,
++   "challenge": {
++    "kills": 50
++   }
++  },
++  {
++   "id": "sk_s686_83",
++   "type": "weapon",
++   "weapon": "s686",
++   "name": "S686 · كروم",
++   "color": "#c9ced6",
++   "rarity": "epic",
++   "price": 900,
++   "challenge": {
++    "kills": 60
++   }
++  },
++  {
++   "id": "sk_sawed_off_84",
++   "type": "weapon",
++   "weapon": "sawed_off",
++   "name": "Sawed-off · رملي",
++   "color": "#c8a76a",
++   "rarity": "common",
++   "price": 150,
++   "challenge": {
++    "kills": 10
++   }
++  },
++  {
++   "id": "sk_sawed_off_85",
++   "type": "weapon",
++   "weapon": "sawed_off",
++   "name": "Sawed-off · ليلي",
++   "color": "#2f3540",
++   "rarity": "rare",
++   "price": 400,
++   "challenge": {
++    "kills": 25
++   }
++  },
++  {
++   "id": "sk_sawed_off_86",
++   "type": "weapon",
++   "weapon": "sawed_off",
++   "name": "Sawed-off · ذهبي",
++   "color": "#d4af37",
++   "rarity": "epic",
++   "price": 900,
++   "challenge": {
++    "kills": 50
++   }
++  },
++  {
++   "id": "sk_sawed_off_87",
++   "type": "weapon",
++   "weapon": "sawed_off",
++   "name": "Sawed-off · أحمر",
++   "color": "#a83a3a",
++   "rarity": "epic",
++   "price": 900,
++   "challenge": {
++    "kills": 60
++   }
++  },
++  {
++   "id": "sk_p92_88",
++   "type": "weapon",
++   "weapon": "p92",
++   "name": "P92 · رملي",
++   "color": "#c8a76a",
++   "rarity": "common",
++   "price": 150,
++   "challenge": {
++    "kills": 10
++   }
++  },
++  {
++   "id": "sk_p92_89",
++   "type": "weapon",
++   "weapon": "p92",
++   "name": "P92 · ليلي",
++   "color": "#2f3540",
++   "rarity": "rare",
++   "price": 400,
++   "challenge": {
++    "kills": 25
++   }
++  },
++  {
++   "id": "sk_p92_90",
++   "type": "weapon",
++   "weapon": "p92",
++   "name": "P92 · ذهبي",
++   "color": "#d4af37",
++   "rarity": "epic",
++   "price": 900,
++   "challenge": {
++    "kills": 50
++   }
++  },
++  {
++   "id": "sk_p92_91",
++   "type": "weapon",
++   "weapon": "p92",
++   "name": "P92 · برونزي",
++   "color": "#a9714b",
++   "rarity": "rare",
++   "price": 400,
++   "challenge": {
++    "kills": 35
++   }
++  },
++  {
++   "id": "sk_p1911_92",
++   "type": "weapon",
++   "weapon": "p1911",
++   "name": "P1911 · رملي",
++   "color": "#c8a76a",
++   "rarity": "common",
++   "price": 150,
++   "challenge": {
++    "kills": 10
++   }
++  },
++  {
++   "id": "sk_p1911_93",
++   "type": "weapon",
++   "weapon": "p1911",
++   "name": "P1911 · ليلي",
++   "color": "#2f3540",
++   "rarity": "rare",
++   "price": 400,
++   "challenge": {
++    "kills": 25
++   }
++  },
++  {
++   "id": "sk_p1911_94",
++   "type": "weapon",
++   "weapon": "p1911",
++   "name": "P1911 · ذهبي",
++   "color": "#d4af37",
++   "rarity": "epic",
++   "price": 900,
++   "challenge": {
++    "kills": 50
++   }
++  },
++  {
++   "id": "sk_p1911_95",
++   "type": "weapon",
++   "weapon": "p1911",
++   "name": "P1911 · أبيض جليدي",
++   "color": "#dfe6ec",
++   "rarity": "rare",
++   "price": 400,
++   "challenge": {
++    "kills": 35
++   }
++  },
++  {
++   "id": "sk_deagle_96",
++   "type": "weapon",
++   "weapon": "deagle",
++   "name": "Deagle · رملي",
++   "color": "#c8a76a",
++   "rarity": "common",
++   "price": 150,
++   "challenge": {
++    "kills": 10
++   }
++  },
++  {
++   "id": "sk_deagle_97",
++   "type": "weapon",
++   "weapon": "deagle",
++   "name": "Deagle · ليلي",
++   "color": "#2f3540",
++   "rarity": "rare",
++   "price": 400,
++   "challenge": {
++    "kills": 25
++   }
++  },
++  {
++   "id": "sk_deagle_98",
++   "type": "weapon",
++   "weapon": "deagle",
++   "name": "Deagle · ذهبي",
++   "color": "#d4af37",
++   "rarity": "epic",
++   "price": 900,
++   "challenge": {
++    "kills": 50
++   }
++  },
++  {
++   "id": "sk_deagle_99",
++   "type": "weapon",
++   "weapon": "deagle",
++   "name": "Deagle · زيتوني",
++   "color": "#6d7a45",
++   "rarity": "common",
++   "price": 150,
++   "challenge": {
++    "kills": 15
++   }
++  },
++  {
++   "id": "sk_r1895_100",
++   "type": "weapon",
++   "weapon": "r1895",
++   "name": "R1895 · رملي",
++   "color": "#c8a76a",
++   "rarity": "common",
++   "price": 150,
++   "challenge": {
++    "kills": 10
++   }
++  },
++  {
++   "id": "sk_r1895_101",
++   "type": "weapon",
++   "weapon": "r1895",
++   "name": "R1895 · ليلي",
++   "color": "#2f3540",
++   "rarity": "rare",
++   "price": 400,
++   "challenge": {
++    "kills": 25
++   }
++  },
++  {
++   "id": "sk_r1895_102",
++   "type": "weapon",
++   "weapon": "r1895",
++   "name": "R1895 · ذهبي",
++   "color": "#d4af37",
++   "rarity": "epic",
++   "price": 900,
++   "challenge": {
++    "kills": 50
++   }
++  },
++  {
++   "id": "sk_r1895_103",
++   "type": "weapon",
++   "weapon": "r1895",
++   "name": "R1895 · أزرق",
++   "color": "#2b4a72",
++   "rarity": "rare",
++   "price": 400,
++   "challenge": {
++    "kills": 35
++   }
++  },
++  {
++   "id": "sk_m416_104",
++   "type": "weapon",
++   "weapon": "m416",
++   "name": "M416 · ناري",
++   "color": "#c2571f",
++   "rarity": "epic",
++   "price": 1100,
++   "challenge": {
++    "kills": 75
++   }
++  },
++  {
++   "id": "sk_awm_105",
++   "type": "weapon",
++   "weapon": "awm",
++   "name": "AWM · صحراوي ذهبي",
++   "color": "#c9a227",
++   "rarity": "epic",
++   "price": 1100,
++   "challenge": {
++    "kills": 75
++   }
++  },
++  {
++   "id": "sk_m24_106",
++   "type": "weapon",
++   "weapon": "m24",
++   "name": "M24 · ليلي أزرق",
++   "color": "#22405f",
++   "rarity": "epic",
++   "price": 1100,
++   "challenge": {
++    "kills": 75
++   }
++  },
++  {
++   "id": "sk_m249_107",
++   "type": "weapon",
++   "weapon": "m249",
++   "name": "M249 · فولاذي",
++   "color": "#5b6670",
++   "rarity": "epic",
++   "price": 1100,
++   "challenge": {
++    "kills": 75
++   }
++  },
++  {
++   "id": "sk_kar98k_108",
++   "type": "weapon",
++   "weapon": "kar98k",
++   "name": "Kar98k · خشبي",
++   "color": "#8a5a34",
++   "rarity": "epic",
++   "price": 1100,
++   "challenge": {
++    "kills": 75
++   }
++  }
++ ]
+ }
+\ No newline at end of file
+diff --git a/www/assets/i18n/strings_economy.json b/www/assets/i18n/strings_economy.json
+index 9be3627..0a16910 100644
+--- a/www/assets/i18n/strings_economy.json
++++ b/www/assets/i18n/strings_economy.json
+@@ -139,5 +139,18 @@
+   "assists": "مساعدات",
+   "left_money": "فلوس الماتش",
+   "your_money": "فلوسك",
+-  "close": "قفل"
++  "close": "قفل",
++  "tab_challenges": "تحديات الأسلحة",
++  "challenges_hint": "كل سلاح بيفتح سكنات بعدد قتلاته، شكل بس",
++  "next_skin": "السكن الجاي",
++  "at_kills": "عند",
++  "left_n": "باقي",
++  "all_skins": "كل السكنات اتفتحت",
++  "unlocks_skin": "بيفتح سكن",
++  "new_skin": "سكن جديد",
++  "no_challenges": "لسه مفيش قتلات بأي سلاح، العب ماتش وهتلاقي تحديات هنا.",
++  "box_odds": "نسب الصندوق",
++  "box_free": "مجاني، مش بيتشرى",
++  "box_odds_line": "شائع ٦٠٪ · نادر ٣٠٪ · ملحمي ١٠٪ — صندوق واحد بعد كل مباراة، ومفيش أي شرا بفلوس حقيقية.",
++  "season_free_only": "كل المكافآت بتتفتح باللعب — مفيش حاجة بتتباع بفلوس حقيقية."
+ }
+\ No newline at end of file
+-- 
+2.34.1
+

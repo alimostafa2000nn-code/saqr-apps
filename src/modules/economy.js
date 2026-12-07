@@ -316,7 +316,7 @@ export function openBox(seed) {
   const rar = pickRarity((seed == null ? Date.now() : seed) ^ 0x9e37);
   // سكنات التحديات بتتفتح بالقتل بس — الصندوق مينفعش يدّيها، وإلا اللاعب بيخسر
   // مكافأة القتل اللي كان المفروض يستلمها عند الحد.
-  const drop = ITEMS.filter(i => !i.challenge);
+  const drop = ITEMS.filter(i => !i.challenge && !i.hide);
   let pool = drop.filter(i => i.rarity === rar);
   if (!pool.length) pool = drop;
   const owned = id => (P.unlocks[itemById(id) ? itemById(id).type : ''] || []).indexOf(id) >= 0;
@@ -340,7 +340,7 @@ export function openBox(seed) {
 
 export function shopToday() {
   const seed = hash('shop' + dayKey());
-  const base = ITEMS.filter(i => !i.seasonal && !i.challenge);   // سكنات التحديات بتتفتح باللعب مش بالشرا
+  const base = ITEMS.filter(i => !i.seasonal && !i.challenge && !i.hide);   // سكنات التحديات بتتفتح باللعب مش بالشرا
   const arr = base.slice();
   const r = (function (x) { let s0 = x >>> 0 || 1; return () => { s0 = (s0 * 1103515245 + 12345) & 0x7fffffff; return s0 / 0x7fffffff; }; })(seed);
   for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
@@ -936,6 +936,36 @@ function poorLine() {
     moneyTxt(low) + ' — ' + tr('poor_how', 'اقتل حد أو خلّص عقد وارجع للشيت') + '</div>';
 }
 
+/* ٤٣٦: الفريق بيتفق قبل الشراء — الشاشة بتدي أرقام واضحة بدل الكلام:
+   الفريق معاه كام، يكفي كام سلاح أو كام درع، وهل انت تقدر تجيب الاتنين مع بعض.
+   مفيش تصويت ولا بوتات بتوافق — دي أرقام بس، والقرار قرار اللاعب. */
+export function teamPlan(mine, team, rifle, armor) {
+  const m = Math.max(0, Math.round(+mine || 0));
+  const tm = Math.max(0, Math.round(+team || 0));
+  const r = Math.max(1, Math.round(+rifle || 1));
+  const a = Math.max(1, Math.round(+armor || 1));
+  return {
+    mine: m, team: tm, rifle: r, armor: a,
+    teamRifles: Math.floor(tm / r), teamArmors: Math.floor(tm / a),
+    both: r + a, canBoth: m >= r + a, canRifle: m >= r, canArmor: m >= a,
+  };
+}
+
+function teamPlanHtml(team) {
+  // أرخص سلاح أساسي (من غير المسدسات) — ده اللي الفريق بيحسب بيه فعلاً
+  const ids = MATCH.buyList.filter(id => weaponClass(WEAPONS[id] || {}) !== 'pistol');
+  const raw = (ids.length ? ids : MATCH.buyList).reduce((min, id) => Math.min(min, weaponPrice(id)), Infinity);
+  const prim = isFinite(raw) ? raw : MATCH.prices.armor;
+  const pl = teamPlan(M.money, team, prim, MATCH.prices.armor);
+  return '<div class="bplan">' +
+    '<div>' + tr('plan_team', 'الفريق') + ': ' + moneyTxt(pl.team) + ' · ' + tr('plan_prim', 'أساسي') + ' ' + n(pl.rifle) +
+      ' → ' + tr('plan_fits', 'يكفي') + ' ' + n(pl.teamRifles) + ' · ' + tr('plan_armor', 'درع') + ' ' + n(pl.armor) +
+      ' → ' + tr('plan_fits', 'يكفي') + ' ' + n(pl.teamArmors) + '</div>' +
+    '<div>' + tr('plan_you', 'انت') + ': ' + tr('plan_both', 'أساسي + درع') + ' = ' + n(pl.both) + ' → ' +
+    (pl.canBoth ? '<b class="ok">' + tr('plan_yes', 'تكفي') + '</b>' : '<b class="no">' + tr('plan_no', 'مش تكفي') + '</b>') + '</div>' +
+    '</div>';
+}
+
 function buyBody() {
   const st = modesState();
   const team = M.money + 800 * ((st && st.players ? Math.max(0, st.players - 1) : 0) > 0 ? 1 : 0);
@@ -950,6 +980,7 @@ function buyBody() {
   }
   html += loadoutStrip();
   html += poorLine();
+  html += teamPlanHtml(team);
   html += '<div class="bgrid">';
   for (const id of MATCH.buyList) {
     const w = WEAPONS[id] || { ar: id };
@@ -1033,6 +1064,16 @@ function injectCss() {
  background:#0009;border:1px solid #fff5;border-radius:18px;color:#fff;font:600 13px 'Cairo',sans-serif;
  padding:5px 10px;direction:rtl;cursor:pointer;user-select:none}
 #eco-chip .lv{color:#d8b45a}
+#eco-emote{position:fixed;left:10px;top:96px;z-index:8;width:34px;height:34px;border-radius:50%;
+ background:#0009;border:1px solid #fff5;display:none;align-items:center;justify-content:center;cursor:pointer}
+#eco-emote.on{display:flex}
+#eco-emote .ico{width:20px;height:20px}
+#eco-bub{position:fixed;left:52px;top:96px;z-index:9;background:#0d1116ee;border:1px solid #d8b45a99;border-radius:14px;
+ padding:5px 9px;display:none;align-items:center;gap:6px;color:#ffe9b0;font:700 12px 'Cairo',sans-serif;direction:rtl}
+#eco-bub.on{display:flex}
+#eco-bub .ico{width:22px;height:22px}
+#eco-bub::after{content:'';position:absolute;left:-7px;top:50%;margin-top:-5px;width:0;height:0;
+ border:5px solid transparent;border-right-color:#d8b45a99}
 #eco-panel{position:fixed;inset:0;z-index:45;display:none;flex-direction:column;background:#0d0f12f4;
  color:#f2eee2;font-family:'Cairo',sans-serif;direction:rtl}
 #eco-panel.on{display:flex}
@@ -1043,6 +1084,9 @@ function injectCss() {
 #eco-panel .tabs{display:flex;gap:6px;padding:0 12px 10px;overflow-x:auto}
 #eco-panel .tab{flex:0 0 auto;padding:8px 14px;border-radius:14px;background:#ffffff12;border:1px solid #ffffff26;font-size:14px}
 #eco-panel .tab.on{background:#d8b45a33;border-color:#d8b45a}
+#eco-panel .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+#eco-panel .chip{padding:6px 11px;border-radius:12px;background:#ffffff10;border:1px solid #ffffff26;font-size:12.5px}
+#eco-panel .chip.on{background:#d8b45a33;border-color:#d8b45a;color:#ffe9b0}
 #eco-panel .body{flex:1;overflow-y:auto;padding:0 14px 24px}
 #eco-panel .card{background:#ffffff0d;border:1px solid #ffffff1f;border-radius:14px;padding:10px 13px;margin-bottom:9px}
 #eco-panel .row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:22px}
@@ -1081,7 +1125,11 @@ function injectCss() {
 #eco-buy .bmon{font-size:15px;color:#d8b45a;font-weight:700}
 #eco-buy .bbar{height:5px;border-radius:4px;background:#ffffff1f;overflow:hidden;margin:8px 0}
 #eco-buy .bbar i{display:block;height:100%;background:#d8b45a;transition:width .2s linear}
-#eco-buy .bcon{background:#d8b45a1a;border:1px solid #d8b45a55;border-radius:10px;padding:6px 10px;font-size:12px;margin-bottom:8px}
+#eco-buy .bplan{margin:6px 0 8px;padding:7px 10px;border-radius:11px;background:#ffffff0d;border:1px solid #ffffff1f;
+ font-size:12px;line-height:1.7;color:#cfc7b4}
+.bplan b.ok{color:#8fd18f;font-weight:700}
+.bplan b.no{color:#e08b7a;font-weight:700}
+.bcon{background:#d8b45a1a;border:1px solid #d8b45a55;border-radius:10px;padding:6px 10px;font-size:12px;margin-bottom:8px}
 #eco-buy .bpoor{background:#e0a33a1f;border:1px solid #e0a33a66;border-radius:10px;padding:6px 10px;
  font-size:12px;margin-bottom:8px;max-width:760px;margin-left:auto;margin-right:auto}
 #eco-buy .bload{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;font-size:12px}
@@ -1152,11 +1200,80 @@ function mkChip() {
 
 function chipText() {
   if (M.on) return bagIco() + '<span class="lv">' + moneyTxt(M.money) + '</span>' + (M.armor > 0 ? '<span>·</span><span>' + shieldIco() + n(M.armor) + '</span>' : '');
-  return '<span class="lv">' + tr('chip_level', 'مستوى') + ' ' + n(P.level) + '</span><span>·</span><span>' + n(P.coins) + ' 🪙</span>';
+  return '<span class="lv">' + tr('chip_level', 'مستوى') + ' ' + n(P.level) + '</span><span>·</span><span class="lv">' + moneyTxt(P.coins) + '</span>';
 }
 function refreshChip() {
   const c = mkChip();
   if (c) c.innerHTML = chipText();
+  refreshEmote();
+}
+
+/* ============================== حاجات الفرق التانية بتقراها ==============================
+   ‎٢٨٦: مستوى السلاح (كل ١٠ قتلات). فريق الأسلحة بيقفل المرفقات على الرقم ده.
+   ‎٥٥٢: لون العربية المتنركب من المتجر. فريق العربيات بيستخدمه وقت بناء العربية.
+   الدالتين مقروءة بس — مفيش أي كتابة في ملفاتهم. */
+export function weaponLevel(id) {
+  const w = (P && P.weapons) ? P.weapons[id] : null;
+  return w && w.level ? (w.level | 0) : 1;
+}
+export function vehiclePaint() {
+  const id = P && P.equip ? P.equip.vehicle : null;
+  if (!id) return null;
+  const it = itemById(id);
+  const c = it && it.color ? String(it.color) : '';
+  if (!/^#[0-9a-fA-F]{6}$/.test(c)) return null;
+  return parseInt(c.slice(1), 16);
+}
+
+/* ============================== إيموت بلا كلام (٥٥٤) ==============================
+   اللعبة مفيهاش كليب إيموت ولا حدث بيشغّل أنيميشن على موديل معيّن، فالإيموت هنا
+   أيقونة مرسومة تطلع جنب شريط اللاعب ثانيتين — من غير كلام ومن غير ما نلمس
+   character.js. لو حد ضاف كليب بعدين، السطر اللي بيبعت economy_emote جاهز له.
+*/
+const EMOTE_MS = 2000;
+let emoteT = 0;
+
+export function emoteItem() {
+  const id = P && P.equip ? P.equip.emote : null;
+  if (!id) return null;
+  return (P.unlocks.emote || []).indexOf(id) >= 0 ? itemById(id) : null;
+}
+
+function mkEmote() {
+  if (typeof document === 'undefined') return null;
+  if (!el.emote) {
+    const b = document.createElement('div');
+    b.id = 'eco-emote';
+    b.addEventListener('click', () => { playEmote(); });
+    document.body.appendChild(b);
+    el.emote = b;
+    const bub = document.createElement('div');
+    bub.id = 'eco-bub';
+    document.body.appendChild(bub);
+    el.bub = bub;
+  }
+  return { btn: el.emote, bub: el.bub };
+}
+
+export function playEmote() {
+  const it = emoteItem();
+  if (!it || !M.on) return false;
+  const m = mkEmote();
+  if (!m) return false;
+  m.bub.innerHTML = iconOf('emote', it.color || '#ffe9b0');
+  m.bub.classList.add('on');
+  emoteT = Date.now() + EMOTE_MS;
+  emit('economy_emote', { id: it.id });
+  return true;
+}
+
+function refreshEmote() {
+  const it = emoteItem();
+  const m = mkEmote();
+  if (!m) return;
+  m.btn.innerHTML = it ? iconOf('emote', it.color || '#ffe9b0') : '';
+  if (M.on && it) m.btn.classList.add('on'); else m.btn.classList.remove('on');
+  if (!M.on && m.bub) m.bub.classList.remove('on');
 }
 
 const ICON = {
@@ -1386,15 +1503,98 @@ function tabMissions() {
     L.weekly.map(missionRow).join('');
 }
 
+/* ٥٦٠: تخصيص بسيط — غطا الراس والعتاد من نفس تنويعات اللعبة (٢٠ شكل).
+   بنستخدم window.__CHAR اللي charselect.js بينشره، فالتغيير بيتبني على الموديل
+   على طول (main.js بيسمع charselect_change وبيعيد بناء موديل اللاعب).
+   مفيش كتابة في أي مفتاح حفظ مش بتاعي: التغيير بيتحفظ في ملف اللاعب بتاع charselect. */
+const HEAD_AR = { helmet: 'خوذة', helmet_bare: 'خوذة مفتوحة', cap: 'كاب', boonie: 'قبعة', beret: 'بيريه',
+  shemagh: 'شماغ', shemagh_litham: 'شماغ بلثام', turban: 'عمامة' };
+const GEAR_AR = { vest: 'درع صدر', chestrig: 'حمالة', pack: 'شنطة ظهر', satchel: 'شنطة جنب',
+  belt: 'حزام', bandolier: 'باندولير' };
+const LOOKS = { list: [], loading: false };
+
+// اللعبة فيها ١٧ تركيبة من ٤٨ (٨ غطا × ٦ عتاد)، فمش كل اختيار موجود.
+// اللي اللاعب داس عليه هو اللي بيكسب، والتاني بيقرب له.
+export function pickVariantId(list, want, currentId, primary) {
+  const L = Array.isArray(list) ? list : [];
+  if (!L.length) return null;
+  const w = want || {};
+  let best = null, bs = -1;
+  for (const v of L) {
+    const hitH = v.head === w.head ? 1 : 0, hitG = v.gear === w.gear ? 1 : 0;
+    const sc = primary === 'gear' ? hitG * 2 + hitH : hitH * 2 + hitG;
+    if (sc > bs) { bs = sc; best = v; }
+  }
+  if (best && bs > 0) return best.id;
+  return currentId || L[0].id;
+}
+
+function charApi() {
+  try { return (typeof window !== 'undefined' && window.__CHAR) ? window.__CHAR : null; } catch (e) { return null; }
+}
+
+function loadLooks() {
+  if (LOOKS.list.length || LOOKS.loading) return;
+  LOOKS.loading = true;
+  try {
+    if (typeof fetch === 'function') {
+      fetch('assets/chars/variants.json').then(r => (r && r.ok ? r.json() : null)).then(j => {
+        LOOKS.list = (j && j.variants) || [];
+        if (LOOKS.list.length && el.root) renderPanel();
+      }).catch(() => {});
+    }
+  } catch (e) {}
+}
+
+export function setLook(part, value) {
+  if (!LOOKS.list.length) return false;
+  const api = charApi();
+  const cur = (api && api.selected) ? api.selected() : null;
+  const curId = (cur && cur.id) ? cur.id : null;
+  const curV = LOOKS.list.find(v => v.id === curId) || {};
+  const want = {
+    head: part === 'head' ? value : curV.head,
+    gear: part === 'gear' ? value : curV.gear,
+  };
+  const id = pickVariantId(LOOKS.list, want, curId, part);
+  if (!id) return false;
+  P.look = { head: want.head || null, gear: want.gear || null };
+  save();
+  if (api && typeof api.setCharacter === 'function') { try { api.setCharacter(id); } catch (e) {} }
+  return id;
+}
+
 function lookCard() {
+  loadLooks();
+  const api = charApi();
+  const cur = (api && api.selected) ? api.selected() : null;
+  const curV = LOOKS.list.find(v => cur && v.id === cur.id) || null;
+  const head = (curV && curV.head) || (P.look && P.look.head) || null;
+  const gear = (curV && curV.gear) || (P.look && P.look.gear) || null;
   const outfitId = P.equip && P.equip.outfit;
   const it = outfitId ? itemById(outfitId) : null;
-  const want = lookSkin();
+  let slots = '';
+  if (LOOKS.list.length) {
+    const heads = [], gears = [];
+    for (const v of LOOKS.list) {
+      if (v.head && heads.indexOf(v.head) < 0) heads.push(v.head);
+      if (v.gear && gears.indexOf(v.gear) < 0) gears.push(v.gear);
+    }
+    slots = '<div class="k" style="margin-top:8px">' + tr('look_head', 'غطا الراس') + '</div><div class="chips">' +
+      heads.map(h => lookChip('head', h, head, HEAD_AR[h] || h)).join('') + '</div>' +
+      '<div class="k" style="margin-top:6px">' + tr('look_gear', 'العتاد') + '</div><div class="chips">' +
+      gears.map(g => lookChip('gear', g, gear, GEAR_AR[g] || g)).join('') + '</div>';
+  }
   return '<div class="card"><div class="row"><b>' + tr('look_title', 'شكلك في الماتش') + '</b><span class="k">' +
     (it ? it.name : tr('look_plain', 'اللبس الافتراضي')) + '</span></div>' +
-    '<div class="k" style="margin-top:6px">' + tr('look_skin', 'السكن') + ': ' + (LOOK_AR[want] || want) + '</div>' +
+    slots +
+    '<div class="k" style="margin-top:6px">' + tr('look_skin', 'السكن') + ': ' + (LOOK_AR[lookSkin()] || lookSkin()) + '</div>' +
     '<button class="btn" data-openchar="1" style="margin-top:8px;width:100%">' + tr('look_change', 'غيّر شكلك') + '</button>' +
-    '<div class="k" style="margin-top:6px">' + tr('look_hint', 'الخوذة واللبس والدقن بيتغيروا من شاشة الشخصيات — ٢٠ شكل، وكلهم مفتوحين.') + '</div></div>';
+    '<div class="k" style="margin-top:6px">' + tr('look_hint', 'غطا الراس والعتاد بيتغيروا من هنا على طول. اللون من شاشة الشخصيات.') + '</div></div>';
+}
+
+function lookChip(part, val, cur, label) {
+  return '<div class="chip' + (val === cur ? ' on' : '') + '" data-look="' + part + ':' + val + '">' + label + '</div>';
 }
 
 function tabItems() {
@@ -1556,10 +1756,16 @@ export function closePanel() {
 function onPanelClick(e) {
   const raw = e.target;
   if (!raw) return;
-  const hit = raw.closest ? raw.closest('[data-close],[data-tab],[data-claim],[data-equip],[data-buy],[data-prev],[data-season],[data-addrival],[data-delrival]') : null;
+  const hit = raw.closest ? raw.closest('[data-close],[data-tab],[data-claim],[data-equip],[data-buy],[data-prev],[data-season],[data-addrival],[data-delrival],[data-openchar],[data-look]') : null;
   const t = hit || raw;
   if (!t || !t.dataset) return;
   if (t.dataset.close) { closePanel(); return; }
+  if (t.dataset.look) {
+    const p = String(t.dataset.look).split(':');
+    const id = setLook(p[0], p.slice(1).join(':'));
+    if (id) { toastMsg(tr('look_saved', 'اتغيّر شكلك')); renderPanel(); }
+    return;
+  }
   if (t.dataset.openchar) { try { emit('charselect_open', {}); } catch (e) {} closePanel(); return; }
   if (t.dataset.tab) { el.tab = t.dataset.tab; renderPanel(); return; }
   if (t.dataset.claim) {
@@ -1647,11 +1853,12 @@ function hideSummary() { if (el.sum) el.sum.classList.remove('on'); if (sumT) { 
 export const __test = {
   CFG, blank, merge, dayKey, weekKey, xpForLevel, levelOf, xpInLevel,
   get profile() { return P; },
+  setLooks(list) { LOOKS.list = Array.isArray(list) ? list : []; return LOOKS.list.length; },
   setProfile(p) { P = merge(blank(), p || {}); P.level = levelOf(P.xp); save(); return P; },
   reset() { P = blank(); save(); refreshChip(); return P; },
   recordMatch, live, resetLive: resetLiveImpl, tick, missionList, claimMission, dailyLogin, openBox,
   unlockItem, equipItem, owned, itemById, weaponClass,
-  MATCH, M, startMatchEconomy, endMatchEconomy, buy, repeatLoadout, openBuy, hideBuy, weaponPrice, matchMoney,
+  MATCH, M, teamPlan, startMatchEconomy, endMatchEconomy, buy, repeatLoadout, openBuy, hideBuy, weaponPrice, matchMoney,
   loadoutStrip, buyBody, cheapestPrice, ITEMS, WEAP,
 };
 
@@ -1681,7 +1888,8 @@ register('economy', {
           boxes: P.boxes, live: { kills: live.kills, shots: live.shots, hits: live.hits, on: live.on },
         }),
         weaponClass,
-        look: applyLook, lookSkin,
+        look: applyLook, lookSkin, emote: playEmote, emoteItem, setLook, pickVariantId,
+        weaponLevel, vehiclePaint,
         test: __test,
       };
     } catch (e) {}
@@ -1692,6 +1900,10 @@ register('economy', {
       toastT = 0;
       const t = (typeof document !== 'undefined') ? document.getElementById('eco-toast') : null;
       if (t) t.style.display = 'none';
+    }
+    if (emoteT && Date.now() > emoteT) {
+      emoteT = 0;
+      if (el.bub) el.bub.classList.remove('on');
     }
   },
 });

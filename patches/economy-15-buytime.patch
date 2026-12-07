@@ -1,0 +1,174 @@
+From 45592dffd89809fa9069e02e344da47c4f4d3de9 Mon Sep 17 00:00:00 2001
+From: economy-agent <agent@local>
+Date: Mon, 7 Dec 2026 12:14:24 +0200
+Subject: [PATCH] =?UTF-8?q?economy:=20=D9=88=D9=82=D8=AA=20=D8=B4=D8=B1?=
+ =?UTF-8?q?=D8=A7=20=D9=A1=D9=A2=20=D8=AB=D8=A7=D9=86=D9=8A=D8=A9=D8=8C=20?=
+ =?UTF-8?q?=D8=AE=D9=8A=D8=A7=D8=B1=20=D8=A5=D9=84=D8=BA=D8=A7=D8=A1=20?=
+ =?UTF-8?q?=D8=A7=D9=84=D9=81=D8=AA=D8=AD=20=D8=A7=D9=84=D8=AA=D9=84=D9=82?=
+ =?UTF-8?q?=D8=A7=D8=A6=D9=8A=D8=8C=20=D8=A3=D9=8A=D9=82=D9=88=D9=86=D8=A9?=
+ =?UTF-8?q?=20=D8=B4=D9=86=D8=B7=D8=A9=20=D8=B9=D9=84=D9=89=20=D8=A7=D9=84?=
+ =?UTF-8?q?=D8=B4=D8=B1=D9=8A=D8=B7?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ patches/economy-PATCH.md             |  8 ++++++++
+ src/modules/economy.js               | 29 +++++++++++++++++++++++-----
+ tests/economy.test.mjs               | 16 +++++++++++++++
+ www/assets/i18n/strings_economy.json |  5 ++++-
+ 4 files changed, 52 insertions(+), 6 deletions(-)
+
+diff --git a/patches/economy-PATCH.md b/patches/economy-PATCH.md
+index d44422c..c9adfdd 100644
+--- a/patches/economy-PATCH.md
++++ b/patches/economy-PATCH.md
+@@ -143,6 +143,14 @@
+ 4. **الدوس على زرار ومفيش فلوس:** كان مفيش أي رد فعل خالص. بقى فيه توست «الفلوس مش كفاية · ناقص ١٠٠».
+ 5. **الشرا بالعملة:** كان بيخصم العملة الأول وبعدين يسجّل الحاجة. لو التطبيق قفل بينهم اللاعب يخسر عملة من غير حاجة. بقى العكس: الحاجة تتسجل الأول والخصم بعده.
+ 
++
++## شيت الشرا: الوقت والتحكم (قرار من علي)
++
++- وقت الشرا بقى **١٢ ثانية** بدل ١٥.
++- **زرار «متفتحش لوحدي»** في فوتر الشيت: لو اللاعب داسه، الشيت مش هيفتح تلقائي أول الماتش تاني — بيفتح بضغطة على شريط الفلوس فوق. الإعداد بيتحفظ في الملف.
++- شريط الفلوس في الماتش بقى عليه **أيقونة شنطة** عشان يبان إنه بيتضغط.
++- **الشارة مكانها النهائي:** `left:10px · top:54px` ومقاسها **٨٠×٣٦ بكسل** (ثابت على أي مقاس شاشة). يعني بتاخد من x=١٠ لـ٩٠، ومن y=٥٤ لـ٩٠. أي HUD تاني في المستطيل ده هيتراكب معاها.
++
+ ## جرد انتقالات الحالة (صحة / موت / حذف عنصر)
+ 
+ الوحدة **عمرها ما بتكتب `dead`**. بتقراه بس. كل كتابة على الصحة أو على عنصر في الجدول:
+diff --git a/src/modules/economy.js b/src/modules/economy.js
+index 95e9cd3..c72ec13 100644
+--- a/src/modules/economy.js
++++ b/src/modules/economy.js
+@@ -79,6 +79,7 @@ function blank() {
+     season: { id: 'S1', xp: 0, tier: 1, claimed: [] },
+     points: 0,
+     rivals: [],
++    prefs: { autoBuy: true },
+   };
+ }
+ 
+@@ -495,7 +496,7 @@ export function recordMatch(res, live) {
+ 
+ /* ============================== اقتصاد الماتش (428-446) ============================== */
+ export const MATCH = {
+-  start: 1000, cap: 9000, buySeconds: 15,
++  start: 1000, cap: 9000, buySeconds: 12,
+   kill: 300, head: 50, death: -200, survival: 100, survivalEvery: 60,
+   winBonus: 500, lossBonus: 200, secondBonus: 350, thirdBonus: 250,
+   coinPer: 100, coinCap: 60, assist: 120,
+@@ -535,7 +536,11 @@ export function startMatchEconomy() {
+   M.lastBuy = []; M.contractProg = 0; M.survAcc = 0; M.lootSeen.clear();
+   M.contract = CONTRACTS[Math.floor(Math.random() * CONTRACTS.length)];
+   const st = modesState();
+-  if (!st || st.mode !== 'training') openBuy('start');   // التدريب بيبدأ من غير شيت شرا، عشان ميعطّلش الدليل
++  const auto = !P.prefs || P.prefs.autoBuy !== false;
++  if (!st || st.mode !== 'training') {
++    if (auto) openBuy('start');   // التدريب بيبدأ من غير شيت شرا، عشان ميعطّلش الدليل
++    else refreshChip();           // اللاعب قافل الفتح التلقائي: الشيت بيتفتح بالضغط على الشريط
++  }
+ 
+ }
+ export function endMatchEconomy(win, rank) {
+@@ -913,7 +918,8 @@ function buyBody() {
+   html += '<div class="bsticky"><div class="bfoot"><button class="bbtn" data-buy="sell">' + tr('sell', 'بيع اللي في إيدك') + '</button>' +
+     '<button class="bbtn" data-last="1">' + tr('last_loadout', 'آخر تشكيلة') + '</button>' +
+     '<button class="bbtn go" data-closebuy="1">' + tr('done', 'خلصت') + '</button></div>' +
+-    '<div class="bteam">' + tr('team_money', 'فلوس الفريق') + ': ' + moneyTxt(team) + '</div></div>';
++    '<div class="bteam">' + tr('team_money', 'فلوس الفريق') + ': ' + moneyTxt(team) +
++    ' · <span class="bauto" data-autobuy="1">' + (P.prefs && P.prefs.autoBuy === false ? tr('auto_off', 'الشيت بيفتح بضغطة') : tr('auto_off_btn', 'متفتحش لوحدي')) + '</span></div></div>';
+   return html;
+ }
+ 
+@@ -925,8 +931,16 @@ function ensureBuy() {
+   d.id = 'eco-buy';
+   d.addEventListener('click', e => {
+     const raw = e.target; if (!raw) return;
+-    const t = (raw.closest && raw.closest('[data-buy],[data-last],[data-closebuy]')) || raw;
++    const t = (raw.closest && raw.closest('[data-buy],[data-last],[data-closebuy],[data-autobuy]')) || raw;
+     if (!t || !t.dataset) return;
++    if (t.dataset.autobuy) {
++      P.prefs = P.prefs || {};
++      P.prefs.autoBuy = P.prefs.autoBuy === false;
++      save();
++      toastMsg(P.prefs.autoBuy ? tr('auto_on', 'الشيت هيفتح لوحده') : tr('auto_off', 'الشيت بيفتح بضغطة'));
++      renderBuy();
++      return;
++    }
+     if (t.dataset.buy) { buy(t.dataset.buy); }
+     else if (t.dataset.last) { repeatLoadout(); }
+     else if (t.dataset.closebuy) { M.buyUntil = 0; hideBuy(); }
+@@ -1038,6 +1052,7 @@ function injectCss() {
+  #eco-buy .bgrid{grid-template-columns:1fr 1fr 1fr;max-width:980px}
+  #eco-buy .bhead,#eco-buy .bbar,#eco-buy .bcon,#eco-buy .bload,#eco-buy .bpoor,#eco-buy .bsticky{max-width:980px}
+ }
++#eco-buy .bauto{text-decoration:underline;cursor:pointer}
+ #eco-buy .bteam{font-size:12px;opacity:.65;text-align:center;margin-top:6px}
+ #eco-buy .bfoot .bbtn.go{background:#d8b45a;color:#1a1a1a;border-color:#d8b45a}
+ #eco-buy .brow{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#ffffff0d;
+@@ -1090,7 +1105,7 @@ function mkChip() {
+ }
+ 
+ function chipText() {
+-  if (M.on) return '<span class="lv">' + moneyTxt(M.money) + '</span>' + (M.armor > 0 ? '<span>·</span><span>' + shieldIco() + n(M.armor) + '</span>' : '');
++  if (M.on) return bagIco() + '<span class="lv">' + moneyTxt(M.money) + '</span>' + (M.armor > 0 ? '<span>·</span><span>' + shieldIco() + n(M.armor) + '</span>' : '');
+   return '<span class="lv">' + tr('chip_level', 'مستوى') + ' ' + n(P.level) + '</span><span>·</span><span>' + n(P.coins) + ' 🪙</span>';
+ }
+ function refreshChip() {
+@@ -1116,6 +1131,10 @@ function coinIco() {
+   return '<svg class="mico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="#d8b45a" stroke-width="2"/>' +
+     '<path d="M9 9.5h6M9 12h6M12 9.5v6" stroke="#d8b45a" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>';
+ }
++function bagIco() {
++  return '<svg class="mico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2z" fill="none" stroke="#d8b45a" stroke-width="2"/>' +
++    '<path d="M9 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="#d8b45a" stroke-width="2"/></svg>';
++}
+ function shieldIco() {
+   return '<svg class="mico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 2.6v6.2c0 4.3-2.9 7.4-7 9.2-4.1-1.8-7-4.9-7-9.2V5.6z" fill="none" stroke="#9fc6e8" stroke-width="2"/></svg>';
+ }
+diff --git a/tests/economy.test.mjs b/tests/economy.test.mjs
+index 0b95304..adff4dc 100644
+--- a/tests/economy.test.mjs
++++ b/tests/economy.test.mjs
+@@ -428,5 +428,21 @@ const sumRank = E.recordMatch({ winner: 0, scoreboard: [{ human: true }], durati
+   { kills: 7, deaths: 1, duration: 120, weaponKills: {} });
+ ok4(sumRank.points > 599, 'rank points move with the match');
+ ok4(sumRank.rankUp === 'فضي', 'crossing 600 points reports the new rank');
++
++/* ---------- ريجريشن ١٢: الشيت التلقائي + مفتاح حفظ مش موجود ---------- */
++E.__test.setProfile({ prefs: { autoBuy: false } });
++E.startMatchEconomy();
++ok4(!document.getElementById('eco-buy') || !document.getElementById('eco-buy').classList.contains('on'),
++  'the buy sheet does not auto-open when the player turned it off');
++E.__test.setProfile({ prefs: { autoBuy: true } });
++E.startMatchEconomy();
++ok4(document.getElementById('eco-buy').classList.contains('on'), 'the buy sheet auto-opens by default');
++ok4(E.__test.MATCH.buySeconds === 12, 'the buy window is 12 seconds');
++
++store.clear();
++registry.get('economy').init(ctx);
++ok4(E.__test.profile.stats.matches === 0 && E.__test.profile.level === 1, 'a missing save starts clean instead of crashing');
++ok4(Array.isArray(E.__test.profile.rivals) && E.__test.profile.prefs && E.__test.profile.prefs.autoBuy === true,
++  'a fresh save has the new fields with sane defaults');
+ console.log(fail ? '\n' + fail + ' FAILED, ' + pass + ' passed' : '\nALL ECONOMY TESTS PASSED (' + pass + ' passed)');
+ process.exit(fail ? 1 : 0);
+diff --git a/www/assets/i18n/strings_economy.json b/www/assets/i18n/strings_economy.json
+index 806b34c..9490ba1 100644
+--- a/www/assets/i18n/strings_economy.json
++++ b/www/assets/i18n/strings_economy.json
+@@ -163,5 +163,8 @@
+   "vs": "ضد",
+   "you": "إنت",
+   "rival_added": "اتضاف",
+-  "rival_bad": "اكتب الاسم والأرقام"
++  "rival_bad": "اكتب الاسم والأرقام",
++  "auto_off": "الشيت بيفتح بضغطة",
++  "auto_off_btn": "متفتحش لوحدي",
++  "auto_on": "الشيت هيفتح لوحده"
+ }
+\ No newline at end of file
+-- 
+2.34.1
+

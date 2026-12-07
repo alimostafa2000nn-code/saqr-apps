@@ -1,0 +1,193 @@
+From 8106d82f094b08f2698f593b6d74199ebd6b3770 Mon Sep 17 00:00:00 2001
+From: economy-agent <agent@local>
+Date: Mon, 7 Dec 2026 11:03:44 +0200
+Subject: [PATCH] =?UTF-8?q?economy:=20=D9=85=D8=B1=D8=A7=D8=AC=D8=B9=D8=A9?=
+ =?UTF-8?q?=20=D9=A2=20=E2=80=94=20=D9=82=D8=B1=D8=A7=D8=A1=D8=A9=20=D8=A7?=
+ =?UTF-8?q?=D9=84=D8=AD=D8=A7=D9=84=D8=A9=20=D9=83=D9=84=20250ms=20=D8=A8?=
+ =?UTF-8?q?=D8=AF=D9=84=20=D9=83=D9=84=20=D9=81=D8=B1=D9=8A=D9=85=D8=8C=20?=
+ =?UTF-8?q?=D9=81=D8=AD=D8=B5=20=D8=A7=D9=84=D9=84=D9=88=D8=AA=20=D8=B9?=
+ =?UTF-8?q?=D9=86=D8=AF=20=D8=A7=D9=84=D8=AA=D8=BA=D9=8A=D9=8A=D8=B1=20?=
+ =?UTF-8?q?=D8=A8=D8=B3=D8=8C=20=D9=85=D9=86=D8=B9=20=D8=A5=D8=B3=D8=B9?=
+ =?UTF-8?q?=D8=A7=D9=81=20=D9=85=D9=8A=D9=91=D8=AA/=D9=85=D9=84=D9=8A?=
+ =?UTF-8?q?=D8=A7=D9=86=D8=8C=20=D8=A7=D9=84=D9=86=D9=82=D8=B1=20=D8=B9?=
+ =?UTF-8?q?=D9=84=D9=89=20=D8=A7=D9=84=D8=A3=D9=8A=D9=82=D9=88=D9=86=D8=A9?=
+ =?UTF-8?q?=20=D8=AC=D9=88=D9=87=20=D8=A7=D9=84=D8=B2=D8=B1=D8=A7=D8=B1?=
+ =?UTF-8?q?=D8=8C=20=D8=B4=D9=8A=D8=AA=20=D8=A7=D9=84=D8=B4=D8=B1=D8=A7=20?=
+ =?UTF-8?q?=D9=85=D8=A8=D9=8A=D9=81=D8=AA=D8=AD=D8=B4=20=D9=81=D9=8A=20?=
+ =?UTF-8?q?=D8=A7=D9=84=D8=AA=D8=AF=D8=B1=D9=8A=D8=A8=20+=20=D8=AC=D8=B1?=
+ =?UTF-8?q?=D8=AF=20=D8=A7=D9=86=D8=AA=D9=82=D8=A7=D9=84=D8=A7=D8=AA=20?=
+ =?UTF-8?q?=D8=A7=D9=84=D8=AD=D8=A7=D9=84=D8=A9?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ patches/economy-PATCH.md             | 17 ++++++++++++++
+ src/modules/economy.js               | 34 +++++++++++++++++++++++-----
+ tests/economy.test.mjs               | 13 +++++++++++
+ www/assets/i18n/strings_economy.json |  3 ++-
+ 4 files changed, 60 insertions(+), 7 deletions(-)
+
+diff --git a/patches/economy-PATCH.md b/patches/economy-PATCH.md
+index 5e2976c..0c6b4e1 100644
+--- a/patches/economy-PATCH.md
++++ b/patches/economy-PATCH.md
+@@ -94,6 +94,23 @@
+ 
+ كل واحدة معاها تست ريجريشن. العدد بقى ٧٩ تأكيد.
+ 
++## جرد انتقالات الحالة (صحة / موت / حذف عنصر)
++
++الوحدة **عمرها ما بتكتب `dead`**. بتقراه بس. كل كتابة على الصحة أو على عنصر في الجدول:
++
++| السطر | الحالة | الكتابة | الحماية |
++|---|---|---|---|
++| 561 | صحة اللاعب | `P.hp = min(100, hp+50)` (إسعاف) | مرفوض لو `dead` أو HP = 100 (سطر 549) |
++| 1307 | صحة اللاعب | `P.hp = min(100, hp+absorb)` (درع) | مرفوض لو `dead` (سطر 1302) |
++| 583–593 | سلاح اللاعب | `slots[slot]=null`, `mags[slot]=0`, ثم `takeWeapon` للسلاح التاني أو المسدس (بيع) | لو الخانة فاضية بيرجع `{ok:false}` |
++| 557 | سلاح اللاعب | `takeWeapon(id)` (شرا سلاح) | لو فشل بيرجع قبل ما يخصم الفلوس |
++| 564 | ذخيرة | `giveAmmo(tp, 60)` | مفيش |
++| 617/625 | تصادم/مشهد | إضافة صندوق حاجز + ميش | بس لو `ctx.boxes` / `scene` موجودين |
++| 378 | سجل | تقصير السجل لـ20 | مفيش |
++| 324/360/368 | مقتنيات | إضافة للمفتوح / تغيير الملبوس | الشراء بيرفض المكرر |
++
++الوحدة كمان بتبني شيت الشرا وتقفله (مفيش كتابة على حالة اللعبة غير اللي فوق)، وبتقرا `modes.state()` كل 250 مللي (كانت كل فريم، وده كان بيعمل مصفوفات كل فريم على التليفون).
++
+ ## ملاحظة على شاشة الشرا
+ 
+ اللقطة اللي في 880×520 كانت بتحس الشرا مقطوع لأن الشاشة قصيرة والشيت `max-height:62%` وبيسحب. على مقاس تليفون (412×915) الشيت كامل: ١٢ كارت + ٣ أزرار تحت + فلوس الفريق، من غير سحب. الصورة: eco4-buy-phone.png. جوّه اللعبة نفسها مش اتأكدت: كروم هنا مش بيوصّل المشهد لـ ready (سقط تحت swiftshader)، فالتحقق النهائي على أول build عندك.
+diff --git a/src/modules/economy.js b/src/modules/economy.js
+index f933df8..b1ff8ce 100644
+--- a/src/modules/economy.js
++++ b/src/modules/economy.js
+@@ -492,7 +492,7 @@ export const CONTRACTS = [
+ 
+ const M = {
+   on: false, money: 0, armor: 0, buyUntil: 0, spent: 0, earned: 0,
+-  lastBuy: [], contract: null, contractProg: 0, survAcc: 0, lootSeen: new Map(),
++  lastBuy: [], contract: null, contractProg: 0, survAcc: 0, lootSeen: new Map(), lootLen: -1, lootAt: 0,
+ };
+ 
+ export function weaponPrice(id) {
+@@ -513,7 +513,9 @@ export function startMatchEconomy() {
+   M.on = true; M.money = MATCH.start; M.armor = 0; M.spent = 0; M.earned = 0;
+   M.lastBuy = []; M.contractProg = 0; M.survAcc = 0; M.lootSeen.clear();
+   M.contract = CONTRACTS[Math.floor(Math.random() * CONTRACTS.length)];
+-  openBuy('start');
++  const st = modesState();
++  if (!st || st.mode !== 'training') openBuy('start');   // التدريب بيبدأ من غير شيت شرا، عشان ميعطّلش الدليل
++
+ }
+ export function endMatchEconomy(win) {
+   if (!M.on) return;
+@@ -544,6 +546,11 @@ export function buy(key) {
+   else if (key === 'cover') { price = MATCH.prices.cover; label = tr('i_cover', 'حاجز'); }
+   else return { ok: false, why: 'bad_key' };
+   if (M.money < price) return { ok: false, why: 'money' };
++  if (key === 'med') {
++    const P0 = CTX && CTX.P;
++    if (!P0 || P0.dead || (P0.hp || 0) >= 100) { toastMsg(tr('no_need', 'مش محتاجه')); return { ok: false, why: 'full' }; }
++  }
++  if (key === 'armor' && M.armor >= MATCH.armorHp) { toastMsg(tr('no_need', 'مش محتاجه')); return { ok: false, why: 'full' }; }
+ 
+   // تطبيق الحاجة
+   if (key.indexOf('w:') === 0) {
+@@ -641,8 +648,13 @@ function startLive(map, mode) {
+ }
+ 
+ let CTX = null;
++let stateCache = null, stateAt = 0;
+ function modesState() {
+-  try { return modesMod.state ? modesMod.state() : null; } catch (e) { return null; }
++  const t = (typeof performance !== 'undefined' ? performance.now() : Date.now());
++  if (stateCache && t - stateAt < 250) return stateCache;   // state() بيبني مصفوفات كل نداء، فبنكاش 4 مرات/ثانية
++  stateAt = t;
++  try { stateCache = modesMod.state ? modesMod.state() : null; } catch (e) { stateCache = null; }
++  return stateCache;
+ }
+ 
+ function botAlive(b) {
+@@ -686,8 +698,12 @@ function tick(dt, now) {
+       if (M.survAcc >= MATCH.survivalEvery) { M.survAcc = 0; matchAdd(MATCH.survival); refreshChip(); }
+     }
+     // قيمة اللوت بالندرة: اللي بيتشال وانت جنبه بيتحول فلوس
+-    const seen = new Map();
+     const arr = ctx.loot || [];
++    if (arr.length === M.lootLen && Date.now() - (M.lootAt || 0) < 1000) {
++      // مفيش تغيير في عدد قطع اللوت، مش محتاجين نعيد بناء الخريطة كل فريم
++    } else {
++    M.lootLen = arr.length; M.lootAt = Date.now();
++    const seen = new Map();
+     for (let i = 0; i < arr.length; i++) {
+       const it = arr[i]; if (!it || !it.m || !it.m.position) continue;
+       seen.set(it, { x: it.m.position.x, z: it.m.position.z, tier: it.tier || 'common' });
+@@ -706,6 +722,7 @@ function tick(dt, now) {
+       }
+     }
+     M.lootSeen = seen;
++    }
+     if (M.buyUntil && Date.now() > M.buyUntil) { M.buyUntil = 0; hideBuy(); }
+     if (M.buyUntil) renderBuyTimer();
+   }
+@@ -773,7 +790,9 @@ function ensureBuy() {
+   const d = document.createElement('div');
+   d.id = 'eco-buy';
+   d.addEventListener('click', e => {
+-    const t = e.target; if (!t || !t.dataset) return;
++    const raw = e.target; if (!raw) return;
++    const t = (raw.closest && raw.closest('[data-buy],[data-last],[data-closebuy]')) || raw;
++    if (!t || !t.dataset) return;
+     if (t.dataset.buy) { buy(t.dataset.buy); }
+     else if (t.dataset.last) { repeatLoadout(); }
+     else if (t.dataset.closebuy) { M.buyUntil = 0; hideBuy(); }
+@@ -1144,7 +1163,10 @@ export function closePanel() {
+ }
+ 
+ function onPanelClick(e) {
+-  const t = e.target;
++  const raw = e.target;
++  if (!raw) return;
++  const hit = raw.closest ? raw.closest('[data-close],[data-tab],[data-claim],[data-equip],[data-buy],[data-prev],[data-season]') : null;
++  const t = hit || raw;
+   if (!t || !t.dataset) return;
+   if (t.dataset.close) { closePanel(); return; }
+   if (t.dataset.tab) { el.tab = t.dataset.tab; renderPanel(); return; }
+diff --git a/tests/economy.test.mjs b/tests/economy.test.mjs
+index f59acb8..308ad6c 100644
+--- a/tests/economy.test.mjs
++++ b/tests/economy.test.mjs
+@@ -266,5 +266,18 @@ ok4(sld.ok === true && Wm.slots.indexOf('m416') < 0, 'selling removes the sold w
+ ok4(Wm.slots.indexOf('ump45') >= 0, 'the other slot weapon stays in hand');
+ ok4(E.matchMoney().money === 100 + 400, 'selling an M416 returns half its price (400)');
+ 
++/* ---------- ريجريشن ٢: منع الشرا اللي مالوش لازمة ومنع «حيّ وميّت» ---------- */
++E.startMatchEconomy();
++E.__test.M.money = 3000;
++ctx.P.hp = 100; ctx.P.dead = 0;
++ok4(E.buy('med').ok === false, 'medkit refused at full health');
++ctx.P.hp = 40;
++ok4(E.buy('med').ok === true && ctx.P.hp === 90, 'medkit heals 50 when hurt');
++ctx.P.hp = 0; ctx.P.dead = 1;
++ok4(E.buy('med').ok === false, 'medkit never heals a dead player');
++ctx.P.dead = 0; ctx.P.hp = 100;
++E.buy('armor');
++ok4(E.matchMoney().armor === 50, 'armor bought once');
++ok4(E.buy('armor').ok === false, 'second armor refused (already at max)');
+ console.log(fail ? '\n' + fail + ' FAILED, ' + pass + ' passed' : '\nALL ECONOMY TESTS PASSED (' + pass + ' passed)');
+ process.exit(fail ? 1 : 0);
+diff --git a/www/assets/i18n/strings_economy.json b/www/assets/i18n/strings_economy.json
+index 7f4aa3c..afddf2b 100644
+--- a/www/assets/i18n/strings_economy.json
++++ b/www/assets/i18n/strings_economy.json
+@@ -113,5 +113,6 @@
+   "contract": "عقد",
+   "contract_done": "العقد خلص",
+   "sold": "اتبيع",
+-  "loot_value": "قيمة اللوت"
++  "loot_value": "قيمة اللوت",
++  "no_need": "مش محتاجه"
+ }
+\ No newline at end of file
+-- 
+2.34.1
+

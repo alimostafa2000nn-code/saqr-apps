@@ -1,0 +1,114 @@
+From 23d7bbffb4231a596b56462bd05ad066592e4caa Mon Sep 17 00:00:00 2001
+From: economy-agent <agent@local>
+Date: Mon, 7 Dec 2026 11:13:57 +0200
+Subject: [PATCH] =?UTF-8?q?economy:=20=D8=A7=D9=84=D8=AD=D8=A7=D8=AC=D8=B2?=
+ =?UTF-8?q?=20=D9=85=D8=A7=D9=8A=D8=AA=D8=AF=D9=81=D8=B9=D8=B4=20=D9=84?=
+ =?UTF-8?q?=D9=88=20=D9=85=D8=A7=D8=AA=D8=AD=D8=B7=D9=91=D8=B4=20=D9=81?=
+ =?UTF-8?q?=D9=8A=20=D8=A7=D9=84=D8=B9=D8=A7=D9=84=D9=85?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ patches/economy-PATCH.md             |  1 +
+ src/modules/economy.js               | 12 ++++++++----
+ tests/economy.test.mjs               | 15 +++++++++++++++
+ www/assets/i18n/strings_economy.json |  3 ++-
+ 4 files changed, 26 insertions(+), 5 deletions(-)
+
+diff --git a/patches/economy-PATCH.md b/patches/economy-PATCH.md
+index 3e0f645..9e886e1 100644
+--- a/patches/economy-PATCH.md
++++ b/patches/economy-PATCH.md
+@@ -132,6 +132,7 @@
+ 1. **ملف محفوظ باظ = الماتش كله بيقع.** دالة `merge` كانت بتاخد أي قيمة من الملف المحفوظ لو نوعها «كائن»، فـ`history: null` أو `stats: null` كانت بتخلي `recordMatch` يرمي استثناء وقت نهاية الماتش — يعني اللاعب يخلص ماتش ويخسر نتيجته. بقت بترفض أي قيمة مش من نفس النوع (مصفوفة تفضل مصفوفة، رقم يفضل رقم).
+ 2. **شرا نفس الحاجة مرتين** كان بيرجّع رسالة «العملة مش كفاية» بدل «عندك أصلاً». الفلوس مكانتش بتتخصم مرتين، الرسالة بس كانت غلط.
+ 3. **كارت نهاية الماتش:** مؤقت الإخفاء القديم كان ممكن يقفل كارت ماتش جديد.
++4. **الحاجز كان بيتدفع من غير ما يتحط:** لو المشهد أو شبكة التصادم مش جاهزين، اللاعب يدفع ٤٠٠ ومفيش حاجز. بقى مرفوض ومفيش خصم.
+ 
+ ## جرد انتقالات الحالة (صحة / موت / حذف عنصر)
+ 
+diff --git a/src/modules/economy.js b/src/modules/economy.js
+index 03ebede..d60ab72 100644
+--- a/src/modules/economy.js
++++ b/src/modules/economy.js
+@@ -566,7 +566,8 @@ export function buy(key) {
+     const tp = (WEAP.def && WEAP.def.ammo) || '5.56';
+     try { giveAmmo(tp, MATCH.ammoBox); } catch (e) {}
+   } else if (key === 'cover') {
+-    deployCover();
++    // لو الحاجز ماتحطّش فعلاً (مفيش مشهد ولا شبكة تصادم) مفيش دفع
++    if (!deployCover()) { toastMsg(tr('no_place', 'مش عارف أحطه هنا')); return { ok: false, why: 'no_place' }; }
+   }
+   matchAdd(-price);
+   M.spent += price;
+@@ -612,12 +613,13 @@ export function repeatLoadout() {
+ 
+ function deployCover() {
+   const ctx = CTX;
+-  if (!ctx) return;
++  if (!ctx) return false;
+   const P0 = ctx.P || { x: 0, z: 0, yaw: 0 };
+   const d = 2.4;
+   const x = (P0.x || 0) + Math.sin(P0.yaw || 0) * d, z = (P0.z || 0) + Math.cos(P0.yaw || 0) * d;
+   const box = { x, z, w: 2.2, d: 0.5, r: (P0.yaw || 0), h: 1.1, k: 'sand' };
+-  if (Array.isArray(ctx.boxes)) ctx.boxes.push(box);   // التصادم: شبكة spatial بتتبني تاني لما المصفوفة تتغير
++  let placed = false;
++  if (Array.isArray(ctx.boxes)) { ctx.boxes.push(box); placed = true; }   // التصادم: شبكة spatial بتتبني تاني لما المصفوفة تتغير
+   try {
+     if (ctx.scene && ctx.scene.add) {
+       const m = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.1, 0.5), new THREE.MeshPhongMaterial({ color: 0x9a8a63 }));
+@@ -626,9 +628,11 @@ function deployCover() {
+       m.userData.kind = 'sand';
+       ctx.scene.add(m);
+       if (Array.isArray(ctx.worldMeshes)) ctx.worldMeshes.push(m);
++      placed = true;
+     }
+   } catch (e) {}
+-  emit('economy_cover', { x, z });
++  if (placed) emit('economy_cover', { x, z });
++  return placed;
+ }
+ 
+ /* ============================== متابعة المباراة ============================== */
+diff --git a/tests/economy.test.mjs b/tests/economy.test.mjs
+index 2268865..cafdc65 100644
+--- a/tests/economy.test.mjs
++++ b/tests/economy.test.mjs
+@@ -327,5 +327,20 @@ const afterFirst = E.__test.profile.coins;
+ const b2nd = E.buyItem('wpn_sand');
+ ok4(b2nd.ok === false && b2nd.why === 'owned', 'buying the same item twice is refused as owned');
+ ok4(E.__test.profile.coins === afterFirst, 'the refused second purchase charges nothing');
++
++/* ---------- ريجريشن ٦: الحاجز مايتدفعش لو ماتحطّش ---------- */
++E.startMatchEconomy();
++E.__test.M.money = 2000;
++const savedCtx = ctx;
++const noPlace = { P: ctx.P, W: ctx.W, bots: [] };   // من غير scene ولا boxes
++const prevCTX = globalThis.__CTX;
++ctx.boxes = undefined; ctx.scene = undefined;
++const cv = E.buy('cover');
++ok4(cv.ok === false && cv.why === 'no_place', 'cover refused when it cannot be placed');
++ok4(E.matchMoney().money === 2000, 'refused cover charges nothing');
++ctx.boxes = []; ctx.scene = {};
++const cv2 = E.buy('cover');
++ok4(cv2.ok === true && E.matchMoney().money === 1600, 'cover charges 400 when it is placed');
++ok4(ctx.boxes.length === 1, 'the cover collision box is in the world');
+ console.log(fail ? '\n' + fail + ' FAILED, ' + pass + ' passed' : '\nALL ECONOMY TESTS PASSED (' + pass + ' passed)');
+ process.exit(fail ? 1 : 0);
+diff --git a/www/assets/i18n/strings_economy.json b/www/assets/i18n/strings_economy.json
+index 9f94dba..faedf5b 100644
+--- a/www/assets/i18n/strings_economy.json
++++ b/www/assets/i18n/strings_economy.json
+@@ -128,5 +128,6 @@
+   "empty_slot": "فاضي",
+   "no_armor": "مفيش درع",
+   "carry": "اللي معاك",
+-  "already_owned": "عندك أصلاً"
++  "already_owned": "عندك أصلاً",
++  "no_place": "مش عارف أحطه هنا"
+ }
+\ No newline at end of file
+-- 
+2.34.1
+

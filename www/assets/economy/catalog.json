@@ -64,7 +64,8 @@
    "name": "خوذة بشبكة",
    "color": "#5a6b3f",
    "rarity": "rare",
-   "price": 380
+   "price": 380,
+   "hide": true
   },
   {
    "id": "veh_sand",

@@ -502,5 +502,72 @@ for (let seed = 0; seed < 400 && !boxGaveChallenge; seed++) {
 ok4(boxDrops > 300, 'the box returns an item for nearly every seed');
 ok4(boxGaveChallenge === null, 'a box never hands out a kill-earned challenge skin (' + boxGaveChallenge + ')');
 
+/* ---------- ريجريشن ١٥: الإيموت بلا كلام (٥٥٤) + الخوذة المتشالة من البيع ---------- */
+E.__test.setProfile({});
+ok4(E.playEmote() === false, 'no emote equipped means no emote plays');
+E.__test.setProfile({ unlocks: { emote: ['emt_wave'] }, equip: { emote: 'emt_wave' } });
+E.startMatchEconomy();
+ok4(E.emoteItem() && E.emoteItem().id === 'emt_wave', 'the equipped emote is the one that plays');
+ok4(E.playEmote() === true, 'the emote plays during a match');
+const bub = document.getElementById('eco-bub');
+ok4(bub && bub.classList.contains('on'), 'the emote bubble shows up next to the chip');
+const realNow = Date.now;
+Date.now = () => realNow() + 3000;
+registry.get('economy').update(0.016, 0);
+Date.now = realNow;
+ok4(!bub.classList.contains('on'), 'the bubble is gone after two seconds');
+E.endMatchEconomy(false, 1);
+ok4(E.playEmote() === false, 'no emote outside a match');
+const chipNow = document.getElementById('eco-chip');
+ok4(chipNow && chipNow.innerHTML.indexOf('🪙') < 0, 'the chip draws its coin instead of using an emoji that shows as an empty box');
+ok4(!E.shopToday().some(i => i.id === 'hel_net'), 'the helmet with no matching look is no longer on sale');
+ok4(!E.__test.ITEMS.some(i => i.id === 'hel_net' && !i.hide), 'hel_net is marked hidden in the catalog');
+
+/* ---------- ريجريشن ١٦: تخصيص بسيط للشخصية (٥٦٠) ---------- */
+const VARS = [
+  { id: 'char_01', head: 'helmet', gear: 'pack' },
+  { id: 'char_03', head: 'cap', gear: 'belt' },
+  { id: 'char_07', head: 'boonie', gear: 'vest' },
+  { id: 'char_09', head: 'cap', gear: 'chestrig' },
+];
+ok4(E.pickVariantId([], { head: 'cap' }) === null, 'no variants means no pick instead of a crash');
+ok4(E.pickVariantId(VARS, { head: 'cap', gear: 'chestrig' }) === 'char_09', 'an exact head+gear match wins');
+ok4(E.pickVariantId(VARS, { head: 'cap', gear: 'vest' }) === 'char_03', 'with no exact gear match the head still decides');
+ok4(E.pickVariantId(VARS, { head: 'nope' }, 'char_07') === 'char_07', 'an unknown head keeps what the player already wears');
+
+E.__test.setLooks(VARS);
+let picked = null;
+globalThis.window.__CHAR = { selected: () => ({ id: 'char_01' }), setCharacter: id => { picked = id; return { id }; } };
+ok4(E.setLook('head', 'cap') === 'char_03', 'picking a cap lands on a cap variant');
+ok4(picked === 'char_03', 'the character module is actually told to change');
+ok4(E.__test.profile.look && E.__test.profile.look.head === 'cap', 'the pick is remembered in the player save');
+ok4(E.setLook('gear', 'vest') === 'char_07', 'picking the vest wins over keeping the cap, because the vest is what was tapped');
+delete globalThis.window.__CHAR;
+ok4(E.setLook('head', 'boonie') === 'char_07', 'without the character module it still resolves an id and does not throw');
+
+/* ---------- ريجريشن ١٧: خطة الفريق في شاشة الشرا (٤٣٦) ---------- */
+const pl = E.teamPlan(1300, 2650, 800, 500);
+ok4(pl.both === 1300 && pl.canBoth === true, 'with 1300 a rifle and armor fit together');
+ok4(pl.teamRifles === 3 && pl.teamArmors === 5, 'team money divides into 3 rifles or 5 armors');
+const pl2 = E.teamPlan(1000, 1000, 800, 500);
+ok4(pl2.canBoth === false && pl2.canRifle === true && pl2.canArmor === true, '1000 buys either one but not both');
+ok4(E.teamPlan(0, 0, 0, 0).rifle >= 1, 'zero prices fall back to 1 instead of dividing by zero');
+E.__test.setProfile({});
+E.startMatchEconomy();
+E.__test.M.money = 1300;
+E.openBuy('start');
+const sheet = document.getElementById('eco-buy');
+ok4(sheet && sheet.innerHTML.indexOf('bplan') >= 0, 'the buy sheet carries the team plan line');
+
+/* ---------- ريجريشن ١٨: اللي الفرق التانية بتقراه (٢٨٦ · ٥٥٢) ---------- */
+E.__test.setProfile({});
+ok4(E.weaponLevel('m416') === 1, 'a weapon never used is level 1, not zero');
+E.__test.setProfile({ weapons: { m416: { kills: 34, level: 4 } } });
+ok4(E.weaponLevel('m416') === 4, 'the weapon level the attach screen reads is the stored one');
+ok4(E.vehiclePaint() === null, 'no paint equipped means no paint to apply');
+E.__test.setProfile({ unlocks: { vehicle: ['veh_sand'] }, equip: { vehicle: 'veh_sand' } });
+const vp = E.vehiclePaint();
+ok4(vp === parseInt('c2a878', 16), 'the equipped paint comes back as the exact hex number vehicles.js expects');
+
 console.log(fail ? '\n' + fail + ' FAILED, ' + pass + ' passed' : '\nALL ECONOMY TESTS PASSED (' + pass + ' passed)');
 process.exit(fail ? 1 : 0);

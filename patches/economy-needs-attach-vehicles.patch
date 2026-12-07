@@ -1,0 +1,45 @@
+diff --git a/src/modules/attach.js b/src/modules/attach.js
+index 0fa7139..57b2073 100644
+--- a/src/modules/attach.js
++++ b/src/modules/attach.js
+@@ -382,8 +382,20 @@ function build() {
+   return root;
+ }
+ 
++/* ٢٨٦: المرفقات بتتفتح بمستوى السلاح (كل ١٠ قتلات = مستوى، من وحدة الاقتصاد).
++   لو الاقتصاد مش محمّل، السقف ٩٩ = كل حاجة مفتوحة زي الأول. */
++const ECO_LEVEL = { optic: 1, muzzle: 2, mag: 3, grip: 4, stock: 5, laser: 6 };
++function ecoLevel(id) {
++  try {
++    const e = (typeof window !== 'undefined') ? window.__ECO : null;
++    const lv = (e && typeof e.weaponLevel === 'function') ? (e.weaponLevel(id) | 0) : 99;
++    return lv > 0 ? lv : 1;
++  } catch (_) { return 99; }
++}
++
+ function fits(id, slot) {
+   const list = fitsFor(SPEC[id] || {}, WEAPONS[id] || {});
++  if (ecoLevel(id) < (ECO_LEVEL[slot] || 1)) return [];
+   if (slot === 'optic') return OPTIC_ORDER.filter(o => list.indexOf(o) >= 0);
+   return list.filter(a => SLOT_OF[a] === slot);
+ }
+diff --git a/src/modules/vehicles.js b/src/modules/vehicles.js
+index 955b43c..d37ff5e 100644
+--- a/src/modules/vehicles.js
++++ b/src/modules/vehicles.js
+@@ -174,7 +174,14 @@ function buildModel(src, spec) {
+     w.userData.spin = 0;
+   }
+   // لون العربية: البودي في الملف رمادي فاتح (0.62) — بنستبدله بلون العربية، والباقي زي ما هو
+-  const paint = new THREE.Color(spec.paint);
++  // ٥٥٢: لون عربية اللاعب من المتجر لو مركّب دهان (وحدة الاقتصاد بتوفره)، وإلا لون النوع
++  const ecoPaint = (() => {
++    try {
++      const e = (typeof window !== 'undefined') ? window.__ECO : null;
++      return (e && typeof e.vehiclePaint === 'function') ? e.vehiclePaint() : null;
++    } catch (_) { return null; }
++  })();
++  const paint = new THREE.Color(ecoPaint == null ? spec.paint : ecoPaint);
+   src.traverse((o) => {
+     if (!o.isMesh || !o.geometry || !o.geometry.attributes.color) return;
+     const col = o.geometry.attributes.color;
