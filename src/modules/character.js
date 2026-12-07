@@ -23,7 +23,7 @@ const BODY_FALLBACK = DIR + 'humanoid/char_rocketbox.glb';
 const ANIMS_FILE = DIR + 'humanoid/char_rocketbox_anims.glb';
 const ANIMS_FALLBACK = DIR + 'char_saqr_base_anims.glb';
 const TEX_DIR = DIR + 'humanoid/tex/';
-const FAM_DIR = { desert: '', olive: 'olive/', urban: 'urban/', black: 'urban/' };
+const FAM_DIR = { desert: '', olive: 'olive/', urban: 'urban/', black: 'urban/', night: 'night/' };
 const TINT_KEYS = ['shemagh', 'jacket', 'pants', 'litham'];
 
 let base = null;          // THREE.Group الأصلي (كليب سورس)
@@ -155,9 +155,26 @@ function familyTexture(dir, file) {
 // بدل ما نحمّل GLB لكل تنويعة: نفس الميش، وتكستشرات العائلة على المواد الملوّنة بس
 // (الراس والنورمال ماب مشتركة بين كل العائلات فمش بنلمسها).
 const FAM_SLOT = { mil_body: 'mil_body_base.jpg', mil_helmet: 'mil_helmet_base.jpg', mil_equip: 'mil_equip_base.jpg' };
+// تكستشر وش نضيف (بشرة) بدل atlas الوش الفوتوغرافي اللي الـUVs مش متطابقة معاه
+const HEAD_TEX = TEX_DIR + 'face_clean.jpg';
+let headTex = null;
 
-function swapFamilyTextures(sc, v) {
-  const dir = FAM_DIR[skinOf(v).family];
+function applyCleanHead(sc) {
+  if (!headTex) { headTex = texLoader.load(HEAD_TEX); headTex.colorSpace = THREE.SRGBColorSpace; headTex.flipY = false; }
+  sc.traverse(o => {
+    if (!o.isMesh || !o.material) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    const out = mats.map(m => {
+      if (!m || (m.name || '').toLowerCase() !== 'mil_head') return m;
+      const c = m.clone(); c.map = headTex; c.needsUpdate = true; return c;
+    });
+    o.material = Array.isArray(o.material) ? out : out[0];
+  });
+  return sc;
+}
+
+function swapFamilyTextures(sc, v, skinId) {
+  const dir = FAM_DIR[skinOf(v, skinId).family];
   if (dir === undefined) return sc;
   if (!dir) return sc;                   // desert = تكستشرات الميش نفسه
   sc.traverse(o => {
@@ -335,6 +352,7 @@ function fixNormals(root) {
   return root;
 }
 
+
 // ظل تلامس: بلوب ناعم تحت القدمين، مش معتمد على زاوية الشمس.
 let _blobTex = null;
 function blobTex() {
@@ -380,16 +398,20 @@ const HEAD_HIDE = {
   turban:         { helmet: true,  mask: true,  goggles: true  },
   shemagh:        { helmet: true,  mask: true,  goggles: true  },
   shemagh_litham: { helmet: true,  mask: true,  goggles: true  },
+  balaclava:      { helmet: true,  mask: true,  goggles: true  },
+  halfmask:       { helmet: true,  mask: true,  goggles: true  },
+  visor:          { helmet: false, mask: true,  goggles: true  },
 };
 
 function applyHeadFlags(sc, v) {
   const h = HEAD_HIDE[(v && v.head) || 'helmet'] || HEAD_HIDE.helmet;
+  const covered = !!(v && v.cover && v.cover !== 'none');
   sc.traverse(o => {
     if (!o.isMesh || !o.material) return;
     const key = (o.material.name || '').toLowerCase();
     if (key === 'mil_helmet' && h.helmet) o.visible = false;
-    if (key === 'mil_mask' && h.mask) o.visible = false;
-    if (key === 'mil_goggles' && h.goggles) o.visible = false;
+    if (key === 'mil_mask' && (h.mask || covered)) o.visible = false;
+    if (key === 'mil_goggles' && (h.goggles || covered)) o.visible = false;
   });
   return sc;
 }
@@ -448,7 +470,8 @@ export function setTeam(root, hex) {
     if (!o.isMesh || !o.material) return;
     const mats = Array.isArray(o.material) ? o.material : [o.material];
     if (o.userData && o.userData.gearTeam) {
-      for (const m of mats) if (m && m.color) { m.color.copy(col); m.needsUpdate = true; }
+      const outT = mats.map(m => { if (!m || !m.color) return m; const c = m.clone(); c.color = col.clone(); c.needsUpdate = true; return c; });
+      o.material = Array.isArray(o.material) ? outT : outT[0];
       return;
     }
     const out = mats.map(m => {
@@ -462,13 +485,81 @@ export function setTeam(root, hex) {
   });
 }
 
+// قشرة وش: نسخة مكبّرة شعاعيًا من ميش الراس نفسه، بلون قماش — بتتبع شكل الراس بالظبط
+// (أغطية مصنوعة من صناديق كانت بتطلع صناديق سودة عايمة).
+const FACE_SHELL = {
+  balaclava: { y: 2.0, lens: 1 },
+  halfmask:  { y: 2.0, lens: 1 },
+  visor:     { y: 2.0, lens: 1 },
+};
+
+function keepBelow(g, cutY) {
+  const pos = g.attributes.position, idx = g.index;
+  if (!idx) return;
+  const keep = [];
+  for (let i = 0; i < idx.count; i += 3) {
+    const a = idx.getX(i), b = idx.getX(i + 1), c = idx.getX(i + 2);
+    if (pos.getY(a) <= cutY && pos.getY(b) <= cutY && pos.getY(c) <= cutY) keep.push(a, b, c);
+  }
+  g.setIndex(keep);
+}
+
+function addFaceShell(sc, v) {
+  const cfg = v && FACE_SHELL[v.cover];
+  if (!cfg) return;
+  let head = null;
+  sc.traverse(o => { if (!head && o.isSkinnedMesh && o.material && (o.material.name || '').toLowerCase() === 'mil_head') head = o; });
+  if (!head || !head.geometry) return;
+  const g = head.geometry.clone();
+  const pos = g.attributes.position;
+  const k = 1.055, cy = 1.615, cz = 0.0;
+  for (let i = 0; i < pos.count; i++) {
+    pos.setXYZ(i, pos.getX(i) * k, cy + (pos.getY(i) - cy) * k, cz + (pos.getZ(i) - cz) * k);
+  }
+  pos.needsUpdate = true;
+  if (cfg.y < 2) keepBelow(g, cfg.y);
+  if (!g.index || g.index.count === 0) { g.dispose(); return; }
+  const m = new THREE.MeshLambertMaterial({ color: new THREE.Color(0x1a1e23) });
+  m.name = 'mil_faceshell';
+  const mesh = new THREE.SkinnedMesh(g, m);
+  try { mesh.bind(head.skeleton, head.bindMatrix); } catch (e) {}
+  mesh.frustumCulled = false;
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  (head.parent || sc).add(mesh);
+  head.visible = false;      // الوش الأصلي بيتشال — القشرة بتحل مكانه
+}
+
+const paintedCache = new Map();
+function paintedScene(v, skinId) {
+  if (!v) return null;
+  const key = v.id + '|' + skinId;
+  if (paintedCache.has(key)) return paintedCache.get(key);
+  const vScene = varScenes.get(v.id) || null;
+  let sc = null;
+  if (vScene) {
+    try {
+      sc = skeletonClone(vScene);
+      paintVariant(sc, v, skinId);
+      swapFamilyTextures(sc, v, skinId);
+      applyCleanHead(sc);
+      addFaceShell(sc, v);
+    } catch (e) { sc = null; console.warn('[character] paintedScene', e); }
+  }
+  paintedCache.set(key, sc);
+  return sc;
+}
+
 export function make(index, opts) {
   const o = opts || {};
   if (!base) return null;
   const v = variantsList.length ? variantsList[((index | 0) % variantsList.length + variantsList.length) % variantsList.length] : null;
   const skinId = (o.skin && v && v.skins && v.skins[o.skin]) ? o.skin : ((v && v.default_skin) || 'desert');
   const vScene = (v && varScenes.get(v.id)) || null;
-  const root = skeletonClone(vScene || base);
+  // مشهد ملون واحد لكل (تنويعة، سكن) بيتعمل مرة واحدة، وكل بوت/لاعب بيعمل clone منه.
+  // قبل كده كل make كانت بتعمل clone لـ~١٢ مادة، و٢٠ بوت = ~٢٤٠ مادة وبرامج شيدر زيادة على الموبايل.
+  const pv = paintedScene(v, skinId);
+  const root = skeletonClone(pv || vScene || base);
   const h0 = (vScene && vScene.userData.bodyH) || baseHeight;
   // الطول = المطلوب × فرق طول الشخصية (hscale)، والعرض لوحده (wscale) = بنية الجسم.
   // الاتنين في variants.json، فالفرق بين شخصية وتانية بيتشاف واقفين جانب بعض.
