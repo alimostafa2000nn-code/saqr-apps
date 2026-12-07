@@ -576,7 +576,7 @@ export const CONTRACTS = [
 ];
 
 const M = {
-  on: false, money: 0, armor: 0, buyUntil: 0, spent: 0, earned: 0,
+  on: false, money: 0, armor: 0, buyUntil: 0, buyPending: 0, spent: 0, earned: 0,
   lastBuy: [], contract: null, contractProg: 0, survAcc: 0, lootSeen: new Map(), lootLen: -1, lootAt: 0,
 };
 
@@ -600,9 +600,15 @@ export function startMatchEconomy() {
   M.contract = CONTRACTS[Math.floor(Math.random() * CONTRACTS.length)];
   const st = modesState();
   const auto = !P.prefs || P.prefs.autoBuy !== false;
+  M.buyPending = 0;
   if (!st || st.mode !== 'training') {
-    if (auto) openBuy('start');   // التدريب بيبدأ من غير شيت شرا، عشان ميعطّلش الدليل
-    else refreshChip();           // اللاعب قافل الفتح التلقائي: الشيت بيتفتح بالضغط على الشريط
+    if (!auto) refreshChip();      // اللاعب قافل الفتح التلقائي: الشيت بيتفتح بالضغط على الشريط
+    else if (st && st.mode === 'classic') {
+      // الكلاسيك بيبدأ بطيارة ونزول — الشيت بيغطي ٦٤% من الشاشة فوق الجويستيك وزرار الضرب،
+      // فبنستنى الهبوط وبعدها بنفتحه (والعدّاد الـ١٢ ثانية بيبدأ من هنا مش من بدء الماتش).
+      M.buyPending = 1;
+      refreshChip();
+    } else openBuy('start');
   }
 
 }
@@ -617,6 +623,7 @@ export function endMatchEconomy(win, rank) {
   const coins = Math.min(MATCH.coinCap, Math.floor(left / MATCH.coinPer));   // الباقي بيتحول عملة، مش بيضيع
   M.on = false;
   M.buyUntil = 0;
+  M.buyPending = 0;
   hideBuy();
   return { bonus, left, coins };
 }
@@ -834,6 +841,8 @@ function tick(dt, now) {
     }
     M.lootSeen = seen;
     }
+    // شيت الشراء المؤجّل (كلاسيك): بيتفتح أول ما اللاعب يلمس الأرض
+    if (M.buyPending && ctx.P && ctx.P.grounded) { M.buyPending = 0; openBuy('land'); }
     if (M.buyUntil && Date.now() > M.buyUntil) { M.buyUntil = 0; hideBuy(); }
     if (M.buyUntil) renderBuyTimer();
   }
@@ -1539,12 +1548,12 @@ const PREV = { root: null, renderer: null, scene: null, cam: null, obj: null, ra
 
 export function closeModelPreview() {
   if (PREV.raf) { try { cancelAnimationFrame(PREV.raf); } catch (e) {} PREV.raf = 0; }
-  // الكانتكست لازم يتحرر صح، وإلا المعاينة التانية بتطلع فاضية (محدودية سياق WebGL)
-  try { if (PREV.renderer) { PREV.renderer.dispose(); PREV.renderer.forceContextLoss(); } } catch (e) {}
+  // الرندرر بيفضل عايش (سياق واحد للبرنامج كله) — بنفصل الكانفس بس
+  try { const c = PREV.renderer && PREV.renderer.domElement; if (c && c.parentNode) c.parentNode.removeChild(c); } catch (e) {}
   try { const st = document.getElementById('eco-mprev'); if (st && st.parentNode) st.parentNode.removeChild(st); } catch (e) {}
   try { if (PREV.obj) forgetChar(PREV.obj); } catch (e) {}   // من غير كده الموديل يفضل في قايمة تحريك اللعبة
   try { if (PREV.root && PREV.root.parent) PREV.root.parent.removeChild(PREV.root); } catch (e) {}
-  PREV.root = null; PREV.renderer = null; PREV.scene = null; PREV.cam = null; PREV.obj = null;
+  PREV.root = null; PREV.scene = null; PREV.cam = null; PREV.obj = null;
   return true;
 }
 
@@ -1573,11 +1582,18 @@ export function openModelPreview(itemId) {
   wrap.appendChild(box);
   document.body.appendChild(wrap);
   PREV.root = wrap;
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  // رندرر واحد بيتعاد استخدامه: كل فتح جديد كان بيعمل سياق WebGL جديد، والفتح التاني
+  // كان بيرجع كادر فاضي (محدودية سياقات المتصفح). بنعمل سياق واحد وننقل الكانفس.
+  let renderer = PREV.renderer;
+  if (!renderer) {
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    PREV.renderer = renderer;
+  }
   // index.html عنده قاعدة عامة `canvas{position:fixed;inset:0;width:100%;height:100%}` — من
   // غير التصفير ده كان كنفس المعاينة بيتمدّد على الشاشة كلها ويغطي اللعبة.
   renderer.domElement.style.cssText = 'position:relative;inset:auto;left:auto;top:auto;width:100%;height:100%;display:block';
+  if (renderer.domElement.parentNode) renderer.domElement.parentNode.removeChild(renderer.domElement);
   holder.appendChild(renderer.domElement);
   const hw = holder.clientWidth || 300, hh = holder.clientHeight || 300;
   renderer.setSize(hw, hh, false);
@@ -1586,7 +1602,7 @@ export function openModelPreview(itemId) {
   const dl = new THREE.DirectionalLight(0xffffff, 2.2); dl.position.set(1.4, 2.6, 2.2); scene.add(dl);
   const dl2 = new THREE.DirectionalLight(0xffffff, 0.9); dl2.position.set(-2, 1.2, -1.6); scene.add(dl2);
   const cam = new THREE.PerspectiveCamera(30, (hw || 300) / (hh || 300), 0.01, 50);
-  PREV.renderer = renderer; PREV.scene = scene; PREV.cam = cam;
+  PREV.scene = scene; PREV.cam = cam; PREV.dbg = 0;
   const skinId = LOOK_SKIN[it.id] || 'desert';
   const list = (CHARS && CHARS.variants) || [];
   const api = charApi();
@@ -2299,4 +2315,8 @@ on(EV.PLAYER_DEATH, () => {
 });
 on(EV.MATCH_START, d => {
   if (d && d.respawn && M.on) openBuy('respawn');
+});
+// الهبوط في الكلاسيك: الشيت المؤجّل بيتفتح هنا (الحدث من descent.js)
+on('descent_land', () => {
+  if (M.buyPending) { M.buyPending = 0; openBuy('land'); }
 });
