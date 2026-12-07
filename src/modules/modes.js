@@ -2178,6 +2178,8 @@ function create(ctx) {
 
   function botName(id) {
     try {
+      const m = /^bot(\d+)$/.exec(String(id || ''));
+      if (m) { const b = botList()[+m[1]]; if (b && b.name) return b.name; }
       const l = botList();
       for (const b of l) { if (b && (b.id === id || (b.m && b.m.userData && b.m.userData.id === id))) return b.name || ''; }
     } catch (e) {}
