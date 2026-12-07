@@ -215,8 +215,17 @@ function edgeFade() {
 // **البلدة نفسها ما بتتصغّرش ولا بتتحرك** (باب مصغّر = لاعب مش بيدخل، وبيوت أقل).
 // اللي بيتقلّص هو **الصحرا والأطراف**: السبونات واللوت والزون والمسافات بره البلدة،
 // وطبقات الأرض (الطرق/الرمل) بتقصر كمان. ٤ لاعبين = بلدة كاملة وسط صحرا أصغر.
-// مقاسات مسمّاة يختارها اللاعب (فوق mapScaleFor التلقائي)
-export const MAP_SIZES = { small: 0.55, medium: 0.75, large: 1.0, xlarge: 1.35 };
+// مقاسات مسمّاة **بالأمتار** (طول ضلع الخريطة). علي: «خريطة صغيرة ٢٠٠ متر».
+export const MAP_SIDES = { small: 100, medium: 150, large: 200 };
+// نسب قديمة للتوافق (نسبة من ٩٠٠م) — بتتحوّل لأمتار
+export const MAP_SIZES = { small: 100 / 900, medium: 150 / 900, large: 200 / 900, xlarge: 1.35 };
+
+// طول ضلع الخريطة بالأمتار حسب عدد اللاعبين: ٢٠ → ٢٠٠م · ١٠ → ١٤٢م · ٤ → ٩٠م
+export function sideForPlayers(n) {
+  const p = Number(n);
+  if (!isFinite(p) || p <= 0) return 200;
+  return Math.max(80, Math.min(200, Math.round(45 * Math.sqrt(p))));
+}
 export function mapSizeScale(name) {
   if (!name || name === 'auto') return null;
   const v = MAP_SIZES[String(name)];
@@ -226,9 +235,8 @@ export function mapSizeScale(name) {
 export function mapScaleFor(n) {
   if (n === null || n === undefined || n === '') return 1;
   const p = Number(n);
-  if (!isFinite(p) || p >= 20) return 1;
-  if (p <= 4) return 0.45;
-  return +(0.45 + (p - 4) * (0.55 / 16)).toFixed(4);
+  if (!isFinite(p)) return 1;
+  return +(sideForPlayers(p) / 900).toFixed(4);   // ٩٠٠ = الخريطة الأصلية (bounds ±450)
 }
 
 // نصف قطر البلدة اللي بيفضل ثابت: أبعد ٢١ مبنى عن المركز + هامش
@@ -259,8 +267,59 @@ function scalePos(v, s, R) {
 }
 
 // بيصغّر الصحرا والأطراف بس. البلدة (٢١ بيت + اللي جواها) ثابتة بالحرف.
+const SMALL_S0 = 200 / 900;   // ٢٠ لاعب = ٢٠٠م
+function targetCount(cur, want, s, floor) {
+  if (!(s < 1)) return cur;
+  if (s >= SMALL_S0) {                        // ٢٠٠م → ٩٠٠م: تدرّج خطي
+    const k = Math.max(0, Math.min(1, (s - SMALL_S0) / (1 - SMALL_S0)));
+    return Math.round(want + (cur - want) * k);
+  }
+  // أصغر من ٢٠٠م: العدد ينزل مع المساحة (المساحة نسبتها (s/S0)²) — مش يفضل ٦٠ في ٩٠ متر
+  const area = (s / SMALL_S0) ** 2;
+  return Math.max(floor || 0, Math.round(want * area));
+}
+function keepEven(arr, target) {
+  if (!Array.isArray(arr) || arr.length <= target) return arr;
+  if (target <= 0) return [];
+  const step = arr.length / target, out = [];
+  for (let i = 0; i < target; i++) out.push(arr[Math.min(arr.length - 1, Math.floor(i * step))]);
+  return out;
+}
+// خريطة صغيرة: **تقليل العدد الأول** (٦٠ مبنى · ٨٥ شجرة · ٦٥ حيطة · ٧٥ ساتر · ٨٥ لوت · ١٠ عربيات)
+// وبعدين **مقياس موحّد لكل المواضع** — مش قص ومش ضغط حلقي. البلدة كلها بتفضل ٢١ بيت.
+export function scaleSmall(j, s) {
+  j.__mapScale = s;
+  const dOf = (o) => Math.hypot(o.position[0], o.position[2]);
+  const bs = (j.buildings || []).slice().sort((a, b) => dOf(a) - dOf(b));
+  const town = bs.slice(0, Math.min(21, bs.length));
+  const rest = bs.slice(town.length);
+  const nB = targetCount(bs.length, 60, s, town.length + 8);
+  j.buildings = town.concat(keepEven(rest, Math.max(0, nB - town.length)));
+  j.trees = keepEven(j.trees || [], targetCount((j.trees || []).length, 85, s));
+  j.walls = keepEven(j.walls || [], targetCount((j.walls || []).length, 65, s));
+  j.cover = keepEven(j.cover || [], targetCount((j.cover || []).length, 75, s));
+  j.loot_points = keepEven(j.loot_points || [], targetCount((j.loot_points || []).length, 85, s));
+  j.vehicle_spawns = keepEven(j.vehicle_spawns || [], targetCount((j.vehicle_spawns || []).length, 10, s));
+  const mul = (v) => { if (!v || typeof v[0] !== 'number') return; v[0] = +(v[0] * s).toFixed(3); if (typeof v[2] === 'number') v[2] = +(v[2] * s).toFixed(3); };
+  for (const k of ['buildings', 'cover', 'trees', 'props', 'walls']) for (const o of (j[k] || [])) mul(o.position);
+  for (const g of (j.ground || [])) { mul(g.position); if (g.size && g.id !== 'ground_main') { g.size[0] = +(g.size[0] * s).toFixed(2); g.size[2] = +(g.size[2] * s).toFixed(2); } }
+  for (const team of Object.values(j.spawns || {})) for (const sp of (team || [])) mul(sp.position);
+  for (const lp of (j.loot_points || [])) mul(lp && lp.position ? lp.position : lp);
+  for (const z of (j.zones || [])) { mul(z.position || z.center); if (typeof z.radius === 'number') z.radius = +(z.radius * s).toFixed(2); }
+  for (const v of (j.vehicle_spawns || [])) mul(v.position || v);
+  if (j.bounds) {
+    const half = +(450 * s).toFixed(2);
+    j.bounds.min = [-half, -half]; j.bounds.max = [half, half];
+    if (Array.isArray(j.bounds.size_m)) { j.bounds.size_m[0] = +(900 * s).toFixed(2); j.bounds.size_m[1] = +(900 * s).toFixed(2); }
+  }
+  j.__townR = townRadius(j);
+  j.__droppedBuildings = bs.length - j.buildings.length;
+  return j;
+}
+
 export function scaleMapJson(j, s) {
   if (!j || !(s > 0) || s === 1) return j;
+  if (s < 0.35) return scaleSmall(j, s);   // ٢٠٠م وأصغر = خريطة صغيرة (تقليل عدد + مقياس موحّد)
   const R = j.__townR || townRadius(j);
   j.__townR = R;
   j.__mapScale = s;
