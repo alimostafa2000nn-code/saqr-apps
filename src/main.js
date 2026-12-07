@@ -1073,7 +1073,7 @@ window.__CALLSPLIT=()=>{try{
   return {staticMeshes:stat,dynamicMeshes:dyn,instanced:inst,staticTris:Math.round(statTris),calls:R.info.render.calls,tris:R.info.render.triangles};
 }catch(e){return 'E '+e}};
 window.__AF=af;
-window.__GFX=()=>GFX;window.__SC=scopes;window.__DMG=damagePlayer;window.__HURT=hurt;window.__PLAYER={P,toggleCrouch,toggleProne,jump};
+window.__GFX=()=>GFX;window.__GFXSET=(q)=>{applyGfx(q);return GFX};window.__SC=scopes;window.__DMG=damagePlayer;window.__HURT=hurt;window.__PLAYER={P,toggleCrouch,toggleProne,jump};
 window.__HURT=(n)=>hurt(n);
 window.__KF=(a,b,h)=>pushKill(a,b,h);
 window.__END=()=>{try{emit('end')}catch(e){return String(e)};return 1};
