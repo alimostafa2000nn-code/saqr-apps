@@ -1,484 +1,484 @@
 {
- "variants": [
-  {
-   "id": "char_01",
-   "file": "char_01.glb",
-   "team": "blue",
-   "family": "desert",
-   "tint": {
-    "mil_body": [
-     1.0,
-     0.88,
-     0.66
-    ],
-    "mil_helmet": [
-     1.0,
-     0.9,
-     0.7
-    ],
-    "mil_equip": [
-     0.96,
-     0.86,
-     0.68
-    ]
-   },
-   "team_color": "#1F6FE0"
-  },
-  {
-   "id": "char_02",
-   "file": "char_02.glb",
-   "team": "blue",
-   "family": "desert",
-   "tint": {
-    "mil_body": [
-     1.0,
-     0.88,
-     0.66
-    ],
-    "mil_helmet": [
-     1.0,
-     0.9,
-     0.7
-    ],
-    "mil_equip": [
-     0.96,
-     0.86,
-     0.68
-    ]
-   },
-   "team_color": "#1F6FE0"
-  },
-  {
-   "id": "char_03",
-   "file": "char_03.glb",
-   "team": "blue",
-   "family": "desert",
-   "tint": {
-    "mil_body": [
-     1.0,
-     0.88,
-     0.66
-    ],
-    "mil_helmet": [
-     1.0,
-     0.9,
-     0.7
-    ],
-    "mil_equip": [
-     0.96,
-     0.86,
-     0.68
-    ]
-   },
-   "team_color": "#1F6FE0"
-  },
-  {
-   "id": "char_04",
-   "file": "char_04.glb",
-   "team": "blue",
-   "family": "desert",
-   "tint": {
-    "mil_body": [
-     1.0,
-     0.88,
-     0.66
-    ],
-    "mil_helmet": [
-     1.0,
-     0.9,
-     0.7
-    ],
-    "mil_equip": [
-     0.96,
-     0.86,
-     0.68
-    ]
-   },
-   "team_color": "#1F6FE0"
-  },
-  {
-   "id": "char_05",
-   "file": "char_05.glb",
-   "team": "blue",
-   "family": "desert",
-   "tint": {
-    "mil_body": [
-     1.0,
-     0.88,
-     0.66
-    ],
-    "mil_helmet": [
-     1.0,
-     0.9,
-     0.7
-    ],
-    "mil_equip": [
-     0.96,
-     0.86,
-     0.68
-    ]
-   },
-   "team_color": "#1F6FE0"
-  },
-  {
-   "id": "char_06",
-   "file": "char_06.glb",
-   "team": "blue",
-   "family": "olive",
-   "tint": {
-    "mil_body": [
-     0.78,
-     0.92,
-     0.62
-    ],
-    "mil_helmet": [
-     0.8,
-     0.9,
-     0.66
-    ],
-    "mil_equip": [
-     0.8,
-     0.88,
-     0.66
-    ]
-   },
-   "team_color": "#1F6FE0"
-  },
-  {
-   "id": "char_07",
-   "file": "char_07.glb",
-   "team": "blue",
-   "family": "olive",
-   "tint": {
-    "mil_body": [
-     0.78,
-     0.92,
-     0.62
-    ],
-    "mil_helmet": [
-     0.8,
-     0.9,
-     0.66
-    ],
-    "mil_equip": [
-     0.8,
-     0.88,
-     0.66
-    ]
-   },
-   "team_color": "#1F6FE0"
-  },
-  {
-   "id": "char_08",
-   "file": "char_08.glb",
-   "team": "blue",
-   "family": "olive",
-   "tint": {
-    "mil_body": [
-     0.78,
-     0.92,
-     0.62
-    ],
-    "mil_helmet": [
-     0.8,
-     0.9,
-     0.66
-    ],
-    "mil_equip": [
-     0.8,
-     0.88,
-     0.66
-    ]
-   },
-   "team_color": "#1F6FE0"
-  },
-  {
-   "id": "char_09",
-   "file": "char_09.glb",
-   "team": "blue",
-   "family": "olive",
-   "tint": {
-    "mil_body": [
-     0.78,
-     0.92,
-     0.62
-    ],
-    "mil_helmet": [
-     0.8,
-     0.9,
-     0.66
-    ],
-    "mil_equip": [
-     0.8,
-     0.88,
-     0.66
-    ]
-   },
-   "team_color": "#1F6FE0"
-  },
-  {
-   "id": "char_10",
-   "file": "char_10.glb",
-   "team": "blue",
-   "family": "olive",
-   "tint": {
-    "mil_body": [
-     0.78,
-     0.92,
-     0.62
-    ],
-    "mil_helmet": [
-     0.8,
-     0.9,
-     0.66
-    ],
-    "mil_equip": [
-     0.8,
-     0.88,
-     0.66
-    ]
-   },
-   "team_color": "#1F6FE0"
-  },
-  {
-   "id": "char_11",
-   "file": "char_11.glb",
-   "team": "red",
-   "family": "urban",
-   "tint": {
-    "mil_body": [
-     1.0,
-     1.0,
-     1.0
-    ],
-    "mil_helmet": [
-     0.98,
-     0.99,
-     1.02
-    ],
-    "mil_equip": [
-     0.98,
-     0.98,
-     1.0
-    ]
-   },
-   "team_color": "#D03028"
-  },
-  {
-   "id": "char_12",
-   "file": "char_12.glb",
-   "team": "red",
-   "family": "urban",
-   "tint": {
-    "mil_body": [
-     1.0,
-     1.0,
-     1.0
-    ],
-    "mil_helmet": [
-     0.98,
-     0.99,
-     1.02
-    ],
-    "mil_equip": [
-     0.98,
-     0.98,
-     1.0
-    ]
-   },
-   "team_color": "#D03028"
-  },
-  {
-   "id": "char_13",
-   "file": "char_13.glb",
-   "team": "red",
-   "family": "urban",
-   "tint": {
-    "mil_body": [
-     1.0,
-     1.0,
-     1.0
-    ],
-    "mil_helmet": [
-     0.98,
-     0.99,
-     1.02
-    ],
-    "mil_equip": [
-     0.98,
-     0.98,
-     1.0
-    ]
-   },
-   "team_color": "#D03028"
-  },
-  {
-   "id": "char_14",
-   "file": "char_14.glb",
-   "team": "red",
-   "family": "urban",
-   "tint": {
-    "mil_body": [
-     1.0,
-     1.0,
-     1.0
-    ],
-    "mil_helmet": [
-     0.98,
-     0.99,
-     1.02
-    ],
-    "mil_equip": [
-     0.98,
-     0.98,
-     1.0
-    ]
-   },
-   "team_color": "#D03028"
-  },
-  {
-   "id": "char_15",
-   "file": "char_15.glb",
-   "team": "red",
-   "family": "urban",
-   "tint": {
-    "mil_body": [
-     1.0,
-     1.0,
-     1.0
-    ],
-    "mil_helmet": [
-     0.98,
-     0.99,
-     1.02
-    ],
-    "mil_equip": [
-     0.98,
-     0.98,
-     1.0
-    ]
-   },
-   "team_color": "#D03028"
-  },
-  {
-   "id": "char_16",
-   "file": "char_16.glb",
-   "team": "red",
-   "family": "black",
-   "tint": {
-    "mil_body": [
-     0.4,
-     0.41,
-     0.42
-    ],
-    "mil_helmet": [
-     0.38,
-     0.39,
-     0.4
-    ],
-    "mil_equip": [
-     0.36,
-     0.37,
-     0.38
-    ]
-   },
-   "team_color": "#D03028"
-  },
-  {
-   "id": "char_17",
-   "file": "char_17.glb",
-   "team": "red",
-   "family": "black",
-   "tint": {
-    "mil_body": [
-     0.4,
-     0.41,
-     0.42
-    ],
-    "mil_helmet": [
-     0.38,
-     0.39,
-     0.4
-    ],
-    "mil_equip": [
-     0.36,
-     0.37,
-     0.38
-    ]
-   },
-   "team_color": "#D03028"
-  },
-  {
-   "id": "char_18",
-   "file": "char_18.glb",
-   "team": "red",
-   "family": "black",
-   "tint": {
-    "mil_body": [
-     0.4,
-     0.41,
-     0.42
-    ],
-    "mil_helmet": [
-     0.38,
-     0.39,
-     0.4
-    ],
-    "mil_equip": [
-     0.36,
-     0.37,
-     0.38
-    ]
-   },
-   "team_color": "#D03028"
-  },
-  {
-   "id": "char_19",
-   "file": "char_19.glb",
-   "team": "red",
-   "family": "black",
-   "tint": {
-    "mil_body": [
-     0.4,
-     0.41,
-     0.42
-    ],
-    "mil_helmet": [
-     0.38,
-     0.39,
-     0.4
-    ],
-    "mil_equip": [
-     0.36,
-     0.37,
-     0.38
-    ]
-   },
-   "team_color": "#D03028"
-  },
-  {
-   "id": "char_20",
-   "file": "char_20.glb",
-   "team": "red",
-   "family": "black",
-   "tint": {
-    "mil_body": [
-     0.4,
-     0.41,
-     0.42
-    ],
-    "mil_helmet": [
-     0.38,
-     0.39,
-     0.4
-    ],
-    "mil_equip": [
-     0.36,
-     0.37,
-     0.38
-    ]
-   },
-   "team_color": "#D03028"
-  }
- ]
+  "variants": [
+    {
+      "id": "char_01",
+      "file": "humanoid/variants/char_01.glb",
+      "team": "blue",
+      "family": "desert",
+      "tint": {
+        "mil_body": [
+          1.0,
+          0.88,
+          0.66
+        ],
+        "mil_helmet": [
+          1.0,
+          0.9,
+          0.7
+        ],
+        "mil_equip": [
+          0.96,
+          0.86,
+          0.68
+        ]
+      },
+      "team_color": "#1F6FE0"
+    },
+    {
+      "id": "char_02",
+      "file": "humanoid/variants/char_02.glb",
+      "team": "blue",
+      "family": "desert",
+      "tint": {
+        "mil_body": [
+          1.0,
+          0.88,
+          0.66
+        ],
+        "mil_helmet": [
+          1.0,
+          0.9,
+          0.7
+        ],
+        "mil_equip": [
+          0.96,
+          0.86,
+          0.68
+        ]
+      },
+      "team_color": "#1F6FE0"
+    },
+    {
+      "id": "char_03",
+      "file": "humanoid/variants/char_03.glb",
+      "team": "blue",
+      "family": "desert",
+      "tint": {
+        "mil_body": [
+          1.0,
+          0.88,
+          0.66
+        ],
+        "mil_helmet": [
+          1.0,
+          0.9,
+          0.7
+        ],
+        "mil_equip": [
+          0.96,
+          0.86,
+          0.68
+        ]
+      },
+      "team_color": "#1F6FE0"
+    },
+    {
+      "id": "char_04",
+      "file": "humanoid/variants/char_04.glb",
+      "team": "blue",
+      "family": "desert",
+      "tint": {
+        "mil_body": [
+          1.0,
+          0.88,
+          0.66
+        ],
+        "mil_helmet": [
+          1.0,
+          0.9,
+          0.7
+        ],
+        "mil_equip": [
+          0.96,
+          0.86,
+          0.68
+        ]
+      },
+      "team_color": "#1F6FE0"
+    },
+    {
+      "id": "char_05",
+      "file": "humanoid/variants/char_05.glb",
+      "team": "blue",
+      "family": "desert",
+      "tint": {
+        "mil_body": [
+          1.0,
+          0.88,
+          0.66
+        ],
+        "mil_helmet": [
+          1.0,
+          0.9,
+          0.7
+        ],
+        "mil_equip": [
+          0.96,
+          0.86,
+          0.68
+        ]
+      },
+      "team_color": "#1F6FE0"
+    },
+    {
+      "id": "char_06",
+      "file": "humanoid/variants/char_06.glb",
+      "team": "blue",
+      "family": "olive",
+      "tint": {
+        "mil_body": [
+          0.78,
+          0.92,
+          0.62
+        ],
+        "mil_helmet": [
+          0.8,
+          0.9,
+          0.66
+        ],
+        "mil_equip": [
+          0.8,
+          0.88,
+          0.66
+        ]
+      },
+      "team_color": "#1F6FE0"
+    },
+    {
+      "id": "char_07",
+      "file": "humanoid/variants/char_07.glb",
+      "team": "blue",
+      "family": "olive",
+      "tint": {
+        "mil_body": [
+          0.78,
+          0.92,
+          0.62
+        ],
+        "mil_helmet": [
+          0.8,
+          0.9,
+          0.66
+        ],
+        "mil_equip": [
+          0.8,
+          0.88,
+          0.66
+        ]
+      },
+      "team_color": "#1F6FE0"
+    },
+    {
+      "id": "char_08",
+      "file": "humanoid/variants/char_08.glb",
+      "team": "blue",
+      "family": "olive",
+      "tint": {
+        "mil_body": [
+          0.78,
+          0.92,
+          0.62
+        ],
+        "mil_helmet": [
+          0.8,
+          0.9,
+          0.66
+        ],
+        "mil_equip": [
+          0.8,
+          0.88,
+          0.66
+        ]
+      },
+      "team_color": "#1F6FE0"
+    },
+    {
+      "id": "char_09",
+      "file": "humanoid/variants/char_09.glb",
+      "team": "blue",
+      "family": "olive",
+      "tint": {
+        "mil_body": [
+          0.78,
+          0.92,
+          0.62
+        ],
+        "mil_helmet": [
+          0.8,
+          0.9,
+          0.66
+        ],
+        "mil_equip": [
+          0.8,
+          0.88,
+          0.66
+        ]
+      },
+      "team_color": "#1F6FE0"
+    },
+    {
+      "id": "char_10",
+      "file": "humanoid/variants/char_10.glb",
+      "team": "blue",
+      "family": "olive",
+      "tint": {
+        "mil_body": [
+          0.78,
+          0.92,
+          0.62
+        ],
+        "mil_helmet": [
+          0.8,
+          0.9,
+          0.66
+        ],
+        "mil_equip": [
+          0.8,
+          0.88,
+          0.66
+        ]
+      },
+      "team_color": "#1F6FE0"
+    },
+    {
+      "id": "char_11",
+      "file": "humanoid/variants/char_11.glb",
+      "team": "red",
+      "family": "urban",
+      "tint": {
+        "mil_body": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mil_helmet": [
+          0.98,
+          0.99,
+          1.02
+        ],
+        "mil_equip": [
+          0.98,
+          0.98,
+          1.0
+        ]
+      },
+      "team_color": "#D03028"
+    },
+    {
+      "id": "char_12",
+      "file": "humanoid/variants/char_12.glb",
+      "team": "red",
+      "family": "urban",
+      "tint": {
+        "mil_body": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mil_helmet": [
+          0.98,
+          0.99,
+          1.02
+        ],
+        "mil_equip": [
+          0.98,
+          0.98,
+          1.0
+        ]
+      },
+      "team_color": "#D03028"
+    },
+    {
+      "id": "char_13",
+      "file": "humanoid/variants/char_13.glb",
+      "team": "red",
+      "family": "urban",
+      "tint": {
+        "mil_body": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mil_helmet": [
+          0.98,
+          0.99,
+          1.02
+        ],
+        "mil_equip": [
+          0.98,
+          0.98,
+          1.0
+        ]
+      },
+      "team_color": "#D03028"
+    },
+    {
+      "id": "char_14",
+      "file": "humanoid/variants/char_14.glb",
+      "team": "red",
+      "family": "urban",
+      "tint": {
+        "mil_body": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mil_helmet": [
+          0.98,
+          0.99,
+          1.02
+        ],
+        "mil_equip": [
+          0.98,
+          0.98,
+          1.0
+        ]
+      },
+      "team_color": "#D03028"
+    },
+    {
+      "id": "char_15",
+      "file": "humanoid/variants/char_15.glb",
+      "team": "red",
+      "family": "urban",
+      "tint": {
+        "mil_body": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mil_helmet": [
+          0.98,
+          0.99,
+          1.02
+        ],
+        "mil_equip": [
+          0.98,
+          0.98,
+          1.0
+        ]
+      },
+      "team_color": "#D03028"
+    },
+    {
+      "id": "char_16",
+      "file": "humanoid/variants/char_16.glb",
+      "team": "red",
+      "family": "black",
+      "tint": {
+        "mil_body": [
+          0.4,
+          0.41,
+          0.42
+        ],
+        "mil_helmet": [
+          0.38,
+          0.39,
+          0.4
+        ],
+        "mil_equip": [
+          0.36,
+          0.37,
+          0.38
+        ]
+      },
+      "team_color": "#D03028"
+    },
+    {
+      "id": "char_17",
+      "file": "humanoid/variants/char_17.glb",
+      "team": "red",
+      "family": "black",
+      "tint": {
+        "mil_body": [
+          0.4,
+          0.41,
+          0.42
+        ],
+        "mil_helmet": [
+          0.38,
+          0.39,
+          0.4
+        ],
+        "mil_equip": [
+          0.36,
+          0.37,
+          0.38
+        ]
+      },
+      "team_color": "#D03028"
+    },
+    {
+      "id": "char_18",
+      "file": "humanoid/variants/char_18.glb",
+      "team": "red",
+      "family": "black",
+      "tint": {
+        "mil_body": [
+          0.4,
+          0.41,
+          0.42
+        ],
+        "mil_helmet": [
+          0.38,
+          0.39,
+          0.4
+        ],
+        "mil_equip": [
+          0.36,
+          0.37,
+          0.38
+        ]
+      },
+      "team_color": "#D03028"
+    },
+    {
+      "id": "char_19",
+      "file": "humanoid/variants/char_19.glb",
+      "team": "red",
+      "family": "black",
+      "tint": {
+        "mil_body": [
+          0.4,
+          0.41,
+          0.42
+        ],
+        "mil_helmet": [
+          0.38,
+          0.39,
+          0.4
+        ],
+        "mil_equip": [
+          0.36,
+          0.37,
+          0.38
+        ]
+      },
+      "team_color": "#D03028"
+    },
+    {
+      "id": "char_20",
+      "file": "humanoid/variants/char_20.glb",
+      "team": "red",
+      "family": "black",
+      "tint": {
+        "mil_body": [
+          0.4,
+          0.41,
+          0.42
+        ],
+        "mil_helmet": [
+          0.38,
+          0.39,
+          0.4
+        ],
+        "mil_equip": [
+          0.36,
+          0.37,
+          0.38
+        ]
+      },
+      "team_color": "#D03028"
+    }
+  ]
 }

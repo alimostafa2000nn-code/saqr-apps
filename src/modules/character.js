@@ -34,7 +34,8 @@ function paintVariant(sc, v) {
     const mats = Array.isArray(o.material) ? o.material : [o.material];
     const out = mats.map(m => {
       const key = (m.name || '').toLowerCase();
-      if (key === 'skin' || key === 'face') return m;
+      if (key === 'mil_team') { const c = m.clone(); c.color = new THREE.Color(v.team_color || '#1F6FE0'); c.needsUpdate = true; return c; }
+      if (key === 'skin' || key === 'face' || key.startsWith('mil_')) return m;
       let hex = cols[key] || VAR_FALLBACK[key];
       if (!hex && key === 'team' && v.team_color) hex = v.team_color;
       if (!hex) hex = '#9A9A82';
