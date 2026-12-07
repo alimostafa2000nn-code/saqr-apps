@@ -370,31 +370,52 @@ export function scaleTiny(j, s) {
   j.__mapScale = s;
   const half = 450 * s;
   const mul = (v) => { if (!v || typeof v[0] !== 'number') return; v[0] = +(v[0] * s).toFixed(3); if (typeof v[2] === 'number') v[2] = +(v[2] * s).toFixed(3); };
-  // ١ كبير + ٣ صغيرين: نختار من المباني القابلة للدخول (اللي interiors يقدر يبنيها)
-  // بيوت حقيقية بس: كتل التضاريس (٧٠×٩٠×٦٠ و١٢×٢١٠) مش بيوت
+  // ===== مستودع: مبنى رئيسي ٢٠×١٤ في النص + ٣ أصغر على ١٠–١٢م فراغ =====
   const cand = (j.buildings || []).filter((b) => b.size[1] >= 2.6 && b.size[1] <= 9 &&
     b.size[0] >= 6 && b.size[0] <= 26 && b.size[2] >= 6 && b.size[2] <= 26);
-  const byArea = cand.slice().sort((a, b) => b.size[0] * b.size[2] - a.size[0] * a.size[2]);
-  const big = byArea[0] || (j.buildings || [])[0];
-  const rest = byArea.filter((b) => b !== big);
-  const smalls = [rest[0], rest[Math.floor(rest.length / 2)], rest[rest.length - 1]].filter(Boolean);
-  const four = [big, ...smalls].filter(Boolean).slice(0, 4);
-  const spots = [[0, 2, 0], [-half * 0.52, half * 0.42, 30], [half * 0.52, half * 0.40, -35], [0, -half * 0.55, 15]];
+  // لو الخريطة بتعلّم بيوت اللاعب يدخلها، دول الأولوية (قرار الخرايط) — وإلا نختار بالمقاس
+  const flagged = (j.buildings || []).filter((b) => b.enterable);
+  const pool = flagged.length ? flagged : (cand.length >= 4 ? cand : (j.buildings || []));
+  const four = pool.slice(0, 4);
+  // المقاسات والمواضع: المستودع الرئيسي + ٣ ملاحق
+  const plan = [
+    { x: 0, z: 0, w: 20, h: 8.0, d: 14, r: 0 },
+    { x: 0, z: -21, w: 10, h: 4.6, d: 8, r: 0 },
+    { x: 22, z: 14, w: 9, h: 4.4, d: 7.5, r: -32 },
+    { x: -22, z: 14, w: 9, h: 4.4, d: 7.5, r: 32 },
+  ];
   four.forEach((b, i) => {
-    const sp = spots[i] || [0, 0, 0];
-    b.position[0] = +sp[0].toFixed(2); b.position[2] = +sp[1].toFixed(2); b.rotation_y = sp[2];
+    const q = plan[i];
+    b.position[0] = q.x; b.position[2] = q.z;
+    b.size = [q.w, q.h, q.d];
+    b.rotation_y = q.r;
     b.__cluster = 0;
   });
   j.buildings = four;
   // كل حاجة تانية: شوية حوالين البيوت بس
   j.trees = (j.trees || []).slice(0, 18).map((t, i) => {
     const a = (i / 18) * Math.PI * 2 + (i * 0.77) % 0.9;
-    const rr = half * (0.42 + ((i * 37) % 100) / 100 * 0.52);
+    const rr = half * (0.72 + ((i * 37) % 100) / 100 * 0.24);
     t.position = [+(Math.cos(a) * rr).toFixed(2), 0, +(Math.sin(a) * rr).toFixed(2)];
     return t;
   });
   j.walls = (j.walls || []).slice(0, 6).map((w, i) => { const a = (i / 6) * Math.PI * 2 + 0.5; const rr = half * 0.8; w.position = [+(Math.cos(a) * rr).toFixed(2), 0, +(Math.sin(a) * rr).toFixed(2)]; if (w.size) { const al = w.size[0] >= w.size[2] ? 0 : 2; w.size[al] = +(Math.min(w.size[al], 8) * s * 6).toFixed(2); } return w; });
-  j.cover = (j.cover || []).slice(0, 16).map((o, i) => { const a = (i / 16) * Math.PI * 2; const rr = half * (0.35 + (i % 4) * 0.12); o.position = [+(Math.cos(a) * rr).toFixed(2), 0, +(Math.sin(a) * rr).toFixed(2)]; o.rotation_y = (i * 23) % 360; return o; });
+  // الغطا: صناديق جوه المستودع + حواجز في الممرات (مش على خط النظر من السبانات)
+  j.cover = (j.cover || []).slice(0, 18).map((o, i) => {
+    let x, z;
+    if (i < 7) {                       // جوه المستودع ٢٠×١٤
+      x = -7.5 + (i % 4) * 4.6; z = -3.6 + Math.floor(i / 4) * 5.2;
+    } else if (i < 12) {               // ممر بين المستودع والملاحق
+      const a = (i - 7) / 5 * Math.PI * 2 + 0.6;
+      x = Math.cos(a) * 12.5; z = Math.sin(a) * 12.5;
+    } else {                           // بره على الأطراف
+      const a = (i - 12) / 6 * Math.PI * 2 + 1.1;
+      x = Math.cos(a) * 24; z = Math.sin(a) * 24;
+    }
+    o.position = [+x.toFixed(2), 0, +z.toFixed(2)];
+    o.rotation_y = (i * 37) % 360;
+    return o;
+  });
   j.loot_points = (j.loot_points || []).slice(0, 24).map((lp, i) => { const pv = lp && lp.position ? lp.position : lp; const a = (i / 24) * Math.PI * 2; const rr = half * (0.18 + (i % 5) * 0.13); if (pv) { pv[0] = +(Math.cos(a) * rr).toFixed(2); pv[2] = +(Math.sin(a) * rr).toFixed(2); } return lp; });
   j.vehicle_spawns = (j.vehicle_spawns || []).slice(0, 2).map((v, i) => { const pv = v.position || v; const a = i ? Math.PI : 0; if (pv) { pv[0] = +(Math.cos(a) * half * 0.45).toFixed(2); pv[2] = +(Math.sin(a) * half * 0.45).toFixed(2); } return v; });
   for (const g of (j.ground || [])) { mul(g.position); if (g.size && g.id !== 'ground_main') { g.size[0] = +(g.size[0] * s).toFixed(2); g.size[2] = +(g.size[2] * s).toFixed(2); } }
@@ -705,26 +726,20 @@ export function buildMapGeometry(ctx, j) {
   // مباني البلدة اللي اللاعب هيدخلها: interiors.js بتبنيها كهيكل كامل (حوائط بباب + سقف + أرضية)
   // بنفس البصمة بالحرف. الباقي بيفضل صندوق زي ما هو.
   {
-    const flagged = (j.buildings || []).filter(o => o.enterable);
-    let cand;
-    if (flagged.length) {
-      cand = flagged.slice();      // الخريطة بتقول أنهي بيوت اللاعب يدخلها (الخرايط المتجمّعة)
-    } else {
-      cand = (j.buildings || []).filter(o => o.size[1] >= 2.6 && o.size[0] >= 6 && o.size[2] >= 6);
-      cand.sort((a, b) => Math.hypot(a.position[0], a.position[2]) - Math.hypot(b.position[0], b.position[2]));
-    }
-    // على الخريطة الصغيرة: البيوت القابلة للدخول بتتوزع على التجمعات بالتساوي — والعدد = اللي موجود فعلاً
+    const cand = (j.buildings || []).filter(o => o.size[1] >= 2.6 && o.size[0] >= 6 && o.size[2] >= 6);
+    cand.sort((a, b) => Math.hypot(a.position[0], a.position[2]) - Math.hypot(b.position[0], b.position[2]));
+    const TOWN_HOUSES_N = 21;   // عدد المباني اللي اللاعب يدخلها
+    // على الخريطة الصغيرة: البيوت القابلة للدخول بتتوزع على التجمعات بالتساوي (٧ لكل تجمع)
     let ordered = cand;
-    if (!flagged.length && j.__clusters && j.__clusters.length) {
+    if (j.__clusters && j.__clusters.length) {
       const byCl = new Map();
       for (const o of cand) { const k = (o.__cluster === undefined ? -2 : o.__cluster); if (!byCl.has(k)) byCl.set(k, []); byCl.get(k).push(o); }
       ordered = []; let more = true;
-      while (ordered.length < cand.length && more) {
+      while (ordered.length < TOWN_HOUSES_N && more) {
         more = false;
-        for (const arr of byCl.values()) { const nx = arr.shift(); if (nx) { ordered.push(nx); more = true; if (ordered.length >= cand.length) break; } }
+        for (const arr of byCl.values()) { const nx = arr.shift(); if (nx) { ordered.push(nx); more = true; if (ordered.length >= TOWN_HOUSES_N) break; } }
       }
     }
-    const TOWN_HOUSES_N = ordered.length;
     ctx.townHouses = ordered.slice(0, TOWN_HOUSES_N).map(o => ({
       id: o.id, x: o.position[0], z: o.position[2], w: o.size[0], d: o.size[2], h: o.size[1],
       r: (o.rotation_y || 0) * Math.PI / 180, mat: o.material
