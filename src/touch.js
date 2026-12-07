@@ -4,9 +4,10 @@ const KEY='maydan_btns_v2';
 const DEF=[
   {id:'fire',  t:'نار',   x:.709, y:.85,  s:.27, act:'fire'},
   {id:'ads',   t:'تصويب', x:.53,  y:.91,  s:.13, act:'ads'},
-  {id:'reload',t:'تعمير', x:.07,  y:.54,  s:.09, act:'reload'},
-  {id:'swap',  t:'بدّل', x:.07,  y:.42,  s:.09, act:'swap'},
-  {id:'cam',   t:'نظر',  x:.07,  y:.30,  s:.09, act:'cam'},
+  // ١+٢: «نظر» اتشال (كان تكرار لزرار الكاميرا #ph-eye)، و«بدّل»/«تعمير» بقوا مثبتين
+  // بإزاحة vmin ثابتة من الركن اليمين-تحت — مش نِسَب من الارتفاع (كانوا بيقعوا جوّه پانل الفريق).
+  {id:'reload',t:'تعمير', br:[26,33], x:.75, y:.50, s:.09, act:'reload'},
+  {id:'swap',  t:'بدّل',  br:[26,23], x:.75, y:.38, s:.09, act:'swap'},
 ];
 function loadLayout(){
   let saved={};
@@ -44,10 +45,18 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
   // بند ٢٢٥: اليد الشمال بتعكس مكان كل زر (والعصا) على المحور الأفقي، والنص بيفضل مقروء.
   const place=(b,el)=>{
     const m=Math.min(innerWidth,innerHeight);
+    const sz=b.s*m;
+    el.style.width=el.style.height=sz+'px';
+    if(b.br){
+      const rr=b.br[0]*m/100, bb=b.br[1]*m/100;
+      if(isLefty()){el.style.left=rr+'px';el.style.right=''}else{el.style.right=rr+'px';el.style.left=''}
+      el.style.bottom=bb+'px'; el.style.top='';
+      return;
+    }
     const x=isLefty()?1-b.x:b.x;
-    el.style.width=el.style.height=(b.s*m)+'px';
-    el.style.left=(x*innerWidth-b.s*m/2)+'px';
-    el.style.top=(b.y*innerHeight-b.s*m/2)+'px';
+    el.style.left=(x*innerWidth-sz/2)+'px';
+    el.style.top=(b.y*innerHeight-sz/2)+'px';
+    el.style.right=''; el.style.bottom='';
   };
   const placeStick=()=>{
     const l=isLefty();
@@ -114,6 +123,7 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
     for(const t of e.changedTouches){
       if(drag){
         const b=drag.b;
+        if(b.br)delete b.br; // لما اللاعب يسحب الزرار، يتحول لإحداثيات حرّة
         b.x=drag.orig.x+(t.clientX-drag.t0.x)/innerWidth;
         b.y=drag.orig.y+(t.clientY-drag.t0.y)/innerHeight;
         b.x=Math.max(.05,Math.min(.95,b.x));b.y=Math.max(.05,Math.min(.95,b.y));
