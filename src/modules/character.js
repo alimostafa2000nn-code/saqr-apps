@@ -14,6 +14,15 @@ import { clone as skeletonClone } from 'three/examples/jsm/utils/SkeletonUtils.j
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const DIR = 'assets/chars/';
+// الميش الوحيد للجندي (٨ بريميتيف، فيه شريط الفريق) + الكليبات من ملف الأنيميشن.
+// العشرين تنويعة بقوا نسخ من الميش ده بتكستشرات العائلة + التلوين من variants.json،
+// بدل عشرين GLB كل واحد فيهم نفس الـBIN بالحرف (كان ١٠.٧ ميجا و١٨٠ ريكوست).
+const BODY_FILE = DIR + 'humanoid/variants/char_01.glb';
+const BODY_FALLBACK = DIR + 'humanoid/char_rocketbox.glb';
+const ANIMS_FILE = DIR + 'humanoid/char_rocketbox_anims.glb';
+const ANIMS_FALLBACK = DIR + 'char_saqr_base_anims.glb';
+const TEX_DIR = DIR + 'humanoid/tex/';
+const FAM_DIR = { desert: '', olive: 'olive/', urban: 'urban/', black: 'urban/' };
 const TINT_KEYS = ['shemagh', 'jacket', 'pants', 'litham'];
 
 let base = null;          // THREE.Group الأصلي (كليب سورس)
@@ -73,22 +82,29 @@ function measure(obj) {
 export function preload() {
   if (loading) return loading;
   const gl = new GLTFLoader();
-  // النسخة المتحركة (١٨ كليب) الأول، ولو مش موجودة نرجع للنسخة الثابتة
-  const loadModel = () => new Promise((res, rej) => gl.load(DIR + 'char_saqr_base_anims.glb', g => res(g), undefined, () => {
-    gl.load(DIR + 'char_saqr_base.glb', g => res(g), undefined, rej);
+  const loadBody = () => new Promise((res, rej) => gl.load(BODY_FILE, g => res(g), undefined, () => {
+    gl.load(BODY_FALLBACK, g => res(g), undefined, rej);
+  }));
+  // الكليبات بس من ملف الأنيميشن — الميش بتاعه مش مستخدم
+  const loadAnims = () => new Promise((res) => gl.load(ANIMS_FILE, g => res(g), undefined, () => {
+    gl.load(ANIMS_FALLBACK, g => res(g), undefined, () => res(null));
   }));
   loading = Promise.all([
-    loadModel(),
+    loadBody(),
+    loadAnims(),
     fetch(DIR + 'variants.json').then(r => r.json()).catch(() => ({ variants: [] })),
-  ]).then(([gltf, json]) => {
+  ]).then(([gltf, anims, json]) => {
     base = gltf.scene || gltf.scenes[0];
-    clips = gltf.animations || [];
+    clips = (anims && anims.animations) || gltf.animations || [];
+    // ملف الأنيميشن بناخد منه الكليبات بس — ميشه وتكستشراته بتترمي (الكليبات بتتربط بالاسم مش بالكائن)
+    if (anims && anims.scene && anims.scene !== base) disposeScene(anims.scene);
     baseHeight = measure(base);
     // البوت نفسه (الكابسولة) هي اللي بترمي الظل، فالجلد ما يرميش ظل تاني (توفير draw calls)
     base.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
     variantsList = (json && json.variants) || [];
-    try { loadVariantFiles(); } catch (e) {}
-    return { ok: true, height: baseHeight, variants: variantsList.length, clips: clips.length };
+    let built = 0;
+    try { built = buildVariants(); } catch (e) { console.warn('[character] buildVariants', e); }
+    return { ok: true, height: baseHeight, variants: variantsList.length, clips: clips.length, built };
   }).catch(e => {
     console.warn('[character] preload failed', e);
     return { ok: false, error: String(e && e.message || e) };
@@ -96,32 +112,89 @@ export function preload() {
   return loading;
 }
 
-// التنويعات المستقلة (char_01..char_20) بتتحمل في الخلفية؛ لحد ما توصل بنستخدم
-// الموديل الأساسي + التلوين القديم فمفيش كسر في الشاشة.
-function loadVariantFiles() {
-  // Parallel with a small cap. Sequential loading was the reason only 5 of 20
-  // variants were ready after 57 s, which left players on the fallback body.
-  const gl = new GLTFLoader();
-  const todo = variantsList.filter(v => v && v.file && !varScenes.has(v.id));
-  let idx = 0, live = 0;
-  const bump = () => { try { window.__CHARVARS = { total: variantsList.length, loaded: varScenes.size }; } catch (e) {} };
-  const pump = () => {
-    while (live < 5 && idx < todo.length) {
-      const v = todo[idx++]; live++;
-      gl.load(DIR + v.file, g => {
-        const sc = g.scene || g.scenes[0];
-        if (sc) {
-          sc.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
-          paintVariant(sc, v);
-          fixNormals(sc);
-          varScenes.set(v.id, sc);
-        }
-        bump(); live--; pump();
-      }, undefined, () => { bump(); live--; pump(); });
+// تكستشرات العائلات: تتقرا مرة واحدة لكل (عائلة، مادة) وتتشارك بين كل التنويعات.
+// desert مش محتاجة تحميل — الميش الأساسي شايل تكستشراتها.
+const famTex = new Map();
+const texLoader = new THREE.TextureLoader();
+
+function familyOf(v) {
+  const f = v && v.family;
+  if (typeof f === 'string' && FAM_DIR[f] !== undefined) return FAM_DIR[f];
+  const n = parseInt(String((v && v.id) || '').replace(/\D+/g, ''), 10) || 0;
+  return n >= 11 ? 'urban/' : n >= 6 ? 'olive/' : '';
+}
+
+function familyTexture(dir, file) {
+  const key = dir + file;
+  if (famTex.has(key)) return famTex.get(key);
+  const t = texLoader.load(TEX_DIR + key);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.flipY = false;                       // glTF UVs
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  famTex.set(key, t);
+  return t;
+}
+
+// بدل ما نحمّل GLB لكل تنويعة: نفس الميش، وتكستشرات العائلة على المواد الملوّنة بس
+// (الراس والنورمال ماب مشتركة بين كل العائلات فمش بنلمسها).
+const FAM_SLOT = { mil_body: 'mil_body_base.jpg', mil_helmet: 'mil_helmet_base.jpg', mil_equip: 'mil_equip_base.jpg' };
+
+function swapFamilyTextures(sc, v) {
+  const dir = familyOf(v);
+  if (!dir) return sc;                   // desert = تكستشرات الميش نفسه
+  sc.traverse(o => {
+    if (!o.isMesh || !o.material) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    const out = mats.map(m => {
+      const file = m && FAM_SLOT[(m.name || '').toLowerCase()];
+      if (!file || !m.map) return m;
+      const c = m.clone();
+      c.map = familyTexture(dir, file);
+      c.needsUpdate = true;
+      return c;
+    });
+    o.material = Array.isArray(o.material) ? out : out[0];
+  });
+  return sc;
+}
+
+// العشرين تنويعة بتتبني من الميش الواحد (٠.٦ مللي لكل واحدة) بدل ما تتحمّل من الشبكة.
+function buildVariants() {
+  if (!base || !variantsList.length) return 0;
+  const t0 = nowMs();
+  let n = 0;
+  for (const v of variantsList) {
+    if (!v || varScenes.has(v.id)) continue;
+    const sc = skeletonClone(base);
+    sc.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
+    paintVariant(sc, v);
+    swapFamilyTextures(sc, v);
+    fixNormals(sc);
+    varScenes.set(v.id, sc);
+    n++;
+  }
+  try { window.__CHARVARS = { total: variantsList.length, loaded: varScenes.size, builtMs: Math.round(nowMs() - t0) }; } catch (e) {}
+  return n;
+}
+
+function disposeScene(sc) {
+  if (!sc) return;
+  sc.traverse(o => {
+    if (!o.isMesh) return;
+    if (o.geometry) o.geometry.dispose();
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    for (const m of mats) {
+      if (!m) continue;
+      for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) {
+        if (m[k] && m[k].dispose) m[k].dispose();
+      }
+      m.dispose();
     }
-    if (idx >= todo.length && live === 0) bump();
-  };
-  pump();
+  });
+}
+
+function nowMs() {
+  try { return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(); } catch (e) { return Date.now(); }
 }
 
 export function variants() { return variantsList; }
