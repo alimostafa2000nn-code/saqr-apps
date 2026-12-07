@@ -75,7 +75,42 @@ function branchGeo(len, r0, r1, yaw, tilt) {
   g.rotateY(yaw);
   return g;
 }
+// ٨٠٣: التاج كان ٣ كتل icosahedron = «مكعبات». بقى ٤ مستويات متقاطعة بملمس ورق شجر شفاف
+let LEAF_TEX = null;
+function leafTexture() {
+  if (LEAF_TEX) return LEAF_TEX;
+  const N = 256;
+  const cv = document.createElement('canvas'); cv.width = cv.height = N;
+  const x = cv.getContext('2d');
+  x.clearRect(0, 0, N, N);
+  const rnd = rngOf(5521);
+  const greens = ['#3f5a26', '#4c6b2c', '#5c7d36', '#2f4720', '#6b8f3f'];
+  for (let i = 0; i < 150; i++) {
+    const a = rnd() * 6.283, r = Math.pow(rnd(), 0.6) * N * 0.47;
+    const px = N / 2 + Math.cos(a) * r, py = N / 2 + Math.sin(a) * r * 0.9;
+    x.save(); x.translate(px, py); x.rotate(rnd() * 6.283);
+    x.fillStyle = greens[(rnd() * greens.length) | 0];
+    x.globalAlpha = 0.85 + rnd() * 0.15;
+    x.beginPath(); x.ellipse(0, 0, 5 + rnd() * 9, 3 + rnd() * 5, 0, 0, 6.283); x.fill();
+    x.restore();
+  }
+  const t = new THREE.CanvasTexture(cv);
+  if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  LEAF_TEX = t;
+  return t;
+}
 function acaciaCrownGeo() {
+  const parts = [];
+  for (let i = 0; i < 4; i++) {
+    const g = new THREE.PlaneGeometry(2, 2, 1, 1);
+    g.translate(0, 1, 0);
+    g.rotateY(i * Math.PI / 4);
+    parts.push(g);
+  }
+  return mergeParts(parts, 'acaciaCrown');
+}
+function acaciaCrownGeoOld() {
   // ٧٤٧: ٣ كتل فوق بعض بمقاس متناقص — ارتفاع التاج ≥ عرضه، وممنوع scale.y < scale.x
   const parts = [
     blobGeo(0.86, 0.00, -0.10, 0.00, 1.00),
@@ -94,6 +129,78 @@ function acaciaCrownGeo() {
   const all = parts.concat(branches);
   return mergeParts(all, 'acaciaCrown');
 }
+// ٨٠٥: سقف جمالون — منشور مثلث، الحرف على المحور X، قاعدة ١×١ وارتفاع ١
+function gableGeo() {
+  const P = [], U = [], I = [];
+  const V = [
+    [-0.5, 0, -0.5], [0.5, 0, -0.5], [0.5, 0, 0.5], [-0.5, 0, 0.5],
+    [-0.5, 1, 0], [0.5, 1, 0],
+  ];
+  const quad = (a, b, c, d) => { const n = P.length / 3; [a, b, c, d].forEach(v => P.push(v[0], v[1], v[2])); U.push(0,0, 1,0, 1,1, 0,1); I.push(n, n+1, n+2, n, n+2, n+3); };
+  const tri = (a, b, c) => { const n = P.length / 3; [a, b, c].forEach(v => P.push(v[0], v[1], v[2])); U.push(0,0, 1,0, 0.5,1); I.push(n, n+1, n+2); };
+  quad(V[3], V[2], V[5], V[4]);
+  quad(V[1], V[0], V[4], V[5]);
+  tri(V[0], V[3], V[4]);
+  tri(V[2], V[1], V[5]);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+  g.setIndex(I); g.computeVertexNormals();
+  return g;
+}
+// ٨٠٨: normal map من كانفس (luminance → height → sobel)
+function normalTexFrom(cv, strength) {
+  const w = cv.width, h = cv.height;
+  const src = cv.getContext('2d').getImageData(0, 0, w, h).data;
+  const H = new Float32Array(w * h);
+  for (let i = 0, j = 0; i < H.length; i++, j += 4) H[i] = (src[j] * 0.299 + src[j + 1] * 0.587 + src[j + 2] * 0.114) / 255;
+  const out = document.createElement('canvas'); out.width = w; out.height = h;
+  const ox = out.getContext('2d'); const img = ox.createImageData(w, h);
+  const st = strength == null ? 2.2 : strength;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const xl = H[y * w + ((x - 1 + w) % w)], xr = H[y * w + ((x + 1) % w)];
+      const yu = H[((y - 1 + h) % h) * w + x], yd = H[((y + 1) % h) * w + x];
+      let nx = (xl - xr) * st, ny = (yu - yd) * st, nz = 1;
+      const L = Math.hypot(nx, ny, nz) || 1; nx /= L; ny /= L; nz /= L;
+      const k = (y * w + x) * 4;
+      img.data[k] = (nx * 0.5 + 0.5) * 255; img.data[k + 1] = (ny * 0.5 + 0.5) * 255;
+      img.data[k + 2] = (nz * 0.5 + 0.5) * 255; img.data[k + 3] = 255;
+    }
+  }
+  ox.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(out);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 4;
+  return t;
+}
+let PLANK_TEX = null, PLANK_NRM = null;
+function plankTexture() {
+  if (PLANK_TEX) return PLANK_TEX;
+  const N = 256, cv = document.createElement('canvas'); cv.width = cv.height = N;
+  const x = cv.getContext('2d'); const rnd = rngOf(3311);
+  x.fillStyle = '#a98457'; x.fillRect(0, 0, N, N);
+  for (let row = 0; row < 8; row++) {
+    const y0 = row * N / 8;
+    x.fillStyle = ['#b08b5c', '#a17c50', '#b58f60', '#9a754a'][(rnd() * 4) | 0];
+    x.fillRect(0, y0, N, N / 8 - 1);
+    x.fillStyle = 'rgba(60,42,26,0.55)'; x.fillRect(0, y0 + N / 8 - 1.5, N, 1.5);
+    for (let i = 0; i < 26; i++) {
+      x.strokeStyle = 'rgba(70,50,30,' + (0.05 + rnd() * 0.12).toFixed(2) + ')';
+      x.lineWidth = 1; x.beginPath();
+      const yy = y0 + rnd() * (N / 8); x.moveTo(0, yy);
+      for (let k = 1; k < 6; k++) x.lineTo(k * N / 5, yy + (rnd() - 0.5) * 3);
+      x.stroke();
+    }
+  }
+  const t = new THREE.CanvasTexture(cv);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4; PLANK_TEX = t;
+  try { PLANK_NRM = normalTexFrom(cv, 2.6); } catch (e) { PLANK_NRM = null; }
+  return t;
+}
+function plankNormal() { if (!PLANK_TEX) plankTexture(); return PLANK_NRM; }
 function bushGeo() {
   const parts = [blobGeo(0.62, 0, 0, 0, 0.8), blobGeo(0.42, 0.55, 0.05, 0.2, 0.8), blobGeo(0.36, -0.45, -0.04, -0.3, 0.8)];
   return mergeParts(parts, 'bush');
@@ -101,6 +208,7 @@ function bushGeo() {
 
 // ٧٥٥: «سعف النخل» كان ConeGeometry(1.7, 0.95, 7) — مخروط عرضه ٣.٤ وارتفاعه ٠.٩٥،
 // يعني قرص أخضر مسطح. ده اللي كان بيبان شمسية فوق عمود. دلوقتي ٩ ورقات حقيقية.
+// ٧٩٧: النخل اتشال — علي: «نخل وحش أسوأ من مفيش نخل». الدوال باقية مستخدمة في الخرائط التانية
 // ٧٩٧: النخل اتشال — علي: «نخل وحش أسوأ من مفيش نخل». الدوال باقية مستخدمة في الخرائط التانية
 function palmFrondGeo() {
   // ٧٧٦: التاج كان شرايط مسطحة عريضة (عرض ٠٫٥م) فبيبان أوراق خضرا مش سعف نخل.
@@ -151,7 +259,7 @@ function buildSets() {
   newSet('wellStone', new THREE.BoxGeometry(0.55, 0.7, 0.36), 0x9a9284);
   newSet('wellBeam', new THREE.BoxGeometry(1, 1, 1), 0x7a5330);
   newSet('wellRoof', new THREE.BoxGeometry(1, 1, 1), 0x8a3f2e);
-  newSet('crate', new THREE.BoxGeometry(1, 1, 1), 0x9a7442, { kind: 'wood' });
+  newSet('crate', new THREE.BoxGeometry(1, 1, 1), 0xa98457, { kind: 'wood', tex: 'wood' });
   newSet('barrel', new THREE.CylinderGeometry(0.34, 0.34, 0.95, 8), 0x7a5c3a, { kind: 'metal' });
   newSet('sandbag', new THREE.BoxGeometry(1.0, 0.34, 0.5), 0xb8a074, { kind: 'default', cast: false });
   newSet('rock', new THREE.IcosahedronGeometry(1, 0), 0x9c9184, { kind: 'stone' });
@@ -161,14 +269,20 @@ function buildSets() {
   newSet('pole', new THREE.CylinderGeometry(0.11, 0.16, 1, 6), 0x7d6a52, { kind: 'wood' });
     newSet('carBody', new THREE.BoxGeometry(1.95, 0.8, 4.3), 0x6d5a4a, { kind: 'metal' });
   newSet('carCabin', new THREE.BoxGeometry(1.75, 0.62, 2.0), 0x3a3632, { kind: 'metal' });
-  newSet('door', new THREE.PlaneGeometry(1.05, 2.15), 0x5b4028, { kind: 'wood', cast: false });
+  newSet('door', new THREE.PlaneGeometry(1.05, 2.15), 0x8b6b4a, { kind: 'wood', cast: false, tex: 'wood' });
   newSet('window', new THREE.PlaneGeometry(0.95, 1.0), 0x3d4753, { kind: 'metal', cast: false });
   newSet('stairs', new THREE.BoxGeometry(1.7, 0.2, 0.36), 0xa89880, { kind: 'stone', cast: false });
-  newSet('fence', new THREE.BoxGeometry(2.2, 0.95, 0.09), 0x8a6a44, { kind: 'wood', cast: false });
+  newSet('fence', new THREE.BoxGeometry(2.2, 0.95, 0.09), 0xa98457, { kind: 'wood', cast: false, tex: 'wood' });
   newSet('silo', new THREE.CylinderGeometry(2.1, 2.1, 1, 10), 0x9aa0a4, { kind: 'metal' });
   // كثافة بصرية: سنط (شجر صحراوي)، حشيش ناشف، شجيرة صغيرة، شجرة ميتة
   newSet('acaciaTrunk', new THREE.CylinderGeometry(0.15, 0.26, 1, 5), 0x6b4f33, { kind: 'wood' });
-  newSet('acaciaCrown', acaciaCrownGeo(), 0x4f6b34, { kind: 'foliage' });
+  newSet('acaciaCrown', acaciaCrownGeo(), 0xffffff, { kind: 'foliage', leaf: true });
+  newSet('roofGable', gableGeo(), 0xa98457, { kind: 'wood', tex: 'wood' });
+  newSet('post', new THREE.BoxGeometry(1, 1, 1), 0x8b6b4a, { kind: 'wood', tex: 'wood' });
+  newSet('winFrame', new THREE.PlaneGeometry(1, 1), 0x3a2a1c, { kind: 'wood', flat: true });
+  newSet('doorWood', new THREE.PlaneGeometry(1, 1), 0x5a3f28, { kind: 'wood', flat: true });
+  newSet('trimMetal', new THREE.BoxGeometry(1, 0.16, 0.16), 0x5a6168, { kind: 'metal' });
+  newSet('floorPatch', new THREE.PlaneGeometry(1, 1), 0x8b8683, { kind: 'concrete', flat: true });
   newSet('grassTuft', new THREE.ConeGeometry(0.36, 0.62, 4), 0x8a9a5e, { kind: 'foliage', cast: false });
   newSet('dryShrub', new THREE.IcosahedronGeometry(0.7, 0), 0x9a8a5a, { kind: 'foliage', cast: false });
   // حاجات السطوح — من فوق بيدّي شكل البلد الحقيقي
@@ -482,6 +596,64 @@ function build() {
     }
   }
 
+  // ===== ٣ح) مستودعات: أعمدة + سقف جمالون عالي + حواف معدنية + أرضية =====
+  {
+    const zt = (S.zones || []).find(z => z.id === 'town') || (S.zones || [])[0];
+    if (zt) {
+      const spots = [[-zt.r * 0.42, -zt.r * 0.30], [zt.r * 0.38, zt.r * 0.26]];
+      for (const [ox, oz] of spots) {
+        const x = zt.x + ox, zz = zt.z + oz;
+        if (blocked(x, zz, 8)) continue;
+        const W = 14, D = 10, H = 4.8, ry = rr(0, 3.14);
+        const c = Math.cos(ry), sn = Math.sin(ry);
+        const toW = (lx, lz) => [x + lx * c + lz * sn, zz - lx * sn + lz * c];
+        put(S.sets.floorPatch, x, 0.04, zz, ry, W + 4, 1, D + 4, 0xffffff, -Math.PI / 2);
+        for (let i = 0; i < 4; i++) for (const sd of [-1, 1]) {
+          const lx = -W / 2 + (i / 3) * W, lz = sd * (D / 2);
+          const [px, pz] = toW(lx, lz);
+          put(S.sets.post, px, H / 2, pz, ry, 0.34, H, 0.34);
+        }
+        put(S.sets.roofGable, x, H, zz, ry, W + 1.8, 5.4, D + 1.8);
+        for (const sd of [-1, 1]) {
+          const [ex, ez] = toW(0, sd * (D / 2 + 0.9));
+          put(S.sets.trimMetal, ex, H + 0.1, ez, ry + Math.PI / 2, W + 1.9, 1, 1);
+        }
+        put(S.sets.trimMetal, x, H + 5.4, zz, ry, W + 1.9, 1.2, 1.2);
+      }
+    }
+  }
+
+  // ===== ٣ج) سقف جمالون + أعمدة + شبابيك على بيوت البلدة =====
+  {
+    const th = (S.ctx && S.ctx.townHouses) || [];
+    for (const b of th) {
+      const c = Math.cos(b.r || 0), sn = Math.sin(b.r || 0);
+      const toW = (lx, lz) => [b.x + lx * c + lz * sn, b.z - lx * sn + lz * c];
+      const along = Math.max(b.w, b.d), across = Math.min(b.w, b.d);
+      const rot = (b.r || 0) + (b.d > b.w ? Math.PI / 2 : 0);
+      put(S.sets.roofGable, b.x, b.h, b.z, rot, along + 1.2, across * 0.55 + 0.9, across + 1.2);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+        const [px, pz] = toW(sx * (b.w / 2 + 0.18), sz * (b.d / 2 + 0.18));
+        put(S.sets.post, px, b.h / 2, pz, 0, 0.24, b.h, 0.24);
+      }
+      const sides = [[b.w / 2 + 0.06, 0], [-(b.w / 2 + 0.06), Math.PI], [0, b.d / 2 + 0.06], [0, -(b.d / 2 + 0.06)]];
+      for (let si = 0; si < sides.length; si++) {
+        const off = sides[si];
+        const isLong = si < 2 ? b.d : b.w;
+        const n = Math.max(1, Math.min(3, Math.round(isLong / 3.2)));
+        for (let i = 0; i < n; i++) {
+          const t = (i + 0.5) / n - 0.5;
+          const lx = si < 2 ? off[0] : t * b.w;
+          const lz = si < 2 ? t * b.d : off[1];
+          const [wx, wz] = toW(lx, lz);
+          const yawW = (b.r || 0) + (si < 2 ? Math.PI / 2 : 0);
+          if (si === 0 && i === 0) { put(S.sets.doorWood, wx, 1.05, wz, yawW, 1.0, 2.1, 1); continue; }
+          put(S.sets.winFrame, wx, b.h * 0.56, wz, yawW, 1.05, 1.15, 1);
+        }
+      }
+    }
+  }
+
   // ===== ٤) نثر الصحرا: شجر سنط وحشيش وشجيرات وصخور على كل الخريطة =====
   // كله InstancedMesh (مجموعة واحدة لكل نوع) — يعني draw calls زيادة بالثلاثة بس.
   {
@@ -505,6 +677,13 @@ function build() {
       }
       return best;
     };
+    // ٨٠٦: الشجر مجموعات كثيفة في بقع وفاضي في غيرها — مش توزيع منتظم زي مشط
+    const CL = [];
+    for (let i = 0; i < 18; i++) {
+      const a = R.r() * 6.283, rad = Math.sqrt(R.r()) * B * 0.86;
+      CL.push({ x: Math.cos(a) * rad, z: Math.sin(a) * rad, r: rr(8, 18) });
+    }
+    const inCluster = (x, zz) => { for (const c of CL) if (Math.hypot(x - c.x, zz - c.z) < c.r) return true; return false; };
     for (let i = 0; i < nD; i++) {
       const x = rr(-B * 0.97, B * 0.97), zz = rr(-B * 0.97, B * 0.97);
       if (blocked(x, zz, 1.6)) continue;
@@ -524,9 +703,10 @@ function build() {
           put(S.sets.acaciaCrown, x + rr(-.6, .6), hgt * 1.12, zz + rr(-.6, .6), ry2 + 0.7, rr(1.1, 1.7), rr(.5, .8), rr(1.1, 1.7));
         } else put(S.sets.dryShrub, x, 0.3, zz, rr(0, 6.28), rr(.8, 1.3), rr(.6, 1), rr(.8, 1.3));
       } else if (roll < 0.30) {
-        // حشيش ناشف — أكتر حاجة في الصحرا
+        if (!inCluster(x, zz)) continue;
         put(S.sets.grassTuft, x, 0.3, zz, rr(0, 6.28), rr(.7, 1.6), rr(.6, 1.4), rr(.7, 1.6));
       } else if (roll < 0.50) {
+        if (!inCluster(x, zz)) continue;
         put(S.sets.dryShrub, x, 0.3, zz, rr(0, 6.28), rr(.7, 1.4), rr(.5, 1.1), rr(.7, 1.4));
       } else if (roll < 0.68) {
         // كومة صخور: ٢-٤ حجر جنب بعض
@@ -535,6 +715,7 @@ function build() {
           put(S.sets.rock, x + rr(-1.2, 1.2), rr(.15, .35), zz + rr(-1.2, 1.2), rr(0, 6.28), rr(.4, 1.3), rr(.3, 1.0), rr(.4, 1.3));
         }
       } else if (roll < 0.84) {
+        if (!inCluster(x, zz)) continue;
         const hgt = rr(3.6, 5.6), ry2 = rr(0, 6.28);
         put(S.sets.acaciaTrunk, x, hgt / 2, zz, ry2, 1.1, hgt, 1.1);
         put(S.sets.acaciaCrown, x, hgt * 0.92, zz, ry2, rr(2.2, 3.2), rr(.8, 1.15), rr(2.2, 3.2));
@@ -630,7 +811,13 @@ function build() {
     const s = S.sets[name];
     if (!s.items.length) continue;
     const flat = (s.name === 'door' || s.name === 'window' || s.name === 'patch' || s.name === 'road' || s.name === 'hole');
-    const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, side: flat ? THREE.DoubleSide : THREE.FrontSide });
+    const leafy = !!s.leaf, texd = s.tex === 'wood';
+    const twoSided = (flat || leafy || s.flat) ? THREE.DoubleSide : THREE.FrontSide;
+    const mat = texd
+      ? new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, metalness: 0.02, side: twoSided })
+      : new THREE.MeshLambertMaterial({ color: 0xffffff, side: twoSided });
+    if (leafy) { mat.map = leafTexture(); mat.alphaTest = 0.45; mat.transparent = false; }
+    if (texd) { mat.map = plankTexture(); const nm = plankNormal(); if (nm) { mat.normalMap = nm; mat.normalScale = new THREE.Vector2(0.85, 0.85); } }
     // الشبابيك والأبواب المسطّحة: ضوء ذاتي بسيط عشان ما تطلعش بقع سودا لما الشمس تبقى في ضهرها
     if (s.name === 'window' || s.name === 'door') { mat.emissive = new THREE.Color(s.name === 'window' ? 0x39434f : 0x3a2c1e); mat.emissiveIntensity = 1; }
     const im = new THREE.InstancedMesh(s.geo, mat, s.items.length);
@@ -829,6 +1016,44 @@ function smoothSand(base, rep) {
   return t;
 }
 
+// ٨٠٢: عشب — الأرض خضرا مش رمل. تكستشر كانفس بيتكرر على ~٩م
+const GRASS_CACHE = {};
+const GRASS_NRM = {};
+function smoothGrass(base, rep) {
+  const k = base + '|' + rep;
+  if (GRASS_CACHE[k]) return GRASS_CACHE[k];
+  const N = 128;
+  const cv = document.createElement('canvas'); cv.width = cv.height = N;
+  const x = cv.getContext('2d');
+  x.fillStyle = base; x.fillRect(0, 0, N, N);
+  const rnd = rngOf(9137);
+  const cols = ['#3f5a26', '#4a6329', '#54702f', '#374f22', '#5d7a35'];
+  for (let i = 0; i < 2600; i++) {
+    x.fillStyle = cols[(rnd() * cols.length) | 0];
+    x.globalAlpha = 0.35 + rnd() * 0.45;
+    x.beginPath(); x.arc(rnd() * N, rnd() * N, 1.5 + rnd() * 6, 0, 6.29); x.fill();
+  }
+  x.globalAlpha = 1;
+  for (let i = 0; i < 5200; i++) {
+    const px = rnd() * N, py = rnd() * N, ln = 1.5 + rnd() * 4, a = (rnd() - 0.5) * 0.8 - Math.PI / 2;
+    x.strokeStyle = rnd() > 0.5 ? '#7d9a4a' : '#3f5726';
+    x.lineWidth = 0.8;
+    x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * ln, py + Math.sin(a) * ln); x.stroke();
+  }
+  for (let i = 0; i < 90; i++) {
+    x.fillStyle = 'rgba(120,96,62,' + (0.10 + rnd() * 0.18).toFixed(2) + ')';
+    x.beginPath(); x.arc(rnd() * N, rnd() * N, 2 + rnd() * 7, 0, 6.29); x.fill();
+  }
+  const t = new THREE.CanvasTexture(cv);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(rep, rep);
+  if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  try { GRASS_NRM[k] = normalTexFrom(cv, 1.8); } catch (e) { GRASS_NRM[k] = null; }
+  GRASS_CACHE[k] = t;
+  return t;
+}
+
 // طبقة تدرّج واحدة (draw call واحد) بvertex colors: طرق، زلط حوالين المباني، بقع أغمق
 function buildGroundOverlay(j, B) {
   if (S.overlay) { S.scene.remove(S.overlay); S.overlay.geometry.dispose(); S.overlay.material.dispose(); S.overlay = null; }
@@ -850,8 +1075,15 @@ function buildGroundOverlay(j, B) {
   const noise = (x, z) => Math.sin(x * 0.07 + 1.3) * Math.cos(z * 0.055 - 0.7) * 0.5 + Math.sin((x + z) * 0.021) * 0.5;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i);
-    let lum = 1.02 + noise(x, z) * 0.05 + (rnd() - 0.5) * 0.02;
-    let r = 1.0, g = 0.96, bl = 0.90;
+    let lum = 1.00 + noise(x, z) * 0.10 + (rnd() - 0.5) * 0.05;
+    let r = 0.52, g = 0.80, bl = 0.36;                       // ٨٠٢: أساس عشب أخضر
+    const dn = noise(x * 0.22 + 3, z * 0.22 - 9);
+    if (dn > 0.42) {                                        // بقع ترابية جوه العشب
+      const k2 = Math.min(1, (dn - 0.42) * 2.4);
+      r = r * (1 - k2) + 0.90 * k2; g = g * (1 - k2) + 0.70 * k2; bl = bl * (1 - k2) + 0.42 * k2;
+    }
+    const big = noise(x * 0.075 + 21, z * 0.075 - 13);      // ٨٠٤: بقع كبيرة تكسر التكرار
+    lum *= 1 + (big > 0.15 ? 0.13 : big < -0.15 ? -0.13 : 0) + big * 0.05;
     // طرق ترابية: أفتح وأدفى مع حواف مهترية
     for (const rd of roads) {
       const dx = rd[2] - rd[0], dz = rd[3] - rd[1];
@@ -859,7 +1091,7 @@ function buildGroundOverlay(j, B) {
       const t = Math.max(0, Math.min(1, ((x - rd[0]) * dx + (z - rd[1]) * dz) / (L * L)));
       const px = rd[0] + dx * t, pz = rd[1] + dz * t;
       const d = Math.hypot(x - px, z - pz) + (rnd() - 0.5) * 0.8;
-      if (d < 4.2) { const k = 1 - d / 4.2; lum += 0.10 * k; r = 1.0; g = 0.93 + 0.04 * k; bl = 0.83 + 0.05 * k; }
+      if (d < 4.2) { const k = 1 - d / 4.2; lum += 0.06 * k; r = r * (1 - k) + 0.86 * k; g = g * (1 - k) + 0.68 * k; bl = bl * (1 - k) + 0.44 * k; }
     }
     // زلط/غبار حوالين المباني
     for (const b of blds) {
@@ -875,8 +1107,8 @@ function buildGroundOverlay(j, B) {
   geo.setAttribute('color', new THREE.BufferAttribute(colArr, 3));
   const mat = new THREE.MeshLambertMaterial({
     // ٧٦٨: طبقة الأرض الفاتحة كانت #efe3c8 على ٥٥٪ فوق الرمل → أصفر فاقع. وطّيناها ورَمّدناها
-    map: smoothSand('#b09a72', Math.max(3, Math.round(size / 85))),
-    vertexColors: true, transparent: true, opacity: 0.50, color: 0xe6e0d4,
+    map: smoothGrass('#4a6329', Math.max(3, Math.round(size / 95))),
+    vertexColors: true, transparent: true, opacity: 0.96, color: 0xffffff,
     depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
   });
   const ov = new THREE.Mesh(geo, mat);
@@ -884,7 +1116,7 @@ function buildGroundOverlay(j, B) {
   ov.receiveShadow = true;
   ov.renderOrder = 1;
   ov.name = 'wa_ground_overlay';
-  ov.userData.kind = 'sand';
+  ov.userData.kind = 'foliage';
   S.scene.add(ov);
   S.overlay = ov;
   return ov;
@@ -897,7 +1129,10 @@ const DECALS_ON = false;
 function loadImg(url) {
   return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = url; });
 }
+// ٧٩٩: أطلس الديكالز (كاوتش/زيت/شقوق/ثقوب رصاص) كان بيتحط كله على الأرض المستوية
+// (كل الـquads على y=0.045) — على الرمل بيبان كشبكة سودا مش ببجي. اتقفل.
 async function buildDecals(j, B) {
+  if (!DECALS_ON) return 0;
   if (S.decals) { S.scene.remove(S.decals); S.decals.geometry.dispose(); S.decals.material.dispose(); S.decals = null; }
   const files = ['decal_tyre_tracks_01.png', 'decal_oil_stain_01.png', 'decal_crack_01.png', 'decal_bullet_hole.png'];
   const imgs = await Promise.all(files.map(f => loadImg(ASSET_DEC + f).catch(() => null)));

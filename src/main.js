@@ -127,7 +127,7 @@ let gtao=null;
 try{
   gtao=new GTAOPass(scene,cam,innerWidth,innerHeight);
   try{gtao.output=GTAOPass.OUTPUT.Default}catch(e){}
-  try{gtao.updateGtaoMaterial({radius:0.35,distanceExponent:1.0,thickness:1.0,scale:1.0,samples:12})}catch(e){}
+  try{gtao.updateGtaoMaterial({radius:1.4,distanceExponent:1.0,thickness:1.5,scale:1.2,samples:16})}catch(e){}
   composer.addPass(gtao);
 }catch(e){console.warn('[gtao]',e&&e.message||e);gtao=null}
 const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0.10,0.30,5.00);
