@@ -356,5 +356,44 @@ ok(stNull.disabled === false && stNull.label === 'خد', 'سطر فاضي: مف�
 const stVest2 = LI.bagRowState({ kind:'vest', id:'vest2', n:1 });
 ok(stVest2.disabled === false, 'درع من غير لبس شغال: الزرار شغال');
 
+
+/* ---- 214: عجلة الأدوية ---- */
+LI.resetMatch();
+ok(LI.wheelSlots().length === 0, '214: من غير دوا = مفيش خانات');
+addItem('bandage', 2, { force: true });
+addItem('medkit', 1, { force: true });
+addItem('energy', 2, { force: true });
+INV.hp = 50;
+const ws = LI.wheelSlots();
+ok(ws.length === 3, '214: تلات خانات للأدوية اللي معاك');
+ok(ws[0].id === 'bandage' && ws[2].id === 'energy', '214: العلاج قبل الطاقة');
+ok(ws[0].n === 2 && ws[0].ok === true, '214: العدد على الخانة والزرار شغال');
+ok(LI.wheelPick(0, 0, 4) === -1, '214: في النص = إلغاء');
+ok(LI.wheelPick(0, -60, 4) === 0, '214: فوق = أول خانة');
+ok(LI.wheelPick(60, 0, 4) === 1, '214: يمين = تاني خانة');
+ok(LI.wheelPick(0, 60, 4) === 2, '214: تحت = تالت خانة');
+ok(LI.wheelPick(-60, 0, 4) === 3, '214: شمال = رابع خانة');
+ok(LI.wheelPick(12, -70, 4) === 0, '214: ميل بسيط مش بيغيّر الخانة');
+ok(LI.wheelPick(0, -60, 3) === 0 && LI.wheelPick(70, 0, 3) === 1, '214: بتشتغل مع ٣ خانات كمان');
+ok(LI.wheelPick(0, -5, 4) === -1, '214: حركة صغيرة = مفيش اختيار');
+ok(LI.wheelPick(60, 0, 0) === -1, '214: من غير خانات = -1');
+const durW = LI.wheelUse(0);
+ok(durW > 0 && INV.heal && INV.heal.id === 'bandage', '214: السحب على خانة بيستخدم الدوا');
+ok(LI.wheelSlots()[0].why === 'بتتعالج دلوقتي', '214: وانت بتتعالج الخانة معطّلة وسببها مكتوب');
+INV.heal = null; INV.hp = 100;
+ok(LI.wheelSlots()[0].ok === false && LI.wheelSlots()[0].why.indexOf('مليانة') >= 0, '214: صحة مليانة = الخانة معطّلة وسببها مكتوب');
+
+/* ---- التخزين: إعدادات بس، والجرد مش بيتحفظ ---- */
+const mem = {};
+globalThis.localStorage = { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; } };
+LI.AUTO.med = false; LI.AUTO.ammo = true; LI.AUTO_USED_AMMO_ONLY.on = false;
+LI.saveLocal();
+LI.AUTO.med = true; LI.AUTO_USED_AMMO_ONLY.on = true;
+LI.loadLocal();
+ok(LI.AUTO.med === false && LI.AUTO.ammo === true, 'تخزين: إعدادات الالتقاط بترجع بعد إعادة التحميل');
+ok(LI.AUTO_USED_AMMO_ONLY.on === false, 'تخزين: «ذخيرتي بس» بترجع كمان');
+const rawSaved = JSON.parse(mem['maydan_combat_v1']);
+ok(!('slots' in rawSaved) && !('backpack' in rawSaved) && !('gear' in rawSaved), 'تخزين: الجرد مش بيتحفظ — كل ماتش من الأول');
+
 console.log('\n' + (fail ? 'FAILED ' + fail + ' / ' : 'ALL LOOTINV TESTS PASSED (') + (pass + fail) + (fail ? '' : ' passed)'));
 process.exit(fail ? 1 : 0);
