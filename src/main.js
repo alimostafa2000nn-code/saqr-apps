@@ -49,6 +49,7 @@ import './modules/loadout.js';
 import './modules/grenades.js';
 import './modules/weaponsscreen.js';
 import { laserOn as laserOnFor, setLaserOn } from './modules/attach.js';
+import './modules/gungame.js';
 import './modules/scoreboard.js';
 import './modules/lootinv.js';
 import './modules/combat.js';
@@ -175,7 +176,7 @@ const prim=new THREE.Group();while(gun.children.length)prim.add(gun.children[0])
 gun.add(prim);W.prim=prim;
 let REAR=new THREE.Vector3(0,.075,.1),FRONT=new THREE.Vector3(0,.075,-.7);
 let dir=new THREE.Vector3(),q=new THREE.Quaternion(),eA=new THREE.Euler(),pA=new THREE.Vector3();
-const sH=1,sA=1;                           // ٨٩٩/٩٠٠: الـviewmodel سكيل ١.٠ — الميش متطبَّع بالمتر، والحجم النهائي من kA (معامل الـaspect) مش من السكيل
+const sH=1,sA=1;                           // ٨٩٩: الـviewmodel سكيل ١.٠ — الميش متطبَّع بالمتر، فالحجم على الشاشة من المسافة والـFOV مش من السكيل (كان ٠.٣٦/٠.٤٦ = ضرب مزدوج)
 const pH=new THREE.Vector3(.22,-.17,-.80);
 let eH=new THREE.Euler(.45,.46,-.18);
 setupPlayer({hud:updateHUD,toast,deathMsg:'متّ'});
