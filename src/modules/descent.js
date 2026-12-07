@@ -387,8 +387,8 @@ const CSS = `
 #mqd-map canvas{width:100%;height:100%;border-radius:10px;display:block}
 #mqd-map .cap{font:600 1.6vmin/1.4 system-ui;text-align:center;opacity:.85;margin-top:.4vmin}
 #mqd-shapes{left:50%;transform:translateX(-50%);top:3vmin;display:none;gap:1.2vmin;background:none;border:none;padding:0}
-#mqd-shapes .shp{pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:.4vmin;padding:.8vmin 1.2vmin;border-radius:12px;background:#0b1016cc;border:1px solid #ffffff2e;color:#fff;font:700 1.5vmin/1 system-ui}
-#mqd-shapes .shp canvas{display:block;width:7vmin;height:4.6vmin}
+#mqd-shapes .shp{flex:0 0 auto;pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:.5vmin;padding:1vmin 1.5vmin;border-radius:12px;background:#0b1016cc;border:1px solid #ffffff2e;color:#fff;font:700 1.8vmin/1 system-ui}
+#mqd-shapes .shp canvas{display:block;flex:0 0 auto;width:10vmin;height:6.4vmin}
 #mqd-shapes .shp.on{border-color:#ffd21e;box-shadow:0 0 0 2px #ffd21e66;background:#2a2410ee}
 #mqd-shapes .cap{position:absolute;top:-2.6vmin;right:0;font:700 1.5vmin/1 system-ui;opacity:.9}
 `;
