@@ -612,5 +612,6 @@ E.applyBadge(rig);
 ok4(bone.children.filter(c => c.name === 'eco_shoulder_badge').length === 1, 'applying it again does not stack a second badge');
 ok4(E.applyBadge(new THREE.Group()).ok === false, 'a model with no shoulder bone is a quiet no-op, not a crash');
 
+ok4(E.ensureBadge() === false, 'ensureBadge is a quiet no-op when there is no player model in hand');
 console.log(fail ? '\n' + fail + ' FAILED, ' + pass + ' passed' : '\nALL ECONOMY TESTS PASSED (' + pass + ' passed)');
 process.exit(fail ? 1 : 0);

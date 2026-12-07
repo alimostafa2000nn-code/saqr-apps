@@ -415,13 +415,24 @@ export function applyLook() {
   try { emit('character:skin', { obj: o, skin }); } catch (e) {}
   return { sent: true, skin };
 }
+// ٥٦١: الشارة بتتحط على موديل اللاعب بس. main.js بيسجّل الموديل بعد الحدث بشوية،
+// فبنحاول كذا مرة بدل ما نقارن p.obj باللي في إيدينا وقت الحدث (كانت بترجع فاضي).
+export function ensureBadge(force) {
+  const o = playerObj();
+  if (!o) return false;
+  let has = false;
+  try { o.traverse(x => { if (!has && x.name === 'eco_shoulder_badge') has = true; }); } catch (e) {}
+  if (has && !force) return true;
+  try { applyBadge(o); return true; } catch (e) { return false; }
+}
+
 function onCharacterBuilt(p) {
   if (!p || !p.id) return;
   const o = playerObj();
-  if (o && p.obj === o) {
-    MODEL.playerId = p.id;                          // ده موديل اللاعب، مش بوت
-    if (!p.reskin) { try { applyBadge(o); } catch (e) {} }   // ٥٦١: الشارة على الكتف
-  }
+  if (o && p.obj === o) MODEL.playerId = p.id;      // ده موديل اللاعب، مش بوت
+  // الشارة: بنحاول على طول وبعد لحظة وبعد نص ثانية (الموديل بيتسجّل في main.js بعد الحدث)
+  try { ensureBadge(); } catch (e) {}
+  try { setTimeout(() => { try { ensureBadge(); } catch (e) {} }, 400); } catch (e) {}
   if (p.skin && p.skin === lookSkin()) { MODEL.pending = false; return; }   // لابس الصح، مفيش لوب
   if (MODEL.playerId && p.id === MODEL.playerId) applyLook();
 }
@@ -1950,7 +1961,7 @@ register('economy', {
         }),
         weaponClass,
         look: applyLook, lookSkin, emote: playEmote, emoteItem, setLook, pickVariantId,
-        weaponLevel, vehiclePaint, chutePaint, applyBadge,
+        weaponLevel, vehiclePaint, chutePaint, applyBadge, ensureBadge,
         test: __test,
       };
     } catch (e) {}
