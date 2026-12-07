@@ -219,6 +219,8 @@ const CSS = `
  background:linear-gradient(180deg,#ffe9a8,#c08f2c);-webkit-background-clip:text;background-clip:text;color:transparent}
 #mm .ttl{font-size:22px;font-weight:800;text-align:center;letter-spacing:.2px}
 #mm .sub{font-size:13px;text-align:center;opacity:.62;margin-top:-4px}
+#mm .b .bic{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-inline-end:7px;flex:0 0 auto}
+#mm .b{display:flex;align-items:center;justify-content:center;gap:2px}
 #mm .b{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:12px 16px;
  border-radius:16px;font-size:18px;font-weight:700;background:#ffffff12;border:1px solid #ffffff26;
  color:#f2eee2;text-align:center;box-sizing:border-box}
@@ -360,8 +362,10 @@ function header(withAvatar) {
   }
 }
 
-function btn(label, cls, fn) {
-  const b = h('div', 'b ' + (cls || ''), label);
+function btn(label, cls, fn, icon) {
+  const b = h('div', 'b ' + (cls || ''));
+  if (icon) { const sp = h('span', 'bic'); sp.innerHTML = icon; b.appendChild(sp); }
+  b.appendChild(document.createTextNode(label));
   b.addEventListener('click', e => { e.stopPropagation(); try { sfxClick(); } catch (er) {} fn(); });
   return b;
 }
@@ -452,24 +456,24 @@ SCREENS.main = () => {
   /* «الجديد في النسخة» (بند ٥٨٩) — «دخول سريع» اتشال: علي رفضه.
      كان بيدخل اللاعب على طول من غير ما يختار وضع/فريق. المسار الصح: العب → الإعدادات → ابدأ. */
   const rQuick = h('div', 'row');
-  rQuick.appendChild(btn(tr('menu_news'), 'gh', () => go('news')));
+  rQuick.appendChild(btn(tr('menu_news'), 'gh', () => go('news'), '<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M12 3.2l2.1 5.2 5.5 1.9-5.5 1.9L12 17.4l-2.1-5.2L4.4 10.3l5.5-1.9z" fill="#fff"/></svg>'));
   /* ساعة التدريب (علي ٥:٠٨) — دخول مباشر: مفيش لوبي ولا بوتات ولا مؤقت */
   rQuick.appendChild(btn('تدريب', '', () => { try { startMatch({ map: 'map_training_ground', mode: 'training', bots: 6, level: 1 }); } catch (e) { console.warn('training', e); } }));
   box.appendChild(rQuick);
 
   const rTop = h('div', 'row');
-  rTop.appendChild(btn(tr('menu_last_match'), '', () => go('results')));
-  rTop.appendChild(btn(tr('menu_share'), 'gh', () => shareApp()));
+  rTop.appendChild(btn(tr('menu_last_match'), '', () => go('results'), '<svg viewBox="0 0 24 24" width="100%" height="100%"><circle cx="12" cy="12" r="8.2" stroke="#fff" stroke-width="2" fill="none"/><path d="M12 7.4V12l3.2 2" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"/></svg>'));
+  rTop.appendChild(btn(tr('menu_share'), 'gh', () => shareApp(), '<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M12 15.5V4.6" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M8 8.4 12 4.4l4 4" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M5 14.5v5h14v-5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>'));
   box.appendChild(rTop);
 
   const rMid = h('div', 'row');
-  rMid.appendChild(btn(tr('menu_settings'), 'gh', () => { if (get('settings')) emit('settings_open'); else go('settings_missing'); }));
-  rMid.appendChild(btn('الشخصيات', 'gh', () => emit('charselect_open')));
+  rMid.appendChild(btn(tr('menu_settings'), 'gh', () => { if (get('settings')) emit('settings_open'); else go('settings_missing'); }, '<svg viewBox="0 0 24 24" width="100%" height="100%"><circle cx="12" cy="12" r="3.1" stroke="#fff" stroke-width="2" fill="none"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>'));
+  rMid.appendChild(btn('الشخصيات', 'gh', () => emit('charselect_open'), '<svg viewBox="0 0 24 24" width="100%" height="100%"><circle cx="12" cy="8" r="3.4" stroke="#fff" stroke-width="2" fill="none"/><path d="M5.4 19.2c1.3-3.7 4-5.3 6.6-5.3s5.3 1.6 6.6 5.3" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>'));
   box.appendChild(rMid);
 
   const ct = h('div', 'row ct');
-  ct.appendChild(btn(tr('contact_whatsapp'), 'gh', () => openContact('whatsapp')));
-  ct.appendChild(btn(tr('contact_gmail'), 'gh', () => openContact('gmail')));
+  ct.appendChild(btn(tr('contact_whatsapp'), 'gh', () => openContact('whatsapp'), '<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M4.2 19.8l1.6-4.1A8 8 0 1 1 12 20H4.2z" fill="#fff"/></svg>'));
+  ct.appendChild(btn(tr('contact_gmail'), 'gh', () => openContact('gmail'), '<svg viewBox="0 0 24 24" width="100%" height="100%"><rect x="3.6" y="6" width="16.8" height="12" rx="2.2" stroke="#fff" stroke-width="2" fill="none"/><path d="M4.6 7.4 12 13l7.4-5.6" stroke="#fff" stroke-width="2" fill="none" stroke-linejoin="round"/></svg>'));
   box.appendChild(ct);
   el.body.appendChild(box);
   return box;
