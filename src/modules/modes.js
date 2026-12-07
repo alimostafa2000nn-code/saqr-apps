@@ -2101,7 +2101,9 @@ function create(ctx) {
       const numEl = document.createElement('div');
       numEl.setAttribute('data-team-count', f.id);
       numEl.textContent = AD(f.id === 'green' ? sp.green : sp.red);
-      numEl.style.cssText = 'min-width:26px;text-align:center;font:800 18px Cairo,sans-serif;color:#fff;background:#00000055;border-radius:7px;padding:0 4px';
+      /* العدّاد جوه دايرة (badge) — يتقرأ في لمحة (علي ٩:٥٥) */
+      numEl.style.cssText = 'width:30px;height:30px;line-height:30px;text-align:center;border-radius:50%;font:800 17px Cairo,sans-serif;' +
+        'color:' + (on ? '#111' : '#ffffff') + ';background:' + (on ? '#ffd93d' : '#00000077') + ';border:1px solid ' + (on ? '#ffd93d' : '#ffffff44');
       const mk = (t, d) => {
         const e = document.createElement('div');
         e.setAttribute('data-team-step', f.id + d);
