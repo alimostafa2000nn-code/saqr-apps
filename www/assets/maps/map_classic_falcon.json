@@ -71,13 +71,13 @@
     0
    ],
    "size": [
-    430,
+    150,
     0.4,
-    320
+    100
    ],
    "rotation_y": 0,
    "type": "ground",
-   "material": "paving"
+   "material": "dirt_road"
   },
   {
    "id": "ground_tunnel_floor",
@@ -125,7 +125,7 @@
    ],
    "rotation_y": 0,
    "type": "ground",
-   "material": "paving"
+   "material": "dirt_road"
   },
   {
    "id": "ground_checkpoint",
@@ -221,7 +221,7 @@
    ],
    "rotation_y": 0,
    "type": "ground",
-   "material": "paving"
+   "material": "dirt_road"
   },
   {
    "id": "ground_plaza_002",
@@ -237,7 +237,7 @@
    ],
    "rotation_y": 0,
    "type": "ground",
-   "material": "paving"
+   "material": "dirt_road"
   },
   {
    "id": "ground_lot_002",
@@ -269,7 +269,7 @@
    ],
    "rotation_y": 0,
    "type": "ground",
-   "material": "paving"
+   "material": "dirt_road"
   },
   {
    "id": "ground_lot_003",
@@ -301,7 +301,7 @@
    ],
    "rotation_y": 0,
    "type": "ground",
-   "material": "paving"
+   "material": "dirt_road"
   },
   {
    "id": "ground_plaza_005",
@@ -317,7 +317,7 @@
    ],
    "rotation_y": 0,
    "type": "ground",
-   "material": "paving"
+   "material": "dirt_road"
   }
  ],
  "areas": [

@@ -55,13 +55,13 @@
     90
    ],
    "size": [
-    420,
+    150,
     0.4,
-    300
+    100
    ],
    "rotation_y": 0,
    "type": "ground",
-   "material": "paving"
+   "material": "dirt_road"
   },
   {
    "id": "ground_farm_dirt",
@@ -93,7 +93,7 @@
    ],
    "rotation_y": 0,
    "type": "ground",
-   "material": "paving"
+   "material": "dirt_road"
   },
   {
    "id": "ground_checkpoint",
@@ -205,7 +205,7 @@
    ],
    "rotation_y": 0,
    "type": "ground",
-   "material": "paving"
+   "material": "dirt_road"
   },
   {
    "id": "ground_lot_001",
@@ -237,7 +237,7 @@
    ],
    "rotation_y": 0,
    "type": "ground",
-   "material": "paving"
+   "material": "dirt_road"
   },
   {
    "id": "ground_lot_002",
@@ -301,7 +301,7 @@
    ],
    "rotation_y": 0,
    "type": "ground",
-   "material": "paving"
+   "material": "dirt_road"
   },
   {
    "id": "ground_lot_005",
@@ -333,7 +333,7 @@
    ],
    "rotation_y": 0,
    "type": "ground",
-   "material": "paving"
+   "material": "dirt_road"
   },
   {
    "id": "ground_lot_006",

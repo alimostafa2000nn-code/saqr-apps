@@ -191,18 +191,50 @@ function palmInstances(ctx, trees) {
   ctx.worldMeshes.push(trunks, canopies); ctx.scene.add(trunks, canopies);
 }
 
+let _edgeFade = null;
+/* خريطة شفافية بحافة مخففة — بتخلي الطريق الترابي يتلاشى في الرمل بدل مستطيل حاد */
+function edgeFade() {
+  if (_edgeFade) return _edgeFade;
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const x = c.getContext('2d');
+  const grd = x.createRadialGradient(32, 32, 14, 32, 32, 33);
+  grd.addColorStop(0, '#ffffff'); grd.addColorStop(0.72, '#ffffff'); grd.addColorStop(1, '#000000');
+  x.fillStyle = grd; x.fillRect(0, 0, 64, 64);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  _edgeFade = t;
+  return t;
+}
+
 export function buildMapGeometry(ctx, j) {
   let groundMat = 'sand';
   const BND = j.bounds.max[0];
   const batch = boxBatch();
   for (const g of j.ground) {
     const kind = MAT[g.material] ? g.material : 'default';
-    if (g.id === 'ground_main') groundMat = g.material || 'sand';
-    const m = new THREE.Mesh(new THREE.BoxGeometry(g.size[0], g.size[1], g.size[2]),
-      new THREE.MeshLambertMaterial({ color: mcol(g.material), map: mapFor(kind, Math.max(3, g.size[0] / 3)) }));
-    m.receiveShadow = true; m.userData.kind = g.material || 'sand'; m.userData.ground = true; // الأرض ملك envart/worldart — lighting.js ممنوع يغيّر مادتها
+    if (g.id === 'ground_main') {
+      // الأرض الأساسية: صندوق رفيع زي ما هو
+      groundMat = g.material || 'sand';
+      const m0 = new THREE.Mesh(new THREE.BoxGeometry(g.size[0], g.size[1], g.size[2]),
+        new THREE.MeshLambertMaterial({ color: mcol(g.material), map: mapFor(kind, Math.max(3, g.size[0] / 3)) }));
+      m0.receiveShadow = true; m0.userData.kind = g.material || 'sand'; m0.userData.ground = true;
+      ctx.worldMeshes.push(m0);
+      m0.position.set(g.position[0], g.position[1] - g.size[1] / 2 - .02, g.position[2]);
+      ctx.scene.add(m0);
+      continue;
+    }
+    // طبقات الأرض التانية (طرق/ساحات): مستوي مسطّح ملزوق بالأرض، بحافة مخففة — مش صندوق بارز
+    const geo = new THREE.PlaneGeometry(g.size[0], g.size[2]);
+    const mat = new THREE.MeshLambertMaterial({
+      color: mcol(g.material), map: mapFor(kind, Math.max(3, g.size[0] / 3)),
+      transparent: true, opacity: 0.95, depthWrite: false,
+      alphaMap: edgeFade(), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+    });
+    const m = new THREE.Mesh(geo, mat);
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(g.position[0], 0.02, g.position[2]);
+    m.receiveShadow = true; m.userData.kind = g.material || 'sand'; m.userData.ground = true;
     ctx.worldMeshes.push(m);
-    m.position.set(g.position[0], g.position[1] - g.size[1] / 2 - (g.id === 'ground_main' ? .02 : -.01), g.position[2]);
     ctx.scene.add(m);
   }
   for (const o of j.buildings) addBox(ctx, batch, o, mcol(o.material), true, o.material || 'default');
