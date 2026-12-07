@@ -18,6 +18,32 @@ export const CFG = {
   boxRarity: { common: 60, rare: 30, epic: 10 },
 };
 
+export const RANKS = [
+  { min: 0, name: 'برونزي', color: '#a9714b' },
+  { min: 600, name: 'فضي', color: '#b9c0c6' },
+  { min: 1400, name: 'ذهبي', color: '#d8b45a' },
+  { min: 2600, name: 'بلاتيني', color: '#7fc8c8' },
+  { min: 4200, name: 'دايموند', color: '#7aa8ff' },
+  { min: 6500, name: 'كونكرور', color: '#e0703f' },
+];
+export const SEASON = { id: 'S1', step: 500, max: 20, coins: 100, itemTiers: [5, 10, 15, 20] };
+
+export const ACH = [
+  { id: 'a_first_blood', name: 'أول دم', desc: 'أول قتلة', coins: 50, chk: s => s.kills >= 1 },
+  { id: 'a_10k', name: '١٠ قتلات', desc: 'اقتل ١٠', coins: 80, chk: s => s.kills >= 10 },
+  { id: 'a_50k', name: '٥٠ قتلة', desc: 'اقتل ٥٠', coins: 150, chk: s => s.kills >= 50 },
+  { id: 'a_100k', name: '١٠٠ قتلة', desc: 'اقتل ١٠٠', coins: 250, chk: s => s.kills >= 100 },
+  { id: 'a_first_win', name: 'أول فوز', desc: 'اكسب مباراة', coins: 100, chk: s => s.wins >= 1 },
+  { id: 'a_10wins', name: '١٠ انتصارات', desc: 'اكسب ١٠', coins: 250, chk: s => s.wins >= 10 },
+  { id: 'a_flawless', name: 'بلا موت', desc: 'ماتش من غير موت', coins: 120, chk: s => s.flawless >= 1 },
+  { id: 'a_hs25', name: '٢٥ هيدشوت', desc: '٢٥ إصابة راس', coins: 120, chk: s => s.headshots >= 25 },
+  { id: 'a_best7', name: 'سبعة في مباراة', desc: '٧ قتلات في مباراة', coins: 150, chk: s => s.bestKills >= 7 },
+  { id: 'a_dmg1000', name: 'ألف ضرر', desc: '١٠٠٠ ضرر', coins: 100, chk: s => s.damage >= 1000 },
+  { id: 'a_h_life3', name: 'تلاتة في حياة', desc: 'مخفي', hidden: true, coins: 180, chk: (s, last) => !!last && last.kills >= 3 && last.deaths === 0 },
+  { id: 'a_h_hs5', name: 'خمس رؤوس', desc: 'مخفي', hidden: true, coins: 180, chk: (s, last) => !!last && last.hs >= 5 },
+  { id: 'a_h_win10k', name: 'فوز بعافية', desc: 'مخفي', hidden: true, coins: 200, chk: (s, last) => !!last && last.win && last.kills >= 10 },
+];
+
 const LS = 'maydan_economy_v1';
 const S = STR || {};
 const ITEMS = (CAT && CAT.items) || [];
@@ -48,6 +74,7 @@ function blank() {
     daily: { firstWinDay: '', boxes: 0 },
     boxes: 0,
     season: { id: 'S1', xp: 0, tier: 1, claimed: [] },
+    points: 0,
   };
 }
 
@@ -125,6 +152,40 @@ function addCoins(amount) {
   P.coins = Math.max(0, P.coins + a);
   save();
   return a;
+}
+
+/* ============================== رتب وموسم ============================== */
+export function rankOf(points) {
+  const p = Math.max(0, Math.round(points || 0));
+  let r = RANKS[0], next = null;
+  for (let i = 0; i < RANKS.length; i++) { if (p >= RANKS[i].min) { r = RANKS[i]; next = RANKS[i + 1] || null; } }
+  return { name: r.name, color: r.color, min: r.min, next: next ? next.min : 0 };
+}
+export function seasonTier(xp) { return Math.min(SEASON.max, 1 + Math.floor(Math.max(0, xp || 0) / SEASON.step)); }
+
+function checkAch(last) {
+  const got = [];
+  for (const a of ACH) {
+    if (P.ach[a.id]) continue;
+    let ok = false;
+    try { ok = !!a.chk(P.stats, last); } catch (e) { ok = false; }
+    if (ok) { P.ach[a.id] = Date.now(); addCoins(a.coins); got.push(a.id); }
+  }
+  return got;
+}
+
+export function claimSeason(tier) {
+  const t = Math.round(tier || 0);
+  const cur = seasonTier(P.season.xp);
+  if (t < 1 || t > cur) return { ok: false };
+  if ((P.season.claimed || []).indexOf(t) >= 0) return { ok: false };
+  P.season.claimed = (P.season.claimed || []).concat([t]);
+  addCoins(SEASON.coins);
+  let drop = null;
+  if (SEASON.itemTiers.indexOf(t) >= 0) drop = openBox(hash('season' + t));
+  save();
+  emit('economy_season', { tier: t, coins: SEASON.coins, drop });
+  return { ok: true, coins: SEASON.coins, drop };
 }
 
 /* ============================== مهام ============================== */
@@ -268,6 +329,27 @@ export function openBox(seed) {
   return { item: it, dup };
 }
 
+export function shopToday() {
+  const seed = hash('shop' + dayKey());
+  const base = ITEMS.filter(i => !i.seasonal);
+  const arr = base.slice();
+  const r = (function (x) { let s0 = x >>> 0 || 1; return () => { s0 = (s0 * 1103515245 + 12345) & 0x7fffffff; return s0 / 0x7fffffff; }; })(seed);
+  for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
+  return arr.slice(0, 6);
+}
+
+export function buyItem(id) {
+  const it = itemById(id);
+  if (!it) return { ok: false, why: 'missing' };
+  if ((P.unlocks[it.type] || []).indexOf(id) >= 0) return { ok: false, why: 'owned' };
+  if (P.coins < it.price) return { ok: false, why: 'coins' };
+  addCoins(-it.price);
+  unlockItem(id);
+  save();
+  emit('economy_buy', { id });
+  return { ok: true, item: it };
+}
+
 export function unlockItem(id) {
   const it = itemById(id);
   if (!it) return false;
@@ -366,16 +448,25 @@ export function recordMatch(res, live) {
   const levels = addXp(xp);
   addCoins(coins);
 
+  // نقاط الرتبة (محلي، مفيش سيرفر)
+  P.points = Math.max(0, (P.points || 0) + (win ? 25 : -5) + kills * 3);
+  // الموسم: خبرة المسار المجاني
+  P.season.xp = (P.season.xp || 0) + xp;
+  P.season.tier = seasonTier(P.season.xp);
+
   const row = {
     at: Date.now(), mode, map, win, rank, kills, deaths, damage: dmg,
     acc: Math.round(acc * 100), hs, dur, xp, coins,
   };
   pushHistory(row);
+  const lastForAch = { kills, deaths, hs, win, damage: dmg };
+  const ach = checkAch(lastForAch);
   save();
 
   const summary = {
     xp, coins, levels, level: P.level, firstWin, drop, flawless, rank, win,
-    missionsDone: doneDaily.concat(doneWeekly), row,
+    missionsDone: doneDaily.concat(doneWeekly), row, ach,
+    rankName: rankOf(P.points).name, seasonTier: P.season.tier,
   };
   emit('economy_match', summary);
   return summary;
@@ -552,6 +643,9 @@ function tabProgress() {
     statLine(tr('hs', 'هيدشوت'), n(s.headshots)) +
     statLine(tr('best', 'أفضل مباراة'), n(s.bestKills) + ' ' + tr('kills', 'قتلات')) +
     '</div></div>' +
+    '<div class="card"><div class="row"><b>' + tr('rank', 'الرتبة') + '</b><span class="k" style="color:' + rankOf(P.points).color + '">' +
+    rankOf(P.points).name + '</span></div><div class="k" style="margin-top:6px">' + n(P.points) + ' ' + tr('points', 'نقطة') +
+    (rankOf(P.points).next ? (' · ' + tr('next_rank', 'باقي') + ' ' + n(Math.max(0, rankOf(P.points).next - P.points))) : '') + '</div></div>' +
     '<div class="card"><div class="row"><b>' + tr('login', 'مكافأة الدخول') + '</b><span class="k">' +
     n(P.login.streak) + '/٧</span></div>' +
     '<div class="k" style="margin-top:6px">' + tr('login_hint', 'كل يوم بتدخل فيه بتاخد عملة، واليوم السابع أكبر.') + '</div></div>';
@@ -567,6 +661,75 @@ function missionRow(m) {
   return '<div class="card"><div class="row"><div>' + tr(m.id, m.id) + '</div>' + btn + '</div>' +
     '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
     '<div class="k" style="margin-top:6px">' + n(m.coins) + ' 🪙 · ' + n(m.xp) + ' ' + tr('xp', 'خبرة') + '</div></div>';
+}
+
+function tabShop() {
+  const shop = shopToday();
+  const owned = it => (P.unlocks[it.type] || []).indexOf(it.id) >= 0;
+  const rows = shop.map(it => {
+    const has = owned(it);
+    const can = P.coins >= it.price;
+    return '<div class="card"><div class="row"><div class="item">' +
+      '<span class="sw" style="background:' + (it.color || '#888') + '"></span>' +
+      '<div><div>' + it.name + (it.seasonal ? ' <span class="k">(' + tr('seasonal', 'موسمي') + ')</span>' : '') + '</div>' +
+      '<div class="k">' + tr('r_' + it.rarity, it.rarity) + ' · ' + tr('t_' + it.type, it.type) + '</div></div></div>' +
+      (has ? '<span class="done">' + tr('owned', 'عندك') + '</span>'
+        : '<button class="btn' + (can ? '' : ' off') + '" data-buy="' + it.id + '">' + n(it.price) + ' 🪙</button>') +
+      '</div>' +
+      '<div class="row" style="margin-top:6px"><button class="btn off" data-prev="' + it.id + '">' + tr('preview', 'معاينة') + '</button>' +
+      '<span class="k">' + tr('cosmetic_only', 'شكل بس، مفيش أي تأثير على اللعب') + '</span></div></div>';
+  }).join('');
+  const skins = ITEMS.filter(i => i.type === 'weapon').length;
+  return '<div class="card"><div class="row"><b>' + tr('shop', 'المتجر') + '</b><span class="k">' + n(P.coins) + ' 🪙</span></div>' +
+    '<div class="k" style="margin-top:4px">' + tr('shop_hint', 'بيتغير كل يوم. كله بعملة اللعب، مفيش فلوس حقيقية.') + '</div></div>' +
+    rows +
+    '<div class="card"><div class="row"><span>' + tr('wpn_skins', 'سكنات سلاح متاحة') + '</span><b>' + n(skins) + '</b></div></div>';
+}
+
+function tabAch() {
+  const list = ACH.map(a => {
+    const has = !!P.ach[a.id];
+    const hidden = a.hidden && !has;
+    return '<div class="card"><div class="row"><div>' +
+      (hidden ? tr('hidden_name', '؟؟؟') : a.name) + '</div>' +
+      (has ? '<span class="done">' + tr('unlocked', 'اتفتحت') + '</span>' : '<span class="miss">' + tr('locked', 'مقفولة') + '</span>') +
+      '</div><div class="k" style="margin-top:4px">' +
+      (hidden ? tr('hidden_desc', 'إنجاز مخفي، اعمله وهو بيتفتح') : a.desc) + ' · ' + n(a.coins) + ' 🪙</div></div>';
+  }).join('');
+  const got = ACH.filter(a => P.ach[a.id]).length;
+  return '<div class="card"><div class="row"><b>' + tr('ach', 'الإنجازات') + '</b><span class="k">' + n(got) + '/' + n(ACH.length) + '</span></div></div>' + list;
+}
+
+function tabSeason() {
+  const tier = seasonTier(P.season.xp);
+  const claimed = P.season.claimed || [];
+  let rows = '';
+  for (let t = 1; t <= Math.min(SEASON.max, tier + 2); t++) {
+    const done = t <= tier;
+    const got = claimed.indexOf(t) >= 0;
+    const item = SEASON.itemTiers.indexOf(t) >= 0;
+    rows += '<div class="card"><div class="row"><div>' + tr('tier', 'مستوى') + ' ' + n(t) + (item ? ' · ' + tr('box', 'صندوق') : '') + '</div>' +
+      (got ? '<span class="done">' + tr('claimed', 'اتاخدت') + '</span>'
+        : (done ? '<button class="btn" data-season="' + t + '">' + tr('claim', 'استلم') + ' ' + n(SEASON.coins) + ' 🪙</button>'
+          : '<span class="miss">' + n(t * SEASON.step) + ' ' + tr('xp', 'خبرة') + '</span>')) + '</div></div>';
+  }
+  return '<div class="card"><div class="row"><b>' + tr('season', 'باس الموسم') + '</b><span class="k">' + tr('tier', 'مستوى') + ' ' + n(tier) + '</span></div>' +
+    '<div class="k" style="margin-top:4px">' + tr('season_hint', 'مسار مجاني بالخبرة بس. مفيش مسار مدفوع في لعبة أوفلاين.') + '</div>' +
+    '<div class="bar"><i style="width:' + Math.round(((P.season.xp % SEASON.step) / SEASON.step) * 100) + '%"></i></div></div>' + rows;
+}
+
+function tabWeapons() {
+  const ids = Object.keys(P.weapons || {});
+  if (!ids.length) return '<div class="card">' + tr('no_wpn', 'لسه مفيش قتلات بأي سلاح.') + '</div>';
+  ids.sort((a, b) => (P.weapons[b].kills || 0) - (P.weapons[a].kills || 0));
+  return ids.map(id => {
+    const w = P.weapons[id];
+    const def = WEAPONS[id] || { ar: id };
+    const next = 10 - (w.kills % 10);
+    return '<div class="card"><div class="row"><div>' + (def.ar || id) + '</div><span class="k">' + tr('lvl', 'المستوى') + ' ' + n(w.level) + '</span></div>' +
+      '<div class="bar"><i style="width:' + Math.round(((w.kills % 10) / 10) * 100) + '%"></i></div>' +
+      '<div class="k" style="margin-top:6px">' + n(w.kills) + ' ' + tr('kills', 'قتلات') + ' · ' + tr('next_lvl', 'باقي') + ' ' + n(next) + '</div></div>';
+  }).join('');
 }
 
 function tabMissions() {
@@ -623,6 +786,10 @@ function tabHistory() {
 
 function bodyFor(tab) {
   if (tab === 'missions') return tabMissions();
+  if (tab === 'shop') return tabShop();
+  if (tab === 'ach') return tabAch();
+  if (tab === 'season') return tabSeason();
+  if (tab === 'weapons') return tabWeapons();
   if (tab === 'items') return tabItems();
   if (tab === 'history') return tabHistory();
   return tabProgress();
@@ -631,7 +798,8 @@ function bodyFor(tab) {
 function renderPanel() {
   if (!el.root) return;
   const tabs = [['progress', tr('tab_progress', 'التقدم')], ['missions', tr('tab_missions', 'المهام')],
-    ['items', tr('tab_items', 'المقتنيات')], ['history', tr('tab_history', 'السجل')]];
+    ['shop', tr('tab_shop', 'المتجر')], ['ach', tr('tab_ach', 'الإنجازات')], ['season', tr('tab_season', 'الموسم')],
+    ['weapons', tr('tab_weapons', 'الأسلحة')], ['items', tr('tab_items', 'المقتنيات')], ['history', tr('tab_history', 'السجل')]];
   const head = '<div class="top"><div class="ttl">' + tr('title', 'التقدم والاقتصاد') + '</div>' +
     '<div class="x" data-close="1">✕</div></div>' +
     '<div class="tabs">' + tabs.map(t => '<div class="tab' + (el.tab === t[0] ? ' on' : '') + '" data-tab="' + t[0] + '">' + t[1] + '</div>').join('') + '</div>';
@@ -673,6 +841,21 @@ function onPanelClick(e) {
   if (t.dataset.claim) {
     const r = claimMission(t.dataset.claim);
     if (r && r.ok) toastMsg(tr('claimed_toast', 'استلمت') + ' ' + n(r.coins) + ' 🪙');
+    renderPanel(); refreshChip(); return;
+  }
+  if (t.dataset.buy) {
+    const r = buyItem(t.dataset.buy);
+    toastMsg(r.ok ? tr('bought', 'اتشرى') : tr('no_coins', 'العملة مش كفاية'));
+    renderPanel(); refreshChip(); return;
+  }
+  if (t.dataset.prev) {
+    const it = itemById(t.dataset.prev);
+    if (it) toastMsg(tr('preview', 'معاينة') + ': ' + it.name);
+    return;
+  }
+  if (t.dataset.season) {
+    const r = claimSeason(+t.dataset.season);
+    if (r.ok) toastMsg(tr('claimed_toast', 'استلمت') + ' ' + n(r.coins) + ' 🪙');
     renderPanel(); refreshChip(); return;
   }
   if (t.dataset.equip) {

@@ -161,5 +161,38 @@ const opened = hook.open('missions');
 ok(opened === true, 'panel opens');
 ok(typeof document.getElementById('eco-chip').innerHTML === 'string', 'chip renders');
 
+
+
+/* ---------- الدفعة ٢: رتب، موسم، إنجازات، متجر ---------- */
+const ok2 = (c, m) => { c ? (pass++, console.log('PASS', m)) : (fail++, console.log('FAIL', m)); };
+ok2(E.rankOf(0).name === 'برونزي' && E.rankOf(1500).name === 'ذهبي', 'rank tiers by points');
+ok2(E.seasonTier(0) === 1 && E.seasonTier(500) === 2 && E.seasonTier(9999) === 20, 'season tier from XP');
+E.__test.setProfile({ points: 0, season: { id: 'S1', xp: 0, tier: 1, claimed: [] }, ach: {}, coins: 0, unlocks: { weapon: [], outfit: [], helmet: [], vehicle: [], frame: [], title: [], emote: [] } });
+const r2 = E.recordMatch({ winner: 0, draw: false, duration: 300, scoreboard: [{ human: true }] },
+  { kills: 6, deaths: 0, damage: 700, hits: 20, shots: 40, headshots: 2, duration: 300, weaponKills: { m416: 6 } });
+ok2(hook.profile().points === 25 + 18, 'rank points: win 25 + 3 per kill');
+ok2(hook.profile().season.xp > 0 && hook.profile().season.tier >= 1, 'season XP follows the match');
+ok2(r2.ach.indexOf('a_first_blood') >= 0, 'first kill unlocks its achievement');
+ok2(r2.ach.indexOf('a_h_life3') >= 0, 'hidden achievement (3 kills, no death) unlocks');
+ok2(!!hook.profile().ach.a_first_win, 'first win achievement stored');
+const beforeAch = hook.profile().coins;
+E.recordMatch({ winner: 1, draw: false, duration: 60, scoreboard: [{ human: true }] }, { kills: 1, deaths: 1, shots: 4, hits: 2, duration: 60, weaponKills: {} });
+ok2(hook.profile().coins > beforeAch, 'achievement pays coins');
+const shopList = E.shopToday();
+ok2(shopList.length === 6, 'shop rotates 6 items');
+E.__test.setProfile({ coins: 50, unlocks: { weapon: [], outfit: [], helmet: [], vehicle: [], frame: [], title: [], emote: [] } });
+ok2(E.buyItem('wpn_sand').ok === false, 'cannot buy without coins');
+E.__test.setProfile({ coins: 5000, unlocks: { weapon: [], outfit: [], helmet: [], vehicle: [], frame: [], title: [], emote: [] } });
+const bought = E.buyItem('wpn_sand');
+ok2(bought.ok === true && hook.profile().coins === 4850, 'buy deducts the price');
+ok2(E.buyItem('wpn_sand').ok === false, 'cannot buy twice');
+ok2(hook.profile().unlocks.weapon.indexOf('wpn_sand') >= 0, 'bought item is unlocked');
+E.__test.setProfile({ season: { id: 'S1', xp: 1600, tier: 4, claimed: [] }, coins: 0 });
+const cs = E.claimSeason(2);
+ok2(cs.ok === true && hook.profile().coins === 100, 'season tier pays its coins');
+ok2(E.claimSeason(2).ok === false, 'season tier claimed once');
+ok2(E.claimSeason(19).ok === false, 'cannot claim an unreached tier');
+
+
 console.log(fail ? '\n' + fail + ' FAILED, ' + pass + ' passed' : '\nALL ECONOMY TESTS PASSED (' + pass + ' passed)');
 process.exit(fail ? 1 : 0);
