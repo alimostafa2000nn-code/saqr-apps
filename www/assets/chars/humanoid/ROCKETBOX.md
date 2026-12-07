@@ -41,9 +41,32 @@ Colours in a GLB are LINEAR: flat colours here are converted sRGB to linear befo
 being written, or they come out several stops too light.
 
 ## Textures
-512 colour JPEG + 256 normal PNG, 456 KB total (was 1.77 MB at 1024/512). At
-740x360 the character is about 200 px tall, so 1024 was ~5 texels per screen pixel
-and bought nothing; the 512 set renders the same at gameplay distance.
+512 colour JPEG + 256 normal PNG, 788 KB total. At 740x360 the character is about
+200 px tall, so 1024 was ~5 texels per screen pixel and bought nothing.
+
+The colour maps come in three sets, one per uniform family:
+
+| folder | what | used by |
+| --- | --- | --- |
+| `tex/` (top level) | desert tan | the base model, variants 01-05, and 16-20 through their dark factor |
+| `tex/olive/` | green | variants 06-10 |
+| `tex/urban/` | the source UCP grey-green, untouched | variants 11-15, and 16-20 |
+
+The top level is desert on purpose: it is what the base model uses, and the base
+model is what the engine clones when a variant has not finished loading. The
+fallback soldier therefore reads desert too, not grey.
+
+The source art is UCP, a grey-green digital pattern. A warm `baseColorFactor`
+cannot turn grey into tan — a multiply only darkens and tints what is already
+there, and multiplying neutral grey by sand gives warm grey. So the desert and
+olive sets are the source luminance re-mapped onto a sand and an olive gradient,
+which keeps the camo pattern and changes its colour. The four normal maps are
+shared by all sets.
+
+The one thing to keep: a material's base colour must point at a `_base.jpg` and
+its normal at a `_n.png`. They were checked by walking
+`baseColorTexture.index` -> `textures[i].source` -> `images[i].uri` on all 20
+files, and by sampling each map at the mesh's own UVs.
 
 ## Status
 The mesh loads in the game at 1.80 m, feet on the ground, and plays all 18
@@ -55,15 +78,16 @@ to check.
 ## 20 variants on this body
 `variants/char_01.glb` … `variants/char_20.glb`, plus `variants/variants.json`.
 
-Each is the same body and rig with a per-material `baseColorFactor` tint over the
-shared textures, so they cost one texture set in total:
+Each is the same body and rig. 01-05 and 06-10 carry their colour in their
+texture set with a neutral factor; 11-15 are the untouched grey; 16-20 are the
+grey set multiplied down to charcoal:
 
-| family | ids | uniform tint (linear multiplier on body / helmet / carrier) |
-| --- | --- | --- |
-| desert | 01-05 | warm sand |
-| olive | 06-10 | green |
-| urban | 11-15 | neutral grey |
-| black | 16-20 | dark |
+| family | ids | colour | body / helmet / carrier `baseColorFactor` |
+| --- | --- | --- | --- |
+| desert | 01-05 | sand, from `tex/` | 1, 1, 1 |
+| olive | 06-10 | green, from `tex/olive/` | 1, 1, 1 |
+| urban | 11-15 | grey, from `tex/urban/` | 1 / 0.98 / 0.98 |
+| black | 16-20 | charcoal, `tex/urban/` x 0.4 | 0.40 / 0.38 / 0.36 |
 
 Team colour is baked per variant in the `mil_team` band across the carrier:
 01-10 blue `#1F6FE0`, 11-20 red `#D03028`.
