@@ -73,6 +73,29 @@ public class Bridge {
     if (p != null) p.stop();
   }
 
+  /** المضيف: بيعلن الغرفة على الشبكة المحلية (UDP) عشان الباقي يلاقوها لوحدهم. */
+  @android.webkit.JavascriptInterface public void netAnnounce(int port) {
+    NetPump p = pump();
+    if (p != null) p.announce(port | 0);
+  }
+
+  @android.webkit.JavascriptInterface public void netStopAnnounce() {
+    NetPump p = pump();
+    if (p != null) p.stopAnnounce();
+  }
+
+  /** العميل: بيدوّر على غرفة على الشبكة. النتيجة بتتقرأ من netFound(). */
+  @android.webkit.JavascriptInterface public void netDiscover() {
+    NetPump p = pump();
+    if (p != null) p.discover();
+  }
+
+  /** آخر غرفة اتلقت: "ip|port" أو "". */
+  @android.webkit.JavascriptInterface public String netFound() {
+    NetPump p = pump();
+    return p == null ? "" : p.found();
+  }
+
   /** عنوان الجهاز على الهوت سبوت / الواي فاي. */
   @android.webkit.JavascriptInterface public String netIp() {
     NetPump p = pump();

@@ -164,7 +164,9 @@ function buildUI() {
   portIn.value = String(cfg().port);
   portIn.inputMode = 'numeric';
   const bGo = el('div', 'text-align:center;padding:12px;border-radius:14px;background:#34c759;font-weight:700;cursor:pointer', 'اتصل');
-  joinBox.appendChild(ipIn); joinBox.appendChild(portIn); joinBox.appendChild(bGo);
+  const bFind = el('div', 'text-align:center;padding:9px;border-radius:10px;background:#ffffff1c;border:1px solid #ffffff33;cursor:pointer;font-size:13px', 'دوّر عليّ غرفة على الشبكة');
+  bFind.addEventListener('click', () => { discoverAndJoin(); });
+  joinBox.appendChild(ipIn); joinBox.appendChild(portIn); joinBox.appendChild(bGo); joinBox.appendChild(bFind);
 
   const status = el('div', 'font-size:13px;text-align:center;min-height:18px;opacity:.9', '');
 
@@ -212,15 +214,17 @@ function buildUI() {
   micBtn.id = 'netmic';
   micBtn.setAttribute('data-hud', 'mic');
   try { window.addEventListener('resize', () => applyMicPos(false)); } catch (e) {}
-  const micMenu = el('div', 'position:fixed;left:0;top:150px;width:60px;background:#0d0d0fdd;border:1px solid #ffffff33;' +
-    'border-radius:14px;padding:6px;display:none;flex-direction:column;gap:4px;pointer-events:auto;z-index:9');
+  const micMenu = el('div', 'position:fixed;left:0;top:150px;width:126px;background:#0d0d0fdd;border:1px solid #ffffff33;' +
+    'border-radius:14px;padding:6px;display:none;flex-direction:column;gap:4px;pointer-events:auto;z-index:9;' +
+    'max-height:calc(100vh - 24px);overflow-y:auto');
   const micRows = {};
   for (const k of ['team', 'all', 'enemy', 'pick', 'off']) {
-    const row = el('div', 'position:relative;padding:8px;border-radius:10px;color:#fff;cursor:pointer;display:flex;' +
-      'align-items:center;justify-content:center;min-height:40px');
+    const row = el('div', 'position:relative;padding:8px 10px;border-radius:10px;color:#fff;cursor:pointer;display:flex;' +
+      'align-items:center;gap:9px;min-height:40px');
     row.setAttribute('data-mic', k);
     row.innerHTML = micSvg(k, 22) +
-      '<span class="tick" style="position:absolute;right:4px;top:1px;font-size:13px;font-weight:700;opacity:.95"></span>';
+      '<span style="font-size:13px;white-space:nowrap">' + MIC_LABEL[k] + '</span>' +
+      '<span class="tick" style="position:absolute;right:5px;top:2px;font-size:13px;font-weight:700;opacity:.95"></span>';
     row.addEventListener('click', () => chooseMic(k));
     micRows[k] = row;
     micMenu.appendChild(row);
@@ -309,6 +313,8 @@ function peopleSvg(size) {
     '<path d="M16.2 5.6a3 3 0 0 1 0 5.6"/><path d="M17.4 14.4c2 .6 3.4 2.4 3.4 4.8"/></svg>';
 }
 const MIC_VB = '0 0 24 26';
+const MIC_LABEL = { team: 'فريقك', all: 'الجميع', enemy: 'الخصم', pick: 'مختار', off: 'مقفول' };
+
 function micSvg(kind, size) {
   const sz = size || 22;
   const h = Math.round(sz * 26 / 24);
@@ -356,8 +362,9 @@ function applyMicPos(force) {
   if (!u.micBtn) return;
   if (!force && S.micPosApplied) return;      // لو وضع الـHUD حرّك الزرار، منسحبش عليه
   const p = micPos();
+  const top = Math.max(100, p.t);            // مش فوق شريط النتيجة/النص
   u.micBtn.style.left = p.l + 'px';
-  u.micBtn.style.top = p.t + 'px';
+  u.micBtn.style.top = top + 'px';
   S.micPosApplied = true;
 }
 
@@ -394,11 +401,14 @@ function paintMic() {
   applyMicPos(false);
   try {
     const p = micPos();
+    const top0 = Math.max(100, p.t);
     if (u.micMenu) {
-      const w = 62, vw = (typeof window !== 'undefined' && window.innerWidth) || 400;
+      const w = 126, vw = (typeof window !== 'undefined' && window.innerWidth) || 400;
       const left = (p.l + w + 6 > vw) ? Math.max(4, p.l - w - 6) : p.l + 4;   // شمال الزرار لو مفيش مكان يمينه
       u.micMenu.style.left = left + 'px';
-      u.micMenu.style.top = Math.min((p.t + 50), ((typeof window !== 'undefined' && window.innerHeight) || 800) - 210) + 'px';
+      const mh = (u.micMenu.offsetHeight || 250);
+      const vh = (typeof window !== 'undefined' && window.innerHeight) || 800;
+      u.micMenu.style.top = Math.max(8, Math.min((top0 + 50), vh - mh - 10)) + 'px';
     }
   } catch (e) {}
   if (!show) openMicMenu(false);
@@ -413,7 +423,12 @@ function paintMic() {
 
 function openMicMenu(on) {
   S.micMenu = !!on && !!S.room;
-  try { if (S.ui.micMenu) S.ui.micMenu.style.display = S.micMenu ? 'flex' : 'none'; } catch (e) {}
+  try {
+    if (S.ui.micMenu) {
+      S.ui.micMenu.style.display = S.micMenu ? 'flex' : 'none';
+      if (S.micMenu) { try { paintMic(); } catch (e) {} }   // نعيد ضبط المكان بعد ما الارتفاع الحقيقي يبان
+    }
+  } catch (e) {}
 }
 
 function chooseMic(kind) {
@@ -669,6 +684,7 @@ async function hostRoom(opts) {
     return { err: (r && r.err) || 'listen' };
   }
   S.room = room; S.role = 'host'; S.bridge = bridge; S.port = r.port; S.myId = 0;
+  try { if (bridge.announce) bridge.announce(S.port); } catch (e) {}
   S.max = room.max; S.count = room.count(); S.joinedAt = Date.now();
   S.ip = (bridge.ip && bridge.ip()) || '127.0.0.1';
   S.code = codeFromIp(S.ip) || '4321';     // رمز الغرفة من عنوان المضيف (آخر أوكتيتين)
@@ -724,6 +740,29 @@ function paintTime() {
   }
 }
 
+/* الاكتشاف التلقائي: بندوّر على غرفة على الشبكة وندخل عليها لو لقيناها */
+async function discoverAndJoin() {
+  if (!hasNative()) { setStatus('الدوران التلقائي على الموبايل بس — هنا اكتب الرمز.', true); return { err: 'no-native' }; }
+  const b = autoBridge('client', {});
+  if (!b || !b.discover) { setStatus('الاكتشاف مش متاح', true); return { err: 'no-disc' }; }
+  setStatus('بدوّر على غرفة على الشبكة… (١٥ ثانية)');
+  b.discover();
+  for (let i = 0; i < 30; i++) {
+    await new Promise(r => setTimeout(r, 500));
+    const f = (b.found && b.found()) || '';
+    if (f) {
+      const parts = String(f).split('|');
+      const ip = parts[0], port = parseInt(parts[1], 10) || DEF_PORT;
+      try { b.close(); } catch (e) {}
+      setStatus('لقيت غرفة على ' + ip);
+      return joinRoom(ip, port);
+    }
+  }
+  try { b.close(); } catch (e) {}
+  setStatus('مفيش غرفة ردّت. اكتب الرمز أو العنوان.', true);
+  return { err: 'none' };
+}
+
 function showHostBox() {
   const u = S.ui;
   if (!u.hostAddr) return;
@@ -739,6 +778,7 @@ function showHostBox() {
 }
 
 function leaveRoom(silent) {
+  try { if (S.bridge && S.bridge.stopAnnounce) S.bridge.stopAnnounce(); } catch (e) {}
   try { if (S.room) S.room.close(); } catch (e) {}
   try { if (S.bridge) S.bridge.close(); } catch (e) {}
   S.room = null; S.role = null; S.bridge = null; S.myId = -1; S.count = 1; S.ip = '';
@@ -1279,6 +1319,7 @@ try {
     micMenu: (on) => (openMicMenu(on === undefined ? !S.micMenu : on), S.micMenu),
     micPlace: (l, t) => placeMic(l, t),
     resume: () => { onAppVisible(); return { mic: S.mic ? !!S.mic.running : false, ear: S.ear ? S.ear.state() : 'none' }; },
+    discover: () => discoverAndJoin(),
     micNode: () => S.ui.micBtn || null,
     roomStats: () => (S.room && S.room.stats ? S.room.stats() : null),
     earPeek: (b64) => (S.ear ? S.ear.peek(b64) : 0),

@@ -613,3 +613,13 @@ test('قنوات الصوت: مصفوفة ٣×٣ — مين بيسمع مين ف
   for (const br of bridges) br.close();
   hb.close(); host.close(); for (const c of clients) c.close();
 });
+
+test('الاكتشاف التلقائي: الناقل بيعرض announce/discover/found (وبيرجّع فاضي في المتصفح)', async () => {
+  const { autoBridge } = await import('../src/net/bridge.js');
+  const b = autoBridge('client', { room: 'disc' });
+  assert.equal(typeof b.announce, 'function', 'announce موجود');
+  assert.equal(typeof b.discover, 'function', 'discover موجود');
+  assert.equal(typeof b.found, 'function', 'found موجود');
+  assert.equal(b.found(), '', 'مفيش نتيجة في وضع المتصفح');
+  b.close();
+});
