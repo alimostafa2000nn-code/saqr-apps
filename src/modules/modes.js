@@ -1371,6 +1371,9 @@ function create(ctx) {
     if (cfg && cfg.mapJson) S.map = readMap(cfg.mapJson);
     const c = normalize(cfg);
     S.cfg = c; S.mode = c.mode;
+    /* FLOW.mode كان بيفضل 'classic' مهما كان وضع الماتش، فاللوبي/شاشة العدة كانوا
+       بيتظبطوا على وضع تاني. خلّيه يتبع الماتش. */
+    try { FLOW.mode = c.mode; } catch (e) {}
     S.seed = (Date.now() & 0xffff) || 7;
     resetState();
     S.timeLeft = c.timeMinutes * 60000;
@@ -1428,6 +1431,9 @@ function create(ctx) {
     const next = Object.assign({}, S.cfg, patch || {});
     const c = normalize(next);
     S.cfg = c; S.mode = c.mode;
+    /* FLOW.mode كان بيفضل 'classic' مهما كان وضع الماتش، فاللوبي/شاشة العدة كانوا
+       بيتظبطوا على وضع تاني. خلّيه يتبع الماتش. */
+    try { FLOW.mode = c.mode; } catch (e) {}
     return settings();
   }
   function setTime(min) {
