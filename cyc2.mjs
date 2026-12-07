@@ -1,0 +1,37 @@
+import http from 'http'; import fs from 'fs'; import path from 'path';
+import puppeteer from 'puppeteer-core';
+const PORT=8835, MAP='map_arena_yard', BOTS=4, root=path.resolve('www');
+const types={'.html':'text/html','.js':'text/javascript','.json':'application/json','.css':'text/css','.png':'image/png','.jpg':'image/jpeg','.glb':'model/gltf-binary','.gltf':'model/gltf+json','.woff2':'font/woff2','.ogg':'audio/ogg','.mp3':'audio/mpeg','.wasm':'application/wasm'};
+const srv=http.createServer((q,r)=>{let u=decodeURIComponent(q.url.split('?')[0]);if(u==='/')u='/index.html';const f=path.join(root,u);fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);r.end('x');return;}r.writeHead(200,{'content-type':types[path.extname(f)]||'application/octet-stream'});r.end(d)})});
+await new Promise(r=>srv.listen(PORT,r));
+const T0=Date.now(); const log=(...a)=>console.log('['+((Date.now()-T0)/1000).toFixed(1)+'s]',...a);
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',protocolTimeout:180000,args:['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader','--window-size=900,500']});
+const p=await b.newPage(); await p.setViewport({width:900,height:560});
+await p.evaluateOnNewDocument(()=>{try{localStorage.setItem('maydan_firstrun_v1',JSON.stringify({done:true,step:99}));localStorage.setItem('maydan_tutorial_v1',JSON.stringify({done:true}));localStorage.setItem('maydan_player_v1',JSON.stringify({name:'علي',glyph:'ص',color:'#d8b45a'}));}catch(e){}});
+const errs=[]; p.on('pageerror',e=>errs.push('pageerror: '+String(e).slice(0,120))); p.on('error',e=>errs.push('CRASH: '+String(e).slice(0,120)));
+await p.goto(`http://127.0.0.1:${PORT}/index.html`,{waitUntil:'domcontentloaded',timeout:60000});
+await p.waitForFunction('window.__START_MATCH',{timeout:120000,polling:500});
+log('hook ready');
+await p.evaluate((m,n)=>window.__START_MATCH(m,{bots:n,botSide:'vs',timeMinutes:0.25}),MAP,BOTS);
+await new Promise(r=>setTimeout(r,2500));
+await p.evaluate(()=>{for(let i=0;i<6;i++){try{window.__T.shoot()}catch(e){}}return 1});
+await new Promise(r=>setTimeout(r,17000));
+log('T14', JSON.stringify(await p.evaluate(()=>({buy:(document.getElementById('eco-buy')||{}).className||'none', bots:window.__BOTS().length, txt:(document.body.innerText||'').replace(/\s+/g,' ').slice(0,120)}))));
+await p.screenshot({path:'/downloads/res-1.png'});
+await p.evaluate(()=>window.__HURT(9999));
+await new Promise(r=>setTimeout(r,2500));
+log('DEATH', JSON.stringify(await p.evaluate(()=>({txt:(document.body.innerText||'').replace(/\s+/g,' ').slice(0,200)}))));
+await p.screenshot({path:'/downloads/res-2.png'});
+await p.evaluate(()=>{try{window.__END()}catch(e){return String(e)};return 1});
+await new Promise(r=>setTimeout(r,2500));
+log('END', JSON.stringify(await p.evaluate(()=>({txt:(document.body.innerText||'').replace(/\s+/g,' ').slice(0,200)}))));
+await p.screenshot({path:'/downloads/res-3.png'});
+log('errs', JSON.stringify(errs.slice(0,4)));
+try { await b.close(); } catch (e) { console.log('close-err', e.message); }
+srv.close();
+await new Promise(r=>setTimeout(r,1500));
+const { execSync } = await import('node:child_process');
+let left = '?';
+try { left = String(execSync("ps -eo comm | grep -c chrom || true").toString().trim()); } catch (e) {}
+console.log('CHROME_LEFT', left);
+process.exit(0);
