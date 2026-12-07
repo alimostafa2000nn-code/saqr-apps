@@ -2002,7 +2002,7 @@ function create(ctx) {
     } catch (e) {}
     return 0;
   }
-  const FLOW = { open: false, step: 1, mode: 'classic', faction: 'green', mapId: 'map_arena_yard', count: 2, time: 30, mic: true, character: 0, started: false, last: null, bots: botsFromSettings(), botsSide: 'both' };
+  const FLOW = { open: false, step: 1, mode: 'classic', faction: 'green', mapId: 'map_arena_yard', count: 2, time: 30, mic: true, character: 0, teams: null, respawn: null, tickets: 3, started: false, last: null, bots: botsFromSettings(), botsSide: 'both' };
   /* ترجمة مفاتيح القوانين — الشاشة كانت بتعرض rules_mode بالحرف */
   const RULE_LABELS = {
     rules_mode: 'الوضع', rules_time: 'الوقت', rules_rounds: 'الجولات', rules_revive: 'الإحياء',
@@ -2061,21 +2061,66 @@ function create(ctx) {
     return card;
   }
 
-  /* فريق أ / فريق ب — دروع أيقونات بدل كلام عربي (طلب علي ٨:٠٢) */
+  /* فريق أ / فريق ب — دروع أيقونات + عدّاد لكل فريق + / − (علي ٩:٤٩: كل لاعب يختار فريقه، و٢ ضد ٣ مسموح) */
+  function teamSplit() {
+    const total = clamp(num(FLOW.count, 2), 1, 10);
+    let g = FLOW.teams && FLOW.teams.green, r = FLOW.teams && FLOW.teams.red;
+    if (g == null || r == null || g + r !== total) {
+      /* fallback أوتوماتيك: نص/نص والفرد للفريق اللي أنا فيه */
+      const half = Math.floor(total / 2);
+      g = half; r = total - half;
+      if (FLOW.faction === 'red') { const t = g; g = r; r = t; }
+      if (total <= 1) { g = FLOW.faction === 'green' ? 1 : 0; r = total - g; }
+    }
+    return { green: Math.max(0, g), red: Math.max(0, r), total };
+  }
+  function setSplit(g, r) {
+    const total = clamp(num(FLOW.count, 2), 1, 10);
+    g = clamp(g, 0, total); r = clamp(r, 0, total);
+    if (g + r !== total) r = total - g;
+    if (r < 0) { r = 0; g = total; }
+    FLOW.teams = { green: g, red: r };
+  }
   function teamIcons(onPick) {
     const row = document.createElement('div');
     row.style.cssText = 'display:flex;gap:8px';
+    const sp = teamSplit();
     for (const f of FACTIONS) {
       const on = FLOW.faction === f.id;
       const b = document.createElement('div');
       b.setAttribute('data-team', f.id);
-      b.style.cssText = 'flex:1;display:flex;align-items:center;justify-content:center;padding:5px;border-radius:12px;border:1px solid ' +
+      b.style.cssText = 'flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:4px 6px;border-radius:12px;border:1px solid ' +
         (on ? '#ffd93d' : '#ffffff2a') + ';background:' + (on ? '#ffffff1f' : '#ffffff0d');
       const col = f.id === 'green' ? '#2f6b3a' : '#6b2f2f';
       const letter = f.id === 'green' ? 'A' : 'B';
-      b.innerHTML = '<svg width="30" height="34" viewBox="0 0 34 38" aria-hidden="true">' +
+      const shield = document.createElement('div');
+      shield.innerHTML = '<svg width="26" height="30" viewBox="0 0 34 38" aria-hidden="true">' +
         '<path d="M17 2 31 7v13c0 9-6 14-14 17C9 34 3 29 3 20V7z" fill="' + col + '" stroke="' + (on ? '#ffd93d' : '#00000066') + '" stroke-width="2"/>' +
         '<text x="17" y="25" text-anchor="middle" font-family="Cairo,sans-serif" font-size="16" font-weight="800" fill="#ffffff">' + letter + '</text></svg>';
+      shield.style.cssText = 'display:flex;line-height:0';
+      const numEl = document.createElement('div');
+      numEl.setAttribute('data-team-count', f.id);
+      numEl.textContent = AD(f.id === 'green' ? sp.green : sp.red);
+      numEl.style.cssText = 'min-width:26px;text-align:center;font:800 18px Cairo,sans-serif;color:#fff;background:#00000055;border-radius:7px;padding:0 4px';
+      const mk = (t, d) => {
+        const e = document.createElement('div');
+        e.setAttribute('data-team-step', f.id + d);
+        e.textContent = t;
+        e.style.cssText = 'width:24px;height:24px;line-height:24px;text-align:center;border-radius:7px;background:#ffffff1f;border:1px solid #ffffff33;font:800 14px Cairo,sans-serif';
+        e.addEventListener('pointerdown', (ev) => {
+          ev.stopPropagation();
+          const c = teamSplit();
+          const cur = f.id === 'green' ? c.green : c.red;
+          const nv = cur + d;
+          if (nv < 0) return;
+          /* ممنوع فريق يفضل صفر ولسه فيه لاعبين تانيين (وإلا التقسيم بيرجع أوتوماتيك من غير ما اللاعب يحس) */
+          if (c.total > 1 && (f.id === 'green' ? c.total - nv : c.total - nv) < 1) return;
+          if (f.id === 'green') setSplit(nv, c.total - nv); else setSplit(c.total - nv, nv);
+          if (typeof onPick === 'function') onPick();
+        });
+        return e;
+      };
+      b.appendChild(shield); b.appendChild(numEl); b.appendChild(mk('−', -1)); b.appendChild(mk('+', 1));
       b.addEventListener('pointerdown', () => { FLOW.faction = f.id; if (typeof onPick === 'function') onPick(); });
       row.appendChild(b);
     }
@@ -2087,6 +2132,7 @@ function create(ctx) {
     try { roster = SQUAD_API ? SQUAD_API.squad() : []; } catch (e) { roster = []; }
     return {
       open: FLOW.open, step: FLOW.step, mode: FLOW.mode, faction: FLOW.faction,
+      teams: teamSplit(), respawn: FLOW.respawn || (FLOW.mode === 'classic' ? 'none' : 'infinite'), tickets: clamp(num(FLOW.tickets, 3), 1, 10),
       bots: num(FLOW.bots, 0), botsSide: FLOW.botsSide, mapSize: FLOW.mapSize || 'auto', botsPlan: botPlan({ botCount: FLOW.bots, botSide: FLOW.botsSide, playerCount: Math.max(1, (FLOW.roster || []).length || 1) }),
       started: FLOW.started, last: FLOW.last, modes: MODE_ORDER.slice(), roster
     };
@@ -2223,7 +2269,15 @@ function create(ctx) {
     try { charN = charselect.selectedIndex() | 0; } catch (e) { charN = 0; }
     /* عدد اللاعبين ١–١٠ (٨:٤٨) + الوقت ١٥/٣٠/٤٥ */
     const total = clamp(num(FLOW.count, 2), 1, 10);
-    const counts = total <= 1 ? [1] : [Math.ceil(total / 2), Math.floor(total / 2)];
+    /* الفريقين: اللي اللاعب ظبطه بنفسه (٢ ضد ٣ مسموح)، ولو صفر في ناحية → رجوع للأوتوماتيك */
+    const sp = teamSplit();
+    const counts = (total <= 1) ? [1]
+      : (sp.green > 0 && sp.red > 0) ? [sp.green, sp.red]
+      : [Math.ceil(total / 2), Math.floor(total / 2)];
+    /* الإحياء: مفيش / ٣ أرواح (= tickets) / بلا نهاية */
+    const rspSel = FLOW.respawn || (FLOW.mode === 'classic' ? 'none' : 'infinite');
+    const respawnCfg = rspSel === 'lives3' ? 'tickets' : rspSel;
+    const ticketsN = clamp(num(FLOW.tickets, 3), 1, 10);
     const limit = total <= 2 ? 10 : total <= 4 ? 15 : 25;
     const mins = clamp(num(FLOW.time, 30), 5, 60);
     const rosterN = (flowState().roster || []).length || 0;
@@ -2231,7 +2285,8 @@ function create(ctx) {
     const cfg = { mode: FLOW.mode, playerCount: total, teamCounts: counts, scoreLimit: limit, timeMinutes: mins,
       countdown: 3, faction: FLOW.faction, spawnSwap: false,
       botCount: 0, botSide: 'vs', mapSize: trainMode ? 'small' : (FLOW.mapSize || 'auto'), map: mapId,
-      variant: variantN, character: charN };
+      variant: variantN, character: charN,
+      respawn: respawnCfg, tickets: respawnCfg === 'tickets' ? ticketsN : 0 };
     let st = null;
     try { st = start(cfg); } catch (e) { st = null; }
     /* الخريطة المختارة لازم تتحمّل في العالم فعلاً — main.js بيسمع menu_start وبيعمل loadMap(id).
@@ -2653,6 +2708,46 @@ function create(ctx) {
         }
         mids.appendChild(modeRow);
 
+        /* الإحياء (علي ٩:٤٩): مفيش · ٣ أرواح · بلا نهاية — الافتراضي: كلاسيك «مفيش»، غيره «بلا نهاية» */
+        const rspCur = FLOW.respawn || (FLOW.mode === 'classic' ? 'none' : 'infinite');
+        const respRow = document.createElement('div');
+        respRow.style.cssText = 'display:flex;gap:6px;align-items:center';
+        const respLbl = document.createElement('div');
+        respLbl.textContent = 'الإحياء';
+        respLbl.style.cssText = 'font:800 12px Cairo,sans-serif;color:#ffd93d;flex:0 0 auto';
+        respRow.appendChild(respLbl);
+        for (const [rid, rlabel] of [['none', 'مفيش'], ['lives3', '٣ أرواح'], ['infinite', 'بلا نهاية']]) {
+          const on = rspCur === rid;
+          const chip = document.createElement('div');
+          chip.setAttribute('data-respawn', rid);
+          chip.textContent = rlabel;
+          chip.style.cssText = 'flex:1 1 0;min-width:0;text-align:center;min-height:30px;line-height:30px;border-radius:8px;box-sizing:border-box;font:700 12px Cairo,sans-serif;border:1px solid ' +
+            (on ? '#ffd93d' : '#ffffff26') + ';background:' + (on ? '#ffffff1f' : '#ffffff0d') + ';color:' + (on ? '#ffd93d' : '#d8d8d8');
+          chip.addEventListener('pointerdown', () => { FLOW.respawn = rid; paint(); });
+          respRow.appendChild(chip);
+        }
+        if (rspCur === 'lives3') {
+          /* حقل tickets بيبان بس مع «٣ أرواح» */
+          const tk = document.createElement('div');
+          tk.style.cssText = 'display:flex;align-items:center;gap:4px;flex:0 0 auto';
+          const dec = document.createElement('div');
+          dec.setAttribute('data-tickets', 'dec');
+          dec.textContent = '−';
+          const inc = document.createElement('div');
+          inc.setAttribute('data-tickets', 'inc');
+          inc.textContent = '+';
+          for (const e of [dec, inc]) e.style.cssText = 'width:26px;height:30px;line-height:30px;text-align:center;border-radius:8px;background:#ffffff1f;border:1px solid #ffffff33;font:800 14px Cairo,sans-serif';
+          const val = document.createElement('div');
+          val.setAttribute('data-tickets', 'val');
+          val.textContent = AD(clamp(num(FLOW.tickets, 3), 1, 10));
+          val.style.cssText = 'min-width:22px;text-align:center;font:800 13px Cairo,sans-serif;color:#ffd93d';
+          dec.addEventListener('pointerdown', () => { FLOW.tickets = clamp(num(FLOW.tickets, 3) - 1, 1, 10); paint(); });
+          inc.addEventListener('pointerdown', () => { FLOW.tickets = clamp(num(FLOW.tickets, 3) + 1, 1, 10); paint(); });
+          tk.appendChild(dec); tk.appendChild(val); tk.appendChild(inc);
+          respRow.appendChild(tk);
+        }
+        mids.appendChild(respRow);
+
         /* المايك: تشغيل / إطفاء */
         const micOn = FLOW.mic !== false;
         const mic = document.createElement('div');
@@ -2674,11 +2769,11 @@ function create(ctx) {
           try { emit('mic_toggle', { on: FLOW.mic }); } catch (e) {}
           paint();
         });
-        mids.appendChild(mic);
+        /* المايك + الشخصية في سطر واحد (مساحة) */
 
         /* الشخصية: شاشة charselect الموجودة — الاختيار محفوظ ومستهلك في main.js */
         const charRow = document.createElement('div');
-        charRow.style.cssText = 'display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;min-height:44px;box-sizing:border-box;border:1px solid #ffffff26;background:#ffffff0d';
+        charRow.style.cssText = 'display:flex;align-items:center;gap:8px;flex:1;min-width:0;padding:6px 10px;border-radius:10px;min-height:44px;box-sizing:border-box;border:1px solid #ffffff26;background:#ffffff0d';
         const charLbl = document.createElement('div');
         charLbl.textContent = 'الشخصية';
         charLbl.style.cssText = 'font:800 12px Cairo,sans-serif;color:#ffd93d';
@@ -2695,7 +2790,11 @@ function create(ctx) {
         /* consumed by: charselect.openCharSelect() → main.js selectedIndex() + 'charselect_change' */
         charBtn.addEventListener('pointerdown', () => { try { charselect.openCharSelect(); } catch (e) {} });
         charRow.appendChild(charLbl); charRow.appendChild(charName); charRow.appendChild(charBtn);
-        mids.appendChild(charRow);
+        const botRow = document.createElement('div');
+        botRow.style.cssText = 'display:flex;gap:6px;align-items:stretch';
+        mic.style.flex = '0 0 auto';
+        botRow.appendChild(mic); botRow.appendChild(charRow);
+        mids.appendChild(botRow);
 
         /* إعدادات متقدمة — مقفولة افتراضي زي ما الشاشة تفضل بسيطة */
         const advBtn = document.createElement('div');
