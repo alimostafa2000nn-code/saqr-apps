@@ -25,7 +25,9 @@ function expoK() {
 // ---------- ١. مستويات الجودة ----------
 // الموبايل الهدف ٣٠ إطار: 'mid' هو الافتراضي.
 const PRESETS = {
-  low:  { shadow: 0, shadowSize: 512,  tex: 256,  aniso: 1, pbr: false, dust: 0,   exposure: 1.00, nScale: 0.0, cloud: 0.0 },
+  // ٧٨٠: الظل اتقفل على low — وperf بينزّل low لوحده لما الـfps يقل، فالظل كان بيختفي في اللعب
+  // الحقيقي بعد ثواني (ده اللي علي بيشوفه). الظل أهم من أي حاجة تانية، فبقى شغال على low بـ512.
+  low:  { shadow: 1, shadowSize: 512,  tex: 256,  aniso: 1, pbr: false, dust: 0,   exposure: 1.00, nScale: 0.0, cloud: 0.0 },
   mid:  { shadow: 1, shadowSize: 1024, tex: 512,  aniso: 2, pbr: false, dust: 180, exposure: 1.05, nScale: 1.0, cloud: 0.90 },
   high: { shadow: 1, shadowSize: 2048, tex: 1024, aniso: 4, pbr: true,  dust: 420, exposure: 1.10, nScale: 1.0, cloud: 0.95 },
 };
