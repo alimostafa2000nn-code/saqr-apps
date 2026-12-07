@@ -374,9 +374,16 @@ function initBots(j){
       scene, boxes, mapJson:j||null, spawns:(j&&j.spawns)||null, bounds:BND,
       vehicles: vehicleApi,
       onPlayerHit:(dmg)=>hurt(dmg),
-      onKill:(killer,victim)=>{try{pushKill((killer&&killer.name)||'بوت','أنت')}catch(e){}},
-      onKill:(killer,victim)=>{ try{ sfx.kill(); }catch(e){}
-        if(killer===P||(killer&&killer.isPlayer)) toast('قتلت '+((victim&&victim.name)||'بوت')); },
+      onKill:(killer,victim)=>{
+        // كان فيه معالجين بنفس الاسم (مفتاح مكرر) فالتاني كان بيلغي الأول وfeed القتل ماكانش بيتحدّث.
+        // bots.js بينادي killer='player' لما اللاعب يقتل، أو كائن البوت لما بوت يقتل بوت.
+        const byPlayer = killer==='player' || killer===P || (killer && killer.isPlayer);
+        const kn = byPlayer ? 'أنت' : ((killer && killer.name) || 'بوت');
+        const vn = (victim && victim.name) || 'بوت';
+        try{ pushKill(kn, vn); }catch(e){}
+        try{ sfx.kill(); }catch(e){}
+        if(byPlayer) toast('قتلت '+vn);
+      },
       player:{x:P.x,z:P.z,y:P.y,hp:P.hp,dead:!!P.dead,team:0,isPlayer:true}
     });
     botApi.setConfig({spawnRing:[26,40], buddyRing:[26,36], nameTags:true, enemyShare:.7});
