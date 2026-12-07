@@ -56,6 +56,8 @@ const S = {
   mic: null, ear: null, talking: false, micReady: false, micErr: '', openMic: false,
   anim: 'idle', px: 0, pz: 0, speed: 0,
   ui: {}, log: [], lastBadge: '', voiceIn: 0, voiceOut: 0, hits: 0, kills: 0,
+  /* عدّادات القتل/الموت في اللعب الجماعي — كل جهاز بيحتفظ بعدّادات الكل */
+  myKills: 0, myDeaths: 0, statsMap: new Map(), wasDead: false, lastHitFrom: -1,
   autoDone: false, botsBefore: null, roomName: 'maydan', joinedAt: 0,
   voiceMode: (() => {
     try {
@@ -814,12 +816,15 @@ function onRoomEvent(ev) {
     case 'welcome':
       S.myId = ev.id | 0; S.max = ev.max || S.max;
       if (ev.time) S.time = ev.time | 0;
+      S.statsMap.set(S.myId, { kills: S.myKills, deaths: S.myDeaths, name: myName(), team: 0 });
       S.count = (S.room && S.room.count()) || 1;
       setStatus('اتصلت. مستني باقي اللاعبين.');
       enterMatch();
       break;
     case 'join':
       S.count = ev.count || S.count;
+      /* اللاعب الجديد بيبدأ بـ٠/٠ عشان يظهر في القايمة من أول لحظة */
+      if (!S.statsMap.has(ev.id | 0)) S.statsMap.set(ev.id | 0, { kills: 0, deaths: 0, name: ev.name || 'لاعب', team: 0 });
       setStatus('دخل ' + (ev.name || 'لاعب') + ' (' + AD(S.count) + ')');
       renderList(); updateBadge();
       if (S.voiceMode === 'pick') paintPicks();     // قايمة «مين يسمعك» بتتحدّث مع كل داخل
@@ -850,6 +855,9 @@ function onRoomEvent(ev) {
       break;
     }
     case 'fire': remoteFire(ev); break;
+    /* عدّادات لاعب: اللي مات هو اللي بيعلن، والرسالة بتحمل مين قتله
+       consumed by: modes.netStats → scoreboard/شاشة النتيجة */
+    case 'stats': applyStats(ev); break;
     case 'hit': if (ev.from !== S.myId) applyIncomingHit(ev); break;
     case 'voice':
       S.voiceRx = (S.voiceRx || 0) + 1;
@@ -1046,7 +1054,52 @@ function applyIncomingHit(ev) {
   const dmg = Math.max(0, Math.min(200, ev.dm | 0));
   if (!dmg) return;
   try { damagePlayer(dmg); } catch (e) {}
-  try { if (S.ctx && S.ctx.P && S.ctx.P.hp <= 0) S.kills++; } catch (e) {}
+  S.lastHitFrom = ev.from | 0;
+  /* متّ؟ ده «موت» مش «قتلة» — بنعلنه للغرفة عشان عدّادي وعدّاد اللي قتلني يزيدوا عند الكل */
+  try {
+    const P = S.ctx && S.ctx.P;
+    if (P && P.hp <= 0 && !S.wasDead) {
+      S.wasDead = true;
+      S.myDeaths++;
+      statsPush(S.myKills, S.myDeaths, S.lastHitFrom);
+    }
+  } catch (e) {}
+}
+
+/* ================================================================== */
+/* عدّادات القتل/الموت بين اللاعبين                                    */
+/* consumed by: modes.js (netStats) — الأرقام بتظهر في الـscoreboard    */
+/* وشاشة النتيجة زي أي لاعب تاني                                       */
+/* ================================================================== */
+function applyStats(ev) {
+  if (!ev) return;
+  const id = ev.id | 0;
+  const prev = S.statsMap.get(id) || { kills: 0, deaths: 0, name: nameOf(id), team: 0 };
+  const st = {
+    kills: Math.max(0, ev.kills | 0), deaths: Math.max(0, ev.deaths | 0),
+    name: ev.name || prev.name, team: ev.team === 1 ? 1 : 0
+  };
+  S.statsMap.set(id, st);
+  /* اللي قتلني أنا → قتلته زادت عندي كمان (كل الأجهزة بتحسب نفس الرقم) */
+  const by = ev.by == null ? -1 : (ev.by | 0);
+  if (by >= 0 && by === S.myId && st.deaths > prev.deaths) {
+    S.myKills++;
+    statsPush(S.myKills, S.myDeaths, -1);
+  }
+  statsFlush();
+}
+
+function statsPush(kills, deaths, by) {
+  if (!S.room || typeof S.room.sendStats !== 'function') return;
+  try { S.room.sendStats(kills, deaths, by); } catch (e) {}
+}
+
+function statsFlush() {
+  const M = get('modes');
+  if (!M || typeof M.netStats !== 'function') return;
+  for (const [id, st] of S.statsMap) {
+    try { M.netStats(id, st); } catch (e) {}
+  }
 }
 
 /* ================================================================== */
@@ -1119,6 +1172,8 @@ let _lastTick = 0;
 let _lastTeamPaint = 0;
 function update(dt) {
   if (!S.room) return;
+  /* رجعت أحيا؟ نجهّز العدّاد لموتة جديدة */
+  try { const P = S.ctx && S.ctx.P; if (P && P.hp > 0 && S.wasDead) { S.wasDead = false; S.lastHitFrom = -1; } } catch (e) {}
   const t = (typeof performance !== 'undefined' ? performance.now() : Date.now());
   if (t - _lastTick < 6) return;          // نفس الفريم: متشتغلش مرتين
   _lastTick = t;
