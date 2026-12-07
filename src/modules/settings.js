@@ -212,6 +212,7 @@ const CSS = `
  background:linear-gradient(#14161c,#0c0e12);border:1px solid #ffffff24;border-radius:20px;color:#f2eee2;
  box-shadow:0 18px 50px #000a;overflow:hidden}
 @media (max-height:720px){#mset .sheet{max-height:calc(100vh - 168px)}}
+@media (max-height:560px){#mset{flex-direction:row;align-items:center;gap:10px}#mset .sheet{flex:0 0 auto;width:calc(100vw - 400px);min-width:300px;max-width:calc(100vw - 40px);max-height:calc(100vh - 20px);margin:auto}#mset>button{width:min(26vw,170px)!important;max-width:min(26vw,170px)!important;flex:0 0 auto;margin:auto 0!important}}
 #mset>#lo-entry{flex:0 0 auto;width:min(94vw,520px)!important;max-width:94vw;margin:0 auto!important}
 #mset .hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;
  border-bottom:1px solid #ffffff1a}
