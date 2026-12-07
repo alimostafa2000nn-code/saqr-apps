@@ -987,6 +987,38 @@ function back() {
   else show('main');
 }
 
+// ---------- زرار الرجوع بتاع الأندرويد ----------
+// قرار ٨:٠٠: pushState + popstate — الرجوع يقفل الشاشة/اللوحة المفتوحة، ولو مفيش حاجة يخرج.
+let _backGuard = 0;
+function topLayerClose() {
+  // أعلى طبقة مفتوحة: شاشة المينيو، أو لوحة داخل اللعب (خريطة/شنطة/إعدادات/شخصيات)
+  const vis = el => { try { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 4 && r.height > 4 && s.display !== 'none' && s.visibility !== 'hidden' && +s.opacity > 0.05; } catch (e) { return false; } };
+  const ids = ['mset', 'mcs', 'ph-bigmap', 'li-inv'];
+  for (const id of ids) {
+    const el = document.getElementById(id);
+    if (el && vis(el)) {
+      const x = [...el.querySelectorAll('.x,.xclose,[data-bm="close"]')].filter(vis)[0];
+      if (x) { x.click(); return true; }
+    }
+  }
+  if (el.root && el.on) {
+    const x = [...el.root.querySelectorAll('.xclose')].filter(vis)[0];
+    if (x) { x.click(); return true; }
+    close(); return true;
+  }
+  return false;
+}
+function armBack() {
+  if (_backGuard) return;
+  _backGuard = 1;
+  try { history.pushState({ maydan: 1 }, ''); } catch (e) {}
+  window.addEventListener('popstate', () => {
+    const closed = topLayerClose();
+    // لو مفيش حاجة مفتوحة: نسيب الرجوع يخرج من اللعبة
+    if (closed) { try { history.pushState({ maydan: 1 }, ''); } catch (e) {} }
+  });
+}
+
 // ---------- التخزين ----------
 function saveCfg() { writeJson(LS_CFG, S.cfg); emit('menu_cfg', clone(S.cfg)); }
 
@@ -1146,6 +1178,7 @@ const MOD = {
     });
     on(EV.MATCH_END, st => { try { showResults(st || {}); } catch (e) { console.warn('[menu] results', e); } });
     render();
+    armBack();
     open('splash');
   },
   update(dt, now) {

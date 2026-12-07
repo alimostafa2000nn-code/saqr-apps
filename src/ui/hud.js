@@ -60,6 +60,7 @@ const CSS = `
 #ph-zone.on{display:flex}
 #ph-zone .zt{opacity:.95}
 /* وضع النار بقى مكتوب تحت الذخيرة — الشريحة العايمة اتشالت */
+#ph .ph-fl .bul{display:block;width:6.2vmin;height:6.2vmin;background:#fff;clip-path:polygon(4% 34%,58% 34%,100% 50%,58% 66%,4% 66%);transform:rotate(-38deg);filter:drop-shadow(0 1px 2px #0008)}
 #wpnfm{display:none!important}
 #ph-zone .zi{flex:0 0 auto;width:0;height:0;border-left:1.1vmin solid transparent;border-right:1.1vmin solid transparent;border-bottom:1.9vmin solid #ffd34d}
 #ph-time{position:absolute;right:2vmin;top:29.8vmin;white-space:nowrap;min-width:9.2vmin;justify-content:center;display:flex;align-items:center;gap:.6vmin;background:#000000a6;border:1px solid #ffffff33;border-radius:7px;padding:.4vmin 1vmin;font:700 2.3vmin/1 'Cairo',system-ui;color:#ffffffd9;direction:ltr;text-shadow:0 1px 3px #000a}
@@ -271,6 +272,12 @@ export function initHud(opts) {
 
   const act = mk('div', 'ph-move');
   // ترتيب العمود اليمين (مقيس على 915x412): y = 150 / 190 / 230 / 270، x = 868
+  const ACT_SVG = {
+    jump: '<svg viewBox="0 0 24 24" width="72%" height="72%"><path d="M12 4.5v11" stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none"/><path d="M7.4 10 12 4.6l4.6 5.4" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M6 20h12" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>',
+    throw: '<svg viewBox="0 0 24 24" width="72%" height="72%"><path d="M3.5 18.5C5.5 10.5 14 8 19.5 11.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none"/><circle cx="20" cy="12.4" r="2.4" fill="#fff"/><path d="M4 18.5h3.2" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>',
+    use: '<svg viewBox="0 0 24 24" width="72%" height="72%"><path d="M12 3.6v9" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M8.3 9.2 12 13l3.7-3.8" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M4.6 16.5v3.4h14.8v-3.4" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>',
+    crouch: '<svg viewBox="0 0 24 24" width="72%" height="72%"><path d="M12 20.4V9" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M7.6 13.6 12 18.2l4.4-4.6" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M6 5.2h12" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  };
   const acts = [
     { id: 'jump', t: 'قفز', top: '0vmin', fn: 'onJump' },
     { id: 'throw', t: 'ارمِ', top: '9.7vmin', fn: 'onThrow' },
@@ -280,7 +287,7 @@ export function initHud(opts) {
   for (const a of acts) {
     const b = mk('div', 'ph-a-' + a.id);
     b.className = 'ab';
-    b.textContent = a.t;
+    b.innerHTML = ACT_SVG[a.id] || a.t;   // قرار ٨:٠٠: أيقونة مرسومة بدل الكلمة
     b.style.top = a.top;
     b.addEventListener('touchstart', e => { e.preventDefault(); try{af.ui('click')}catch(_){} if (hooks[a.fn]) hooks[a.fn](); }, { passive: false });
     b.addEventListener('click', () => { if (hooks[a.fn]) hooks[a.fn](); });
@@ -371,7 +378,8 @@ export function initHud(opts) {
 
   // زر إطلاق تاني على الشمال (زي ببجي): نفس P.firing بتاع زر اليمين
   const fl = mk('div', 'ph-fl');
-  fl.textContent = 'نار';
+  // قرار ٨:٠٠: زرار النار أيقونة رصاصة مرسومة، مش كلمة
+  { const bi = document.createElement('i'); bi.className = 'bul'; fl.appendChild(bi); }
   let flId = null;
   const flOn = e => {
     e.preventDefault();

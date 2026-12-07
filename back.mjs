@@ -1,0 +1,31 @@
+import puppeteer from 'puppeteer-core';import http from 'http';import fs from 'fs';import path from 'path';
+const [PORT,TAG]=process.argv.slice(2);
+const T0=Date.now();const log=(...a)=>console.log(((Date.now()-T0)/1000).toFixed(1)+'s',...a);
+process.on('unhandledRejection',e=>console.log('REJECT',(e&&e.message||'').slice(0,150)));
+const ROOT='www';
+const srv=http.createServer((q,r)=>{let u=decodeURIComponent(q.url.split('?')[0]);let p=path.join(ROOT,u==='/'?'index.html':u);fs.readFile(p,(e,d)=>{if(e){r.writeHead(404);r.end()}else{const ext=path.extname(p);const t={'.js':'application/javascript','.json':'application/json','.glb':'model/gltf-binary','.png':'image/png','.jpg':'image/jpeg','.ogg':'audio/ogg','.css':'text/css','.html':'text/html'}[ext]||'application/octet-stream';r.writeHead(200,{'content-type':t});r.end(d)}})}).listen(+PORT);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const pg=await b.newPage();await pg.setViewport({width:915,height:412,isMobile:true,hasTouch:true});
+pg.on('pageerror',e=>log('PAGEERR',e.message.slice(0,100)));
+await pg.evaluateOnNewDocument(()=>{try{localStorage.setItem('maydan_tutorial_v1','{"done":true,"at":0}');localStorage.setItem('maydan_firstrun_v1','{"done":true,"step":99}')}catch(e){}});
+await pg.goto(`http://localhost:${PORT}/?touch`,{waitUntil:'domcontentloaded',timeout:120000});
+log('loaded');await sleep(3500);
+await pg.evaluate(()=>{try{if(window.__TUT)__TUT.skip();if(window.__FR)__FR.skip();__MENU.setPlayer({name:'علي'});__MENU.startMatch();}catch(e){}});
+for(let i=0;i<40;i++){const ok=await pg.evaluate(()=>{const j=document.getElementById('ph-a-jump');if(!j)return false;return j.getBoundingClientRect().width>4;});if(ok)break;await sleep(1000);}
+log('hud up');
+await pg.evaluate(()=>{try{__ECO&&__ECO.hideBuy&&__ECO.hideBuy();}catch(e){}});
+await sleep(1200);
+const fire=await pg.evaluate(()=>{const f=document.querySelector('#ph .ph-fl');if(!f)return 'noel';const i=f.querySelector('i.bul');const r=i?i.getBoundingClientRect():null;return {text:(f.textContent||'').trim(),bul:i?Math.round(r.width)+'x'+Math.round(r.height):'none',clip:i?getComputedStyle(i).clipPath.slice(0,24):''};});
+log('FIRE',JSON.stringify(fire));
+await pg.screenshot({path:`/downloads/${TAG}-game.png`});log('shot');
+// back test: افتح الخريطة وبعدين history.back()
+const opened=await pg.evaluate(()=>{const m=document.getElementById('ph-map');if(!m)return 'nomap';m.click();return 'clicked';});
+await sleep(900);
+const mapOn=await pg.evaluate(()=>{const e=document.getElementById('ph-bigmap');if(!e)return false;const r=e.getBoundingClientRect();return r.width>4&&getComputedStyle(e).display!=='none';});
+log('MAPOPEN',opened,mapOn);
+await pg.evaluate(()=>history.back());await sleep(900);
+const mapAfter=await pg.evaluate(()=>{const e=document.getElementById('ph-bigmap');if(!e)return false;const r=e.getBoundingClientRect();return r.width>4&&getComputedStyle(e).display!=='none'&&+getComputedStyle(e).opacity>0.05;});
+const url=pg.url();
+log('BACKTEST mapAfter=',mapAfter,'url=',url);
+await b.close();srv.close();

@@ -9,6 +9,12 @@ const DEF=[
   {id:'reload',t:'تعمير', br:[65,30], x:.75, y:.50, s:.09, act:'reload'},
   {id:'swap',  t:'بدّل',  br:[54.5,30], x:.75, y:.38, s:.09, act:'swap'},
 ];
+const ICON = {
+  fire: '<svg viewBox="0 0 24 24" width="62%" height="62%"><path d="M3 10.2h10.4l5.6 1.8-5.6 1.8H3z" fill="#fff" transform="rotate(-38 12 12)"/></svg>',
+  ads: '<svg viewBox="0 0 24 24" width="70%" height="70%"><circle cx="12" cy="12" r="6.4" stroke="#fff" stroke-width="2.2" fill="none"/><path d="M12 2.4v4M12 17.6v4M2.4 12h4M17.6 12h4" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="12" r="1.5" fill="#fff"/></svg>',
+  reload: '<svg viewBox="0 0 24 24" width="70%" height="70%"><path d="M19.5 12a7.5 7.5 0 1 1-2.6-5.7" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M19.8 3.6v4.6h-4.6" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  swap: '<svg viewBox="0 0 24 24" width="70%" height="70%"><path d="M4 8.5h13" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M13.5 5 17 8.5 13.5 12" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 15.5H7" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M10.5 12 7 15.5 10.5 19" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+};
 function loadLayout(){
   let saved={};
   try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){saved={}}
@@ -66,7 +72,7 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
   placeStick();
   for(const b of layout){
     const el=document.createElement('div');
-    el.textContent=b.t;
+    el.innerHTML=ICON[b.id]||b.t;
     el.dataset.id=b.id;
     el.style.cssText='position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;'+
       'color:#fff;font:bold 4vmin sans-serif;user-select:none;text-shadow:0 1px 2px #0008;transition:transform .07s ease;'+
