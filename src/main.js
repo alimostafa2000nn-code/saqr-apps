@@ -1537,7 +1537,17 @@ const BOOT={map:null,wpn:null,err:null};
   giveAmmo('5.56',90);giveAmmo('7.62',60);giveAmmo('9mm',60);giveAmmo('45',30);giveAmmo('12g',12);
   BOOT.map=await loadMap('map_classic_falcon');
   try{af.setBasePath('assets/free/audio/');af.preload()}catch(e){}
-  try{chars.preload().then(r=>{window.__CHARS=r;dressBots()})}catch(e){}
+  /* موديلات الشخصيات لازم تكون جاهزة قبل ما اللعبة تقول ready —
+     قبل كده كانت بتتحمّل في الخلفية، فأول ٦٠-٨٠ ثانية من الماتش مفيش أجسام (وكيل القتال ٥:٥٤).
+     حاجز ٢٥ ثانية عشان الشبكة الواقفة ما تقفلش اللعبة للأبد. */
+  try{
+    const _ch = await Promise.race([
+      chars.preload(),
+      new Promise(r=>setTimeout(()=>r({ok:false,timeout:true}),25000))
+    ]);
+    window.__CHARS=_ch; dressBots();
+    if(_ch && _ch.timeout) console.warn('[boot] موديلات الشخصيات اتأخرت — اللعبة هتفتح من غيرها');
+  }catch(e){}
   {const _lo=(typeof get==='function')?get('loadout'):null;const _lw=(_lo&&_lo.weapon)?_lo.weapon():'m416';
    W.slots[0]=_lw;W.mags[0]=(WEAPONS[_lw]||WEAPONS.m416).mag;}
   await equip(0,true);
