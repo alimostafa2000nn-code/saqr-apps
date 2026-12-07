@@ -4,7 +4,7 @@
 // اللي بتعمله: تجميع الميشات المتكررة (نفس الجيومتري + نفس الماتيريال) في InstancedMesh واحد،
 //   وإخفاء الأصل منها بدل حذفه (التصادم وprops.js بيفضلوا شايفينه).
 import * as THREE from 'three';
-import { register } from '../shared.js';
+import { register, on } from '../shared.js';
 
 const S = {
   ctx: null, root: null, built: false, info: null,
@@ -196,12 +196,29 @@ function setQuality(q) {
   try { if (typeof window.__LIGHT === 'object' && window.__LIGHT.setQuality) window.__LIGHT.setQuality(q); } catch (e) {}
 }
 
+/* جودة اللاعب اليدوية بتتغلّب على التكيّف التلقائي (علي ٥:١٩).
+   من غير كده stepDown كان بينزّل lighting لـlow حتى لو اللاعب اختار «عالية».
+   التكيّف لسه بيقلّل الـpixel scale والبوست — الحاجات اللي مش بتغيّر شكل اللعبة. */
+function manualGfx() {
+  try {
+    const st = (typeof window !== 'undefined' && window.__SETTINGS && window.__SETTINGS.getSettings)
+      ? window.__SETTINGS.getSettings() : null;
+    if (st && st.gfxSet && (st.gfx === 'low' || st.gfx === 'mid' || st.gfx === 'high')) return st.gfx;
+  } catch (e) {}
+  return null;
+}
+function applyManual() {
+  const q = manualGfx();
+  if (q) setQuality(q);
+  return q;
+}
+
 // خطوة نزول في الجودة — بالترتيب اللي بيكسب أكتر على موبايل ضعيف
 function stepDown() {
   if (S.stage >= 4) { S.heatHint = true; return false; }   // آخر مستوى: مننزلش تاني
   S.stage++;
   if (S.stage === 1) { setPost(false); S.scale = 0.85; }
-  else if (S.stage === 2) { setQuality('low'); S.scale = 0.75; }
+  else if (S.stage === 2) { if (!manualGfx()) setQuality('low'); S.scale = 0.75; }   /* اليدوي بيكسب */
   else if (S.stage === 3) { S.scale = 0.65; }
   else if (S.stage === 4) { S.scale = 0.55; S.heatHint = true; }
   if (S.ctx && S.ctx.renderer) applyScale(S.ctx.renderer, S.scale);
@@ -260,6 +277,9 @@ register('perf', {
     // جهاز ضعيف: منقفل البوست بروسيسنج من الأول (GTAO/SMAA أثقل حاجة في الفريم) بدل ما
     // نستنى ٤٥ فريم ونكتشف إن اللعبة سلايد شو.
     if (S.device && S.device.weak) { S.stage = 1; setPost(false); S.scale = 0.85; }
+    // جودة اللاعب اليدوية: تتطبّق عند التشغيل، وأي تغيير في الإعدادات بيتطبّق فورًا
+    applyManual();
+    try { on('gfx_change', q => { if (q) setQuality(q); }); } catch (e) {}
     if (ctx && ctx.renderer) applyScale(ctx.renderer, S.scale);
     S.built = false;
     S.lod.length = 0;
@@ -335,4 +355,5 @@ window.__PERF = {
   stepDown, stepUp,
   probe: (r) => classify(r),
   quality: (q) => { setQuality(q); return q; },
+  manualGfx,
 };

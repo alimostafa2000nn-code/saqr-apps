@@ -25,7 +25,8 @@ const DEF = { gfx: 'mid', fps: false, crosshair: true,
   sound: { on: true, fx: true, steps: true, ambient: true, volume: .85 }, lang: 'ar',
   vib: { on: true, fire: true, strength: 2 }, fov: 70,
   sens: { g: 1, s: 1 }, lefty: false, hud: true, prone: false,
-  bots: false };        /* سويتش البوتات — مقفول افتراضي (علي ٤:٥٩) */
+  bots: false,          /* سويتش البوتات — مقفول افتراضي (علي ٤:٥٩) */
+  gfxSet: false };      /* اللاعب اختار جودة بنفسه؟ (بعدها التكيّف التلقائي مينزّلهاش) */
 
 // نصوص إنجليزي للشاشة. ملف النصوص في الريبو عربي بس، فلحد ما strings_en.json يوصل
 // الشاشة دي بتترجم نفسها.
@@ -448,6 +449,7 @@ export function setSetting(key, val) {
   } else if (key === 'gfx') {
     if (val !== 'high' && val !== 'mid' && val !== 'low') return;
     S.gfx = val;
+    S.gfxSet = true;    /* اختيار يدوي — بيكسب على stepDown بتاع perf.js (علي ٥:١٩) */
   } else if (key === 'lang') {
     if (val !== 'ar' && val !== 'en') return;
     S.lang = val;
