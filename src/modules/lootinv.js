@@ -1480,7 +1480,7 @@ export function renderWheel() {
   W.slotEls = [];
   const n = W.slots.length || 1;
   W.slots.forEach((s, i) => {
-    const a = (i * 360 / n) * Math.PI / 180;
+    const a = ((n === 1 ? 90 : i * 360 / n)) * Math.PI / 180;   // ٧٦٠: سلوت واحد على يمين المركز — فوق كان بيقع تحت بانر الدايرة
     const d = el('div', 'sl' + (s.ok ? '' : ' no'), w);
     d.style.left = (50 + Math.sin(a) * 37) + '%';
     d.style.top = (50 - Math.cos(a) * 37) + '%';
