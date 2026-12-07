@@ -43,6 +43,9 @@
 import * as THREE from 'three';
 import { game as SQ_GAME, on as busOn, EV as BUS_EV } from '../shared.js';
 import * as squad from './squad.js';
+import * as descent from './descent.js';   // الطيارة والنزول (وحدة الخرايط)
+
+let SQUAD_API = null;              // api فريق (لشاشة اللوبي)
 import { WEAPONS as WPN_TABLE } from '../data.js';
 
 /* ------------------------------ أدوات صغيرة ------------------------------ */
@@ -1692,6 +1695,172 @@ function create(ctx) {
   }
 
   /* ---- شاشة اختيار الأوضاع (كل الأوضاع في مكان واحد) ---- */
+  /* ---- تدفق البداية: لوبي ← اختيار الوضع ← بدء ← طيارة ----
+     كل الشاشات جوّه الملف ده (مفيش لمس menu.js)، وخطوة الطيارة بتنادي descent لو موجود. */
+  const FLOW = { open: false, step: 1, mode: 'classic', faction: 'green', started: false, last: null };
+  const FACTIONS = [{ id: 'green', name: 'الأخضر' }, { id: 'red', name: 'الأحمر' }];
+
+  function flowState() {
+    let roster = [];
+    try { roster = SQUAD_API ? SQUAD_API.squad() : []; } catch (e) { roster = []; }
+    return {
+      open: FLOW.open, step: FLOW.step, mode: FLOW.mode, faction: FLOW.faction,
+      started: FLOW.started, last: FLOW.last, modes: MODE_ORDER.slice(), roster
+    };
+  }
+
+  function flowStart() {
+    const cfg = { mode: FLOW.mode, playerCount: Math.max(2, (flowState().roster || []).length || 8), countdown: 3, faction: FLOW.faction };
+    let st = null;
+    try { st = start(cfg); } catch (e) { st = null; }
+    FLOW.started = true;
+    let plane = 'no-descent';
+    try {
+      const r = descent.start({ mode: FLOW.mode, faction: FLOW.faction, seed: S.seed });
+      plane = (r === false) ? 'no-ctx' : 'descent';
+    } catch (e) { plane = 'descent-error'; }
+    FLOW.last = { mode: FLOW.mode, faction: FLOW.faction, plane, started: !!st };
+    if (plane !== 'descent') { try { emit('flow_no_descent', FLOW.last); } catch (e) {} }
+    return FLOW.last;
+  }
+
+  function flow(open) {
+    if (typeof document === 'undefined') return null;
+    let panel = document.getElementById('modes-flow');
+    if (!panel) {
+      panel = document.createElement('div');
+      panel.id = 'modes-flow';
+      panel.style.cssText = 'position:fixed;inset:0;z-index:11;background:#05070cf7;display:none;' +
+        'flex-direction:column;gap:10px;padding:16px;overflow:auto;direction:rtl;font-family:Cairo,sans-serif;color:#fff';
+      (document.body || document.documentElement).appendChild(panel);
+    }
+    const paint = () => {
+      panel.textContent = '';
+      const head = document.createElement('div');
+      head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;font-size:17px;font-weight:700';
+      const title = document.createElement('div');
+      title.textContent = FLOW.step === 1 ? 'اللوبي' : FLOW.step === 2 ? 'اختيار الوضع' : 'ابدأ';
+      const close = document.createElement('div');
+      close.textContent = '✕';
+      close.style.cssText = 'padding:6px 12px;border-radius:10px;background:#ffffff22';
+      close.addEventListener('pointerdown', () => { panel.style.display = 'none'; FLOW.open = false; });
+      head.appendChild(title); head.appendChild(close);
+      panel.appendChild(head);
+
+      const dots = document.createElement('div');
+      dots.style.cssText = 'display:flex;gap:6px;font-size:11px;opacity:.8';
+      for (let i = 1; i <= 3; i++) {
+        const d = document.createElement('div');
+        d.textContent = i === 1 ? '١ الفريق' : i === 2 ? '٢ الوضع' : '٣ البدء';
+        d.style.cssText = 'padding:3px 9px;border-radius:8px;background:' + (FLOW.step === i ? '#d8b45a' : '#ffffff18') + ';color:' + (FLOW.step === i ? '#111' : '#fff');
+        dots.appendChild(d);
+      }
+      panel.appendChild(dots);
+
+      if (FLOW.step === 1) {
+        const roster = flowState().roster || [];
+        const box = document.createElement('div');
+        box.style.cssText = 'display:flex;flex-direction:column;gap:6px';
+        const r1 = document.createElement('div');
+        r1.style.cssText = 'font-size:12px;opacity:.75';
+        r1.textContent = 'فريقك (' + AD(roster.length || 0) + ')';
+        box.appendChild(r1);
+        for (const m of roster) {
+          const row = document.createElement('div');
+          row.style.cssText = 'display:flex;justify-content:space-between;padding:8px 10px;border-radius:10px;background:#ffffff12';
+          const n = document.createElement('div');
+          n.textContent = (m.me ? '★ ' : '') + (m.name || 'بوت');
+          const h = document.createElement('div');
+          h.style.cssText = 'opacity:.75;font-size:12px';
+          h.textContent = m.dead ? 'خارج الماتش' : AD(Math.round(m.hp || 0)) + ' صحة';
+          row.appendChild(n); row.appendChild(h);
+          box.appendChild(row);
+        }
+        panel.appendChild(box);
+
+        const fac = document.createElement('div');
+        fac.style.cssText = 'display:flex;gap:8px';
+        for (const f of FACTIONS) {
+          const b = document.createElement('div');
+          b.textContent = 'فصيل ' + f.name;
+          b.style.cssText = 'flex:1;text-align:center;padding:10px;border-radius:12px;border:1px solid #ffffff2a;background:' +
+            (FLOW.faction === f.id ? (f.id === 'green' ? '#2f6b3a' : '#6b2f2f') : '#ffffff10');
+          b.addEventListener('pointerdown', () => { FLOW.faction = f.id; paint(); });
+          fac.appendChild(b);
+        }
+        panel.appendChild(fac);
+
+        const next = document.createElement('div');
+        next.textContent = 'التالي: اختيار الوضع';
+        next.style.cssText = 'margin-top:auto;text-align:center;padding:12px;border-radius:12px;background:#d8b45a;color:#111;font-weight:700';
+        next.addEventListener('pointerdown', () => { FLOW.step = 2; paint(); });
+        panel.appendChild(next);
+      } else if (FLOW.step === 2) {
+        const grid = document.createElement('div');
+        grid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px';
+        for (const id of MODE_ORDER) {
+          const def = MODES[id];
+          const b = document.createElement('div');
+          b.style.cssText = 'padding:10px;border-radius:12px;background:' + (FLOW.mode === id ? '#3a3320' : '#ffffff12') +
+            ';border:1px solid ' + (FLOW.mode === id ? '#d8b45a' : '#ffffff2a');
+          const t1 = document.createElement('div');
+          t1.textContent = def.name;
+          t1.style.cssText = 'font-size:14px;font-weight:700';
+          const t2 = document.createElement('div');
+          t2.textContent = def.short;
+          t2.style.cssText = 'font-size:11px;opacity:.7';
+          b.appendChild(t1); b.appendChild(t2);
+          b.addEventListener('pointerdown', () => { FLOW.mode = id; paint(); });
+          grid.appendChild(b);
+        }
+        panel.appendChild(grid);
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex;gap:8px;margin-top:auto';
+        const back = document.createElement('div');
+        back.textContent = 'رجوع';
+        back.style.cssText = 'flex:1;text-align:center;padding:12px;border-radius:12px;background:#ffffff18';
+        back.addEventListener('pointerdown', () => { FLOW.step = 1; paint(); });
+        const next = document.createElement('div');
+        next.textContent = 'التالي: البدء';
+        next.style.cssText = 'flex:2;text-align:center;padding:12px;border-radius:12px;background:#d8b45a;color:#111;font-weight:700';
+        next.addEventListener('pointerdown', () => { FLOW.step = 3; paint(); });
+        row.appendChild(back); row.appendChild(next);
+        panel.appendChild(row);
+      } else {
+        const box = document.createElement('div');
+        box.style.cssText = 'display:flex;flex-direction:column;gap:6px;font-size:13px;opacity:.9';
+        const lines = [
+          'الوضع: ' + (MODES[FLOW.mode] ? MODES[FLOW.mode].name : FLOW.mode),
+          'الفصيل: ' + (FLOW.faction === 'green' ? 'الأخضر' : 'الأحمر'),
+          'الفريق: ' + AD((flowState().roster || []).length || 0) + ' لاعب'
+        ];
+        for (const l of lines) {
+          const d = document.createElement('div');
+          d.textContent = l;
+          box.appendChild(d);
+        }
+        panel.appendChild(box);
+        const go = document.createElement('div');
+        go.textContent = 'ابدأ الماتش';
+        go.style.cssText = 'margin-top:auto;text-align:center;padding:14px;border-radius:14px;background:#c0392b;color:#fff;font-weight:700;font-size:16px';
+        go.addEventListener('pointerdown', () => {
+          flowStart();
+          panel.style.display = 'none';
+          FLOW.open = false;
+        });
+        panel.appendChild(go);
+        const back = document.createElement('div');
+        back.textContent = 'رجوع';
+        back.style.cssText = 'text-align:center;padding:10px;border-radius:12px;background:#ffffff18';
+        back.addEventListener('pointerdown', () => { FLOW.step = 2; paint(); });
+        panel.appendChild(back);
+      }
+    };
+    if (open !== false) { panel.style.display = 'flex'; FLOW.open = true; }
+    paint();
+    return panel;
+  }
+
   function picker(open) {
     if (typeof document === 'undefined') return null;
     let panel = document.getElementById('modes-pick');
@@ -1978,7 +2147,7 @@ function create(ctx) {
     reportKill, reportDeath, reportRespawn, reportShot,
     setEntities: applyEntities, setMap, setConfig, setTime, setPlayerCount, setTeams,
     spawnPoint, canRespawn, outside, zone: () => S.zone, rulesLines,
-    applyWeather, dropAirdrop, startRedZone, spectateTargets, endRound, picker,
+    applyWeather, dropAirdrop, startRedZone, spectateTargets, endRound, picker, flow, flowState, flowStart,
     airstrike, ladderState, ladderAdvance, zoneTimeline, zonePlan: ZONE_PLAN,
     MODE_ORDER,
     flare: () => dropAirdrop(),
@@ -1989,6 +2158,7 @@ function create(ctx) {
   };
   api.__state = S;
   try { pickerButton(); } catch (e) {}
+  try { if (typeof window !== 'undefined') window.__MODES = api(); } catch (e) {}
   return api;
 }
 
@@ -2005,7 +2175,7 @@ export function init(ctx) {
   }
   INST = create(ctx || {});
   // الفريق والإحياء والشات: وحدة تانية على نفس المحرّك (بتشيل نفسها لو حاجة ناقصة)
-  try { squad.init({ game: SQ_GAME, api: INST }); } catch (e) { if (typeof console !== 'undefined') console.warn('[modes] squad', e); }
+  try { SQUAD_API = squad.init({ game: SQ_GAME, api: INST }); } catch (e) { if (typeof console !== 'undefined') console.warn('[modes] squad', e); }
   if (ctx && typeof ctx.register === 'function') {
     try { ctx.register('modes', INST); } catch (e) {}
   }

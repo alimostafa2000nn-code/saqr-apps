@@ -216,5 +216,16 @@ for (let i = 0; i < 60; i++) apiZ.update(0.05, performance.now());
 ok(zdmg > 0.4, '707: standing far outside hurts more than the base damage');
 ok((apiZ.state().zone.lastHit || []).indexOf('player') >= 0, '708: the zone tick hits everyone outside in the same second');
 
+/* ---- تدفق البداية: لوبي ← وضع ← بدء ← طيارة ---- */
+const fl = api.flowState();
+ok(fl.step === 1 && fl.mode === 'classic' && fl.modes.length >= 24, 'flow: starts on the lobby step with every mode listed');
+const DZ = await import('../src/modules/descent.js');
+const fr0 = api.flowStart();
+ok(fr0.plane === 'no-ctx', 'flow: without a game context the plane step says no-ctx instead of pretending');
+DZ.__test.setCtx({ P: { x: 0, z: 0, y: 1.7, grounded: 1 }, boxes: [], keys: {} });
+const fr = api.flowStart();
+ok(fr.plane === 'descent' && fr.started === true, 'flow: the start button runs the match then hands over to descent.js');
+ok(DZ.__test.state().phase === 'plane', 'flow: the player is in the plane right after pressing start');
+
 console.log((fail === 0 ? 'ALL MODES TESTS PASSED' : 'MODES TESTS FAILED') + ' (' + pass + ' passed, ' + fail + ' failed)');
 if (fail) process.exit(1);
