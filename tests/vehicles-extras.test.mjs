@@ -249,6 +249,23 @@ for (const [type, want] of [['uaz_open', [2.0, 4.1]], ['uaz_closed', [2.0, 4.1]]
   v.speed = 20; v.kits = 2;
   ok(T.repairVehicle(v) === false, 'وانت ماشي بسرعة: مفيش إصلاح');
 }
+/* ---------- عربيات واقفة (parkedCarMesh موصولة بالعالم) ---------- */
+{
+  const n = T.placeParked();
+  ok(n > 0, 'عربيات واقفة اتحطت في الخريطة: ' + n);
+  let found = 0;
+  T.V.ctx.scene.traverse((o) => { if (/^veh_parked_/.test(o.name || '')) found++; });
+  ok(found === n, 'كل العربيات الواقفة موجودة في المشهد: ' + found);
+  ok(T.placeParked() === n, 'التحطيم بيحصل مرة واحدة بس');
+  let inside = 0;
+  T.V.ctx.scene.traverse((o) => {
+    if (!/^veh_parked_/.test(o.name || '')) return;
+    for (const b of T.V.ctx.boxes) {
+      if (Math.abs(o.position.x - b.x) < (b.w || 1) / 2 && Math.abs(o.position.z - b.z) < (b.d || 1) / 2) inside++;
+    }
+  });
+  ok(inside === 0, 'مفيش عربية واقفة جوّه مبنى: ' + inside);
+}
 T.V.list.length = 0;
 console.log(fail ? '\n' + fail + ' FAILED' : '\nALL VEHICLE EXTRAS PASSED', '(' + pass + ' passed)');
 process.exit(fail ? 1 : 0);

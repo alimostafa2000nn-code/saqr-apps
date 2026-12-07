@@ -370,10 +370,10 @@ function buildUI() {
     'pointer-events:auto;user-select:none;-webkit-user-select:none';
   const spd = document.createElement('div');
   spd.id = 'vehspd';
-  spd.style.cssText = 'position:absolute;left:10px;top:186px;display:none;color:#f6e6b8;font:700 14px Cairo,sans-serif;' +
-    'text-shadow:0 1px 3px #000;direction:rtl;text-align:right;line-height:1.55;padding:6px 10px;' +
-    'border-radius:10px;background:#00000066;border:1px solid #d8b45a55;min-width:74px' +
-    ';white-space:pre-line';
+  spd.style.cssText = 'position:absolute;left:10px;top:186px;display:none;color:#f6e6b8;font:700 11px Cairo,sans-serif;' +
+    'text-shadow:0 1px 3px #000;direction:rtl;text-align:right;line-height:1.6;padding:5px 6px;' +
+    'border-radius:10px;background:#00000066;border:1px solid #d8b45a55;' +
+    'width:186px;box-sizing:border-box;overflow:hidden';
   root.appendChild(btn); root.appendChild(spd);
   /* 96: أربع أزرار — شمال/يمين في النص تحت، بنزين/فرامل على اليمين */
   const gas = mkBtn(root, 'vehgas', '▲', 'right:6vmin;bottom:31vmin;width:15vmin;height:15vmin;line-height:15vmin;font-size:5vmin;background:#d8b45ad0;border-color:#fff8;color:#2b2100');
@@ -414,13 +414,17 @@ function uiText() {
     s.style.display = 'block';
     const pct = Math.round(100 * clamp(v.fuel / (v.spec.fuelMax || 100), 0, 1));
     const hpPct = Math.round(100 * clamp(v.hp / v.hpMax, 0, 1));
-    s.textContent = AD(Math.round(Math.abs(v.speed) * 3.6)) + ' كم/س' +
-      '\n' + tv('veh_fuel', 'وقود') + ' ' + AD(pct) + '%' +
-      '\n' + tv('veh_hp', 'هيكل') + ' ' + AD(hpPct) + '%' +
-      (v.tyres && v.tyres.some((t2) => t2) ? '\n' + tv('veh_tyre', 'كاوتش ضرب') : '') +
-      (V.seat === 0 && !v.spec.bike ? '\n' + tv('veh_pistol_only', 'مسدس بس وانت سايق') : '') +
-      (v.repairing ? '\n' + tv('veh_repairing', 'جاري الإصلاح…') : '');
-    s.style.whiteSpace = 'pre-line';
+    /* سطرين بس، وعرض ثابت، والنص مايطلعش بره الصندوق */
+    const row = (txt, color) => '<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' +
+      (color ? 'color:' + color : '') + '">' + txt + '</div>';
+    /* سطرين بالظبط: السرعة والوقود فوق، وهيكل + حالة تحت (البديل بيحل محل اللي تحته) */
+    const st = v.repairing ? tv('veh_repairing', 'جاري الإصلاح…')
+      : (v.tyres && v.tyres.some((t2) => t2)) ? tv('veh_tyre', 'كاوتش ضرب')
+      : (V.seat === 0 && !v.spec.bike) ? tv('veh_pistol_only', 'مسدس بس') : '';
+    let html = row(AD(Math.round(Math.abs(v.speed) * 3.6)) + ' كم/س · ' + tv('veh_fuel', 'وقود') + ' ' + AD(pct) + '%');
+    html += row(tv('veh_hp', 'هيكل') + ' ' + AD(hpPct) + '%' + (st ? ' · ' + st : ''),
+      v.repairing ? '#8fd18f' : st ? '#d8b45a' : '');
+    if (s.innerHTML !== html) s.innerHTML = html;
     show(u.gas, true); show(u.brk, true); show(u.lft, true); show(u.rgt, true);
     show(u.seatB, seats(v).length > 1);
     show(u.flipB, !!v.flipped);
@@ -831,6 +835,36 @@ const PROC = {
   },
 };
 
+/* ---------- عربيات واقفة للديكور (parkedCarMesh) ----------
+   بتتحط مرة واحدة بعد تحميل الخريطة، في أماكن فاضية بس (مش جوّه مبنى ولا في نص الطريق)،
+   ومن غير فيزيكس ولا كراسي — دي ديكور بيخلي الخريطة حيّة. */
+const PARKED = [
+  [-88, 18, 0.4], [-84, 24, 2.1], [-70, -12, 1.2], [-52, 16, 3.0],
+  [30, -20, 0.8], [46, -14, 2.6], [12, 40, 1.6], [-8, -46, 0.2],
+  [62, 44, 2.9], [-120, -40, 1.1], [88, -52, 0.6], [-36, 62, 2.2],
+];
+function placeParked() {
+  if (V.parked) return V.parked;
+  let n = 0;
+  for (const [x, z, rot] of PARKED) {
+    try {
+      if (V.ctx.boxes && V.ctx.boxes.some((b) => boxPad(b, x, z, 1.2))) continue;
+      if (V.ctx.worldMeshes && V.ctx.worldMeshes.length) {
+        const near = V.ctx.worldMeshes.some((m) => m.position && Math.hypot(m.position.x - x, m.position.z - z) < 3.2);
+        if (near) continue;
+      }
+      const m = parkedCarMesh((x * 31 + z * 17) | 0);
+      m.position.set(x, 0, z);
+      m.rotation.y = rot;
+      m.name = 'veh_parked_' + n;
+      V.ctx.scene.add(m);
+      if (V.ctx.worldMeshes) V.ctx.worldMeshes.push(m);
+      n++;
+    } catch (e) { }
+  }
+  V.parked = n;
+  return n;
+}
 /* ---------- التحميل ---------- */
 function loadAll() {
   if (V.loading) return V.loading;
@@ -862,6 +896,7 @@ function loadAll() {
       registerHitMeshes(vv);
     }
     placeCans();
+    try { placeParked(); } catch (e) { }
     V.ready = V.list.length > 0;
     return V.list.length;
   })();
@@ -1963,7 +1998,7 @@ const MOD = {
 register('vehicles', MOD);
 
 /* هوك اختبار (مش بيتنادى في اللعب): يخلي الفيزيكس والتصادم قابلين للاختبار من غير متصفح */
-export const __test = { V, SPEC, PROC, ensureWheel, driveCam, repaintVehicle, paintOfPlayer, fireRule, repairVehicle, stopRepair, addVehicle, buildModel, driveVehicle, collide, botStep, placeAll, applyManifest,
+export const __test = { V, SPEC, PROC, ensureWheel, driveCam, repaintVehicle, paintOfPlayer, fireRule, repairVehicle, stopRepair, placeParked, addVehicle, buildModel, driveVehicle, collide, botStep, placeAll, applyManifest,
   seats, freeSeat, enter, exitVehicle, switchSeat, hurtVehicle, explodeVehicle, boomAt, rightSelf,
   puncture, stepTracks, publishFloors, playerOn, stepBoxes, mantle, placeCans, stepCans, surfAt, seatWorld, nearest,
   parkedCarMesh };
