@@ -71,7 +71,7 @@ ok(L.some(x => x.k === 'rules_weapons'), '546: rules screen lists the weapon res
 /* الأوضاع القديمة ما اتكسرتش */
 M.start({ mode: 'classic', playerCount: 8, countdown: 0 });
 ok(api.state().phase === 'live' && api.state().players === 8, 'classic still starts with 8 players');
-ok(M.menu().length === 14, 'menu lists 14 modes');
+ok(M.menu().length >= 14, 'menu lists the base modes');
 
 /* ---- الدفعة 3: تنفيذ القواعد ---- */
 M.start({ mode: 'classic', playerCount: 6, countdown: 0, weather: 'night', redZone: true, airdrop: true });
@@ -96,6 +96,44 @@ ok(api.state().result && api.state().result.reason === 'rounds', '339: end reaso
 /* 300: المشاهدة */
 M.start({ mode: 'classic', playerCount: 6, countdown: 0 });
 ok(Array.isArray(api.spectateTargets()) && api.spectateTargets().length === 0, '300: no spectate targets while alive');
+
+/* ---- الدفعة 4: أوضاع جديدة + بومب + علم ---- */
+const { game: SHARED } = await import('../src/shared.js');
+SHARED.P = { x: 0, z: 0, hp: 100, dead: 0 };
+
+ok(M.menu().length === 20, 'menu lists 20 modes');
+M.start({ mode: 'tdm40', playerCount: 6, countdown: 0 });
+ok(api.config().scoreLimit === 40, '157/344: first team to 40');
+M.start({ mode: 'tdm50', playerCount: 6, countdown: 0 });
+ok(api.config().scoreLimit === 50, '158: first team to 50');
+M.start({ mode: 'miniZone', playerCount: 6, countdown: 0 });
+ok(api.config().timeMinutes === 8 && api.config().fastZone > 1, '308: 8-minute match with a faster zone');
+M.start({ mode: 'zombies', playerCount: 6, countdown: 0 });
+ok(api.state().waves && api.state().waves.total === 8, '163/316: zombie mode runs 8 waves');
+
+/* 325: القنبلة */
+M.start({ mode: 'bomb', playerCount: 6, countdown: 0 });
+let B = api.state().rules.bomb;
+ok(B && B.sites.length === 2, '325: bomb mode has two sites');
+SHARED.P.x = B.sites[0].x; SHARED.P.z = B.sites[0].z;
+for (let i = 0; i < 100; i++) api.update(0.05, performance.now());   // 5 ثواني في الموقع
+B = api.state().rules.bomb;
+ok(B.planted === true, '325: standing 4s in the site plants the bomb');
+ok(B.fuse > 0, '325: the planted bomb has a fuse');
+for (let i = 0; i < 140; i++) api.update(0.05, performance.now());   // 7 ثواني فك
+ok(api.state().rules.bomb.planted === false, '325: standing 6s on the site defuses it');
+
+/* 328: العلم */
+M.start({ mode: 'ctf', playerCount: 6, countdown: 0 });
+let C = api.state().rules.ctf;
+ok(C && C.a && C.b, '328: capture-the-flag has two bases');
+SHARED.P.x = C.b.x; SHARED.P.z = C.b.z;
+api.update(0.05, performance.now());
+ok(api.state().rules.ctf.carried === 1, '328: touching the enemy flag picks it up');
+SHARED.P.x = C.a.x; SHARED.P.z = C.a.z;
+api.update(0.05, performance.now());
+C = api.state().rules.ctf;
+ok(C.carried === 0 && C.scores[0] === 1, '328: bringing the flag home scores');
 
 console.log((fail === 0 ? 'ALL MODES TESTS PASSED' : 'MODES TESTS FAILED') + ' (' + pass + ' passed, ' + fail + ' failed)');
 if (fail) process.exit(1);

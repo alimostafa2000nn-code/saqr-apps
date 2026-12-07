@@ -203,6 +203,56 @@ const MODES = {
     zone: false, zoneDps: 0, scoreLimit: 25, win: 'score', record: false,
     hardcore: true, hud: false
   },
+  /* 157/344: أول فريق ٤٠ قتلة */
+  tdm40: {
+    id: 'tdm40', key: 'mode_tdm40', name: 'أول فريق ٤٠', short: '٤٠ قتلة',
+    desc: 'تيم ديث ماتش بعدد: أول فريق يوصل ٤٠ قتلة. الماتش بيخلص لما حد يستحق.',
+    teamBased: true, teams: 2, teamsAllowed: [2, 3, 4],
+    times: [10, 15], time: 15, respawn: 'infinite', tickets: 0,
+    zone: false, zoneDps: 0, scoreLimit: 40, win: 'score', record: false
+  },
+  /* 158: أول فريق ٥٠ */
+  tdm50: {
+    id: 'tdm50', key: 'mode_tdm50', name: 'أول فريق ٥٠', short: '٥٠ قتلة',
+    desc: 'نفس التيم ديث ماتش بعدد أكبر، ووقت أطول لتجربة الأسلحة.',
+    teamBased: true, teams: 2, teamsAllowed: [2, 3, 4],
+    times: [15], time: 15, respawn: 'infinite', tickets: 0,
+    zone: false, zoneDps: 0, scoreLimit: 50, win: 'score', record: false
+  },
+  /* 308/166: ماتش قصير والدايرة بتقفل أسرع */
+  miniZone: {
+    id: 'miniZone', key: 'mode_mini_zone', name: 'ماتش سريع', short: '٨ دقايق',
+    desc: 'نفس الكلاسيك بس الدايرة بتقفل أسرع، فاللعب مكثف من أول دقيقة.',
+    teamBased: true, teams: 1, teamsAllowed: [1, 2, 3, 4],
+    times: [8], time: 8, respawn: 'none', tickets: 0,
+    zone: true, zoneDps: 2, scoreLimit: 0, win: 'survive', record: false, fastZone: 1.8
+  },
+  /* 163/316/331/356: موجات زومبي */
+  zombies: {
+    id: 'zombies', key: 'mode_zombies', name: 'موجات زومبي', short: 'زومبي',
+    desc: 'موجات أعداء بتزيد وتصعب، والفريق بيدافع. الذكاء بسيط ومحتاجش أي سيرفر.',
+    teamBased: true, coop: true, teams: 1, teamsAllowed: [1],
+    times: [10, 15], time: 10, respawn: 'tickets', tickets: TICKET_MAX,
+    zone: false, zoneDps: 0, scoreLimit: 0, win: 'waves', record: false,
+    waves: 8, waveDps: 5, pointRadius: 16, pointHp: 120
+  },
+  /* 325: وضع القنبلة */
+  bomb: {
+    id: 'bomb', key: 'mode_bomb', name: 'وضع القنبلة', short: 'قنبلة',
+    desc: 'فريق بيزرع قنبلة في موقع وفريق بيفكها. جولات، ومفيش رجوع بعد الموت.',
+    teamBased: true, teams: 2, teamsAllowed: [2],
+    times: [10], time: 10, respawn: 'none', tickets: 0,
+    zone: false, zoneDps: 0, scoreLimit: 0, win: 'rounds', record: false,
+    rounds: 5, roundMinutes: 2, bomb: true
+  },
+  /* 328: الاستحواذ على العلم */
+  ctf: {
+    id: 'ctf', key: 'mode_ctf', name: 'الاستحواذ على العلم', short: 'العلم',
+    desc: 'فريقين، كل واحد عنده علم. خد علم التاني وارجع بيه لقاعدتك.',
+    teamBased: true, teams: 2, teamsAllowed: [2],
+    times: [10], time: 10, respawn: 'tickets', tickets: TICKET_MAX,
+    zone: false, zoneDps: 0, scoreLimit: 3, win: 'score', record: false, ctf: true
+  },
   /* 327: سباق الأسلحة */
   gunGame: {
     id: 'gunGame', key: 'mode_gun_game', name: 'سباق الأسلحة', short: 'جَن جيم',
@@ -222,8 +272,8 @@ const MODES = {
     zone: false, zoneDps: 0, scoreLimit: 0, win: 'score', record: true
   }
 };
-const MODE_ORDER = ['classic', 'control', 'tdm', 'arena', 'sniper', 'shotgun', 'pistol', 'knife',
-  'hardcore', 'gunGame', 'defend', 'solo', 'challenge', 'training'];
+const MODE_ORDER = ['classic', 'miniZone', 'control', 'tdm', 'tdm40', 'tdm50', 'arena', 'sniper', 'shotgun',
+  'pistol', 'knife', 'hardcore', 'gunGame', 'bomb', 'ctf', 'zombies', 'defend', 'solo', 'challenge', 'training'];
 
 /* نصوص احتياطية (لو مفيش ctx.t) — نفس مفاتيح strings_ar.json */
 const FALLBACK = {
@@ -336,7 +386,9 @@ function normalize(cfg) {
     botRamp: cfg.botRamp === undefined ? true : !!cfg.botRamp,                // 510
     easyStart: cfg.easyStart === undefined ? true : !!cfg.easyStart,          // 290
     firstKillBonus: cfg.firstKillBonus === undefined ? true : !!cfg.firstKillBonus, // 581
-    lastKillBonus: cfg.lastKillBonus === undefined ? true : !!cfg.lastKillBonus    // 582
+    lastKillBonus: cfg.lastKillBonus === undefined ? true : !!cfg.lastKillBonus,   // 582
+    bomb: !!def.bomb, ctf: !!def.ctf,                 // 325 / 328
+    fastZone: Math.max(1, num(cfg.fastZone, def.fastZone || 1))                    // 308/166
   };
 }
 
@@ -427,7 +479,8 @@ function create(ctx) {
   function hudText() {
     if (S.phase === 'idle' || !S.cfg) return { title: '', main: '', sub: '', mainParts: [], subParts: [] };
     const def = MODES[S.mode];
-    const name = tr(def.key) || def.name;
+    const _nm = tr(def.key);
+    const name = (_nm && _nm !== def.key) ? _nm : def.name;
     const timed = S.cfg.timeMinutes > 0;
     const mainParts = [], subParts = [];
     let title = name + (timed ? ' · ' + clockAr(S.timeLeft) : '');
@@ -442,6 +495,22 @@ function create(ctx) {
       if (S.cfg.respawn === 'tickets') {
         mainParts.push('إحياء ' + S.teams.map(x => AD(Math.max(0, x.tickets))).join('/'));
       }
+    }
+
+    /* الأوضاع اللي هدفها عدد قتلات أو هدف خاص (قناصة/مسدسات/٤٠-٥٠/علم/قنبلة) */
+    if (def && def.win === 'score' && !(S.mode === 'tdm' || S.mode === 'control' || S.mode === 'arena')) {
+      for (const tm of S.teams) mainParts.push(TEAM_KEYS[tm.id] + ' ' + AD(Math.floor(tm.score)));
+      mainParts.push('الهدف ' + AD(S.cfg.scoreLimit || 0));
+    }
+    if (S.rounds) subParts.push('جولة ' + AD(S.rounds.cur) + '/' + AD(S.rounds.total));
+    if (S.bomb) {
+      if (S.bomb.planted) subParts.push('القنبلة مزروعة ' + clockAr(Math.max(0, S.bomb.fuse)));
+      else if (S.bomb.plant > 0) subParts.push('بيزرع ' + pct(S.bomb.plant / 4000));
+      else subParts.push('ازرع القنبلة في الموقع');
+    }
+    if (S.ctf) {
+      subParts.push('العلم ' + AD(S.ctf.scores[0]) + '/' + AD(S.cfg.scoreLimit || 3));
+      if (S.ctf.carried) subParts.push('ماسك العلم');
     }
 
     if (S.mode === 'classic') {
@@ -994,6 +1063,18 @@ function create(ctx) {
       if (S.waves.done >= S.waves.total && S.waves.alive === 0) return endMatch(0, 'waves');
       return;
     }
+    // أي وضع هدفه النقاط (قناصة/مسدسات/شوتجن/هاردكور/عدّاد ٤٠-٥٠/علم)
+    if ((MODES[mode] && MODES[mode].win === 'score') && mode !== 'arena' && mode !== 'control' && mode !== 'tdm') {
+      if (cfg.scoreLimit > 0) {
+        const reached = S.teams.filter(t => t.score >= cfg.scoreLimit);
+        if (reached.length) {
+          reached.sort((a, b) => b.score - a.score);
+          return endMatch(reached[0].id, 'score');
+        }
+      }
+      return;
+    }
+    if (mode === 'bomb' && S.bomb && S.bomb.exploded) return endMatch(S.bomb.exploded, 'score');
     if (mode === 'tdm' || mode === 'arena' || mode === 'control') {
       // فريق خلصت نقاط إحياءه
       if (cfg.respawn === 'tickets') {
@@ -1046,7 +1127,9 @@ function create(ctx) {
     makePlayers(c);
     if (c.mode === 'control') buildPoints(c);
     if (c.zone) buildZone(c);
-    if (c.mode === 'defend') buildDefend(c);
+    if (c.mode === 'defend' || c.mode === 'zombies') buildDefend(c);
+    if (c.mode === 'bomb') buildBomb();
+    if (c.mode === 'ctf') buildCtf();
     clearFx();
     applyWeather(c.weather);
     armHardcore();
@@ -1185,7 +1268,11 @@ function create(ctx) {
         airdrop: S.fx.drop ? { x: S.fx.drop.x, z: S.fx.drop.z, taken: S.fx.drop.taken } : null,
         rounds: S.rounds ? { cur: S.rounds.cur, total: S.rounds.total, wins: Object.assign({}, S.rounds.wins) } : null,
         hardcore: !!(S.cfg && S.cfg.hardcore),
-        weaponClass: (S.cfg && S.cfg.weaponClass) || null
+        weaponClass: (S.cfg && S.cfg.weaponClass) || null,
+        bomb: S.bomb ? { site: S.bomb.site, planted: S.bomb.planted, plant: Math.round(S.bomb.plant),
+          fuse: Math.max(0, Math.round(S.bomb.fuse)), defuse: Math.round(S.bomb.defuse),
+          sites: S.bomb.sites.map(s => ({ x: s.x, z: s.z, r: s.r })) } : null,
+        ctf: S.ctf ? { a: S.ctf.a, b: S.ctf.b, carried: S.ctf.carried, scores: S.ctf.scores.slice() } : null
       }
     };
   }
@@ -1399,10 +1486,10 @@ function create(ctx) {
     }
     return best ? best.id : null;
   }
-  function endRound() {
+  function endRound(winnerId) {
     const R = S.rounds;
     if (!R || S.phase !== 'live') return;
-    const w = roundWinner();
+    const w = (winnerId === undefined || winnerId === null) ? roundWinner() : winnerId;
     if (w !== null && w !== undefined) R.wins[w] = (R.wins[w] || 0) + 1;
     emit('round_end', { round: R.cur, winner: w, wins: Object.assign({}, R.wins) });
     const champ = Object.keys(R.wins).find(k => R.wins[k] >= R.need);
@@ -1426,6 +1513,113 @@ function create(ctx) {
     const teamsAlive = new Set(alive.map(p => p.team));
     if (teamsAlive.size <= 1 && S.players.filter(p => !p.wave).length > 1) { endRound(); return; }
     if (S.timeLeft <= 0) endRound();
+  }
+
+  /* ---- 325: وضع القنبلة ---- */
+  function buildBomb() {
+    const sites = S.map.flags.length >= 2 ? S.map.flags.slice(0, 2) : [
+      { id: 'site_a', label: 'أ', x: -40, z: 0, r: 10 },
+      { id: 'site_b', label: 'ب', x: 40, z: 0, r: 10 }
+    ];
+    S.bomb = { sites, site: 0, planted: false, plant: 0, fuse: 0, defuse: 0, exploded: null, owner: 0 };
+    return S.bomb;
+  }
+  function tickBomb(ms) {
+    const B = S.bomb, P = playerObj();
+    if (!B || !P) return;
+    const site = B.sites[B.site];
+    if (!site) return;
+    const d = Math.hypot(P.x - site.x, P.z - site.z);
+    if (!B.planted) {
+      if (d <= site.r) {
+        B.plant += ms;
+        if (B.plant >= 4000) { B.planted = true; B.fuse = 40000; emit('bomb_planted', { x: site.x, z: site.z }); }
+      } else B.plant = 0;
+      return;
+    }
+    B.fuse -= ms;
+    if (d <= site.r) {
+      B.defuse += ms;
+      if (B.defuse >= 6000) { B.planted = false; B.exploded = null; B.defuse = 0; B.fuse = 0; emit('bomb_defused', {}); endRound(0); }
+    } else B.defuse = 0;
+    if (B.fuse <= 0) { B.exploded = 1; emit('bomb_exploded', {}); B.exploded = null; endRound(1); B.planted = false; B.fuse = 0; }
+  }
+
+  /* ---- 328: العلم ---- */
+  function buildCtf() {
+    const a = spawnPoint(0, 0), b = spawnPoint(1, 0);
+    S.ctf = { a: { x: a.x, z: a.z }, b: { x: b.x, z: b.z }, carried: 0, by: null, scores: [0, 0] };
+    return S.ctf;
+  }
+  function tickCtf(ms) {
+    const C = S.ctf, P = playerObj();
+    if (!C || !P || P.dead) return;
+    if (!C.carried) {
+      if (Math.hypot(P.x - C.b.x, P.z - C.b.z) < 3) { C.carried = 1; emit('flag_taken', { team: 0 }); }
+      return;
+    }
+    if (Math.hypot(P.x - C.a.x, P.z - C.a.z) < 3) {
+      C.carried = 0; C.scores[0]++;
+      const tm = team(0); if (tm) tm.score = C.scores[0];
+      emit('flag_scored', { team: 0, score: C.scores[0] });
+    }
+  }
+
+  /* ---- شاشة اختيار الأوضاع (كل الأوضاع في مكان واحد) ---- */
+  function picker(open) {
+    if (typeof document === 'undefined') return null;
+    let panel = document.getElementById('modes-pick');
+    if (!panel) {
+      panel = document.createElement('div');
+      panel.id = 'modes-pick';
+      panel.style.cssText = 'position:fixed;inset:0;z-index:9;background:#05070cf5;display:none;' +
+        'flex-direction:column;gap:8px;padding:14px;overflow:auto;direction:rtl;font-family:Cairo,sans-serif;color:#fff';
+      const head = document.createElement('div');
+      head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;font-size:16px;font-weight:700';
+      head.textContent = 'الأوضاع';
+      const close = document.createElement('div');
+      close.textContent = '✕';
+      close.style.cssText = 'padding:6px 12px;border-radius:10px;background:#ffffff22';
+      close.addEventListener('pointerdown', () => { panel.style.display = 'none'; });
+      head.appendChild(close);
+      panel.appendChild(head);
+      const grid = document.createElement('div');
+      grid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px';
+      panel.appendChild(grid);
+      for (const id of MODE_ORDER) {
+        const def = MODES[id];
+        const b = document.createElement('div');
+        b.style.cssText = 'padding:10px;border-radius:12px;background:#ffffff12;border:1px solid #ffffff2a';
+        const t1 = document.createElement('div');
+        t1.textContent = def.name;
+        t1.style.cssText = 'font-size:14px;font-weight:700';
+        const t2 = document.createElement('div');
+        t2.textContent = def.short;
+        t2.style.cssText = 'font-size:11px;opacity:.7';
+        b.appendChild(t1); b.appendChild(t2);
+        b.addEventListener('pointerdown', () => {
+          const pc = S.cfg ? S.cfg.playerCount : 8;
+          panel.style.display = 'none';
+          try { start({ mode: id, playerCount: pc, countdown: 3 }); } catch (e) {}
+        });
+        grid.appendChild(b);
+      }
+      try { (document.body || document.documentElement).appendChild(panel); } catch (e) { return null; }
+    }
+    if (open !== false) panel.style.display = panel.style.display === 'flex' ? 'none' : 'flex';
+    return panel;
+  }
+
+  function pickerButton() {
+    if (typeof document === 'undefined' || document.getElementById('modes-pickbtn')) return;
+    const b = document.createElement('div');
+    b.id = 'modes-pickbtn';
+    b.textContent = '⚔';
+    b.style.cssText = 'position:fixed;left:10px;top:56px;width:36px;height:36px;border-radius:50%;' +
+      'background:#000000a8;border:1px solid #ffffff45;color:#fff;display:flex;align-items:center;' +
+      'justify-content:center;font-size:18px;z-index:8';
+    b.addEventListener('pointerdown', () => picker());
+    try { (document.body || document.documentElement).appendChild(b); } catch (e) {}
   }
 
   /* ---- 300: وضع المشاهدة (بنجهّز القايمة؛ الكاميرا محتاجة سطر في main) ---- */
@@ -1473,7 +1667,7 @@ function create(ctx) {
     return MODE_ORDER.map(id => {
       const d = MODES[id];
       return {
-        id, key: d.key, name: tr(d.key) || d.name, short: d.short,
+        id, key: d.key, name: (tr(d.key) && tr(d.key) !== d.key) ? tr(d.key) : d.name, short: d.short,
         desc: d.desc, descKey: d.descKey,
         teams: d.teamsAllowed.slice(), teamBased: d.teamBased,
         times: d.times.slice(), time: d.time,
@@ -1507,7 +1701,9 @@ function create(ctx) {
     pullEntities();
     if (S.zone) tickZone(ms);
     if (S.mode === 'control') tickControl(ms);
-    if (S.mode === 'defend') tickDefend(ms);
+    if (S.mode === 'defend' || S.mode === 'zombies') tickDefend(ms);
+    if (S.mode === 'bomb') tickBomb(ms);
+    if (S.mode === 'ctf') tickCtf(ms);
     tickRules(ms);
     tickRespawns();
     checkEnd();
@@ -1527,7 +1723,8 @@ function create(ctx) {
     reportKill, reportDeath, reportRespawn, reportShot,
     setEntities: applyEntities, setMap, setConfig, setTime, setPlayerCount, setTeams,
     spawnPoint, canRespawn, outside, zone: () => S.zone, rulesLines,
-    applyWeather, dropAirdrop, startRedZone, spectateTargets, endRound,
+    applyWeather, dropAirdrop, startRedZone, spectateTargets, endRound, picker,
+    MODE_ORDER,
     flare: () => dropAirdrop(),
     points: () => S.points, waves: () => S.waves,
     on, off, destroy,
@@ -1535,6 +1732,7 @@ function create(ctx) {
     phase: () => S.phase
   };
   api.__state = S;
+  try { pickerButton(); } catch (e) {}
   return api;
 }
 
