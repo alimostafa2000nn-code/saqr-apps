@@ -349,7 +349,14 @@ export function row(ids) {
 }
 
 // bots.js بينادي get('wpnmesh').build — قبل كده كان فيه __WPNMESH بس، والـregistry بيرجّع undefined
-register('wpnmesh', { build, meshIdFor, row, preload, glbLoaded, setAliases });
+register('wpnmesh', {
+  build, meshIdFor, row, preload, glbLoaded, setAliases,
+  /* مكتبة: مفيش تهيئة ولا تحديث — بس لازم يبقوا موجودين.
+     shared.js بينادي m.init/m.update على كل موديول مسجّل، والـProxy بيلوّج
+     'not provided' كل مرة — يعني كل فريم في updateAll. */
+  init() { return true; },
+  update() { },
+});
 
 if (typeof window !== 'undefined') {
   window.__WPNMESH = { build, meshIdFor, row, preload, glbLoaded, setAliases, SPEC, PROCEDURAL_ONLY };

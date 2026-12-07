@@ -348,4 +348,7 @@ register('weaponsscreen', {
       window.__WSCREEN = { open, close, isOpen, list, state: () => ({ open: S.open, cat: S.cat, count: ensureRows().length }) };
     }
   },
+  /* شاشة — بتتحدث بالـDOM مش باللوب، بس لازم يبقى موجود
+     (shared.js بينادي m.update على كل موديول مسجّل) */
+  update() { },
 });

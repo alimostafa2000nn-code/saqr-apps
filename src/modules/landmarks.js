@@ -115,4 +115,7 @@ register('landmarks', {
     } catch (e) {}
     return S.loading;
   },
+  /* ثابت بعد البناء — مفيش تحديث كل فريم، بس لازم يبقى موجود
+     (shared.js بينادي m.update على كل موديول مسجّل) */
+  update() { },
 });

@@ -2004,7 +2004,24 @@ const MOD = {
       /* كم مرة فريق الخرايط نادى عقود المركونة (إثبات التوصيل) */
       parkedStats: () => Object.assign({ calls: 0, inst: 0, single: 0, pts: [] }, V.paxStat || {}),
       /* تشخيص: حط عربية مركونة في مكان محدد قدام اللاعب (للفحص البصري) */
-      spawnParkedAt: (x, z, ry) => { try { const m = parkedCarsMesh([{ x, z, ry: ry || 0 }]); if (m) V.ctx.scene.add(m); return !!m; } catch (e) { return false; } },
+      spawnParkedAt: (x, z, ry) => {
+        try {
+          const m = parkedCarsMesh([{ x, z, ry: ry || 0 }]);
+          if (!m) return { ok: false, why: 'null' };
+          V.ctx.scene.add(m);
+          const col = m.geometry && m.geometry.attributes && m.geometry.attributes.color;
+          return {
+            ok: true, parent: !!m.parent, inScene: V.ctx.scene.children.indexOf(m) >= 0,
+            visible: m.visible, count: m.count, frustumCulled: m.frustumCulled,
+            verts: m.geometry && m.geometry.attributes.position ? m.geometry.attributes.position.count : 0,
+            hasColor: !!col, matVC: !!(m.material && m.material.vertexColors),
+            instColor: !!m.instanceColor, y: m.position.y, sceneKids: V.ctx.scene.children.length,
+            matrix: (() => { try { const mm = new THREE.Matrix4(); m.getMatrixAt(0, mm); return mm.elements.map((n) => +n.toFixed(2)); } catch (e) { return String(e.message); } })(),
+            bbox: (() => { try { m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox; return [b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z].map((n) => +n.toFixed(2)); } catch (e) { return String(e.message); } })(),
+            nan: (() => { try { const a = m.geometry.attributes.position.array; for (let i = 0; i < a.length; i++) if (!isFinite(a[i])) return true; return false; } catch (e) { return 'err'; } })(),
+          };
+        } catch (e) { return { ok: false, why: String(e && e.message) }; }
+      },
       state: () => ({
         ready: V.ready, err: V.err, placed: V.placed, src: V.src, off: V.off,
         driving: V.driving ? V.driving.spec.ar : null,

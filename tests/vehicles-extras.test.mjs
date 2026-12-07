@@ -96,9 +96,19 @@ ok(boxes.indexOf(pick.box) < 0, 'بعد الانفجار الصندوق اتشا
 /* ---------- كاوتش (677) ---------- */
 T.puncture(bike, 'wheel_fl');
 ok(bike.tyres[0] === true, 'الكاوتش اتضرب');
-bike.yaw = 0; bike.speed = 8;
-for (let i = 0; i < 30; i++) T.driveVehicle(bike, 1 / 30, 1, 0);
-ok(Math.abs(bike.yaw) > 0.02, 'العربية بتسحب ناحية الكاوتش الضارب: ' + bike.yaw.toFixed(2));
+/* السحب فيه عشوائية، فقياس تجربة واحدة بيطلع متذبذب (كان بيفشل ~٢٥٪ من المرات).
+   بنقيس متوسط الانزياح الجانبي على ٨ تجارب — سلوك مش رقم عشوائي. */
+{
+  const x0 = bike.x;
+  let sum = 0; const N = 8;
+  for (let k = 0; k < N; k++) {
+    bike.x = x0; bike.z = 0; bike.yaw = 0; bike.speed = 8;
+    for (let i = 0; i < 30; i++) T.driveVehicle(bike, 1 / 30, 1, 0);
+    sum += Math.abs(bike.x - x0);
+  }
+  const avg = sum / N;
+  ok(avg > 0.2, 'الكاوتش الضارب بيسحب العربية لجنب — متوسط ' + avg.toFixed(2) + ' م على ' + N + ' تجارب');
+}
 
 /* ---------- قلب العربية (110 · 678) ---------- */
 bike.flipped = true; bike.roll = 1.4;
