@@ -110,7 +110,7 @@ function mk(tag, id, css) {
 }
 
 import * as af from '../modules/audio_free.js';
-import { on, get, register } from '../shared.js';
+import { on, get } from '../shared.js';
 import * as mm from '../modules/minimap.js';
 
 let _el = null;
@@ -118,20 +118,6 @@ export function registerAction(id, icon, cb, where) { return _el && _el.register
 export function removeAction(id) { if (_el && _el.removeAction) _el.removeAction(id); }
 
 export function listActions() { return (_el && _el.listActions) ? _el.listActions() : []; }
-
-// hud.js مكانش مسجّل في الـregistry خالص → get('hud') كان undefined،
-// وأي حد بينادي get('hud').registerAction كان بياخد undefined بهدوء.
-try {
-  if (typeof register === 'function') {
-    register('hud', {
-      init() {},
-      registerAction,
-      removeAction,
-      listActions,
-      setProneButton
-    });
-  }
-} catch (e) { console.warn('[hud] register', e); }
 
 // زر الانبطاح: مخفي افتراضيًا، بيتفعّل من الإعدادات (settings.prone)
 export function setProneButton(on) {
@@ -264,6 +250,17 @@ export function initHud(opts) {
   el.listActions = function () { return [..._regActs.keys()]; };
   _el = el;
   el._hooks = hooks;
+  // modules/hud.js هو اللي بيسجّل 'hud' في الـregistry. بنضيف الـAPI على نفس الكائن
+  // هنا (وقت init) عشان get('hud').registerAction يشتغل لأي موديول بيستهلكه.
+  try {
+    const reg = (typeof get === 'function') ? get('hud') : null;
+    if (reg && typeof reg === 'object') {
+      reg.registerAction = el.registerAction;
+      reg.removeAction = el.removeAction;
+      reg.listActions = el.listActions;
+      reg.setProneButton = setProneButton;
+    }
+  } catch (e) {}
 
   let _aux = null;
   function _auxBox() {
