@@ -659,7 +659,7 @@ function shoot(){
       _dm=Math.max(1,Math.round(_dm));
       b.hp-=_dm;
       sfx.hit(head);try{af.hit()}catch(e){};
-      try{emit(EV.HIT,{target:'bot'+bots.indexOf(b),damage:_dm,by:'player',head:head,zone:zone})}catch(e){}
+      try{emit(EV.HIT,{target:'bot'+bots.indexOf(b),damage:_dm,by:'player',head:head,zone:zone,point:h.point.clone()})}catch(e){}
       // ٥٧/٥٨: رد الفعل + علامة الإصابة + رقم الضرر
       try{if(CB&&CB.hitMarker)CB.hitMarker(b.hp<=0,_dm,h.point)}catch(e){}
       try{if(CB&&CB.damageNumber)CB.damageNumber(_dm,h.point,head)}catch(e){}
