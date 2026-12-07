@@ -101,7 +101,7 @@ ok(Array.isArray(api.spectateTargets()) && api.spectateTargets().length === 0, '
 const { game: SHARED } = await import('../src/shared.js');
 SHARED.P = { x: 0, z: 0, hp: 100, dead: 0 };
 
-ok(M.menu().length === 20, 'menu lists 20 modes');
+ok(M.menu().length >= 20, 'menu lists 20+ modes');
 M.start({ mode: 'tdm40', playerCount: 6, countdown: 0 });
 ok(api.config().scoreLimit === 40, '157/344: first team to 40');
 M.start({ mode: 'tdm50', playerCount: 6, countdown: 0 });
@@ -134,6 +134,43 @@ SHARED.P.x = C.a.x; SHARED.P.z = C.a.z;
 api.update(0.05, performance.now());
 C = api.state().rules.ctf;
 ok(C.carried === 0 && C.scores[0] === 1, '328: bringing the flag home scores');
+
+/* ---- الدفعة 5: فلوس / خروج / سباق الأسلحة / ضربة جوية ---- */
+ok(M.menu().length === 22, 'menu lists 22 modes');
+
+/* 165 */
+M.start({ mode: 'cash', playerCount: 4, countdown: 0 });
+let CA = api.state().rules.cash;
+ok(CA && CA.target === 500 && CA.left === 14, '165: cash run spawns pickups with a target');
+const cashState = api.__state;
+const firstItem = cashState.cash.items[0];
+SHARED.P.x = firstItem.x; SHARED.P.z = firstItem.z;
+api.update(0.05, performance.now());
+ok(api.state().rules.cash.got > 0, '165: walking over cash collects it');
+
+/* 310/320/321 */
+M.start({ mode: 'extract', playerCount: 4, countdown: 0 });
+let EX = api.state().rules.extract;
+ok(EX && EX.exits.length === 2, '311: two random extraction points');
+SHARED.P.x = EX.exits[0].x; SHARED.P.z = EX.exits[0].z;
+for (let i = 0; i < 120; i++) api.update(0.05, performance.now());   // 6 ثواني
+ok(api.state().rules.extract.done === true, '310: holding in the exit extracts you');
+ok(api.state().phase === 'over' && api.state().result.reason === 'extract', '321: extracting ends the match');
+
+/* 327 */
+M.start({ mode: 'gunGame', playerCount: 4, countdown: 0 });
+let LD = api.state().rules.ladder;
+ok(LD && LD.total === 8 && LD.weapon === 'pistol', '327: ladder starts on a pistol with 8 steps');
+const adv = api.ladderAdvance();
+ok(adv && adv.step === 1 && adv.weapon !== 'pistol', '327: a kill moves you up the ladder');
+
+/* 306: ضربة جوية */
+let dmgTaken = 0;
+const api2 = M.init({ player: { damage: (n) => { dmgTaken += n; } } });
+api2.start({ mode: 'classic', playerCount: 4, countdown: 0 });
+api2.airstrike(SHARED.P.x, SHARED.P.z, { delay: 100, radius: 15 });
+for (let i = 0; i < 10; i++) api2.update(0.05, performance.now());
+ok(dmgTaken > 0, '306: the airstrike damages whoever is inside the marked spot');
 
 console.log((fail === 0 ? 'ALL MODES TESTS PASSED' : 'MODES TESTS FAILED') + ' (' + pass + ' passed, ' + fail + ' failed)');
 if (fail) process.exit(1);
