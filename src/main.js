@@ -61,7 +61,7 @@ import './modules/loadingscreen.js';
 // botselect: الملف عمره ما وصل الفرع (كان بيوقف الـbuild). شاشة البوتات موجودة أصلاً في menu.js (العدد 2-20 + 5 مستويات)
 // import './modules/botselect.js';
 import {initHud as initPhud, updateHud as updatePhud, pushKill} from './ui/hud.js';
-import {P, setup as setupPlayer, move as playerMove, tickRespawn, damage as damagePlayer, toggleCrouch, toggleProne, jump} from './modules/player.js';
+import {P, setup as setupPlayer, move as playerMove, tickRespawn, damage as damagePlayer, toggleCrouch, toggleProne, jump, holdAction} from './modules/player.js';
 import {W, setup as setupWeapons, equip, switchSlot, reload as wReload, giveAmmo, takeWeapon} from './modules/weapons.js';
 function reload(){ try{af.reload(W.id)}catch(e){} return wReload(); }
 
@@ -290,6 +290,9 @@ async function startMatch(cfg){
   return {map:id,mode:mid,phase:modePhase()||null};
 }
 on('menu_start', cfg => { startMatch(cfg).catch(e => console.warn('menu_start', e)); });
+// ٧٥٩: الإنعاش بالضغط المستمر — الحركة بتتقفل من player.js عن طريق holdAction
+on('squad_revive_start', () => { try{holdAction('revive', true)}catch(e){} });
+on('squad_revive_cancel', () => { try{holdAction('revive', false)}catch(e){} });
 // هوك للفرق: تشغيل ماتش كامل في متصفح بلا واجهة بدون المرور على المنيو
 window.__START_MATCH = (mapId, opts) => startMatch(Object.assign({}, opts || {}, {map: mapId || (opts && opts.map) || 'map_arena_yard'}));
 
@@ -883,7 +886,12 @@ function step(dt){
   try{modes.update(dt,now)}catch(e){}
   try{chars.update(dt)}catch(e){}
   const _ph=modePhase();
-  if(_ph!==lastPhase){ if(_ph==='live'){graceUntil=now+3000; try{af.roundStart()}catch(e){}} if(_ph==='over'){try{showResultScreen()}catch(e){console.warn('[results]',e)}} lastPhase=_ph; }
+  if(_ph!==lastPhase){
+    // المنيو لازم يقفل أول ما الماتش يبدأ (كان بيفضل فوق المشهد لما البداية تيجي من غير المنيو)
+    if(_ph==='live'||_ph==='countdown'){ try{menu.close()}catch(e){} }
+    if(_ph==='live'){graceUntil=now+3000; try{af.roundStart()}catch(e){}}
+    if(_ph==='over'){try{showResultScreen()}catch(e){console.warn('[results]',e)}}
+    lastPhase=_ph; }
   modes.setEntities([{id:'player',team:0,x:P.x,z:P.z,alive:!P.dead}].concat(
     bots.map((b,i)=>({id:'bot'+i,team:b.team,x:b.m.position.x,z:b.m.position.z,alive:!!b.m.visible}))));
   for(const it of loot){it.spin+=dt*1.6;it.m.rotation.y=it.spin;it.m.position.y=.34+Math.sin(it.spin)*.06}
