@@ -101,6 +101,7 @@ const BOT_NAMES = ['فهد', 'صقر', 'نمر', 'ذئب', 'أسد', 'سيف', '
 /* سقف البوتات: ٢٠ (قرار علي النهائي ٣:٣٤ — من ٢ لـ٢٠ لاعب، الغالب ٦–١٥).
    التوليد الفعلي محدود كمان بـbotCap() في main.js وmaxBots في bots.js — الاتنين مش ملفي. */
 const MAX_BOTS = 20;
+const MIN_BOTS = 2;                       // السلايدر: ٢–٢٠
 /* ألوان السكواد: كل زميل لون ثابت وواضح (زي ببجي) */
 const SQ_COLORS = ['#d8b45a', '#6ea8fe', '#69db7c', '#ffa94d'];
 
@@ -2196,7 +2197,7 @@ function create(ctx) {
             d.addEventListener('pointerdown', fn);
             return d;
           };
-          const minus = mk('−', () => { FLOW.bots = Math.max(0, num(FLOW.bots, 0) - 1); paint(); });
+          const minus = mk('−', () => { FLOW.bots = Math.max(MIN_BOTS, num(FLOW.bots, 0) - 1); paint(); });   // ٢–٢٠ (قرار ٣:٤٨)
           const plus = mk('+', () => { FLOW.bots = Math.min(MAX_BOTS, num(FLOW.bots, 0) + 1); paint(); });
           const side = document.createElement('div');
           side.textContent = FLOW.botsSide === 'me' ? 'معايا' : FLOW.botsSide === 'both' ? 'الاتنين' : 'ضدي';
