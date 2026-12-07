@@ -2060,13 +2060,15 @@ function create(ctx) {
           const bp = botPlan({ botCount: FLOW.bots, botSide: FLOW.botsSide, playerCount: Math.max(1, (flowState().roster || []).length || 1) });
           const brow = document.createElement('div');
           brow.style.cssText = 'display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:#ffffff10;font-size:13px';
+          const grp = document.createElement('div');
+          grp.style.cssText = 'display:flex;align-items:center;gap:0;border-radius:10px;overflow:hidden;border:1px solid #ffffff2a';
           const lab = document.createElement('div');
           lab.textContent = 'البوتات: ' + AD(bp.count) + (bp.me && bp.vs ? ' (معاك ' + AD(bp.me) + ' · ضدك ' + AD(bp.vs) + ')' : '');
           lab.style.cssText = 'margin-inline-end:auto';
           const mk = (txt, fn) => {
             const d = document.createElement('div');
             d.textContent = txt;
-            d.style.cssText = 'padding:4px 12px;border-radius:9px;background:#ffffff22;font-weight:700';
+            d.style.cssText = 'padding:4px 14px;background:#ffffff22;font-weight:700;border-inline-start:1px solid #ffffff2a';
             d.addEventListener('pointerdown', fn);
             return d;
           };
@@ -2074,9 +2076,10 @@ function create(ctx) {
           const plus = mk('+', () => { FLOW.bots = Math.min(20, num(FLOW.bots, 0) + 1); paint(); });
           const side = document.createElement('div');
           side.textContent = FLOW.botsSide === 'me' ? 'معايا' : FLOW.botsSide === 'both' ? 'الاتنين' : 'ضدي';
-          side.style.cssText = 'padding:4px 12px;border-radius:9px;background:#d8b45a;color:#111;font-weight:700';
+          side.style.cssText = 'padding:4px 14px;background:#d8b45a;color:#111;font-weight:700';
           side.addEventListener('pointerdown', () => { FLOW.botsSide = FLOW.botsSide === 'vs' ? 'me' : FLOW.botsSide === 'me' ? 'both' : 'vs'; paint(); });
-          brow.appendChild(lab); brow.appendChild(minus); brow.appendChild(plus); brow.appendChild(side);
+          grp.appendChild(minus); grp.appendChild(plus); grp.appendChild(side);
+          brow.appendChild(lab); brow.appendChild(grp);
           box.appendChild(brow);
         } catch (e) {}
         /* حجم الخريطة: تلقائي / صغيرة / وسط / كبيرة */
@@ -2086,7 +2089,9 @@ function create(ctx) {
           row2.style.cssText = 'display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:#ffffff10;font-size:13px';
           const lab2 = document.createElement('div');
           const pv = mapScale({ mapSize: ms, playerCount: Math.max(1, (flowState().roster || []).length || 1), botCount: FLOW.bots });
-          lab2.textContent = 'حجم الخريطة: ' + (ms === 'small' ? 'صغيرة' : ms === 'medium' ? 'وسط' : ms === 'large' ? 'كبيرة' : 'تلقائي') + ' (' + AD(Math.round(pv * 100)) + '٪)';
+          lab2.textContent = ms === 'auto'
+            ? 'حجم الخريطة: تلقائي'
+            : 'حجم الخريطة: ' + (ms === 'small' ? 'صغيرة' : ms === 'medium' ? 'وسط' : 'كبيرة') + ' (' + AD(Math.round(pv * 100)) + '٪)';
           lab2.style.cssText = 'margin-inline-end:auto';
           const btn2 = document.createElement('div');
           btn2.textContent = 'تغيير';
