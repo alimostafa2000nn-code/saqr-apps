@@ -73,6 +73,7 @@ const ATT = {
   bullet_loops: { slot: 'stock', reloadMul: 0.78, tubeOnly: true, note: 'تلقيم أسرع' },
   // ليزر
   laser: { slot: 'laser', spreadH: 0.72, spreadV: 0.72, note: 'ضرب أدق من الوسط' },
+  flashlight: { slot: 'light', light: true, note: 'كشاف — بيولّع قدامك في الضلمة' },
 };
 
 const SLOTS = [
@@ -82,6 +83,7 @@ const SLOTS = [
   { key: 'grip', label: 'المقبض' },
   { key: 'stock', label: 'الأخمص' },
   { key: 'laser', label: 'الليزر' },
+  { key: 'light', label: 'الكشاف' },
 ];
 
 // ---------- الحالة ----------
@@ -113,7 +115,7 @@ function getAtt(id) {
   const a = S.saved[id] || {};
   const pick = (slot) => ((a[slot] && !isLocked(id, slot)) ? a[slot] : null);
   return { optic: pick('optic'), muzzle: pick('muzzle'), mag: pick('mag'),
-    grip: pick('grip'), stock: pick('stock'), laser: pick('laser') };
+    grip: pick('grip'), stock: pick('stock'), laser: pick('laser'), light: pick('light') };
 }
 
 // ---------- الحساب ----------
@@ -122,7 +124,7 @@ const _EC = { key: '', val: null };
 function effects(id) {
   const base = WEAPONS[id] || {};
   const a = getAtt(id);
-  const key = id + '|' + [a.optic, a.muzzle, a.mag, a.grip, a.stock, a.laser].join(',');
+  const key = id + '|' + [a.optic, a.muzzle, a.mag, a.grip, a.stock, a.laser, a.light].join(',');
   if (_EC.key === key && _EC.val) return _EC.val;
   const sp = SPEC[id] || {};
   const cat = sp.category_en || '';
@@ -156,6 +158,7 @@ function effects(id) {
   const reload = base.reload ? Math.round(base.reload * m.reloadMul * 100) / 100 : 0;
   const val = {
     id, optic: a.optic, muzzle: a.muzzle, mag: a.mag, grip: a.grip, stock: a.stock, laser: a.laser,
+    light: a.light === 'flashlight',
     baseMag: base.mag || 0, baseReload: base.reload || 0,
     magNow: mag, reloadNow: reload, soundFire,
     flashScale: flash, flashOpacity,
@@ -385,9 +388,46 @@ function build() {
   return root;
 }
 
+// ---------- الكشاف: SpotLight واحد لكل اللعبة ----------
+// الإضاءة غالية على الموبايل، فمفيش ضوء لكل سلاح: ضوء واحد بيتعمل مرة واحدة، بيقعد مع الكاميرا،
+// وبيتشغّل/بيطفي حسب الملحق. مفيش ظلال (castShadow=false) عشان التكلفة.
+let LIGHT = null, LIGHT_TGT = null;
+function ensureLight() {
+  if (LIGHT) return LIGHT;
+  const cam = S.ctx && S.ctx.camera;
+  if (!cam || typeof cam.add !== 'function') return null;
+  LIGHT = new THREE.SpotLight(0xfff2cc, 0, 30, Math.PI / 7, 0.45, 1.1);
+  LIGHT.castShadow = false;
+  LIGHT.position.set(0.22, -0.16, -0.28);
+  LIGHT.visible = false;
+  LIGHT_TGT = new THREE.Object3D();
+  LIGHT_TGT.position.set(0, 0, -1);
+  try { cam.add(LIGHT); cam.add(LIGHT_TGT); } catch (e) { LIGHT = null; return null; }
+  LIGHT.target = LIGHT_TGT;
+  return LIGHT;
+}
+function applyLight(id) {
+  const on = !!effects(id || (W && W.id)).light;
+  const l = ensureLight();
+  if (!l) return false;
+  l.visible = on;
+  l.intensity = on ? 26 : 0;
+  return on;
+}
+function countSpots() {
+  const seen = new Set(); let n = 0;
+  const visit = (root) => {
+    if (!root || typeof root.traverse !== 'function') return;
+    root.traverse(o => { if (o.isSpotLight && !seen.has(o)) { seen.add(o); n++; } });
+  };
+  visit(S.ctx && S.ctx.scene); visit(S.ctx && S.ctx.camera);
+  return n;
+}
+
 function fits(id, slot) {
   const list = fitsFor(SPEC[id] || {}, WEAPONS[id] || {});
   if (slot === 'optic') return OPTIC_ORDER.filter(o => list.indexOf(o) >= 0);
+  if (slot === 'light') return ['flashlight'];          // الكشاف بيركب على أي سلاح
   return list.filter(a => SLOT_OF[a] === slot);
 }
 
@@ -530,6 +570,7 @@ function set(id, slot, att) {
   } else if (slot === 'optic') {
     patchOptic(id, effects(id).engineOptic);
   }
+  if (slot === 'light') applyLight(id);
   if (S.open && S.wid === id) renderBody();
   return true;
 }
@@ -586,6 +627,8 @@ const api = {
         flash: () => (S.flash ? { visible: S.flash.visible, scale: S.flash.scale.x, childOfModel: S.flash.parent === (W && W.model) } : null),
         mods: (id) => mods(id),
         ecoLevel, isLocked, killsLeft, slotReq,
+        light: () => (LIGHT ? { visible: !!LIGHT.visible, intensity: LIGHT.intensity, spots: countSpots() } : null),
+        setLight: (id) => applyLight(id),
         state: () => ({ open: S.open, wid: S.wid, saved: S.saved, defMag: W && W.def ? W.def.mag : null }),
       };
     }
@@ -595,5 +638,7 @@ const api = {
   get: getAtt,
   effects, mods,
   isSuppressed: (id) => effects(id || (W && W.id)).suppressed,
+  light: () => (LIGHT ? { visible: !!LIGHT.visible, intensity: LIGHT.intensity, spots: countSpots() } : null),
+  setLight: (id) => applyLight(id),
 };
 register('attach', api);
