@@ -18,7 +18,7 @@ globalThis.location = { search: '' };
 const LS = new Map();
 globalThis.localStorage = { getItem: k => (LS.has(k) ? LS.get(k) : null), setItem: (k, v) => LS.set(k, String(v)), removeItem: k => LS.delete(k) };
 
-const { registry } = await import('../src/shared.js');
+const { registry, emit, EV } = await import('../src/shared.js');
 const G = await import('../src/modules/grenades.js');
 const { TYPES } = G;
 
@@ -123,6 +123,19 @@ const tSmoke = performance.now();
 for (let i = 0; i < 120; i++) mod.update(0.2, tSmoke + i * 200);
 ok(geoDisposed === 0, 'جزيئات الدخان ماعملتش dispose للـgeometry المشترك');
 ok(scene.children.filter(o => o.isSprite).length <= spriteBase, 'جزيئات الدخان اتشالت من المشهد بعد ما خلصت');
+
+/* ---------- ماتش جديد: الشنطة ترجع مليانة واللي فاضل من الماتش القديم بيتشال ---------- */
+window.__GREN.smokeAt(0, 0);
+ok(window.__GREN.blocked(-6, 0, 6, 0) === true, 'قبل الماتش الجديد: الدخان شغال');
+emit(EV.MATCH_START, { respawn: false });
+ok(window.__GREN.count('frag') === TYPES.frag.n, 'ماتش جديد بيرجّع سعة القنابل: ' + window.__GREN.count('frag'));
+ok(window.__GREN.blocked(-6, 0, 6, 0) === false, 'دخان الماتش اللي فات اتشال');
+ok(window.__GREN.state().live === 0, 'مفيش قنابل في الهوا من الماتش اللي فات');
+window.__GREN.type('frag');
+ok(window.__GREN.throw() === true, 'رمية بعد الماتش الجديد');
+const afterThrow = window.__GREN.count('frag');
+emit(EV.MATCH_START, { respawn: true });
+ok(window.__GREN.count('frag') === afterThrow, 'الـrespawn مش بيرجّع القنابل (' + afterThrow + ')');
 
 console.log(fail ? '\n' + fail + ' FAILED' : '\nALL GRENADE TESTS PASSED', '(' + pass + ' passed)');
 process.exit(fail ? 1 : 0);
