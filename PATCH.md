@@ -44,3 +44,7 @@ node tests/vehicles.test.mjs     # ALL VEHICLE TESTS PASSED (22 passed)
 
 ## ملاحظة على النصوص
 `www/assets/i18n/strings_characters.json` فيه نصوص شاشة الشخصيات والسكنات. الكود حاليًا بيستخدم قاموس صغير جوه `charselect.js` (عربي/إنجليزي) كـfallback، فالشاشة شغالة من غيره. ربط الملف بمحمّل النصوص محتاج سطر في `strings.js`/`shared.js` — مش من ملفاتي، فمطلوب من المهندس لو عايز الملف هو المصدر الوحيد.
+
+## تحديث (كاش المواد)
+- `make()` بقت تعمل clone من **مشهد ملون واحد لكل (تنويعة، سكن)** — ٦٠ مشهد بدل ~١٢ مادة لكل بوت (~٢٤٠ مادة لـ٢٠ بوت). الفرق في `patches/characters.patch` (`paintedScene` + `paintedCache`).
+- `setTeam` مبقتش تلمس مواد مشتركة: بتعمل clone لمواد الفريق بس، فاللون مش بيتسرّب بين البوتس.
