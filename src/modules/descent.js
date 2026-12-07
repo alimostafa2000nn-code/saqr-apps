@@ -348,6 +348,8 @@ export function start(opts) {
   if (cm && ctx.scene && !cm.parent) ctx.scene.add(cm);
   if (cm) { cm.visible = false; }
   dom(); show('mqd-hud', true); show('mqd-btns', true); show('mqd-map', true);
+  drawMap();            // الخريطة بترسم أول فريم — مش مستطيل فاضي
+  S.domShown = true;
   try { applyCamera(0); } catch (e) {}
   refreshButtons();
   S.ready = true;
@@ -563,6 +565,11 @@ function updateHud() {
 }
 
 export function update(dt, now) {
+  // بره النزول: كل لوحات descent مقفولة (مش شفافة — display:none)
+  if (S.phase === 'idle' && S.domShown) {
+    S.domShown = false;
+    try { show('mqd-hud', false); show('mqd-btns', false); show('mqd-map', false); } catch (e) {}
+  }
   if (!S.ready) return;
   const ctx = S.ctx;
   if (!ctx || !ctx.P) return;
@@ -586,7 +593,7 @@ export function cancel() {
   S.phase = 'idle';
   S.ready = false;
   S.t = 0; S.cine = 0; S.dive = 0; S.boost = 0; S.jumps = 0; S.mark = null; S.path = null;
-  S.plane = null; S.chute = null;
+  S.plane = null; S.chute = null; S.domShown = false;
   if (S.planeMesh) S.planeMesh.visible = false;
   if (S.chuteMesh) S.chuteMesh.visible = false;
   try { setText('mqd-hud', ''); } catch (e) {}

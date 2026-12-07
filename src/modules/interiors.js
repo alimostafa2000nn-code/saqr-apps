@@ -487,6 +487,19 @@ function townShell(ctx, out, b, idx) {
   push(-w * 0.34, h + 0.9, -d * 0.34, 0.08, 1.4, 0.08, 0x7d7f7a);
   push(w * 0.06, h + 0.9, -d * 0.34, 0.08, 1.4, 0.08, 0x7d7f7a);
   push(-w * 0.14, h + 1.55, -d * 0.34, w * 0.4, 0.03, 0.03, 0xe8e4d8);
+  // ---- الأوضة تبان مسكونة: سرير + دولاب + سجادة + كرتونة ----
+  {
+    const bx = -w * 0.28, bz = -d * 0.28;
+    push(bx, 0.22, bz, 2.0, 0.44, 0.95, 0x6b4a30, 'wood', true, 0);          // سرير
+    push(bx, 0.55, bz, 1.9, 0.22, 0.86, 0xd8cfbc, 'trim', false, 0);        // مرتبة
+    push(bx - 0.75, 0.72, bz, 0.42, 0.16, 0.8, 0xe8e2d2, 'trim', false, 0); // مخدة
+    push(bx + 1.02, 0.5, bz, 0.1, 0.9, 0.95, 0x6b4a30, 'wood', false, 0);   // ظهر السرير
+    push(-(w / 2 - 0.45), 1.05, d * 0.12, 0.55, 2.1, 1.3, 0x7a5330, 'wood', true, 0); // دولاب
+    push(-(w / 2 - 0.45), 1.05, d * 0.12 + 0.66, 0.06, 1.9, 0.06, 0xc9b26a);
+    push(w * 0.1, 0.02, -d * 0.05, 2.6, 0.03, 2.0, 0x8a5a3a, 'trim', false, 0); // سجادة
+    push(w * 0.32, 0.22, -d * 0.34, 0.62, 0.44, 0.62, 0x8a6b40, 'crate', true, 0); // كرتونة
+    S.townProps = (S.townProps || 0) + 1;
+  }
   // ---- 481: بيت بدورين بسلم واحد (للمباني العالية) ----
   if (h >= 5.2) {
     const midY = Math.round((h * 0.5) * 10) / 10;
@@ -500,6 +513,8 @@ function townShell(ctx, out, b, idx) {
     push(x0, midY + 0.45, z0 - run * steps * 0.5, 0.08, 0.9, run * steps, 0x7d7f7a);
     push(x0, midY + 0.45, (z0 - run * steps) - 0.1, 0.08, 0.9, 0.08, 0x7d7f7a);
     S.townStairs = (S.townStairs || 0) + 1;
+    if (!S.stairYs) S.stairYs = [];
+    if (S.stairYs.length < 10) S.stairYs.push(+midY.toFixed(2));
   }
   // ---- 86: سقالات ومعدات بناء ----
   if (idx % 3 === 0) {
@@ -861,6 +876,8 @@ function build(ctx) {
     scaffolds: S.scaffolds || 0,
     facades: S.facades || 0,
     townStairs: S.townStairs || 0,
+    townFurnished: S.townProps || 0,
+    stairYs: S.stairYs || [],
     townParts: all.filter(p => p.townWall || p.townProp).length,
     dressedSpots: (S.townSpots || []).map(b => ({ x: b.x, z: b.z, w: b.w, d: b.d, h: b.h, r: b.r || 0, face: b.face })),
     variants: placed.reduce((m, sp) => { const k = (sp.v || VARIANTS[0]).id; m[k] = (m[k] || 0) + 1; return m; }, {}),
