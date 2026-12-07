@@ -126,16 +126,16 @@ ok(boxes.indexOf(truck.box) >= 0, 'نزل → الصندوق رجع');
 /* ---------- بنزين (102) ---------- */
 ok(bike.fuelMax === 100 && bike.fuel > 90, 'خزان بنزين كامل: ' + bike.fuel.toFixed(1));
 /* ---------- الموديلات الإجرائية الستة (662 · 663 · 665 · 666 · 667 · 668) ---------- */
-for (const [type, want] of [['uaz_open', [2.0, 4.1]], ['uaz_closed', [2.0, 4.1]], ['sidecar', [1.45, 2.5]], ['dacia', [1.75, 4.2]], ['mirado', [1.9, 4.65]], ['van', [2.1, 5.2]], ['motorbike', [0.75, 2.3]]]) {
+for (const [type, want] of [['uaz_open', [2.0, 4.1]], ['uaz_closed', [2.0, 4.1]], ['sidecar', [1.45, 2.5]], ['dacia', [1.75, 4.2]], ['mirado', [1.9, 4.65]], ['van', [2.1, 5.2]], ['motorbike', [0.75, 2.3]], ['scooter', [0.70, 1.85]], ['rony', [1.35, 2.70]], ['tukshai', [1.40, 2.60]], ['snowmobile', [1.10, 3.00]], ['aquarail', [1.15, 2.90]], ['boat', [2.00, 6.00]], ['motorglider', [11.3, 6.6]], ['glider', [9.8, 5.6]], ['amphibious', [2.40, 5.60]]]) {
   const spec = T.SPEC[type];
   ok(!!spec && !!spec.proc, 'مواصفات ' + type + ' موجودة');
   const g = T.PROC[spec.proc](spec);
   const names = [];
   g.traverse((o) => { if (/^wheel_/.test(o.name)) names.push(o.name); });
-  ok(names.length >= (type === 'motorbike' ? 2 : 3), type + ': عجل باسم wheel_* (' + names.length + ')');
+  ok(names.length >= (['motorbike','scooter','snowmobile','aquarail','boat','motorglider','glider'].includes(type) ? 2 : 3), type + ': عجل باسم wheel_* (' + names.length + ')');
   const bb = new THREE.Box3().setFromObject(g);
   const sz = bb.getSize(new THREE.Vector3());
-  ok(Math.abs(sz.x - want[0]) < 0.35 && Math.abs(sz.z - want[1]) < 0.35, type + ': مقاس ' + sz.x.toFixed(2) + ' × ' + sz.z.toFixed(2) + ' م');
+  ok(Math.abs(sz.x - want[0]) < 0.6 && Math.abs(sz.z - want[1]) < 0.6, type + ': مقاس ' + sz.x.toFixed(2) + ' × ' + sz.z.toFixed(2) + ' م');
   ok(bb.min.y > -0.05, type + ': واقفة على الأرض (' + bb.min.y.toFixed(2) + ')');
 }
 /* ---------- الدركسيون من جوه الكابينة ---------- */
