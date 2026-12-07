@@ -72,7 +72,18 @@ function armResume() {
   } catch (e) { logErr('armResume', e); }
 }
 export function resumeAudio() { if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {}); }
+let masterVol = 1;
 export function setMuted(m) { muted = !!m; if (master) master.gain.value = m ? 0 : 0.85; }
+// ٥٥١: مستوى الصوت العام — المسار الوحيد الصح لسلايدر الصوت.
+// settings.js عنده توغلات (on/fx/steps/ambient) بس مفيش سلايدر؛ لو اتضاف:
+//   setSetting('sound.volume', v)  +  A.setMasterVolume(v)  في نفس المكان.
+export function setMasterVolume(v) {
+  const g = clamp01(v);
+  masterVol = g;
+  if (master) master.gain.value = muted ? 0 : g * 0.85;
+  return g;
+}
+export function getMasterVolume() { return masterVol; }
 export function isMuted() { return muted; }
 export function getCtx() { return initAudio(); }
 export function buses() { initAudio(); return BUS; }
