@@ -655,14 +655,13 @@ function shoot(){
       const head=zone==='head';
       let _dm=d.dmg*(head?(d.hs||2):(zone==='leg'?0.78:(zone==='arm'?0.82:1)));
       // درع البوت (مستوى البوت، البوتات مش بتلبس عتاد حقيقي)
-      try{if(CB&&CB.botArmor){const ar=CB.botArmor(b);if(ar&&ar.red)_dm*=(1-ar.red)}}catch(e){}
+      try{if(CB&&CB.botArmor){const ar=CB.botArmor(b,zone);if(ar&&ar.red)_dm*=(1-ar.red)}}catch(e){}
       _dm=Math.max(1,Math.round(_dm));
       b.hp-=_dm;
       sfx.hit(head);try{af.hit()}catch(e){};
       try{emit(EV.HIT,{target:'bot'+bots.indexOf(b),damage:_dm,by:'player',head:head,zone:zone,point:h.point.clone()})}catch(e){}
       // ٥٧/٥٨: رد الفعل + علامة الإصابة + رقم الضرر
       try{if(CB&&CB.hitMarker)CB.hitMarker(b.hp<=0,_dm,h.point)}catch(e){}
-      try{if(CB&&CB.damageNumber)CB.damageNumber(_dm,h.point,head)}catch(e){}
       try{if(CB&&CB.flinch)CB.flinch(b,v)}catch(e){}
       if(b.hp<=0){b.m.visible=false;sfx.kill();toast('إصابة قاتلة');try{pushKill('أنت',b.name||'بوت',head)}catch(e){}}}
   }
@@ -975,6 +974,8 @@ addEventListener('mousemove',e=>{if(document.pointerLockElement){
   P.yaw-=e.movementX*k;P.pitch=Math.max(-1.4,Math.min(1.4,P.pitch-e.movementY*k))}});
 addEventListener('mousedown',e=>{if(e.button==0)P.firing=1;if(e.button==2)P.ads=1});
 addEventListener('mouseup',e=>{if(e.button==0)P.firing=0;if(e.button==2)P.ads=0});
+// ضربة بالإيد: combat.melee بياخد ctx الموديول بنفسه (631)
+addEventListener('keydown',e=>{if(e.code==='KeyV'){try{get('combat').melee()}catch(_){}}});
 addEventListener('contextmenu',e=>e.preventDefault());
 
 let GFX=(()=>{try{return localStorage.getItem('maydan_gfx')||'mid'}catch(e){return 'mid'}})();
