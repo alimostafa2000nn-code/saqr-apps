@@ -449,19 +449,21 @@ export function build(spec, skin, boneIndex) {
 // ده الكود اللي بيغيّر شكل الموديل فعلاً: بيعيد بناء ميش العتاد بسكن تاني ويركّبه
 // على نفس السكلتون، فالبوت/اللاعب بيلبس تاني من غير ما الموديل يتعمل من الأول.
 export function applySkin(root, skin, spec) {
-  if (!root) return false;
+  _lastErr = null;
+  if (!root) { _lastErr = 'no root'; return false; }
   const sp = spec || SPECS.get(root.userData && root.userData.variant) || null;
-  if (!sp || !sp.skins || !sp.skins[skin]) return false;
+  if (!sp) { _lastErr = 'variant spec not found'; return false; }
+  if (!sp.skins || !sp.skins[skin]) { _lastErr = 'skin "' + skin + '" not in variant ' + sp.id; return false; }
   let body = null;
   root.traverse(o => {
     if (!body && o.isSkinnedMesh && o.skeleton && o.geometry && o.geometry.attributes.skinWeight
         && !(o.userData && o.userData.gear)) body = o;
   });
-  if (!body || !body.skeleton) return false;
+  if (!body || !body.skeleton) { _lastErr = 'no skinned body found'; return false; }
   const idx = {};
   body.skeleton.bones.forEach((b, i) => { if (b && b.name) idx[b.name] = i; });
   const built = build(sp, skin, idx);
-  if (!built || !built.geometry) return false;
+  if (!built || !built.geometry) { _lastErr = 'gear build returned nothing'; return false; }
   // العتاد القديم يتشال الأول
   const old = [];
   root.traverse(o => { if (o.isMesh && o.userData && o.userData.gear) old.push(o); });
@@ -488,14 +490,34 @@ export function applySkin(root, skin, spec) {
 // المستهلك: أي حد يبعت character:skin بيتغيّر اللبس على الموديل في مكانه
 on('character:skin', d => {
   if (!d) return;
-  const root = d.obj || d.model || null;
-  if (!root) return;
+  // تلات أشكال مقبولة: {obj} أو {model} أو {id} — الـid بيتحل من سجل الموديلات
+  let root = d.obj || d.model || null;
+  if (!root && d.id) root = MODELS.get(d.id) || null;
+  if (!root) {
+    _lastErr = d.id ? ('no model with id ' + d.id + ' — known: ' + [...MODELS.keys()].join(',')) : 'no obj/model/id in payload';
+    if (!_warnedMissing) {
+      _warnedMissing = true;
+      console.warn('[chargear] character:skin: ' + _lastErr);
+    }
+    return;
+  }
   const skin = d.skin;
   const ok = applySkin(root, skin, d.spec);
-  if (!ok) return;
+  if (!ok) { console.warn('[chargear] applySkin failed: ' + _lastErr); return; }
   emit('character:built', { id: (root.userData && root.userData.modelId) || null, obj: root,
     variant: (root.userData && root.userData.variant) || null, skin, reskin: true, by: 'chargear' });
 });
 
 // قايمة الأسماء اللي الفرق تقدر تسمعها/تبعت عليها
 export const EVENTS = { BUILT: 'character:built', SKIN: 'character:skin' };
+
+// سجل الموديلات بالمعرّف: بنسمع character:built اللي character.js بيبعته لما يمرّب موديل،
+// فنبني خريطة id -> موديل. كده أي فريق يقدر يبعت { id, skin } من غير ما يمسك الـObject3D.
+const MODELS = new Map();
+on('character:built', e => { if (e && e.id && e.obj) MODELS.set(e.id, e.obj); });
+export function modelById(id) { return MODELS.get(id) || null; }
+export function modelIds() { return [...MODELS.keys()]; }
+
+let _warnedMissing = false;
+export function lastSkinError() { return _lastErr; }
+let _lastErr = null;

@@ -91,6 +91,20 @@ ok(chargear.build(list[0], 'desert', BONES).geometry.attributes.position.count >
   ok('EVENTS متصدّر', /export const EVENTS/.test(src));
 }
 
+
+// كل سكن في الكتالوج لازم يكون له أصل فعلي (ألوان + تينت) — عشان محدش يبيع سكن مش موجود
+{
+  const need = ['desert', 'night', 'city'];
+  let missing = 0, bad = [];
+  for (const v of list) {
+    for (const k of need) {
+      const s = v.skins && v.skins[k];
+      if (!s || !s.colors || !s.colors.cloth) { missing++; bad.push(v.id + ':' + k); }
+    }
+  }
+  ok(missing === 0, 'كل سكن في الكتالوج له أصل فعلي (' + missing + ' ناقص' + (bad.length ? ': ' + bad.slice(0, 4).join(',') : '') + ')');
+}
+
 console.log(fail === 0 ? `ALL CHARGEAR TESTS PASSED (${pass} passed)` : `CHARGEAR TESTS FAILED (${fail} failed, ${pass} passed)`);
 process.exit(fail === 0 ? 0 : 1);
 
