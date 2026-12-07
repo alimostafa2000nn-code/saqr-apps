@@ -438,12 +438,9 @@ SCREENS.main = () => {
     go('team');
   }));
 
-  // دخول سريع (بند ٥٩٢) + الجديد في النسخة (بند ٥٨٩): صف واحد بعد زر اللعب على طول
+  /* «الجديد في النسخة» (بند ٥٨٩) — «دخول سريع» اتشال: علي رفضه.
+     كان بيدخل اللاعب على طول من غير ما يختار وضع/فريق. المسار الصح: العب → الإعدادات → ابدأ. */
   const rQuick = h('div', 'row');
-  rQuick.appendChild(btn(tr('menu_quick'), '', () => {
-    if (!S.player.name) { go('player', true); return; }
-    startMatch();
-  }));
   rQuick.appendChild(btn(tr('menu_news'), 'gh', () => go('news')));
   box.appendChild(rQuick);
 
