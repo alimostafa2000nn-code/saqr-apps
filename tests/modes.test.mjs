@@ -167,7 +167,7 @@ ok(adv && adv.step === 1 && adv.weapon !== 'pistol', '327: a kill moves you up t
 /* 306: ضربة جوية */
 let dmgTaken = 0;
 const api2 = M.init({ player: { damage: (n) => { dmgTaken += n; } } });
-api2.start({ mode: 'classic', playerCount: 4, countdown: 0 });
+api2.start({ mode: 'classic', playerCount: 4, countdown: 0, squadSize: 0 });   // بلا سكواد: الاختبار عن الضربة الجوية مش عن الفرق
 api2.airstrike(SHARED.P.x, SHARED.P.z, { delay: 100, radius: 15 });
 for (let i = 0; i < 10; i++) api2.update(0.05, performance.now());
 ok(dmgTaken > 0, '306: the airstrike damages whoever is inside the marked spot');
@@ -344,7 +344,7 @@ ok(meRow.accuracy === 50, 'result stats: accuracy = hits/shots (2 shots, 1 hit)'
 
 
 /* ٣: نفس الأرقام لازم توصل لـS.result اللي شاشة النتيجة بتقراه — عن طريق endMatch الحقيقي مش __END */
-M.start({ mode: 'classic', playerCount: 6, countdown: 0 });
+M.start({ mode: 'classic', playerCount: 6, countdown: 0, squadSize: 0 });
 const be3 = (await import('../src/shared.js')).emit;
 be3('shot', { hit: true }); be3('shot', { hit: true }); be3('shot', { hit: false }); be3('shot', { hit: false });
 be3('hit', { by: 'player', damage: 40, head: false });
@@ -389,6 +389,29 @@ const REGM = SH3.registry.get('modes') || {};
 for (const fn of ['roster', 'flow', 'start', 'state', 'scoreboard']) {
   ok(typeof REGM[fn] === 'function', "registry: get('modes')." + fn + ' is a function (consumers call it this way)');
 }
+
+
+/* زي ببجي: كلاسيك ١٢ لاعب = ٣ فرق × ٤، وأنا معايا ٣ زمايل في فريقي */
+M.start({ mode: 'classic', playerCount: 12, countdown: 0 });
+const stSq = M.state();
+ok(stSq.teams.length === 3, 'squad: 12 players in classic = 3 squads of 4');
+const mine = M.scoreboard().find(r => r.human);
+const mates = M.scoreboard().filter(r => r.team === mine.team);
+ok(mates.length === 4, 'squad: my team has 4 (me + 3 mates)');
+
+
+/* زي ببجي: ١١ بوت على «الاتنين» في الكلاسيك = ٣ معايا (سكواد ٤) و٨ ضدّي */
+const planBoth = SH3.registry.get('modes').botPlan({ botCount: 11, botSide: 'both', playerCount: 12, mode: 'classic' });
+ok(planBoth.me === 3 && planBoth.vs === 8, 'squad: 11 bots on both sides = 3 mates (squad of 4) + 8 enemies');
+const planMe = SH3.registry.get('modes').botPlan({ botCount: 6, botSide: 'me', playerCount: 7, mode: 'classic' });
+ok(planMe.me === 3, 'squad: even on my side only, the squad caps at 3 mates');
+
+
+/* قرار علي النهائي (٣:٣٤): من ٢ لـ٢٠ لاعب، السقف ٢٠ */
+const bpMax = SH3.registry.get('modes').botPlan({ botCount: 60, playerCount: 1, botSide: 'vs', mode: 'classic' });
+ok(bpMax.count === 20 && bpMax.total === 21, 'players: the cap is 20 bots (21 with me) even if 60 is asked');
+const bpMin = SH3.registry.get('modes').botPlan({ botCount: 2, playerCount: 1, botSide: 'vs', mode: 'classic' });
+ok(bpMin.count === 2 && bpMin.total === 3, 'players: two bots is a valid small match');
 
 console.log((fail === 0 ? 'ALL MODES TESTS PASSED' : 'MODES TESTS FAILED') + ' (' + pass + ' passed, ' + fail + ' failed)');
 if (fail) process.exit(1);

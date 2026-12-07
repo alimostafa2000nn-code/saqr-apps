@@ -98,6 +98,10 @@ const TEAM_KEYS = ['أ', 'ب', 'ج', 'د'];
 const BOT_NAMES = ['فهد', 'صقر', 'نمر', 'ذئب', 'أسد', 'سيف', 'خالد', 'عمر', 'رمزي', 'جبل',
   'شاهين', 'باز', 'ضرغام', 'حر', 'سنان', 'قناص', 'ظافر', 'مهند', 'راشد', 'عدنان'];
 
+/* سقف البوتات: ٢٠ (قرار علي النهائي ٣:٣٤ — من ٢ لـ٢٠ لاعب، الغالب ٦–١٥).
+   التوليد الفعلي محدود كمان بـbotCap() في main.js وmaxBots في bots.js — الاتنين مش ملفي. */
+const MAX_BOTS = 20;
+
 const MODES = {
   /* كلاسيك: منطقة بتضيق، آخر حي يكسب */
   classic: {
@@ -106,7 +110,8 @@ const MODES = {
     descKey: 'mode_classic_desc',
     teamBased: true, teams: 1, teamsAllowed: [1, 2, 3, 4],
     times: [10, 15, 20, 32], time: 15, respawn: 'none', tickets: 0,   // 718: ٣٢ دقيقة كاملة
-    zone: true, zoneDps: 1, scoreLimit: 0, win: 'survive', record: false
+    zone: true, zoneDps: 1, scoreLimit: 0, win: 'survive', record: false,
+    squad: 4                                   // زي ببجي: ٤ في الفريق
   },
   /* 162: كلاسيك بلا زون — نفس قواعد البقاء من غير دايرة ولا ضرر برّة */
   nozone: {
@@ -307,7 +312,8 @@ const MODES = {
     desc: 'نفس الكلاسيك بس الدايرة بتقفل أسرع، فاللعب مكثف من أول دقيقة.',
     teamBased: true, teams: 1, teamsAllowed: [1, 2, 3, 4],
     times: [8], time: 8, respawn: 'none', tickets: 0,
-    zone: true, zoneDps: 2, scoreLimit: 0, win: 'survive', record: false, fastZone: 1.8
+    zone: true, zoneDps: 2, scoreLimit: 0, win: 'survive', record: false, fastZone: 1.8,
+    squad: 4                                   // نفس السكواد في الماتش السريع
   },
   /* 163/316/331/356: موجات زومبي */
   zombies: {
@@ -458,7 +464,10 @@ function normalize(cfg) {
     mode: modeId,
     map: String(cfg.map || ''),
     playerCount, preset: presetId,
-    teams, teamCount: def.coop ? 1 : (teams === 1 ? playerCount : teams),
+    teams,
+    squadSize: clamp(Math.round(num(cfg.squadSize, def.squad || 0)), 0, 4),
+    /* زي ببجي: لو الوضع ليه سكواد، الفرق بتتقسم على حجم السكواد بدل ما كل لاعب فريق لوحده */
+    teamCount: def.coop ? 1 : (def.squad ? Math.max(1, Math.ceil(playerCount / clamp(Math.round(num(cfg.squadSize, def.squad)), 1, 4))) : (teams === 1 ? playerCount : teams)),
     difficulty: clamp(Math.round(num(cfg.difficulty, 1)), 0, 4),
     timeMinutes,
     respawn, tickets, scoreLimit,
@@ -468,7 +477,7 @@ function normalize(cfg) {
     zoneDps: Math.max(0, num(cfg.zoneDps, def.zoneDps || 1)),
     zoneSpeed: Math.max(0.25, Math.min(4, num(cfg.zoneSpeed, 1))),   // 535
     noBots: !!cfg.noBots,                                            // 543: بلا بوتات (main هو اللي بيرمي البوتات)
-    botCount: clamp(Math.round(num(cfg.botCount, 0)), 0, 20),        // إعداد البوتات من اللوبي أو من start()
+    botCount: clamp(Math.round(num(cfg.botCount, 0)), 0, MAX_BOTS),    // إعداد البوتات من اللوبي أو من start()
     botSide: (cfg.botSide === 'me' || cfg.botSide === 'vs' || cfg.botSide === 'both') ? cfg.botSide : 'vs',
     mapSize: (cfg.mapSize === 'small' || cfg.mapSize === 'medium' || cfg.mapSize === 'large') ? cfg.mapSize : 'auto',
     lobbySeconds: clamp(Math.round(num(cfg.lobbySeconds, 15)), 0, 120),
@@ -2219,7 +2228,7 @@ function create(ctx) {
             return d;
           };
           const minus = mk('−', () => { FLOW.bots = Math.max(0, num(FLOW.bots, 0) - 1); paint(); });
-          const plus = mk('+', () => { FLOW.bots = Math.min(20, num(FLOW.bots, 0) + 1); paint(); });
+          const plus = mk('+', () => { FLOW.bots = Math.min(MAX_BOTS, num(FLOW.bots, 0) + 1); paint(); });
           const side = document.createElement('div');
           side.textContent = FLOW.botsSide === 'me' ? 'معايا' : FLOW.botsSide === 'both' ? 'الاتنين' : 'ضدي';
           side.style.cssText = 'padding:4px 14px;background:#d8b45a;color:#111;font-weight:700';
@@ -2425,13 +2434,16 @@ function create(ctx) {
   function botPlan(cfgIn) {
     const c = cfgIn || S.cfg || {};
     const humans = Math.max(1, num(c.playerCount, 1));
-    const want = Math.max(0, Math.min(20, num(c.botCount, 0)));
-    const n = Math.min(want, 20);   // ٢٠ بوت كاملين — اللاعب مش بيقص من العدد المطلوب
+    const want = Math.max(0, Math.min(MAX_BOTS, num(c.botCount, 0)));
+    const n = Math.min(want, MAX_BOTS);   // سقف البوتات — طلب علي: ٥٠ لاعب في الكلاسيك
     const side = (c.botSide === 'me' || c.botSide === 'vs' || c.botSide === 'both') ? c.botSide : 'vs';
     let me = 0, vs = 0;
-    if (side === 'me') me = n;
+    /* زي ببجي: سكواد من ٤ — فريقي بياخد ٣ بوتات كحد أقصى (أنا + ٣ = ٤) */
+    const sqRaw = Math.round(num(c.squadSize, (MODES[c.mode] && MODES[c.mode].squad) || 0));
+    const sq = sqRaw > 1 ? Math.min(3, sqRaw - 1) : -1;   // -1 = الوضع ملهوش سكواد → القسمة القديمة
+    if (side === 'me') me = sq >= 0 ? Math.min(n, sq) : n;
     else if (side === 'vs') vs = n;
-    else { me = Math.ceil(n / 2); vs = n - me; }   // الفردي يروح لفريقي مش يتقص
+    else { me = sq >= 0 ? Math.min(sq, n) : Math.ceil(n / 2); vs = n - me; }
     return { count: n, side, me, vs, humans, total: humans + n };
   }
 
