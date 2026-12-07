@@ -793,18 +793,4 @@ function repaint(obj, v, skinId) {
   obj.userData.skin = skinId;
 }
 
-on('character:skin', d => {
-  if (!d) return;
-  const rec = d.id ? builtModels.get(d.id) : null;
-  const obj = (rec && rec.obj) || d.obj || d.model || null;
-  if (!obj) return;
-  let entry = rec;
-  if (!entry) for (const r of builtModels.values()) if (r.obj === obj) { entry = r; break; }
-  const v = (entry && entry.v) || variantsList.find(x => x.id === (obj.userData && obj.userData.variant)) || null;
-  if (!v) return;
-  const want = d.skin;
-  if (!(v.skins && v.skins[want])) return;
-  repaint(obj, v, want);
-  if (entry) entry.skin = want;
-  emit('character:built', { id: obj.userData.modelId || null, obj, index: entry ? entry.index : -1, variant: v.id, skin: want, reskin: true });
-});
+// السمّاع اتحوّل لـchargear.js (v14): مكان واحد بس للـcharacter:skin
