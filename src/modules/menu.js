@@ -929,7 +929,8 @@ SCREENS.results = () => {
   auto.textContent = '';
   const row = h('div', 'row');
   row.appendChild(btn('العودة لللوبي', 'p', () => { clearInterval(_autoIv); _autoIv = null; go('main'); }));
-  row.appendChild(btn('مشاهدة', 'gh', () => {
+  // «مشاهدة» كانت بتوعد بكاميرا متابعة مش موجودة — الاسم بقى «النتيجة الحيّة»
+  row.appendChild(btn('النتيجة الحيّة', 'gh', () => {
     clearInterval(_autoIv); _autoIv = null;
     try { close(); } catch (e) {}
     try { if (window.__SB && window.__SB.show) window.__SB.show(20000); } catch (e) {}
