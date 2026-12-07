@@ -503,15 +503,30 @@ function townShell(ctx, out, b, idx) {
   // ---- 481: بيت بدورين بسلم واحد (للمباني العالية) ----
   if (h >= 5.2) {
     const midY = Math.round((h * 0.5) * 10) / 10;
-    push(0, midY - 0.09, -d * 0.24, w - 0.9, 0.18, d * 0.48, 0x9c8f78, 'slab', false, midY);
     const steps = 8, rise = (midY - 0.16) / steps, run = 0.42;
     const x0 = w / 2 - 1.15, z0 = d * 0.18;
+    // بلاطة الدور التاني **بفتحة فوق السلم** (تلات قطع) — كان السلم بيخبط في السقف
+    const zTop = z0 - run * (steps - 1);              // أعلى درجة
+    const zBack = -d * 0.48, zFront = d / 2 - 0.45;
+    const hx0 = x0 - 0.75, hx1 = w / 2 - 0.45;        // الفتحة لازق في الحيط
+    const hz0 = Math.max(zBack + 0.4, zTop - 0.35);   // حد الفتحة من ناحية الظهر (مخرج السلم)
+    const hz1 = z0 + 0.4;                             // حد الفتحة من ناحية القدام
+    push(0, midY - 0.09, (zBack + hz0) / 2, w - 0.9, 0.18, Math.max(0.2, hz0 - zBack), 0x9c8f78, 'slab', false, midY);   // خلف السلم
+    if (zFront - hz1 > 0.2) push(0, midY - 0.09, (hz1 + zFront) / 2, w - 0.9, 0.18, zFront - hz1, 0x9c8f78, 'slab', false, midY); // قدام السلم
+    const bxA = -(w / 2 - 0.45), bxB = hx0;          // شريط جنب السلم
+    if (bxB - bxA > 0.2) push((bxA + bxB) / 2, midY - 0.09, (hz0 + hz1) / 2, bxB - bxA, 0.18, hz1 - hz0, 0x9c8f78, 'slab', false, midY);
     for (let i = 0; i < steps; i++) {
       const yy = 0.16 + rise * (i + 1);
       push(x0, yy - rise / 2, z0 - run * i, 1.2, rise, run, 0x8d8375, 'slab', false, yy);
     }
-    push(x0, midY + 0.45, z0 - run * steps * 0.5, 0.08, 0.9, run * steps, 0x7d7f7a);
-    push(x0, midY + 0.45, (z0 - run * steps) - 0.1, 0.08, 0.9, 0.08, 0x7d7f7a);
+    // درابزين حوالين الفتحة (٣ جوانب — الرابع الحيط). التصادم 2D فلو خليناه صلب
+    // هيبقى حيطة غير مرئية في الدور الأرضي؛ فبيبقى شكله بس + حافة منخفضة.
+    push(hx0, midY + 0.5, (hz0 + hz1) / 2, 0.09, 0.95, hz1 - hz0, 0x7d7f7a);
+    push((hx0 + hx1) / 2, midY + 0.5, hz1, hx1 - hx0, 0.95, 0.09, 0x7d7f7a);
+    push(hx0, midY + 0.06, (hz0 + hz1) / 2, 0.14, 0.12, hz1 - hz0, 0x9c8f78);
+    push((hx0 + hx1) / 2, midY + 0.06, hz1, hx1 - hx0, 0.12, 0.14, 0x9c8f78);
+    push(hx0, midY + 1.0, hz1, 0.09, 0.09, 0.09, 0x7d7f7a);
+    push((hx0 + hx1) / 2, midY + 1.0, hz1, 0.09, 0.09, 0.09, 0x7d7f7a);
     S.townStairs = (S.townStairs || 0) + 1;
     if (!S.stairYs) S.stairYs = [];
     if (S.stairYs.length < 10) S.stairYs.push(+midY.toFixed(2));
