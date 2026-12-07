@@ -734,6 +734,8 @@ export function spawnMapLoot(j, rnd) {
   return made;
 }
 
+export function worldLoot() { return S.loot || (S.ctx && S.ctx.loot) || []; }
+
 export function removeWorld(it) {
   const loot = S.loot || (S.ctx && S.ctx.loot);
   if (!loot) return;
@@ -1710,6 +1712,16 @@ export function resetMatch() {
   defaultInv();
   dropSpawned = false; dropClock = 0; medDropDone = false;
   if (S.drop) { removeWorld(S.drop); S.drop = null; }
+  /* ٧٦٠: كان بيصفّر الجرد بس. عناصر اللوت بتاعة الماتش اللي فات كانت بتفضل
+     في المشهد، فالماتش الجديد بيضيف نسخة تانية فوقها — بوكسين في نفس النقطة
+     بنفس المقاس (اتقاس حي: أزواج ٨٨/٨٩ · ٩٠/٩١ · ٩٢/٩٣ ...). */
+  try {
+    const loot = S.loot || (S.ctx && S.ctx.loot);
+    if (loot && loot.length) {
+      for (const it of loot.slice()) { try { removeWorld(it); } catch (e) {} }
+      if (loot.length) loot.length = 0;
+    }
+  } catch (e) {}
   UI.bag = null; renderBag();
 }
 
@@ -1889,7 +1901,7 @@ export const api = {
   useItem, tickHeal, boostSpeed, canUse, itemLabel, buildingKind, rollItem,
   spawnMapLoot, addWorld, removeWorld, deathBag, airdropAt, dropSpot, makeDropContents,
   takeWorld, pickupNearby, autoPickup, openBag, openDrop, takeAllBag, takeBagItem,
-  damageNumber, hitMarker, toggleInv, renderInv, resetMatch, tick,
+  damageNumber, hitMarker, toggleInv, renderInv, resetMatch, tick, worldLoot,
   startUse, renderNear, openBox, repairBoth, saveLocal, loadLocal,
   wheelSlots, wheelPick, wheelOpen, wheelClose, wheelDrag, wheelUse, wheelState, wheelWhyNot, renderWheel, WHEEL_MAX,
 };
@@ -1917,3 +1929,9 @@ register('lootinv', {
   },
   update(dt, now) { try { tick(dt, now || performance.now()); } catch (e) { console.warn('[lootinv]', e); } },
 });
+
+/* ٧٦٠: هوك تست — يوصّل سياق وهمي (مشهد + لوت) من غير init الكامل */
+export const __test = {
+  setCtx(ctx) { S.ctx = ctx; S.scene = ctx.scene; S.loot = ctx.loot; return true; },
+  state() { return S; }
+};

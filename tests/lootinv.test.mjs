@@ -449,5 +449,21 @@ ok(addItem('battery', 2) > 0 && count('battery') >= 2, 'مواد: البطاري
 ok(addItem('gunpowder', 1) > 0 && count('gunpowder') >= 1, 'مواد: البارود كمان');
 ok(String(itemLabel({ kind: 'gear', id: 'battery', n: 1 })).indexOf('بطارية') >= 0, 'مواد: اللافتة بتطلع اسمها العربي');
 
+/* ٧٦٠: resetMatch لازم يشيل لوت الماتش القديم — كان بيسيبه في المشهد
+   فالماتش الجديد بيضيف نسخة تانية فوقه (بوكسين في نفس النقطة، اتقاس حي). */
+const scene = { kids: [], add(o) { this.kids.push(o); o.parent = this; }, remove(o) { const i = this.kids.indexOf(o); if (i >= 0) this.kids.splice(i, 1); o.parent = null; } };
+LI.__test.setCtx({ scene, loot: [], boxes: [], P: { x: 0, z: 0 }, map: {} });
+LI.resetMatch();
+ok(LI.worldLoot().length === 0, 'لوت: البداية فاضية');
+const w1 = addWorld('ammo', 'ammo_762', 5, 5, { n: 30 });
+const w2 = addWorld('med', 'bandage', 5, 5, { n: 1 });
+ok(LI.worldLoot().length === 2 && scene.kids.length === 2, 'لوت: عنصرين اتضافوا (' + LI.worldLoot().length + ')');
+LI.resetMatch();
+ok(LI.worldLoot().length === 0, 'لوت: resetMatch شال لوت الماتش القديم (' + LI.worldLoot().length + ')');
+ok(scene.kids.length === 0, 'لوت: ميشات اللوت اتشالت من المشهد (' + scene.kids.length + ')');
+addWorld('ammo', 'ammo_762', 5, 5, { n: 30 });
+ok(LI.worldLoot().length === 1 && scene.kids.length === 1, 'لوت: بعد التصفير عنصر واحد بس (' + LI.worldLoot().length + ')');
+LI.resetMatch();
+
 console.log('\n' + (fail ? 'FAILED ' + fail + ' / ' : 'ALL LOOTINV TESTS PASSED (') + (pass + fail) + (fail ? '' : ' passed)'));
 process.exit(fail ? 1 : 0);
