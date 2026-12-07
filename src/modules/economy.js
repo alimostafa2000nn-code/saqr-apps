@@ -1255,9 +1255,55 @@ export function vehiclePaint() {
    المكان بيتحسب في مساحة الموديل (مش مساحة العظمة) عشان يبان على الكتف مهما كانت
    العظمة ملفوفة إزاي. */
 const BADGE = { mesh: null, owner: null, bone: null };
-const BADGE_SIZE = [0.014, 0.060, 0.090];   // متر: ٦ × ٩ سم، سُمك ١.٤ — الوش لبره (+X/−X)
-const BADGE_OFF = [-0.203, 0.004, 0];       // من أصل عظمة shoulder_r لكاب الكتف الظاهر
-const BADGE_TILT = -0.35;                   // ميل ٢٠° عشان اللوحة تتبع تقويس الكتف
+const BADGE_SIZE = [0.008, 0.052, 0.075];   // متر: ٥.٢ × ٧.٥ سم، سُمك ٨ مم — الوش لبره
+const BADGE_OFF = [-0.189, 0.002, 0];       // من أصل عظمة shoulder_r لكاب الكتف الظاهر
+const BADGE_TILT = -0.10;                   // ميل ٦° بس، عشان تلتصق بالقماش مش تطفو
+
+/* رسمة الشارة على canvas: خلفية كحلي، إطار بلون التميمة، وصقر بسيط في النص.
+   بلا صورة خارجية وبلا مكتبة — canvas ٢د بس. */
+function badgeTexture(colorHex) {
+  if (typeof document === 'undefined') return null;
+  let c = null;
+  try { c = document.createElement('canvas'); } catch (e) { return null; }
+  if (!c || typeof c.getContext !== 'function') return null;   // بيئة بلا canvas (تستات نود)
+  c.width = 180; c.height = 128;                              // نفس نسبة وش اللوحة
+  const g = c.getContext('2d');
+  if (!g) return null;
+  const hex = '#' + ('000000' + (colorHex >>> 0).toString(16)).slice(-6);
+  g.fillStyle = '#101720';
+  g.fillRect(0, 0, 180, 128);
+  const grd = g.createLinearGradient(0, 0, 0, 128);
+  grd.addColorStop(0, 'rgba(255,255,255,0.12)');
+  grd.addColorStop(0.55, 'rgba(255,255,255,0.00)');
+  grd.addColorStop(1, 'rgba(0,0,0,0.40)');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 180, 128);
+  g.strokeStyle = hex; g.lineWidth = 7; g.strokeRect(8, 8, 164, 112);
+  g.strokeStyle = 'rgba(255,255,255,0.20)'; g.lineWidth = 1; g.strokeRect(16, 16, 148, 96);
+  // صقر بجناحين مفتوحين
+  g.fillStyle = hex;
+  g.beginPath();
+  g.moveTo(90, 24);                        // الراس
+  g.lineTo(101, 36);
+  g.lineTo(152, 42);                       // الجناح اليمين
+  g.bezierCurveTo(134, 62, 112, 76, 100, 80);
+  g.lineTo(96, 106);                       // الجسم
+  g.lineTo(90, 97);
+  g.lineTo(84, 106);
+  g.lineTo(80, 80);
+  g.bezierCurveTo(68, 76, 46, 62, 28, 42); // الجناح الشمال
+  g.lineTo(79, 36);
+  g.closePath();
+  g.fill();
+  g.beginPath();                           // منقار
+  g.moveTo(90, 24); g.lineTo(84, 15); g.lineTo(95, 20); g.closePath();
+  g.fill();
+  g.fillStyle = 'rgba(255,255,255,0.9)';   // عين
+  g.beginPath(); g.arc(93, 31, 2.6, 0, Math.PI * 2); g.fill();
+  const t = new THREE.CanvasTexture(c);
+  try { t.anisotropy = 4; } catch (e) {}
+  return t;
+}
 
 function badgeBone(obj) {
   let b = null;
@@ -1285,10 +1331,16 @@ export function applyBadge(obj) {
   try {
     if (BADGE.mesh && BADGE.mesh.parent) BADGE.mesh.parent.remove(BADGE.mesh);
     if (BADGE.mesh && BADGE.mesh.geometry) BADGE.mesh.geometry.dispose();
-    if (BADGE.mesh && BADGE.mesh.material) BADGE.mesh.material.dispose();
+    if (BADGE.mesh) {
+      BADGE.mesh.traverse(x => {
+        if (x.material) { if (x.material.map) x.material.map.dispose(); x.material.dispose(); }
+        if (x.geometry) x.geometry.dispose();
+      });
+    }
   } catch (e) {}
   const geo = new THREE.BoxGeometry(BADGE_SIZE[0], BADGE_SIZE[1], BADGE_SIZE[2]);
-  const mat = new THREE.MeshBasicMaterial({ color: badgeColor(obj) });
+  const col = badgeColor(obj);
+  const mat = new THREE.MeshStandardMaterial({ color: 0x0e141d, roughness: 0.95, metalness: 0.02 });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.name = 'eco_shoulder_badge';
   try { obj.updateMatrixWorld(true); } catch (e) {}
@@ -1304,9 +1356,20 @@ export function applyBadge(obj) {
   bone.worldToLocal(target);
   mesh.position.copy(target);
   mesh.rotation.z = BADGE_TILT;
+  const tex = badgeTexture(col);
+  if (tex) {
+    const face = new THREE.Mesh(
+      new THREE.PlaneGeometry(BADGE_SIZE[2] * 0.98, BADGE_SIZE[1] * 0.98),
+      new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, metalness: 0.05 })
+    );
+    face.name = 'eco_shoulder_badge_face';
+    face.rotation.y = -Math.PI / 2;                       // الوش لبره (-X)
+    face.position.x = -BADGE_SIZE[0] / 2 - 0.0004;
+    mesh.add(face);
+  }
   bone.add(mesh);
   BADGE.mesh = mesh; BADGE.owner = obj; BADGE.bone = bone;
-  return { ok: true, bone: bone.name, color: badgeColor(obj) };
+  return { ok: true, bone: bone.name, color: col, art: !!tex };
 }
 
 /* ============================== إيموت بلا كلام (٥٥٤) ==============================
