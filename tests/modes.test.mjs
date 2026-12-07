@@ -218,7 +218,7 @@ ok((apiZ.state().zone.lastHit || []).indexOf('player') >= 0, '708: the zone tick
 
 /* ---- تدفق البداية: لوبي ← وضع ← بدء ← طيارة ---- */
 const fl = api.flowState();
-ok(fl.step === 1 && fl.mode === 'classic' && fl.modes.length >= 24, 'flow: starts on the lobby step with every mode listed');
+ok(fl.step === 1 && fl.mode === 'arena' && fl.modes.length >= 24 && fl.modes[0] === 'arena', 'flow: الساحة أول وضع والافتراضي (قرار ٣:٥٢)');
 const DZ = await import('../src/modules/descent.js');
 const fr0 = api.flowStart();
 ok(fr0.plane === 'lobby' && api.lobbyState().on === true, 'flow: pressing start opens the waiting lobby first');
@@ -419,3 +419,8 @@ if (fail) process.exit(1);
 /* افتراضي البوتات: كلاسيك ١٦ لاعب · ميني ٨ (قرار علي ٣:٣٦) */
 ok(api.MODES.classic.bots === 15, 'افتراضي كلاسيك ١٥ بوت = ١٦ لاعب');
 ok(api.MODES.miniZone.bots === 7, 'افتراضي ميني ٧ بوت = ٨ لاعبين');
+
+/* الساحة: ٨ لاعبين (٢ فريق × ٤) ووقت ٣–٥ دقايق */
+ok(api.MODES.arena.bots === 7, 'الساحة: افتراضي ٧ بوت = ٨ لاعبين');
+ok(api.MODES.arena.teams === 2 && api.MODES.arena.squad === 4, 'الساحة: فريقين × ٤');
+ok(api.MODES.arena.time >= 3 && api.MODES.arena.time <= 5, 'الساحة: جولة ٣–٥ دقايق');

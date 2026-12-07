@@ -137,9 +137,10 @@ const MODES = {
     id: 'arena', key: 'mode_arena', name: 'ساحة', short: 'سريع',
     desc: 'خريطة صغيرة مغلقة ومباراة سريعة. كل مرة تموت فيها تعود إلى المعركة.',
     descKey: 'mode_arena_desc',
-    teamBased: true, teams: 1, teamsAllowed: [1, 2, 3, 4],
-    times: [3, 5], time: 5, respawn: 'infinite', tickets: 0,
-    zone: false, zoneDps: 0, scoreLimit: 25, win: 'score', record: false
+    teamBased: true, teams: 2, teamsAllowed: [2, 4],
+    times: [3, 5], time: 4, respawn: 'infinite', tickets: 0,
+    zone: false, zoneDps: 0, scoreLimit: 25, win: 'score', record: false,
+    squad: 4, bots: 7,                     // ٨ لاعبين (٢×٤) — قرار ٣:٥٢
   },
   /* سيطرة: نقط بتتجمع */
   control: {
@@ -380,7 +381,7 @@ const MODES = {
     zone: false, zoneDps: 0, scoreLimit: 0, win: 'score', record: true
   }
 };
-const MODE_ORDER = ['classic', 'nozone', 'ffa', 'miniZone', 'control', 'tdm', 'tdm40', 'tdm50', 'tdmRounds', 'clash4v4', 'lonewolf1', 'lonewolf2', 'scoreRun', 'war', 'nightOps', 'arena', 'sniper', 'shotgun',
+const MODE_ORDER = ['arena', 'classic', 'nozone', 'ffa', 'miniZone', 'control', 'tdm', 'tdm40', 'tdm50', 'tdmRounds', 'clash4v4', 'lonewolf1', 'lonewolf2', 'scoreRun', 'war', 'nightOps', 'arena', 'sniper', 'shotgun',
   'pistol', 'knife', 'hardcore', 'gunGame', 'bomb', 'ctf', 'cash', 'extract', 'zombies', 'defend', 'solo',
   'challenge', 'training'];
 
@@ -1861,7 +1862,7 @@ function create(ctx) {
   /* ---- شاشة اختيار الأوضاع (كل الأوضاع في مكان واحد) ---- */
   /* ---- تدفق البداية: لوبي ← اختيار الوضع ← بدء ← طيارة ----
      كل الشاشات جوّه الملف ده (مفيش لمس menu.js)، وخطوة الطيارة بتنادي descent لو موجود. */
-  const FLOW = { open: false, step: 1, mode: 'classic', faction: 'green', started: false, last: null, bots: 0, botsSide: 'vs' };
+  const FLOW = { open: false, step: 1, mode: 'arena', faction: 'green', started: false, last: null, bots: 7, botsSide: 'both' };   // الساحة هي الافتراضي (٣:٥٢)
   /* ترجمة مفاتيح القوانين — الشاشة كانت بتعرض rules_mode بالحرف */
   const RULE_LABELS = {
     rules_mode: 'الوضع', rules_time: 'الوقت', rules_rounds: 'الجولات', rules_revive: 'الإحياء',
