@@ -74,5 +74,22 @@ const seenGhillie = bots.__test.perceive(probe, performance.now(), { ghillie: tr
 ok('من غير بدلة البوت شايفه على ٣٥م', !!seenPlain && seenPlain.kind === 'player', seenPlain && seenPlain.dist);
 ok('بالبدلة منبطح البوت مش شايفه على ٣٥م', !seenGhillie || seenGhillie.kind !== 'player', seenGhillie && seenGhillie.kind + '@' + seenGhillie.dist);
 
+/* ٥١٤) قنبلة البوت على اللاعب المتحصّن — الهوك اللي بيرجّع false مش بيوقف السلسلة */
+const calls = [];
+const b514 = { team: 1 };
+ok('nade: هوك بيرجّع false → بيكمّل على grenades.throwAt',
+  bots.nadeAt(b514, 5, 6, { grenadeAt: () => false }, () => ({ throwAt: (x, z, t) => (calls.push([x, z, t]), true) })) === true &&
+  calls.length === 1 && calls[0][0] === 5 && calls[0][2] === 1, calls);
+ok('nade: هوك بيرجّع true → بيوقف عنده',
+  bots.nadeAt(b514, 1, 2, { grenadeAt: () => true }, () => { throw new Error('ماكانش المفروض يتنادى'); }) === true);
+ok('nade: مفيش هوك ولا موديول → window.__GREN.throwAt', (() => {
+  window.__GREN = { throwAt: (x, z) => x === 9 && z === 9 };
+  const r = bots.nadeAt(b514, 9, 9, {}, null);
+  delete window.__GREN;
+  return r === true;
+})());
+ok('nade: مفيش أي مسار → false', bots.nadeAt(b514, 3, 3, {}, () => null) === false);
+ok('nade: موديول بيرمي استثناء مش بيوقع اللعبة', bots.nadeAt(b514, 3, 3, {}, () => { throw new Error('x'); }) === false);
+
 console.log('bots: ' + pass + ' pass, ' + fail + ' fail');
 if (fail) process.exit(1);
