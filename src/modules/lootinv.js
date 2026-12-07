@@ -1091,6 +1091,29 @@ html.lefty #li-armor{left:auto;right:3vmin}
 #li-wheel .sl.no b{color:#f2e2b6}
 #li-wheel .sl.no i{opacity:1;color:#ffd27a;font-weight:700}
 #li-wheel.sticky .sl,#li-wheel.sticky .hub{pointer-events:auto}
+
+/* ---- حالتين: مطوية 108px (حرف واحد) / مفتوحة 175px (النص) ----
+   قيد تصميمي: أي عجلة 7 سلوتات *مكتوبة* محتاجة >=165px (0.37*165=61px عن المركز،
+   hub r=42، نص ارتفاع السلوت 22 → 61-22=39). النص هو اللي بيكبّرها مش التصميم.
+   مطوية: 0.37*108=40px عن المركز، hub r=22، سلوت 28 (نصفه 14) → 40-14=26 > 22 مفيش تداخل. */
+#li-wheel{width:108px;height:108px;margin:-54px 0 0 -54px;
+  transition:width 160ms ease,height 160ms ease,margin 160ms ease}
+#li-wheel.big{width:175px;height:175px;margin:-87px 0 0 -87px}
+#li-wheel .hub{width:44px;height:44px;margin:-22px 0 0 -22px;
+  transition:width 160ms ease,height 160ms ease,margin 160ms ease;padding:2px;gap:0}
+#li-wheel.big .hub{width:84px;height:84px;margin:-42px 0 0 -42px;padding:6px;gap:2px}
+#li-wheel .hub b,#li-wheel .hub i{display:none}
+#li-wheel.big .hub b,#li-wheel.big .hub i{display:block}
+#li-wheel .sl{width:28px;height:28px;min-width:0;padding:0;border-radius:50%;font-size:13px;font-weight:800;
+  display:flex;align-items:center;justify-content:center;
+  transition:width 160ms ease,height 160ms ease,border-radius 160ms ease,padding 160ms ease}
+#li-wheel.big .sl{width:auto;height:auto;min-width:52px;padding:3px 6px;border-radius:10px;font-size:10.5px;
+  display:block}
+#li-wheel .sl .ic{display:block;line-height:1}
+#li-wheel .sl b,#li-wheel .sl i{display:none}
+#li-wheel.big .sl .ic{display:none}
+#li-wheel.big .sl b,#li-wheel.big .sl i{display:block}
+#li-wheel .sl.no .ic{color:#ffd27a}
 #li-dmg{position:absolute;inset:0;overflow:hidden}
 #li-dmg .d{position:absolute;font-weight:800;font-size:15px;color:#ffd75e;text-shadow:0 1px 3px #000;
   animation:liUp .75s ease-out forwards}
@@ -1472,7 +1495,10 @@ export function renderWheel() {
   if (!UI.wheel) return;
   const w = UI.wheel;
   w.innerHTML = '';
-  w.classList.add('on');
+  w.classList.add('on', 'big');
+  /* ٢ ثانية مفتوحة بالنص وبعدها ترجع مطوية — علي قال «مغطية الشاشة» */
+  try { clearTimeout(W.bigT); } catch (e) {}
+  W.bigT = setTimeout(() => { try { w.classList.remove('big'); } catch (e) {} }, 2000);
   w.classList.toggle('sticky', W.sticky);
   if (W.sticky) {
     // ضغطة بره العجلة بتقفلها
@@ -1486,6 +1512,7 @@ export function renderWheel() {
     const d = el('div', 'sl' + (s.ok ? '' : ' no'), w);
     d.style.left = (50 + Math.sin(a) * 37) + '%';
     d.style.top = (50 - Math.cos(a) * 37) + '%';
+    const ic = el('span', 'ic', d); ic.textContent = (s.name || '?').slice(0, 1);   // مطوي: حرف واحد
     const b = el('b', '', d); b.textContent = s.name;
     const q = el('i', '', d); q.textContent = s.ok ? ('×' + s.n) : (s.why || '×0');
     d.addEventListener('pointerdown', e => {
