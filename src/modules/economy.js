@@ -1115,8 +1115,31 @@ function arenaNoBuy() {
   return !!(st && st.mode === 'arena');
 }
 
+/* الشيت ممنوع يغطّي اللعب: يفتح بس في نافذة النزول (أول ١٢ ثانية من الماتش)
+   أو وقت الإحياء، ومرة واحدة في الماتش. بعد كده الضغط على الشريحة يفتح البانل العادي.
+   (شكوى علي: الشيت كان فاتح فوق ماتش شغال والعدّاد ٣:٥٩) */
+let _buyMatch = null, _buyOnce = false;
+function buyAllowed(reason) {
+  let st = null; try { st = modesState(); } catch (e) {}
+  if (!st || st.phase === 'idle') return true;          // مش في ماتش
+  if (st.phase === 'over') return false;                 // شاشة النتيجة
+  const key = String(st.mode || '') + ':' + (st.map || '');
+  if (key !== _buyMatch) { _buyMatch = key; _buyOnce = false; }
+  if (reason === 'respawn') return true;
+  if (_buyOnce) return false;
+  if (st.phase === 'countdown') return true;
+  if (st.phase === 'live') {
+    const mins = (st.cfg && st.cfg.timeMinutes) || 0;
+    const elapsed = mins > 0 && st.timeLeft != null ? (mins * 60 - st.timeLeft) : 0;
+    let dead = false; try { dead = !!(CTX && CTX.P && CTX.P.dead); } catch (e) {}
+    if (elapsed <= 12 || dead) return true;
+  }
+  return false;
+}
 export function openBuy(reason) {
   if (!M.on) return false;
+  if (!buyAllowed(reason)) return false;
+  if (reason !== 'respawn') _buyOnce = true;
   const el2 = ensureBuy();
   if (!el2) return false;
   M.buyUntil = Date.now() + MATCH.buySeconds * 1000;

@@ -34,7 +34,7 @@ try{
     return {n:bs.length,team:bs[0].team,dx:+(b0.m.position.x-P.x).toFixed(1),dz:+(b0.m.position.z-P.z).toFixed(1)}; });
   await sleep(1800);
   fs.writeFileSync('/tmp/B.png',Buffer.from(await p.screenshot({encoding:'base64'}),'base64'));
-  const C=await p.evaluate(async()=>{ try{ window.__END(); }catch(e){} return 1; });
+  const C=0;
   await sleep(2500);
   const D=await p.evaluate(()=>{ const el=document.getElementById('eco-buy'); const st=window.__MODES.state();
     return {phase:st.phase, buyOn: el? el.classList.contains('on'):null, buyDisplay: el? getComputedStyle(el).display : null,
