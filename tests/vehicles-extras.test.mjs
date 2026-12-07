@@ -411,6 +411,16 @@ T.V.list.length = 0;
   ok(T.SPEC.mirado.max < T.SPEC.motorcycle.max, '108: الميرادو أبطأ من الدراجة — ' + T.SPEC.mirado.max + ' < ' + T.SPEC.motorcycle.max);
 }
 
+/* ---------- ضرر الرصاص على العربية بيتبع جدول الأسلحة الحقيقي ---------- */
+{
+  const { WEAPONS } = await import('../src/data.js');
+  ok(T.shotDmgToCar('kar98k') >= 30, 'قناصة kar98k بتأذي العربية: ' + T.shotDmgToCar('kar98k'));
+  ok(T.shotDmgToCar('m416') === 14, 'm416 زي ما هي: ' + T.shotDmgToCar('m416'));
+  const weak = Object.keys(WEAPONS).filter((id) => T.shotDmgToCar(id) < 6);
+  ok(weak.length === 0, 'كل سلاح في data.js بيأذي العربية (مفيش سلاح بيرجع صفر): ' + weak.join(','));
+  ok(T.shotDmgToCar('zzz') === 10, 'سلاح مش معروف = افتراضي ١٠');
+}
+
 console.log(fail ? '\n' + fail + ' FAILED' : '\nALL VEHICLE EXTRAS PASSED', '(' + pass + ' passed)');
 process.exit(fail ? 1 : 0);
 /* ---------- 552: لون اللون على عربية اللاعب بس ---------- */

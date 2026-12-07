@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { register, clamp, AD, emit, on } from '../shared.js';
+import { WEAPONS } from '../data.js';
 import { t } from '../strings.js';
 import { damage as hurtPlayer } from './player.js';
 import VSTR from '../../www/assets/i18n/strings_vehicles.json';
@@ -1392,7 +1393,17 @@ function drive(dt) {
 }
 
 /* ================= الضرر والانفجار (100 · 101 · 679 · 826) ================= */
-const SHOT_DMG = { awm: 60, kar98: 45, m24: 40, sks: 22, mini14: 20, m416: 14, akm: 16, beryl: 16, scar: 13, ump: 12, vector: 9, tommy: 10, dp28: 15, m249: 15, s12k: 8, s686: 8 };
+/* ضرر الرصاص على العربية. الأرقام القديمة كانت بأسماء أسلحة مش موجودة في data.js
+   (kar98 · akm · beryl · scar · ump · s12k)، فكانت بترجع للافتراضي ١٠ — القناصة كانت
+   بتضرب العربية ٥.٥ بس بدل ٢٤.٧. دلوقتي بنشتقها من جدول الأسلحة الحقيقي. */
+const SHOT_DMG = { awm: 60, m24: 40, sks: 22, mini14: 20, m416: 14, dp28: 15, m249: 15, s686: 8, vector: 9, tommy: 10 };
+function shotDmgToCar(id) {
+  const t = SHOT_DMG[id];
+  if (t) return t;
+  const w = WEAPONS && WEAPONS[id];
+  if (w && w.dmg) return Math.max(6, Math.round(w.dmg * 0.45));
+  return 10;
+}
 
 /* 649: عتاد الميكانيكي — طقم إصلاح بيرجّع ربع الهيكل، والعربية معاها عدد محدود */
 function repairVehicle(v) {
@@ -1995,7 +2006,7 @@ const MOD = {
         const o = d && d.hit && d.hit.object;
         const v = o && o.userData && o.userData.veh;
         if (!v) return;
-        const dmg = SHOT_DMG[d.weapon] || 10;
+        const dmg = shotDmgToCar(d.weapon);
         hurtVehicle(v, dmg * 0.55, 'bullet');
         if (/^wheel_/.test(o.name || '')) puncture(v, o.name);
       } catch (e) {}
@@ -2133,7 +2144,7 @@ register('vehicles', MOD);
 /* هوك اختبار (مش بيتنادى في اللعب): يخلي الفيزيكس والتصادم قابلين للاختبار من غير متصفح */
 export const __test = { V, SPEC, PROC, ensureWheel, driveCam, repaintVehicle, paintOfPlayer, fireRule, repairVehicle, stopRepair, placeParked, parkedCarMesh, parkedCarsMesh, addVehicle, buildModel, driveVehicle, collide, botStep, placeAll, applyManifest,
   seats, freeSeat, enter, exitVehicle, switchSeat, hurtVehicle, explodeVehicle, boomAt, rightSelf,
-  puncture, stepTracks, publishFloors, playerOn, stepBoxes, mantle, placeCans, stepCans, surfAt, seatWorld, nearest,
+  shotDmgToCar, puncture, stepTracks, publishFloors, playerOn, stepBoxes, mantle, placeCans, stepCans, surfAt, seatWorld, nearest,
   parkedCarMesh };
 
 /* واجهة عربيات للوحدات التانية (bots.js بيدوّر على ctx.vehicles.nearest/exit) */
