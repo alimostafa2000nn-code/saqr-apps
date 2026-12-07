@@ -1494,12 +1494,15 @@ function create(ctx) {
   /* ---- الحالة ---- */
   function state() {
     const def = S.mode ? MODES[S.mode] : null;
+    /* S.cfg بيبقى null قبل أول startMatch — و main.js بينادي state() في أول نداء.
+       حارس واحد هنا بدل حراس على كل سطر (noBots/nvg كانوا من غير حارس). */
+    const cfg = S.cfg || {};
     return {
       phase: S.phase,
       mode: S.mode,
       name: def ? def.name : '',
       timeLeft: Math.max(0, S.timeLeft),
-      timeText: S.cfg && S.cfg.timeMinutes > 0 ? clockAr(S.timeLeft) : '',
+      timeText: cfg.timeMinutes > 0 ? clockAr(S.timeLeft) : '',
       elapsed: S.t,
       countdown: S.countdown,
       teams: S.teams.map(t => ({ id: t.id, name: t.name, score: Math.floor(t.score), kills: t.kills, deaths: t.deaths, tickets: t.tickets, alive: t.alive })),
@@ -1512,13 +1515,13 @@ function create(ctx) {
       result: S.result,
       rules: {
         weather: S.fx.weather || null,
-        noBots: !!S.cfg.noBots,
-        nvg: !!S.cfg.nvg,
+        noBots: !!cfg.noBots,
+        nvg: !!cfg.nvg,
         redZone: S.fx.red ? { x: S.fx.red.x, z: S.fx.red.z, r: S.fx.red.r, warn: S.t < S.fx.red.warnUntil } : null,
         airdrop: S.fx.drop ? { x: S.fx.drop.x, z: S.fx.drop.z, taken: S.fx.drop.taken, locked: !!(S.fx.drop.lockedUntil && S.t < S.fx.drop.lockedUntil), lockLeft: Math.max(0, Math.round((S.fx.drop.lockedUntil || 0) - S.t)) } : null,
         rounds: S.rounds ? { cur: S.rounds.cur, total: S.rounds.total, wins: Object.assign({}, S.rounds.wins) } : null,
-        hardcore: !!(S.cfg && S.cfg.hardcore),
-        weaponClass: (S.cfg && S.cfg.weaponClass) || null,
+        hardcore: !!cfg.hardcore,
+        weaponClass: cfg.weaponClass || null,
         bomb: S.bomb ? { site: S.bomb.site, planted: S.bomb.planted, plant: Math.round(S.bomb.plant),
           fuse: Math.max(0, Math.round(S.bomb.fuse)), defuse: Math.round(S.bomb.defuse),
           sites: S.bomb.sites.map(s => ({ x: s.x, z: s.z, r: s.r })) } : null,

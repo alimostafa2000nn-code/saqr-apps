@@ -17,10 +17,15 @@
 - `www/bundle.info` فيه بصمة `src` + كوميت الـHEAD. تست `tests/bundle-fresh.test.mjs` بيفشل لو الباندل أقدم من `src`
 
 ## قبل أي تسليم
-1. `node --test tests/*.test.mjs` — كله أخضر
-2. `sh build.sh`
+1. `sh build.sh` — **قبل التست** (لو بنيت بعده، `bundle-fresh` بيفشل وبيبان كأن تست تاني وقع)
+2. `node --test tests/*.test.mjs` — كله أخضر
 3. متبعتش `www/game.bundle.js` في الباندل
-4. `node tests/bundle-fresh.test.mjs` — لازم يعدّي (الباندل مبني من نفس `src`)
+
+### ملاحظة: ٣١/٣٢ بعد merge
+لو السويت طلع ٣١/٣٢ والفاشل هو `bundle-fresh` — **مش باج ومش فلِكي**: إنت دمجت `src` ولسه مبنيتش. شوف `www/bundle.info` وصلّح الترتيب. اتسجلت بعد ما حصلت مع `modes-stats-5d96c920` (٣١/٣٢ قبل الـrebuild، ٣٢/٣٢ بعده على تشغيلتين).
+
+### `x() || {}` مش حارس
+`modes.state() || {}` في `main.js` بيمسك `undefined` — **مش استثناء جوه الدالة**. أي `throw` جوّاها بيعدي الـ`||` ويكسر النداء. الحارس لازم يكون جوّه: `const cfg = S.cfg || {}` (كانت `noBots`/`nvg` من غير حارس على `modes.js:1515`). اللي بيحمي من الاستثناء هو `try/catch` بس.
 
 ## قياس التشغيل
 استخدم `saqr-harness.mjs`: بيستنى `window.__START_MATCH`، بيسمع `page.on('error')`، وبيمسك موت الـrenderer.
