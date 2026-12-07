@@ -159,8 +159,8 @@ const prim=new THREE.Group();while(gun.children.length)prim.add(gun.children[0])
 gun.add(prim);W.prim=prim;
 let REAR=new THREE.Vector3(0,.075,.1),FRONT=new THREE.Vector3(0,.075,-.7);
 let dir=new THREE.Vector3(),q=new THREE.Quaternion(),eA=new THREE.Euler(),pA=new THREE.Vector3();
-const sH=.56,sA=.46;                       // viewmodel scale: hip / ADS
-const pH=new THREE.Vector3(.245,-.205,-.70);
+const sH=.30,sA=.46;                       // viewmodel scale: hip / ADS
+const pH=new THREE.Vector3(.30,-.255,-.62);
 let eH=new THREE.Euler(.45,.46,-.18);
 setupPlayer({hud:updateHUD,toast,deathMsg:'متّ'});
 setupWeapons({setModel:setWeapon,hud:updateHUD,toast,sfx,
@@ -170,7 +170,7 @@ function aim(){                            // rear sight onto the crosshair axis
   q.setFromUnitVectors(dir,new THREE.Vector3(0,0,-1));
   eA.setFromQuaternion(q);
   pA.set(0,0,-.28).sub(REAR.clone().multiplyScalar(sA).applyQuaternion(q));
-  eH=new THREE.Euler(eA.x+.03,eA.y+.12,eA.z-.03);
+  eH=new THREE.Euler(eA.x+.03,eA.y+.16,eA.z-.04);
 }
 aim();cam.add(gun);
 const WC={wpn_grip_rubber:0x2e2e2e,wpn_gunmetal:0x6b6f73,wpn_polymer_black:0x3d4045,
