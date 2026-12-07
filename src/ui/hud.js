@@ -18,7 +18,6 @@ let el = {};
 let ctx2d = null;
 let mapCanvas = null;
 // قرار ٦:٣٣: مفيش زرار من غير لافتة عربية. الأيقونة تفضل، والكلمة تتحتها جوه الدايره.
-const ACT_LB = { inventory: 'حقيبة', med: 'دوا', grenade: 'قنبلة', bag: 'حقيبة', heal: 'شفاء', loot: 'لوت' };
 let kills = [];
 let hooks = {};
 let lastP = null;
@@ -86,7 +85,6 @@ const CSS = `
 #ph-bigmap .bm-close i,#ph-bigmap .bm-close i::after{position:absolute;content:"";width:2.6vmin;height:.32vmin;
  background:#fff;border-radius:2px;transform:rotate(45deg)}
 #ph-bigmap .bm-close i::after{transform:rotate(90deg);left:0;top:0}
-#ph-bigmap .bm-lb{position:absolute;top:50%;right:100%;transform:translateY(-50%);margin-right:1.1vmin;font:800 2.1vmin/1 'Cairo',system-ui;color:#fff;text-shadow:0 1px 3px #000;white-space:nowrap;pointer-events:none}
 #ph-bigmap .bm-tag{position:absolute;top:4vmin;left:3.4vmin;font:800 2.4vmin/1 'Cairo';color:#ffffffb0}
 #ph-slots{position:absolute;left:54vmin;bottom:1.6vmin;display:flex;flex-direction:row;gap:1.2vmin;pointer-events:auto}
 #ph-slots .sl{width:8vmin;height:8vmin;border-radius:12px;background:#00000066;border:1px solid #ffffff3a;display:flex;align-items:center;justify-content:center;font:700 2.6vmin/1 'Cairo',system-ui;color:#fff;text-shadow:0 1px 2px #0008}
@@ -97,8 +95,6 @@ const CSS = `
 #ph .ab{position:absolute;right:0;width:9.7vmin;height:9.7vmin;border-radius:50%;background:#00000045;border:1px solid #ffffff3a;display:flex;align-items:center;justify-content:center;font:600 1.7vmin/1 'Cairo',system-ui;color:#fff;text-align:center;text-shadow:0 1px 2px #0008}
 #ph .ab:active{background:#ffffff33}
 #ph .ab .hud-icon{width:5vmin;height:5vmin}
-#ph .ab .ab-lb{position:absolute;left:0;right:0;bottom:.6vmin;text-align:center;font:800 2.2vmin/1 'Cairo',system-ui;color:#fff;text-shadow:0 1px 2px #000;pointer-events:none;white-space:nowrap}
-#ph-eye .eye-lb{position:absolute;left:50%;transform:translateX(-50%);top:8.4vmin;font:800 2.1vmin/1 'Cairo',system-ui;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none;white-space:nowrap}
 #ph .ab .cap2{position:absolute;bottom:-.6vmin;left:-.6vmin;font:700 1.5vmin/1 'Cairo',system-ui;color:#fff;background:#000000b0;border-radius:6px;padding:.1vmin .6vmin}
 #ph-fl{position:absolute;left:33vmin;bottom:8vmin;width:12vmin;height:12vmin;border-radius:50%;background:#d9402088;border:2px solid #ff6a4a99;display:flex;align-items:center;justify-content:center;font:700 2.6vmin/1 'Cairo',system-ui;color:#fff;text-shadow:0 1px 2px #0008;pointer-events:auto;touch-action:none;user-select:none}
 #ph-fl.on{background:#ff4a2acc}
@@ -303,8 +299,6 @@ export function initHud(opts) {
     else if (icon) b.textContent = String(icon);
     // لافتة عربية تحت الأيقونة (قرار ٦:٣٣) — الأيقونة بتفضل، بنضيف الكلمة بس
     if (typeof icon === 'string' && icon.indexOf('<') === 0) {
-      const lb = ACT_LB[String(id)];
-      if (lb) { const sp = document.createElement('span'); sp.className = 'ab-lb'; sp.textContent = lb; b.appendChild(sp); }
     }
     const fire = e => { if (e && e.preventDefault) e.preventDefault(); try { af.ui('click'); } catch (_) {} try { if (cb) cb(); } catch (err) {} };
     b.addEventListener('touchstart', fire, { passive: false });
@@ -421,7 +415,6 @@ export function initHud(opts) {
   };
   try { window.addEventListener('saqr:view', ev => { const m = ev && ev.detail && ev.detail.mode; if (m === 'fps' || m === 'tps') { viewMode = m; eye.classList.toggle('tp', m === 'tps'); if (lastP) lastP.view = m; } }); } catch (_) {}
   // لافتة عربية لزرار المنظور (قرار ٦:٣٣)
-  try { const _lb = document.createElement('span'); _lb.className = 'eye-lb'; _lb.textContent = 'منظور'; eye.appendChild(_lb); } catch (e) {}
   eye.addEventListener('touchstart', toggleView, { passive: false });
   eye.addEventListener('click', () => toggleView());
   root.appendChild(eye);
@@ -450,9 +443,9 @@ function buildBigMap() {
     '<div class="bm-box"><canvas class="bm-cv"></canvas></div>' +
     '<div class="bm-tag">الخريطة</div>' +
     // قرار ٦:٣٣: لافتة عربية جنب كل زرار أيقونة (تكبير/تصغير/إغلاق)
-    '<div class="bm-btn bm-close" data-bm="close"><i></i><span class="bm-lb">إغلاق</span></div>' +
-    '<div class="bm-btn bm-zoom bm-zin" data-bm="zin">+<span class="bm-lb">تكبير</span></div>' +
-    '<div class="bm-btn bm-zoom bm-zout" data-bm="zout">-<span class="bm-lb">تصغير</span></div>' +
+    '<div class="bm-btn bm-close" data-bm="close"><i></i></div>' +
+    '<div class="bm-btn bm-zoom bm-zin" data-bm="zin">+</div>' +
+    '<div class="bm-btn bm-zoom bm-zout" data-bm="zout">-</div>' +
     '<div class="bm-btn bm-bar l" data-bm="mark">علّم مكاني</div>' +
     '<div class="bm-btn bm-bar r" data-bm="clear">امسح العلامة</div>';
   document.body.appendChild(ov);

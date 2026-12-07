@@ -1,0 +1,34 @@
+import puppeteer from 'puppeteer-core';import http from 'http';import fs from 'fs';import path from 'path';
+const [PORT,TAG]=process.argv.slice(2);
+const T0=Date.now();const log=(...a)=>console.log(((Date.now()-T0)/1000).toFixed(1)+'s',...a);
+process.on('unhandledRejection',e=>console.log('REJECT',(e&&e.message||'').slice(0,150)));
+const ROOT='www';
+const srv=http.createServer((q,r)=>{let u=decodeURIComponent(q.url.split('?')[0]);let p=path.join(ROOT,u==='/'?'index.html':u);fs.readFile(p,(e,d)=>{if(e){r.writeHead(404);r.end()}else{const ext=path.extname(p);const t={'.js':'application/javascript','.json':'application/json','.glb':'model/gltf-binary','.png':'image/png','.jpg':'image/jpeg','.ogg':'audio/ogg','.css':'text/css','.html':'text/html'}[ext]||'application/octet-stream';r.writeHead(200,{'content-type':t});r.end(d)}})}).listen(+PORT);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const pg=await b.newPage();await pg.setViewport({width:915,height:412,isMobile:true,hasTouch:true});
+pg.on('pageerror',e=>log('PAGEERR',e.message.slice(0,100)));
+await pg.evaluateOnNewDocument(()=>{try{localStorage.setItem('maydan_tutorial_v1','{"done":true,"at":0}');localStorage.setItem('maydan_firstrun_v1','{"done":true,"step":99}')}catch(e){}});
+await pg.goto(`http://localhost:${PORT}/?touch`,{waitUntil:'domcontentloaded',timeout:120000});
+log('loaded');await sleep(3500);
+await pg.evaluate(()=>{try{if(window.__TUT)__TUT.skip();if(window.__FR)__FR.skip();__MENU.setPlayer({name:'علي'});}catch(e){}});
+await sleep(800);
+await pg.evaluate(()=>{try{__MENU.startMatch();}catch(e){}});
+log('match starting');
+for(let i=0;i<40;i++){
+  const ok=await pg.evaluate(()=>{const j=document.getElementById('ph-a-jump');if(!j)return false;const r=j.getBoundingClientRect();return r.width>4;});
+  if(ok)break; await sleep(1000);
+}
+log('hud up');
+await pg.evaluate(()=>{try{__ECO&&__ECO.hideBuy&&__ECO.hideBuy();}catch(e){}try{const d=document.getElementById('tut');if(d)d.remove();}catch(e){}});
+await sleep(1500);
+const labels=await pg.evaluate(()=>[...document.querySelectorAll('.ab-lb,.eye-lb,.bm-lb')].length);
+const acts=await pg.evaluate(()=>[...document.querySelectorAll('#ph .ab')].map(e=>e.id+':'+(e.textContent||'').trim().slice(0,10)));
+log('LABELWORDS',labels,'ACTS',JSON.stringify(acts));
+await pg.screenshot({path:`/downloads/${TAG}-game.png`});log('game shot');
+const opened=await pg.evaluate(()=>{const el=document.querySelector('#ph-a-bag,#ph-a-inventory,#ph-a-inv');if(!el)return 'noel';el.click();return el.id;});
+await sleep(1200);
+const bagX=await pg.evaluate(()=>{const vis=el=>{const r=el.getBoundingClientRect();return r.width>4&&r.height>4&&getComputedStyle(el).display!=='none'};const xs=[...document.querySelectorAll('#li-inv .x')].filter(vis);return xs.map(e=>({w:Math.round(e.getBoundingClientRect().width),h:Math.round(e.getBoundingClientRect().height),txt:(e.textContent||'').trim(),bars:e.querySelectorAll('i').length}));});
+log('BAG',JSON.stringify({opened,bagX}));
+await pg.screenshot({path:`/downloads/${TAG}-bag.png`});log('bag shot');
+await b.close();srv.close();

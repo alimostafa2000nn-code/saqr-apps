@@ -112,6 +112,7 @@ const FB = {
 };
 
 let lang = 'ar';
+function xMark(){const w=document.createElement('span');w.style.cssText='position:relative;display:block;width:13px;height:13px';const a=document.createElement('i'),c=document.createElement('i');a.style.cssText=c.style.cssText='position:absolute;left:0;top:50%;width:100%;height:2px;background:#fff;border-radius:2px;margin-top:-1px';a.style.transform='rotate(45deg)';c.style.transform='rotate(-45deg)';w.appendChild(a);w.appendChild(c);return w;}
 function tr(k, vars) {
   let s;
   const ux = (UX[lang] || {})[k] != null ? UX[lang][k] : (UX.ar && UX.ar[k] != null ? UX.ar[k] : null);
@@ -344,6 +345,14 @@ function header(withAvatar) {
   wm.className = 'wmimg'; wm.src = 'assets/brand/wordmark-1024.png'; wm.alt = tr('app_name');
   brand.appendChild(wm);
   top.appendChild(brand);
+  if (!withAvatar && S.screen && S.screen !== 'main' && S.screen !== 'splash' && S.screen !== 'loading' && S.screen !== 'results') {
+    // قرار ٧:٤٩: خروج كل شاشة أيقونة X في الركن، مش كلمة
+    const xb = h('div', 'xclose');
+    xb.style.cssText = 'width:34px;height:34px;border-radius:50%;background:#ffffff1a;border:1px solid #ffffff33;display:grid;place-items:center;margin-inline-start:auto;cursor:pointer;flex:0 0 auto';
+    xb.appendChild(xMark());
+    xb.addEventListener('click', back);
+    top.appendChild(xb);
+  }
   if (withAvatar) {
     const a = avatarEl(S.player);
     a.addEventListener('click', () => go('player'));

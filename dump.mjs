@@ -1,0 +1,31 @@
+import puppeteer from 'puppeteer-core';import http from 'http';import fs from 'fs';import path from 'path';
+const [PORT,TAG]=process.argv.slice(2);
+const ROOT='www';
+const srv=http.createServer((q,r)=>{let u=decodeURIComponent(q.url.split('?')[0]);let p=path.join(ROOT,u==='/'?'index.html':u);fs.readFile(p,(e,d)=>{if(e){r.writeHead(404);r.end()}else{const ext=path.extname(p);const t={'.js':'application/javascript','.json':'application/json','.glb':'model/gltf-binary','.png':'image/png','.jpg':'image/jpeg','.ogg':'audio/ogg','.css':'text/css','.html':'text/html'}[ext]||'application/octet-stream';r.writeHead(200,{'content-type':t});r.end(d)}})}).listen(+PORT);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const pg=await b.newPage();await pg.setViewport({width:915,height:412,isMobile:true,hasTouch:true});
+pg.on('pageerror',e=>console.log('PAGEERR',e.message.slice(0,120)));
+await pg.goto(`http://localhost:${PORT}/?touch`,{waitUntil:'domcontentloaded',timeout:120000});
+await sleep(2500);
+await pg.evaluate(()=>{try{localStorage.setItem('maydan_tutorial_v1','{"done":true,"at":0}');localStorage.setItem('maydan_firstrun_v1','{"done":true,"step":99}')}catch(e){}});
+await pg.reload({waitUntil:'domcontentloaded'});
+await sleep(5500);
+await pg.evaluate(()=>{try{if(window.__TUT)__TUT.skip();if(window.__FR)__FR.skip();__MENU.setPlayer({name:'علي'});}catch(e){}});
+await sleep(1200);
+const dump=await pg.evaluate(()=>{
+  const out=[];
+  const mm=document.getElementById('mm');
+  if(mm){
+    out.push('MM class='+mm.className+' display='+getComputedStyle(mm).display);
+    const walk=el=>{ for(const c of el.children){ const r=c.getBoundingClientRect(); const t=(c.textContent||'').trim().replace(/\s+/g,' ').slice(0,22);
+      if(r.width>4&&r.height>4) out.push([c.tagName,c.id||'',(c.className||'').toString().slice(0,22),Math.round(r.width)+'x'+Math.round(r.height),Math.round(r.x)+','+Math.round(r.y),t].join('|'));
+      if(c.children.length&&c.children.length<40) walk(c);} };
+    walk(mm);
+  } else out.push('NO #mm');
+  return out.slice(0,80);
+});
+console.log('MMDUMP'); dump.forEach(l=>console.log('  '+l));
+console.log('MENUAPI', await pg.evaluate(()=>Object.keys(window.__MENU||{}).join(',')));
+await pg.screenshot({path:`/downloads/${TAG}-lobby.png`});
+await b.close();srv.close();

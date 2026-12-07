@@ -253,6 +253,7 @@ const CSS = `
 #mset .tab:active{transform:scale(.97)}
 `;
 
+function xMark(){const w=document.createElement('span');w.style.cssText='position:relative;display:block;width:13px;height:13px';const a=document.createElement('i'),c=document.createElement('i');a.style.cssText=c.style.cssText='position:absolute;left:0;top:50%;width:100%;height:2px;background:#fff;border-radius:2px;margin-top:-1px';a.style.transform='rotate(45deg)';c.style.transform='rotate(-45deg)';w.appendChild(a);w.appendChild(c);return w;}
 function injectCss() {
   if (document.getElementById('mset-css')) return;
   const s = h('style', null, CSS);
@@ -448,7 +449,7 @@ function build() {
   const sheet = h('div', 'sheet');
   const hd = h('div', 'hd');
   hd.appendChild(h('b', null, tr('screen_settings')));
-  const x = h('div', 'x', '✕');
+  const x = h('div', 'x'); x.style.display='grid'; x.style.placeItems='center'; x.appendChild(xMark());
   x.addEventListener('click', closeSettings);
   hd.appendChild(x);
   const body = h('div', 'body');

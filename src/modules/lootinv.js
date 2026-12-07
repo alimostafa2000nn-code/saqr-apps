@@ -101,6 +101,7 @@ export const INV = {
   stats: { picked: 0, healed: 0, boxes: 0, drops: 0, repairs: 0 },
 };
 
+function xMark(){const w=document.createElement('span');w.style.cssText='position:relative;display:block;width:13px;height:13px';const a=document.createElement('i'),c=document.createElement('i');a.style.cssText=c.style.cssText='position:absolute;left:0;top:50%;width:100%;height:2px;background:#fff;border-radius:2px;margin-top:-1px';a.style.transform='rotate(45deg)';c.style.transform='rotate(-45deg)';w.appendChild(a);w.appendChild(c);return w;}
 function defaultInv() {
   INV.slots = [];
   INV.equip = { helmet: null, vest: null, backpack: 0, pan: false, ghillie: false, tactical: null, ballistic: false };
@@ -1354,7 +1355,7 @@ function buildUI() {
   const inv = el('div', '', root); inv.id = 'li-inv';
   const h = el('h4', '', inv);
   h.innerHTML = '<span>الشنطة والعتاد</span>';
-  const x = el('button', 'x', h); x.type = 'button'; x.textContent = 'رجوع';
+  const x = el('button', 'x', h); x.type = 'button'; x.textContent = ''; x.style.display='grid'; x.style.placeItems='center'; x.appendChild(xMark());
   x.addEventListener('click', e => { e.preventDefault(); toggleInv(false); });
   UI.cap = el('div', '', inv); UI.cap.id = 'li-cap'; UI.cap.innerHTML = '<i></i>';
   UI.wt = el('div', '', inv); UI.wt.id = 'li-wt';          // 145: الوزن
