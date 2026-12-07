@@ -138,6 +138,7 @@ test('الصوت بيتنقل من لاعب للتاني من غير ما يرج
   const c2 = createClient({ bridge: b2, onEvent: e => { if (e.type === 'voice') heard[2].push(e); } });
   await c1.connect('127.0.0.1', port, { name: 'أ' });
   await c2.connect('127.0.0.1', port, { name: 'ب' });
+  c2.setMode('all');                 // «الكل» عشان يسمع اللي في الفريق التاني
   await pump([host, c1, c2], 400);
 
   const pcm = new Int16Array(FRAME_SAMPLES);
@@ -150,6 +151,72 @@ test('الصوت بيتنقل من لاعب للتاني من غير ما يرج
   assert.equal(heard[2].length, 1, 'التاني سمع باكدج واحد');
   assert.equal(heard[2][0].id, 1, 'الباكدج جاي من اللاعب ١');
   assert.equal(heard[2][0].b, frame, 'البايتات زي ما هي');
+});
+
+test('الفريق بيتوزّع بالتناوب: الهوست ٠ وأول واحد داخل ١', async () => {
+  const hb = tcpHost();
+  const host = createHost({ bridge: hb, max: 10, name: 'المضيف' });
+  const port = await freePort(); await host.start(port);
+  const cs = [];
+  for (let i = 0; i < 3; i++) {
+    const b = tcpClient();
+    const c = createClient({ bridge: b, onEvent: () => {} });
+    await c.connect('127.0.0.1', port, { name: 'ل' + i });
+    cs.push({ b, c });
+  }
+  await pump([host, ...cs.map(x => x.c)], 500);
+  assert.equal(cs[0].c.team, 1, 'أول داخل فريق ١');
+  assert.equal(cs[1].c.team, 0, 'تاني داخل فريق ٠');
+  assert.equal(cs[2].c.team, 1, 'تالت داخل فريق ١');
+  assert.equal(host.players().find(p => p.id === 0).team, 0, 'الهوست فريق ٠');
+  for (const { b } of cs) b.close();
+  hb.close(); host.close();
+});
+
+test('الصوت «الفريق بس»: بيوصل للي في نفس الفريق ومش بيوصل للتاني', async () => {
+  const hb = tcpHost();
+  const host = createHost({ bridge: hb, max: 10, name: 'المضيف' });
+  const port = await freePort(); await host.start(port);
+  let heardA = 0, heardB = 0;
+  const ba = tcpClient(), bb = tcpClient(), bc = tcpClient();
+  const ca = createClient({ bridge: ba, onEvent: () => {} });                       // فريق ١
+  const cb = createClient({ bridge: bb, onEvent: e => { if (e.type === 'voice') heardB++; } });  // فريق ٠
+  const cc = createClient({ bridge: bc, onEvent: e => { if (e.type === 'voice') heardA++; } });  // فريق ١
+  await ca.connect('127.0.0.1', port, { name: 'أ' });
+  await cb.connect('127.0.0.1', port, { name: 'ب' });
+  await cc.connect('127.0.0.1', port, { name: 'ج' });
+  await pump([host, ca, cb, cc], 500);
+  assert.equal(ca.team, 1); assert.equal(cb.team, 0); assert.equal(cc.team, 1);
+
+  const pcm = new Int16Array(FRAME_SAMPLES).fill(3000);
+  ca.sendVoice(b64enc(encodeFrame(pcm, 1, null)));      // وضع «الفريق» افتراضي
+  await pump([host, ca, cb, cc], 500);
+
+  assert.equal(heardA, 1, 'الزميل في نفس الفريق سمعه');
+  assert.equal(heardB, 0, 'اللي في الفريق التاني ما سمعش');
+  ba.close(); bb.close(); bc.close(); hb.close(); host.close();
+});
+
+test('الصوت «الكل»: بيوصل للفريق التاني', async () => {
+  const hb = tcpHost();
+  const host = createHost({ bridge: hb, max: 10, name: 'المضيف' });
+  const port = await freePort(); await host.start(port);
+  let heardB = 0;
+  const ba = tcpClient(), bb = tcpClient();
+  const ca = createClient({ bridge: ba, onEvent: () => {} });
+  const cb = createClient({ bridge: bb, onEvent: e => { if (e.type === 'voice') heardB++; } });
+  await ca.connect('127.0.0.1', port, { name: 'أ' });
+  await cb.connect('127.0.0.1', port, { name: 'ب' });
+  await pump([host, ca, cb], 400);
+
+  ca.setMode('all');                                    // المتكلم على «الكل»
+  await pump([host, ca, cb], 300);
+  const pcm = new Int16Array(FRAME_SAMPLES).fill(3000);
+  ca.sendVoice(b64enc(encodeFrame(pcm, 2, null)));
+  await pump([host, ca, cb], 400);
+
+  assert.equal(heardB, 1, 'اللي في الفريق التاني سمعه');
+  ba.close(); bb.close(); hb.close(); host.close();
 });
 
 test('الإصابة بتوصل للاعب الصح بس', async () => {

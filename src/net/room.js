@@ -42,12 +42,12 @@ export function createHost(opts) {
 
   // الهوست نفسه لاعب رقم ٠
   players.set(0, {
-    id: 0, name: cleanName(o.name || 'المضيف'), char: o.char | 0, team: 0,
+    id: 0, name: cleanName(o.name || 'المضيف'), char: o.char | 0, team: 0, mode: 'team',
     x: 0, y: 0, z: 0, yaw: 0, pitch: 0, anim: 'idle', hp: 100, dead: false,
   });
 
   const wirePlayers = () => [...players.values()].map(p => ({
-    id: p.id, n: p.name, c: p.char, tm: p.team,
+    id: p.id, n: p.name, c: p.char, tm: p.team, v: p.mode || 'team',
   }));
 
   function sendWelcome(id) {
@@ -89,13 +89,16 @@ export function createHost(opts) {
           bridge.sendTo(conn, encode({ t: 'err', c: 'full' }));
           return;
         }
+        // الفريق بيتوزّع بالتناوب عشان الغرفة تفضل متوازنة (الهوست فريق ٠)
+        const team = players.size % 2;
         const p = {
           id: conn, name: cleanName(m.n), char: Math.max(0, Math.min(63, m.c | 0)),
-          team: m.tm | 0, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, anim: 'idle', hp: 100, dead: false,
+          team, mode: (m.v === 'all' ? 'all' : 'team'),
+          x: 0, y: 0, z: 0, yaw: 0, pitch: 0, anim: 'idle', hp: 100, dead: false,
         };
         players.set(conn, p);
         sendWelcome(conn);
-        bridge.send(encode({ t: 'join', p: { id: p.id, n: p.name, c: p.char, tm: p.team } }));
+        bridge.send(encode({ t: 'join', p: { id: p.id, n: p.name, c: p.char, tm: p.team, v: p.mode } }));
         onEvent({ type: 'join', id: conn, name: p.name, count: players.size });
         break;
       }
@@ -121,11 +124,26 @@ export function createHost(opts) {
         else if (players.has(to)) bridge.sendTo(to, encode({ t: 'hit', from: conn, dm: +m.dm || 0, hd: !!m.hd }));
         break;
       }
+      case 'pref': {
+        const p = players.get(conn);
+        if (p) p.mode = (m.v === 'all') ? 'all' : 'team';
+        break;
+      }
       case 'v': {
-        if (!players.has(conn)) return;
-        const msg = encode({ t: 'v', id: conn, q: m.q | 0, b: String(m.b || '') });
-        for (const id of players.keys()) if (id !== conn) bridge.sendTo(id, msg);
-        onEvent({ type: 'voice', id: conn, q: m.q | 0, b: String(m.b || '') });
+        const from = players.get(conn);
+        if (!from) return;
+        // المتكلم بيقول وضعه مع كل باكدج: «الفريق بس» أو «الكل»
+        if (m.m === 'all' || m.m === 'team') from.mode = m.m;
+        const q = m.q | 0, b = String(m.b || '');
+        const msg = encode({ t: 'v', id: conn, q, b, tm: from.team });
+        const host = players.get(0);
+        for (const [id, p] of players) {
+          if (id === conn) continue;                       // صاحب الصوت ما بيسمعش نفسه
+          const allowed = (from.mode === 'all') || (p.mode === 'all') || (p.team === from.team);
+          if (!allowed) continue;
+          if (id === 0) onEvent({ type: 'voice', id: conn, q, b, tm: from.team });
+          else bridge.sendTo(id, msg);
+        }
         break;
       }
       case 'chat': {
@@ -169,12 +187,18 @@ export function createHost(opts) {
       const arr = [...players.values()].map(packState);
       bridge.send(encode({ t: 'snap', p: arr }));
     },
-    /* صوت الهوست نفسه */
+    /* صوت الهوست نفسه — بيتوزّع حسب وضع الصوت (فريق / الكل) */
     sendVoice(bytes) {
       if (!up || !bytes) return;
-      const msg = encode({ t: 'v', id: 0, q: seq++ & 0xff, b: bytes });
-      bridge.send(msg);
+      const me = players.get(0);
+      const msg = encode({ t: 'v', id: 0, q: seq++ & 0xff, b: bytes, tm: me.team });
+      for (const [id, p] of players) {
+        if (id === 0) continue;
+        if (me.mode === 'all' || p.mode === 'all' || p.team === me.team) bridge.sendTo(id, msg);
+      }
     },
+    setMode(m) { const me = players.get(0); if (me) me.mode = (m === 'all') ? 'all' : 'team'; return me.mode; },
+    mode() { const me = players.get(0); return (me && me.mode) || 'team'; },
     /* هيت من الهوست على لاعب */
     sendHit(to, dmg, head) {
       if (!up) return;
@@ -198,6 +222,7 @@ export function createClient(opts) {
   const players = new Map();
   const dec = makeDecoder();
   let myId = -1, tState = 0, joined = false, local = null, seq = 0, helloT = 0, hellos = 0, profile = null;
+  let myTeam = 0, myMode = 'team';
 
   bridge.onEvent(ev => {
     if (!ev) return;
@@ -221,13 +246,14 @@ export function createClient(opts) {
       case 'welcome': {
         myId = m.id | 0; hellos = 99;
         players.clear();
-        for (const p of (m.pl || [])) players.set(p.id | 0, { id: p.id | 0, name: cleanName(p.n), char: p.c | 0, team: p.tm | 0, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, anim: 'idle', hp: 100, dead: false });
+        for (const p of (m.pl || [])) players.set(p.id | 0, { id: p.id | 0, name: cleanName(p.n), char: p.c | 0, team: p.tm | 0, mode: p.v === 'all' ? 'all' : 'team', x: 0, y: 0, z: 0, yaw: 0, pitch: 0, anim: 'idle', hp: 100, dead: false });
+        { const me = players.get(myId); myTeam = me ? me.team : 0; }
         onEvent({ type: 'welcome', id: myId, max: m.max | 0, map: m.map, room: m.room, count: players.size });
         break;
       }
       case 'join': {
         const p = m.p || {};
-        players.set(p.id | 0, { id: p.id | 0, name: cleanName(p.n), char: p.c | 0, team: p.tm | 0, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, anim: 'idle', hp: 100, dead: false });
+        players.set(p.id | 0, { id: p.id | 0, name: cleanName(p.n), char: p.c | 0, team: p.tm | 0, mode: p.v === 'all' ? 'all' : 'team', x: 0, y: 0, z: 0, yaw: 0, pitch: 0, anim: 'idle', hp: 100, dead: false });
         onEvent({ type: 'join', id: p.id | 0, name: cleanName(p.n), count: players.size });
         break;
       }
@@ -261,6 +287,13 @@ export function createClient(opts) {
   return {
     role: 'client',
     get id() { return myId; },
+    get team() { return myTeam; },
+    mode() { return myMode; },
+    setMode(m) {
+      myMode = (m === 'all') ? 'all' : 'team';
+      if (joined) bridge.send(encode({ t: 'pref', v: myMode }));
+      return myMode;
+    },
     get connected() { return joined; },
     players: () => [...players.values()].map(p => ({ ...p })),
     count: () => players.size,
@@ -269,6 +302,7 @@ export function createClient(opts) {
       const r = await bridge.join(ip, port | 0);
       if (!r || r.err) return r || { err: 'connect' };
       hello();
+      if (myMode === 'all') bridge.send(encode({ t: 'pref', v: 'all' }));
       return { ok: true };
     },
     setLocal(st) { local = st; },
@@ -286,7 +320,7 @@ export function createClient(opts) {
     },
     sendVoice(bytes) {
       if (!joined || !bytes) return;
-      bridge.send(encode({ t: 'v', q: seq++ & 0xff, b: bytes }));
+      bridge.send(encode({ t: 'v', q: seq++ & 0xff, b: bytes, m: myMode }));
     },
     sendHit(to, dmg, head) {
       if (!joined) return;

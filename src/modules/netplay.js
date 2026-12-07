@@ -41,6 +41,7 @@ const S = {
   anim: 'idle', px: 0, pz: 0, speed: 0,
   ui: {}, log: [], lastBadge: '', voiceIn: 0, voiceOut: 0, hits: 0, kills: 0,
   autoDone: false, botsBefore: null, roomName: 'maydan', joinedAt: 0,
+  voiceMode: (() => { try { return localStorage.getItem('maydan_voice_mode') === 'all' ? 'all' : 'team'; } catch (e) { return 'team'; } })(),
   fps: 0, netQ: 0,
 };
 
@@ -119,12 +120,23 @@ function buildUI() {
   joinBox.appendChild(ipIn); joinBox.appendChild(portIn); joinBox.appendChild(bGo);
 
   const status = el('div', 'font-size:13px;text-align:center;min-height:18px;opacity:.9', '');
+
+  /* ---- الصوت: القناة (فريق / الكل) + مايك الساحة ---- */
+  const voiceBox = el('div', 'display:none;flex-direction:column;gap:8px;background:#ffffff0f;border:1px solid #ffffff26;border-radius:14px;padding:10px');
+  voiceBox.appendChild(el('div', 'font-size:13px;opacity:.8;text-align:center', 'الصوت — تكلم في الساحة أو في الماتش'));
+  const vrow = el('div', 'display:flex;gap:8px');
+  const bTeam = el('div', 'flex:1;text-align:center;padding:9px;border-radius:12px;border:1px solid #ffffff44;font-size:13px;cursor:pointer', 'الفريق بس');
+  const bAll = el('div', 'flex:1;text-align:center;padding:9px;border-radius:12px;border:1px solid #ffffff44;font-size:13px;cursor:pointer', 'الكل');
+  vrow.appendChild(bTeam); vrow.appendChild(bAll);
+  const bMic = el('div', 'text-align:center;padding:11px;border-radius:12px;background:#d94020aa;font-weight:700;font-size:14px;cursor:pointer;user-select:none;touch-action:none', '🎙️ اضغط تتكلم');
+  voiceBox.appendChild(vrow); voiceBox.appendChild(bMic);
+
   const list = el('div', 'display:flex;flex-direction:column;gap:6px');
   const closeB = el('div', 'text-align:center;padding:11px;border-radius:14px;background:#ffffff1c;border:1px solid #ffffff33;cursor:pointer', 'اقفل');
 
   card.appendChild(title); card.appendChild(sub); card.appendChild(row);
   card.appendChild(hostBox); card.appendChild(joinBox); card.appendChild(status);
-  card.appendChild(list); card.appendChild(closeB);
+  card.appendChild(voiceBox); card.appendChild(list); card.appendChild(closeB);
   panel.appendChild(card);
 
   /* ---- زرار «تكلم» (PTT) ---- */
@@ -136,7 +148,8 @@ function buildUI() {
   root.appendChild(btn); root.appendChild(badge); root.appendChild(panel); root.appendChild(ptt);
   document.body.appendChild(root);
 
-  S.ui = { root, btn, badge, panel, hostBox, hostAddr, hostHint, copyBtn, joinBox, ipIn, portIn, bGo, status, list, ptt };
+  S.ui = { root, btn, badge, panel, hostBox, hostAddr, hostHint, copyBtn, joinBox, ipIn, portIn, bGo, status, list, ptt,
+    voiceBox, bTeam, bAll, bMic };
 
   bHost.addEventListener('click', () => hostRoom());
   bJoin.addEventListener('click', () => {
@@ -155,6 +168,15 @@ function buildUI() {
     } catch (e) { toast(t); }
   });
   closeB.addEventListener('click', () => togglePanel(false));
+  bTeam.addEventListener('click', () => setVoiceMode('team'));
+  bAll.addEventListener('click', () => setVoiceMode('all'));
+  const mdown = e => { e.preventDefault(); e.stopPropagation(); pttDown(); };
+  const mup = e => { e.preventDefault(); e.stopPropagation(); pttUp(); };
+  bMic.addEventListener('pointerdown', mdown);
+  bMic.addEventListener('pointerup', mup);
+  bMic.addEventListener('pointercancel', mup);
+  bMic.addEventListener('pointerleave', mup);
+  paintVoice();
 
   /* PTT: ضغط مستمر */
   const down = e => { e.preventDefault(); e.stopPropagation(); pttDown(); };
@@ -164,6 +186,24 @@ function buildUI() {
   ptt.addEventListener('pointercancel', up);
   ptt.addEventListener('pointerleave', up);
   ptt.addEventListener('contextmenu', e => e.preventDefault());
+}
+
+function setVoiceMode(m) {
+  S.voiceMode = (m === 'all') ? 'all' : 'team';
+  try { localStorage.setItem('maydan_voice_mode', S.voiceMode); } catch (e) {}
+  try { if (S.room && S.room.setMode) S.room.setMode(S.voiceMode); } catch (e) {}
+  paintVoice(); updateBadge();
+  toast(S.voiceMode === 'all' ? 'الصوت: الكل' : 'الصوت: الفريق بس');
+  return S.voiceMode;
+}
+
+function paintVoice() {
+  const u = S.ui;
+  if (!u.bTeam || !u.bAll) return;
+  const on = 'flex:1;text-align:center;padding:9px;border-radius:12px;font-size:13px;cursor:pointer;background:#0a84ff;border:1px solid #0a84ff';
+  const off = 'flex:1;text-align:center;padding:9px;border-radius:12px;font-size:13px;cursor:pointer;border:1px solid #ffffff44';
+  u.bTeam.style.cssText = S.voiceMode === 'team' ? on : off;
+  u.bAll.style.cssText = S.voiceMode === 'all' ? on : off;
 }
 
 function toast(m) {
@@ -210,7 +250,8 @@ function updateBadge() {
   if (!S.room) { b.style.display = 'none'; S.lastBadge = ''; return; }
   b.style.display = 'block';
   const mic = S.talking ? '🔴 يتكلم' : (S.micReady ? '🎙️ جاهز' : '🎙️ مقفول');
-  const txt = (S.role === 'host' ? '🟢 غرفة ' : '🔵 ') + AD(S.count) + '/' + AD(S.max) + ' · ' + mic;
+  const ch = S.voiceMode === 'all' ? '🔊 الكل' : '👥 الفريق';
+  const txt = (S.role === 'host' ? '🟢 غرفة ' : '🔵 ') + AD(S.count) + '/' + AD(S.max) + ' · ' + mic + ' · ' + ch;
   if (txt !== S.lastBadge) { b.textContent = txt; S.lastBadge = txt; }
 }
 
@@ -315,6 +356,8 @@ function restoreBots() {
 
 function enterMatch() {
   killBots();
+  try { if (S.room && S.room.setMode) S.room.setMode(S.voiceMode); } catch (e) {}
+  try { if (S.ui.voiceBox) S.ui.voiceBox.style.display = 'flex'; paintVoice(); } catch (e) {}
   S.count = S.room ? S.room.count() : 1;
   if (S.ui.ptt) S.ui.ptt.style.display = 'flex';
   if (S.ui.panel) S.ui.panel.style.display = 'none';
@@ -371,7 +414,12 @@ function onRoomEvent(ev) {
     case 'hit': if (ev.from !== S.myId) applyIncomingHit(ev); break;
     case 'voice':
       if (ev.id !== S.myId) {
-        try { S.voiceIn++; if (S.ear) S.ear.play(ev.id | 0, ev.b); } catch (e) {}
+        // الهوست بيوزّع بالفعل؛ الفلتر ده احتياط لو الصوت جه من غير تصنيف
+        const myTeam = (S.room && S.room.team != null) ? S.room.team : 0;
+        const sameTeam = ev.tm == null || ev.tm === myTeam;
+        if (S.voiceMode === 'all' || sameTeam) {
+          try { S.voiceIn++; if (S.ear) S.ear.play(ev.id | 0, ev.b); } catch (e) {}
+        }
       }
       break;
     case 'chat': toast((nameOf(ev.id)) + ': ' + ev.m); break;
@@ -710,6 +758,8 @@ try {
       name: r.name,
     })),
     talk: (on) => (on ? pttDown() : pttUp()),
+    voiceMode: (m) => (m ? setVoiceMode(m) : S.voiceMode),
+    team: () => (S.room && S.room.team != null ? S.room.team : 0),
     earPeek: (b64) => (S.ear ? S.ear.peek(b64) : 0),
     debug: () => ({
       charsReady: (() => { try { return !!chars.ready(); } catch (e) { return 'e'; } })(),
