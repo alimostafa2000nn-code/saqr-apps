@@ -1027,9 +1027,23 @@ try{localStorage.setItem('maydan_view',VIEW)}catch(e){}
 try{window.dispatchEvent(new CustomEvent('saqr:view',{detail:{mode:VIEW}}))}catch(e){}
 /* ضوء محيط خفيف: يمنع الظل إنه يبقى أسود تقريباً (كان بيخلي أرضية الحوش تبان زيتي غامق) */
 const FILL_AMBIENT=new THREE.AmbientLight(0xd9c8b0,0.32);scene.add(FILL_AMBIENT);
+/* ذاكرة JS + ذاكرة الـGPU (570): الفريم لوحده مش كفاية — التسريب بيبان في الذاكرة */
+function memObj(){
+  try{
+    const m=(typeof performance!=='undefined'&&performance.memory)?performance.memory:null;
+    const inf=(R&&R.info)?R.info:null;
+    return {heapMB:m?+(m.usedJSHeapSize/1048576).toFixed(1):null, limitMB:m?+(m.jsHeapSizeLimit/1048576).toFixed(1):null,
+      geo:inf&&inf.memory?inf.memory.geometries:null, tex:inf&&inf.memory?inf.memory.textures:null, programs:inf&&inf.programs?inf.programs.length:null};
+  }catch(e){return {}}
+}
+function memTxt(){const m=memObj();return 'heap='+(m.heapMB===null?'-':m.heapMB+'MB')+' geo='+(m.geo===null||m.geo===undefined?'-':m.geo)+' tex='+(m.tex===null||m.tex===undefined?'-':m.tex)+' prog='+(m.programs===null||m.programs===undefined?'-':m.programs)}
 /* __PERF.report(): نص قصير قابل للنسخ — للتشخيص على جهاز اللاعب */
 try{
   window.__PERF=window.__PERF||{};
+  window.__PERF.setFpsCap=function(v){FPS_CAP=Math.max(0,+v||0);try{localStorage.setItem('maydan_fps_cap',String(FPS_CAP))}catch(e){}return FPS_CAP};
+  window.__PERF.setScale=function(v){try{const sc=Math.max(.4,Math.min(1.5,+v||1));R.setPixelRatio(Math.min((typeof devicePixelRatio!=='undefined'?devicePixelRatio:1),2)*sc);return sc}catch(e){return null}};
+  window.__PERF.memory=function(){return memObj()};
+
   window.__PERF.report=function(){
     try{
       const arr=FT.slice().sort((a,b)=>a-b);
@@ -1043,6 +1057,7 @@ try{
         'p50='+q(.5)+'ms p95='+q(.95)+'ms worst3='+worst.join('/'),
         'calls='+pick(pv,['calls'])+' tris='+pick(pv,['tris','triangles']),
         'mats='+pick(inf,['mats','materials','newMats'])+' tex='+pick(inf,['textures','tex','texture'])+' deferred='+pick(inf,['deferred']),
+        'mem='+memTxt()+' cap='+(FPS_CAP||'off')+' skips='+CAP_SKIPS,
         'loopErr='+(window.__LOOP_ERR?String(window.__LOOP_ERR.msg).slice(0,120):'none')+' errs='+((window.__ERRORS||[]).length)
       ].join('\n');
     }catch(e){return 'report failed: '+e.message}
@@ -1062,11 +1077,15 @@ function logErr(e,where){
 }
 let HUD_T=0;
 const FT=[];function ftPush(ms){try{FT.push(ms);if(FT.length>240)FT.shift();}catch(e){}}
+/* سقف الإطارات (30/60/0=بدون سقف) — 566. يقلل الحرارة والبطارية على الموبايل. */
+let FPS_CAP=0;try{FPS_CAP=Math.max(0,+(localStorage.getItem('maydan_fps_cap')||0)||0)}catch(e){}
+let CAP_SKIPS=0;
 function loop(n){
   // التسجيل في أول الحلقة مش في آخرها: أي استثناء جوه الفريم ما يوقفش اللوب للأبد.
   requestAnimationFrame(loop);
   window.__FRAMES++;
   try{
+    if(FPS_CAP>0 && (n-last) < (1000/FPS_CAP)-1.5){ CAP_SKIPS++; return; }
     const dt=Math.min(.05,(n-last)/1000);last=n;
     try{ step(dt); updateAll(dt,n); }catch(e){ logErr(e,'step'); }
     try{ if(n-HUD_T>100){HUD_T=n;updateHUD();} }catch(e){ logErr(e,'hud'); }
