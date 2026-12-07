@@ -69,7 +69,7 @@ const AD=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const cv=document.getElementById('c');
 const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
 R.setSize(innerWidth,innerHeight);R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
-R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=0.72;R.outputColorSpace=THREE.SRGBColorSpace;
+R.toneMapping=THREE.ACESFilmicToneMapping;R.outputColorSpace=THREE.SRGBColorSpace;  // التعريض ملك lighting.js وحده
 R.info.autoReset=false;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xbcd6ee);
 // الضباب ملك lighting.js (FogExp2 + كثافة من جدول وقت اليوم). سطر Fog الخطي القديم اتشال:
@@ -108,8 +108,7 @@ new RGBELoader().load(SKYHDR,tex=>{
     scene.backgroundIntensity=0.55;
     sky.visible=false;
     // سماء HDRI بتضيف إضاءة محيطية فوق اللي lighting.js بيحسبه: نقلل التعريض مرة واحدة
-    window.__EXPO_K=0.72;
-    R.toneMappingExposure*=0.72;
+    window.__EXPO_K=0.72;   // مدخل لفريق الجرافيكس: lighting.js بيقراه في معادلته — الكتابة المباشرة للتعريض اتشالت
     ENVOK=true;
   }catch(e){console.warn('[hdr]',e&&e.message||e)}
 },undefined,e=>console.warn('[hdr] load',e&&e.message||e));
@@ -1010,7 +1009,7 @@ window.__GUNDIR=(i)=>{
 };
 window.__CALLS=()=>({calls:R.info.render.calls,tris:R.info.render.triangles,meshes:scene.children.length});
 window.__AF=af;
-window.__GFX=()=>GFX;window.__SC=scopes;window.__DMG=damagePlayer;window.__PLAYER={P,toggleCrouch,jump};
+window.__GFX=()=>GFX;window.__SC=scopes;window.__DMG=damagePlayer;window.__HURT=hurt;window.__PLAYER={P,toggleCrouch,jump};
 window.__HURT=(n)=>hurt(n);
 window.__KF=(a,b,h)=>pushKill(a,b,h);
 window.__END=()=>{try{emit('end')}catch(e){return String(e)};return 1};
