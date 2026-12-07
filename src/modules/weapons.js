@@ -345,6 +345,9 @@ export function initModes(ctx) {
 
 register('weapons', {
   init(ctx) { initModes(ctx); },
+  // lootinv.js بينادي get('weapons').takeWeapon — كانت مش على الـMOD فالتقاط السلاح من اللوت كان بيعدي بصمت
+  takeWeapon: id => takeWeapon(id),
+  setWeapon: id => setWeapon(id),
   update(dt, now) {
     tick(typeof now === 'number' ? now : performance.now());
     fmTick(dt, typeof now === 'number' ? now : performance.now());

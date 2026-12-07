@@ -645,4 +645,8 @@ register('grenades', {
     }
     if (S.btn) S.btn.style.opacity = (t >= S.next && (S.count[S.type] || 0) > 0) ? '1' : '0.45';
   },
+  // main.js:1100 بينادي get('grenades').throwAt — كانت مش على الـMOD فقنابل البوتات كانت بتتشال بصمت
+  throwAt: (x, z, team) => throwAt(x, z, team),
+  state: () => ({ type: S.type, live: S.list.length, smoke: S.smoke.length, fire: S.fire.length }),
+  type: t => { if (t && TYPES[t]) { S.type = t; paintChip(); } return S.type; },
 });
