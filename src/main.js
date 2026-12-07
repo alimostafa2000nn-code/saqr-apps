@@ -201,6 +201,16 @@ async function setWeapon(id){
   while(gun.children.length)gun.remove(gun.children[0]);
   g.traverse(o=>{if(o.isMesh){const n=(o.material&&o.material.name)||'';
     o.material=new THREE.MeshPhongMaterial({color:WC[n.indexOf('wpn_')===0?n:'wpn_'+n] || 0x6b6f73,specular:0x9aa3ab,shininess:38});o.frustumCulled=false}});
+  // ٨٩٨: تطبيع المقياس على bbox المانيفست — كل ملف GLB متصدّر بوحدات مختلفة
+  // (AKM ٠.٥٩م · M416 ٠.١٢م محليًا)، فكانت الأسلحة بتطلع بأحجام مختلفة على نفس الكاميرا.
+  // الطول المرجعي = اللي في المانيفست (بندقية ٠.٩٧م · مسدس ٠.٢٦م).
+  try{
+    const bb=new THREE.Box3().setFromObject(g), sz=bb.getSize(new THREE.Vector3());
+    const have=Math.max(sz.x,sz.y,sz.z);
+    const bx=md.bbox;
+    const want=bx&&bx.min&&bx.max?Math.max(bx.max[0]-bx.min[0],bx.max[1]-bx.min[1],bx.max[2]-bx.min[2]):0;
+    if(want>0.05&&have>1e-4){const f=want/have;if(Math.abs(f-1)>0.02)g.scale.multiplyScalar(f);}
+  }catch(e){}
   gun.add(g);W.model=g;
   if(md.rear_sight_point)REAR=new THREE.Vector3().fromArray(md.rear_sight_point);
   if(md.front_sight_point)FRONT=new THREE.Vector3().fromArray(md.front_sight_point);
