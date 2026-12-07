@@ -209,7 +209,7 @@ async function setWeapon(id){
   // (AKM ٠.٥٩م · M416 ٠.١٢م محليًا)، فكانت الأسلحة بتطلع بأحجام مختلفة على نفس الكاميرا.
   // الطول المرجعي = اللي في المانيفست (بندقية ٠.٩٧م · مسدس ٠.٢٦م).
   try{
-    const bb=new THREE.Box3().setFromObject(g), sz=bb.getSize(new THREE.Vector3());
+    const bb=new THREE.Box3().setFromObject(g,true), sz=bb.getSize(new THREE.Vector3());
     const have=Math.max(sz.x,sz.y,sz.z);
     const bx=md.bbox;
     const want=bx&&bx.min&&bx.max?Math.max(bx.max[0]-bx.min[0],bx.max[1]-bx.min[1],bx.max[2]-bx.min[2]):0;
