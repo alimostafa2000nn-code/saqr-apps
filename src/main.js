@@ -827,7 +827,6 @@ function shoot(){
   const live=bots.filter(b=>b.m.visible).map(b=>b.m);
   ray.set(origin,base);
   const wh=ray.intersectObjects(worldMeshes,false)[0];
-  const _SD=(window.__SHOTDBG||(window.__SHOTDBG=[]));_SD.push({t:'wh',d:wh?+wh.distance.toFixed(2):null,n:wh?((wh.object&&(wh.object.name||wh.object.type))||''):null,pellets});
   // الطلقة اللي بتخبط في بوت أو في الهوا لازم تطلق الحدث كمان — من غيره الصوت المتوهج والاهتزاز بيظهروا على الحيطة بس
   try{emit(EV.SHOT,{origin:origin.clone(),dir:base.clone(),weapon:W.id,hit:wh||null})}catch(e){}
   let nearest=1e9;
@@ -846,10 +845,9 @@ function shoot(){
       if(ht){ hitTrainTarget(ht); nearest=Math.min(nearest,ht.distance); continue; }
     }
     const h=ray.intersectObjects(live)[0];
-    if(!h)_SD.push({t:'no-hit',i});
-    if(h){nearest=Math.min(nearest,h.distance);if(wh&&h.distance>=wh.distance){_SD.push({t:'cut-world',hd:+h.distance.toFixed(2),wd:+wh.distance.toFixed(2)});continue}const b=bots.find(b=>b.m===h.object);
-      if(!b){_SD.push({t:'cut-nobot',hd:+h.distance.toFixed(2)});continue}
-      if(performance.now()<(b.grace||0)){_SD.push({t:'cut-grace',name:b.name,left:Math.round((b.grace||0)-performance.now())});continue}
+    if(h){nearest=Math.min(nearest,h.distance);if(wh&&h.distance>=wh.distance)continue;const b=bots.find(b=>b.m===h.object);
+      if(!b)continue;
+      if(performance.now()<(b.grace||0))continue;
       // ٥٩: مناطق الإصابة من combat (راس/صدر/بطن/دراع/رجل) بدل راس-أو-جسم
       const CB=CBAPI();
       let zone='chest';
@@ -866,7 +864,6 @@ function shoot(){
       // (كان Math.max(1,...) بيرجّع ١ ضرر على الزميل لو حطيناها قبله)
       try{const BM=get('bots');if(BM&&BM.sameTeam&&BM.sameTeam({team:0},b))_dm=0}catch(e){}
       b.hp-=_dm;
-      _SD.push({t:'dmg',name:b.name,dm:_dm,hp:b.hp});
       b._dmg=(b._dmg||0)+_dm;   // إجمالي ضرر اللاعب على البوت ده — بيتسجّل في modes وقت القتل
       sfx.hit(head);try{af.hit()}catch(e){};
       try{emit(EV.HIT,{target:'bot'+bots.indexOf(b),damage:_dm,by:'player',head:head,zone:zone,point:h.point.clone()})}catch(e){}
