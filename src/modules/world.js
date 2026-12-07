@@ -99,7 +99,8 @@ export function mapFor(kind,rep){
 export const MAT = {sand:0xc2a878,paving:0xb8b4a8,stone:0xc6bda9,mud_brick:0xc2ab8c,concrete:0xc6c2b8,
  dirt_road:0xb59d78,metal:0x9aa0a4,wood:0x8a6440,rock:0xa8a294,water:0x3d7d99,default:0xb3a68c,
  // ٧٨٦: مفاتيح الخامات اللي وكيل الخرايط بيكتبها في الخريطة (hex = لون احتياطي لو الخامة مش موجودة)
- concrete_floor:0xc6c2b8,brick_wall:0xc2ab8c,container_blue:0x2f6fa8,plaster_orange:0xc98a4a,dirt:0xb59d78};
+ concrete_floor:0xc6c2b8,brick_wall:0xc2ab8c,container_blue:0x2f6fa8,plaster_orange:0xc98a4a,dirt:0xb59d78, paint_blue: 0x4a6b8a, block_beige: 0xd6cdb8, tile_grey: 0xb8b8b4, paint_orange: 0xc07a4a,
+};
 
 // ٧٨٦: خامات PBR جاهزة (CC0) — الاسم الثابت اللي وكيل الخرايط بيستخدمه.
 // الملفات: assets/env/pbr/<set>_Color.jpg / _NormalGL.jpg / _Roughness.jpg
@@ -109,12 +110,17 @@ export const PBR_FOR = {
   //            عشان كثافة التكسيل تفضل زي ما هي ومفيش شد.
   concrete_floor: { set: 'Concrete034', aspect: 2, tint: 0xffffff, rough: 0.90, metal: 0.00, rep: 3 },
   brick_wall:     { set: 'Bricks113A',  aspect: 1, tint: 0xffffff, rough: 0.95, metal: 0.00, rep: 3 },
-  metal:          { set: 'Metal032',    aspect: 1, tint: 0xffffff, rough: 0.45, metal: 0.70, rep: 3 },
-  container_blue: { set: 'Metal032',    aspect: 1, tint: 0x2f6fa8, rough: 0.50, metal: 0.60, rep: 3 },
+  metal:          { set: 'Metal032',    aspect: 1, tint: 0xffffff, rough: 0.80, metal: 0.30, rep: 3 },  // ٧٩٠: معدن مصبوغ مش مصقول
+  container_blue: { set: 'Metal032',    aspect: 1, tint: 0x2f6fa8, rough: 0.78, metal: 0.30, rep: 3 },
   plaster_orange: { set: 'Plaster001',   aspect: 1, tint: 0xc98a4a, rough: 0.92, metal: 0.00, rep: 3 },
   wood:           { set: 'Wood066',     aspect: 1, tint: 0xffffff, rough: 0.70, metal: 0.00, rep: 3 },
   dirt:           { set: 'Ground054',   aspect: 1, tint: 0xffffff, rough: 0.95, metal: 0.00, rep: 6 },
   sand:           { set: 'Ground054',   aspect: 1, tint: 0xe8d3ab, rough: 0.95, metal: 0.00, rep: 6 },
+  // ٧٨٨: مفاتيح وكيل الخرايط — خشب/أسمنت مطفي، مفيش لمعة (metal قريب من صفر)
+  paint_blue:     { set: 'Wood066',     aspect: 1, tint: 0x4a6b8a, rough: 0.88, metal: 0.00, rep: 3 },
+  block_beige:    { set: 'Concrete034', aspect: 2, tint: 0xd6cdb8, rough: 0.95, metal: 0.00, rep: 3 },
+  tile_grey:      { set: 'Concrete034', aspect: 2, tint: 0xb8b8b4, rough: 0.90, metal: 0.00, rep: 4 },
+  paint_orange:   { set: 'Plaster001',  aspect: 1, tint: 0xc07a4a, rough: 0.92, metal: 0.00, rep: 3 },
 };
 const ASSET_PBR = 'assets/env/pbr/';
 const PBR_CACHE = {};
@@ -175,6 +181,9 @@ export function pbrProbe() {
     })
     .catch(() => { PBR_ON = false; return false; });
 }
+export const mcol = m => MAT[m] || MAT.default;
+
+/* ===========================================================================
 export const mcol = m => MAT[m] || MAT.default;
 
 /* ===========================================================================
@@ -533,10 +542,9 @@ export function buildArena55(j, s) {
   const HW = 22.5, HD = 39;                      // ٤٥ × ٧٨ م
   j.__mapVariant = 1; j.__mapScale = s;
   j.walls = []; j.cover = []; j.trees = []; j.catwalk = []; j.buildings = []; j.loot_points = [];
-  // bounds مربّعة ±٣٩ لأن `blocked()` في player.js بيقصّ مربّع (|x| و|z| > BND-1)
-  // — لو حطّينا max[0]=22.5 اللاعب مايقدرش يعدّي z=21.5 والساحة طولها ٧٨م.
-  // السور الصلب هو اللي بيحدّ اللاعب جوّه ٤٥×٧٨، والباقي أرض بره السور.
-  j.bounds = { size_m: [HD * 2, HD * 2], min: [-HD, -HD], max: [HD, HD], hard_wall: true, ceiling_m: 30 };
+  // حدود الخريطة ٤٥×٧٨ زي ما هي. player.js بقى بيقصّ بمحورين من __MAP_BOUNDS،
+  // فمش محتاجين مربّع كبير يلفّ الخريطة.
+  j.bounds = { size_m: [HW * 2, HD * 2], min: [-HW, -HD], max: [HW, HD], hard_wall: true, ceiling_m: 30 };
   // position[1] = قاع الصندوق (addBox بيضيف h/2) — مش المركز
   const W = (x, z, w, h, d, mat, solid, r, y0) => j.walls.push({ id: 'ar_w' + j.walls.length, position: [+x.toFixed(2), +(y0 || 0).toFixed(2), +z.toFixed(2)], size: [w, h, d], rotation_y: r || 0, material: mat, solid: solid !== false });
   const SLAB = (x, y, z, w, t, d, mat, solid) => j.walls.push({ id: 'ar_s' + j.walls.length, position: [+x.toFixed(2), +y.toFixed(2), +z.toFixed(2)], size: [w, t, d], rotation_y: 0, material: mat, solid: solid === true });
@@ -1864,6 +1872,13 @@ export function rescaleMap(ctx, n, size) {
 export function buildMapGeometry(ctx, j) {
   let groundMat = 'sand';
   const BND = j.bounds.max[0];
+  // حدود الخريطة بمحورين (الساحة ٤٥×٧٨ مش مربّعة) — player.js بيقراها في blocked()
+  {
+    const sm = (j.bounds && j.bounds.size_m) || null;
+    const hx = (j.bounds && j.bounds.max ? j.bounds.max[0] : (sm ? sm[0] / 2 : 125));
+    const hz = sm && sm[1] ? sm[1] / 2 : hx;
+    if (typeof window !== 'undefined') window.__MAP_BOUNDS = { hx: +hx.toFixed(2), hz: +hz.toFixed(2) };
+  }
   const batch = boxBatch();
   for (const g of j.ground) {
     const kind = MAT[g.material] ? g.material : 'default';

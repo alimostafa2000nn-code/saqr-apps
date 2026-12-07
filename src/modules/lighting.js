@@ -1128,9 +1128,32 @@ function trimCasters() {
   return S.casters;
 }
 
+// ٧٩٠: معدن مصقول = أسود في لعبة موبايل. أي ماتيريال metalness>0.45 بيتحوّل «معدن مصبوغ»:
+// metalness 0.30 و roughness 0.70 على الأقل. بيشتغل على المشهد كله (مش ماتيريالاتي بس).
+export function clampMetals() {
+  if (!S.scene) return 0;
+  let n = 0; const seen = S._clamped || (S._clamped = new Set());
+  S.scene.traverse(o => {
+    if (!o.isMesh && !o.isInstancedMesh) return;
+    const ms = Array.isArray(o.material) ? o.material : [o.material];
+    for (const m of ms) {
+      if (!m || seen.has(m) || m.metalness == null) continue;
+      if (m.metalness > 0.45) {
+        m.metalness = 0.30;
+        m.roughness = Math.max(m.roughness == null ? 0.5 : m.roughness, 0.70);
+        m.needsUpdate = true; n++;
+      }
+      seen.add(m);
+    }
+  });
+  S.metalClamped = (S.metalClamped || 0) + n;
+  return n;
+}
+
 function init(ctx) {
   if (!ctx || !ctx.scene || !ctx.renderer) { console.warn('[lighting] ctx ناقص — الوحدة واقفة'); return; }
   S.ctx = ctx; S.scene = ctx.scene; S.renderer = ctx.renderer; S.cam = ctx.camera || null;
+  try { if (S.cam) window.__CAMOBJ = S.cam; if (S.renderer) window.__REN = S.renderer; } catch (e) {}
   S.sun = ctx.sun || null; S.sky = ctx.sky || null; S.P = ctx.P || null;
   S.tod = todAt(S.hour);
   // إضاءة محيطة: نلاقي الـhemisphere والـfill اللي main عملهم
@@ -1138,6 +1161,30 @@ function init(ctx) {
     if (o.isHemisphereLight) S.hemi = o;
     else if (o.isDirectionalLight && o !== S.sun) S.fill = o;
   });
+  // ٧٨٩: environment بسيط — أي MeshStandard بـmetalness>0 من غير env map بيطلع أسود
+  // (ده سبب السقوف السودا). PMREM من سماء+أرض بسيطة مرة واحدة، شدة هادية ٠٫٤٥.
+  try {
+    if (!S.scene.environment && THREE.PMREMGenerator) {
+      const pm = new THREE.PMREMGenerator(S.renderer);
+      const g = new THREE.Scene();
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(60, 12, 8),
+        new THREE.MeshBasicMaterial({ color: 0x8fb4d8, side: THREE.BackSide, fog: false }));
+      g.add(dome);
+      const floor = new THREE.Mesh(new THREE.CircleGeometry(58, 20),
+        new THREE.MeshBasicMaterial({ color: 0xb59d78, fog: false }));
+      floor.rotation.x = -Math.PI / 2; floor.position.y = -6; g.add(floor);
+      S.scene.environment = pm.fromScene(g, 0.06).texture;
+      S.envMade = true;
+      if ('environmentIntensity' in S.scene) S.scene.environmentIntensity = 0.45;
+      dome.geometry.dispose(); floor.geometry.dispose(); pm.dispose();
+    }
+  } catch (e) { try { console.warn('[lighting] env map فشل:', e && e.message); } catch (e2) {} }
+
+  // كل ما المشهد يكبر، نمرة على المعادن المصقولة
+  clampMetals();
+  // المشهد بيكبر بعد الـinit (بروبس وميشات بتتعمل متأخر) — نمرة كل ١٫٥ث لمدة ٣٠ث
+  try { let _n = 0; const _t = setInterval(() => { clampMetals(); if (++_n > 20) clearInterval(_t); }, 1500); } catch (e) {}
+
   // سماء
   if (S.sky) {
     S.sky.material = new THREE.ShaderMaterial({
@@ -1162,6 +1209,8 @@ function init(ctx) {
       setCycle: (m) => { S.cycleMin = Math.max(0, +m || 0); S.hour0 = S.hour; return S.cycleMin; },
       setQuality: (q) => { applyQuality(q); return S.quality; },
       trimShadows: () => trimCasters(),
+      clampMetals: () => clampMetals(),
+      metalClamped: () => S.metalClamped || 0,
       setRim: (i) => { S.rimI = +i || 0; if (S.rim) S.rim.intensity = S.rimI; return S.rimI; },
       stats: () => ({
         ready: S.ready, quality: S.quality, hour: +S.hour.toFixed(2),
