@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { register } from '../shared.js';
 import { mapFor } from './world.js';
+import { sandGround } from './grounddetail.js';
 
 const CFG = 'maydan_match_cfg_v1';
 const S = {
@@ -317,10 +318,15 @@ function applyGroundTextures(j) {
     const kind = g.material || 'sand';
     const tile = g.id === 'ground_main' ? 14 : 9;
     const rep = Math.max(2, Math.round(Math.max(g.size[0], g.size[2]) / tile));
-    // الرمل: نعومة الكانفس الأصلي (مش صورة حصى) — والصور الحقيقية للحصى/الأسفلت حوالين المباني والطرق
+    // الرمل والطريق: مادة تفاصيل من grounddetail (حبيبات ٣م + ماكرو ٢٤٠م + ريبل).
+    // الكانفس الناعم القديم (smoothSand) كان بيطلع لون واحد من غير أي حبيبات — ده بديله.
     if (kind === 'sand' || kind === 'dirt_road' || kind === 'default') {
-      m.material.map = smoothSand(kind === 'dirt_road' ? '#bfa276' : '#cbb488', Math.max(6, Math.round(Math.max(g.size[0], g.size[2]) / 3)));
-      m.material.color.setHex(0xffffff);
+      const sizeM = Math.max(g.size[0], g.size[2]);
+      m.material = sandGround({
+        sizeM: sizeM, nearTile: 4.0, farTile: 26.0, macroTile: 240.0,
+        fade0: 45, fade1: 170, normalScale: 1.0, roughness: 0.97,
+        color: kind === 'dirt_road' ? 0xd6bd97 : 0xffffff,
+      });
     } else if (kind === 'paving' || kind === 'concrete') {
       m.material.map = smoothSand('#b6ada0', Math.max(6, Math.round(Math.max(g.size[0], g.size[2]) / 4)));
       m.material.color.setHex(0xffffff);

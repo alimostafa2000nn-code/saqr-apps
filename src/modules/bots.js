@@ -23,6 +23,7 @@
 // ============================================================================
 import * as THREE from 'three';
 import { pointBoxes, segmentBoxes } from '../spatial.js';
+import * as chars from './character.js';
 
 // ---------------------------------------------------------------------------
 // ١) جدول الصعوبة — كل مستوى رقمه مختلف في كل خانة
@@ -274,6 +275,146 @@ function teamAccent(team) {
   return team === 1 ? 0xff6a4a : 0x66d07a;
 }
 
+// ---------------------------------------------------------------------------
+// ٥ب) جسم البوت: نسخة من تنويعات اللاعب بدل الكبسولة
+// ---------------------------------------------------------------------------
+// الكبسولة m تفضل هي الجسم اللي بيتحرك وبيتحسب عليه الارتفاع والتصادم زي ما هو
+// (syncMesh / floorAt / STAND_Y مش متغيرين)، والموديل بيتركب جواها كطفل وبيتغطى
+// لون الكبسولة وبس. يعني الفيزياء والكوليزن زي ما هم بالحرف.
+const BOT_FAMILIES = [[1, 2, 3, 4, 5], [6, 7, 8, 9, 10], [11, 12, 13, 14, 15]]; // desert / olive / urban — من غير الأسود 16-20
+// مسافة لبس الموديل: عند ٤٥ م البوت طوله ١٠ بكسل على ٧٤٠×٣٦٠ (fov ٧٠)، فالكبسولة
+// والجندي متطابقين في الصورة تقريبًا. ٤٥/٦٥ هيسستيريسيس عشان مفيش رفرفة على الحد.
+const BOT_MODEL_NEAR = 45, BOT_MODEL_FAR = 65;
+// لون الكبسولة لما البوت يبقى بعيد: متوسط لون الطقم نفسه (اتقاس من التكستشرات)،
+// وراس الكبسولة بلون الفريق — فالتبديل من كبسولة لجندي مش بيغير لون مفاجئ.
+// لو عايز الكبسولة بلون الفريق بالكامل زي الأول، خلي القيمة دي true.
+const BOT_CAPSULE_TEAM_TINT = false;
+const BOT_FAMILY_COLOR = [0x9d8864, 0x6e7551, 0x63655e];   // desert / olive / urban
+
+function botFamily(b) { return (b.id * 7 + b.team * 2) % BOT_FAMILIES.length; }
+
+function botVariantIndex(b) {
+  // توزيع ثابت (نفس البوت = نفس الشكل) ومخلوط: السكواد مش ٨ نسخ متطابقة،
+  // ومفيش حد بياخد الطقم الأسود عشان الخريطة ما تمتليش أشكال سودة.
+  const fam = BOT_FAMILIES[(b.id * 7 + b.team * 2) % BOT_FAMILIES.length];
+  return fam[(b.id * 3 + b.team) % fam.length] - 1;   // variants.json فهرسته من 0
+}
+
+function applyTeamBand(g, team) {
+  // mil_team مادة واحدة مشتركة بين كل النسخ، فلازم نسخة لكل بوت قبل تغيير اللون
+  const col = new THREE.Color(teamColor(team));
+  g.traverse(o => {
+    if (!o.isMesh || !o.material) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    const out = mats.map(m => {
+      if (!m || !/team/i.test(m.name || '')) return m;
+      const c = m.clone();
+      c.color = col.clone();
+      c.needsUpdate = true;
+      return c;
+    });
+    o.material = Array.isArray(o.material) ? out : out[0];
+  });
+}
+
+function findHand(g) {
+  let hand = null;
+  g.traverse(o => { if (!hand && o.isBone && /hand_r/i.test(o.name || '')) hand = o; });
+  return hand;
+}
+
+let dressWin = 0, dressN = 0;
+function dressBudget() {
+  // البوتات بتسپون على حلقة ٢٦-٤٠ م، يعني كلهم جوه الحد مرة واحدة —
+  // فبنلبّس ٢ في الفريم بالكتير بدل ٨ clones في فريم واحد (هيتش سپون).
+  let now = 0;
+  try { now = performance.now(); } catch (e) { now = 0; }
+  if (now - dressWin > 8) { dressWin = now; dressN = 0; }
+  if (dressN >= 2) return false;
+  dressN++;
+  return true;
+}
+
+function dressBot(b) {
+  if (!b || !b.m || b._ch) return b && b._ch;
+  let ready = false;
+  try { ready = !!(chars && chars.ready && chars.ready()); } catch (e) { ready = false; }
+  if (!ready) return null;                    // لسه بيتحمل — syncMesh بينده تاني كل فريم
+  if (!dressBudget()) return null;            // الفريم ده اتلبّس فيه ٢ خلاص
+  let g = null;
+  try { g = chars.make(botVariantIndex(b), { height: 1.75 }); } catch (e) { g = null; }
+  if (!g) return null;
+  g.position.set(0, -STAND_Y, 0);             // رجلين الموديل على الأرض (الكبسولة مركزها STAND_Y)
+  g.traverse(o => {
+    if (!o.isMesh) return;
+    o.castShadow = false;                     // ظل الكبسولة هو اللي بيرمي، مش ٨ ميش لكل بوت
+    o.receiveShadow = true;
+    o.frustumCulled = false;
+  });
+  applyTeamBand(g, b.team);
+  if (b.head) b.head.visible = false;         // كورة الراس القديمة كانت بتطلع من نص الجسم
+  const hand = findHand(g);
+  if (hand && b.gun) {
+    b.gun.position.set(0, 0.02, 0.10);
+    b.gun.rotation.set(0, 0, 0);
+    hand.add(b.gun);
+    if (b.flash) { b.flash.position.set(0, 0.02, 0.42); b.gun.add(b.flash); }
+  }
+  b.m.add(g);
+  b._ch = g;
+  // محرك اللعبة بيدير الأرجل لكل الريجز (idle/walk/run من حركة الـroot)، وريج
+  // البوت الـroot بتاعه ثابت جوه الكبسولة — فكان هيرجّع الكليب لـidle كل فريم.
+  // بنشيل التلاتة من خريطة الريج (الميكسر بيفضل شغال) وبنحتفظ بيهم لصالحنا.
+  const rig0 = g.userData && g.userData.rig;
+  if (rig0 && rig0.actions) {
+    b._clips = { idle: rig0.actions.idle, walk: rig0.actions.walk, run: rig0.actions.run };
+    delete rig0.actions.idle; delete rig0.actions.walk; delete rig0.actions.run;
+  }
+  const mt = b.m.material;
+  if (mt) { mt.transparent = true; mt.opacity = 0; mt.depthWrite = false; }
+  return g;
+}
+
+function botDistance2(b) {
+  const p = S && S.player;
+  const px = (p && typeof p.x === 'number') ? p.x : 0;
+  const pz = (p && typeof p.z === 'number') ? p.z : 0;
+  const dx = b.x - px, dz = b.z - pz;
+  return dx * dx + dz * dz;
+}
+
+function setCapsule(b, on) {
+  const mt = b.m && b.m.material;
+  if (mt) {
+    mt.transparent = !on; mt.opacity = on ? 1 : 0; mt.depthWrite = on;
+    if (on) mt.color.setHex(BOT_CAPSULE_TEAM_TINT ? teamColor(b.team) : BOT_FAMILY_COLOR[botFamily(b)]);
+    mt.needsUpdate = true;
+  }
+  if (b.head) {
+    b.head.visible = !!on;
+    if (on && b.head.material && b.head.material.color) b.head.material.color.setHex(teamColor(b.team));
+  }
+}
+
+function animateBot(b) {
+  const g = b._ch;
+  const rig = g && g.userData && g.userData.rig;
+  const clips = b._clips;
+  if (!rig || !clips) return;
+  let want;
+  if (b.crouch) want = b.moving ? 'crouch_walk' : 'crouch_idle';
+  else if (b.moving) want = (b.d && b.d.spd >= 4.2) ? 'run' : 'walk';
+  else want = 'aim';
+  const a = (clips[want] || rig.actions[want]);
+  if (!a || rig.cur === want) return;
+  const prev = clips[rig.cur] || rig.actions[rig.cur];
+  try {
+    a.reset(); a.setEffectiveWeight(1); a.fadeIn(0.15).play();
+    if (prev && prev !== a) prev.fadeOut(0.15);
+  } catch (e) {}
+  rig.cur = want;
+}
+
 function makeTag(name, team) {
   if (typeof document === 'undefined') return null;
   const c = document.createElement('canvas');
@@ -312,12 +453,13 @@ function drawTag(tag, pct) {
 function makeBot(team, level, style, name) {
   const lvl = clamp(level === undefined ? S.level : level, 0, DIFF.length - 1);
   const d = DIFF[lvl];
-  const col = teamColor(team);
+  const bid = S.uid + 1;   // نفس الرقم اللي b.id هياخده تحت
+  const col = BOT_CAPSULE_TEAM_TINT ? teamColor(team) : BOT_FAMILY_COLOR[(bid * 7 + team * 2) % BOT_FAMILIES.length];
   const m = new THREE.Mesh(CAPSULE, new THREE.MeshLambertMaterial({ color: col }));
   m.castShadow = true;
   m.receiveShadow = true;
   m.userData.kind = 'flesh';
-  const head = new THREE.Mesh(HEAD_GEO, new THREE.MeshLambertMaterial({ color: 0x2a2a2a }));
+  const head = new THREE.Mesh(HEAD_GEO, new THREE.MeshLambertMaterial({ color: teamColor(team) }));
   head.position.set(0, 0.62, 0);
   head.castShadow = true;
   m.add(head);
@@ -367,9 +509,23 @@ function syncMesh(b) {
   m.position.set(b.x, gy + (b.crouch ? STAND_Y * 0.72 : STAND_Y), b.z);
   m.rotation.y = b.yaw;
   m.scale.set(1, b.crouch ? 0.72 : 1, 1);
+  // الموديل: بيتبني مرة واحدة لما البوت يقرب، وبعد كده بيتخفي/يظهر بس —
+  // مفيش بناء سكلتون كل مرة يعدي فيها الحد.
+  if (!b._ch && botDistance2(b) < BOT_MODEL_NEAR * BOT_MODEL_NEAR) dressBot(b);
+  if (b._ch) {
+    const near = botDistance2(b) <= BOT_MODEL_FAR * BOT_MODEL_FAR;
+    if (b._ch.visible !== near) { b._ch.visible = near; setCapsule(b, !near); }
+    if (near) {
+      const sy = b.crouch ? 0.72 : 1;
+      b._ch.scale.y = 1 / sy;
+      b._ch.position.y = -STAND_Y / sy;
+      animateBot(b);
+    }
+  }
 }
 
 function removeBot(b) {
+  if (b._ch) { try { chars.forget(b._ch); } catch (e) {} b._ch = null; }
   if (S.scene && b.m) S.scene.remove(b.m);
   if (b.tag && b.tag.sprite) {
     if (S.tagRoot) S.tagRoot.remove(b.tag.sprite); else if (S.scene) S.scene.remove(b.tag.sprite);

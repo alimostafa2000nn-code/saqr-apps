@@ -387,13 +387,13 @@ function dressBots(){
   if(!chars.ready()) return 0;
   let n=0;
   for(const b of bots){
-    if(b._ch||!b.m) continue;
-    const g=chars.make(chars.randomIndex(),{height:1.75});
+    // الجسم بقى في bots.js (b._ch). هنا بنحط السلاح الحقيقي في إيده بس،
+    // وبنخفي علبة السلاح القديمة لو السلاح الحقيقي اتحمّل.
+    const g = b._ch;
     if(!g) continue;
-    g.position.set(0,-1.0,0);
-    b.m.add(g); b._ch=g;
+    if(g.userData && g.userData.heldGun) continue;
     try { putGunInHand(g); } catch (e) {}
-    try{ const mt=b.m.material; if(mt){ mt.transparent=true; mt.opacity=0; mt.depthWrite=false; } }catch(e){}
+    if(g.userData && g.userData.heldGun && b.gun) b.gun.visible = false;
     n++;
   }
   return n;

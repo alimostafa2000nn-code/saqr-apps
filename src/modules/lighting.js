@@ -15,6 +15,7 @@
 
 import * as THREE from 'three';
 import { register, clamp, lerp } from '../shared.js';
+import { sandGround } from './grounddetail.js';
 
 // معامل التعريض: main.js بيحطه لما سماء HDRI تشتغل (بيئة HDRI بتحسب إضاءة زيادة)
 function expoK() {
@@ -474,12 +475,12 @@ function upgradeMesh(m) {
 // ---------- ٧. أرض الصحرا الممتدة + حلقة الكثبان ----------
 function buildFloor() {
   if (S.floor || !S.scene) return;
-  const size = S.preset.tex, aniso = S.preset.aniso;
-  const mat = new THREE.MeshStandardMaterial({
-    color: 0xffffff, map: texFor('sand', size, 'a', 600, aniso), roughness: 0.97, metalness: 0,
-    normalMap: texFor('sand', size, 'n', 600, aniso), normalScale: new THREE.Vector2(1.1, 1.1),
-  });
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400, 1, 1), mat);
+  // أرضية الصحرا: مادة تفاصيل من grounddetail (حبيبات ٣م + تباين لوني ٢٤٠م + ريبل في النرمال).
+  // الكانفس القديم (sand بـrepeat ٦٠٠ على ٢٤٠٠م = بلاطة ٤م بمقاس ٥١٢) كان بيطلع لون واحد
+  // مفلطح من قريب؛ ده بديله. البعد بيتحسب من مقاس المستوى نفسه (٢٤٠٠م).
+  const mat = sandGround({ sizeM: 2400, nearTile: 4.0, farTile: 26.0, macroTile: 240.0,
+    fade0: 45, fade1: 170, normalScale: 1.0, roughness: 0.97 });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400, 16, 16), mat);
   m.rotation.x = -Math.PI / 2;
   m.position.y = -0.45;
   m.receiveShadow = false; m.castShadow = false;

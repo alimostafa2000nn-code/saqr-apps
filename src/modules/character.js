@@ -340,6 +340,9 @@ export function make(index, opts) {
     rigs.push(rig);
     if (rig.actions.idle) playRig(rig, 'idle', 0);
     else if (rig.actions.walk) playRig(rig, 'walk', 0);
+    // نطبّق الوضعية قبل ما make ترجّع: ريج بيستنى أول update كان بيترسم bind pose
+    // (إيدين مفرودة) لأول فريم. فريم واحد صغير هنا بيحل الموضوع.
+    try { rig.mixer.update(1 / 60); } catch (e) {}
   }
   root.userData.rig = rig;
   root.userData.play = (name, fade) => playRig(rig, name, fade);
@@ -347,19 +350,45 @@ export function make(index, opts) {
 }
 
 // تحريك كل الشخصيات: walk/run لو المجموعة بتتحرك، idle لو واقفة
+// الفريم بعد الرجوع من الخلفية بيوصل صفر أو NaN أو قفزة كبيرة، و`!(dt > 0)` كان
+// بيوقف كل الريجز الفريم ده — وأي موديل بيتبني فيه كان بيترسم في bind pose.
+// بنحوّل أي dt غريب لخطوة آمنة بدل ما نوقف الميكسر خالص.
+const MAX_STEP = 0.1;
+function safeStep(dt) {
+  const d = +dt;
+  if (!isFinite(d) || d <= 0) return 1 / 60;
+  return d > MAX_STEP ? MAX_STEP : d;
+}
+
+// ريج مالوش أي أكشن شغال بيترسم في bind pose (إيدين مفرودة). بنشوف الحالة الطبيعية
+// بتشيك واحد، وبنعيد تشغيل الكليب الحالي بس لو مفيش حاجة شغالة فعلاً.
+function ensureDriven(rig) {
+  const cur = rig.actions[rig.cur];
+  if (cur && cur.isRunning() && cur.getEffectiveWeight() > 0.001) return;
+  for (const k in rig.actions) {
+    const a = rig.actions[k];
+    if (a && a.isRunning() && a.getEffectiveWeight() > 0.001) return;
+  }
+  const a = cur || rig.actions.idle || rig.actions.aim || rig.actions.walk;
+  if (!a) return;
+  try { a.reset(); a.setEffectiveWeight(1); a.play(); if (!rig.cur) rig.cur = a === rig.actions.idle ? 'idle' : (a === rig.actions.aim ? 'aim' : rig.cur); } catch (e) {}
+}
+
 export function update(dt) {
-  if (!rigs.length || !(dt > 0)) return;
+  if (!rigs.length) return;
+  const step = safeStep(dt);
   for (let i = 0; i < rigs.length; i++) {
     const rig = rigs[i];
     if (!rig.mixer) continue;
+    ensureDriven(rig);
     const p = rig.root.position;
     const d = p.distanceTo(rig.last);
     rig.last.copy(p);
-    const spd = d / dt;
+    const spd = d / step;
     const want = spd > 3.4 ? 'run' : spd > 0.3 ? 'walk' : 'idle';
     if (rig.actions[want] && rig.cur !== want) playRig(rig, want, 0.16);
     else if (!rig.actions[want] && rig.cur === null) playRig(rig, 'idle', 0);
-    rig.mixer.update(dt);
+    rig.mixer.update(step);
   }
 }
 
