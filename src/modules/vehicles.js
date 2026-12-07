@@ -302,8 +302,75 @@ function buildModel(src, spec) {
 /* ---------- عربية واقفة للديكور (فريق الخرايط) ----------
    ميش واحد بفيرتكس كولور، ٤.٢ × ١.٦ × ١.٧ م، من غير فيزيكس ولا محرك.
    لما نجييب موديل CC0 حقيقي، نفس الدالة بترجّع الموديل الحقيقي بدل الإجرائي. */
-export function parkedCarMesh(colorSeed) {
-  const seed = Math.abs(colorSeed | 0) || 1;
+/* جيومتري العربية المركونة مرة واحدة، بودي أبيض عشان لون كل عربية ييجي من instanceColor */
+let PARKED_GEO = null;
+function parkedGeo() {
+  if (PARKED_GEO) return PARKED_GEO;
+  const g = new THREE.Group();
+  const M = (c) => new THREE.MeshLambertMaterial({ color: c });
+  const white = M(0xffffff);
+  const box = (w, h, d, x, y, z, m) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+    mesh.position.set(x, y, z); g.add(mesh); return mesh;
+  };
+  box(1.52, 0.52, 4.10, 0, 0.74, 0, white);
+  box(1.48, 0.18, 3.30, 0, 1.04, -0.08, white);
+  box(1.40, 0.58, 2.00, 0, 1.40, -0.15, white);
+  box(1.34, 0.38, 1.74, 0, 1.42, -0.15, M(0x1d2530));
+  box(0.34, 0.16, 0.10, -0.48, 0.88, -2.05, M(0xfff2c0));
+  box(0.34, 0.16, 0.10, 0.48, 0.88, -2.05, M(0xfff2c0));
+  box(0.30, 0.14, 0.10, -0.50, 0.88, 2.05, M(0xc0392b));
+  box(0.30, 0.14, 0.10, 0.50, 0.88, 2.05, M(0xc0392b));
+  for (const [wx, wz] of [[-0.68, -1.32], [0.68, -1.32], [-0.68, 1.32], [0.68, 1.32]]) {
+    const t2 = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.24, 16), M(0x1a1a1a));
+    t2.rotation.z = Math.PI / 2; t2.position.set(wx, 0.33, wz); g.add(t2);
+    const r2 = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.26, 12), M(0x8f9498));
+    r2.rotation.z = Math.PI / 2; r2.position.set(wx, 0.33, wz); g.add(r2);
+  }
+  g.updateMatrixWorld(true);
+  const parts = []; g.traverse((o) => { if (o.isMesh) parts.push(o); });
+  PARKED_GEO = bakeList(g, parts) || new THREE.BoxGeometry(1.6, 1.7, 4.2);
+  for (const m of parts) { try { m.geometry.dispose(); } catch (e) { } }
+  return PARKED_GEO;
+}
+
+/* العقد الجماعي: مصفوفة [{x,z,ry}] -> InstancedMesh واحد (draw call واحد لكل العربيات).
+   بيرجّع null لو القايمة فاضية أو حصل خطأ، وساعتها فريق الخرايط بيرجع للفردي. */
+export function parkedCarsMesh(list) {
+  try {
+    const arr = (Array.isArray(list) ? list : []).filter((p) => p && isFinite(p.x) && isFinite(p.z));
+    if (!arr.length) return null;
+    const im = new THREE.InstancedMesh(parkedGeo(), new THREE.MeshLambertMaterial({ vertexColors: true }), arr.length);
+    V.paxStat = V.paxStat || { calls: 0, inst: 0, single: 0 };
+    V.paxStat.calls++; V.paxStat.inst += arr.length;
+    const m4 = new THREE.Matrix4(); const q = new THREE.Quaternion();
+    const v = new THREE.Vector3(); const sc = new THREE.Vector3(1, 1, 1);
+    const axis = new THREE.Vector3(0, 1, 0); const col = new THREE.Color();
+    arr.forEach((p, i) => {
+      q.setFromAxisAngle(axis, p.ry || 0);
+      v.set(p.x, 0, p.z);
+      m4.compose(v, q, sc);
+      im.setMatrixAt(i, m4);
+      const seed = Math.abs(((p.x || 0) * 31 + (p.z || 0) * 17) | 0) || 1;
+      const rnd = (n) => { const x = Math.sin(seed * 12.9898 + n * 78.233) * 43758.5453; return x - Math.floor(x); };
+      col.setHSL(0.03 + rnd(1) * 0.10, 0.30 + rnd(2) * 0.35, 0.30 + rnd(3) * 0.22);
+      im.setColorAt(i, col);
+    });
+    im.instanceMatrix.needsUpdate = true;
+    if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    im.name = 'parked_cars';
+    im.userData = { parked: true, count: arr.length, instanced: true };
+    im.castShadow = true; im.receiveShadow = true;
+    return im;
+  } catch (e) { return null; }
+}
+
+/* عربية مركونة كاملة (بودي + عجلات + دشم) في ميش واحد مدمج = draw call واحد.
+   العقد مع فريق الخرايط: parkedCarMesh(x, z, ry) -> Object3D جاهز، أو null لو فشلت. */
+let PARKED_MAT = null;
+export function parkedCarMesh(x, z, ry) {
+  try {
+  const seed = Math.abs(((x || 0) * 31 + (z || 0) * 17) | 0) || 1;
   const rnd = (n) => { const x = Math.sin(seed * 12.9898 + n * 78.233) * 43758.5453; return x - Math.floor(x); };
   const g = new THREE.Group();
   const paint = new THREE.Color().setHSL(0.03 + rnd(1) * 0.10, 0.30 + rnd(2) * 0.35, 0.30 + rnd(3) * 0.22);
@@ -331,12 +398,18 @@ export function parkedCarMesh(colorSeed) {
   const parts = [];
   g.traverse((o) => { if (o.isMesh) parts.push(o); });
   const geo = bakeList(g, parts);
-  const mesh = new THREE.Mesh(geo || new THREE.BoxGeometry(1.6, 1.7, 4.2), new THREE.MeshLambertMaterial({ vertexColors: true }));
+  if (!PARKED_MAT) PARKED_MAT = new THREE.MeshLambertMaterial({ vertexColors: true });
+  V.paxStat = V.paxStat || { calls: 0, inst: 0, single: 0 };
+  V.paxStat.single++;
+  const mesh = new THREE.Mesh(geo || new THREE.BoxGeometry(1.6, 1.7, 4.2), PARKED_MAT);
   mesh.castShadow = true; mesh.receiveShadow = true;
   mesh.name = 'parked_car';
+  mesh.position.set(x || 0, 0, z || 0);
+  mesh.rotation.y = ry || 0;
   mesh.userData = { parked: true, size: [1.6, 1.7, 4.2] };
   for (const m of parts) { try { m.geometry.dispose(); } catch (e) { } }
   return mesh;
+  } catch (e) { return null; }
 }
 
 /* ---------- واجهة الشاشة ---------- */
@@ -853,9 +926,8 @@ function placeParked() {
         const near = V.ctx.worldMeshes.some((m) => m.position && Math.hypot(m.position.x - x, m.position.z - z) < 3.2);
         if (near) continue;
       }
-      const m = parkedCarMesh((x * 31 + z * 17) | 0);
-      m.position.set(x, 0, z);
-      m.rotation.y = rot;
+      const m = parkedCarMesh(x, z, rot);
+      if (!m) continue;
       m.name = 'veh_parked_' + n;
       V.ctx.scene.add(m);
       if (V.ctx.worldMeshes) V.ctx.worldMeshes.push(m);
@@ -1721,7 +1793,10 @@ function botStep(dt) {
     else if (v.occ[0] && v.occ[0] !== 'player') v.occ[0] = null;
     for (let i = 0; i < v.occ.length; i++) {
       const o = v.occ[i];
-      if (o && o !== 'player' && (!o.alive || !o.m || !o.m.visible)) { v.occ[i] = null; if (o) o.veh = null; }
+      if (o && o !== 'player' && (!o.alive || !o.m || (o.m.visible === false && !(o.m.userData && o.m.userData.paxHidden)))) {
+        if (o && o.m) { o.m.visible = true; if (o.m.userData) o.m.userData.paxHidden = false; }
+        v.occ[i] = null; if (o) o.veh = null;
+      }
     }
     const want = Math.min(v.occ.length - 1, v.paxMax != null ? v.paxMax : 3);
     for (let i = 1; i <= want; i++) {
@@ -1733,9 +1808,19 @@ function botStep(dt) {
       v.occ[i] = b2; b2.veh = v; b2.vehSeat = i;
       emit('vehicle_board', { vehicle: v, bot: b2, seat: i });
     }
+    /* الراكب بيبان على القريب بس (٤٠ متر) — الراكب البعيد تكلفة على الفاضي */
+    const pl = V.ctx.P || { x: 0, z: 0 };
+    const far = Math.hypot(v.x - pl.x, v.z - pl.z) > 40;
     for (let i = 1; i < v.occ.length; i++) {
       const b3 = v.occ[i];
       if (!b3 || b3 === 'player' || !b3.m) continue;
+      b3.m.userData = b3.m.userData || {};
+      if (far) {
+        if (b3.m.visible) { b3.m.visible = false; b3.m.userData.paxHidden = true; }
+        continue;
+      }
+      if (b3.m.userData.paxHidden) { b3.m.visible = true; b3.m.userData.paxHidden = false; }
+      if (!b3.m.position || typeof b3.m.position.set !== 'function') continue;
       const [px, py, pz] = seatWorld(v, i);
       b3.m.position.set(px, py - 0.42, pz);
       b3.m.rotation.y = v.yaw + Math.PI;
@@ -1850,6 +1935,9 @@ function playerModel() {
 
 /* ---------- الوحدة ---------- */
 const MOD = {
+  /* عقود فريق الخرايط: لازم يكونوا على الكائن المسجّل (registry.get('vehicles')), مش ESM export بس */
+  parkedCarMesh: (x, z, ry) => parkedCarMesh(x, z, ry),
+  parkedCarsMesh: (list) => parkedCarsMesh(list),
   init(ctx) {
     V.ctx = ctx || {};
     readPrefs();
@@ -1903,6 +1991,12 @@ const MOD = {
       ready: () => V.ready,
       /* 99: موديول الأسلحة يسأل قبل ما يضرب — راجع fireRule */
       fireRule: (weaponId) => fireRule(weaponId),
+      /* تشخيص: ضبط البنزين مباشرة عشان نفصل الفيزيكس عن توصيل الإدخال */
+      gas: (on) => { V.in.gas = on ? 1 : 0; return V.in.gas; },
+      /* تشخيص: صناديق التصادم اللي الموديول شايفها (للتصادم/التخطي) */
+      boxes: () => (V.ctx.boxes || []).map((b) => ({ x: b.x, z: b.z, w: b.w, d: b.d, r: b.r || 0 })),
+      /* كم مرة فريق الخرايط نادى عقود المركونة (إثبات التوصيل) */
+      parkedStats: () => Object.assign({ calls: 0, inst: 0, single: 0 }, V.paxStat || {}),
       state: () => ({
         ready: V.ready, err: V.err, placed: V.placed, src: V.src, off: V.off,
         driving: V.driving ? V.driving.spec.ar : null,
@@ -1998,7 +2092,7 @@ const MOD = {
 register('vehicles', MOD);
 
 /* هوك اختبار (مش بيتنادى في اللعب): يخلي الفيزيكس والتصادم قابلين للاختبار من غير متصفح */
-export const __test = { V, SPEC, PROC, ensureWheel, driveCam, repaintVehicle, paintOfPlayer, fireRule, repairVehicle, stopRepair, placeParked, addVehicle, buildModel, driveVehicle, collide, botStep, placeAll, applyManifest,
+export const __test = { V, SPEC, PROC, ensureWheel, driveCam, repaintVehicle, paintOfPlayer, fireRule, repairVehicle, stopRepair, placeParked, parkedCarMesh, parkedCarsMesh, addVehicle, buildModel, driveVehicle, collide, botStep, placeAll, applyManifest,
   seats, freeSeat, enter, exitVehicle, switchSeat, hurtVehicle, explodeVehicle, boomAt, rightSelf,
   puncture, stepTracks, publishFloors, playerOn, stepBoxes, mantle, placeCans, stepCans, surfAt, seatWorld, nearest,
   parkedCarMesh };

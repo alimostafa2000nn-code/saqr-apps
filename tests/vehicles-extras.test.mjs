@@ -149,7 +149,13 @@ for (const [type, want] of [['uaz_open', [2.0, 4.1]], ['uaz_closed', [2.0, 4.1]]
   const w = T.V.wheelGrp;
   ok(!!w && w.name === 'veh_wheel_vm', 'الدركسيون اتعمل');
   ok(w.visible === true, 'الدركسيون باين في العربية من جوه');
-  ok(Math.abs(T.V.wheelSpin.rotation.z + 0.3 * 2.4) < 0.001, 'الدركسيون بيلف مع الدريكسيون');
+  /* سلوك مش رقم: بيلف عكس اتجاه الدركسيون، وبنسبة الزاوية — من غير ما نثبّت نسبة الترس */
+  const rot1 = T.V.wheelSpin.rotation.z;
+  ok(Math.abs(rot1) > 0.05 && Math.sign(rot1) === -Math.sign(car.steer), 'الدركسيون بيلف عكس اتجاه الدركسيون: ' + rot1.toFixed(2));
+  car.steer = 0.6; T.driveCam(0.016);
+  const rot2 = T.V.wheelSpin.rotation.z;
+  ok(Math.abs(rot2 - rot1 * 2) < Math.abs(rot1) * 0.05, 'الدركسيون بيلف بنسبة الزاوية: ' + rot1.toFixed(2) + ' → ' + rot2.toFixed(2));
+  car.steer = 0.3; T.driveCam(0.016);
   const bike = { x: 0, z: 0, y: 0, yaw: 0, speed: 0, steer: 0, spec: T.SPEC.motorbike, seats: [] };
   T.V.driving = bike; T.V.seat = 0;
   T.driveCam(0.016);
@@ -249,6 +255,102 @@ for (const [type, want] of [['uaz_open', [2.0, 4.1]], ['uaz_closed', [2.0, 4.1]]
   v.speed = 20; v.kits = 2;
   ok(T.repairVehicle(v) === false, 'وانت ماشي بسرعة: مفيش إصلاح');
 }
+/* ---------- الفيزيكس الأساسية: التعجيل ---------- */
+{
+  const car = mk('pickup', 70, 70);
+  car.yaw = 0;
+  let sp40 = 0, sp80 = 0;
+  for (let i = 0; i < 120; i++) {
+    T.driveVehicle(car, 1 / 60, 1, 0);
+    T.collide(car);
+    if (i === 39) sp40 = car.speed;
+    if (i === 79) sp80 = car.speed;
+  }
+  ok(sp40 > 4, 'بعد 0.67 ثانية السرعة > 4 م/ث: ' + sp40.toFixed(1));
+  ok(sp80 > sp40 + 2, 'السرعة بتزيد مع الوقت: ' + sp40.toFixed(1) + ' → ' + sp80.toFixed(1));
+  ok(car.speed > 12, 'بعد ثانيتين السرعة > 12 م/ث: ' + car.speed.toFixed(1));
+  ok(car.z < 68, 'العربية اتحركت لقدام: z=' + car.z.toFixed(1));
+}
+
+/* ---------- التصادم على السرعة العالية: مفيش تخطّي للحيطة ---------- */
+{
+  const wall = { x: 0, z: -60, w: 10, d: 2, r: 0 };
+  boxes.push(wall);
+  const car = mk('pickup', 0, 0);
+  car.yaw = 0;
+  let maxSp = 0, minZ = 0;
+  for (let i = 0; i < 600; i++) {
+    T.driveVehicle(car, 1 / 60, 1, 0);
+    T.collide(car);
+    if (Math.abs(car.speed) > maxSp) maxSp = Math.abs(car.speed);
+    if (car.z < minZ) minZ = car.z;
+  }
+  ok(maxSp > 14, 'وصلت سرعة عالية قبل الحيطة: ' + maxSp.toFixed(1) + ' م/ث');
+  ok(minZ > -60, 'معدّتش الحيطة على 60 فريم/ث (أقرب z=' + minZ.toFixed(1) + ')');
+  const car2 = mk('pickup', 0, 0);
+  car2.yaw = 0;
+  let minZ2 = 0;
+  for (let i = 0; i < 60; i++) {
+    T.driveVehicle(car2, 0.25, 1, 0);
+    T.collide(car2);
+    if (car2.z < minZ2) minZ2 = car2.z;
+  }
+  ok(minZ2 > -60, 'معدّتش الحيطة على 4 فريم/ث (أقرب z=' + minZ2.toFixed(1) + ')');
+}
+
+/* ---------- الراكب: بيبان على القريب وبيتخبى بعد ٤٠ متر ---------- */
+{
+  const car = mk('pickup', 10, 10);
+  const pax = bots[0];
+  pax.m.visible = true; pax.alive = true; pax.veh = car;
+  car.occ[1] = pax;
+  ctx.P.x = 10; ctx.P.z = 14;            // قريب
+  registry.get('vehicles').update(1 / 60, 1000);
+  ok(pax.m.visible === true, 'الراكب باين والعربية قريبة');
+  const near = pax.m.position.clone();
+  ok(Math.abs(near.x - car.x) < 3 && Math.abs(near.z - car.z) < 3, 'الراكب قاعد في مكانه جوّه العربية');
+  ctx.P.x = 10; ctx.P.z = 200;           // بعيد
+  registry.get('vehicles').update(1 / 60, 1001);
+  ok(pax.m.visible === false && pax.m.userData.paxHidden === true, 'الراكب اتخبى بعد ٤٠ متر');
+  ok(car.occ[1] === pax, 'الراكب البعيد فضل في الكرسي (متشالش بسبب الإخفاء)');
+  ctx.P.x = 10; ctx.P.z = 14;
+  registry.get('vehicles').update(1 / 60, 1002);
+  ok(pax.m.visible === true && !pax.m.userData.paxHidden, 'رجعت قربت → الراكب بان تاني');
+  car.occ[1] = null; pax.veh = null;
+}
+
+/* ---------- الوصول من الـregistry زي ما فريق الخرايط بينادي ---------- */
+{
+  const reg = registry.get('vehicles');
+  ok(reg && typeof reg.parkedCarsMesh === 'function', 'registry.get("vehicles").parkedCarsMesh موجودة');
+  ok(reg && typeof reg.parkedCarMesh === 'function', 'registry.get("vehicles").parkedCarMesh موجودة');
+  const im = reg && reg.parkedCarsMesh([{ x: 1, z: 2, ry: 0 }, { x: 3, z: 4, ry: 1 }]);
+  ok(!!im && im.isInstancedMesh && im.count === 2, 'النداء من الـregistry بيرجّع InstancedMesh بعدد صح');
+}
+
+/* ---------- العقد الجماعي: parkedCarsMesh(list) ---------- */
+{
+  const im = T.parkedCarsMesh([{ x: 10, z: 20, ry: 0.5 }, { x: -5, z: 8, ry: 0 }]);
+  ok(!!im && im.isInstancedMesh, 'parkedCarsMesh بترجّع InstancedMesh');
+  ok(im.count === 2, 'عدد النسخ = عدد المواقع: ' + (im && im.count));
+  ok(T.parkedCarsMesh([]) === null, 'قايمة فاضية بترجّع null');
+  ok(T.parkedCarsMesh(null) === null, 'null بترجّع null');
+  let meshes = 0; im.traverse((o) => { if (o.isMesh) meshes++; });
+  ok(meshes === 1, 'العربيات كلها ميش واحد: ' + meshes);
+}
+
+/* ---------- عقد parkedCarMesh مع فريق الخرايط ---------- */
+{
+  const m = T.parkedCarMesh(5, 7, 1.2);
+  ok(!!m && m.isObject3D, 'parkedCarMesh بترجّع Object3D');
+  ok(m.position.x === 5 && m.position.z === 7 && m.position.y === 0, 'العربية اتحطت على (5,7) والأرض 0');
+  ok(Math.abs(m.rotation.y - 1.2) < 1e-6, 'الدوران اللي اتبعت اتطبق');
+  let meshes = 0; m.traverse((o) => { if (o.isMesh) meshes++; });
+  ok(meshes === 1, 'العربية المركونة ميش واحد بس (draw call واحد): ' + meshes);
+  const m2 = T.parkedCarMesh(5, 7, 1.2);
+  ok(m2.material === m.material, 'المادة مشتركة بين كل العربيات المركونة');
+}
+
 /* ---------- عربيات واقفة (parkedCarMesh موصولة بالعالم) ---------- */
 {
   const n = T.placeParked();
