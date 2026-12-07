@@ -1013,10 +1013,34 @@ try{localStorage.setItem('maydan_view',VIEW)}catch(e){}
 try{window.dispatchEvent(new CustomEvent('saqr:view',{detail:{mode:VIEW}}))}catch(e){}
 /* ضوء محيط خفيف: يمنع الظل إنه يبقى أسود تقريباً (كان بيخلي أرضية الحوش تبان زيتي غامق) */
 const FILL_AMBIENT=new THREE.AmbientLight(0xd9c8b0,0.32);scene.add(FILL_AMBIENT);
+window.__ERRORS=[];
+window.__FRAMES=0;
+window.__LOOP_ERR=null;
+window.addEventListener('unhandledrejection',ev=>{try{logErr((ev&&ev.reason)||'rejection','promise')}catch(_){}});
+function logErr(e,where){
+  try{
+    const msg=String((e&&e.message)||e||'err'), st=String((e&&e.stack)||'');
+    window.__ERRORS.push({t:Date.now(),where:where,msg:msg,stack:st.slice(0,900)});
+    if(window.__ERRORS.length>60)window.__ERRORS.shift();
+    console.error('[maydan:'+where+']',msg,st);
+  }catch(_){}
+}
 let HUD_T=0;
-function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;step(dt);updateAll(dt,n);
-  if(n-HUD_T>100){HUD_T=n;try{updateHUD()}catch(e){}}   // الميني ماب والـHUD بيترسموا كل 100ms مش على حدث بس
-  sunFollow();renderFrame();perfTick();requestAnimationFrame(loop)}
+function loop(n){
+  // التسجيل في أول الحلقة مش في آخرها: أي استثناء جوه الفريم ما يوقفش اللوب للأبد.
+  requestAnimationFrame(loop);
+  window.__FRAMES++;
+  try{
+    const dt=Math.min(.05,(n-last)/1000);last=n;
+    try{ step(dt); updateAll(dt,n); }catch(e){ logErr(e,'step'); }
+    try{ if(n-HUD_T>100){HUD_T=n;updateHUD();} }catch(e){ logErr(e,'hud'); }
+    try{ sunFollow(); renderFrame(); perfTick(); }catch(e){ logErr(e,'render'); }
+  }catch(e){
+    // أي حاجة فلتت: تتسجّل، والحلقة تكمّل.
+    if(!window.__LOOP_ERR) window.__LOOP_ERR={msg:String((e&&e.message)||e),stack:String((e&&e.stack)||'').slice(0,900),at:n};
+    logErr(e,'loop');
+  }
+}
 
 const BOOT={map:null,wpn:null,err:null};
 (async()=>{try{
@@ -1032,7 +1056,8 @@ const BOOT={map:null,wpn:null,err:null};
   if(loadEl)loadEl.style.display='none';
 }catch(e){BOOT.err=String((e&&e.message)||e);document.title='err:'+BOOT.err;
   if(loadEl){loadEl.style.display='flex';loadEl.textContent='مشكلة في التحميل:\n'+BOOT.err}}})();
-window.onerror=(m)=>{if(loadEl&&loadEl.style.display!=='none'){loadEl.textContent='خطأ: '+m}};
+window.onerror=(m,s,l,c,e)=>{try{logErr(e||m,'window')}catch(_){}
+  if(loadEl&&loadEl.style.display!=='none'){loadEl.textContent='خطأ: '+m}};
 
 // نهاية المباراة: افتح شاشة النتيجة (modes بيبعت 'end') وبعدها الجولة التانية بتبدأ لوحدها
 function showResultScreen(){ try {
