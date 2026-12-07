@@ -150,6 +150,49 @@ const MODES = {
     times: [3, 5, 10, 15], time: 5, respawn: 'tickets', tickets: TICKET_MAX,
     zone: false, zoneDps: 0, scoreLimit: 0, win: 'score', record: false
   },
+  /* 330: تيم ديث ماتش بجولات */
+  tdmRounds: {
+    id: 'tdmRounds', key: 'mode_tdm_rounds', name: 'تيم ديث ماتش بجولات', short: 'جولات',
+    desc: 'فريقين وثلاث جولات. اللي ياخد جولتين يكسب، ومفيش رجوع جوه الجولة.',
+    teamBased: true, teams: 2, teamsAllowed: [2],
+    times: [10], time: 10, respawn: 'none', tickets: 0,
+    zone: false, zoneDps: 0, scoreLimit: 0, win: 'rounds', record: false,
+    rounds: 3, roundMinutes: 3
+  },
+  /* 345: كلاش سكواد ٤ ضد ٤ بجولات */
+  clash4v4: {
+    id: 'clash4v4', key: 'mode_clash_4v4', name: 'كلاش ٤ ضد ٤', short: '٤×٤',
+    desc: 'أربعة ضد أربعة، خمس جولات، آخر فريق واقف ياخد الجولة.',
+    teamBased: true, teams: 2, teamsAllowed: [2],
+    times: [10], time: 10, respawn: 'none', tickets: 0, players: 8,
+    zone: false, zoneDps: 0, scoreLimit: 0, win: 'rounds', record: false,
+    rounds: 5, roundMinutes: 2
+  },
+  /* 354/355: لون وولف ١ ضد ١ و٢ ضد ٢ */
+  lonewolf1: {
+    id: 'lonewolf1', key: 'mode_lonewolf_1', name: 'لون وولف ١ ضد ١', short: '١×١',
+    desc: 'واحد ضد واحد، ثلاث جولات، مفيش رجوع. اللي ياخد جولتين يكسب.',
+    teamBased: true, teams: 2, teamsAllowed: [2],
+    times: [5], time: 5, respawn: 'none', tickets: 0, players: 2,
+    zone: false, zoneDps: 0, scoreLimit: 0, win: 'rounds', record: false,
+    rounds: 3, roundMinutes: 2
+  },
+  lonewolf2: {
+    id: 'lonewolf2', key: 'mode_lonewolf_2', name: 'لون وولف ٢ ضد ٢', short: '٢×٢',
+    desc: 'اتنين ضد اتنين، ثلاث جولات، مفيش رجوع.',
+    teamBased: true, teams: 2, teamsAllowed: [2],
+    times: [5], time: 5, respawn: 'none', tickets: 0, players: 4,
+    zone: false, zoneDps: 0, scoreLimit: 0, win: 'rounds', record: false,
+    rounds: 3, roundMinutes: 2
+  },
+  /* 539: عدّاد النقاط بدل الوقت */
+  scoreRun: {
+    id: 'scoreRun', key: 'mode_score_run', name: 'عدّاد النقاط', short: 'نقط',
+    desc: 'مفيش وقت. أول واحد يوصل ٣٠ قتلة يكسب، والرجوع فوري.',
+    teamBased: false, teams: 1, teamsAllowed: [1],
+    times: [0], time: 0, respawn: 'infinite', tickets: 0,
+    zone: false, zoneDps: 0, scoreLimit: 30, win: 'score', record: false
+  },
   /* تدريب: مفيش خسارة */
   training: {
     id: 'training', key: 'mode_training', name: 'تدريب', short: 'تمرين',
@@ -309,13 +352,13 @@ const MODES = {
     zone: false, zoneDps: 0, scoreLimit: 0, win: 'score', record: true
   }
 };
-const MODE_ORDER = ['classic', 'nozone', 'ffa', 'miniZone', 'control', 'tdm', 'tdm40', 'tdm50', 'arena', 'sniper', 'shotgun',
+const MODE_ORDER = ['classic', 'nozone', 'ffa', 'miniZone', 'control', 'tdm', 'tdm40', 'tdm50', 'tdmRounds', 'clash4v4', 'lonewolf1', 'lonewolf2', 'scoreRun', 'arena', 'sniper', 'shotgun',
   'pistol', 'knife', 'hardcore', 'gunGame', 'bomb', 'ctf', 'cash', 'extract', 'zombies', 'defend', 'solo',
   'challenge', 'training'];
 
 /* نصوص احتياطية (لو مفيش ctx.t) — نفس مفاتيح strings_ar.json */
 const FALLBACK = {
-  mode_classic: 'كلاسيك', mode_nozone: 'كلاسيك بلا زون', mode_ffa: 'ديث ماتش فردي', mode_arena: 'ساحة', mode_control: 'سيطرة',
+  mode_classic: 'كلاسيك', mode_tdm_rounds: 'تيم ديث ماتش بجولات', mode_clash_4v4: 'كلاش ٤ ضد ٤', mode_lonewolf_1: 'لون وولف ١ ضد ١', mode_lonewolf_2: 'لون وولف ٢ ضد ٢', mode_score_run: 'عدّاد النقاط', mode_nozone: 'كلاسيك بلا زون', mode_ffa: 'ديث ماتش فردي', mode_arena: 'ساحة', mode_control: 'سيطرة',
   mode_team_deathmatch: 'تيم ديث ماتش', mode_training: 'تدريب',
   mode_defend: 'دفاع عن النقطة', mode_solo_time: 'سولو ضد الزمن',
   mode_challenge_3: 'تحدي ٣ دقايق',
@@ -405,6 +448,7 @@ function normalize(cfg) {
     zone: cfg.zone === undefined ? !!def.zone : !!cfg.zone,
     zoneDps: Math.max(0, num(cfg.zoneDps, def.zoneDps || 1)),
     zoneSpeed: Math.max(0.25, Math.min(4, num(cfg.zoneSpeed, 1))),   // 535
+    noBots: !!cfg.noBots,                                            // 543: بلا بوتات (main هو اللي بيرمي البوتات)
     waves: clamp(Math.round(num(cfg.waves, def.waves || 6)), 1, 20),
     countdown: clamp(num(cfg.countdown, 3), 0, 10),
     humans: clamp(Math.round(num(cfg.humans, 1)), 1, 4),
@@ -628,6 +672,12 @@ function create(ctx) {
   }
 
   function renderHud(now, force) {
+    /* زرار اختيار الوضع للوبي بس — ممنوع يظهر في الماتش (كان بيغطي شريط الفلوس) */
+    try {
+      const pb = (typeof document !== 'undefined') ? document.getElementById('modes-pickbtn') : null;
+      if (pb) pb.style.display = (S.phase === 'live' || S.phase === 'countdown') ? 'none' : 'flex';
+    } catch (e) {}
+
     const txt = hudText();
     const sig = txt.title + '|' + txt.main + '|' + txt.sub;
     if (!force && sig === hudSig) return;
@@ -1390,6 +1440,7 @@ function create(ctx) {
       result: S.result,
       rules: {
         weather: S.fx.weather || null,
+        noBots: !!S.cfg.noBots,
         redZone: S.fx.red ? { x: S.fx.red.x, z: S.fx.red.z, r: S.fx.red.r, warn: S.t < S.fx.red.warnUntil } : null,
         airdrop: S.fx.drop ? { x: S.fx.drop.x, z: S.fx.drop.z, taken: S.fx.drop.taken } : null,
         rounds: S.rounds ? { cur: S.rounds.cur, total: S.rounds.total, wins: Object.assign({}, S.rounds.wins) } : null,
@@ -1716,7 +1767,10 @@ function create(ctx) {
     FLOW.started = true;
     let plane = 'no-descent';
     try {
-      const r = descent.start({ mode: FLOW.mode, faction: FLOW.faction, seed: S.seed });
+      const D = (typeof window !== 'undefined') ? window.__DESC : null;
+      let r = null;
+      if (D && typeof D.start === 'function') { D.start({ mode: FLOW.mode, faction: FLOW.faction, seed: S.seed }); r = true; }
+      else r = descent.start({ mode: FLOW.mode, faction: FLOW.faction, seed: S.seed });
       plane = (r === false) ? 'no-ctx' : 'descent';
     } catch (e) { plane = 'descent-error'; }
     FLOW.last = { mode: FLOW.mode, faction: FLOW.faction, plane, started: !!st };
@@ -1743,7 +1797,10 @@ function create(ctx) {
       const close = document.createElement('div');
       close.textContent = '✕';
       close.style.cssText = 'padding:6px 12px;border-radius:10px;background:#ffffff22';
-      close.addEventListener('pointerdown', () => { panel.style.display = 'none'; FLOW.open = false; });
+      close.addEventListener('pointerdown', () => {
+        panel.style.display = 'none'; FLOW.open = false;
+        try { const D = (typeof window !== 'undefined') ? window.__DESC : null; if (D) { if (typeof D.cancel === 'function') D.cancel(); else if (typeof D.reset === 'function') D.reset(); } } catch (e) {}
+      });
       head.appendChild(title); head.appendChild(close);
       panel.appendChild(head);
 
@@ -1829,6 +1886,23 @@ function create(ctx) {
       } else {
         const box = document.createElement('div');
         box.style.cssText = 'display:flex;flex-direction:column;gap:6px;font-size:13px;opacity:.9';
+        /* 546: قوانين الوضع قبل ما تبدأ */
+        try {
+          const rl = rulesLines({ mode: FLOW.mode });
+          if (rl && rl.length) {
+            const rbox = document.createElement('div');
+            rbox.style.cssText = 'display:flex;flex-direction:column;gap:4px;padding:8px 10px;border-radius:10px;background:#ffffff10;margin-bottom:6px';
+            for (const l of rl) {
+              const row = document.createElement('div');
+              row.style.cssText = 'display:flex;justify-content:space-between;font-size:12px';
+              const k = document.createElement('div'); k.textContent = l.k;
+              const v = document.createElement('div'); v.textContent = l.v; v.style.opacity = '.85';
+              row.appendChild(k); row.appendChild(v);
+              rbox.appendChild(row);
+            }
+            box.appendChild(rbox);
+          }
+        } catch (e) {}
         const lines = [
           'الوضع: ' + (MODES[FLOW.mode] ? MODES[FLOW.mode].name : FLOW.mode),
           'الفصيل: ' + (FLOW.faction === 'green' ? 'الأخضر' : 'الأحمر'),
@@ -1852,7 +1926,10 @@ function create(ctx) {
         const back = document.createElement('div');
         back.textContent = 'رجوع';
         back.style.cssText = 'text-align:center;padding:10px;border-radius:12px;background:#ffffff18';
-        back.addEventListener('pointerdown', () => { FLOW.step = 2; paint(); });
+        back.addEventListener('pointerdown', () => {
+          try { const D = (typeof window !== 'undefined') ? window.__DESC : null; if (D) { if (typeof D.cancel === 'function') D.cancel(); else if (typeof D.reset === 'function') D.reset(); } } catch (e) {}
+          FLOW.step = 2; paint();
+        });
         panel.appendChild(back);
       }
     };
@@ -1910,7 +1987,7 @@ function create(ctx) {
     const b = document.createElement('div');
     b.id = 'modes-pickbtn';
     b.textContent = '⚔';
-    b.style.cssText = 'position:fixed;left:10px;top:56px;width:36px;height:36px;border-radius:50%;' +
+    b.style.cssText = 'position:fixed;left:10px;top:140px;width:36px;height:36px;border-radius:50%;' +
       'background:#000000a8;border:1px solid #ffffff45;color:#fff;display:flex;align-items:center;' +
       'justify-content:center;font-size:18px;z-index:8';
     b.addEventListener('pointerdown', () => picker());

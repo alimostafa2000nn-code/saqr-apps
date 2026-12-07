@@ -351,7 +351,8 @@ function frontFree(ctx, x, z) {
 /* ---------- بيوت البلدة: هيكل كامل اللاعب يقدر يدخله ----------
    البصمة (x, z, w, d, h, rot) زي ما هي بالحرف. الحوائط بتتقسم حوالين فتحة باب،
    والأرضية والسقف walk (مش solid) — يعني مفيش تصادم زيادة بره البصمة القديمة. */
-function townShell(ctx, out, b) {
+function townShell(ctx, out, b, idx) {
+  idx = idx || 0;
   const w = b.w, d = b.d, h = b.h, ry = b.r || 0;
   const c = Math.cos(ry), s = Math.sin(ry);
   const T = 0.34, DW = 1.7, DH = 2.35;
@@ -486,6 +487,96 @@ function townShell(ctx, out, b) {
   push(-w * 0.34, h + 0.9, -d * 0.34, 0.08, 1.4, 0.08, 0x7d7f7a);
   push(w * 0.06, h + 0.9, -d * 0.34, 0.08, 1.4, 0.08, 0x7d7f7a);
   push(-w * 0.14, h + 1.55, -d * 0.34, w * 0.4, 0.03, 0.03, 0xe8e4d8);
+  // ---- 86: سقالات ومعدات بناء ----
+  if (idx % 3 === 0) {
+    const sx0 = w / 2 + 0.55, sz0 = -d * 0.32, sz1 = d * 0.32, SH = Math.min(h, 3.4);
+    const pipe = 0x9aa0a6, plank = 0xa9803f;
+    for (const zz of [sz0, sz1]) for (const xx of [sx0, sx0 + 0.85]) {
+      push(xx, SH / 2, zz, 0.09, SH, 0.09, pipe);                     // قوائم
+    }
+    for (let lvl = 1; lvl <= 3; lvl++) {
+      const yy = lvl * (SH / 3.4);
+      push(sx0 + 0.42, yy, sz0, 0.07, 0.07, Math.abs(sz1 - sz0), pipe);       // عرق أفقي
+      push(sx0 + 0.42, yy, sz1, 0.95, 0.07, 0.07, pipe);
+      if (lvl < 3) {
+        push(sx0 + 0.42, yy + 0.06, (sz0 + sz1) / 2, 0.9, 0.08, Math.abs(sz1 - sz0), plank, 'wood', false, yy + 0.1); // منصة
+      }
+    }
+    for (let i = 0; i < 6; i++) {                                     // سلم بيطلع على المنصة
+      push(sx0 + 0.95, 0.2 + i * 0.38, sz0 - 0.5, 0.5, 0.06, 0.06, pipe);
+    }
+    push(w * 0.1, 0.22, d / 2 + 1.5, 1.6, 0.44, 1.6, 0xc9b58a);       // كومة رمل
+    push(w * 0.1 + 0.9, 0.13, d / 2 + 1.2, 0.52, 0.26, 0.34, 0x9d9d94); // شكاير أسمنت
+    push(w * 0.1 + 0.9, 0.39, d / 2 + 1.2, 0.52, 0.26, 0.34, 0x9d9d94);
+    push(w * 0.1 - 1.1, 0.42, d / 2 + 1.1, 0.9, 0.84, 0.72, 0xb5762e); // خلاطة
+    push(w * 0.1 - 1.1, 0.86, d / 2 + 1.45, 0.3, 0.3, 0.3, 0x7d7f7a);
+    S.scaffolds = (S.scaffolds || 0) + 1;
+  }
+  return 1;
+}
+
+/* ---------- واجهة على صناديق البلدة الباقية: كلها solid:false — صفر تصادم ---------- */
+function dressFacade(ctx, out, b) {
+  const w = b.w, d = b.d, h = b.h, ry = b.r || 0;
+  const c = Math.cos(ry), s = Math.sin(ry);
+  const push = (lx, ly, lz, ww, hh, dd, col, mat) => out.push({
+    x: b.x + lx * c + lz * s, y: ly, z: b.z - lx * s + lz * c,
+    w: ww, h: hh, d: dd, r: ry, c: col, solid: false, mat: mat || 'trim', walk: 0
+  });
+  const trim = 0xb9a98f, trimL = 0xd8cbb0, wood = 0x6f4a2c;
+  push(0, 0.24, d / 2 + 0.05, w + 0.1, 0.48, 0.12, trim);
+  push(0, 0.24, -d / 2 - 0.05, w + 0.1, 0.48, 0.12, trim);
+  push(w / 2 + 0.05, 0.24, 0, 0.12, 0.48, d + 0.1, trim);
+  push(-w / 2 - 0.05, 0.24, 0, 0.12, 0.48, d + 0.1, trim);
+  push(0, h - 0.14, d / 2 + 0.09, w + 0.2, 0.24, 0.2, trimL);
+  push(0, h - 0.14, -d / 2 - 0.09, w + 0.2, 0.24, 0.2, trimL);
+  push(w / 2 + 0.09, h - 0.14, 0, 0.2, 0.24, d + 0.2, trimL);
+  push(-w / 2 - 0.09, h - 0.14, 0, 0.2, 0.24, d + 0.2, trimL);
+  push(0, h + 0.16, d / 2, w, 0.32, 0.2, trimL);
+  push(0, h + 0.16, -d / 2, w, 0.32, 0.2, trimL);
+  push(w / 2, h + 0.16, 0, 0.2, 0.32, d, trimL);
+  push(-w / 2, h + 0.16, 0, 0.2, 0.32, d, trimL);
+  const ly = h > 4.2 ? 2.6 : Math.min(1.9, Math.max(1.3, h * 0.55));
+  const nWin = Math.max(1, Math.min(3, Math.floor(w / 4.5)));
+  const nWinX = Math.max(1, Math.min(2, Math.floor(d / 5)));
+  for (let i = 0; i < nWin; i++) {
+    const lx = -w / 2 + (w / (nWin + 1)) * (i + 1);
+    for (const sz of [1, -1]) {
+      push(lx, ly, sz * (d / 2 + 0.03), 1.0, 1.0, 0.06, 0xffffff, 'gwin');
+      push(lx, ly - 0.56, sz * (d / 2 + 0.05), 1.26, 0.1, 0.14, trimL);
+      push(lx, ly + 0.56, sz * (d / 2 + 0.05), 1.26, 0.12, 0.14, trimL);
+      push(lx - 0.56, ly, sz * (d / 2 + 0.05), 0.12, 1.12, 0.14, trim);
+      push(lx + 0.56, ly, sz * (d / 2 + 0.05), 0.12, 1.12, 0.14, trim);
+    }
+  }
+  for (let i = 0; i < nWinX; i++) {
+    const lz = -d / 2 + (d / (nWinX + 1)) * (i + 1);
+    for (const sx of [1, -1]) {
+      push(sx * (w / 2 + 0.03), ly, lz, 0.06, 1.0, 1.0, 0xffffff, 'gwin');
+      push(sx * (w / 2 + 0.05), ly - 0.56, lz, 0.14, 0.1, 1.26, trimL);
+      push(sx * (w / 2 + 0.05), ly + 0.56, lz, 0.14, 0.12, 1.26, trimL);
+    }
+  }
+  // الباب على الوش اللي قدامه أوسع مساحة
+  const faces = [['+z', s, c, d / 2], ['-z', -s, -c, d / 2], ['+x', c, -s, w / 2], ['-x', -c, s, w / 2]];
+  let face = '+z', bestD = -1;
+  for (const f of faces) {
+    const x0 = b.x + f[1] * (f[3] + 0.6), z0 = b.z + f[2] * (f[3] + 0.6);
+    let clear = 0;
+    for (let t = 0; t <= 6; t += 0.5) { if (!frontFree(ctx, x0 + f[1] * t, z0 + f[2] * t)) break; clear = t; }
+    if (clear > bestD) { bestD = clear; face = f[0]; }
+  }
+  const along = (face === '+z' || face === '-z');
+  const half = along ? d / 2 : w / 2;
+  const put = (a1, y, a2, d1, hh, d2, col, mat) => along
+    ? push(a1, y, a2, d1, hh, d2, col, mat)
+    : push(a2, y, a1, d2, hh, d1, col, mat);
+  const off = (face === '+z' || face === '+x' ? 1 : -1) * (half + 0.05);
+  put(0, 1.1, off, 1.1, 2.2, 0.08, wood, 'wood');
+  put(-0.65, 1.2, off, 0.14, 2.4, 0.18, trim);
+  put(0.65, 1.2, off, 0.14, 2.4, 0.18, trim);
+  put(0, 2.42, off, 1.46, 0.16, 0.18, trim);
+  put(0, 0.11, (face === '+z' || face === '+x' ? 1 : -1) * (half + 0.4), 1.9, 0.22, 0.8, trimL);
   return 1;
 }
 
@@ -495,12 +586,24 @@ function dressTown(ctx, out) {
     : (ctx.boxes || []).filter(b => (b.h || 0) >= 2.6 && (b.w || 0) >= 6 && (b.d || 0) >= 6)
         .sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z)).slice(0, 5);
   S.townSpots = list;
+  const done = new Set(list.map(b => b.x + '|' + b.z));
+  let facades = 0;
+  const targets = (ctx.townFacades && ctx.townFacades.length)
+    ? ctx.townFacades
+    : (ctx.boxes || []).filter(b => !done.has(b.x + '|' + b.z) && (b.w || 0) >= 4 && (b.d || 0) >= 4 && (b.h || 0) >= 2.2 && b.k !== 'wood' && !b.townWall);
+  for (const b of targets) {
+    if ((b.w || 0) < 4 || (b.d || 0) < 4 || (b.h || 0) < 2.2) continue;
+    dressFacade(ctx, out, b);
+    facades++;
+  }
+  S.facades = facades;
   let n = 0;
-  for (const b of list) {
+  for (let k = 0; k < list.length; k++) {
+    const b = list[k];
     // نشيل صندوق المبنى القديم من التصادم (لو world.js ما شالوش) — الهيكل بيملا مكانه
     const i = ctx.boxes.findIndex(o => o.k !== 'townwall' && Math.abs(o.x - b.x) < 0.01 && Math.abs(o.z - b.z) < 0.01 && Math.abs(o.w - b.w) < 0.01);
     if (i >= 0) ctx.boxes.splice(i, 1);
-    townShell(ctx, out, b);
+    townShell(ctx, out, b, k);
     b.dressed = true;
     n++;
   }
@@ -741,6 +844,8 @@ function build(ctx) {
     buildings: placed.length, parts: all.length, boxes, floors: floors.length,
     doors: S.doors.length, breakables: S.breaks.length, windows: glassParts.length,
     townDressed,
+    scaffolds: S.scaffolds || 0,
+    facades: S.facades || 0,
     townParts: all.filter(p => p.townWall || p.townProp).length,
     dressedSpots: (S.townSpots || []).map(b => ({ x: b.x, z: b.z, w: b.w, d: b.d, h: b.h, r: b.r || 0, face: b.face })),
     variants: placed.reduce((m, sp) => { const k = (sp.v || VARIANTS[0]).id; m[k] = (m[k] || 0) + 1; return m; }, {}),

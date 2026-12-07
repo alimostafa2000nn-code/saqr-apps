@@ -128,3 +128,26 @@ ok(bike.fuelMax === 100 && bike.fuel > 90, 'خزان بنزين كامل: ' + bi
 T.V.list.length = 0;
 console.log(fail ? '\n' + fail + ' FAILED' : '\nALL VEHICLE EXTRAS PASSED', '(' + pass + ' passed)');
 process.exit(fail ? 1 : 0);
+/* ---------- 552: لون اللون على عربية اللاعب بس ---------- */
+{
+  const mk = () => {
+    const spec = T.SPEC.uaz_open;
+    const src = T.PROC.uaz_open(spec);
+    const built = T.buildModel(src, spec);
+    return T.addVehicle(spec, { x: 0, z: 0, yaw: 0 }, built.root, built);
+  };
+  const a = mk(), b = mk();
+  const bodyCol = (v) => { let g = null; v.mesh.traverse((o) => { if (o.isMesh && o.name === 'veh_body') g = o.geometry.attributes.color; }); return g ? [g.getX(0), g.getY(0), g.getZ(0)] : null; };
+  const b0 = bodyCol(b);
+  ok(T.repaintVehicle(a, 0xff0000) === true, 'إعادة الصبغ رجعت true');
+  const a1 = bodyCol(a);
+  ok(a1 && a1[0] > 0.8 && a1[1] < 0.2, 'العربية اللي ساكنها اتغيّر لونها: ' + JSON.stringify(a1));
+  const b1 = bodyCol(b);
+  ok(JSON.stringify(b0) === JSON.stringify(b1), 'عربية تانية من نفس النوع ما اتغيرتش');
+  globalThis.window.__ECO = { vehiclePaint: () => 0x123456 };
+  ok(T.paintOfPlayer() === 0x123456, 'لون اللاعب بيتقري من __ECO.vehiclePaint');
+  globalThis.window.__ECO = { vehiclePaint: () => null };
+  ok(T.paintOfPlayer() === null, 'لو مفيش لون مخصص مفيش صبغ');
+  delete globalThis.window.__ECO;
+  ok(T.paintOfPlayer() === null, 'لو __ECO مش موجود مفيش كراش');
+}

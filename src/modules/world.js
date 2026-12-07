@@ -247,6 +247,10 @@ export function buildMapGeometry(ctx, j) {
       id: o.id, x: o.position[0], z: o.position[2], w: o.size[0], d: o.size[2], h: o.size[1],
       r: (o.rotation_y || 0) * Math.PI / 180, mat: o.material
     }));
+    const shelled = new Set(ctx.townHouses.map(t => t.x + '|' + t.z));
+    // الباقي: واجهة بس (solid:false) — مباني الخريطة مش الحيطان
+    ctx.townFacades = (j.buildings || []).filter(o => !shelled.has(o.position[0] + '|' + o.position[2]))
+      .map(o => ({ id: o.id, x: o.position[0], z: o.position[2], w: o.size[0], d: o.size[2], h: o.size[1], r: (o.rotation_y || 0) * Math.PI / 180 }));
   }
   for (const o of j.buildings) {
     if ((ctx.townHouses || []).some(t => t.x === o.position[0] && t.z === o.position[2])) continue;
