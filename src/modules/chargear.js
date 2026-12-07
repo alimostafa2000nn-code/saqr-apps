@@ -30,6 +30,13 @@ function colored(geo, hex) {
   return geo;
 }
 
+function shadeHex(hex, k) {
+  const h = String(hex).replace('#', '');
+  const r = Math.round(parseInt(h.slice(0, 2), 16) * k), g = Math.round(parseInt(h.slice(2, 4), 16) * k), b = Math.round(parseInt(h.slice(4, 6), 16) * k);
+  const f = n => Math.max(0, Math.min(255, n)).toString(16).padStart(2, '0');
+  return '#' + f(r) + f(g) + f(b);
+}
+
 function place(geo, x, y, z, rx, ry, rz, sx, sy, sz) {
   _e.set(rx || 0, ry || 0, rz || 0);
   _q.setFromEuler(_e);
@@ -191,6 +198,21 @@ const HIP_Y = 1.03;
 
 function bodyGear(kind, p, out) {
   const cloth = p.cloth, cloth2 = p.cloth2, web = p.web, leather = p.leather, metal = p.metal, team = p.team;
+  // جاكيت/درع فوق الجسم: الميش الأصلي جواه جاكيت غامق مطبوع في التكستشر، وكان بيخلي
+  // النص العلوي كتلة سودة من مسافة لعب. القشرة دي بتغطيه بلون الزي بتاع الشخصية.
+  // درع صدر/ضهر (plate carrier): بلاطة قدّام وبلاطة ورا + حمالات + بوشات.
+  // الجاكيت الأسطواني كان بيدفن الكامو ويبان كيس فاتح.
+  const plate = shadeHex(cloth2, 0.62);
+  const strap = shadeHex(web, 0.95);
+  out.rest.push(box(0.285, 0.30, 0.055, 0, CHEST_Y + 0.03, 0.145, plate));
+  out.rest.push(box(0.285, 0.30, 0.055, 0, CHEST_Y + 0.03, -0.145, plate));
+  for (const sd of [1, -1]) {
+    out.rest.push(box(0.045, 0.30, 0.30, sd * 0.145, CHEST_Y + 0.03, 0.0, strap));
+    out.rest.push(box(0.048, 0.19, 0.016, sd * 0.085, CHEST_Y + 0.16, 0.118, strap, 0, 0, sd * 0.10));
+    out.rest.push(box(0.048, 0.19, 0.016, sd * 0.085, CHEST_Y + 0.16, -0.118, strap, 0, 0, -sd * 0.10));
+  }
+  for (let i = 0; i < 3; i++) out.rest.push(box(0.062, 0.075, 0.045, (i - 1) * 0.072, CHEST_Y + 0.02, 0.185, shadeHex(plate, 0.9)));
+  out.rest.push(box(0.10, 0.05, 0.05, 0, CHEST_Y - 0.135, 0.165, shadeHex(plate, 0.85)));
   switch (kind) {
     case 'pack': {
       // شنطة ضهر كبيرة + حمالات رقيقة على الصدر
@@ -244,6 +266,17 @@ function bodyGear(kind, p, out) {
     case 'none':
     default:
       break; // الجاكيت الواقي موجود على ميش الجسم
+  }
+}
+
+function legGear(p, out) {
+  // واقي ركبة + بوت غامق: دول بيعملوا فرق في السيلويت من ٥م أكتر من أي تفصيلة صغيرة.
+  const boot = shadeHex(p.leather || '#4a3c30', 0.62);
+  const knee = shadeHex(p.dark || '#3a342b', 0.95);
+  for (const sgn of [1, -1]) {
+    out.rest.push(box(0.088, 0.145, 0.155, sgn * 0.095, 0.075, 0.012, boot));
+    out.rest.push(box(0.098, 0.045, 0.20, sgn * 0.095, 0.028, 0.045, shadeHex(boot, 0.7)));
+    out.rest.push(box(0.105, 0.115, 0.075, sgn * 0.098, 0.50, 0.075, knee));
   }
 }
 
@@ -314,6 +347,7 @@ function piecesFor(spec, skin) {
   bodyGear(spec.gear || 'vest', p, out);
   armBand(p, out);
   gloves(p, out);
+  legGear(p, out);
   return out;
 }
 
@@ -330,7 +364,7 @@ export function build(spec, skin, boneIndex) {
   const handR = idx.hand_r === undefined ? armR : idx.hand_r;
 
   // توزيع القطع على العظام: الراس/الرقبة على head، الجسم على spine1، الحزام على hips
-  const bucket = { head: [], spine: [], hips: [], armL: [], armR: [], handL: [], handR: [] };
+  const bucket = { head: [], spine: [], hips: [], armL: [], armR: [], handL: [], handR: [], shinL: [], shinR: [], footL: [], footR: [] };
   const splitY = (g, bone) => {
     const pos = g.attributes.position;
     let minY = Infinity, maxY = -Infinity;
@@ -355,6 +389,8 @@ export function build(spec, skin, boneIndex) {
       if (Math.abs(cx) > 0.62) b = cx > 0 ? 'handL' : 'handR';      // الكفوف على عظمة الكف
       else if (Math.abs(cx) > 0.205) b = cx > 0 ? 'armL' : 'armR';
       else if (maxY > 1.42) b = 'head';
+      else if (maxY < 0.16) b = cx > 0 ? 'footR' : 'footL';     // البوت
+      else if (maxY < 0.66) b = cx > 0 ? 'shinR' : 'shinL';     // واقي الركبة
       else if (maxY < 1.12) b = 'hips';
       g.userData.__team = isTeam;
       bucket[b].push(g);
@@ -363,7 +399,11 @@ export function build(spec, skin, boneIndex) {
   route(parts.rest, false);
   route(parts.team, true);
 
-  const boneOf = { head, spine, hips, armL, armR, handL, handR };
+  const boneOf = { head, spine, hips, armL, armR, handL, handR,
+    shinL: idx.shin_l === undefined ? hips : idx.shin_l,
+    shinR: idx.shin_r === undefined ? hips : idx.shin_r,
+    footL: idx.foot_l === undefined ? hips : idx.foot_l,
+    footR: idx.foot_r === undefined ? hips : idx.foot_r };
   const geosRest = [], geosTeam = [];
   for (const name of Object.keys(bucket)) {
     for (const g of bucket[name]) {

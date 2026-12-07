@@ -69,14 +69,15 @@ ok(chargear.paletteOf(list[0], 'desert').team === '#1F6FE0' && chargear.paletteO
       }
       let maxY = -Infinity, minY = Infinity;
       for (let i = 0; i < pos.count; i++) { const y = pos.getY(i); if (y > maxY) maxY = y; if (y < minY) minY = y; }
-      if (maxY < 1.95 && minY > 0.5) headOk++;
+      // البوت بينزل لحد الأرض (0.0) — الشرط إن العتاد يفضل على الجسم مش طاير في الهوا
+      if (maxY < 1.95 && minY > -0.02) headOk++;
     }
   }
   ok(built === 60, '٦٠ مجموعة (٢٠ شخصية × ٣ سكنات) اتبنت');
   ok(teamGroups === 60, 'كل مجموعة فيها جزء بلون الفريق');
   ok(skinOk === 60, 'كل الفيرتكس مربوطة بعظام موجودة');
   ok(weightOk === 60, 'كل الفيرتكس وزنها ١ (ربط صلب)');
-  ok(headOk === 60, 'العتاد جوه حدود الجسم (0.5–1.95م)');
+  ok(headOk === 60, 'العتاد جوه حدود الجسم (0–1.95م)');
 }
 
 // العتاد مش بيلمس الأصول الأصلية
