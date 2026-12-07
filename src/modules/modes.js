@@ -568,21 +568,23 @@ function create(ctx) {
     /* ٧٤٠×٣٦٠: السطر كان بيلفّ سطرين وبيتلصّ من يمين الشاشة وبيقع فوق شريط «مستوى».
        سطر واحد + أقصى عرض = الشاشة ناقص شريط المستوى (٩٠px) + ellipsis.
        top: max(40px, 8.6vmin) — ٤٠px بتعدّي شريط «مستوى» (y≈٤٧)، والـvmin بيسيب هامشه على الشاشات الكبيرة. */
-    el.style.cssText = 'position:absolute;left:94px;right:auto;bottom:auto;transform:none;margin:0;display:flex;flex-wrap:nowrap;min-width:0;line-height:1.35;' +
-      'max-width:calc(100vw - 104px);overflow:hidden;white-space:nowrap;' +
-      'flex-direction:row;align-items:baseline;gap:6px;direction:rtl;color:#fff;opacity:.72;' +
+    /* سطر واحد مضمون: بلوك + white-space:nowrap + أبناء inline — الـflex كان بيلفّ
+       السطر التاني على ٧٤٠×٣٦٠ مهما كان flex-wrap. left:94px = يمين #eco-chip (x 10..84). */
+    el.style.cssText = 'position:absolute;left:94px;right:auto;bottom:auto;transform:none;margin:0;display:block;' +
+      'max-width:calc(100vw - 104px);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:1.35;' +
+      'direction:rtl;color:#fff;opacity:.72;' +
       'text-shadow:0 1px 2px #000;pointer-events:none;z-index:5;font-family:sans-serif;font-size:11px';
     try { el.style.setProperty('top', 'max(40px, 8.6vmin)', 'important'); } catch (e) { el.style.top = '40px'; }
     try { el.style.setProperty('transform', 'none', 'important'); el.style.setProperty('margin-left', '0', 'important'); } catch (e) {}
     const a = document.createElement('div');
     a.className = 'mh1';
-    a.style.cssText = 'font-size:11px;font-weight:700;background:none;padding:0;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis';
+    a.style.cssText = 'display:inline-block;vertical-align:baseline;font-size:11px;font-weight:700;background:none;padding:0;margin:0 6px 0 0;white-space:nowrap';
     const b = document.createElement('div');
     b.className = 'mh2';
-    b.style.cssText = 'font-size:11px;background:none;padding:0;gap:6px;align-items:center;display:flex;flex-wrap:nowrap;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis';
+    b.style.cssText = 'display:inline-flex;vertical-align:baseline;font-size:11px;background:none;padding:0;margin:0 6px 0 0;gap:6px;align-items:center;flex-wrap:nowrap;white-space:nowrap';
     const c = document.createElement('div');
     c.className = 'mh3';
-    c.style.cssText = 'font-size:11px;opacity:.85;background:none;padding:0;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis';
+    c.style.cssText = 'display:inline-flex;vertical-align:baseline;font-size:11px;opacity:.85;background:none;padding:0;margin:0 6px 0 0;gap:6px;align-items:center;flex-wrap:nowrap;white-space:nowrap';
     el.appendChild(a); el.appendChild(b); el.appendChild(c);
     host.appendChild(el);
     hudEl = { el, a, b, c };
@@ -694,13 +696,11 @@ function create(ctx) {
   function fillRow(el, parts) {
     if (!el) return;
     el.textContent = '';
-    el.style.display = parts.length ? 'flex' : 'none';
+    el.style.display = parts.length ? 'inline-flex' : 'none';
     const stack = parts.some(x => x.charAt(0) === '\n');
     /* سطر واحد إلا لو الجزء نفسه طالب سطر جديد: 'wrap' كان بيخلّي HUD الوضع سطرين
        على ٧٤٠×٣٦٠ (١٩٣px عرض متاح) ويدخل تحت #eco-chip. */
     el.style.flexWrap = stack ? 'wrap' : 'nowrap';
-    el.style.minWidth = '0';
-    el.style.overflow = 'hidden';
     el.style.justifyContent = 'center';
     el.style.flexDirection = stack ? 'column' : 'row';
     el.style.alignItems = 'center';
