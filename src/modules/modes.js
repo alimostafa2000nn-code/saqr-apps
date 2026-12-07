@@ -3472,7 +3472,8 @@ function create(ctx) {
       box.appendChild(bl);
 
       /* تحت يمين: MISSIONS / INVENTORY */
-      const br = lobbyEl('div', 'position:absolute;bottom:22px;right:16px;display:flex;gap:22px;' + Z);
+      /* ١٢px فاصل عن سطر المود (قرار علي ٦:٠١) */
+      const br = lobbyEl('div', 'position:absolute;bottom:34px;right:16px;display:flex;gap:22px;' + Z);
       br.appendChild(lobbyEl('div', 'font:800 15px Cairo,sans-serif;letter-spacing:1px;' + shadow, 'MISSIONS'));
       br.appendChild(lobbyEl('div', 'font:800 15px Cairo,sans-serif;letter-spacing:1px;' + shadow, 'INVENTORY'));
       box.appendChild(br);

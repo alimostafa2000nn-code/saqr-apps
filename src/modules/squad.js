@@ -367,7 +367,27 @@ function buildSquadFab() {
   menu.id = 'sq-fab-menu';
   let tHide = 0;
   const hide = () => { menu.style.display = 'none'; if (tHide) { clearTimeout(tHide); tHide = 0; } };
-  const show = () => { menu.style.display = 'flex'; if (tHide) clearTimeout(tHide); tHide = setTimeout(hide, 4000); };
+  /* ٦:٠١: الأزرار تظهر بحركة ١٥٠ms بدل ما تنط مرة واحدة.
+     بنحرّك المقاس بس ومش بنلمس الشفافية — لو المتصفح ما شغّلش الانتقال الأزرار تفضل ظاهرة. */
+  const animateIn = () => {
+    for (const k of menu.children) {
+      try {
+        k.style.transition = 'none';
+        k.style.transform = 'scale(.82)';
+        void k.offsetWidth;
+        k.style.transition = 'transform 150ms ease-out';
+        k.style.transform = 'scale(1)';
+      } catch (e) {}
+    }
+    /* ضمان إنها ترجع لمقاسها الكامل حتى لو الانتقال ما اشتغلش */
+    try { setTimeout(() => { for (const k of menu.children) { k.style.transition = ''; k.style.transform = 'scale(1)'; } }, 200); } catch (e) {}
+  };
+  const show = () => {
+    menu.style.display = 'flex';
+    animateIn();
+    if (tHide) clearTimeout(tHide);
+    tHide = setTimeout(hide, 4000);
+  };
   const mk = (t, fn) => {
     const b = el('div', 'width:46px;height:46px;border-radius:50%;background:#000000c0;border:1px solid #ffffff66;display:flex;align-items:center;justify-content:center;font:700 11px Cairo,sans-serif;color:#fff;user-select:none', t);
     b.addEventListener('pointerdown', (e) => { if (e.cancelable) e.preventDefault(); e.stopPropagation(); fn(); hide(); });
