@@ -13,22 +13,22 @@
 //
 // كل سلاح بيجيله سكوب افتراضي زي ببجي: المسدسات حديد، SMG وAR ريد دوت،
 // DMR ٤×، السنايبر ٨×. والذخيرة بتتملي عند كل ترقية.
-import { register, on, emit } from '../shared.js';
+import { register, on, emit, get } from '../shared.js';
 
 /* التدرّج: من الأسهل للأصعب. optic = السكوب الافتراضي (null = حديد). */
 export const LADDER = [
-  { id: 'p92',    optic: null,       name: 'P92' },
-  { id: 'p1911',  optic: null,       name: 'P1911' },
-  { id: 'uzi',    optic: 'red_dot',  name: 'UZI' },
-  { id: 'mp5k',   optic: 'red_dot',  name: 'MP5K' },
-  { id: 'ump45',  optic: 'red_dot',  name: 'UMP45' },
-  { id: 'm416',   optic: 'red_dot',  name: 'M416' },
-  { id: 'akm',    optic: 'red_dot',  name: 'AKM' },
-  { id: 'm762',   optic: 'red_dot',  name: 'Beryl M762' },
-  { id: 'mini14', optic: 'scope_4x', name: 'Mini 14' },
-  { id: 'sks',    optic: 'scope_4x', name: 'SKS' },
-  { id: 'kar98k', optic: 'scope_8x', name: 'Kar98K' },
-  { id: 'awm',    optic: 'scope_8x', name: 'AWM' },
+  { id: 'p92',     optic: null,       name: 'P92' },
+  { id: 'p1911',   optic: null,       name: 'P1911' },
+  { id: 'uzi',     optic: 'red_dot',  name: 'UZI' },
+  { id: 'ump45',   optic: 'red_dot',  name: 'UMP45' },
+  { id: 'vector',  optic: 'red_dot',  name: 'Vector' },
+  { id: 'm416',    optic: 'red_dot',  name: 'M416' },
+  { id: 'scar_l',  optic: 'red_dot',  name: 'SCAR-L' },
+  { id: 'm762',    optic: 'red_dot',  name: 'Beryl M762' },
+  { id: 'mini14',  optic: 'scope_4x', name: 'Mini 14' },
+  { id: 'sks',     optic: 'scope_4x', name: 'SKS' },
+  { id: 'kar98k',  optic: 'scope_8x', name: 'Kar98K' },
+  { id: 'awm',     optic: 'scope_8x', name: 'AWM' },
 ];
 
 const S = { active: false, step: 0, kills: 0, done: false, el: null, auto: false };
@@ -49,18 +49,25 @@ export function state() {
 }
 
 /* بيدّي اللاعب سلاح الدرجة الحالية + السكوب الافتراضي + ذخيرة مليانة */
-async function give(step) {
+/* بيدّي اللاعب سلاح الدرجة الحالية + السكوب الافتراضي + ذخيرة مليانة.
+   - السلاح بيتحط في السلوت الحقيقي عبر takeWeapon بتاع weapons.js (مش الـviewmodel بس)،
+     وإلا السلاح الافتراضي بيرجع يظهر بعد لحظة.
+   - الترقيات بتتصفّ في طابور: قتلتين ورا بعض ما يسبقوش بعض. */
+async function giveNow(step) {
   const e = LADDER[step];
   if (!e) return null;
   const T = api();
-  if (!T || typeof T.setWeapon !== 'function') return null;
-  try { await T.setWeapon(e.id); } catch (err) { }
+  try {
+    const WPN = (typeof get === 'function') ? get('weapons') : null;
+    if (WPN && typeof WPN.takeWeapon === 'function') await WPN.takeWeapon(e.id);
+    else if (T && typeof T.setWeapon === 'function') await T.setWeapon(e.id);
+  } catch (err) { }
   try {
     const A = (typeof window !== 'undefined') ? window.__ATTACH : null;
     if (A && typeof A.set === 'function') A.set(e.id, 'optic', e.optic || null);
   } catch (err) { }
   try {
-    const w = T.W;
+    const w = T && T.W;
     if (w && w.def) {
       const mag = w.def.mag || 30;
       w.mag = mag;
@@ -69,6 +76,13 @@ async function give(step) {
     }
   } catch (err) { }
   return e;
+}
+let _chain = Promise.resolve();
+function give(step) {
+  const run = () => giveNow(step);
+  const next = _chain.then(run, run);
+  _chain = next.then(() => { }, () => { });
+  return next;
 }
 
 export function start(opts) {

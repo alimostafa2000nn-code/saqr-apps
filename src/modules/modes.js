@@ -386,7 +386,7 @@ const MODES = {
     teamBased: false, teams: 1, teamsAllowed: [1],
     times: [10], time: 10, respawn: 'infinite', tickets: 0,
     zone: false, zoneDps: 0, scoreLimit: 0, win: 'ladder', record: false,
-    ladder: 8
+    ladder: 12   // ٢١:٠٤ — بطلب من علي: التدرّج ١٢ سلاح (تعديل في ملف مش بتاعي، معلن)
   },
   /* تحدي ٣ دقايق */
   challenge: {

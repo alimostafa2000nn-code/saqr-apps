@@ -45,10 +45,16 @@ ok(new Set(ids).size === ids.length, 'no duplicate weapon in the ladder');
 
 // ٢) السكوب الافتراضي زي ببجي: حديد للمسدس، ريد دوت للـSMG/AR، ٤× للـDMR، ٨× للسنايبر
 ok(G.LADDER[0].optic === null && G.LADDER[1].optic === null, 'pistols: iron sights (no optic)');
-ok(['uzi', 'mp5k', 'ump45', 'm416', 'akm', 'm762'].every(id => G.LADDER.find(e => e.id === id).optic === 'red_dot'),
+ok(['uzi', 'ump45', 'vector', 'm416', 'scar_l', 'm762'].every(id => G.LADDER.find(e => e.id === id).optic === 'red_dot'),
   'SMG + AR: red dot by default');
 ok(['mini14', 'sks'].every(id => G.LADDER.find(e => e.id === id).optic === 'scope_4x'), 'DMR: 4x scope');
 ok(['kar98k', 'awm'].every(id => G.LADDER.find(e => e.id === id).optic === 'scope_8x'), 'sniper: 8x scope');
+
+// ٢ب) كل سلاح في التدرّج موجود فعلاً في جدول أسلحة اللعبة (ده اللي كسر الجولة قبل كده:
+//     mp5k وakm كانوا في المانيفست بس مش في WEAPONS، فtakeWeapon كان بيرجّع السلاح الافتراضي)
+const { WEAPONS } = await import('../src/data.js');
+const missing = G.LADDER.filter(e => !WEAPONS[e.id]).map(e => e.id);
+ok(missing.length === 0, 'every ladder weapon exists in WEAPONS' + (missing.length ? ' — missing: ' + missing.join(',') : ''));
 
 // ٣) قبل البدء: مش شغال
 ok(G.state().active === false, 'inactive before start()');
