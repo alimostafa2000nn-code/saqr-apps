@@ -19,7 +19,7 @@ ok(!!registry.get('gfxlook'), 'gfxlook module registered');
 ok(!!globalThis.__LOOK, '__LOOK hook exists');
 
 // ٨ — التدرّج اللوني
-ok(/saturate/.test(T.gradeFor('mid')) && T.gradeFor('low') !== T.gradeFor('high'), 'grade differs per quality');
+ok(T.gradeFor('mid') === 'none', 'التدرّج مقفول افتراضيًا (مفيش فلتر على الكانفس)');
 ok(T.gradeFor('mid') === T.gradeFor(undefined), 'unknown quality falls back to mid');
 
 // ٢٢ — الحافة الحمراء
