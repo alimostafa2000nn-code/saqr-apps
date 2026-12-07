@@ -438,3 +438,9 @@ ok(api.MODES.arena.mapSize === 'small', 'الساحة: خريطة صغيرة ا�
 ok(api.lobbyPickTeam('red') === 'red', 'اللوبي: اختيار الفريق الأحمر');
 ok(api.flowState().faction === 'red', 'اللوبي: الفريق بيتحفظ في FLOW');
 api.lobbyPickTeam('green');
+
+/* لوحات الأسماء (٤:١١): الفريق فقط افتراضي، وتتبدّل */
+ok(api.nametags() === 'team', 'الأسماء: الافتراضي «الفريق فقط»');
+ok(api.nametags('all') === 'all', 'الأسماء: «الفريق والعدو»');
+ok(api.nametags('nonsense') === 'all', 'الأسماء: قيمة غلط ما بتغيّرش الحالي');
+ok(api.nametags('none') === 'none' && api.nametags('team') === 'team', 'الأسماء: «مفيش» وبعدها رجوع للفريق');

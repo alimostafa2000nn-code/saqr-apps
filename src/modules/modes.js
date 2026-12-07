@@ -105,6 +105,8 @@ const MAX_BOTS = 20;
 const MIN_BOTS = 2;                       // السلايدر: ٢–٢٠
 /* ألوان السكواد: كل زميل لون ثابت وواضح (زي ببجي) */
 const SQ_COLORS = ['#d8b45a', '#6ea8fe', '#69db7c', '#ffa94d'];
+const ENEMY_COLOR = '#ff4b3e';        // لون اسم العدو (٤:١١)
+const NAMETAGS = { mode: 'team' };    // 'team' | 'all' | 'none' — الافتراضي الفريق فقط
 
 const MODES = {
   /* كلاسيك: منطقة بتضيق، آخر حي يكسب */
@@ -2211,6 +2213,26 @@ function create(ctx) {
           grp.appendChild(minus); grp.appendChild(plus); grp.appendChild(side);
           brow.appendChild(lab); brow.appendChild(grp);
           box.appendChild(brow);
+          /* لوحات الأسماء: الفريق فقط / الفريق والعدو / مفيش */
+          try {
+            const nrow = document.createElement('div');
+            nrow.style.cssText = 'display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:10px;background:#ffffff10;font-size:13px';
+            const nlab = document.createElement('div');
+            nlab.textContent = 'لوحات الأسماء';
+            nlab.style.cssText = 'margin-inline-end:auto';
+            nrow.appendChild(nlab);
+            [['team', 'الفريق فقط'], ['all', 'الفريق والعدو'], ['none', 'مفيش']].forEach(([id, txt]) => {
+              const chip = document.createElement('div');
+              chip.textContent = txt;
+              chip.dataset.nt = id;
+              const on = NAMETAGS.mode === id;
+              chip.style.cssText = 'padding:4px 10px;border-radius:8px;border:1px solid #ffffff2a;' +
+                (on ? 'background:#d8b45a;color:#111;font-weight:700' : 'background:#ffffff18');
+              chip.addEventListener('pointerdown', () => { NAMETAGS.mode = id; paint(); });
+              nrow.appendChild(chip);
+            });
+            box.appendChild(nrow);
+          } catch (e) {}
         } catch (e) {}
   /* حجم الخريطة: تلقائي / صغيرة / وسط / كبيرة */
         try {
@@ -2563,7 +2585,14 @@ function create(ctx) {
     MARKS.last = { list: list.length, sameTeam: 0, inRange: 0, blocked: 0 };
     for (const e of list) {
       if (!e || e.id === S.humanId) continue;
-      if (e.team !== myTeam) continue;                       // الأعداء: مفيش علامة
+      if (e.team !== myTeam) {
+        /* لوحات الأسماء: «الفريق والعدو» → اسم العدو بلون أحمر، من غير علامة فوقه */
+        if (NAMETAGS.mode === 'all' && e.alive !== false && names.length < 8) {
+          const ex = e.x - (me ? me.x : 0), ez = e.z - (me ? me.z : 0);
+          if (Math.hypot(ex, ez) <= MARK_RANGE) names.push({ x: e.x, z: e.z, name: botName(e.id), color: ENEMY_COLOR });
+        }
+        continue;                                            // الأعداء: مفيش علامة
+      }
       MARKS.last.sameTeam++;
       if (e.alive === false) continue;
       const dx = e.x - (me ? me.x : 0), dz = e.z - (me ? me.z : 0);
@@ -2578,7 +2607,7 @@ function create(ctx) {
     }
     MARKS.mesh.count = n;
     try { MARKS.mesh.instanceMatrix.needsUpdate = true; } catch (e) {}
-    try { drawNames(names, camOf()); } catch (e) {}
+    try { if (NAMETAGS.mode === 'none') hideNames(); else drawNames(names, camOf()); } catch (e) {}
   }
 
   /* 315: خوذة الرؤية الليلية — طبقة خضراء فوق الشاشة (نفس فكرة #modes-fx) */
@@ -3100,6 +3129,7 @@ function create(ctx) {
     MODE_ORDER, maxPlayersFor,
     points: () => S.points, waves: () => S.waves,
     on, off, destroy,
+    nametags: (v) => { if (v === 'team' || v === 'all' || v === 'none') NAMETAGS.mode = v; return NAMETAGS.mode; },
     lobby: lobbyShow, lobbyHide, lobbyPlan, lobbyPickTeam, lobby3dState: () => ({ on: LOBBY3D.on, figs: LOBBY3D.figs.length, names: LOBBY3D.names.map(e => e.textContent), t: LOBBY3D.t, camX: LOBBY3D.cam ? +LOBBY3D.cam.position.x.toFixed(2) : 0, headY: LOBBY3D.figs[0] && LOBBY3D.figs[0].userData.head ? +LOBBY3D.figs[0].userData.head.position.y.toFixed(3) : 0 }),
     config: () => (S.cfg ? Object.assign({}, S.cfg) : null),
     phase: () => S.phase
