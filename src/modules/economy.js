@@ -9,7 +9,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import STR from '../../www/assets/i18n/strings_economy.json';
 import CAT from '../../www/assets/economy/catalog.json';
-import CHARS from '../../www/assets/chars/variants.json';   // تنويعات الشخصيات — بنقراها وقت البناء، مش fetch
+import CHARS from '../../www/assets/chars/variants.json';
+import { paintVariant } from './character.js';   // نفس تلوين السكن اللي اللعبة بتستخدمه   // تنويعات الشخصيات — بنقراها وقت البناء، مش fetch
 
 /* ============================== ثوابت ============================== */
 export const CFG = {
@@ -1580,17 +1581,16 @@ export function openModelPreview(itemId) {
   const dl2 = new THREE.DirectionalLight(0xffffff, 0.9); dl2.position.set(-2, 1.2, -1.6); scene.add(dl2);
   const cam = new THREE.PerspectiveCamera(30, 1, 0.01, 50);
   PREV.renderer = renderer; PREV.scene = scene; PREV.cam = cam;
-  const col = /^#[0-9a-fA-F]{6}$/.test(String(it.color)) ? new THREE.Color(it.color) : null;
+  const skinId = LOOK_SKIN[it.id] || 'desert';
+  const list = (CHARS && CHARS.variants) || [];
+  const api = charApi();
+  const cur = api && api.selected ? api.selected() : null;
+  const vObj = list.find(x => x.id === (cur && cur.id)) || list[0] || null;
   const url = 'assets/chars/humanoid/variants/char_01.glb';
   new GLTFLoader().load(url, g => {
     const root = g.scene;
     scene.add(root);
-    root.traverse(o => {
-      if (o.isMesh && o.material) {
-        const mats = Array.isArray(o.material) ? o.material : [o.material];
-        for (const m of mats) { if (m && m.color && col && /body/i.test(m.name || '')) m.color.lerp(col, 0.22); }
-      }
-    });
+    if (vObj) { try { paintVariant(root, vObj, skinId); } catch (e) {} }   // سكن حقيقي مش تخمين
     root.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(root);
     const size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
