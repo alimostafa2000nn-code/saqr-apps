@@ -46,6 +46,7 @@ ok(!!I, '__INTER hook exists');
 let info = I.info();
 ok(info && info.buildings >= 3, 'اتبنى مجمعات: ' + (info && info.buildings));
 ok(info.windows >= info.buildings * 4, 'شبابيك فتحات: ' + info.windows + ' زجاج على ' + info.buildings + ' مبنى');
+ok(!info.dressedSpots.some(b => b.h >= 5.2) || info.townStairs >= 1, 'بيوت عالية ليها سلم ودور تاني: ' + info.townStairs);
 ok(info.townDressed === 5, 'اتلبّس ٥ مباني من البلدة بواجهة: ' + info.townDressed);
 // الدخول: فتحة الباب مفتوحة فعلًا (مفيش صندوق صلب قصاد الباب ولا جوّه البيت)
 {

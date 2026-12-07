@@ -487,6 +487,20 @@ function townShell(ctx, out, b, idx) {
   push(-w * 0.34, h + 0.9, -d * 0.34, 0.08, 1.4, 0.08, 0x7d7f7a);
   push(w * 0.06, h + 0.9, -d * 0.34, 0.08, 1.4, 0.08, 0x7d7f7a);
   push(-w * 0.14, h + 1.55, -d * 0.34, w * 0.4, 0.03, 0.03, 0xe8e4d8);
+  // ---- 481: بيت بدورين بسلم واحد (للمباني العالية) ----
+  if (h >= 5.2) {
+    const midY = Math.round((h * 0.5) * 10) / 10;
+    push(0, midY - 0.09, -d * 0.24, w - 0.9, 0.18, d * 0.48, 0x9c8f78, 'slab', false, midY);
+    const steps = 8, rise = (midY - 0.16) / steps, run = 0.42;
+    const x0 = w / 2 - 1.15, z0 = d * 0.18;
+    for (let i = 0; i < steps; i++) {
+      const yy = 0.16 + rise * (i + 1);
+      push(x0, yy - rise / 2, z0 - run * i, 1.2, rise, run, 0x8d8375, 'slab', false, yy);
+    }
+    push(x0, midY + 0.45, z0 - run * steps * 0.5, 0.08, 0.9, run * steps, 0x7d7f7a);
+    push(x0, midY + 0.45, (z0 - run * steps) - 0.1, 0.08, 0.9, 0.08, 0x7d7f7a);
+    S.townStairs = (S.townStairs || 0) + 1;
+  }
   // ---- 86: سقالات ومعدات بناء ----
   if (idx % 3 === 0) {
     const sx0 = w / 2 + 0.55, sz0 = -d * 0.32, sz1 = d * 0.32, SH = Math.min(h, 3.4);
@@ -846,6 +860,7 @@ function build(ctx) {
     townDressed,
     scaffolds: S.scaffolds || 0,
     facades: S.facades || 0,
+    townStairs: S.townStairs || 0,
     townParts: all.filter(p => p.townWall || p.townProp).length,
     dressedSpots: (S.townSpots || []).map(b => ({ x: b.x, z: b.z, w: b.w, d: b.d, h: b.h, r: b.r || 0, face: b.face })),
     variants: placed.reduce((m, sp) => { const k = (sp.v || VARIANTS[0]).id; m[k] = (m[k] || 0) + 1; return m; }, {}),

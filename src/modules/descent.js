@@ -45,6 +45,18 @@ const STEP_UP = 0.45;
 
 const CHUTE_COLORS = [0xff7a1a, 0xffd21e, 0x25c2ff, 0xff2f5e, 0x3ddc84];
 
+// لون المظلة: لو الاقتصاد فيه سكن مركّب بياخده من __ECO.chutePaint()،
+// وإلا (أو لو رجّع null) بيرجع للعشوائي القديم. دفاعي بالكامل.
+function chuteColor(rand) {
+  try {
+    const eco = (typeof window !== 'undefined') ? window.__ECO : null;
+    const c = eco && typeof eco.chutePaint === 'function' ? eco.chutePaint() : null;
+    if (typeof c === 'number' && isFinite(c)) return c >>> 0;
+    if (typeof c === 'string' && /^#?[0-9a-fA-F]{6}$/.test(c)) return parseInt(c.replace('#', ''), 16);
+  } catch (e) {}
+  return CHUTE_COLORS[Math.floor((rand || Math.random)() * CHUTE_COLORS.length)];
+}
+
 /* ------------------------------ الحالة ------------------------------ */
 const S = {
   ctx: null, ready: false, phase: 'idle', t: 0,
@@ -328,7 +340,7 @@ export function start(opts) {
   S.vel = { x: 0, z: 0, vy: 0 };
   // اللاعب بيركب الطيارة فورًا (مكان وارتفاع)، من غير ما نستنى أول فريم
   if (ctx.P) { ctx.P.x = S.pos.x; ctx.P.z = S.pos.z; ctx.P.y = ALT0 + EYE; ctx.P.grounded = 0; ctx.P.vy = 0; }
-  S.chute = { open: false, color: CHUTE_COLORS[Math.floor(rand() * CHUTE_COLORS.length)], t: 0 };
+  S.chute = { open: false, color: chuteColor(rand), t: 0 };
   try { const m = JSON.parse(localStorage.getItem(STORE + '_mark') || 'null'); if (m && isFinite(m.x)) S.mark = m; } catch (e) {}
   const pm = planeMesh();
   if (pm && ctx.scene && !pm.parent) ctx.scene.add(pm);
@@ -613,7 +625,7 @@ register('descent', {
 /* ------------------------------ بوابة تشخيص/اختبار ------------------------------ */
 export const __test = {
   S, start, hold, cancel, jumpOut, openChute, closeChute, land, update,
-  randomPath, floorAt, surfaceBelow, CHUTE_AUTO, ALT, EYE, LAND_LOCK, GLIDE, FALL_FAST,
+  randomPath, floorAt, surfaceBelow, chuteColor, CHUTE_COLORS, CHUTE_AUTO, ALT, EYE, LAND_LOCK, GLIDE, FALL_FAST,
   setCtx(c) { S.ctx = c; },
   state() {
     return {
