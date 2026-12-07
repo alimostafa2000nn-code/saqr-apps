@@ -30,6 +30,13 @@ function colored(geo, hex) {
   return geo;
 }
 
+function shadeHex(hex, k) {
+  const h = String(hex).replace('#', '');
+  const r = Math.round(parseInt(h.slice(0, 2), 16) * k), g = Math.round(parseInt(h.slice(2, 4), 16) * k), b = Math.round(parseInt(h.slice(4, 6), 16) * k);
+  const f = n => Math.max(0, Math.min(255, n)).toString(16).padStart(2, '0');
+  return '#' + f(r) + f(g) + f(b);
+}
+
 function place(geo, x, y, z, rx, ry, rz, sx, sy, sz) {
   _e.set(rx || 0, ry || 0, rz || 0);
   _q.setFromEuler(_e);
@@ -191,6 +198,12 @@ const HIP_Y = 1.03;
 
 function bodyGear(kind, p, out) {
   const cloth = p.cloth, cloth2 = p.cloth2, web = p.web, leather = p.leather, metal = p.metal, team = p.team;
+  // جاكيت/درع فوق الجسم: الميش الأصلي جواه جاكيت غامق مطبوع في التكستشر، وكان بيخلي
+  // النص العلوي كتلة سودة من مسافة لعب. القشرة دي بتغطيه بلون الزي بتاع الشخصية.
+  const jk = shadeHex(cloth, 0.88);
+  out.rest.push(cyl(0.196, 0.206, 0.34, 0, CHEST_Y - 0.005, 0.0, jk, 18, 0, 0, 0, 1.10, 1.0, 0.90));
+  out.rest.push(cyl(0.200, 0.196, 0.06, 0, CHEST_Y + 0.185, 0.0, cloth2, 18, 0, 0, 0, 1.08, 1.0, 0.90));
+  for (const sd of [1, -1]) out.rest.push(sph(0.075, sd * 0.175, CHEST_Y + 0.175, 0.0, jk, 1.15, 0.72, 0.95, 12, 8));
   switch (kind) {
     case 'pack': {
       // شنطة ضهر كبيرة + حمالات رقيقة على الصدر
