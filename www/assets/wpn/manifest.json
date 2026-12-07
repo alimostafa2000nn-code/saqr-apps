@@ -4003,5 +4003,589 @@
    "wpn_lmg",
    "mag"
   ]
+ },
+ "famas": {
+  "file": "weapons/wpn_aug.glb",
+  "label": "FAMAS",
+  "length_m": 0.786,
+  "bbox": {
+   "min": [
+    -0.0236,
+    -0.1986,
+    -0.575
+   ],
+   "max": [
+    0.024,
+    0.069,
+    0.2105
+   ]
+  },
+  "muzzle_point": [
+   0.0,
+   0.013,
+   -0.575
+  ],
+  "rear_sight_point": [
+   0.0,
+   0.09,
+   0.04
+  ],
+  "front_sight_point": [
+   0.0,
+   0.09,
+   -0.275
+  ],
+  "reuse_of": "aug"
+ },
+ "g36c": {
+  "file": "weapons/wpn_qbz.glb",
+  "label": "G36C",
+  "length_m": 0.752,
+  "bbox": {
+   "min": [
+    -0.022,
+    -0.2254,
+    -0.535
+   ],
+   "max": [
+    0.024,
+    0.068,
+    0.2165
+   ]
+  },
+  "muzzle_point": [
+   0.0,
+   0.013,
+   -0.535
+  ],
+  "rear_sight_point": [
+   0.0,
+   0.09,
+   0.035
+  ],
+  "front_sight_point": [
+   0.0,
+   0.09,
+   -0.295
+  ],
+  "reuse_of": "qbz"
+ },
+ "p90": {
+  "file": "weapons/wpn_pp19.glb",
+  "label": "P90",
+  "length_m": 0.725,
+  "bbox": {
+   "min": [
+    -0.0212,
+    -0.146,
+    -0.415
+   ],
+   "max": [
+    0.027,
+    0.051,
+    0.31
+   ]
+  },
+  "muzzle_point": [
+   0.0,
+   0.013,
+   -0.415
+  ],
+  "rear_sight_point": [
+   0.0,
+   0.088,
+   0.04
+  ],
+  "front_sight_point": [
+   0.0,
+   0.088,
+   -0.275
+  ],
+  "reuse_of": "pp19"
+ },
+ "mp5k": {
+  "file": "weapons/wpn_smg.glb",
+  "length_m": 0.599,
+  "bbox": {
+   "min": [
+    -0.0205,
+    -0.1812,
+    -0.345
+   ],
+   "max": [
+    0.027,
+    0.051,
+    0.2538
+   ]
+  },
+  "muzzle_point": [
+   0.0,
+   0.013,
+   -0.345
+  ],
+  "rear_sight_point": [
+   0.0,
+   0.054,
+   0.06
+  ],
+  "front_sight_point": [
+   0.0,
+   0.041,
+   -0.3
+  ],
+  "label": "MP5K",
+  "reuse_of": "smg"
+ },
+ "s12k": {
+  "file": "weapons/wpn_shotgun.glb",
+  "length_m": 1.01,
+  "bbox": {
+   "min": [
+    -0.023,
+    -0.1053,
+    -0.632
+   ],
+   "max": [
+    0.023,
+    0.048,
+    0.3785
+   ]
+  },
+  "muzzle_point": [
+   0.0,
+   0.013,
+   -0.632
+  ],
+  "rear_sight_point": [
+   0.0,
+   0.05,
+   0.02
+  ],
+  "front_sight_point": [
+   0.0,
+   0.046,
+   -0.63
+  ],
+  "label": "S12K",
+  "reuse_of": "shotgun"
+ },
+ "s1897": {
+  "file": "weapons/wpn_shotgun.glb",
+  "length_m": 1.01,
+  "bbox": {
+   "min": [
+    -0.023,
+    -0.1053,
+    -0.632
+   ],
+   "max": [
+    0.023,
+    0.048,
+    0.3785
+   ]
+  },
+  "muzzle_point": [
+   0.0,
+   0.013,
+   -0.632
+  ],
+  "rear_sight_point": [
+   0.0,
+   0.05,
+   0.02
+  ],
+  "front_sight_point": [
+   0.0,
+   0.046,
+   -0.63
+  ],
+  "label": "S1897",
+  "reuse_of": "shotgun"
+ },
+ "o12": {
+  "file": "weapons/wpn_sawed_off.glb",
+  "label": "O12",
+  "length_m": 0.372,
+  "bbox": {
+   "min": [
+    -0.031,
+    -0.0975,
+    -0.322
+   ],
+   "max": [
+    0.031,
+    0.047,
+    0.05
+   ]
+  },
+  "muzzle_point": [
+   0.0,
+   0.013,
+   -0.322
+  ],
+  "rear_sight_point": [
+   0.0,
+   0.034,
+   0.01
+  ],
+  "front_sight_point": [
+   0,
+   0.034,
+   -0.288
+  ],
+  "reuse_of": "sawed_off"
+ },
+ "dbs": {
+  "file": "weapons/wpn_s686.glb",
+  "label": "DBS",
+  "length_m": 1.091,
+  "bbox": {
+   "min": [
+    -0.032,
+    -0.1052,
+    -0.712
+   ],
+   "max": [
+    0.032,
+    0.048,
+    0.3785
+   ]
+  },
+  "muzzle_point": [
+   0.0,
+   0.013,
+   -0.712
+  ],
+  "rear_sight_point": [
+   0.0,
+   0.038,
+   0.02
+  ],
+  "front_sight_point": [
+   0,
+   0.038,
+   -0.63
+  ],
+  "reuse_of": "s686"
+ },
+ "mosin": {
+  "file": "weapons/wpn_kar98k.glb",
+  "label": "Mosin",
+  "length_m": 1.128,
+  "bbox": {
+   "min": [
+    -0.019,
+    -0.1053,
+    -0.69
+   ],
+   "max": [
+    0.0434,
+    0.055,
+    0.4385
+   ]
+  },
+  "muzzle_point": [
+   0.0,
+   0.013,
+   -0.69
+  ],
+  "rear_sight_point": [
+   0.0,
+   0.088,
+   0.03
+  ],
+  "front_sight_point": [
+   0.0,
+   0.088,
+   -0.535
+  ],
+  "reuse_of": "kar98k"
+ },
+ "win94": {
+  "file": "weapons/wpn_sks.glb",
+  "label": "Win94",
+  "length_m": 0.866,
+  "bbox": {
+   "min": [
+    -0.0189,
+    -0.2039,
+    -0.52
+   ],
+   "max": [
+    0.027,
+    0.056,
+    0.346
+   ]
+  },
+  "muzzle_point": [
+   0.0,
+   0.013,
+   -0.52
+  ],
+  "rear_sight_point": [
+   0.0,
+   0.088,
+   0.05
+  ],
+  "front_sight_point": [
+   0.0,
+   0.088,
+   -0.435
+  ],
+  "reuse_of": "sks"
+ },
+ "vss": {
+  "file": "weapons/wpn_mk14.glb",
+  "label": "VSS",
+  "length_m": 0.945,
+  "bbox": {
+   "min": [
+    -0.04,
+    -0.1312,
+    -0.605
+   ],
+   "max": [
+    0.04,
+    0.063,
+    0.34
+   ]
+  },
+  "muzzle_point": [
+   0.0,
+   0.013,
+   -0.605
+  ],
+  "rear_sight_point": [
+   0.0,
+   0.088,
+   0.045
+  ],
+  "front_sight_point": [
+   0.0,
+   0.088,
+   -0.415
+  ],
+  "reuse_of": "mk14"
+ },
+ "slr": {
+  "file": "weapons/wpn_sks.glb",
+  "label": "SLR",
+  "length_m": 0.866,
+  "bbox": {
+   "min": [
+    -0.0189,
+    -0.2039,
+    -0.52
+   ],
+   "max": [
+    0.027,
+    0.056,
+    0.346
+   ]
+  },
+  "muzzle_point": [
+   0.0,
+   0.013,
+   -0.52
+  ],
+  "rear_sight_point": [
+   0.0,
+   0.088,
+   0.05
+  ],
+  "front_sight_point": [
+   0.0,
+   0.088,
+   -0.435
+  ],
+  "reuse_of": "sks"
+ },
+ "mk47": {
+  "file": "weapons/wpn_akm.glb",
+  "length_m": 0.971,
+  "bbox": {
+   "min": [
+    -0.021,
+    -0.1507,
+    -0.645
+   ],
+   "max": [
+    0.024,
+    0.061,
+    0.326
+   ]
+  },
+  "muzzle_point": [
+   0.0,
+   0.013,
+   -0.645
+  ],
+  "label": "Mk47",
+  "reuse_of": "akm"
+ },
+ "mg3": {
+  "file": "weapons/wpn_m249.glb",
+  "label": "MG3",
+  "length_m": 0.967,
+  "bbox": {
+   "min": [
+    -0.04,
+    -0.1054,
+    -0.625
+   ],
+   "max": [
+    0.04,
+    0.056,
+    0.342
+   ]
+  },
+  "muzzle_point": [
+   0.0,
+   0.013,
+   -0.625
+  ],
+  "rear_sight_point": [
+   0.0,
+   0.058,
+   0.04
+  ],
+  "front_sight_point": [
+   0,
+   0.052,
+   -0.56
+  ],
+  "reuse_of": "m249"
+ },
+ "lynx": {
+  "file": "weapons/wpn_awm.glb",
+  "label": "Lynx AMR",
+  "length_m": 1.085,
+  "bbox": {
+   "min": [
+    -0.0248,
+    -0.1031,
+    -0.745
+   ],
+   "max": [
+    0.0434,
+    0.0662,
+    0.34
+   ]
+  },
+  "muzzle_point": [
+   0.0,
+   0.013,
+   -0.745
+  ],
+  "rear_sight_point": [
+   0.0,
+   0.088,
+   0.04
+  ],
+  "front_sight_point": [
+   0.0,
+   0.088,
+   -0.7
+  ],
+  "reuse_of": "awm"
+ },
+ "p18c": {
+  "file": "weapons/wpn_p92.glb",
+  "label": "P18C",
+  "length_m": 0.256,
+  "bbox": {
+   "min": [
+    -0.0158,
+    -0.094,
+    -0.154
+   ],
+   "max": [
+    0.0158,
+    0.053,
+    0.102
+   ]
+  },
+  "muzzle_point": [
+   0.0,
+   0.013,
+   -0.154
+  ],
+  "rear_sight_point": [
+   0.0,
+   0.046,
+   -0.012
+  ],
+  "front_sight_point": [
+   0,
+   0.046,
+   -0.096
+  ],
+  "reuse_of": "p92"
+ },
+ "skorpion": {
+  "file": "weapons/wpn_pistol.glb",
+  "length_m": 0.262,
+  "bbox": {
+   "min": [
+    -0.0158,
+    -0.09,
+    -0.158
+   ],
+   "max": [
+    0.0158,
+    0.053,
+    0.104
+   ]
+  },
+  "muzzle_point": [
+   0.0,
+   0.013,
+   -0.158
+  ],
+  "rear_sight_point": [
+   0.0,
+   0.042,
+   0.07
+  ],
+  "front_sight_point": [
+   0.0,
+   0.044,
+   -0.11
+  ],
+  "label": "Skorpion",
+  "reuse_of": "pistol"
+ },
+ "r45": {
+  "file": "weapons/wpn_r1895.glb",
+  "label": "R45",
+  "length_m": 0.277,
+  "bbox": {
+   "min": [
+    -0.022,
+    -0.0949,
+    -0.175
+   ],
+   "max": [
+    0.022,
+    0.04,
+    0.102
+   ]
+  },
+  "muzzle_point": [
+   0.0,
+   0.013,
+   -0.175
+  ],
+  "rear_sight_point": [
+   0.0,
+   0.04,
+   0.02
+  ],
+  "front_sight_point": [
+   0,
+   0.038,
+   -0.18
+  ],
+  "reuse_of": "r1895"
  }
 }

@@ -1,0 +1,41 @@
+diff --git a/src/modules/bots.js b/src/modules/bots.js
+index 82755ce..ea881a4 100644
+--- a/src/modules/bots.js
++++ b/src/modules/bots.js
+@@ -22,6 +22,7 @@
+ // صفر نت: مفيش أي fetch. مفيش مكتبات جديدة: three بس.
+ // ============================================================================
+ import * as THREE from 'three';
++import * as wpnmesh from './wpnmesh.js';
+ import { pointBoxes, segmentBoxes } from '../spatial.js';
+ import * as chars from './character.js';
+ 
+@@ -231,6 +232,8 @@ function blocked(x, z, pad) {
+ // hMin = أقل ارتفاع بيحجب (1.35 واقف، 0.8 واطي/ساتر).
+ export function losClear(x0, z0, x1, z1, hMin) {
+   if (!S) return true;
++  // دخان القنابل بيحجب الرؤية للطرفين (٦٣٤/٨٣٠/٨٩٢) — بيتسأل من grenades.js
++  if (typeof window !== 'undefined' && window.__SMOKE_BLOCK && window.__SMOKE_BLOCK(x0, z0, x1, z1)) return false;
+   const set = segmentBoxes((hMin === undefined || hMin >= 1.3) ? S.boxHi : S.boxLo, x0, z0, x1, z1);
+   for (let i = 0; i < set.length; i++) {
+     const b = set[i];
+@@ -263,7 +266,7 @@ export function losClear(x0, z0, x1, z1, hMin) {
+ // ---------------------------------------------------------------------------
+ const CAPSULE = new THREE.CapsuleGeometry(0.3, 1.1, 4, 8);
+ const HEAD_GEO = new THREE.SphereGeometry(0.19, 10, 8);
+-const GUN_GEO = new THREE.BoxGeometry(0.07, 0.09, 0.62);
++const BOT_GUNS = ['akm', 'mk47', 'g36c', 'smg', 'mp5k', 'shotgun', 's1897', 'mosin', 'm24', 'm249', 'mg3', 'p90'];
+ const FLASH_GEO = new THREE.SphereGeometry(0.09, 6, 5);
+ 
+ function teamColor(team) {
+@@ -463,7 +466,9 @@ function makeBot(team, level, style, name) {
+   head.position.set(0, 0.62, 0);
+   head.castShadow = true;
+   m.add(head);
+-  const gun = new THREE.Mesh(GUN_GEO, new THREE.MeshLambertMaterial({ color: 0x24241f }));
++  // ميش إجرائي بدل الصندوق: كل بوت شايل شكل مختلف حسب رقمه وفريقه (ثابت، مش عشوائي كل مرة)
++  const gunId = BOT_GUNS[(S.uid * 7 + team * 3) % BOT_GUNS.length];
++  const gun = wpnmesh.build(gunId, { clone: true });
+   gun.position.set(0.24, 0.06, 0.44);
+   gun.rotation.x = -0.08;
+   m.add(gun);

@@ -1,0 +1,58 @@
+diff --git a/src/main.js b/src/main.js
+index 48f8660..8fc3a56 100644
+--- a/src/main.js
++++ b/src/main.js
+@@ -617,7 +617,8 @@ function shoot(){
+   try{if(!get('attach').isSuppressed())af.shot(W.id)}catch(e){}
+   try{botMod.hearShot(P.x,P.z,1)}catch(e){}
+   const pellets=d.pellets||1;
+-  const spread=(P.ads?.0035:.018)*(P.crouch?.7:1);
++  const _sm=(typeof window!=='undefined'&&window.__SPREADMUL)?window.__SPREADMUL(W.id):null;
++  const spread=(P.ads?.0035:.018)*(P.crouch?.7:1),spreadH=spread*(_sm?_sm.h:1),spreadV=spread*(_sm?_sm.v:1);
+   const origin=cam.getWorldPosition(new THREE.Vector3());
+   const base=cam.getWorldDirection(new THREE.Vector3());
+   if(scopes.isOpen()){const zd=scopes.zeroing.dir({x:base.x,y:base.y,z:base.z});base.set(zd.x,zd.y,zd.z).normalize()}
+@@ -628,7 +629,7 @@ function shoot(){
+   let nearest=1e9;
+   for(let i=0;i<pellets;i++){
+     const v=base.clone();
+-    v.x+=(Math.random()-.5)*spread*2;v.y+=(Math.random()-.5)*spread*2;v.normalize();
++    v.x+=(Math.random()-.5)*spreadH*2;v.y+=(Math.random()-.5)*spreadV*2;v.normalize();
+     // fixed 15% aim assist: nudge toward the closest bot inside 3 degrees
+     let best=null,bestDot=Math.cos(3*Math.PI/180);
+     for(const m of live){const to=m.position.clone().sub(origin).normalize();
+@@ -638,7 +639,7 @@ function shoot(){
+     const h=ray.intersectObjects(live)[0];
+     if(h){nearest=Math.min(nearest,h.distance);if(wh&&h.distance>=wh.distance)continue;const b=bots.find(b=>b.m===h.object);
+       if(performance.now()<(b.grace||0))continue;
+-      const head=h.point.y>(b.m.position.y+1.35);const _dm=d.dmg*(head?(d.hs||2):1);b.hp-=_dm;sfx.hit(head);try{af.hit()}catch(e){};try{emit(EV.HIT,{target:'bot'+bots.indexOf(b),damage:_dm,by:'player',head:head})}catch(e){}
++      const head=h.point.y>(b.m.position.y+1.35);const _dm=d.dmg*(head?(d.hs||2):1)*((typeof window!=='undefined'&&window.__FALLOFF)?window.__FALLOFF(W.id,h.distance):1);b.hp-=_dm;sfx.hit(head);try{af.hit()}catch(e){};try{emit(EV.HIT,{target:'bot'+bots.indexOf(b),damage:_dm,by:'player',head:head})}catch(e){}
+       if(b.hp<=0){b.m.visible=false;sfx.kill();toast('إصابة قاتلة');try{pushKill('أنت',b.name||'بوت',head)}catch(e){}}}
+   }
+   if(wh&&wh.distance<nearest)sfx.bullet((wh.object.userData&&wh.object.userData.kind)||'concrete');
+diff --git a/src/modules/player.js b/src/modules/player.js
+index 73f9d6a..b28eb18 100644
+--- a/src/modules/player.js
++++ b/src/modules/player.js
+@@ -54,7 +54,7 @@ export function move(dt, env) {
+   const keys = env.keys || {}, boxes = env.boxes || [], BND = env.BND || 125;
+   if (P.dead) return 0;
+   const x0 = P.x, z0 = P.z;
+-  const sp = 4.5 * (P.ads ? .6 : 1) * (P.crouch ? .48 : 1);
++  const sp = 4.5 * (P.ads ? .6 : 1) * (P.crouch ? .48 : 1) * (P.speedMul || 1);
+   const f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0);
+   const r = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
+   if (f || r) {
+diff --git a/src/modules/scopes.js b/src/modules/scopes.js
+index 5c18654..0698873 100644
+--- a/src/modules/scopes.js
++++ b/src/modules/scopes.js
+@@ -31,6 +31,8 @@ const OPTICS = {
+   '4x':    { ar: '٤×', ret: 'reticle_4x.png', zmin: 3,    zmax: 4, z: 4 },
+   '6x':    { ar: '٦×', ret: 'reticle_6x.png', zmin: 4.5,  zmax: 6, z: 6 },
+   '8x':    { ar: '٨×', ret: 'reticle_8x.png', zmin: 6,    zmax: 8, z: 8 },
++  '15x':   { ar: '١٥×', ret: 'reticle_8x.png', zmin: 10, zmax: 15, z: 15 },
++  '4x_thermal': { ar: '٤× حراري', ret: 'reticle_4x.png', zmin: 3, zmax: 4, z: 4, thermal: 1 },
+ };
+ const ZERO_STEPS = [100, 200, 300, 400, 500, 600, 700, 800];
+ 

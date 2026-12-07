@@ -31,8 +31,15 @@ const FALLBACK = {
   attach_flash_hider: 'مخفي لهب', attach_ext_mag: 'مخزن موسّع', attach_quick_mag: 'مخزن سريع',
   attach_grip_vertical: 'مقبض عمودي', attach_grip_angled: 'مقبض مائل', attach_stock: 'مسند كتف',
   attach_laser: 'ليزر جانبي',
+  attach_scope_3x: 'منظار ٣×', attach_scope_6x: 'منظار ٦×', attach_scope_15x: 'منظار ١٥×',
+  attach_scope_4x_thermal: 'منظار حراري ٤×', attach_choke: 'خانق الشوزن', attach_duckbill: 'فوهة مفرودة',
+  attach_quick_ext_mag: 'مخزن موسّع سريع', attach_grip_thumb: 'مقبض الإبهام',
+  attach_grip_half: 'نص المقبض', attach_grip_light: 'مقبض خفيف',
+  attach_cheek_pad: 'وسادة الخد', attach_bullet_loops: 'حلقات رصاص',
 };
 const S_ = (key, fb) => (has(key) ? t(key) : (FALLBACK[key] || fb || key));
+// اسم الملحق بالعربي — بتستخدمه شاشة الملحقات (attach.js) عشان الأسماء في مكان واحد
+export const attachLabel = (a) => S_('attach_' + a, a);
 const TXT = {
   title: () => (has('screen_weapons') ? t('screen_weapons') + ' والملحقات' : 'الأسلحة والملحقات'),
   sub: (n) => 'كل الأسلحة مفتوحة من الأول — ' + AR(n) + ' سلاح',
@@ -53,33 +60,40 @@ const TXT = {
 
 // ---------- التوافق (المكان الوحيد) ----------
 // mount_rail من wpn_specs.json: picatinny / ak_side / bolt_scope / integrated / none
-const OPTIC_ALL = ['red_dot', 'scope_2x', 'scope_4x', 'scope_8x'];
+const OPTIC_ALL = ['red_dot', 'scope_2x', 'scope_3x', 'scope_4x', 'scope_6x', 'scope_8x', 'scope_4x_thermal'];
 const MUZZLE = ['suppressor', 'compensator', 'flash_hider'];
-const MAG = ['ext_mag', 'quick_mag'];
-const GRIP = ['grip_vertical', 'grip_angled'];
+const MAG = ['ext_mag', 'quick_mag', 'quick_ext_mag'];
+const GRIP = ['grip_vertical', 'grip_angled', 'grip_thumb', 'grip_half', 'grip_light'];
 
 // نوع كل ملحق — بتستخدمه شاشة الملحقات (attach.js) عشان تعرف كل ملحق مكانه.
 export const SLOT_OF = {
-  red_dot: 'optic', scope_2x: 'optic', scope_4x: 'optic', scope_8x: 'optic',
-  suppressor: 'muzzle', compensator: 'muzzle', flash_hider: 'muzzle',
-  ext_mag: 'mag', quick_mag: 'mag',
-  grip_vertical: 'grip', grip_angled: 'grip', stock: 'stock', laser: 'laser',
+  red_dot: 'optic', scope_2x: 'optic', scope_3x: 'optic', scope_4x: 'optic',
+  scope_6x: 'optic', scope_8x: 'optic', scope_15x: 'optic', scope_4x_thermal: 'optic',
+  suppressor: 'muzzle', compensator: 'muzzle', flash_hider: 'muzzle', choke: 'muzzle', duckbill: 'muzzle',
+  ext_mag: 'mag', quick_mag: 'mag', quick_ext_mag: 'mag',
+  grip_vertical: 'grip', grip_angled: 'grip', grip_thumb: 'grip', grip_half: 'grip', grip_light: 'grip',
+  stock: 'stock', cheek_pad: 'stock', bullet_loops: 'stock', laser: 'laser',
 };
 
-export function fitsFor(spec) {
-  const cat = spec.category_en || '';
-  const rail = spec.mount_rail || 'none';
+// spec = صف wpn_specs.json (مش موجود للأسلحة الجديدة)، w = صف data.js كبديل
+// القاعدة اللي في الريبو: mount_rail + فئة السلاح. السلاح الجديد بيعرّف الاتنين في data.js.
+export function fitsFor(spec, w) {
+  spec = spec || {}; w = w || {};
+  const cat = spec.category_en || w.cat || '';
+  const rail = spec.mount_rail || w.rail || 'none';
   const out = [];
-  // العدسة على حسب قاعدة التركيب
   if (rail === 'picatinny') out.push(...OPTIC_ALL);
-  else if (rail === 'ak_side') out.push('red_dot', 'scope_4x'); // قاعدة AK جانبية
-  else if (rail === 'bolt_scope') out.push('scope_4x', 'scope_8x'); // قناصة بولت
-  // باقي الملحقات: البنادق والرشاشات والرشاش الخفيف والقناصة بس
-  const gun = cat === 'ar' || cat === 'smg' || cat === 'lmg' || cat === 'sniper';
-  if (gun) {
-    out.push(...MUZZLE, ...MAG);
-    if (cat !== 'sniper' || rail === 'picatinny') out.push(...GRIP); // المقبض على حامل اليد
-    out.push('stock', 'laser');
+  else if (rail === 'ak_side') out.push('red_dot', 'scope_3x', 'scope_4x');
+  else if (rail === 'bolt_scope') out.push('scope_4x', 'scope_6x', 'scope_8x', 'scope_15x');
+  else out.push('red_dot');
+  if (cat === 'ar' || cat === 'smg' || cat === 'lmg') {
+    out.push(...MUZZLE, ...MAG, ...GRIP, 'stock', 'laser');
+  } else if (cat === 'sniper') {
+    out.push(...MUZZLE, ...MAG, 'stock', 'cheek_pad', 'laser');
+    if (rail === 'picatinny') out.push(...GRIP);
+    if (rail === 'bolt_scope') out.push('bullet_loops');
+  } else if (cat === 'shotgun') {
+    out.push('choke', 'duckbill', 'bullet_loops');
   }
   return out;
 }
@@ -97,14 +111,14 @@ function buildList() {
       id,
       name,
       en: s.name_en && s.name_en !== name ? s.name_en : '',
-      cat: s.category || 'غير مصنّف',
-      catEn: s.category_en || 'zz',
+      cat: s.category || ({ar:'بندقية آلية',smg:'رشاش',lmg:'رشاش خفيف',sniper:'قناصة',shotgun:'شوزن',pistol:'مسدس'}[w.cat] || 'غير مصنّف'),
+      catEn: s.category_en || w.cat || 'zz',
       ammo: ammoAr,
       dmg: typeof w.dmg === 'number' ? w.dmg : 0,
       rpm: typeof w.rpm === 'number' ? w.rpm : 0,
       mag: typeof w.mag === 'number' ? w.mag : 0,
       auto: !!w.auto,
-      fits: fitsFor(s),
+      fits: fitsFor(s, w),
     });
   }
   const ci = c => { const i = CAT_ORDER.indexOf(c); return i < 0 ? 99 : i; };
