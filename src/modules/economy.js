@@ -201,7 +201,7 @@ export function claimSeason(tier) {
   let drop = null;
   if (SEASON.itemTiers.indexOf(t) >= 0) drop = openBox(hash('season' + t));
   save();
-  emit('economy_season', { tier: t, coins: SEASON.coins, drop });
+  if (!NO_SHOP) emit('economy_season', { tier: t, coins: SEASON.coins, drop });
   return { ok: true, coins: SEASON.coins, drop };
 }
 
@@ -279,7 +279,7 @@ export function claimMission(id) {
     addCoins(m.coins);
     const ups = addXp(m.xp);
     save();
-    emit('economy_claim', { id, coins: m.coins, xp: m.xp, levels: ups });
+    if (!NO_SHOP) emit('economy_claim', { id, coins: m.coins, xp: m.xp, levels: ups });
     return { ok: true, coins: m.coins, xp: m.xp, levels: ups };
   }
   return { ok: false };
@@ -296,7 +296,7 @@ export function dailyLogin() {
   addCoins(coins);
   addXp(20);
   save();
-  emit('economy_daily', { streak: P.login.streak, coins });
+  if (!NO_SHOP) emit('economy_daily', { streak: P.login.streak, coins });
   return { newDay: true, coins, streak: P.login.streak };
 }
 
@@ -345,7 +345,7 @@ export function openBox(seed) {
   }
   P.boxes = (P.boxes || 0) + 1;   // عدّاد الصناديق اللي اتفتحت
   save();
-  emit('economy_box', { id: it.id, rarity: it.rarity, dup });
+  if (!NO_SHOP) emit('economy_box', { id: it.id, rarity: it.rarity, dup });
   return { item: it, dup };
 }
 
@@ -591,6 +591,7 @@ export const FREE_C4 = 2;
 // جوّه اللعب: لا شيت «اشتري قبل ما تنزل»، ولا شريحة عملة، ولا عدّاد.
 export let NO_SHOP = true;
 export function setNoShop(v) { NO_SHOP = !!v; return NO_SHOP; }
+export function noShop() { return NO_SHOP; }
 
 export const CONTRACTS = [
   { id: 'c_kill3', m: 'kills', goal: 3, money: 400, name: 'اقتل ٣ في الجولة' },
@@ -1331,7 +1332,7 @@ function chipText() {
 function refreshChip() {
   const c = mkChip();
   if (c) {
-    if (NO_SHOP && M.on) { c.style.display = 'none'; refreshEmote(); return; }   // جوّه الماتش: مفيش عملة ولا عدّاد
+    if (NO_SHOP) { c.style.display = 'none'; refreshEmote(); return; }   // مفيش شريحة عملة ولا عدّاد — لا في اللوبي ولا في الماتش
     c.style.display = '';
     c.innerHTML = chipText();
   }
@@ -2419,7 +2420,7 @@ export const __test = {
   get profile() { return P; },
   setLooks(list) { LOOKS.list = Array.isArray(list) ? list : []; return LOOKS.list.length; },
   setModesState(v) { STATE_OVERRIDE = v || null; return STATE_OVERRIDE; },
-  setNoShop,
+  setNoShop, noShop,
   setCtx(c) { CTX = c || null; return CTX; },
   setProfile(p) { P = merge(blank(), p || {}); P.level = levelOf(P.xp); save(); return P; },
   reset() { P = blank(); save(); refreshChip(); return P; },
@@ -2442,7 +2443,7 @@ register('economy', {
     ensureChallengeSkins();   // ملف قديم أو قتلات عدّت الحد قبل الميزة
     const d = dailyLogin();
     if (typeof document !== 'undefined') { injectCss(); refreshChip(); }
-    if (d.newDay) setTimeout(() => toastMsg(tr('daily_toast', 'مكافأة اليوم') + ': ' + n(d.coins) + ' (يوم ' + n(d.streak) + ')'), 1200);
+    if (d.newDay && !NO_SHOP) setTimeout(() => toastMsg(tr('daily_toast', 'مكافأة اليوم') + ': ' + n(d.coins) + ' (يوم ' + n(d.streak) + ')'), 1200);
     try {
       const g = (typeof globalThis !== 'undefined') ? globalThis : null;
       if (g) g.__ECO = {
@@ -2459,7 +2460,7 @@ register('economy', {
         weaponClass,
         look: applyLook, lookSkin, emote: playEmote, emoteItem, setLook, pickVariantId,
         weaponLevel, vehiclePaint, chutePaint, applyBadge, ensureBadge, playEmoteOn, stopEmote, setLobbyModel, lobbyReady, openModelPreview, closeModelPreview,
-        craftC4, C4RECIPE, c4: () => M.c4,
+        craftC4, C4RECIPE, c4: () => M.c4, noShop, NO_SHOP,
         test: __test,
       };
     } catch (e) {}

@@ -448,8 +448,14 @@ export function ecoLevel(id) {
   } catch (_) { return 99; }
 }
 export function slotReq(slot) { return ECO_LEVEL[slot] || 1; }
-export function isLocked(id, slot) { return ecoLevel(id) < slotReq(slot); }
+/* ٧ ديسمبر — علي: «كل حاجة ببلاش زي ببجي، تضغط تاخد». الاقتصاد بقى بلا شرا (NO_SHOP)،
+   فالمرفقات كلها مفتوحة من أول الماتش. القفل بيرجع لو المتجر رجع (NO_SHOP=false). */
+function noShopNow() {
+  try { const e = (typeof window !== 'undefined') ? window.__ECO : null; return !!(e && typeof e.noShop === 'function' && e.noShop()); } catch (_) { return false; }
+}
+export function isLocked(id, slot) { return !noShopNow() && ecoLevel(id) < slotReq(slot); }
 export function killsLeft(id, slot) {
+  if (noShopNow()) return 0;
   const need = (slotReq(slot) - 1) * KILLS_PER_LEVEL;
   const have = (ecoLevel(id) - 1) * KILLS_PER_LEVEL;
   return Math.max(0, need - have);

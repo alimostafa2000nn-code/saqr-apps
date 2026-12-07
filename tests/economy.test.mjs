@@ -763,5 +763,30 @@ E.endMatchEconomy(false);
   T.setCtx(null);
 }
 
+/* ---------- مفيش عملة في اللعب: الشريحة مخفية في اللوبي كمان، والمرفقات مفتوحة، ومفيش توست عملة ---------- */
+{
+  const T2 = E.__test;
+  E.setNoShop(true);
+  T2.setProfile({});
+  E.startMatchEconomy();
+  E.endMatchEconomy(false);
+  const c2 = document.getElementById('eco-chip');
+  ok4(!c2 || c2.style.display === 'none', 'the currency chip stays hidden in the lobby too — there is no shop door');
+
+  try {
+    const A = await import('../src/modules/attach.js');
+    ok4(A.isLocked('m416', 'muzzle') === false, 'with NO_SHOP on, the muzzle is open at match one');
+    ok4(A.isLocked('m416', 'laser') === false && A.killsLeft('m416', 'laser') === 0, 'no kill requirement left on the laser');
+    E.setNoShop(false);
+    ok4(A.isLocked('m416', 'muzzle') === true, 'with the shop back, the muzzle locks again at weapon level 1');
+    E.setNoShop(true);
+  } catch (e) { ok4(false, 'attach.js isLocked: ' + String(e).slice(0, 80)); }
+
+  const fs = await import('node:fs');
+  const hud = fs.readFileSync(new URL('../src/ui/hud.js', import.meta.url), 'utf8');
+  const bad = ['economy_claim', 'economy_daily', 'economy_box'].filter(k => hud.indexOf("sub('" + k + "'") >= 0);
+  ok4(bad.length === 0, 'the HUD no longer prints any coin toast (' + (bad.join(',') || 'clean') + ')');
+}
+
 console.log(fail ? '\n' + fail + ' FAILED, ' + pass + ' passed' : '\nALL ECONOMY TESTS PASSED (' + pass + ' passed)');
 process.exit(fail ? 1 : 0);

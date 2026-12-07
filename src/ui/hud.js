@@ -943,9 +943,7 @@ export function wireHudEvents() {
   sub('economy_level', d => notify('مستوى جديد: ' + ND((d && d.level) || 0), 1));
   sub('economy_kill', () => notify('قتل · XP', 0));
   sub('economy_assist', () => notify('مساعدة · XP', 0));
-  sub('economy_claim', d => notify('مكافأة · ' + ND((d && d.coins) || 0) + ' عملة', 1));
-  sub('economy_daily', d => notify('مكافأة اليوم · ' + ND((d && d.coins) || 0) + ' عملة', 1));
-  sub('economy_box', d => notify('صندوق ' + ((d && d.rarity) || ''), 0));
+  // ٦:٢٣ م — علي: «مش حابب السلاح بفلوس». مفيش عملة في اللعب، فمفيش توست بيعِد عملة.
   if (typeof window !== 'undefined') window.__NOTE = notify; // للاختبار البصري
 }
 
