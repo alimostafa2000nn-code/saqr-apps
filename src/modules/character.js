@@ -62,7 +62,7 @@ export function paintVariant(sc, v, skinId) {
     const mats = Array.isArray(o.material) ? o.material : [o.material];
     const out = mats.map(m => {
       const key = (m.name || '').toLowerCase();
-      if (key === 'mil_team') { const c = m.clone(); c.color = new THREE.Color(v.team_color || '#1F6FE0'); c.needsUpdate = true; return c; }
+      if (key === 'mil_team') { const c = m.clone(); c.color = new THREE.Color(v.team_color || '#3A342B'); c.needsUpdate = true; return c; }
       if (key === 'skin' || key === 'face') return m;
       if (key.startsWith('mil_')) {                 // albedo lives in the texture; tint carries the skin factor
         const t = tintAll[key];
@@ -1226,7 +1226,11 @@ export function update(dt) {
     if (rig.emote) {
       rig.emoteT += step;
       if (spd > 0.3 || rig.emoteT > rig.emoteDur * rig.emoteLoops) { rig.emote = null; rig.emoteT = 0; }
-      else { rig.mixer.update(step); continue; }
+      else {
+        const ea = rig.actions[rig.emote];
+        if (ea && ea.isRunning() && rig.emoteT > 0.2 && ea.getEffectiveWeight() < 0.99) ea.setEffectiveWeight(1);
+        rig.mixer.update(step); continue;
+      }
     }
     const want = spd > 3.4 ? 'run' : spd > 0.3 ? 'walk' : 'idle';
     if (rig.actions[want] && rig.cur !== want) playRig(rig, want, 0.16);
