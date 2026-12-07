@@ -353,6 +353,21 @@ test('تغيير الفريق وسط الغرفة بيوصل للكل', async ()
   b1.close(); b2.close(); hb.close(); host.close();
 });
 
+test('واجهة الغرفة: team رقم عادي (مش دالة) عند المضيف واللاعب', async () => {
+  const hb = tcpHost();
+  const host = createHost({ bridge: hb, max: 10, name: 'المضيف', team: 1 });
+  const port = await freePort(); await host.start(port);
+  const b = tcpClient();
+  const c = createClient({ bridge: b, onEvent: () => {} });
+  await c.connect('127.0.0.1', port, { name: 'أ', team: 0 });
+  await pump([host, c], 400);
+  assert.equal(typeof host.team, 'number', 'host.team رقم');
+  assert.equal(host.team, 1);
+  assert.equal(typeof c.team, 'number', 'client.team رقم');
+  assert.equal(c.team, 0);
+  b.close(); hb.close(); host.close();
+});
+
 test('الإصابة بتوصل للاعب الصح بس', async () => {
   const hb = tcpHost();
   const host = createHost({ bridge: hb, max: 10, name: 'المضيف' });

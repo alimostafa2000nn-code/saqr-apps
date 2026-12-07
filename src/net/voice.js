@@ -25,7 +25,7 @@ export function createMic(opts) {
   let ctx = null, stream = null, node = null, src = null;
   let state = newState();
   let seq = 0;
-  let talking = false, running = false;
+  let talking = false, running = false, lastTrackStates = [];
   let acc = null, accN = 0, need = FRAME_SAMPLES * 6;
   let frames = 0, dropped = 0, level = 0;
 
@@ -54,6 +54,8 @@ export function createMic(opts) {
     get running() { return running; },
     get talking() { return talking; },
     stats: () => ({ frames, dropped, rate: RATE, level }),
+    /* حالات مسارات المايك الحقيقية: 'live' وقت التشغيل و'ended' بعد stop() */
+    trackStates: () => (stream ? stream.getTracks().map(t => t.readyState) : lastTrackStates.slice()),
     level: () => level,
     setTalking(v) { talking = !!v; if (!talking) state = newState(); },
     async start() {
@@ -89,8 +91,18 @@ export function createMic(opts) {
         return { ok: false, err: String((e && e.name) || e) };
       }
     },
+    /* بعد ما التطبيق يرجع من الخلفية: لو الـAudioContext اتعلّق، نرجّعه.
+       لو المسار نفسه اتقفل، بيرجّع false — واللي بينادي يعمل start() من جديد. */
+    resume() {
+      try {
+        if (!running) return false;
+        if (ctx && ctx.state === 'suspended') { ctx.resume(); return true; }
+        return !!(stream && stream.getTracks().every(t => t.readyState === 'live'));
+      } catch (e) { return false; }
+    },
     stop() {
       running = false; talking = false;
+      try { if (stream) { stream.getTracks().forEach(t => t.stop()); lastTrackStates = stream.getTracks().map(t => t.readyState); } } catch (e) {}
       try { if (node) node.disconnect(); } catch (e) {}
       try { if (src) src.disconnect(); } catch (e) {}
       try { if (stream) stream.getTracks().forEach(t => t.stop()); } catch (e) {}
@@ -148,6 +160,12 @@ export function createEar() {
     peek(b64) {
       try { return rms(decodeFrame(b64dec(b64)).pcm); } catch (e) { return 0; }
     },
+    /* نفس الحاجة للسماعة: ترجيع الـAudioContext بعد الخلفية */
+    resume() {
+      try { if (ctx && ctx.state === 'suspended') { ctx.resume(); return true; } } catch (e) {}
+      return !!(ctx && ctx.state === 'running');
+    },
+    state: () => (ctx ? ctx.state : 'none'),
     close() { try { if (ctx) ctx.close(); } catch (e) {} ctx = null; chans.clear(); },
   };
 }

@@ -66,6 +66,7 @@ export function createHost(opts) {
   const map = String(o.map || 'map_classic_falcon');
   const onEvent = o.onEvent || noop;
   const players = new Map();          // id -> player
+  const rx = Object.create(null);     // عدّاد الرسائل الواردة بنوعها (تشخيص)
   const decoders = new Map();         // connId -> decoder
   let port = 0, up = false, tSnap = 0, seq = 0;
 
@@ -123,6 +124,7 @@ export function createHost(opts) {
   });
 
   function handle(conn, m) {
+    rx[m.t] = (rx[m.t] || 0) + 1;
     switch (m.t) {
       case 'hello': {
         if (players.size >= max) {
@@ -215,6 +217,7 @@ export function createHost(opts) {
     get port() { return port; },
     get up() { return up; },
     players: () => [...players.values()].map(p => ({ ...p })),
+    stats: () => ({ rx: { ...rx }, players: players.size }),
     count: () => players.size,
     async start(p) {
       const r = await bridge.startHost(p | 0 || 7777);
@@ -248,7 +251,7 @@ export function createHost(opts) {
       }
     },
     setTeam(t) { setTeamOf(0, t === 1 ? 1 : 0); return players.get(0).team; },
-    team() { const me = players.get(0); return me ? me.team : 0; },
+    get team() { const me = players.get(0); return me ? me.team : 0; },
     setMode(m, picks) {
       const me = players.get(0);
       if (!me) return 'team';
