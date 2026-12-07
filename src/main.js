@@ -38,6 +38,7 @@ import './modules/scopemap.js';
 import * as sm from './modules/scopemap.js';
 import './modules/surfacesfx.js';
 import './modules/decals.js';
+import './modules/impactfx.js';
 import './modules/loadout.js';
 import './modules/grenades.js';
 import './modules/weaponsscreen.js';
