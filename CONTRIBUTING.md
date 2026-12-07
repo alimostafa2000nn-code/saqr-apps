@@ -123,3 +123,10 @@
 - **مثال حقيقي:** ١٩ سلاح ظنّيت إنهم «بلا بيانات» لأني بحثت في `data.js` بس — وهم في جدول `EXTRA` في `weapons.js:112` و`registerWeapons()` بتدمجهم في `WEAPONS` وقت التحميل. كنت هخفي ١٩ سلاح شغال.
 - القاعدة: `rg` على `src/` كلها + طباعة القيمة وقت التشغيل (كونسول/هوك) قبل أي حكم.
 - وأي `X || default` في مسار بيانات سلاح = فشل صامت محتمل: اتأكد إن الـid موجود قبل ما تعتمد على الـfallback.
+
+## الباندل اللي بيتسلّم لوكيل جديد لازم يبقى كامل
+الوكيل الجديد معاه **شجرة فاضية**، والـthin pack بيرفض:
+`Repository lacks these prerequisite commits` / `unresolved deltas`.
+- **ممنوع** `git bundle create x.bundle <base>..<head>` لوكيل جديد.
+- الصح: `git bundle create maydan-full.bundle maydan-src` (كل التاريخ من الجذر).
+- الـthin مسموح **بس** للفرق اللي عندها نفس الأساس (`e89c076`).
