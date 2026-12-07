@@ -194,6 +194,9 @@ let MAN=null;const gl=new GLTFLoader();
 async function setWeapon(id){
   if(!MAN)MAN=await (await fetch('assets/wpn/manifest.json')).json();
   const md=MAN[id];const def=WEAPONS[id]||{ar:id,ammo:'5.56',dmg:30,rpm:600,mag:30,reload:2};
+  /* اسم السلاح في الـHUD لازم يتغير فورًا — قبل كده كان بيتغيّر بعد تحميل الميش بس،
+     ولو التحميل اتأخر أو رجع 'stale' كان الـHUD بيفضل مكتوب عليه السلاح القديم. */
+  W.id=id;W.def=def;updateHUD();
   const tk=++W.token;
   if(!md){W.id=id;W.def=def;updateHUD();return 'nomanifest'}
   const g=await new Promise(r=>gl.load('assets/wpn/'+md.file,x=>r(x.scene),undefined,()=>r(null)));
