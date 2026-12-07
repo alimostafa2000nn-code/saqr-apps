@@ -439,6 +439,12 @@ export function bloodBurst(pos, wid, normal) {
   if (!pos) return null;
   const p = bloodProfile(wid);
   const n = normal || { x: 0, y: 0.35, z: 0 };
+  /* سحابة دم على الجسم (٧٠px ≈ ٥.٥٪ من الشاشة، من فيديو ببجي)
+     consumed by: impactfx.bloodCloud — نفس اللحظة اللي الدم بيتولد فيها */
+  try {
+    const F = (typeof window !== 'undefined') ? window.__IMPACTFX : null;
+    if (F && typeof F.bloodCloud === 'function') F.bloodCloud(pos, { dist: 4, color: 0x8e1410 });
+  } catch (e) {}
   let parts = 0, decal = null;
   // impactfx/decals مش مسجّلين في الـregistry (main.js بيستوردهم للـside effects بس)
   // فبناخدهم من الـwindow اللي بيحطوه بنفسهم، وبعدين الـregistry كاحتياطي
