@@ -13,6 +13,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as skeletonClone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as chargear from './chargear.js';
+import { emit, on } from '../shared.js';
 
 const DIR = 'assets/chars/';
 // الميش الوحيد للجندي (٨ بريميتيف، فيه شريط الفريق) + الكليبات من ملف الأنيميشن.
@@ -589,10 +590,13 @@ export function setTeam(root, hex) {
 
 // قشرة وش: نسخة مكبّرة شعاعيًا من ميش الراس نفسه، بلون قماش — بتتبع شكل الراس بالظبط
 // (أغطية مصنوعة من صناديق كانت بتطلع صناديق سودة عايمة).
+// القشرة بتغطي الجزء اللي تحت خط العين بس — العين والحاجب والجبهة بيفضلوا بشرة
+// حقيقية ظاهرة. قبل كده كانت بتغطي الراس كله وتخفي الميش، فالوش كان بيبقى بقعة سودة.
+const EYE_LINE = 1.622;
 const FACE_SHELL = {
-  balaclava: { y: 2.0, lens: 1 },
-  halfmask:  { y: 2.0, lens: 1 },
-  visor:     { y: 2.0, lens: 1 },
+  balaclava: { y: EYE_LINE, lens: 1 },
+  halfmask:  { y: EYE_LINE, lens: 1 },
+  visor:     { y: EYE_LINE, lens: 1 },
 };
 
 function keepBelow(g, cutY) {
@@ -629,7 +633,7 @@ function addFaceShell(sc, v) {
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   (head.parent || sc).add(mesh);
-  head.visible = false;      // الوش الأصلي بيتشال — القشرة بتحل مكانه
+  // الراس الأصلية بتفضل ظاهرة (بشرة + عينين + حواجب). القشرة بتغطي الجزء السفلي بس.
 }
 
 const paintedCache = new Map();
@@ -694,6 +698,7 @@ export function make(index, opts) {
   root.userData.rig = rig;
   root.userData.play = (name, fade) => playRig(rig, name, fade);
   addBlob(root, s);
+  registerModel(root, index, v, skinId);
   return root;
 }
 
@@ -743,6 +748,63 @@ export function update(dt) {
 // إزالة شخصية من قائمة التحريك (لما البوت يختفي/يتبدّل)
 export function forget(obj) {
   for (let i = rigs.length - 1; i >= 0; i--) if (rigs[i].root === obj) rigs.splice(i, 1);
+  if (obj && obj.userData && obj.userData.modelId) builtModels.delete(obj.userData.modelId);
 }
 
 export const TINT = TINT_KEYS.slice();
+
+
+// ---------- واجهة الأحداث للفرق التانية ----------
+// character:built  →  { id, obj, index, variant, skin, reskin? }
+//   بيتبعت كل ما موديل يتمرّب (بوت/لاعب) أو يتغيّر سكنه. `id` ثابت للموديل ده.
+// character:skin   →  ابعت { id | obj, skin } والسكن بيتغيّر على الموديل في مكانه.
+//   بيرجع يبعت character:built تاني بنفس الـid ومعاه reskin:true.
+// باقي الفرق (اقتصاد/أوضاع/واجهة) بتسمع بس، مش بتلمس ملفاتي.
+const builtModels = new Map();
+let _modelSeq = 0;
+
+export function modelId(obj) { return (obj && obj.userData && obj.userData.modelId) || null; }
+export function modelById(id) { const r = builtModels.get(id); return r ? r.obj : null; }
+export function modelSkin(id) { const r = builtModels.get(id); return r ? r.skin : null; }
+export function modelList() { return [...builtModels.keys()]; }
+
+function registerModel(obj, index, v, skin) {
+  const id = 'ch-' + (++_modelSeq);
+  obj.userData.modelId = id;
+  builtModels.set(id, { obj, index, v, skin });
+  emit('character:built', { id, obj, index, variant: v ? v.id : null, skin });
+  return id;
+}
+
+// إعادة دهان موديل قائم بنفس التنويعة بسكن تاني (من غير clone جديد ومن غير عتاد مكرر)
+function repaint(obj, v, skinId) {
+  const drop = [];
+  obj.traverse(o => {
+    if (!o.isMesh) return;
+    if (o.userData && o.userData.gear) drop.push(o);
+    else if (o.material && (o.material.name || '').toLowerCase() === 'mil_faceshell') drop.push(o);
+  });
+  for (const m of drop) { if (m.parent) m.parent.remove(m); if (m.geometry) m.geometry.dispose(); }
+  try { paintVariant(obj, v, skinId); } catch (e) { console.warn('[character] repaint', e); }
+  try { swapFamilyTextures(obj, v, skinId); } catch (e) {}
+  try { applyCleanHead(obj); } catch (e) {}
+  try { addFaceShell(obj, v); } catch (e) {}
+  try { attachGear(obj, v, skinId); } catch (e) {}
+  obj.userData.skin = skinId;
+}
+
+on('character:skin', d => {
+  if (!d) return;
+  const rec = d.id ? builtModels.get(d.id) : null;
+  const obj = (rec && rec.obj) || d.obj || d.model || null;
+  if (!obj) return;
+  let entry = rec;
+  if (!entry) for (const r of builtModels.values()) if (r.obj === obj) { entry = r; break; }
+  const v = (entry && entry.v) || variantsList.find(x => x.id === (obj.userData && obj.userData.variant)) || null;
+  if (!v) return;
+  const want = d.skin;
+  if (!(v.skins && v.skins[want])) return;
+  repaint(obj, v, want);
+  if (entry) entry.skin = want;
+  emit('character:built', { id: obj.userData.modelId || null, obj, index: entry ? entry.index : -1, variant: v.id, skin: want, reskin: true });
+});
