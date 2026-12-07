@@ -63,13 +63,45 @@ function rockCanvas(){
   }
   return c;
 }
+// ٧٤٤: كان «بلاط حمام» — شبكة ٢×٢ بفواصل غامقة وبتتكرر كل ٢ متر.
+// بقى تراب حوش: بقع ناعمة + حصى + شقوق، من غير أي خطوط مستقيمة.
 function tileCanvas(){
-  const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
-  x.fillStyle='#8f887c';x.fillRect(0,0,128,128);
-  for(let i=0;i<2;i++)for(let j=0;j<2;j++){
-    const v=Math.random()*14-7;
-    x.fillStyle='rgb('+(185+v)+','+(176+v)+','+(160+v)+')';
-    x.fillRect(i*64+2,j*64+2,60,60);
+  const N=256,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d');
+  x.fillStyle='#c2a97e';x.fillRect(0,0,N,N);
+  for(let i=0;i<26;i++){
+    const r=22+Math.random()*70,v=Math.random()*26-13;
+    const gx=x.createRadialGradient(Math.random()*N,Math.random()*N,0,Math.random()*N,Math.random()*N,r);
+    gx.addColorStop(0,'rgba('+(196+v)+','+(172+v)+','+(130+v)+',0.5)');
+    gx.addColorStop(1,'rgba(0,0,0,0)');
+    x.fillStyle=gx;x.beginPath();x.arc(Math.random()*N,Math.random()*N,r,0,6.3);x.fill();
+  }
+  for(let i=0;i<2200;i++){
+    const r=0.6+Math.random()*1.7,v=Math.random()*40-20;
+    x.fillStyle='rgba('+(150+v)+','+(132+v)+','+(104+v)+','+(0.25+Math.random()*0.45)+')';
+    x.beginPath();x.arc(Math.random()*N,Math.random()*N,r,0,6.3);x.fill();
+  }
+  x.strokeStyle='rgba(120,100,74,0.35)';
+  for(let i=0;i<9;i++){
+    x.lineWidth=0.6+Math.random()*0.7;x.beginPath();
+    let px=Math.random()*N,py=Math.random()*N;x.moveTo(px,py);
+    for(let k=0;k<9;k++){px+=(Math.random()-0.5)*26;py+=(Math.random()-0.5)*26;x.lineTo(px,py);}
+    x.stroke();
+  }
+  return c;
+}
+function palmBarkCanvas(){
+  const N=128,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d');
+  x.fillStyle='#8d7a63';x.fillRect(0,0,N,N);
+  for(let y=0;y<N;y+=10){
+    const v=Math.random()*16-8;
+    x.fillStyle='rgb('+(118+v)+','+(102+v)+','+(80+v)+')';
+    x.fillRect(0,y,N,7);
+    x.fillStyle='rgba(60,48,36,0.45)';
+    x.fillRect(0,y+7,N,2);
+    for(let i=0;i<40;i++){
+      x.fillStyle='rgba(90,76,58,'+(0.08+Math.random()*0.14)+')';
+      x.fillRect(Math.random()*N,y+Math.random()*7,1+Math.random()*3,1);
+    }
   }
   return c;
 }
@@ -87,6 +119,7 @@ export function mapFor(kind,rep){
   else if(kind==='wood')cv=plankCanvas();
   else if(kind==='metal')cv=metalCanvas();
   else if(kind==='rock')cv=rockCanvas();
+  else if(kind==='palm')cv=palmBarkCanvas();
   else cv=noiseCanvas('#b8a27a',60,.4);
   const t=new THREE.CanvasTexture(cv);
   t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep,rep);
@@ -162,8 +195,8 @@ function palmCrownGeo() {
       parts.push(g);
     }
   };
-  ring(9, 1.00, 0.62, 0.07, 0.17, 0);
-  ring(7, 0.62, 0.30, 0.11, 0.13, 0.45);
+  ring(11, 1.30, 0.98, 0.10, 0.105, 0);
+  ring(8, 0.78, 0.52, 0.15, 0.085, 0.45);
   const merged = mergeGeometries(parts, false) || parts[0];
   for (const g of parts) if (g !== merged) g.dispose();
   return merged;
@@ -222,7 +255,7 @@ function palmInstances(ctx, trees) {
   }
   trunks.castShadow = true; trunks.receiveShadow = true;
   canopies.castShadow = true; canopies.receiveShadow = true;
-  trunks.userData.kind = 'wood'; canopies.userData.kind = 'wood';
+  trunks.userData.kind = 'palm'; canopies.userData.kind = 'wood';
   ctx.worldMeshes.push(trunks, canopies); ctx.scene.add(trunks, canopies);
 }
 
@@ -449,8 +482,9 @@ export function buildMapGeometry(ctx, j) {
     if (g.id === 'ground_main') {
       // الأرض الأساسية: صندوق رفيع زي ما هو
       groundMat = g.material || 'sand';
+      // ٧٤٤: أرض رئيسية بمقاس بلاطة ~١٢م بدل ٣م — التكرار كان بيبان
       const m0 = new THREE.Mesh(new THREE.BoxGeometry(g.size[0], g.size[1], g.size[2]),
-        new THREE.MeshLambertMaterial({ color: mcol(g.material), map: mapFor(kind, Math.max(3, g.size[0] / 3)) }));
+        new THREE.MeshLambertMaterial({ color: mcol(g.material), map: mapFor(kind, Math.max(3, g.size[0] / 12)) }));
       m0.receiveShadow = true; m0.userData.kind = g.material || 'sand'; m0.userData.ground = true;
       ctx.worldMeshes.push(m0);
       m0.position.set(g.position[0], g.position[1] - g.size[1] / 2 - .02, g.position[2]);
