@@ -1018,6 +1018,27 @@ try{localStorage.setItem('maydan_view',VIEW)}catch(e){}
 try{window.dispatchEvent(new CustomEvent('saqr:view',{detail:{mode:VIEW}}))}catch(e){}
 /* ضوء محيط خفيف: يمنع الظل إنه يبقى أسود تقريباً (كان بيخلي أرضية الحوش تبان زيتي غامق) */
 const FILL_AMBIENT=new THREE.AmbientLight(0xd9c8b0,0.32);scene.add(FILL_AMBIENT);
+/* __PERF.report(): نص قصير قابل للنسخ — للتشخيص على جهاز اللاعب */
+try{
+  window.__PERF=window.__PERF||{};
+  window.__PERF.report=function(){
+    try{
+      const arr=FT.slice().sort((a,b)=>a-b);
+      const q=p=>arr.length?+arr[Math.min(arr.length-1,Math.floor(arr.length*p))].toFixed(1):0;
+      const worst=FT.slice().sort((a,b)=>b-a).slice(0,3).map(x=>+x.toFixed(1));
+      const pv=(typeof window.__PERF.perf==='function'?window.__PERF.perf():null)||{};
+      const inf=(typeof window.__PERF.info==='function'?window.__PERF.info():null)||{};
+      const pick=(o,ks)=>{for(const k of ks){if(o&&o[k]!==undefined&&o[k]!==null)return o[k]}return '-'};
+      return [
+        'frames='+window.__FRAMES+' samples='+FT.length,
+        'p50='+q(.5)+'ms p95='+q(.95)+'ms worst3='+worst.join('/'),
+        'calls='+pick(pv,['calls'])+' tris='+pick(pv,['tris','triangles']),
+        'mats='+pick(inf,['mats','materials','newMats'])+' tex='+pick(inf,['textures','tex','texture'])+' deferred='+pick(inf,['deferred']),
+        'loopErr='+(window.__LOOP_ERR?String(window.__LOOP_ERR.msg).slice(0,120):'none')+' errs='+((window.__ERRORS||[]).length)
+      ].join('\n');
+    }catch(e){return 'report failed: '+e.message}
+  };
+}catch(e){}
 window.__ERRORS=[];
 window.__FRAMES=0;
 window.__LOOP_ERR=null;
@@ -1031,6 +1052,7 @@ function logErr(e,where){
   }catch(_){}
 }
 let HUD_T=0;
+const FT=[];function ftPush(ms){try{FT.push(ms);if(FT.length>240)FT.shift();}catch(e){}}
 function loop(n){
   // التسجيل في أول الحلقة مش في آخرها: أي استثناء جوه الفريم ما يوقفش اللوب للأبد.
   requestAnimationFrame(loop);
@@ -1040,6 +1062,7 @@ function loop(n){
     try{ step(dt); updateAll(dt,n); }catch(e){ logErr(e,'step'); }
     try{ if(n-HUD_T>100){HUD_T=n;updateHUD();} }catch(e){ logErr(e,'hud'); }
     try{ sunFollow(); renderFrame(); perfTick(); }catch(e){ logErr(e,'render'); }
+    ftPush(performance.now()-n);
   }catch(e){
     // أي حاجة فلتت: تتسجّل، والحلقة تكمّل.
     if(!window.__LOOP_ERR) window.__LOOP_ERR={msg:String((e&&e.message)||e),stack:String((e&&e.stack)||'').slice(0,900),at:n};
