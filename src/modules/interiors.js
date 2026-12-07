@@ -383,7 +383,9 @@ function townShell(ctx, out, b, idx) {
     if (clear > bestD) { bestD = clear; face = f[0]; }
   }
   b.face = face;
-  const wallCol = 0xcfc2a6, trim = 0xb9a98f, trimL = 0xd8cbb0, wood = 0x6f4a2c, floorCol = 0x9c8f78;
+  // تنوّع الواجهات: كل بيت بلون حيطة مختلف من بالِت رملي (مش البلدة كلها لون واحد)
+  const PAL = [0xcfc2a6, 0xd8cbb0, 0xc9b79a, 0xd6c3a3, 0xc2ab8e, 0xded2bb, 0xcbb9a0, 0xd2c2a0];
+  const wallCol = PAL[idx % PAL.length], trim = 0xb9a98f, trimL = 0xd8cbb0, wood = 0x6f4a2c, floorCol = 0x9c8f78;
   const sgn = (face === '+z' || face === '+x') ? 1 : -1;
 
   if (face === '+z' || face === '-z') {
@@ -403,8 +405,23 @@ function townShell(ctx, out, b, idx) {
     push(0, h / 2, -(d / 2 - T / 2), w - 2 * T, h, T, wallCol, 'wall', true, 0);
     push(0, h / 2, (d / 2 - T / 2), w - 2 * T, h, T, wallCol, 'wall', true, 0);
   }
+  // مظلة قماش فوق الباب + لوحة محل — شكل السوق
+  {
+    const awn = [0x8a3f2e, 0x2f5a4a, 0x3a4a6a, 0x7a5a2a, 0x5a2f4a][idx % 5];
+    if (face === '+z' || face === '-z') {
+      const lz2 = sgn * (d / 2 + 0.5);
+      push(0, DH + 0.62, lz2, DW + 1.0, 0.1, 1.05, awn, 'trim', false, 0);
+      push(0, DH + 0.28, lz2 - sgn * 0.48, DW + 1.0, 0.52, 0.07, awn, 'trim', false, 0);
+      push(0, DH + 1.28, sgn * (d / 2 + 0.1), DW * 0.78, 0.5, 0.08, 0x2a2a28, 'trim', false, 0);
+    } else {
+      const lx2 = sgn * (w / 2 + 0.5);
+      push(lx2, DH + 0.62, 0, 1.05, 0.1, DW + 1.0, awn, 'trim', false, 0);
+      push(lx2 - sgn * 0.48, DH + 0.28, 0, 0.07, 0.52, DW + 1.0, awn, 'trim', false, 0);
+      push(sgn * (w / 2 + 0.1), DH + 1.28, 0, 0.08, 0.5, DW * 0.78, 0x2a2a28, 'trim', false, 0);
+    }
+  }
   push(0, 0.07, 0, w - 0.06, 0.14, d - 0.06, floorCol, 'slab', false, 0.14);
-  push(0, h - 0.15, 0, w + 0.12, 0.3, d + 0.12, 0xbfb49b, 'slab', false, h);
+  if (!(h >= 5.2)) push(0, h - 0.15, 0, w + 0.12, 0.3, d + 0.12, 0xbfb49b, 'slab', false, h);   // البيوت العالية: السقف بيتقسم تحت
 
   push(0, 0.24, d / 2 + 0.05, w + 0.1, 0.48, 0.12, trim);
   push(0, 0.24, -d / 2 - 0.05, w + 0.1, 0.48, 0.12, trim);
@@ -503,7 +520,8 @@ function townShell(ctx, out, b, idx) {
   // ---- 481: بيت بدورين بسلم واحد (للمباني العالية) ----
   if (h >= 5.2) {
     const midY = Math.round((h * 0.5) * 10) / 10;
-    const steps = 8, rise = (midY - 0.16) / steps, run = 0.42;
+    // عدد الدرج بيتحسب من أقصى ارتفاع خطوة اللاعب (STEP_UP = 0.45 في player.js) — 0.42 أمان
+    const steps = Math.max(8, Math.ceil((midY - 0.16) / 0.42)), rise = (midY - 0.16) / steps, run = 0.42;
     const x0 = w / 2 - 1.15, z0 = d * 0.18;
     // بلاطة الدور التاني **بفتحة فوق السلم** (تلات قطع) — كان السلم بيخبط في السقف
     const zTop = z0 - run * (steps - 1);              // أعلى درجة
@@ -530,6 +548,37 @@ function townShell(ctx, out, b, idx) {
     S.townStairs = (S.townStairs || 0) + 1;
     if (!S.stairYs) S.stairYs = [];
     if (S.stairYs.length < 10) S.stairYs.push(+midY.toFixed(2));
+
+    // ---- سلم تاني من الدور التاني للسطح + فتحة في السقف فوقه ----
+    // (علي عايز «نطلع فيها خالص» — من جوّه لبره على السطح)
+    {
+      const rx = -(w / 2 - 1.15);                 // ناحية الحيطة التانية
+      const rz0 = -d * 0.18, rSteps = Math.max(8, Math.ceil((h - 0.35 - midY) / 0.42));
+      const rise2 = (h - 0.35 - midY) / rSteps, run2 = 0.40;
+      const rzTop = rz0 - run2 * (rSteps - 1);
+      for (let i = 0; i < rSteps; i++) {
+        const yy = midY + 0.12 + rise2 * (i + 1);
+        push(rx, yy - rise2 / 2, rz0 - run2 * i, 1.2, rise2, run2, 0x8d8375, 'slab', false, yy);
+      }
+      // فتحة في السقف فوق السلم (عرض ١.٥م) + قطع السقف حواليها
+      const hxo0 = rx - 0.75, hxo1 = rx + 0.75;
+      const hzo0 = rzTop - 0.35, hzo1 = rz0 + 0.4;
+      const zB = -d / 2 - 0.06, zF = d / 2 + 0.06;
+      const xL = -w / 2 - 0.06, xR = w / 2 + 0.06;
+      if (hzo0 - zB > 0.2) push(0, h - 0.15, (zB + hzo0) / 2, w + 0.12, 0.3, hzo0 - zB, 0xbfb49b, 'slab', false, h);
+      if (zF - hzo1 > 0.2) push(0, h - 0.15, (hzo1 + zF) / 2, w + 0.12, 0.3, zF - hzo1, 0xbfb49b, 'slab', false, h);
+      if (hxo0 - xL > 0.2) push((xL + hxo0) / 2, h - 0.15, (hzo0 + hzo1) / 2, hxo0 - xL, 0.3, hzo1 - hzo0, 0xbfb49b, 'slab', false, h);
+      if (xR - hxo1 > 0.2) push((hxo1 + xR) / 2, h - 0.15, (hzo0 + hzo1) / 2, xR - hxo1, 0.3, hzo1 - hzo0, 0xbfb49b, 'slab', false, h);
+      // درابزين حوالين فتحة السطح (شكلي — التصادم 2D)
+      push(hxo0, h + 0.5, (hzo0 + hzo1) / 2, 0.09, 0.95, hzo1 - hzo0, 0x7d7f7a);
+      push(hxo1, h + 0.5, (hzo0 + hzo1) / 2, 0.09, 0.95, hzo1 - hzo0, 0x7d7f7a);
+      push((hxo0 + hxo1) / 2, h + 0.5, hzo1, 1.5, 0.95, 0.09, 0x7d7f7a);
+      S.roofStairs = (S.roofStairs || 0) + 1;
+      if (!S.roofStairTops) S.roofStairTops = [];
+      if (S.roofStairTops.length < 10) S.roofStairTops.push(+(midY + 0.12 + rise2 * rSteps).toFixed(2));
+      S.stairRises = S.stairRises || [];
+      if (S.stairRises.length < 20) S.stairRises.push(+rise.toFixed(3), +rise2.toFixed(3));
+    }
   }
   // ---- 86: سقالات ومعدات بناء ----
   if (idx % 3 === 0) {
@@ -1010,6 +1059,8 @@ register('interiors', {
 window.__INTER = {
   info: () => S.info,
   spots: () => S.spots.map(b => ({ id: b.id, x: b.x, z: b.z, ry: b.ry })),
+  roofStairs: () => (S.roofStairTops || []).slice(),
+  stairRises: () => (S.stairRises || []).slice(),
   doors: () => S.doors.map(d => ({ kind: d.kind, x: +d.cx.toFixed(2), z: +d.cz.toFixed(2), hp: d.hp, broken: d.broken, open: +d.open.toFixed(2) })),
   breaks: () => S.breaks.map(b => ({ kind: b.kind, hp: b.hp, broken: b.broken })),
   hit: () => S.hit,

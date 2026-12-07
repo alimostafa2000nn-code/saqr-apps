@@ -211,6 +211,14 @@ function edgeFade() {
 // **البلدة نفسها ما بتتصغّرش ولا بتتحرك** (باب مصغّر = لاعب مش بيدخل، وبيوت أقل).
 // اللي بيتقلّص هو **الصحرا والأطراف**: السبونات واللوت والزون والمسافات بره البلدة،
 // وطبقات الأرض (الطرق/الرمل) بتقصر كمان. ٤ لاعبين = بلدة كاملة وسط صحرا أصغر.
+// مقاسات مسمّاة يختارها اللاعب (فوق mapScaleFor التلقائي)
+export const MAP_SIZES = { small: 0.55, medium: 0.75, large: 1.0, xlarge: 1.35 };
+export function mapSizeScale(name) {
+  if (!name || name === 'auto') return null;
+  const v = MAP_SIZES[String(name)];
+  return typeof v === 'number' ? v : null;
+}
+
 export function mapScaleFor(n) {
   if (n === null || n === undefined || n === '') return 1;
   const p = Number(n);
@@ -258,7 +266,19 @@ export function scaleMapJson(j, s) {
   const dOf = o => Math.hypot(o.position[0], o.position[2]);
   if (Array.isArray(j.buildings)) {
     const before = j.buildings.length;
-    j.buildings = j.buildings.filter(o => dOf(o) <= R + Math.max(o.size[0], o.size[2]) / 2);
+    if (s < 1) {
+      // خريطة أصغر: مباني بره البلدة بتتشال (لو زقّيناها جوّه بتراكب بيوت البلدة)
+      j.buildings = j.buildings.filter(o => dOf(o) <= R + Math.max(o.size[0], o.size[2]) / 2);
+    } else if (s > 1) {
+      // خريطة أكبر: بتبعد للبره بنفس نسبة التكبير — مفيش مبنى بيتشال
+      for (const b of j.buildings) {
+        const dd = dOf(b);
+        if (!(dd > R)) continue;
+        const k = (R + (dd - R) * s) / dd;
+        b.position[0] = +(b.position[0] * k).toFixed(3);
+        b.position[2] = +(b.position[2] * k).toFixed(3);
+      }
+    }
     j.__droppedBuildings = before - j.buildings.length;
   }
   for (const k of ['cover', 'trees', 'props']) {
@@ -279,6 +299,7 @@ export function scaleMapJson(j, s) {
     scalePos(g.position, s, R);
     const isMain = g.id === 'ground_main';
     if (g.size && !isMain) { g.size[0] = +(g.size[0] * s).toFixed(2); g.size[2] = +(g.size[2] * s).toFixed(2); }
+    else if (g.size && isMain && s > 1) { g.size[0] = +(g.size[0] * s).toFixed(2); g.size[2] = +(g.size[2] * s).toFixed(2); }
   }
   for (const team of Object.values(j.spawns || {})) for (const sp of (team || [])) scalePos(sp.position, s, R);
   for (const lp of (j.loot_points || [])) scalePos(lp && lp.position ? lp.position : lp, s, R);
@@ -299,14 +320,16 @@ export function scaleMapJson(j, s) {
 export function applyMapScale(ctx) {
   const n = Number(ctx.maxPlayers);
   ctx.maxPlayers = isFinite(n) && n > 0 ? n : 20;
-  ctx.mapScale = mapScaleFor(ctx.maxPlayers);
+  const named = mapSizeScale(ctx.mapSize);
+  ctx.mapScale = named != null ? named : mapScaleFor(ctx.maxPlayers);
   ctx.mapScaleFor = mapScaleFor;
   return ctx.mapScale;
 }
 
 // إعادة بناء الخريطة بحجم تاني (لو عدد اللاعبين اتغير بعد التحميل)
-export function rescaleMap(ctx, n) {
+export function rescaleMap(ctx, n, size) {
   if (typeof n === 'number' && n > 0) ctx.maxPlayers = n;
+  if (size) ctx.mapSize = size;
   const s = applyMapScale(ctx);
   if (ctx.mapJsonRaw) {
     const j = JSON.parse(JSON.stringify(ctx.mapJsonRaw));

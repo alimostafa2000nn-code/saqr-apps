@@ -31,7 +31,7 @@ const ok = (c, m) => { c ? (pass++, console.log('PASS', m)) : (fail++, console.l
 /* ---------- خريطة وهمية: ١٢ مبنى كبير زي مباني الخريطة ---------- */
 const scene = new THREE.Scene();
 const boxes = [];
-for (let i = 0; i < 12; i++) boxes.push({ x: (i % 4) * 60 - 90, z: Math.floor(i / 4) * 60 - 60, w: 12, d: 12, r: 0, h: 4, k: 'concrete' });
+for (let i = 0; i < 12; i++) boxes.push({ x: (i % 4) * 60 - 90, z: Math.floor(i / 4) * 60 - 60, w: 12, d: 12, r: 0, h: i === 5 ? 7.2 : 4, k: 'concrete' });
 const worldMeshes = [];
 // مشهد فيه ميشات جاهزة (زي اللعبة) عشان الوحدة تبدأ تبني
 for (let i = 0; i < 4; i++) { const mm = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2)); worldMeshes.push(mm); scene.add(mm); }
@@ -80,6 +80,22 @@ ok(st[1] - st[0] < 0.45, 'فرق الدرجة أقل من خطوة المحرك 
 const fe = I.fireEscape();
 ok(fe.length >= 8, 'سلم الحريق الخارجي: ' + fe.length + ' درجة');
 ok(fe.some(y => y > 3.2), 'سلم الحريق بيوصل للسطح');
+
+/* ---------- سلم السطح: من الدور التاني للسطح + السطح بيتنمشى عليه ---------- */
+{
+  const rs = I.roofStairs ? I.roofStairs() : [];
+  const tall = (info.dressedSpots || []).filter(b => b.h >= 5.2).length;
+  ok(tall >= 1, 'الفيكستشر فيه بيت عالي (5.2+): ' + tall);
+  ok(rs.length > 0, 'فيه سلم بيطلع للسطح: ' + rs.length + ' بيت');
+  const heights = [...new Set(floors.map(f => +f.y.toFixed(2)))].sort((a, b) => a - b);
+  const roofYs = heights.filter(y => y > 5);
+  ok(roofYs.length > 0, 'السطح سطح مشي على ' + roofYs.join(',') + 'م');
+  ok(rs.every(t => roofYs.some(y => Math.abs(y - t) < 0.6) || t > 5), 'أعلى درجة سلم السطح قريبة من منسوب السطح: ' + rs.slice(0, 3).join(','));
+  const rises = I.stairRises ? I.stairRises() : [];
+  ok(rises.length > 0 && rises.every(r => r <= 0.42), 'كل درجة سلم ≤ 0.42م (سقف خطوة اللاعب 0.45): ' + [...new Set(rises)].join(','));
+  const roofFloors = floors.filter(f => f.y > 5);
+  ok(roofFloors.length >= rs.length * 2, 'السطح متقسم حوالين فتحة السلم (' + roofFloors.length + ' قطعة سطح)');
+}
 
 /* ---------- 76/816: الرصاص بيعدّي من الشباك بعد كسر الزجاج ---------- */
 const spot = I.spots()[0];

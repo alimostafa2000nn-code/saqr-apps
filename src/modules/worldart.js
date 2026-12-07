@@ -8,7 +8,7 @@
 //
 // اللي بيستخدمها من بره: window.__WORLDART.stats() / rebuild() / setEnabled(bool)
 import * as THREE from 'three';
-import { register } from '../shared.js';
+import { register, registry } from '../shared.js';
 import { mapFor } from './world.js';
 import { sandGround } from './grounddetail.js';
 
@@ -46,6 +46,10 @@ function put(s, x, y, z, ry, sx, sy, sz, col, rx) {
 
 function buildSets() {
   S.sets = {};
+  // مفردات البير (POI): حجر الطوق + خشب القوائم + سقف قماش
+  newSet('wellStone', new THREE.BoxGeometry(0.55, 0.7, 0.36), 0x9a9284);
+  newSet('wellBeam', new THREE.BoxGeometry(1, 1, 1), 0x7a5330);
+  newSet('wellRoof', new THREE.BoxGeometry(1, 1, 1), 0x8a3f2e);
   newSet('crate', new THREE.BoxGeometry(1, 1, 1), 0x9a7442, { kind: 'wood' });
   newSet('barrel', new THREE.CylinderGeometry(0.34, 0.34, 0.95, 8), 0x7a5c3a, { kind: 'metal' });
   newSet('sandbag', new THREE.BoxGeometry(1.0, 0.34, 0.5), 0xb8a074, { kind: 'default', cast: false });
@@ -61,6 +65,45 @@ function buildSets() {
   newSet('stairs', new THREE.BoxGeometry(1.7, 0.2, 0.36), 0xa89880, { kind: 'stone', cast: false });
   newSet('fence', new THREE.BoxGeometry(2.2, 0.95, 0.09), 0x8a6a44, { kind: 'wood', cast: false });
   newSet('silo', new THREE.CylinderGeometry(2.1, 2.1, 1, 10), 0x9aa0a4, { kind: 'metal' });
+  // كثافة بصرية: سنط (شجر صحراوي)، حشيش ناشف، شجيرة صغيرة، شجرة ميتة
+  newSet('acaciaTrunk', new THREE.CylinderGeometry(0.15, 0.26, 1, 5), 0x6b4f33, { kind: 'wood' });
+  newSet('acaciaCrown', new THREE.IcosahedronGeometry(1, 0), 0x4f6b34, { kind: 'foliage' });
+  newSet('grassTuft', new THREE.ConeGeometry(0.36, 0.62, 4), 0x9a9160, { kind: 'foliage', cast: false });
+  newSet('dryShrub', new THREE.IcosahedronGeometry(0.7, 0), 0x8a7a4e, { kind: 'foliage', cast: false });
+  // حاجات السطوح — من فوق بيدّي شكل البلد الحقيقي
+  newSet('waterTank', new THREE.CylinderGeometry(0.55, 0.55, 0.95, 8), 0xd9d5c8, { kind: 'metal' });
+  newSet('roofAC', new THREE.BoxGeometry(0.95, 0.62, 0.62), 0xb6b6ae, { kind: 'metal' });
+  newSet('dish', new THREE.ConeGeometry(0.4, 0.22, 8), 0xcfcfc6, { kind: 'metal', cast: false });
+  newSet('solarPanel', new THREE.BoxGeometry(1.25, 0.06, 0.85), 0x2b3c58, { kind: 'metal', cast: false });
+}
+
+
+// ===== نقطة الوصل مع فريق العربيات =====
+// vehicles.js فيها `parkedCarMesh` (دالة ميتة لحد دلوقتي، مفيش حد بيناديها).
+// worldart بيناديها هنا لو بقت متصدّرة من موديول 'vehicles': بترجع Object3D بيتحط
+// مكان عربية الصندوق. لو مش موجودة (زي دلوقتي) بيرجع null وبنسيب الصندوق القديم.
+// مش بنعمل نسخة موازية من العربية — الموديل بتاع فريق العربيات.
+// نسخة جماعية: مصفوفة [{x,z,ry}] → InstancedMesh واحد (draw call واحد لكل العربيات)
+function parkedCarsMeshFor(list) {
+  try {
+    const v = registry.get('vehicles');
+    const fn = v && (typeof v.parkedCarsMesh === 'function' ? v.parkedCarsMesh
+      : (v.default && typeof v.default.parkedCarsMesh === 'function' ? v.default.parkedCarsMesh : null));
+    if (typeof fn !== 'function') return null;
+    const m = fn(list.map(c => ({ x: c.x, z: c.z, ry: c.ry })));
+    return (m && m.isObject3D) ? m : null;
+  } catch (e) { return null; }
+}
+
+function parkedCarMeshAt(x, z, ry) {
+  try {
+    const v = registry.get('vehicles');
+    const fn = v && (typeof v.parkedCarMesh === 'function' ? v.parkedCarMesh
+      : (v.default && typeof v.default.parkedCarMesh === 'function' ? v.default.parkedCarMesh : null));
+    if (typeof fn !== 'function') return null;
+    const m = fn(x, z, ry);
+    return (m && m.isObject3D) ? m : null;
+  } catch (e) { return null; }
 }
 
 // ---------- منع التراكب مع مباني الخريطة ----------
@@ -89,8 +132,23 @@ function groundKindAt(x, z) {
 // ---------- المناطق ----------
 function makeZones(B) {
   const h = B * 0.56;
+  // البلدة الحقيقية: مركزها من متوسط أقرب ٢١ مبنى لمركز الخريطة — مش ركن الصحرا.
+  // (قبل كده كانت منطقة «town» في الركن، فالخضرة والبروبس كانت بتتحط في الرمل.)
+  let tx = 0, tz = 0, tr = B * 0.16;
+  {
+    const bs = (S.json && S.json.buildings) || [];
+    if (bs.length) {
+      const near = bs.slice().sort((a, b) => Math.hypot(a.position[0], a.position[2]) - Math.hypot(b.position[0], b.position[2])).slice(0, 21);
+      let sx = 0, sz = 0;
+      for (const b of near) { sx += b.position[0]; sz += b.position[2]; }
+      tx = sx / near.length; tz = sz / near.length;
+      let r = 0;
+      for (const b of near) r = Math.max(r, Math.hypot(b.position[0] - tx, b.position[2] - tz) + Math.max(b.size[0], b.size[2]) / 2);
+      tr = Math.max(B * 0.14, Math.min(B * 0.34, r + 14));
+    }
+  }
   return [
-    { id: 'town', x: -h, z: -h, r: B * 0.30 },
+    { id: 'town', x: tx, z: tz, r: tr },
     { id: 'farm', x: h, z: h, r: B * 0.28 },
     { id: 'station', x: h * 0.95, z: -h * 0.95, r: B * 0.24 },
     { id: 'hill', x: -h * 0.95, z: h * 0.95, r: B * 0.26 },
@@ -98,6 +156,41 @@ function makeZones(B) {
 }
 
 // ---------- البناء ----------
+// POI: بير ماي قديم — علامة بتتعرف من بعيد (الوالد: العلامة بتحوّل الفراغ لمكان)
+function buildPoiWell(B) {
+  const st = S.sets.wellStone, bm = S.sets.wellBeam, rf = S.sets.wellRoof;
+  if (!st || !bm || !rf) return null;
+  const cx = B * 0.46, cz = -B * 0.34;
+  const n = 14, R0 = 1.45;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    put(st, cx + Math.cos(a) * R0, 0.35, cz + Math.sin(a) * R0, -a, 1, 1 + (i % 3) * 0.07, 1);
+  }
+  for (const [dx, dz] of [[-1.55, -1.25], [1.55, -1.25], [-1.55, 1.25], [1.55, 1.25]])
+    put(bm, cx + dx, 1.6, cz + dz, 0, 0.16, 3.2, 0.16);
+  put(bm, cx, 3.26, cz - 1.25, 0, 3.4, 0.14, 0.14);
+  put(bm, cx, 3.26, cz + 1.25, 0, 3.4, 0.14, 0.14);
+  put(rf, cx, 3.42, cz, 0, 3.7, 0.1, 2.95);
+  // عنصر رأسي: سارية 11م براية — ده اللي بيتقري من بعيد (الوالد: الأفقي مش بيتقري)
+  // برج خشب 14م: 4 قوائم + تقاطع + راية 3.2م — الأفقي مش بيتقري من 150م، الرأسي العريض هو اللي بيتقري
+  const mh = 14, mr = 0.95;
+  for (const [dx, dz] of [[-mr, -mr], [mr, -mr], [-mr, mr], [mr, mr]]) put(bm, cx + dx, mh / 2, cz + dz, 0, 0.2, mh, 0.2);
+  for (const yy of [4.6, 9.2]) {
+    put(bm, cx, yy, cz - mr, 0, 2 * mr, 0.14, 0.14);
+    put(bm, cx, yy, cz + mr, 0, 2 * mr, 0.14, 0.14);
+    put(bm, cx - mr, yy, cz, 0, 0.14, 0.14, 2 * mr);
+    put(bm, cx + mr, yy, cz, 0, 0.14, 0.14, 2 * mr);
+  }
+  put(bm, cx, mh + 0.35, cz, 0, 0.26, 0.7, 0.26);
+  put(rf, cx + 1.7, mh - 0.7, cz, 0, 3.3, 0.08, 1.5, 0xc8342a);
+  put(rf, cx + 1.0, mh - 2.3, cz, 0, 2.0, 0.07, 1.1, 0xe0a02a);
+  put(S.sets.barrel, cx + 2.5, 0.48, cz + 1.6, 0.6);
+  put(S.sets.crate, cx - 2.7, 0.5, cz + 2.0, 0.4, 1.0, 0.9, 1.0);
+  S.pois = (S.pois || 0) + 1;
+  S.poiAt = { x: +cx.toFixed(1), z: +cz.toFixed(1) };
+  return { x: cx, z: cz };
+}
+
 function build() {
   const j = S.json; if (!j || !S.scene) return 0;
   R.r = rngOf(hash(S.mapId || 'map'));
@@ -109,6 +202,8 @@ function build() {
 
   const B = Math.max(60, (j.bounds && j.bounds.max && j.bounds.max[0]) || 125);
   S.zones = makeZones(B); S.bound = B;
+  S.pois = 0; S.poiAt = null;
+  buildPoiWell(B);
   const sp = (j.spawns && j.spawns.team_a && j.spawns.team_a[0]) ? j.spawns.team_a[0].position : [0, 0];
   const spawn = [sp[0] || 0, sp[2] || 0];
 
@@ -156,7 +251,7 @@ function build() {
 
   // ===== ٢) المناطق الأربعة =====
   for (const z of S.zones) {
-    const n = Math.round(z.r * 1.1);
+    const n = Math.round(z.r * (z.id === 'town' ? 3.4 : 1.65));
     for (let i = 0; i < n; i++) {
       const a = rr(0, Math.PI * 2), rad = Math.sqrt(R.r()) * z.r;
       const x = z.x + Math.cos(a) * rad, zz = z.z + Math.sin(a) * rad;
@@ -165,17 +260,28 @@ function build() {
       if (Math.hypot(x - spawn[0], zz - spawn[1]) < 6) continue;
       const roll = R.r();
       if (z.id === 'town') {
-        if (roll < 0.26) put(S.sets.crate, x, 0.5, zz, rr(0, 6.28), rr(.8, 1.25), rr(.7, 1.1), rr(.8, 1.25));
-        else if (roll < 0.44) put(S.sets.barrel, x, 0.48, zz, rr(0, 6.28));
-        else if (roll < 0.62) { // ساتر أكياس رمل
+        // البلدة: نخل وشجيرات وحشيش أكتر بكتير + بروبس — دي اللي بتعمل منظر ببجي
+        if (roll < 0.16) {
+          const hgt = rr(4.0, 6.8);
+          put(S.sets.palmTrunk, x, hgt / 2, zz, rr(0, 6.28), 1, hgt, 1);
+          put(S.sets.palmFrond, x, hgt + 0.25, zz, rr(0, 6.28), rr(.85, 1.2), 1, rr(.85, 1.2));
+        } else if (roll < 0.30) put(S.sets.bush, x, 0.34, zz, rr(0, 6.28), rr(.7, 1.2), rr(.5, .9), rr(.7, 1.2));
+        else if (roll < 0.40) put(S.sets.grassTuft, x, 0.3, zz, rr(0, 6.28), rr(.9, 1.6), rr(.8, 1.4), rr(.9, 1.6));
+        else if (roll < 0.48) {
+          const hgt = rr(3.2, 4.8), ry2 = rr(0, 6.28);
+          put(S.sets.acaciaTrunk, x, hgt / 2, zz, ry2, .9, hgt, .9);
+          put(S.sets.acaciaCrown, x, hgt * 0.92, zz, ry2, rr(1.8, 2.6), rr(.7, 1.0), rr(1.8, 2.6));
+        }
+        else if (roll < 0.58) put(S.sets.crate, x, 0.5, zz, rr(0, 6.28), rr(.8, 1.25), rr(.7, 1.1), rr(.8, 1.25));
+        else if (roll < 0.68) put(S.sets.barrel, x, 0.48, zz, rr(0, 6.28));
+        else if (roll < 0.80) { // ساتر أكياس رمل
           const ry = rr(0, 6.28), len = 3 + Math.floor(R.r() * 3);
           for (let k = 0; k < len; k++) {
             put(S.sets.sandbag, x + Math.cos(ry) * k * 1.0, 0.17, zz + Math.sin(ry) * k * 1.0, ry);
             if (k % 2 === 0) put(S.sets.sandbag, x + Math.cos(ry) * k * 1.0, 0.5, zz + Math.sin(ry) * k * 1.0, ry);
           }
         }
-        else if (roll < 0.74) put(S.sets.rock, x, 0.2, zz, rr(0, 6.28), rr(.4, .9), rr(.35, .7), rr(.4, .9));
-        else if (roll < 0.86) put(S.sets.bush, x, 0.35, zz, rr(0, 6.28), rr(.7, 1.2), rr(.5, .8), rr(.7, 1.2));
+        else if (roll < 0.88) put(S.sets.rock, x, 0.2, zz, rr(0, 6.28), rr(.4, .9), rr(.35, .7), rr(.4, .9));
         else put(S.sets.fence, x, 0.48, zz, rr(0, 3.14));
       } else if (z.id === 'farm') {
         if (roll < 0.30) put(S.sets.fence, x, 0.48, zz, R.r() < 0.5 ? 0 : Math.PI / 2);
@@ -190,10 +296,9 @@ function build() {
       } else if (z.id === 'station') {
         if (roll < 0.28) put(S.sets.barrel, x, 0.48, zz, rr(0, 6.28));
         else if (roll < 0.46) put(S.sets.crate, x, 0.5, zz, rr(0, 6.28), rr(.8, 1.2), rr(.7, 1.1), rr(.8, 1.2));
-        else if (roll < 0.60) { // عربية محروقة
-          const ry = rr(0, 6.28);
-          put(S.sets.carBody, x, 0.5, zz, ry);
-          put(S.sets.carCabin, x, 1.15, zz, ry);
+        else if (roll < 0.60) { // عربية: بنجمّع مكانها ونحلها بعدين (نداء واحد لكل العربيات)
+          S.carSpots = S.carSpots || [];
+          S.carSpots.push({ x, z: zz, ry: rr(0, 6.28) });
         }
         else if (roll < 0.74) put(S.sets.rock, x, 0.2, zz, rr(0, 6.28), rr(.4, .8), rr(.3, .6), rr(.4, .8));
         else put(S.sets.sandbag, x, 0.17, zz, rr(0, 6.28));
@@ -202,6 +307,122 @@ function build() {
         else if (roll < 0.66) put(S.sets.bush, x, 0.35, zz, rr(0, 6.28), rr(.7, 1.3), rr(.5, .9), rr(.7, 1.3));
         else if (roll < 0.80) put(S.sets.sandbag, x, 0.17, zz, rr(0, 6.28));
         else put(S.sets.crate, x, 0.5, zz, rr(0, 6.28), rr(.8, 1.1), rr(.7, 1), rr(.8, 1.1));
+      }
+    }
+  }
+
+  // ===== ٣ج) خضرة ملتصقة بالمباني: نخل/شجيرات/حشيش على حواف كل بيت =====
+  {
+    const list = (S.ctx && S.ctx.townFacades) || [];
+    const houses = (S.ctx && S.ctx.townHouses) || [];
+    const all = houses.concat(list);
+    for (const b of all) {
+      const c = Math.cos(b.r || 0), sn = Math.sin(b.r || 0);
+      const toW = (lx, lz) => [b.x + lx * c + lz * sn, b.z - lx * sn + lz * c];
+      const k = 2 + Math.floor(R.r() * 3);          // ٢-٤ حاجة حوالين البيت
+      for (let i = 0; i < k; i++) {
+        const side = Math.floor(R.r() * 4);
+        const off = 1.1 + R.r() * 1.6;              // ملتصق بالحيطة
+        const along = rr(-0.42, 0.42);
+        let lx, lz;
+        if (side === 0) { lx = along * b.w; lz = b.d / 2 + off; }
+        else if (side === 1) { lx = along * b.w; lz = -(b.d / 2 + off); }
+        else if (side === 2) { lx = b.w / 2 + off; lz = along * b.d; }
+        else { lx = -(b.w / 2 + off); lz = along * b.d; }
+        const [x, zz] = toW(lx, lz);
+        if (Math.abs(x) > B * 0.98 || Math.abs(zz) > B * 0.98) continue;
+        const roll = R.r();
+        if (roll < 0.30) {
+          const hgt = rr(3.8, 6.6);
+          put(S.sets.palmTrunk, x, hgt / 2, zz, rr(0, 6.28), 1, hgt, 1);
+          put(S.sets.palmFrond, x, hgt + 0.25, zz, rr(0, 6.28), rr(.85, 1.2), 1, rr(.85, 1.2));
+        } else if (roll < 0.60) put(S.sets.bush, x, 0.34, zz, rr(0, 6.28), rr(.7, 1.25), rr(.5, .95), rr(.7, 1.25));
+        else if (roll < 0.82) put(S.sets.grassTuft, x, 0.3, zz, rr(0, 6.28), rr(.9, 1.7), rr(.8, 1.5), rr(.9, 1.7));
+        else {
+          const hgt = rr(3.0, 4.6), ry2 = rr(0, 6.28);
+          put(S.sets.acaciaTrunk, x, hgt / 2, zz, ry2, .85, hgt, .85);
+          put(S.sets.acaciaCrown, x, hgt * 0.92, zz, ry2, rr(1.7, 2.5), rr(.7, 1.0), rr(1.7, 2.5));
+        }
+      }
+    }
+  }
+
+  // ===== ٣ب) حاجات على سطوح بيوت البلدة (خزانات مياه، تكييفات، دش، خلايا شمسية) =====
+  {
+    const th = (S.ctx && S.ctx.townHouses) || [];
+    for (const b of th) {
+      const c = Math.cos(b.r || 0), sn = Math.sin(b.r || 0);
+      const toW = (lx, lz) => [b.x + lx * c + lz * sn, b.z - lx * sn + lz * c];
+      const k = 2 + Math.floor(R.r() * 3);       // ٢-٤ حاجة على كل سطح
+      for (let i = 0; i < k; i++) {
+        const lx = rr(-b.w * 0.32, b.w * 0.32), lz = rr(-b.d * 0.32, b.d * 0.32);
+        const [x, zz] = toW(lx, lz);
+        const roll = R.r(), ry = rr(0, 6.28);
+        if (roll < 0.34) put(S.sets.waterTank, x, b.h + 0.48, zz, ry);
+        else if (roll < 0.62) put(S.sets.roofAC, x, b.h + 0.32, zz, ry);
+        else if (roll < 0.82) put(S.sets.dish, x, b.h + 0.14, zz, ry, 1, 1, 1, 0xffffff, -0.5);
+        else put(S.sets.solarPanel, x, b.h + 0.12, zz, ry, 1, 1, 1, 0xffffff, -0.35);
+      }
+    }
+  }
+
+  // ===== ٤) نثر الصحرا: شجر سنط وحشيش وشجيرات وصخور على كل الخريطة =====
+  // كله InstancedMesh (مجموعة واحدة لكل نوع) — يعني draw calls زيادة بالثلاثة بس.
+  {
+    const nD = Math.round(B * 1.95);
+    for (let i = 0; i < nD; i++) {
+      const x = rr(-B * 0.97, B * 0.97), zz = rr(-B * 0.97, B * 0.97);
+      if (blocked(x, zz, 1.6)) continue;
+      if (Math.hypot(x - spawn[0], zz - spawn[1]) < 9) continue;
+      let inZone = false;
+      for (const z of S.zones) if (Math.hypot(x - z.x, zz - z.z) < z.r * 0.92) { inZone = true; break; }
+      const roll = R.r();
+      if (inZone) {
+        // جوه المناطق: خضرة أكتر وشجيرات صغيرة
+        if (roll < 0.42) put(S.sets.grassTuft, x, 0.3, zz, rr(0, 6.28), rr(.8, 1.5), rr(.7, 1.3), rr(.8, 1.5));
+        else if (roll < 0.72) put(S.sets.bush, x, 0.34, zz, rr(0, 6.28), rr(.6, 1.1), rr(.45, .8), rr(.6, 1.1));
+        else if (roll < 0.88) {
+          const hgt = rr(3.4, 5.2), ry2 = rr(0, 6.28);
+          put(S.sets.acaciaTrunk, x, hgt / 2, zz, ry2, 1, hgt, 1);
+          put(S.sets.acaciaCrown, x, hgt * 0.92, zz, ry2, rr(2.0, 2.9), rr(.75, 1.05), rr(2.0, 2.9));
+          put(S.sets.acaciaCrown, x + rr(-.6, .6), hgt * 1.12, zz + rr(-.6, .6), ry2 + 0.7, rr(1.1, 1.7), rr(.5, .8), rr(1.1, 1.7));
+        } else put(S.sets.dryShrub, x, 0.3, zz, rr(0, 6.28), rr(.8, 1.3), rr(.6, 1), rr(.8, 1.3));
+      } else if (roll < 0.30) {
+        // حشيش ناشف — أكتر حاجة في الصحرا
+        put(S.sets.grassTuft, x, 0.3, zz, rr(0, 6.28), rr(.7, 1.6), rr(.6, 1.4), rr(.7, 1.6));
+      } else if (roll < 0.50) {
+        put(S.sets.dryShrub, x, 0.3, zz, rr(0, 6.28), rr(.7, 1.4), rr(.5, 1.1), rr(.7, 1.4));
+      } else if (roll < 0.68) {
+        // كومة صخور: ٢-٤ حجر جنب بعض
+        const k = 2 + Math.floor(R.r() * 3);
+        for (let q = 0; q < k; q++) {
+          put(S.sets.rock, x + rr(-1.2, 1.2), rr(.15, .35), zz + rr(-1.2, 1.2), rr(0, 6.28), rr(.4, 1.3), rr(.3, 1.0), rr(.4, 1.3));
+        }
+      } else if (roll < 0.84) {
+        const hgt = rr(3.6, 5.6), ry2 = rr(0, 6.28);
+        put(S.sets.acaciaTrunk, x, hgt / 2, zz, ry2, 1.1, hgt, 1.1);
+        put(S.sets.acaciaCrown, x, hgt * 0.92, zz, ry2, rr(2.2, 3.2), rr(.8, 1.15), rr(2.2, 3.2));
+        put(S.sets.acaciaCrown, x + rr(-.7, .7), hgt * 1.15, zz + rr(-.7, .7), ry2 + 1.1, rr(1.2, 1.9), rr(.55, .85), rr(1.2, 1.9));
+      } else if (roll < 0.94) {
+        // مجموعة نخل: ٢-٣ نخلات جنب بعض (زي الواحات)
+        const k = 2 + Math.floor(R.r() * 2);
+        for (let q = 0; q < k; q++) {
+          const hgt = rr(4.5, 7.2);
+          const px = x + rr(-2.2, 2.2), pz = zz + rr(-2.2, 2.2);
+          put(S.sets.palmTrunk, px, hgt / 2, pz, rr(0, 6.28), 1, hgt, 1);
+          put(S.sets.palmFrond, px, hgt + 0.25, pz, rr(0, 6.28), rr(.85, 1.2), 1, rr(.85, 1.2));
+        }
+      } else if (roll < 0.97) {
+        // حيطة مهدومة: ٢-٣ أجزاء قصيرة على الأرض
+        const ry2 = rr(0, 6.28), k = 2 + Math.floor(R.r() * 2);
+        for (let q = 0; q < k; q++) {
+          put(S.sets.fence, x + Math.cos(ry2) * q * 1.6, rr(.25, .55), zz + Math.sin(ry2) * q * 1.6, ry2, rr(.7, 1.1), rr(.6, 1.3), 1, 0xa89a86);
+        }
+      } else {
+        // شجرة ميتة: جذع مايل + فرعين
+        const hgt = rr(2.6, 4.2), ry = rr(0, 6.28);
+        put(S.sets.acaciaTrunk, x, hgt / 2, zz, ry, .7, hgt, .7, 0x6a5a48, 0.22);
+        put(S.sets.acaciaTrunk, x + Math.cos(ry) * .5, hgt * .8, zz + Math.sin(ry) * .5, ry + 1.1, .35, hgt * .45, .35, 0x6a5a48, 0.5);
       }
     }
   }
@@ -228,6 +449,30 @@ function build() {
   const farm = S.zones[1];
   put(S.sets.silo, farm.x + 8, 4.5, farm.z - 6, 0, 1, 9, 1);
   put(S.sets.silo, farm.x + 13, 3.4, farm.z - 6, 0, 0.8, 6.8, 0.8);
+
+  // ===== ٤ب) حل العربيات المركونة =====
+  // الأولوية: نداء جماعي واحد (InstancedMesh من فريق العربيات) → بعدين فردي → بعدين صندوق
+  {
+    const spots = S.carSpots || [];
+    if (spots.length) {
+      const bulk = parkedCarsMeshFor(spots);
+      if (bulk) {
+        group.add(bulk);
+        S.parkedCars = spots.length;
+        S.parkedMode = 'instanced';
+      } else {
+        let made = 0;
+        for (const c of spots) {
+          const m = parkedCarMeshAt(c.x, c.z, c.ry);
+          if (m) { m.position.set(c.x, 0, c.z); m.rotation.y = c.ry; group.add(m); made++; }
+          else { put(S.sets.carBody, c.x, 0.5, c.z, c.ry); put(S.sets.carCabin, c.x, 1.15, c.z, c.ry); }
+        }
+        S.parkedCars = made || spots.length;
+        S.parkedMode = made ? 'mesh' : 'box';
+      }
+    }
+    S.carSpots = [];
+  }
 
   // ===== ٥) تحويل كل مجموعة لـInstancedMesh =====
   let draws = 0;
@@ -657,7 +902,7 @@ register('worldart', {
     if (typeof window !== 'undefined') {
       window.__ENVART = { setLandmark, landmarkSlots, stats: () => window.__WORLDART && window.__WORLDART.stats() };
       window.__WORLDART = {
-        stats: () => ({ map: S.mapId, built: S.built, draws: S.draws, counts: S.counts, zones: S.zones.map(z => z.id), ground: S.groundMeshes || 0, groundDbg: S.groundDbg || [], decals: S.counts.decals || 0, tod: S.tod || null }),
+        stats: () => ({ map: S.mapId, built: S.built, draws: S.draws, pois: S.pois || 0, poiAt: S.poiAt || null, counts: S.counts, zones: S.zones.map(z => z.id), ground: S.groundMeshes || 0, groundDbg: S.groundDbg || [], decals: S.counts.decals || 0, tod: S.tod || null }),
         rebuild: () => loadAndBuild(),
         setEnabled: (v) => { S.enabled = !!v; if (!v && S.group) { S.scene.remove(S.group); S.built = false; } else loadAndBuild(); },
       };
