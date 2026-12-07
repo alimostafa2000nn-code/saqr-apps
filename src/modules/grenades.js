@@ -9,7 +9,7 @@
 // الدخان بيسجّل نفسه في window.__SMOKE_BLOCK، وبوتات القتال بتسأله في losClear (سطرين في bots.js).
 import * as THREE from 'three';
 import { register, EV, emit, on, get } from '../shared.js';
-import { play } from '../audio.js';
+import { play, preload } from '../audio.js';
 
 const GRAV = -24, SPEED = 17, UP = 5.2, REST = 0.34, EYE = 1.7;
 
@@ -98,15 +98,15 @@ function segHitsSmoke(x0, z0, x1, z1, now) {
   return false;
 }
 
-/* ---------- موت البوت من القنبلة ----------
-   نفس اللي main.js بيعمله (visible=false + pushKill) عشان الكيلفيد والإحصائيات تتحسب. */
-function killBot(b) {
-  if (!b || b.hp > 0) return;
-  b.hp = 0;
-  if (b.m) b.m.visible = false;
-  S.info.kills++;
-  try { if (window.__KF) window.__KF('أنت', b.name || 'بوت', false); } catch (e) {}
-  try { emit(EV.KILL, { target: 'bot', by: 'player' }); } catch (e) {}
+/* ---------- ضرر البوت من القنبلة ----------
+   مهم: مش بنعمل قتل هنا. bots.js هو المالك الوحيد لانتقال الموت (alive=false، deadAt،
+   الكيلفيد، إعادة التوليد) وبيعملها بنفسه أول فريم يشوف hp<=0.
+   لو عملناها هنا كنا بنطلع سطرين في الكيلفيد ونحسب القتل مرتين. */
+function hurtBotBy(b, dmg) {
+  if (!b || typeof b.hp !== 'number') return;
+  const was = b.hp;
+  b.hp = was - dmg;
+  if (was > 0 && b.hp <= 0) S.info.kills++;   // عدّاد محلي للعرض بس
 }
 
 /* ---------- المولوتوف (٦٣٣) ---------- */
@@ -177,11 +177,10 @@ function explodeAt(p) {
     if (d > t.r) continue;
     const k = 1 - d / t.r;
     const dmg = Math.round(t.dmg[1] + (t.dmg[0] - t.dmg[1]) * k * k);
-    b.hp -= dmg;
+    hurtBotBy(b, dmg);
     S.info.hits++;
     // نفس عقد main.js: target نص، و by عشان السكوربورد يحسب الضرر للاعب
     try { emit(EV.HIT, { target: 'bot' + bots.indexOf(b), damage: dmg, by: 'player', point: b.m.position.clone(), head: false }); } catch (e) {}
-    if (b.hp <= 0) { killBot(b); }
   }
   // اللاعب كمان بياخد ضرر لو واقف في الانفجار
   const P = ctx.P;
@@ -384,6 +383,9 @@ register('grenades', {
   init(ctx) {
     S.ctx = ctx;
     publishHooks();
+    // تسخين أول استخدام: التكستشر والصوت بيتجهّزوا وقت بداية الماتش مش وقت أول انفجار
+    try { smokeTex(); } catch (e) {}
+    try { preload(['explosions/explosion_1.ogg']); } catch (e) {}
     try {
       makeUi();
       addEventListener('keydown', e => {
@@ -424,9 +426,8 @@ register('grenades', {
           if (!b || !b.m || !b.m.visible) continue;
           if (Math.hypot(b.m.position.x - f.x, b.m.position.z - f.z) > f.r) continue;
           const dmg = TYPES.molotov.dmg[1];
-          b.hp -= dmg; S.info.burned++;
+          hurtBotBy(b, dmg); S.info.burned++;
           try { emit(EV.HIT, { target: 'bot' + (ctx.bots || []).indexOf(b), damage: dmg, by: 'player', point: b.m.position.clone(), head: false }); } catch (e) {}
-          if (b.hp <= 0) { killBot(b); }
         }
         const P = ctx.P;
         if (P && !P.dead && Math.hypot(P.x - f.x, P.z - f.z) <= f.r) hurtP(TYPES.molotov.dmg[1] * 0.5);
