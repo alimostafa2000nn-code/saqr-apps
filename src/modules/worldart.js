@@ -1032,7 +1032,7 @@ function smoothGrass(base, rep) {
   const x = cv.getContext('2d');
   x.fillStyle = base; x.fillRect(0, 0, N, N);
   const rnd = rngOf(9137);
-  const cols = ['#3f5a26', '#4a6329', '#54702f', '#374f22', '#5d7a35'];
+  const cols = ['#4a5a28', '#5a6b33', '#647539', '#42521f', '#6b7d42'];
   for (let i = 0; i < 2600; i++) {
     x.fillStyle = cols[(rnd() * cols.length) | 0];
     x.globalAlpha = 0.35 + rnd() * 0.45;
@@ -1081,14 +1081,14 @@ function buildGroundOverlay(j, B) {
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i);
     let lum = 1.00 + noise(x, z) * 0.10 + (rnd() - 0.5) * 0.05;
-    let r = 0.52, g = 0.80, bl = 0.36;                       // ٨٠٢: أساس عشب أخضر
+    let r = 0.56, g = 0.78, bl = 0.38;                       // ٨٠٢: أساس عشب أخضر
     const dn = noise(x * 0.22 + 3, z * 0.22 - 9);
     if (dn > 0.42) {                                        // بقع ترابية جوه العشب
       const k2 = Math.min(1, (dn - 0.42) * 2.4);
       r = r * (1 - k2) + 0.90 * k2; g = g * (1 - k2) + 0.70 * k2; bl = bl * (1 - k2) + 0.42 * k2;
     }
     const big = noise(x * 0.075 + 21, z * 0.075 - 13);      // ٨٠٤: بقع كبيرة تكسر التكرار
-    lum *= 1 + (big > 0.15 ? 0.13 : big < -0.15 ? -0.13 : 0) + big * 0.05;
+    lum *= 1 + (big > 0.15 ? 0.15 : big < -0.15 ? -0.15 : 0) + big * 0.06;
     // طرق ترابية: أفتح وأدفى مع حواف مهترية
     for (const rd of roads) {
       const dx = rd[2] - rd[0], dz = rd[3] - rd[1];
@@ -1112,7 +1112,7 @@ function buildGroundOverlay(j, B) {
   geo.setAttribute('color', new THREE.BufferAttribute(colArr, 3));
   const mat = new THREE.MeshLambertMaterial({
     // ٧٦٨: طبقة الأرض الفاتحة كانت #efe3c8 على ٥٥٪ فوق الرمل → أصفر فاقع. وطّيناها ورَمّدناها
-    map: smoothGrass('#4a6329', Math.max(3, Math.round(size / 95))),
+    map: smoothGrass('#5a6b33', Math.max(2, Math.round(size / 160))),
     vertexColors: true, transparent: true, opacity: 0.96, color: 0xffffff,
     depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
   });

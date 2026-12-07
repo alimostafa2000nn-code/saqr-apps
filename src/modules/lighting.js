@@ -390,7 +390,7 @@ const S = {
   meshes: 0, texCount: 0,
   floor: null, dunes: null, dust: null, dustGeo: null, stars: null, starsGeo: null, rim: null, rimI: 1.2,
   fps: 0, frames: 0, acc: 0, lastSync: 0, frame: 0,
-  shadowExt: 64, canvThisFrame: 0, lastWorldLen: -1,
+  shadowExt: 90, canvThisFrame: 0, lastWorldLen: -1,
   // عدّادات الأداء: كل ماتيريال/تكستشر جديد بيتولد وقت اللعب = خطر تجميد، فبنعدّهم
   live: false, frameMs: 0, deferred: [], idlePending: false,
   newMats: 0, matReuse: 0, upgradesLive: 0, prewarmMs: 0, prewarmMeshes: 0,
@@ -821,9 +821,9 @@ function applyTOD(h) {
   // أرضية للوش المظلوم: ضوء مالئ بارد من ناحية عكس الشمس، عشان الحيطة اللي في الضل تفضل حيطة مش فاضي
   if (S.fill) { S.fill.intensity = 0.18 + p.hemiI * 0.12; try { S.fill.color.setHex(0x8fb0d8); } catch (e) {} }
   if (S.scene) {
-    if (!S.scene.fog || !S.scene.fog.isFogExp2) S.scene.fog = new THREE.FogExp2(p.hor.clone(), p.fog * fogQ());
+    if (!S.scene.fog || !S.scene.fog.isFog) S.scene.fog = new THREE.Fog(p.hor.clone(), 60, 320);
     else S.scene.fog.color.copy(p.hor).lerp(_cA.setHex(0x9aa8b8), 0.55);   // ٧٦٥: ضباب رمادي-أزرق مش أصفر
-    S.scene.fog.density = p.fog * fogQ();
+    /* ضباب خطي */
     if (S.scene.background && S.scene.background.isTexture) { /* سماء HDRI هي المسؤولة */ }
     else if (S.scene.background && S.scene.background.isColor) S.scene.background.copy(p.hor);
     else S.scene.background = p.hor.clone();
@@ -959,10 +959,10 @@ function stripStars(tex) {
 // ٧٩٥: قفل الهيز — لون الضباب والسماء رمادي وردي باهت #8E8282 زي لوحة علي
 function hazeLock() {
   if (!S.scene) return;
-  const haze = 0x94a0ab;   // ٨٠٧: ضباب رمادي-أزرق زي فريمات ببجي
-  if (!S.scene.fog) S.scene.fog = new THREE.FogExp2(haze, 0.0042);
+  const haze = 0x9aa3a8;   // ٨٠٧: ضباب رمادي-أزرق زي فريمات ببجي
+  if (!S.scene.fog || !S.scene.fog.isFog) { try { S.scene.fog = new THREE.Fog(haze, 60, 320); } catch (e) {} }
   try { S.scene.fog.color.setHex(haze); } catch (e) {}
-  S.scene.fog.density = S.quality === 'low' ? 0.0130 : 0.0145;
+  try { S.scene.fog.near = 60; S.scene.fog.far = 320; if (S.scene.fog.density == null) S.scene.fog.density = 0; } catch (e) {}
   if (S.scene.background && S.scene.background.isColor) S.scene.background.setHex(haze);
 }
 function applyAtmos(p) {
@@ -1114,7 +1114,7 @@ function prewarm() {
 // بصري في ببجي، فالنخل والبروبس بقت بتعمل ظل. المستثنى بس: الديكال واللوت والجزيئات.
 const NO_CAST = /decal|loot|pebble|dust|smoke|particle|billboard|sprite|glow|light_|wire|flag/i;
 const YES_CAST = /bot|player|char|body|head|torso|arm|leg|veh|car|truck|wheel|hull|chassis|building|wall|house|tower|hut|door/i;
-const CAST_MIN_H = 1.1;      // ٧٧٩: كان ٣٫٢ فحوائط الكوفر القصيرة مكنتش بتعمل ظل
+const CAST_MIN_H = 0.35;      // ٧٧٩: كان ٣٫٢ فحوائط الكوفر القصيرة مكنتش بتعمل ظل
 function shouldCast(o) {
   if (!o || !o.isMesh) return false;
   if (o.userData && o.userData.noShadow) return false;
@@ -1233,7 +1233,7 @@ function init(ctx) {
         fps: +S.fps.toFixed(1), meshes: S.meshes, textures: S.texCount,
         shadow: !!S.preset.shadow, shadowSize: S.preset.shadowSize, tex: S.preset.tex,
         casters: S.casters || null,
-        fog: S.scene && S.scene.fog ? +S.scene.fog.density.toFixed(4) : null, dust: S.preset.dust, queued: S.queue.length,
+        fog: S.scene && S.scene.fog ? +(((S.scene.fog.density == null ? 0 : S.scene.fog.density)).toFixed(4)) : null, dust: S.preset.dust, queued: S.queue.length,
         live: S.live, frameMs: +S.frameMs.toFixed(1), newMats: S.newMats, matReuse: S.matReuse,
         upgradesLive: S.upgradesLive, deferred: S.deferred.length,
         prewarmMeshes: S.prewarmMeshes, prewarmMs: S.prewarmMs, upd: S.upd || 0, pumpCalls: S.pumpCalls || 0, lastErr: S.lastErr || null,
