@@ -149,7 +149,7 @@ html.lefty #ph-fl{right:33vmin;left:auto}
 #ph #ph-map{left:0!important;right:auto!important;top:0!important;width:14.2vw!important;height:14.2vw!important;border-radius:0 0 6px 0!important}
 #ph #ph-comp{top:.6vh!important;left:50%!important;width:34vw!important;height:4.4vh!important}
 #ph #ph-time{right:auto!important;left:50%!important;transform:translateX(-50%)!important;top:5.6vh!important;font-size:2.4vh!important}
-#ph #ph-ammo{right:4vw!important;bottom:3.4vh!important;min-width:0!important;padding:0!important;text-align:right!important;align-items:flex-end!important;background:none!important;border:0!important;gap:0!important}
+#ph #ph-ammo{right:4vw!important;bottom:5.2vh!important;min-width:0!important;padding:0!important;text-align:right!important;align-items:flex-end!important;background:none!important;border:0!important;gap:0!important}
 #ph #ph-ammo svg,#ph #ph-ammo img{display:none!important}
 #ph #ph-mag{font:800 5.4vh/1 'Teko','Oswald',system-ui!important;color:#fff!important;text-shadow:0 2px 0 #000,0 0 8px #000b!important}
 #ph #ph-wn{font:700 1.8vh/1 'Teko','Oswald',system-ui!important;color:#fff!important;text-shadow:0 1px 0 #000!important;margin-top:.3vh!important;opacity:.95!important}
@@ -163,10 +163,12 @@ html.lefty #ph-fl{right:33vmin;left:auto}
 #ph #ph-a-use{top:14.4vw!important}
 #ph #ph-a-throw{top:21.6vw!important}
 #ph #ph-aux{right:30vw!important;top:51vh!important;gap:2.4vh!important}
-#ph #ph-eye{right:8vw!important;top:30vh!important;width:10vw!important;height:10vw!important}
+#ph #ph-eye{display:none!important}
 #sq-root #sq-squad{left:0!important;top:15.5vh!important;width:16vw!important}
 #sq-root #sq-hp{position:fixed!important;transform:none!important;left:32.8vw!important;bottom:3.2vh!important;top:auto!important;width:35vw!important;height:3.4vh!important;border-radius:3px!important;background:#00000077!important;border:1px solid #00000099!important;margin:0!important;padding:0!important}
-#sq-root #ph-hpfill{background:#eaeaea!important}
+#sq-root #ph-hp{position:static!important;height:100%!important;width:100%!important;background:none!important;margin:0!important;padding:0!important}
+#sq-root #ph-hpfill{height:100%!important;width:100%!important;background:#57d75a!important;border-radius:3px!important}
+#ph #ph-sl2{display:none!important}
 #sq-root #ph-hptx{display:none!important}
 `;
 

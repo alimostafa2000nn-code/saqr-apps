@@ -94,7 +94,7 @@ const EN = {
   loading_tip: 'Tip',
   loading_map_named: 'Loading {name}...', loading_bots: 'Getting the bots ready...',
   loading_almost_done: 'Almost there', err_load_failed: 'Could not load. Try again.',
-  screen_main_menu: 'Main menu', app_name: 'Maydan Saqr',
+  screen_main_menu: 'Main menu', app_name: 'Harb Saqr',
   menu_share: 'Share the game', contact_title: 'Contact me', contact_whatsapp: 'WhatsApp', contact_gmail: 'Gmail',
 };
 const FB = {
