@@ -147,5 +147,27 @@ ok(CB.normalizeShot(null) === null, 'من غير بيانات: null');
 ok(CB.normalizeShot({ origin:{x:NaN,y:0,z:0}, dir:{x:0,y:0,z:1} }) === null, 'إحداثيات NaN مرفوضة');
 ok(CB.normalizeShot({ dir:{x:0,y:0,z:1} }) === null, 'من غير نقطة انطلاق: null');
 
+
+/* ---- EV.HIT → علامة الإصابة ورقم الضرر (58) ---- */
+const SH = await import('../src/shared.js');
+const seen = [];
+try { SH.register('lootinv', { hitMarker: k => seen.push(['hit', !!k]), damageNumber: (p, d, k) => seen.push(['dmg', d, !!k, !!p]) }); } catch (e) {}
+SH.get('combat').init({});
+SH.emit(SH.EV.HIT, { target: 'bot0', damage: 41, by: 'player', head: false });
+ok(seen.length === 1 && seen[0][0] === 'hit', 'EV.HIT بيوصّل علامة الإصابة (وmain.js مش بيبعت نقطة دلوقتي)');
+seen.length = 0;
+SH.emit(SH.EV.HIT, { target: 'bot1', damage: 30, by: 'bot7' });
+ok(seen.length === 0, 'إصابة بوت لبوت مش بتطلع علامة للاعب');
+seen.length = 0;
+SH.emit(SH.EV.HIT, { target: 'bot2', damage: 12, by: 'player', point: { x: 1, y: 2, z: 3 } });
+ok(seen.length === 2 && seen[0][0] === 'hit' && seen[1][1] === 12 && seen[1][3] === true, 'لما النقطة موجودة بيطلع علامة + رقم الضرر');
+const hf1 = CB.hitFeedback({ damage: 12.6, by: 'player' });
+ok(hf1 && hf1.dmg === 13 && hf1.pos === null, 'hitFeedback: بتقرّب الضرر وبتشتغل من غير نقطة');
+ok(CB.hitFeedback({ damage: 5, by: 'player', point: 'p' }).pos === 'p', 'hitFeedback: النقطة بتعدي زي ما هي');
+ok(CB.hitFeedback({ damage: 0, by: 'player' }) === null, 'hitFeedback: صفر ضرر = مفيش علامة');
+ok(CB.hitFeedback({ damage: -4, by: 'player' }) === null, 'hitFeedback: ضرر سالب مرفوض');
+ok(CB.hitFeedback(null) === null, 'hitFeedback: null');
+ok(CB.hitFeedback({ damage: 9, by: 'player', kill: true }).kill === true, 'hitFeedback: القتل بيعدي');
+
 console.log('\n' + (fail ? 'FAILED ' + fail + ' / ' : 'ALL COMBAT TESTS PASSED (') + (pass + fail) + (fail ? '' : ' passed)'));
 process.exit(fail ? 1 : 0);

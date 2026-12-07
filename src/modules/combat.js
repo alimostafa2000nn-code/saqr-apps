@@ -250,6 +250,16 @@ export function melee(ctx) {
 }
 
 /* ---------- علامة الإصابة وأرقام الضرر (58) ---------- */
+// بتقرا حمولة EV.HIT اللي main.js بيطلقها: {target, damage, by, head}
+// (وgrenades.js بيبعت point كمان، فلو موجود بنستخدمه)
+export function hitFeedback(d) {
+  if (!d) return null;
+  if (d.by && d.by !== 'player') return null;
+  const dmg = Math.round(d.damage || 0);
+  if (!(dmg > 0)) return null;
+  return { kill: !!d.kill, dmg, pos: d.point || d.pos || null };
+}
+
 export function hitMarker(kill, dmg, pos) {
   try {
     const li = get('lootinv');
@@ -431,7 +441,7 @@ export function adsFov(base, adsMix) {
 
 export const api = {
   CFG, R, pattern, spreadFor, recoilFor, applyRecoil, tickRecoil, dropDir, zoneOf, botArmor,
-  hitDamage, flinch, shake, melee, hitMarker, pierceWood, adsFov, resetCombat, tick,
+  hitDamage, flinch, shake, melee, hitMarker, hitFeedback, pierceWood, adsFov, resetCombat, tick,
   tracer, shotTracer, normalizeShot, TRACER, canThrowFromCover,
 };
 
@@ -452,6 +462,8 @@ register('combat', {
       }
     } catch (e) {}
     try { on(EV.PLAYER_HIT, d => { if (d && d.damage >= 25) shake('boom'); }); } catch (e) {}
+    // علامة الإصابة ورقم الضرر: EV.HIT بيتطلق من main.js أصلاً، فالاشتراك هنا مش تصادم
+    try { on(EV.HIT, d => { const h = hitFeedback(d); if (h) hitMarker(h.kill, h.dmg, h.pos); }); } catch (e) {}
     try { on(EV.MAP_LOADED, () => resetCombat()); } catch (e) {}
   },
   update(dt, now) { try { tick(dt, S_CTX, now || performance.now()); } catch (e) {} },

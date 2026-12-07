@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import * as CB from '/src/modules/combat.js';
 import * as LI from '/src/modules/lootinv.js';
-import { initAll } from '/src/shared.js';
+import { initAll, emit, EV } from '/src/shared.js';
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x20262f);
 const cam = new THREE.PerspectiveCamera(58, 412/915, 0.05, 200);
 const renderer = new THREE.WebGLRenderer({antialias:true}); renderer.setSize(412,915);
@@ -54,4 +54,18 @@ cam.position.set(0,1.6,0.6); cam.lookAt(0,1.0,-3); renderer.render(scene, cam);
 window.__LOG = log; window.__READY = 1;
 // نجدد علامة الإصابة قبل التصوير عشان الصورة تبيّن الرقم على الشاشة
 window.__HIT = () => { CB.hitMarker(false, 42, new THREE.Vector3(0, 1.2, -3)); return document.querySelectorAll('#li-dmg .d').length; };
+// زي ما main.js بيبعت الحدث بالظبط النهاردة (من غير point)
+window.__EV_NOPOINT = () => {
+  document.querySelectorAll('#li-dmg .d').forEach(n => n.remove());
+  emit(EV.HIT, { target:'bot0', damage:42, by:'player', head:false });
+  return JSON.stringify({ dmgNodes: document.querySelectorAll('#li-dmg .d').length,
+    marker: document.querySelector('#li-hit').style.display });
+};
+// وبعد الپاتش (point موجود)
+window.__EV_POINT = () => {
+  document.querySelectorAll('#li-dmg .d').forEach(n => n.remove());
+  emit(EV.HIT, { target:'bot0', damage:42, by:'player', head:false, point:new THREE.Vector3(0,1.2,-3) });
+  return JSON.stringify({ dmgNodes: document.querySelectorAll('#li-dmg .d').length,
+    marker: document.querySelector('#li-hit').style.display });
+};
 </script></body></html>
