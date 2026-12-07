@@ -26,7 +26,8 @@ export function surfaceClass(kind) {
 
 // ---------------------------------------------------------------- إعدادات
 const MAX = { hard: 160, soft: 96 };       // السقف لكل نوع
-const NEAR = 0.01;                          // رفع الأثر عن السطح عشان مايحصلش z-fighting
+const NEAR = 0.01;
+const HOLD_S = 6, FADE_S = 3;               // ٧٦٠: ٦ ثواني ظاهر + ٣ بهتان                          // رفع الأثر عن السطح عشان مايحصلش z-fighting
 const MAX_DIST = 70;                        // أبعد من كده مايتحطش أثر (مش هيبان ولا يستاهل)
 
 // مقاس الأثر بالمتر: الصلب صغير وحاد، الطري أوسع ومفروش
@@ -162,7 +163,20 @@ function makeLayer(kind) {
   mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
   mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
   for (let i = 0; i < max; i++) { mesh.instanceColor.setXYZ(i, 1, 1, 1); }
-  return { mesh, max, n: 0, i: 0 };
+  // ٧٦٠ (علي ٤:٣٣): شفافية لكل أثر على حدة عشان الأثر يبهت ويختفي بعد ٥-١٠ ثواني
+  const alpha = new THREE.InstancedBufferAttribute(new Float32Array(max).fill(1), 1);
+  alpha.setUsage(THREE.DynamicDrawUsage);
+  mesh.geometry.setAttribute('aAlpha', alpha);
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = 'attribute float aAlpha;\nvarying float vAlpha;\n' +
+      sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vAlpha = aAlpha;');
+    sh.fragmentShader = 'varying float vAlpha;\n' +
+      sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n  gl_FragColor.a *= vAlpha;');
+  };
+  const born = new Float32Array(max);
+  mesh.userData.decalBorn = born;      // للاختبار والتشخيص: وقت ميلاد كل أثر
+  mesh.userData.decalAlpha = alpha;
+  return { mesh, max, n: 0, i: 0, alpha, born };
 }
 
 function ensure() {
@@ -234,6 +248,8 @@ export function impact(point, normal, kind) {
   // ring buffer: بعد ما السقف يتملى، أقدم أثر هو اللي بيتكتب عليه
   L.i = (i + 1) % L.max;
   if (L.n < L.max) L.n++;
+  if (L.born) L.born[i] = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  if (L.alpha) { L.alpha.array[i] = 1; L.alpha.needsUpdate = true; }
   L.mesh.count = L.n;
   stats.impacts++;
   stats.lastKind = k || 'unknown';
@@ -300,7 +316,21 @@ register('decals', {
     // الخريطة اتغيّرت: الهندسة القديمة اتمسحت، فالأثر القديم مالوش لازمة
     on(EV.MAP_LOADED, () => { try { clear(); } catch (e) {} });
   },
-  update() { /* مفيش شغل كل فريم: كل حاجة بتتحسب وقت الاصطدام */ },
+  update(dt) {
+    // ٧٦٠: الأثر يقعد ٦ ثواني كامل وبعدها يبهت في ٣ ثواني (المجموع ٩)
+    const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+    for (const kind of ['hard', 'soft']) {
+      const L = layers[kind];
+      if (!L || !L.alpha || !L.born || !L.n) continue;
+      let dirty = false;
+      for (let i = 0; i < L.n; i++) {
+        const age = (now - L.born[i]) / 1000;
+        const a = age <= HOLD_S ? 1 : (age >= HOLD_S + FADE_S ? 0 : 1 - (age - HOLD_S) / FADE_S);
+        if (Math.abs(L.alpha.array[i] - a) > 0.02) { L.alpha.array[i] = a; dirty = true; }
+      }
+      if (dirty) L.alpha.needsUpdate = true;
+    }
+  },
 });
 
 if (typeof window !== 'undefined') {

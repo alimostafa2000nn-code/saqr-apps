@@ -8,13 +8,13 @@ await new Promise(res=>srv.listen(PORT,res));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',protocolTimeout:240000,
   args:['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader','--window-size=412,915']});
-const CAP=+(process.argv[2]||85);
+const CAP=+(process.argv[2]||85), NB=+(process.argv[3]||15);
 try{
   const p=await b.newPage(); await p.setViewport({width:412,height:915});
   await p.evaluateOnNewDocument(()=>{try{localStorage.setItem('maydan_firstrun_v1',JSON.stringify({done:true,step:99}));localStorage.setItem('maydan_tutorial_v1',JSON.stringify({done:true,at:99}));}catch(e){}});
   await p.goto(`http://127.0.0.1:${PORT}/index.html`,{waitUntil:'domcontentloaded',timeout:90000});
   await p.waitForFunction('window.__START_MATCH',{timeout:120000,polling:500});
-  await p.evaluate(async()=>{ await window.__START_MATCH('map_arena_saqr',{mode:'arena',bots:15,botSide:'both'}); });
+  await p.evaluate(async(NBP)=>{ await window.__START_MATCH('map_arena_saqr',{mode:'arena',bots:NBP,botSide:'both'}); });
   const t0=Date.now(); const tl=[];
   while(Date.now()-t0 < CAP*1000){
     const s=await p.evaluate(()=>{try{const st=window.__MODES.state(); const bots=window.__BOTS?window.__BOTS():[];

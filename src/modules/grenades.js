@@ -110,7 +110,9 @@ function segHitsSmoke(x0, z0, x1, z1, now) {
    الكيلفيد، إعادة التوليد) وبيعملها بنفسه أول فريم يشوف hp<=0.
    لو عملناها هنا كنا بنطلع سطرين في الكيلفيد ونحسب القتل مرتين. */
 function hurtBotBy(b, dmg) {
-  if (!b || typeof b.hp !== 'number') return;
+  if (!b || typeof b.hp !== 'number') return false;
+  // ٧٦٠ (علي ٤:٣٣): الانفجار والحرق كمان مابيأذوش الزميل — بنرجّع false عشان اللي بينادي مايحسبش إصابة
+  try { const BM = get('bots'); if (BM && BM.sameTeam && BM.sameTeam({ team: 0 }, b)) return false; } catch (e) {}
   const was = b.hp;
   b.hp = was - dmg;
   if (was > 0 && b.hp <= 0) S.info.kills++;   // عدّاد محلي للعرض بس
@@ -200,7 +202,7 @@ function explodeAt(p, spec) {
     if (d > t.r) continue;
     const k = 1 - d / t.r;
     const dmg = Math.round(t.dmg[1] + (t.dmg[0] - t.dmg[1]) * k * k);
-    hurtBotBy(b, dmg);
+    if (hurtBotBy(b, dmg) === false) continue;
     S.info.hits++;
     // نفس عقد main.js: target نص، و by عشان السكوربورد يحسب الضرر للاعب
     try { emit(EV.HIT, { target: 'bot' + bots.indexOf(b), damage: dmg, by: 'player', point: b.m.position.clone(), head: false }); } catch (e) {}
@@ -626,7 +628,8 @@ register('grenades', {
           if (!b || !b.m || !b.m.visible) continue;
           if (Math.hypot(b.m.position.x - f.x, b.m.position.z - f.z) > f.r) continue;
           const dmg = TYPES.molotov.dmg[1];
-          hurtBotBy(b, dmg); S.info.burned++;
+          if (hurtBotBy(b, dmg) === false) continue;
+          S.info.burned++;
           try { emit(EV.HIT, { target: 'bot' + (ctx.bots || []).indexOf(b), damage: dmg, by: 'player', point: b.m.position.clone(), head: false }); } catch (e) {}
         }
         const P = ctx.P;

@@ -755,7 +755,9 @@ function shoot(){
       let _dm=d.dmg*(head?(d.hs||2):(zone==='leg'?0.78:(zone==='arm'?0.82:1)));
       // درع البوت (مستوى البوت، البوتات مش بتلبس عتاد حقيقي)
       try{if(CB&&CB.botArmor){const ar=CB.botArmor(b,zone);if(ar&&ar.red)_dm*=(1-ar.red)}}catch(e){}
-      _dm=Math.max(1,Math.round(_dm));
+      // ٧٦٠ (علي ٤:٣٣): مفيش صديق بيضرب صديق — رصاص على الزميل = صفر ضرر
+      try{const BM=get('bots');if(BM&&BM.sameTeam&&BM.sameTeam({team:0},b))_dm=0}catch(e){}
+      _dm=Math.max(0,Math.round(_dm));
       b.hp-=_dm;
       b._dmg=(b._dmg||0)+_dm;   // إجمالي ضرر اللاعب على البوت ده — بيتسجّل في modes وقت القتل
       sfx.hit(head);try{af.hit()}catch(e){};
