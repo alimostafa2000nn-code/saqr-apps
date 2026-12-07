@@ -260,10 +260,11 @@ ok(api.lobbyStart(0) === false, 'lobby: zero seconds means no waiting at all');
 
 /* ---- إعداد البوتات: ٠–٢٠ · معايا/ضدي/الاتنين · السقف ٢٠ ---- */
 let bp = api.botPlan({ playerCount: 4, botCount: 20 });
-ok(bp.count === 16 && bp.total === 20, 'bots: the total of players and bots never passes twenty');
+/* قرار ١٣:١٠ — السلايدر لو قال ٢٠ يبقى ٢٠ بوت، واللاعب مش بيقص من العدد المطلوب (٢١ عادي) */
+ok(bp.count === 20 && bp.total === 24, 'bots: twenty means twenty bots even with four players');
 ok(api.botPlan({ playerCount: 1, botCount: 0 }).count === 0, 'bots: zero bots means no bots at all');
 bp = api.botPlan({ playerCount: 1, botCount: 5, botSide: 'both' });
-ok(bp.me === 2 && bp.vs === 3 && bp.total === 6, 'bots: the both side splits the bots across the two teams');
+ok(bp.me === 3 && bp.vs === 2 && bp.total === 6, 'bots: the both side splits the bots across the two teams (odd goes to my team)');
 ok(api.botPlan({ playerCount: 1, botCount: 3, botSide: 'me' }).me === 3, 'bots: the me side puts every bot on my team');
 ok(api.botPlan({ playerCount: 1, botCount: 3, botSide: 'vs' }).vs === 3, 'bots: the vs side puts every bot against me');
 ok(api.maxPlayersFor('classic', { playerCount: 4, botCount: 10 }) === 14, 'bots: the map size follows players plus bots');
