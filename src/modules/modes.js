@@ -41,7 +41,7 @@
    ========================================================================== */
 
 import * as THREE from 'three';
-import { game as SQ_GAME, on as busOn, EV as BUS_EV } from '../shared.js';
+import { game as SQ_GAME, on as busOn, emit as busEmit, EV as BUS_EV } from '../shared.js';
 import * as squad from './squad.js';
 import * as descent from './descent.js';   // الطيارة والنزول (وحدة الخرايط)
 
@@ -530,6 +530,8 @@ function create(ctx) {
   function emit(ev, data) {
     const a = listeners[ev];
     if (a) for (let i = 0; i < a.length; i++) { try { a[i](data); } catch (e) {} }
+    /* الباص الرئيسي في shared.js — من غيره كل أحداث الوضع بتروح في الهوا */
+    try { if (busEmit && busEmit !== ctx.emit) busEmit(ev, data); } catch (e) {}
     if (typeof ctx.emit === 'function') { try { ctx.emit(ev, data); } catch (e) {} }
   }
 
@@ -587,7 +589,6 @@ function create(ctx) {
     const mainParts = [], subParts = [];
     let title = name + (timed ? ' · ' + clockAr(S.timeLeft) : '');
 
-    try { tickMarks(ms); } catch (e) {}
     if (S.phase === 'countdown') {
       title = name;
       mainParts.push('البداية بعد ' + AD(Math.max(1, Math.ceil(S.countdown / 1000))));
@@ -2098,6 +2099,7 @@ function create(ctx) {
     const im = MARKS.mesh;
     if (im) { try { if (im.parent) im.parent.remove(im); } catch (e) {} try { im.geometry.dispose(); } catch (e) {} }
     MARKS.mesh = null;
+    hideNames();
     for (const l of MARKS.labels) { try { if (l.parentNode) l.parentNode.removeChild(l); } catch (e) {} }
     MARKS.labels.length = 0;
   }
@@ -2126,12 +2128,70 @@ function create(ctx) {
     return false;
   }
 
+
+  /* أسماء الزمايل فوق العلامة — نصوص DOM، صفر draw call، بكاميرا shared.js */
+  const NAMES = { box: null, pool: [], cam: null };
+  function projectName(pos, cam, w, h) {
+    if (!pos || !cam || typeof THREE === 'undefined') return null;
+    try {
+      const v = new THREE.Vector3(pos.x, pos.y, pos.z).project(cam);
+      if (!isFinite(v.x) || !isFinite(v.y) || v.z > 1) return null;
+      return { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h, on: Math.abs(v.x) <= 1.05 && Math.abs(v.y) <= 1.05 };
+    } catch (e) { return null; }
+  }
+  function nameBox() {
+    if (NAMES.box || typeof document === 'undefined') return NAMES.box;
+    const d = document.createElement('div');
+    d.id = 'modes-names';
+    d.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:9000;overflow:hidden';
+    (document.body || document.documentElement).appendChild(d);
+    NAMES.box = d;
+    return d;
+  }
+  function hideNames() {
+    for (const el of NAMES.pool) el.style.display = 'none';
+  }
+  function drawNames(list, cam) {
+    const box = nameBox();
+    if (!box) return 0;
+    const w = (typeof window !== 'undefined' ? window.innerWidth : 900), h = (typeof window !== 'undefined' ? window.innerHeight : 560);
+    let i = 0;
+    for (const it of list) {
+      const p = projectName({ x: it.x, y: 3.15, z: it.z }, cam, w, h);
+      if (!p || !p.on) continue;
+      let el = NAMES.pool[i];
+      if (!el) {
+        el = document.createElement('div');
+        el.style.cssText = 'position:absolute;transform:translate(-50%,-100%);font:600 12px Cairo,sans-serif;color:#eafff0;text-shadow:0 1px 3px #000;white-space:nowrap';
+        box.appendChild(el);
+        NAMES.pool.push(el);
+      }
+      el.textContent = it.name || '';
+      el.style.display = it.name ? 'block' : 'none';
+      el.style.left = p.x + 'px';
+      el.style.top = p.y + 'px';
+      i++;
+    }
+    for (let k = i; k < NAMES.pool.length; k++) NAMES.pool[k].style.display = 'none';
+    return i;
+  }
+
+  function botName(id) {
+    try {
+      const m = /^bot(\d+)$/.exec(String(id || ''));
+      if (m) { const b = botList()[+m[1]]; if (b && b.name) return b.name; }
+      const l = botList();
+      for (const b of l) { if (b && (b.id === id || (b.m && b.m.userData && b.m.userData.id === id))) return b.name || ''; }
+    } catch (e) {}
+    return '';
+  }
+
   function tickMarks(ms) {
     if (!MARKS.mesh) {
       if (S.phase === 'live' || S.phase === 'countdown') buildMarks();   // المشهد مكنش جاهز وقت البداية
       if (!MARKS.mesh) return;
     }
-    if (S.phase !== 'live' && S.phase !== 'countdown') { MARKS.mesh.count = 0; return; }
+    if (S.phase !== 'live' && S.phase !== 'countdown') { MARKS.mesh.count = 0; hideNames(); return; }
     MARKS.next -= ms;
     const recount = MARKS.next <= 0;
     if (recount) MARKS.next = 200;
@@ -2141,21 +2201,27 @@ function create(ctx) {
     const boxes = recount ? ((typeof window !== 'undefined' && window.__DBG && window.__DBG.boxes) || null) : MARKS.boxes;
     if (recount) MARKS.boxes = boxes;
     const m = new THREE.Matrix4();
+    const names = [];
     let n = 0;
+    MARKS.last = { list: list.length, sameTeam: 0, inRange: 0, blocked: 0 };
     for (const e of list) {
       if (!e || e.id === S.humanId) continue;
       if (e.team !== myTeam) continue;                       // الأعداء: مفيش علامة
+      MARKS.last.sameTeam++;
       if (e.alive === false) continue;
       const dx = e.x - (me ? me.x : 0), dz = e.z - (me ? me.z : 0);
       if (Math.hypot(dx, dz) > MARK_RANGE) continue;          // بعيد أوي
-      if (recount && blockedFor(e.x, e.z, boxes)) continue;   // ورا حيطة
+      MARKS.last.inRange++;
+      if (recount && blockedFor(e.x, e.z, boxes)) { MARKS.last.blocked++; continue; }   // ورا حيطة
       m.makeTranslation(e.x, 2.75, e.z);
       try { MARKS.mesh.setMatrixAt(n, m); } catch (err) { break; }
+      if (names.length < 8) names.push({ x: e.x, z: e.z, name: botName(e.id) });
       n++;
       if (n >= MARKS.max) break;
     }
     MARKS.mesh.count = n;
     try { MARKS.mesh.instanceMatrix.needsUpdate = true; } catch (e) {}
+    try { drawNames(names, camOf()); } catch (e) {}
   }
 
   /* 315: خوذة الرؤية الليلية — طبقة خضراء فوق الشاشة (نفس فكرة #modes-fx) */
@@ -2362,6 +2428,7 @@ function create(ctx) {
     if (dt > 0.5) dt = 0.5;
     const ms = dt * 1000;
     now = num(now, nowMs());
+    try { tickMarks(ms); } catch (e) {}
 
     if (S.phase === 'countdown') {
       S.countdown -= ms;
@@ -2404,7 +2471,8 @@ function create(ctx) {
     setEntities: applyEntities, setMap, setConfig, setTime, setPlayerCount, setTeams,
     spawnPoint, canRespawn, outside, zone: () => S.zone, rulesLines,
     applyWeather, dropAirdrop, startRedZone, spectateTargets, endRound, picker, flow, flowState, flowStart,
-    airstrike, ladderState, ladderAdvance, zoneTimeline, zonePlan: ZONE_PLAN, flare, openCrate, applyNvg, buildMarks, clearMarks, tickMarks, marksDebug: () => ({ mesh: !!MARKS.mesh, phase: S.phase, human: S.humanId, team: (S.players.find(p => p.id === S.humanId) || {}).team, ents: (typeof ctx.entities === 'function' ? (ctx.entities() || []).length : -1), scene: !!sceneOf(), blocks: MARKS.boxes ? MARKS.boxes.length : -1 }),
+    airstrike, ladderState, ladderAdvance, zoneTimeline, zonePlan: ZONE_PLAN, flare, openCrate, applyNvg, buildMarks, clearMarks, tickMarks, marksDebug: () => ({ mesh: !!MARKS.mesh, phase: S.phase, human: S.humanId, team: (S.players.find(p => p.id === S.humanId) || {}).team, ents: (typeof ctx.entities === 'function' ? (ctx.entities() || []).length : -1), scene: !!sceneOf(), blocks: MARKS.boxes ? MARKS.boxes.length : -1, last: MARKS.last || null }),
+    namesState: () => ({ shown: NAMES.pool.filter(e => e.style.display === 'block').length, cam: !!camOf() }),
     marksState: () => ({ count: MARKS.mesh ? MARKS.mesh.count : 0, max: MARKS.max, range: MARK_RANGE }),
     MODE_ORDER, maxPlayersFor,
     points: () => S.points, waves: () => S.waves,
