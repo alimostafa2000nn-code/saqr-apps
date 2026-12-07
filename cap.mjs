@@ -14,6 +14,9 @@ await pg.evaluate(()=>{try{if(window.__TUT)__TUT.skip();if(window.__FR)__FR.skip
 await sleep(9000);
 let nsk=0; for(let i=0;i<25;i++){ nsk=await pg.evaluate(()=>{let c=0; try{__DBG.scene.traverse(o=>{if(o.isSkinnedMesh)c++;});}catch(e){} return c;}); if(nsk>0) break; await sleep(1000); }
 console.log('WAITED',nsk);
+for(let k=0;k<70;k++){const v=await pg.evaluate(()=>{try{return (window.__CHARVARS&&window.__CHARVARS.loaded)||0}catch(e){return 0}});if(v>=20)break;await sleep(1000);}
+console.log('VARS',await pg.evaluate(()=>{try{return JSON.stringify(window.__CHARVARS||{})}catch(e){return '{}'}}));
+await sleep(1200);
 console.log('CAP',await pg.evaluate(()=>{try{
   if(window.__TUT)__TUT.skip(); const d=document.getElementById('tut'); if(d){d.classList.remove('on');d.style.display='none'}
   __T.setBots(2,1); __T.step(20,1/60);

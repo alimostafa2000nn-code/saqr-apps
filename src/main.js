@@ -172,8 +172,8 @@ function aim(){                            // rear sight onto the crosshair axis
   eH=new THREE.Euler(eA.x+.03,eA.y+.12,eA.z-.03);
 }
 aim();cam.add(gun);
-const WC={wpn_grip_rubber:0x1c1c1c,wpn_gunmetal:0x3a3d40,wpn_polymer_black:0x222426,
- wpn_steel_blued:0x2c3a4a,wpn_steel_polished:0x9aa0a6,wpn_wood_light_worn:0xa9824f,wpn_wood_walnut_dark:0x5a3a22};
+const WC={wpn_grip_rubber:0x2e2e2e,wpn_gunmetal:0x6b6f73,wpn_polymer_black:0x3d4045,
+ wpn_steel_blued:0x4a5a6e,wpn_steel_polished:0x9aa0a6,wpn_wood_light_worn:0xa9824f,wpn_wood_walnut_dark:0x5a3a22};
 let MAN=null;const gl=new GLTFLoader();
 async function setWeapon(id){
   if(!MAN)MAN=await (await fetch('assets/wpn/manifest.json')).json();
