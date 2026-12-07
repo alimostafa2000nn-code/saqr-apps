@@ -193,7 +193,7 @@ aim();cam.add(gun);
    في الموديل البدائي القديم، فكان بيلف السلاح بزاوية غلط بعد ما الموديلات اتغيّرت.
    ADS لسه بيتحسب من aim(). */
 pH.set(0.185,-0.150,-0.48);
-eH=new THREE.Euler(0.10,0.27,-0.10);
+eH=new THREE.Euler(0.10,0.19,-0.08);
 const WC={wpn_grip_rubber:0x2e2e2e,wpn_gunmetal:0x6b6f73,wpn_polymer_black:0x3d4045,
  wpn_steel_blued:0x4a5a6e,wpn_steel_polished:0x9aa0a6,wpn_wood_light_worn:0xa9824f,wpn_wood_walnut_dark:0x5a3a22};
 let MAN=null;const gl=new GLTFLoader();
@@ -1178,7 +1178,7 @@ function step(dt){
   // ٩٠٤: الـviewmodel بيتظبط على نسبة الشاشة — البورتريه (٠.٤٥) الـFOV الأفقي فيه ضيق
   // جدًا فالسلاح كان بياخد نص الشاشة. k بيصغّر السكيل والانزياح مع العرض.
   const _asp=cam.aspect||1.78;
-  const kA=0.58;   // قياس: fracH بيتناسب مع السكيل ومستقل عن الـaspect — 0.56 = ~26% ارتفاع
+  const kA=0.40;   // قياس: fracH بيتناسب مع السكيل ومستقل عن الـaspect — 0.56 = ~26% ارتفاع
   gun.position.lerpVectors(pH,pA,t);
   gun.position.x*=kA; gun.position.y*=kA;
   gun.rotation.set(eH.x+(eA.x-eH.x)*t,eH.y+(eA.y-eH.y)*t,eH.z+(eA.z-eH.z)*t);

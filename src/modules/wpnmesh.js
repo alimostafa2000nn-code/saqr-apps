@@ -462,7 +462,7 @@ export function styleGun(root, renderer) {
         map: (m && m.map) || null,
         normalMap: (m && m.normalMap) || null,
         envMap: env || null,
-        envMapIntensity: env ? 1.0 : 1,
+        envMapIntensity: env ? 0.6 : 1,
       });
       mat.name = name;
       return mat;
