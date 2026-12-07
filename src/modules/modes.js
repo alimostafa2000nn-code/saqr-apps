@@ -106,6 +106,14 @@ const MIN_BOTS = 2;                       // السلايدر: ٢–٢٠
 /* ألوان السكواد: كل زميل لون ثابت وواضح (زي ببجي) */
 const SQ_COLORS = ['#d8b45a', '#6ea8fe', '#69db7c', '#ffa94d'];
 const ENEMY_COLOR = '#ff4b3e';        // لون اسم العدو (٤:١١)
+/* ٤ ألوان يختار منها كل لاعب، والفريق = اللون (طلب علي ٤:٣٣) */
+const TEAM_COLORS = { red: '#ff4b3e', green: '#35d05a', blue: '#4b8bff', yellow: '#ffd93d' };
+const TEAM_ORDER = ['red', 'green', 'blue', 'yellow'];
+const TEAM_LABELS = { red: 'أحمر', green: 'أخضر', blue: 'أزرق', yellow: 'أصفر' };
+const TEAM_PICK = { color: 'green' };
+function teamColorOf(id) { return TEAM_COLORS[id] || TEAM_COLORS.green; }
+/* اللون التاني (فريق الخصم) — أول لون في الترتيب مش لوني */
+function rivalColorOf(id) { for (const c of TEAM_ORDER) if (c !== id) return c; return 'red'; }
 const NAMETAGS = { mode: 'team' };    // 'team' | 'all' | 'none' — الافتراضي الفريق فقط
 
 const MODES = {
@@ -2626,7 +2634,7 @@ function create(ctx) {
   function botLook(count) {
     const out = [];
     const n = Math.max(0, Math.min(3, count == null ? 3 : (count | 0)));
-    for (let i = 0; i < n; i++) out.push(botCustomAt('mate' + i, MATE_NAMES[i % MATE_NAMES.length]));
+    for (let i = 0; i < n; i++) { const b = botCustomAt('mate' + i, MATE_NAMES[i % MATE_NAMES.length]); b.color = teamColorOf(TEAM_PICK.color); b.team = TEAM_PICK.color; out.push(b); }
     return out;
   }
 
@@ -2677,7 +2685,7 @@ function create(ctx) {
           if (Math.hypot(ex, ez) <= MARK_RANGE) {
             const cn = botCustomAt('foe' + foeSlot);
             foeSlot++;
-            names.push({ x: e.x, z: e.z, name: cn.name || botName(e.id), color: ENEMY_COLOR });
+            names.push({ x: e.x, z: e.z, name: cn.name || botName(e.id), color: teamColorOf(rivalColorOf(TEAM_PICK.color)) });
           }
         }
         continue;                                            // الأعداء: مفيش علامة
@@ -2693,7 +2701,7 @@ function create(ctx) {
       if (names.length < 8) {
         const cn = botCustomAt('mate' + mateSlot, MATE_NAMES[mateSlot % MATE_NAMES.length]);
         mateSlot++;
-        names.push({ x: e.x, z: e.z, name: cn.name || botName(e.id), color: SQ_COLORS[(mateSlot - 1) % SQ_COLORS.length] });
+        names.push({ x: e.x, z: e.z, name: cn.name || botName(e.id), color: teamColorOf(TEAM_PICK.color) });
       }
       n++;
       if (n >= MARKS.max) break;
@@ -2970,7 +2978,12 @@ function create(ctx) {
       }
     } catch (e) {}
     const def = ['أنت', 'برق', 'رمزي', 'غيث'];
-    while (out.length < 4) out.push({ name: def[out.length], color: SQ_COLORS[out.length % SQ_COLORS.length] });
+    while (out.length < 4) {
+      const k = out.length;
+      /* أسماء الجنود المعدّلة بتغلب أي اسم افتراضي */
+      const c = k === 0 ? null : botCustomAt('mate' + (k - 1), MATE_NAMES[(k - 1) % MATE_NAMES.length]);
+      out.push({ name: (c && c.name) || def[k], color: SQ_COLORS[k % SQ_COLORS.length] });
+    }
     return out;
   }
 
@@ -3014,8 +3027,8 @@ function create(ctx) {
       cv.width = 4; cv.height = 256;
       const cx = cv.getContext('2d');
       const gr = cx.createLinearGradient(0, 0, 0, 256);
-      gr.addColorStop(0, '#1b2b4a'); gr.addColorStop(0.4, '#4a6699');
-      gr.addColorStop(0.62, '#c08a5c'); gr.addColorStop(1, '#e8cfa4');
+      gr.addColorStop(0, '#26385c'); gr.addColorStop(0.35, '#5d7ba8');
+      gr.addColorStop(0.6, '#d79b64'); gr.addColorStop(0.78, '#f3c894'); gr.addColorStop(1, '#ffe3b8');
       cx.fillStyle = gr; cx.fillRect(0, 0, 4, 256);
       const tex = new THREE.CanvasTexture(cv);
       tex.colorSpace = THREE.SRGBColorSpace;
@@ -3026,28 +3039,43 @@ function create(ctx) {
     LOBBY3D.cam = new THREE.PerspectiveCamera(42, LOBBY3D.w / LOBBY3D.h, 0.1, 100);
     LOBBY3D.cam.position.set(0, 1.9, 5.4);
     LOBBY3D.scene.add(new THREE.HemisphereLight(0xbcd8ff, 0x3a3226, 1.9));
-    const dir = new THREE.DirectionalLight(0xfff0d0, 1.9);
-    dir.position.set(2.5, 5, 3);
+    const dir = new THREE.DirectionalLight(0xffdca8, 2.3);
+    dir.position.set(-9, 6, 6);
     LOBBY3D.scene.add(dir);
     const fill = new THREE.DirectionalLight(0xa9c8ff, 0.8); fill.position.set(-3, 2.5, -2); LOBBY3D.scene.add(fill);
+    /* أرضية واسعة توصل للأفق عشان مايبقاش فيه فراغ تحت المباني */
+    const ground = new THREE.Mesh(new THREE.CircleGeometry(70, 40), new THREE.MeshLambertMaterial({ color: 0xa98a5f }));
+    ground.rotation.x = -Math.PI / 2; ground.position.y = -0.02;
+    LOBBY3D.scene.add(ground);
     const floor = new THREE.Mesh(new THREE.CircleGeometry(6.5, 48), new THREE.MeshLambertMaterial({ color: 0x6a5a44 }));
     floor.rotation.x = -Math.PI / 2;
     LOBBY3D.scene.add(floor);
-    /* خلفية مشهد (مش سما فاضية): سور الساحة + برج + صناديق، بعيدة وضبابية بالضباب */
+    /* خلفية مشهد: مباني + كثبان + شمس + ضباب (طلب علي ٤:٣٣) */
     try {
-      LOBBY3D.scene.fog = new THREE.Fog(0x9a8a70, 14, 40);
-      const wallMat = new THREE.MeshLambertMaterial({ color: 0x8a7b62 });
-      const darkMat = new THREE.MeshLambertMaterial({ color: 0x5c5240 });
+      LOBBY3D.scene.fog = new THREE.Fog(0xc9a878, 22, 62);
+      const sand = new THREE.MeshLambertMaterial({ color: 0xb08a58 });
+      const bld = new THREE.MeshLambertMaterial({ color: 0x4e4436 });
+      const bld2 = new THREE.MeshLambertMaterial({ color: 0x6a5c46 });
       const add = (geo, mat, x, y, z, ry) => {
         const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (ry) m.rotation.y = ry; LOBBY3D.scene.add(m); return m;
       };
-      add(new THREE.BoxGeometry(30, 2.4, 0.6), wallMat, 0, 1.2, -11);
-      add(new THREE.BoxGeometry(0.6, 2.4, 22), wallMat, -14, 1.2, -2);
-      add(new THREE.BoxGeometry(0.6, 2.4, 22), wallMat, 14, 1.2, -2);
-      add(new THREE.BoxGeometry(2.6, 5.6, 2.6), darkMat, -9, 2.8, -9);
-      add(new THREE.BoxGeometry(1.2, 1.2, 1.2), darkMat, 6.5, 0.6, -6.5, 0.4);
-      add(new THREE.BoxGeometry(1.2, 1.2, 1.2), darkMat, 7.4, 0.6, -7.2, 0.9);
-      add(new THREE.BoxGeometry(1.6, 0.9, 1.2), darkMat, -5.6, 0.45, -6.8, -0.3);
+      /* شمس + هالة */
+      add(new THREE.CircleGeometry(2.6, 32), new THREE.MeshBasicMaterial({ color: 0xffe9b0 }), -13, 7.5, -34);
+      add(new THREE.CircleGeometry(6.5, 32), new THREE.MeshBasicMaterial({ color: 0xffd08a, transparent: true, opacity: 0.22, depthWrite: false }), -13, 7.5, -34.2);
+      /* مباني بعيدة بأطوال مختلفة */
+      const blocks = [[-16, 6.5, -26, 4.2], [-9, 9.5, -30, 3.4], [-2.5, 5.2, -27, 5.0], [4, 8.2, -31, 3.8],
+        [10.5, 6.0, -26, 4.6], [16, 10.5, -32, 3.2], [-22, 7.5, -33, 4.0], [21, 5.5, -27, 4.4]];
+      for (const [x, h, z, w] of blocks) add(new THREE.BoxGeometry(w, h, w), (h > 8 ? bld : bld2), x, h / 2, z, x * 0.03);
+      /* برج مراقبة أقرب شوية */
+      add(new THREE.BoxGeometry(2.6, 7.5, 2.6), bld, -8.5, 3.75, -15);
+      add(new THREE.BoxGeometry(3.4, 0.5, 3.4), bld2, -8.5, 7.6, -15);
+      /* كثبان رمل */
+      const dune = new THREE.SphereGeometry(9, 16, 10);
+      add(dune, sand, -20, -5.5, -22).scale.set(1, 0.55, 1);
+      add(dune, sand, 19, -6.0, -24).scale.set(1.1, 0.5, 1);
+      add(dune, sand, 0, -7.0, -34).scale.set(1.6, 0.45, 1);
+      /* سور الساحة قصاد الكادر */
+      add(new THREE.BoxGeometry(30, 1.6, 0.5), bld2, 0, 0.8, -11.5);
     } catch (e) {}
     const plan = lobbyPlan();
     LOBBY3D.figs = []; LOBBY3D.names = [];
@@ -3095,7 +3123,7 @@ function create(ctx) {
     LOBBY3D.raf = requestAnimationFrame(lobbyFrame);
     LOBBY3D.t += 0.016;
     const t = LOBBY3D.t;
-    const a = -0.55 - t * 0.1, r = 6.4;   // تبدأ من يمين الفريق وتلف على الشمال (٣:٠٨)
+    const a = -0.55 - Math.sin(t * 0.14) * 0.85, r = 6.4;   // قوس من اليمين للشمال ويرجع (الكادر بيفضل على المشهد)
     LOBBY3D.cam.position.set(Math.sin(a) * r, 1.72 + Math.sin(t * 0.5) * 0.06, Math.cos(a) * r);
     LOBBY3D.cam.lookAt(0, 0.95, 0);
     try { character.update(0.016); } catch (e) {}
@@ -3140,17 +3168,16 @@ function create(ctx) {
       box.appendChild(close);
       /* اختيار الفريق: أخضر / أحمر — الاسم واللون بيتغيّروا قبل البدء */
       const teams = document.createElement('div');
-      teams.style.cssText = 'position:absolute;bottom:20px;right:16px;display:flex;gap:8px;z-index:3';
+      teams.style.cssText = 'position:absolute;bottom:76px;right:12px;display:flex;gap:6px;z-index:3;direction:rtl';
       const mkTeam = (id, label, color) => {
         const d = document.createElement('div');
         d.textContent = label;
         d.dataset.team = id;
-        d.style.cssText = 'padding:8px 14px;border-radius:10px;font:700 14px Cairo,sans-serif;background:' + color + '33;border:1px solid ' + color + ';color:' + color;
+        d.style.cssText = 'padding:6px 12px;border-radius:9px;font:700 13px Cairo,sans-serif;background:' + color + '33;border:1px solid ' + color + ';color:' + color;
         d.addEventListener('pointerdown', () => lobbyPickTeam(id));
         return d;
       };
-      teams.appendChild(mkTeam('green', 'الفريق الأخضر', '#35d05a'));
-      teams.appendChild(mkTeam('red', 'الفريق الأحمر', '#ff4b3e'));
+      TEAM_ORDER.forEach(c => teams.appendChild(mkTeam(c, TEAM_LABELS[c], TEAM_COLORS[c])));
       box.appendChild(teams);
       const go = document.createElement('div');
       go.textContent = 'اختيار الوضع';
@@ -3180,13 +3207,15 @@ function create(ctx) {
 
   /* consumed by: أزرار الفريق في اللوبي — بتضبط FLOW.faction ولوّن الدواير */
   function lobbyPickTeam(id) {
-    const team = id === 'red' ? 'red' : 'green';
+    const team = TEAM_COLORS[id] ? id : 'green';
     LOBBY3D.team = team;
-    FLOW.faction = team;
-    const col = team === 'red' ? '#ff4b3e' : '#35d05a';
+    TEAM_PICK.color = team;
+    /* اللعبة نفسها لسه فصيلين (أخضر/أحمر) — اللون الزايد بيتحوّل للفصيل المقابل */
+    FLOW.faction = team === 'green' ? 'green' : 'red';
+    const col = teamColorOf(team);
     (LOBBY3D.pads || []).forEach((pad, i) => {
       try {
-        pad.material.color = new THREE.Color(i === 0 ? col : SQ_COLORS[i % SQ_COLORS.length]);
+        pad.material.color = new THREE.Color(i === 0 ? col : (TEAM_PICK.color === team ? col : SQ_COLORS[i % SQ_COLORS.length]));
         pad.material.opacity = i === 0 ? 0.55 : 0.3;
       } catch (e) {}
     });
@@ -3223,7 +3252,7 @@ function create(ctx) {
     MODE_ORDER, maxPlayersFor,
     points: () => S.points, waves: () => S.waves,
     on, off, destroy,
-    botCustomAt, setBotName, setBotVariant, botLook,
+    botCustomAt, setBotName, setBotVariant, botLook, TEAM_COLORS, TEAM_ORDER, teamColorOf, rivalColorOf, teamPick: () => TEAM_PICK.color,
     nametags: (v) => { if (v === 'team' || v === 'all' || v === 'none') NAMETAGS.mode = v; return NAMETAGS.mode; },
     lobby: lobbyShow, lobbyHide, lobbyPlan, lobbyPickTeam, lobby3dState: () => ({ on: LOBBY3D.on, figs: LOBBY3D.figs.length, names: LOBBY3D.names.map(e => e.textContent), t: LOBBY3D.t, camX: LOBBY3D.cam ? +LOBBY3D.cam.position.x.toFixed(2) : 0, headY: LOBBY3D.figs[0] && LOBBY3D.figs[0].userData.head ? +LOBBY3D.figs[0].userData.head.position.y.toFixed(3) : 0 }),
     config: () => (S.cfg ? Object.assign({}, S.cfg) : null),
