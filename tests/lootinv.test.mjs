@@ -213,7 +213,7 @@ ok(armC.some(x => x.kind === 'ballistic' || x.id === 'medkit'), 'وفيها حا
 ok(flareAt(0, 0, 'blue') === null, 'الفلير من غير مشهد مابيكسرش (بيرجع null)');
 
 /* ---- شكل سطر الذخيرة: الاسم الأول والكمية بعده ---- */
-ok(itemLabel({ kind: 'ammo', id: '5.56', n: 30 }) === '٥.٥٦ ' + String(30).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]) + ' طلقة', 'الذخيرة: الاسم الأول وبعده الكمية: ' + itemLabel({ kind: 'ammo', id: '5.56', n: 30 }));
+ok(itemLabel({ kind: 'ammo', id: '5.56', n: 30 }) === 'عيار ٥.٥٦ ' + String(30).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]) + ' طلقة', 'الذخيرة: الاسم الأول وبعده الكمية: ' + itemLabel({ kind: 'ammo', id: '5.56', n: 30 }));
 ok(itemLabel({ kind: 'bag' }) === 'شنطة', 'الشنطة اسمها في اللافتة');
 
 
@@ -225,12 +225,12 @@ ok(tn.count === 0 && tn.hurt === 0, 'من غير squad: صفر ومابتكسر�
 
 /* ---- سطر العنصر: الاسم الأول والكمية بعده، كل واحد لوحده ---- */
 const pp1 = itemParts({ kind: 'ammo', id: '5.56', n: 60 });
-ok(pp1.name === '٥.٥٦' && pp1.qty === '٦٠ طلقة', 'الذخيرة: الاسم الأول وبعده الكمية بكلمة واضحة');
+ok(pp1.name === 'عيار ٥.٥٦' && pp1.qty === '٦٠ طلقة', 'الذخيرة: الاسم الأول وبعده الكمية بكلمة واضحة');
 const pp2 = itemParts({ kind: 'med', id: 'medkit', n: 1 });
 ok(pp2.name === 'شنطة إسعاف' && pp2.qty === '', 'علاج واحد: مفيش كمية');
 const pp3 = itemParts({ kind: 'med', id: 'bandage', n: 3 });
 ok(pp3.name === 'باندج' && pp3.qty === '×٣', 'الكمية بعد الاسم لما تكون أكتر من واحد');
-ok(itemLabel({ kind: 'ammo', id: '5.56', n: 60 }) === '٥.٥٦ ٦٠ طلقة', 'itemLabel زي الأول للّي بيستخدمها');
+ok(itemLabel({ kind: 'ammo', id: '5.56', n: 60 }) === 'عيار ٥.٥٦ ٦٠ طلقة', 'itemLabel زي الأول للّي بيستخدمها');
 
 console.log('\n' + (fail ? 'FAILED ' + fail + ' / ' : 'ALL LOOTINV TESTS PASSED (') + (pass + fail) + (fail ? '' : ' passed)'));
 process.exit(fail ? 1 : 0);

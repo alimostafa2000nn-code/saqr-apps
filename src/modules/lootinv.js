@@ -492,7 +492,8 @@ export function itemParts(it) {
   if (it.kind === 'bag') return { name: 'شنطة', qty: '' };
   if (it.kind === 'drop') return { name: 'صندوق رعاية', qty: '' };
   if (it.kind === 'box') return { name: 'صندوق', qty: '' };
-  if (it.kind === 'ammo') return { name: (AMMO[it.id] || {}).ar || it.id, qty: AD(it.n || 30) + ' طلقة' };
+  // العيار بالنص مش رقم خام: «عيار ٥.٥٦» — كده مفيش لبس لو الأرقام اتقلبت في العرض
+  if (it.kind === 'ammo') return { name: 'عيار ' + ((AMMO[it.id] || {}).ar || it.id), qty: AD(it.n || 30) + ' طلقة' };
   if (it.kind === 'weapon') return { name: (WEAPONS[it.id] || {}).ar || it.id, qty: '' };
   if (def) return { name: def.ar, qty: (it.n || 1) > 1 ? '×' + AD(it.n) : '' };
   return { name: it.id, qty: '' };
