@@ -38,5 +38,8 @@ ok(M.glbKeyFor('famas') === 'aug', 'alias famas→aug');
 ok(M.glbKeyFor('p90') === null, 'p90 ممنوع عليه GLB');
 ok(M.glbKeyFor('akm') === 'akm', 'akm عنده ميش خاص');
 
+const { registry: _reg2 } = await import('../src/shared.js');
+ok(typeof _reg2.get('wpnmesh').build === 'function', 'build على الـMOD (bots.js:326 بيناديها بـget)');
+
 console.log(fail ? '\n' + fail + ' FAILED' : '\nALL WPNMESH TESTS PASSED', '(' + pass + ' passed)');
 process.exit(fail ? 1 : 0);

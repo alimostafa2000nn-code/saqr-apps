@@ -276,5 +276,7 @@ ok(ATTmod.isLocked('m416', 'laser') === false, 'بعد شيل الاقتصاد: 
   ok(reloadTime(null, 0) === 0, 'مفيش سلاح = 0');
 }
 
+ok(typeof registry.get('weapons').takeWeapon === 'function', 'takeWeapon على الـMOD (lootinv.js بيناديها بـget)');
+
 console.log(fail ? '\n' + fail + ' FAILED' : '\nALL WEAPON TESTS PASSED', '(' + pass + ' passed)');
 process.exit(fail ? 1 : 0);
