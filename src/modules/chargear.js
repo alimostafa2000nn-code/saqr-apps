@@ -145,12 +145,10 @@ function faceCover(kind, p, out) {
   if (!kind || kind === 'none') return;
   const team = p.team;
   out.rest.push(cyl(0.086, 0.104, 0.070, 0, HEAD_Y - 0.163, 0.0, p.dark, 16));
-  if (kind === 'balaclava') {
-    out.rest.push(torus(0.100, 0.013, 0, HEAD_Y + 0.030, 0.004, DARK2, Math.PI * 2, 18));
-  } else if (kind === 'halfmask') {
-    out.rest.push(torus(0.099, 0.021, 0, HEAD_Y + 0.028, 0.004, LENS, Math.PI * 2, 18));
-  } else if (kind === 'visor') {
-    out.rest.push(torus(0.101, 0.026, 0, HEAD_Y + 0.026, 0.004, LENS, Math.PI * 2, 18));
+  // شريط العين اتشال: كان بيغطي العينين بالظبط. القشرة في character.js بتغطي
+  // الجزء اللي تحت خط العين، فالعين بتبان. اللي بيفضل هنا: الرقبة + سكة النظارة.
+  if (kind === 'visor') {
+    out.rest.push(box(0.150, 0.010, 0.012, 0, HEAD_Y + 0.048, 0.140, LENS, 0, 0, 0));
   }
 }
 

@@ -84,3 +84,4 @@ ok(chargear.build(list[0], 'desert', BONES).geometry.attributes.position.count >
 
 console.log(fail === 0 ? `ALL CHARGEAR TESTS PASSED (${pass} passed)` : `CHARGEAR TESTS FAILED (${fail} failed, ${pass} passed)`);
 process.exit(fail === 0 ? 0 : 1);
+
