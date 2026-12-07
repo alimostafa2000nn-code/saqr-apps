@@ -83,6 +83,14 @@ ok(chargear.paletteOf(list[0], 'desert').team === '#1F6FE0' && chargear.paletteO
 // العتاد مش بيلمس الأصول الأصلية
 ok(chargear.build(list[0], 'desert', BONES).geometry.attributes.position.count > 500, 'العتاد فيه تفاصيل كفاية');
 
+// المستهلك بتاع character:skin لازم يكون في الكود المتسلّم نفسه (chargear.js) مش في باتش
+{
+  const src = fs.readFileSync(new URL('../src/modules/chargear.js', import.meta.url), 'utf8');
+  ok('applySkin متصدّر', /export function applySkin/.test(src));
+  ok("سمّاع character:skin في chargear.js", src.includes("on('character:skin'"));
+  ok('EVENTS متصدّر', /export const EVENTS/.test(src));
+}
+
 console.log(fail === 0 ? `ALL CHARGEAR TESTS PASSED (${pass} passed)` : `CHARGEAR TESTS FAILED (${fail} failed, ${pass} passed)`);
 process.exit(fail === 0 ? 0 : 1);
 
