@@ -2,7 +2,6 @@
   "site": "تطبيقات صقر",
   "updated": "2026-12-07",
   "apps": [
-    {"id": "field", "name": "ميدان صقر", "icon": "icon-field.png", "color": "#FFB454", "short": "لعبة تصويب من منظور شخصي، فرق لحد ٢٠ لاعب، خرائط وأسلحة وشات صوتي.", "ver": "31", "date": "2026-12-07", "apk": "apk/maydan-saqr-v1.0-vc31.apk", "status": "live"},
     {"id": "game", "name": "محجر صقر", "icon": "icon-game.png", "color": "#FF8FA3", "short": "محاكاة معدات ثقيلة: قلابات وحفار ولودر وبلدوزر على خرائط رمل وجبال.", "ver": "52", "date": "2026-12-04", "apk": "https://github.com/alimostafa2000nn-code/saqr-apps/releases/download/v1/quarry-saqr-52.apk", "status": "live"},
     {"id": "meter", "name": "صقر متر", "icon": "icon-meter.png", "color": "#7ED957", "short": "يقيس الطول والعرض والمساحة والزاوية بالموبايل، ويرسم الغرفة لوحده.", "ver": "2.1", "date": "2026-12-04", "apk": "saqr-meter-2.1.apk", "status": "live"},
     {"id": "downloader", "name": "صقر تحميل", "icon": "icon-downloader.png", "color": "#5BC8FF", "short": "تلزق أي رابط وتختار الجودة، وينزّل الفيديو أو الصوت.", "ver": "6.1", "date": "2026-12-04", "apk": "saqr-downloader-6.1.apk", "status": "live"},
