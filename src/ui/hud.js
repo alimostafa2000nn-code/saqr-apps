@@ -117,6 +117,18 @@ let _el = null;
 export function registerAction(id, icon, cb) { return _el && _el.registerAction ? _el.registerAction(id, icon, cb) : null; }
 export function removeAction(id) { if (_el && _el.removeAction) _el.removeAction(id); }
 
+// زر الانبطاح: مخفي افتراضيًا، بيتفعّل من الإعدادات (settings.prone)
+export function setProneButton(on) {
+  if (!_el) return null;
+  if (on && !_el._proneBtn) {
+    const b = _el.registerAction('prone', 'انبطاح', () => { try { if (_el._hooks && _el._hooks.onProne) _el._hooks.onProne(); } catch (e) {} });
+    if (b) { b.style.top = '38.8vmin'; _el._proneBtn = b; }
+    return b;
+  }
+  if (!on && _el._proneBtn) { _el.removeAction('prone'); _el._proneBtn = null; }
+  return null;
+}
+
 export function initHud(opts) {
   hooks = opts || {};
   if (document.getElementById('ph')) return;
@@ -235,6 +247,7 @@ export function initHud(opts) {
   };
   el.listActions = function () { return [..._regActs.keys()]; };
   _el = el;
+  el._hooks = hooks;
 
   let _aux = null;
   function _auxBox() {
@@ -573,3 +586,11 @@ export function updateHud(s) {
 
 // الاشتراك في أحداث اللعبة بيبدأ مع تحميل الموديول (مش محتاج تعديل في main.js)
 try { if (typeof document !== 'undefined') wireHudEvents(); } catch (e) { console.warn('[hud] wire', e); }
+// إعداد زر الانبطاح (settings.prone) — بيتبعت من شاشة الإعدادات كـsettings_change
+try {
+  if (typeof localStorage !== 'undefined') {
+    const raw = localStorage.getItem('maydan_settings_v1');
+    if (raw) { const j = JSON.parse(raw); if (j && j.prone === true) setTimeout(() => setProneButton(true), 900); }
+  }
+} catch (e) {}
+try { on('settings_change', d => { if (d && d.key === 'prone') setProneButton(!!d.val); }); } catch (e) {}
