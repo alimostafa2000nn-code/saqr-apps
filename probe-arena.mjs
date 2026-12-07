@@ -1,6 +1,6 @@
 import http from 'http'; import fs from 'fs'; import path from 'path';
 import puppeteer from 'puppeteer-core';
-const PORT=8875, root=path.resolve('www');
+const PORT=8877, root=path.resolve('www');
 const types={'.html':'text/html','.js':'text/javascript','.json':'application/json','.css':'text/css','.png':'image/png','.jpg':'image/jpeg','.glb':'model/gltf-binary','.gltf':'model/gltf+json','.woff2':'font/woff2','.ogg':'audio/ogg','.mp3':'audio/mpeg','.wasm':'application/wasm'};
 const srv=http.createServer((q,r)=>{let u=decodeURIComponent(q.url.split('?')[0]); if(u==='/')u='/index.html'; const f=path.join(root,u);
   fs.readFile(f,(e,d)=>{ if(e){r.writeHead(404);r.end('x');return;} r.writeHead(200,{'content-type':types[path.extname(f)]||'application/octet-stream'}); r.end(d); }); });
@@ -15,7 +15,7 @@ try{
   await p.evaluateOnNewDocument(()=>{try{localStorage.setItem('maydan_firstrun_v1',JSON.stringify({done:true,step:99}));localStorage.setItem('maydan_tutorial_v1',JSON.stringify({done:true,at:99}));}catch(e){}});
   await p.goto(`http://127.0.0.1:${PORT}/index.html`,{waitUntil:'load',timeout:60000});
   await p.waitForFunction('window.__START_MATCH',{timeout:120000,polling:500});
-  await p.evaluate(async()=>await Promise.race([window.__START_MATCH('map_arena_yard',{mode:'arena',bots:2,lobbySeconds:3}),new Promise(r=>setTimeout(r,50000))]));
+  await p.evaluate(async()=>await Promise.race([window.__START_MATCH('map_arena_yard',{mode:'arena',bots:1,lobbySeconds:3,countdown:0}),new Promise(r=>setTimeout(r,50000))]));
   await sleep(5000);
   out.st0=await p.evaluate(()=>{ const s=window.__MODES.state(); return {phase:s.phase, mode:s.mode}; });
   out.flow=await p.evaluate(()=>{ try{ return JSON.stringify(window.__MODES.flowStart()).slice(0,120); }catch(e){ return 'E:'+String(e).slice(0,80); } });

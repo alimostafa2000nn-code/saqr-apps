@@ -1094,11 +1094,9 @@ function ensureBuy() {
 /* وضع الساحة (٢٠٠×٢٠٠): مفيش مرحلة شراء — اللاعب بيختار سلاحه في شاشة العدة قبل الولادة.
    شيت «اشتري قبل ما تنزل» كان بيقفز في وشه أول ما يلمس الأرض. */
 function arenaNoBuy() {
-  try {
-    const M2 = (typeof window !== 'undefined') ? window.__MODES : null;
-    const st = (M2 && M2.state) ? M2.state() : null;
-    return !!(st && st.mode === 'arena');
-  } catch (e) { return false; }
+  /* modesState() محصّنة (try/catch + كاش ٢٥٠ms) — النداء جوّه tick، فأي رمي بيوقّف الاقتصاد */
+  const st = modesState();
+  return !!(st && st.mode === 'arena');
 }
 
 export function openBuy(reason) {
