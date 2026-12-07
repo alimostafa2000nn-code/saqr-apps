@@ -144,6 +144,30 @@ html.lefty #ph-slots{right:4vmin;left:auto;bottom:34vmin}
 html.lefty #ph-eye{left:2vmin;right:auto;top:31vmin}
 html.lefty #ph-fl{right:33vmin;left:auto}
 }
+/* ===== تخطيط HUD ببجي — قرار ٨:١٠ (أفقي ٩١٥x٤١٢، نسب من الشاشة) ===== */
+#modehud,#eco-chip,#sb-btn,#xh,#tip,#gren_chip{display:none!important}
+#ph #ph-map{left:0!important;right:auto!important;top:0!important;width:14.2vw!important;height:14.2vw!important;border-radius:0 0 6px 0!important}
+#ph #ph-comp{top:.6vh!important;left:50%!important;width:34vw!important;height:4.4vh!important}
+#ph #ph-time{right:auto!important;left:50%!important;transform:translateX(-50%)!important;top:5.6vh!important;font-size:2.4vh!important}
+#ph #ph-ammo{right:4vw!important;bottom:3.4vh!important;min-width:0!important;padding:0!important;text-align:right!important;align-items:flex-end!important;background:none!important;border:0!important;gap:0!important}
+#ph #ph-ammo svg,#ph #ph-ammo img{display:none!important}
+#ph #ph-mag{font:800 5.4vh/1 'Teko','Oswald',system-ui!important;color:#fff!important;text-shadow:0 2px 0 #000,0 0 8px #000b!important}
+#ph #ph-wn{font:700 1.8vh/1 'Teko','Oswald',system-ui!important;color:#fff!important;text-shadow:0 1px 0 #000!important;margin-top:.3vh!important;opacity:.95!important}
+#ph #ph-w2{font:700 1.6vh/1 'Teko','Oswald',system-ui!important;color:#ffffffb0!important;text-shadow:0 1px 0 #000!important}
+#ph #ph-slots{left:auto!important;right:24vw!important;top:33.5vh!important;bottom:auto!important;flex-direction:column!important;gap:2.2vh!important}
+#ph #ph-slots .sl{width:8.8vw!important;height:8.8vw!important;border-radius:6px!important;font:800 2.6vh/1 'Teko','Oswald',system-ui!important;background:#00000066!important;border:1px solid #ffffff33!important}
+#ph #ph-move{position:absolute!important;left:auto!important;right:37vw!important;top:42vh!important;width:0!important;height:0!important}
+#ph #ph-a-jump,#ph #ph-a-throw,#ph #ph-a-use,#ph #ph-a-crouch{position:absolute!important;right:0!important;width:5.6vw!important;height:5.6vw!important;border-radius:50%!important;background:#00000059!important;border:1px solid #ffffff2e!important}
+#ph #ph-a-jump{top:0!important}
+#ph #ph-a-crouch{top:7.2vw!important}
+#ph #ph-a-use{top:14.4vw!important}
+#ph #ph-a-throw{top:21.6vw!important}
+#ph #ph-aux{right:30vw!important;top:51vh!important;gap:2.4vh!important}
+#ph #ph-eye{right:8vw!important;top:30vh!important;width:10vw!important;height:10vw!important}
+#sq-root #sq-squad{left:0!important;top:15.5vh!important;width:16vw!important}
+#sq-root #sq-hp{position:fixed!important;transform:none!important;left:32.8vw!important;bottom:3.2vh!important;top:auto!important;width:35vw!important;height:3.4vh!important;border-radius:3px!important;background:#00000077!important;border:1px solid #00000099!important;margin:0!important;padding:0!important}
+#sq-root #ph-hpfill{background:#eaeaea!important}
+#sq-root #ph-hptx{display:none!important}
 `;
 
 function mk(tag, id, css) {
@@ -185,6 +209,26 @@ export function initHud(opts) {
   const root = mk('div', 'ph');
   document.body.appendChild(root);
   el.root = root;
+
+  // قرار ٨:١٦: بانل الأهداف/الترتيب بيتشال من الـDOM نهائيًا (مش CSS بس)
+  const killModeHud = () => { try { const m = document.getElementById('modehud'); if (m) m.remove(); } catch (e) {} };
+  killModeHud();
+  try { new MutationObserver(killModeHud).observe(document.body, { childList: true }); } catch (e) {}
+
+  // قرار ٨:١٥: زرار المايك بتاع وكيل الصوت — بنستخدم عنصره (__NET.micNode) مش زرار جديد
+  const placeMic = () => {
+    try {
+      const n = window.__NET && window.__NET.micNode ? window.__NET.micNode() : null;
+      if (!n) return;
+      n.style.position = 'fixed';
+      n.style.right = '3.2vw'; n.style.top = '1.5vh';
+      n.style.left = 'auto'; n.style.bottom = 'auto';
+      n.style.zIndex = '40';
+      n.setAttribute('data-hud-id', 'mic');
+      if (n.parentNode !== document.body) document.body.appendChild(n);
+    } catch (e) {}
+  };
+  placeMic(); setTimeout(placeMic, 1500); setInterval(placeMic, 4000);
 
   // خريطة صغيرة
   const mapBox = mk('div', 'ph-map', 'position:absolute');
@@ -957,7 +1001,6 @@ export function wireHudEvents() {
   sub('economy_level', d => notify('مستوى جديد: ' + ND((d && d.level) || 0), 1));
   sub('economy_kill', () => notify('قتل · XP', 0));
   sub('economy_assist', () => notify('مساعدة · XP', 0));
-  // ٦:٢٣ م — علي: «مش حابب السلاح بفلوس». مفيش عملة في اللعب، فمفيش توست بيعِد عملة.
   if (typeof window !== 'undefined') window.__NOTE = notify; // للاختبار البصري
 }
 

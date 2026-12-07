@@ -2,12 +2,13 @@
 // Button positions/sizes are per-device and saved in localStorage.
 const KEY='maydan_btns_v2';
 const DEF=[
-  {id:'fire',  t:'نار',   x:.690, y:.85,  s:.245, act:'fire'},
-  {id:'ads',   t:'تصويب', x:.53,  y:.91,  s:.13, act:'ads'},
+  // قرار ٨:١٠: النار ١١٠px مركزها (٣٤٠،٧٧٠) / التصويب ٦٥px على (٣٥٥،٦٦٠)
+  {id:'fire',  t:'نار',   br:[4,11.9], s:.379, act:'fire'},
+  {id:'ads',   t:'تصويب', br:[8.1,30.1], s:.223, act:'ads'},
   // ١+٢: «نظر» اتشال (كان تكرار لزرار الكاميرا #ph-eye)، و«بدّل»/«تعمير» بقوا مثبتين
   // بإزاحة vmin ثابتة من الركن اليمين-تحت — مش نِسَب من الارتفاع (كانوا بيقعوا جوّه پانل الفريق).
-  {id:'reload',t:'تعمير', br:[65,30], x:.75, y:.50, s:.09, act:'reload'},
-  {id:'swap',  t:'بدّل',  br:[54.5,30], x:.75, y:.38, s:.09, act:'swap'},
+  {id:'reload',t:'تعمير', br:[18.7,67], s:.213, act:'reload'},
+  {id:'swap',  t:'بدّل',  br:[18.7,80], s:.18, act:'swap'},
 ];
 const ICON = {
   fire: '<svg viewBox="0 0 24 24" width="62%" height="62%"><path d="M3 10.2h10.4l5.6 1.8-5.6 1.8H3z" fill="#fff" transform="rotate(-38 12 12)"/></svg>',
@@ -41,10 +42,11 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
 
   // movement stick (fixed)
   const base=document.createElement('div'),knob=document.createElement('div');
-  base.style.cssText='position:absolute;left:4vmin;bottom:6vmin;width:24vmin;height:24vmin;border-radius:50%;'+
-    'background:#ffffff18;border:2px solid #ffffff40';
-  knob.style.cssText='position:absolute;left:8.5vmin;bottom:10.5vmin;width:15vmin;height:15vmin;border-radius:50%;'+
-    'background:#ffffff30;border:2px solid #ffffff55';
+  // قرار ٨:١٠: العصا دايرة ١٣٠px مركزها (٩٠،٧٧٠) على ٤١٢x٩١٥
+  base.style.cssText='position:absolute;left:4.9vw;bottom:5.3vh;width:19.7vw;height:19.7vw;border-radius:50%;'+
+    'background:#ffffff12;border:2px solid #ffffff33';
+  knob.style.cssText='position:absolute;left:8.7vw;bottom:9.4vh;width:13.5vw;height:13.5vw;border-radius:50%;'+
+    'background:#ffffff2e;border:2px solid #ffffff55';
   root.appendChild(base);root.appendChild(knob);
 
   const els={};
