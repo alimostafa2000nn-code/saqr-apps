@@ -1845,7 +1845,7 @@ function create(ctx) {
     if (!panel) {
       panel = document.createElement('div');
       panel.id = 'modes-flow';
-      panel.style.cssText = 'position:fixed;inset:0;z-index:11;background:#05070cf7;display:none;' +
+      panel.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#05070cf7;display:none;' +
         'flex-direction:column;gap:10px;padding:16px;overflow:auto;direction:rtl;font-family:Cairo,sans-serif;color:#fff';
       (document.body || document.documentElement).appendChild(panel);
     }
@@ -2010,7 +2010,7 @@ function create(ctx) {
     if (!panel) {
       panel = document.createElement('div');
       panel.id = 'modes-pick';
-      panel.style.cssText = 'position:fixed;inset:0;z-index:9;background:#05070cf5;display:none;' +
+      panel.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#05070cf5;display:none;' +
         'flex-direction:column;gap:8px;padding:14px;overflow:auto;direction:rtl;font-family:Cairo,sans-serif;color:#fff';
       const head = document.createElement('div');
       head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;font-size:16px;font-weight:700';
