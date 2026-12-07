@@ -1,0 +1,165 @@
+// اختبارات economy.js من غير متصفح. شغّله من جذر الريبو: node tests/economy.test.mjs
+import { register as registerLoader } from 'node:module';
+registerLoader('./json-loader.mjs', import.meta.url);
+
+/* ---------- شيم DOM + localStorage ---------- */
+const mkEl = () => {
+  const e = {
+    style: {}, dataset: {}, children: [], textContent: '', innerHTML: '', id: '',
+    classList: { _s: new Set(), add(c) { this._s.add(c); }, remove(c) { this._s.delete(c); }, contains(c) { return this._s.has(c); }, toggle() {} },
+    appendChild(c) { this.children.push(c); return c; },
+    addEventListener() {}, removeEventListener() {},
+    querySelector: () => null, querySelectorAll: () => [],
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 0, height: 0 }),
+  };
+  return e;
+};
+const byId = new Map();
+globalThis.document = {
+  createElement: mkEl,
+  head: { appendChild() {} },
+  body: { appendChild(el) { if (el && el.id) byId.set(el.id, el); } },
+  getElementById: id => byId.get(id) || null,
+  querySelector: () => null, querySelectorAll: () => [],
+  addEventListener() {},
+};
+const store = new Map();
+globalThis.localStorage = {
+  getItem: k => (store.has(k) ? store.get(k) : null),
+  setItem: (k, v) => store.set(k, String(v)),
+  removeItem: k => store.delete(k),
+  clear: () => store.clear(),
+};
+globalThis.window = globalThis;
+globalThis.addEventListener = () => {};
+
+const { registry, on, emit } = await import('../src/shared.js');
+await import('../src/modules/economy.js');
+const E = await import('../src/modules/economy.js');
+
+let pass = 0, fail = 0;
+const ok = (c, m) => { c ? (pass++, console.log('PASS', m)) : (fail++, console.log('FAIL', m)); };
+
+const mod = registry.get('economy');
+ok(!!mod && typeof mod.init === 'function', 'economy module registered');
+
+/* ---------- حساب المستوى ---------- */
+ok(E.xpForLevel(1) === 300 && E.xpForLevel(2) === 450 && E.xpForLevel(3) === 600, 'XP ladder 300/450/600');
+ok(E.levelOf(0) === 1 && E.levelOf(299) === 1, 'level 1 below the first step');
+ok(E.levelOf(300) === 2 && E.levelOf(750) === 3, 'level 2 at 300, level 3 at 750');
+ok(E.xpInLevel(750) === 0 && E.xpInLevel(800) === 50, 'XP inside the level');
+
+/* ---------- التشغيل ---------- */
+const bots = [];
+const ctx = {
+  P: { x: 0, z: 0, hp: 100, dead: 0 },
+  W: { id: 'm416', mag: 30 },
+  bots,
+  scene: {}, camera: {}, boxes: [], worldMeshes: [], loot: [],
+};
+mod.init(ctx);
+const hook = globalThis.__ECO;
+ok(!!hook, '__ECO hook exists');
+ok(hook.state().level === 1, 'fresh profile starts at level 1');
+ok(hook.state().coins === 50, 'init grants the daily login reward (50)');
+
+/* ---------- مكافأة الدخول ---------- */
+const d2 = E.dailyLogin();
+ok(d2.newDay === false && d2.coins === 0, 'second login the same day pays nothing');
+E.__test.setProfile({ login: { streak: 0, lastDay: '', day: 0 }, coins: 0 });
+const d1 = E.dailyLogin();
+ok(d1.newDay === true && d1.streak === 1 && d1.coins === 50, 'first login of the day pays 50');
+E.__test.setProfile({ login: { streak: 3, lastDay: E.__test.dayKey(new Date(Date.now() - 86400000)), day: 0 }, coins: 0 });
+const d3 = E.dailyLogin();
+ok(d3.streak === 4 && d3.coins === 80, 'consecutive days raise the reward (day 4 = 80)');
+
+/* ---------- تسجيل مباراة ---------- */
+const live1 = { kills: 4, deaths: 2, damage: 420, hits: 12, shots: 30, headshots: 2, weaponKills: { m416: 4 }, map: 'map_classic_falcon', mode: 'classic', duration: 240 };
+const res1 = { winner: 0, draw: false, duration: 240, mode: 'classic', scoreboard: [{ human: false }, { human: true }] };
+const s1 = E.recordMatch(res1, live1);
+ok(s1.win === true && s1.firstWin === true, 'win + first win of the day');
+ok(s1.coins === 20 + 4 * 10 + 40 + 150, 'coins: base + kills + win + first-win bonus (got ' + s1.coins + ')');
+ok(s1.xp > 40 + 4 * 25, 'XP includes kills and the win bonus');
+ok(s1.row.acc === 40, 'accuracy 12/30 = 40%');
+ok(hook.state().matches === 1 && hook.profile().stats.wins === 1, 'stats: 1 match, 1 win');
+ok(hook.profile().history.length === 1, 'match saved in history');
+
+const s1b = E.recordMatch(res1, live1);
+ok(s1b.firstWin === false, 'first-win bonus only once per day');
+
+/* ---------- مهام ---------- */
+const L = E.missionList();
+ok(L.daily.length === 3 && L.weekly.length === 3, '3 daily + 3 weekly missions');
+// مهمة معروفة: اقتل ٥
+E.__test.setProfile({
+  missions: {
+    day: E.__test.dayKey(), week: E.__test.weekKey(),
+    daily: [{ id: 'd_kill5', metric: 'kills', goal: 5, coins: 80, xp: 50, prog: 0, claimed: false }],
+    weekly: [{ id: 'w_kill20', metric: 'kills', goal: 20, coins: 250, xp: 180, prog: 0, claimed: false }],
+  },
+});
+E.recordMatch({ winner: 0, draw: false, duration: 120, scoreboard: [{ human: true }] },
+  { kills: 3, deaths: 1, shots: 10, hits: 5, duration: 120, weaponKills: { m416: 3 } });
+let mm = E.missionList().daily[0];
+ok(mm.prog === 3, 'kill mission counts match kills (3/5)');
+ok(E.claimMission('d_kill5').ok === false, 'cannot claim an unfinished mission');
+E.recordMatch({ winner: 0, draw: false, duration: 120, scoreboard: [{ human: true }] },
+  { kills: 2, deaths: 1, shots: 10, hits: 5, duration: 120, weaponKills: { m416: 2 } });
+mm = E.missionList().daily[0];
+ok(mm.prog === 5, 'mission caps at its goal');
+const beforeCoins = hook.profile().coins;
+const c = E.claimMission('d_kill5');
+ok(c.ok === true && hook.profile().coins === beforeCoins + 80, 'claim pays the mission coins');
+ok(E.claimMission('d_kill5').ok === false, 'mission cannot be claimed twice');
+ok(E.missionList().weekly[0].prog === 5, 'weekly mission tracks the same kills');
+
+/* ---------- الصندوق والمقتنيات ---------- */
+ok(hook.profile().boxes >= 1, 'match end opens a reward box');
+const box = E.openBox(12345);
+ok(!!box && !!box.item, 'box opens to a cosmetic item');
+ok(hook.profile().boxes >= 2, 'opened-box counter keeps rising');
+
+/* ---------- سجل ٢٠ ---------- */
+for (let i = 0; i < 25; i++) E.recordMatch({ winner: 1, draw: false, duration: 60, scoreboard: [{ human: true }] }, { kills: 1, deaths: 1, shots: 4, hits: 2, duration: 60, weaponKills: {} });
+ok(hook.profile().history.length === 20, 'history keeps the last 20 matches');
+
+/* ---------- المستوى ---------- */
+const beforeLv = hook.profile().level;
+E.__test.setProfile(Object.assign(hook.profile(), { xp: 0, level: 1 }));
+const up = E.recordMatch({ winner: 0, draw: false, duration: 600, scoreboard: [{ human: true }] }, { kills: 20, deaths: 0, damage: 2000, hits: 60, shots: 80, headshots: 6, duration: 600, weaponKills: { m416: 20 } });
+ok(up.levels.length > 0 && up.level > 1, 'big match levels the player up');
+ok(hook.profile().stats.flawless >= 1, 'flawless match counted');
+
+/* ---------- سلاح ---------- */
+const wp = hook.profile().weapons.m416;
+ok(!!wp && wp.kills >= 20, 'weapon kill counter follows kills');
+ok(wp.level >= 3, 'weapon level up every 10 kills');
+
+/* ---------- متابعة المباراة: القتل والطلقات ---------- */
+E.resetLive();
+bots.length = 0;
+bots.push({ alive: true, hp: 100, m: { visible: true } });
+emit('hit', { target: 'bot0', damage: 40, head: false, by: 'player' });
+ok(E.liveState().damage === 40 && E.liveState().hits === 1, 'hit event feeds damage and hits');
+ctx.W.mag = 30;
+E.tickLive(0.016, performance.now());
+ctx.W.mag = 27;
+E.tickLive(0.016, performance.now());
+ok(E.liveState().shots === 3, 'shots counted from magazine drops');
+bots[0].m.visible = false;
+E.tickLive(0.016, performance.now());
+ok(E.liveState().kills === 1, 'bot going down after a hit counts as a kill');
+emit('player_death', {});
+ok(E.liveState().deaths === 1 && E.liveState().flawless === false, 'death counted, flawless lost');
+
+/* ---------- الحفظ ---------- */
+const raw = localStorage.getItem('maydan_economy_v1');
+ok(!!raw && JSON.parse(raw).stats.matches > 0, 'profile saved to localStorage');
+
+/* ---------- الواجهة ---------- */
+const opened = hook.open('missions');
+ok(opened === true, 'panel opens');
+ok(typeof document.getElementById('eco-chip').innerHTML === 'string', 'chip renders');
+
+console.log(fail ? '\n' + fail + ' FAILED, ' + pass + ' passed' : '\nALL ECONOMY TESTS PASSED (' + pass + ' passed)');
+process.exit(fail ? 1 : 0);
