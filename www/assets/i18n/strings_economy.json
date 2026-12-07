@@ -113,5 +113,6 @@
   "contract": "عقد",
   "contract_done": "العقد خلص",
   "sold": "اتبيع",
-  "loot_value": "قيمة اللوت"
+  "loot_value": "قيمة اللوت",
+  "no_need": "مش محتاجه"
 }

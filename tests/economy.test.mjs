@@ -266,5 +266,18 @@ ok4(sld.ok === true && Wm.slots.indexOf('m416') < 0, 'selling removes the sold w
 ok4(Wm.slots.indexOf('ump45') >= 0, 'the other slot weapon stays in hand');
 ok4(E.matchMoney().money === 100 + 400, 'selling an M416 returns half its price (400)');
 
+/* ---------- ريجريشن ٢: منع الشرا اللي مالوش لازمة ومنع «حيّ وميّت» ---------- */
+E.startMatchEconomy();
+E.__test.M.money = 3000;
+ctx.P.hp = 100; ctx.P.dead = 0;
+ok4(E.buy('med').ok === false, 'medkit refused at full health');
+ctx.P.hp = 40;
+ok4(E.buy('med').ok === true && ctx.P.hp === 90, 'medkit heals 50 when hurt');
+ctx.P.hp = 0; ctx.P.dead = 1;
+ok4(E.buy('med').ok === false, 'medkit never heals a dead player');
+ctx.P.dead = 0; ctx.P.hp = 100;
+E.buy('armor');
+ok4(E.matchMoney().armor === 50, 'armor bought once');
+ok4(E.buy('armor').ok === false, 'second armor refused (already at max)');
 console.log(fail ? '\n' + fail + ' FAILED, ' + pass + ' passed' : '\nALL ECONOMY TESTS PASSED (' + pass + ' passed)');
 process.exit(fail ? 1 : 0);

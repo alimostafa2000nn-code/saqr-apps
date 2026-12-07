@@ -492,7 +492,7 @@ export const CONTRACTS = [
 
 const M = {
   on: false, money: 0, armor: 0, buyUntil: 0, spent: 0, earned: 0,
-  lastBuy: [], contract: null, contractProg: 0, survAcc: 0, lootSeen: new Map(),
+  lastBuy: [], contract: null, contractProg: 0, survAcc: 0, lootSeen: new Map(), lootLen: -1, lootAt: 0,
 };
 
 export function weaponPrice(id) {
@@ -513,7 +513,9 @@ export function startMatchEconomy() {
   M.on = true; M.money = MATCH.start; M.armor = 0; M.spent = 0; M.earned = 0;
   M.lastBuy = []; M.contractProg = 0; M.survAcc = 0; M.lootSeen.clear();
   M.contract = CONTRACTS[Math.floor(Math.random() * CONTRACTS.length)];
-  openBuy('start');
+  const st = modesState();
+  if (!st || st.mode !== 'training') openBuy('start');   // التدريب بيبدأ من غير شيت شرا، عشان ميعطّلش الدليل
+
 }
 export function endMatchEconomy(win) {
   if (!M.on) return;
@@ -544,6 +546,11 @@ export function buy(key) {
   else if (key === 'cover') { price = MATCH.prices.cover; label = tr('i_cover', 'حاجز'); }
   else return { ok: false, why: 'bad_key' };
   if (M.money < price) return { ok: false, why: 'money' };
+  if (key === 'med') {
+    const P0 = CTX && CTX.P;
+    if (!P0 || P0.dead || (P0.hp || 0) >= 100) { toastMsg(tr('no_need', 'مش محتاجه')); return { ok: false, why: 'full' }; }
+  }
+  if (key === 'armor' && M.armor >= MATCH.armorHp) { toastMsg(tr('no_need', 'مش محتاجه')); return { ok: false, why: 'full' }; }
 
   // تطبيق الحاجة
   if (key.indexOf('w:') === 0) {
@@ -641,8 +648,13 @@ function startLive(map, mode) {
 }
 
 let CTX = null;
+let stateCache = null, stateAt = 0;
 function modesState() {
-  try { return modesMod.state ? modesMod.state() : null; } catch (e) { return null; }
+  const t = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  if (stateCache && t - stateAt < 250) return stateCache;   // state() بيبني مصفوفات كل نداء، فبنكاش 4 مرات/ثانية
+  stateAt = t;
+  try { stateCache = modesMod.state ? modesMod.state() : null; } catch (e) { stateCache = null; }
+  return stateCache;
 }
 
 function botAlive(b) {
@@ -686,8 +698,12 @@ function tick(dt, now) {
       if (M.survAcc >= MATCH.survivalEvery) { M.survAcc = 0; matchAdd(MATCH.survival); refreshChip(); }
     }
     // قيمة اللوت بالندرة: اللي بيتشال وانت جنبه بيتحول فلوس
-    const seen = new Map();
     const arr = ctx.loot || [];
+    if (arr.length === M.lootLen && Date.now() - (M.lootAt || 0) < 1000) {
+      // مفيش تغيير في عدد قطع اللوت، مش محتاجين نعيد بناء الخريطة كل فريم
+    } else {
+    M.lootLen = arr.length; M.lootAt = Date.now();
+    const seen = new Map();
     for (let i = 0; i < arr.length; i++) {
       const it = arr[i]; if (!it || !it.m || !it.m.position) continue;
       seen.set(it, { x: it.m.position.x, z: it.m.position.z, tier: it.tier || 'common' });
@@ -706,6 +722,7 @@ function tick(dt, now) {
       }
     }
     M.lootSeen = seen;
+    }
     if (M.buyUntil && Date.now() > M.buyUntil) { M.buyUntil = 0; hideBuy(); }
     if (M.buyUntil) renderBuyTimer();
   }
@@ -773,7 +790,9 @@ function ensureBuy() {
   const d = document.createElement('div');
   d.id = 'eco-buy';
   d.addEventListener('click', e => {
-    const t = e.target; if (!t || !t.dataset) return;
+    const raw = e.target; if (!raw) return;
+    const t = (raw.closest && raw.closest('[data-buy],[data-last],[data-closebuy]')) || raw;
+    if (!t || !t.dataset) return;
     if (t.dataset.buy) { buy(t.dataset.buy); }
     else if (t.dataset.last) { repeatLoadout(); }
     else if (t.dataset.closebuy) { M.buyUntil = 0; hideBuy(); }
@@ -1144,7 +1163,10 @@ export function closePanel() {
 }
 
 function onPanelClick(e) {
-  const t = e.target;
+  const raw = e.target;
+  if (!raw) return;
+  const hit = raw.closest ? raw.closest('[data-close],[data-tab],[data-claim],[data-equip],[data-buy],[data-prev],[data-season]') : null;
+  const t = hit || raw;
   if (!t || !t.dataset) return;
   if (t.dataset.close) { closePanel(); return; }
   if (t.dataset.tab) { el.tab = t.dataset.tab; renderPanel(); return; }
