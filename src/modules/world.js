@@ -258,6 +258,10 @@ export const MAP_SIDES = { small: 100, medium: 150, large: 200 };
 // نسب قديمة للتوافق (نسبة من ٩٠٠م) — بتتحوّل لأمتار
 export const MAP_SIZES = { small: 100 / 900, medium: 150 / 900, large: 200 / 900, xlarge: 1.35 };
 
+// أرقام نسخ الخرائط (variant) — الرقم ده هو اللي بيتقرا من ?variant= أو cfg.variant في main.js
+// ١ = «الساحة» (٦٥م لأقل من ٦ لاعبين) · ٢ = مستودع قديم · ٣ = «وادي» (٢٠٠م) · ٤ = «واو» (٢٠٠م)
+export const VARIANT_ARENA = 1, VARIANT_YARD = 2, VARIANT_VALLEY = 3, VARIANT_WAW = 4;
+
 // طول ضلع الخريطة بالأمتار حسب عدد اللاعبين: ٢٠ → ٢٠٠م · ١٠ → ١٤٢م · ٤ → ٩٠م
 export function sideForPlayers(n) {
   const p = Number(n);
@@ -373,10 +377,6 @@ export function scaleTiny(j, s, variant) {
   const half = 450 * s;
   const mul = (v) => { if (!v || typeof v[0] !== 'number') return; v[0] = +(v[0] * s).toFixed(3); if (typeof v[2] === 'number') v[2] = +(v[2] * s).toFixed(3); };
   // ===== مستودع: مبنى رئيسي ٢٠×١٤ في النص + ٣ أصغر على ١٠–١٢م فراغ =====
-  const cand = (j.buildings || []).filter((b) => b.size[1] >= 2.6 && b.size[1] <= 9 &&
-    b.size[0] >= 6 && b.size[0] <= 26 && b.size[2] >= 6 && b.size[2] <= 26);
-  const pool = cand.length >= 4 ? cand : (j.buildings || []);
-  const four = pool.slice(0, 4);
   // المقاسات والمواضع: المستودع الرئيسي + ٣ ملاحق
   // نسختين من نفس العدّة: (١) مستودع كبير في النص وملاحق قريبة، (٢) مستودع أصغر
   // والملاحق متباعدة وساحة مفتوحة في النص
@@ -391,16 +391,20 @@ export function scaleTiny(j, s, variant) {
     { x: 14, z: -15, w: 6, h: 3.8, d: 5.5, r: 40 },
   ];
   const plan = V === 2 ? plan2 : plan1;
-  const useN = Math.min(plan.length, pool.length);
-  j.buildings = j.buildings || [];
-  pool.slice(0, useN).forEach((b, i) => {
-    const q = plan[i];
-    b.position[0] = q.x; b.position[2] = q.z;
-    b.size = [q.w, q.h, q.d];
-    b.rotation_y = q.r;
-    b.__cluster = 0;
-  });
-  j.buildings = pool.slice(0, useN);
+  // بيوت الساحة بتتبني هنا من الصفر — مش مستعارة من ملف الخريطة المصدر.
+  // السبب المقيس: مع `map_arena_saqr` كان أول مبنيين فيه واحد دورين وواحد دور واحد،
+  // والسلم الرئيسي كان بيوقف اللاعب (٤٨ خطوة من غير صعود). دلوقتي أي معرّف خريطة
+  // بيدي نفس البيتين بنفس الأدوار والمقاس.
+  j.buildings = plan.map((q, i) => ({
+    id: 'arena_h' + i,
+    position: [+q.x.toFixed(2), 0, +q.z.toFixed(2)],
+    size: [q.w, q.h, q.d],
+    rotation_y: q.r,
+    floors: 2,
+    material: i === 0 ? 'stone' : 'concrete',
+    roof: true,
+    __cluster: 0
+  }));
   // ===== سقالة (catwalk) جوّه المستودع: سطح مشي ٣٫٢م + درج ٨ درجات + درابزين =====
   {
     const CY = plan[0].h >= 5.2 ? 3.3 : 2.6, W = plan[0].w, D = plan[0].d;
@@ -427,6 +431,8 @@ export function scaleTiny(j, s, variant) {
     if (typeof window !== 'undefined') window.__CATWALK = { floors };
   }
   // ===== حواجز وسواتر في الساحة بين البيتين =====
+  // (بنجمعهم في مصفوفة ونحطهم في j.walls **بعد** arenaRing — لأنه بيمسح j.walls)
+  const arenaBars = [];
   if (V !== 2) {
     const bars = [
       [-8.0, -3.5, 6.0, 1.7, 0.5], [8.0, -3.5, 6.0, 1.7, 0.5],
@@ -436,7 +442,7 @@ export function scaleTiny(j, s, variant) {
       [-6.5, 8.5, 0.5, 1.8, 4.5], [6.5, 8.5, 0.5, 1.8, 4.5], [0, -6.5, 4.5, 1.6, 0.5],
       [-16.5, 4.0, 0.5, 2.0, 5.0], [16.5, 4.0, 0.5, 2.0, 5.0], [-3.0, -1.5, 2.5, 1.1, 0.5],
     ];
-    const bar = (bx, bz, bw, bh, bd) => j.walls.push({ id: 'arena_bar' + j.walls.length, position: [bx, bh / 2, bz], size: [bw, bh, bd], rotation_y: 0, material: 'mud_brick', solid: true });
+    const bar = (bx, bz, bw, bh, bd) => { const o = { id: 'arena_bar' + arenaBars.length, position: [bx, bh / 2, bz], size: [bw, bh, bd], rotation_y: 0, material: 'mud_brick', solid: true }; arenaBars.push(o); j.walls.push(o); };
     for (const [bx, bz, bw, bh, bd] of bars) bar(bx, bz, bw, bh, bd);
     j.cover = j.cover || [];
     for (let i = 0; i < 16; i++) {
@@ -452,28 +458,39 @@ export function scaleTiny(j, s, variant) {
     return t;
   });
   j.walls = (j.walls || []).slice(0, 6).map((w, i) => { const a = (i / 6) * Math.PI * 2 + 0.5; const rr = half * 0.8; w.position = [+(Math.cos(a) * rr).toFixed(2), 0, +(Math.sin(a) * rr).toFixed(2)]; if (w.size) { const al = w.size[0] >= w.size[2] ? 0 : 2; w.size[al] = +(Math.min(w.size[al], 8) * s * 6).toFixed(2); } return w; });
-  // الغطا: صناديق جوه المستودع + حواجز في الممرات (مش على خط النظر من السبانات)
-  j.cover = (j.cover || []).slice(0, 18).map((o, i) => {
-    let x, z;
-    if (i < 7) {                       // جوه المستودع ٢٠×١٤
-      x = -5.6 + (i % 4) * 3.9; z = -3.0 + Math.floor(i / 4) * 4.6;
-    } else if (i < 12) {               // ممر بين المستودع والملاحق
-      const a = (i - 7) / 5 * Math.PI * 2 + 0.6;
-      x = Math.cos(a) * 12.5; z = Math.sin(a) * 12.5;
-    } else {                           // بره على الأطراف
-      const a = (i - 12) / 6 * Math.PI * 2 + 1.1;
-      x = Math.cos(a) * 24; z = Math.sin(a) * 24;
+  // الغطا بيتولد هنا كمان — مش مستعار من ملف الخريطة المصدر (كان بيلقط «كشك سوق» ٥×٤م
+  // من خريطة تانية ويحطه جوّه البيت على الدرج). مقاسات ثابتة، ومش جوّه بيت ولا بره الساحة.
+  {
+    const inHouse = (x, z) => plan.some(q => Math.abs(x - q.x) < q.w / 2 + 1.0 && Math.abs(z - q.z) < q.d / 2 + 1.0);
+    j.cover = [];
+    const cov = (x, z, type, r) => {
+      if (inHouse(x, z) || Math.hypot(x, z) > half - 3.5) return;
+      const w2 = type === 'barrel' ? 0.9 : 1.3;
+      j.cover.push({ id: 'arena_c' + j.cover.length, position: [+x.toFixed(2), 0, +z.toFixed(2)], size: [w2, type === 'barrel' ? 1.1 : 1.2, w2], rotation_y: r || 0, type });
+    };
+    for (let i = 0; i < 16; i++) {                       // حلقة حوالين النص
+      const a = (i / 16) * Math.PI * 2 + 0.4, rr = 5.5 + (i % 4) * 3.0;
+      cov(Math.cos(a) * rr, Math.sin(a) * rr, i % 3 === 0 ? 'barrel' : 'crate', (i * 37) % 180);
     }
-    o.position = [+x.toFixed(2), 0, +z.toFixed(2)];
-    o.rotation_y = (i * 37) % 360;
-    return o;
-  });
+    for (let i = 0; i < 10; i++) {                       // سواتر على الممرات
+      const a = (i / 10) * Math.PI * 2 + 0.15, rr = half * 0.62;
+      cov(Math.cos(a) * rr, Math.sin(a) * rr, i % 2 ? 'crate' : 'barrel', (i * 53) % 180);
+    }
+  }
   j.loot_points = (j.loot_points || []).slice(0, 24).map((lp, i) => { const pv = lp && lp.position ? lp.position : lp; const a = (i / 24) * Math.PI * 2; const rr = half * (0.18 + (i % 5) * 0.13); if (pv) { pv[0] = +(Math.cos(a) * rr).toFixed(2); pv[2] = +(Math.sin(a) * rr).toFixed(2); } return lp; });
   j.vehicle_spawns = (j.vehicle_spawns || []).slice(0, 2).map((v, i) => { const pv = v.position || v; const a = i ? Math.PI : 0; if (pv) { pv[0] = +(Math.cos(a) * half * 0.45).toFixed(2); pv[2] = +(Math.sin(a) * half * 0.45).toFixed(2); } return v; });
   for (const g of (j.ground || [])) { mul(g.position); if (g.size && g.id !== 'ground_main') { g.size[0] = +(g.size[0] * s).toFixed(2); g.size[2] = +(g.size[2] * s).toFixed(2); } }
   for (const team of Object.values(j.spawns || {})) for (const sp of (team || [])) mul(sp.position || sp);
   arenaRing(j, half);            // الحيطة والأرضية قبل السبان عشان السبانات ما تطلعش جوّه حيطة
+  for (const w of arenaBars) j.walls.push(w);   // الحواجز ترجع بعد ما arenaRing صفّر j.walls
   placeSpawnsNearBuildings(j);   // الساحة: ٩–١١م من وش مبنى
+  // اتجاه السبانات: يبصّوا على نص الساحة. قبل كده كانوا بيبصّوا على حيطة المحيط
+  // (سبان على ٢.٢م من حيطة) — أول منظر للاعب. forward = (-sin yaw, -cos yaw) زي player.js.
+  for (const team of Object.values(j.spawns || {})) for (const sp of (team || [])) {
+    const p = sp && sp.position ? sp.position : (Array.isArray(sp) ? sp : null);
+    if (!p || Array.isArray(sp)) continue;
+    sp.rotation_y = +(Math.atan2(p[0], p[2]) * 180 / Math.PI).toFixed(1);
+  }
   dressBuildings(j);
   // ===== النسخة ٢: ساحة مفتوحة في النص، الملاحق متباعدة، غطا ونقاط بداية مختلفة =====
   if (V === 2) {
@@ -520,14 +537,14 @@ export function scaleTiny(j, s, variant) {
     if (Array.isArray(j.bounds.size_m)) { j.bounds.size_m[0] = +(900 * s).toFixed(2); j.bounds.size_m[1] = +(900 * s).toFixed(2); }
   }
   j.__townR = townRadius(j);
-  j.__clusters = [{ x: 0, z: 0, n: four.length }];
+  j.__clusters = [{ x: 0, z: 0, n: plan.length }];
   if (typeof window !== 'undefined') window.__SCALED_MAP = j;
   return j;
 }
 
 
 // ===========================================================================
-// خريطة الوادي (variant=3): ٢٠٠×٢٠٠ — وادي بين سلسلتين صخريتين، ممر مائي في النص،
+// خريطة «وادي» (variant=3): ٢٠٠×٢٠٠ — وادي بين سلسلتين صخريتين، ممر مائي في النص،
 // ٣ مناطق (قرية شمال / مزرعة وسط-شرق / مخيم جنوب)، ونفس نظام الإحداثيات والمفاتيح.
 // الإحداثيات مكتوبة في «فضاء ٢٠٠م» وبعدين تتضرب في M، فلو المقاس اتغير الأرقام تتحرك معاه.
 // ===========================================================================
@@ -731,7 +748,7 @@ export function buildValleyMap(j, s) {
 
 
 // ===========================================================================
-// خريطة الساحل (variant=4): ٢٠٠×٢٠٠ — بحر في الجنوب، شط رملي، رصيف بمراكب،
+// خريطة «واو» (variant=4، كانت اسمها الساحل): ٢٠٠×٢٠٠ — بحر في الجنوب، شط رملي، رصيف بمراكب،
 // بيوت صيادين بأزقة ضيقة، وتل المنارة شمال. نفس نظام الإحداثيات والمفاتيح.
 // ===========================================================================
 export function buildCoastMap(j, s) {
@@ -990,7 +1007,22 @@ export function placeSpawnsNearBuildings(j, teams) {
   for (const b of bs) solids.push([b.position[0], b.position[2], b.size[0] / 2, b.size[2] / 2]);
   for (const w of (j.walls || [])) if (w.solid !== false && w.size) solids.push([w.position[0], w.position[2], w.size[0] / 2, w.size[2] / 2]);
   for (const c of (j.cover || [])) if (c.size) solids.push([c.position[0], c.position[2], c.size[0] / 2, c.size[2] / 2]);
-  const clear = (x, z) => { for (const s2 of solids) if (Math.abs(x - s2[0]) < s2[2] + 1.2 && Math.abs(z - s2[1]) < s2[3] + 1.2) return false; return true; };
+  // فراغ ٢٫٥م حوالين نقطة السبان من كل صندوق صلب في أي اتجاه (كان ١.٢م وبس على المحورين)
+  const PAD = 2.5;
+  const clear = (x, z) => { for (const s2 of solids) if (Math.abs(x - s2[0]) < s2[2] + PAD && Math.abs(z - s2[1]) < s2[3] + PAD) return false; return true; };
+  // أقرب نقطة نضرة: دوامة حوالين النقطة — السبان مايفضلش جوّه علبة أبدًا
+  const nearestClear = (x, z, lim) => {
+    if (clear(x, z)) return [x, z];
+    for (let r = 0.5; r <= 9; r += 0.5) {
+      for (let k = 0; k < 24; k++) {
+        const a = (k / 24) * Math.PI * 2;
+        const nx = +(x + Math.cos(a) * r).toFixed(2), nz = +(z + Math.sin(a) * r).toFixed(2);
+        if (Math.abs(nx) > lim || Math.abs(nz) > lim) continue;
+        if (clear(nx, nz)) return [nx, nz];
+      }
+    }
+    return [x, z];
+  };
   // أقرب مبنى (مسافة من الوش) — عشان السبان مايبقاش لازق في مبنى تاني
   const nearestBld = (x, z) => {
     let best = 1e9;
@@ -1041,6 +1073,7 @@ export function placeSpawnsNearBuildings(j, teams) {
           }
         }
       }
+      [px, pz] = nearestClear(px, pz, half);
       const pv = sp.position || sp;
       pv[0] = +px.toFixed(2); pv[2] = +pz.toFixed(2);
       const dx = a.position[0] - px, dz = a.position[2] - pz;
@@ -1238,8 +1271,8 @@ export function scaleSmall(j, s, variant) {
 export function scaleMapJson(j, s, variant) {
   if (!j || !(s > 0) || s === 1) return j;
   const V = +(variant || (typeof window !== 'undefined' && window.__MAP_VARIANT) || 1);
-  if (V === 3) return buildValleyMap(j, s);
-  if (V === 4) return buildCoastMap(j, s);
+  if (V === VARIANT_VALLEY) return buildValleyMap(j, s);
+  if (V === VARIANT_WAW) return buildCoastMap(j, s);
   if (s < 0.35) return scaleSmall(j, s, variant);   // ٢٠٠م وأصغر = خريطة صغيرة (تقليل عدد + مقياس موحّد)
   const R = j.__townR || townRadius(j);
   j.__townR = R;
