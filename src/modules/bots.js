@@ -26,6 +26,21 @@ import { get, register } from '../shared.js';
 import { pointBoxes, segmentBoxes } from '../spatial.js';
 import * as chars from './character.js';
 
+/* 514: قنبلة على آخر مكان شاف فيه اللاعب — بترجع true بس لو قنبلة اترمت فعلًا.
+   ctx.grenadeAt بيرجّع false وهو مش موصول (main.js:1036)، فبنكمل على
+   grenades.throwAt ثم الپابليك هوك window.__GREN.throwAt. */
+export function nadeAt(b, x, z, ctx, getMod) {
+  const team = b && b.team;
+  const ga = ctx && ctx.grenadeAt;
+  if (typeof ga === 'function') { try { if (ga(x, z, team) === true) return true; } catch (e) {} }
+  let gr = null;
+  try { gr = getMod ? getMod('grenades') : null; } catch (e) {}
+  if (gr && typeof gr.throwAt === 'function') { try { if (gr.throwAt(x, z, team) === true) return true; } catch (e) {} }
+  const h = (typeof window !== 'undefined') ? window.__GREN : null;
+  if (h && typeof h.throwAt === 'function') { try { return h.throwAt(x, z, team) === true; } catch (e) {} }
+  return false;
+}
+
 // ---------------------------------------------------------------------------
 // ١) جدول الصعوبة — كل مستوى رقمه مختلف في كل خانة
 // ---------------------------------------------------------------------------
@@ -1063,16 +1078,8 @@ function think(b, now) {
     const dP = Math.hypot(b.seenX - b.x, b.seenZ - b.z);
     if (dP > 8 && dP < 28) {
       b.nadeCool = now + 12000;
-      // 514: ctx.grenadeAt الأول، وبعدها grenades.throwAt (فريق الأسلحة) — من غير import
-      let thrown = false;
-      const ga = S.ctx && S.ctx.grenadeAt;
-      if (typeof ga === 'function') { try { ga(b.seenX, b.seenZ, b.team); thrown = true; } catch (e) {} }
-      if (!thrown) {
-        try {
-          const gr = get('grenades');
-          if (gr && typeof gr.throwAt === 'function') { gr.throwAt(b.seenX, b.seenZ, b.team); }
-        } catch (e) {}
-      }
+      // 514: ctx.grenadeAt الأول، وبعدها grenades.throwAt ثم window.__GREN.throwAt
+      nadeAt(b, b.seenX, b.seenZ, S.ctx, get);
     }
   }
 
