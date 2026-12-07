@@ -40,6 +40,135 @@ export const CFG = {
   shakeBoom: 1.0,
 };
 
+/* ---------- ٧٦٠: المنطقة الزرقاء (طلب علي ٤:٣٣، بنسخة سهلة مش قاتلة) ----------
+   علي قال «عاوزها سهلة مش صعبة، ضحك زي ميمز» — يعني المنطقة بتعمل حركة وضغط،
+   مش بتقتل بسرعة: أول قفل بعد ٩٠ ثانية، كل قفل بياخد ٤٠ ثانية، والضرر بره الدايرة
+   بسيط (١ إلى ٢.٤ في الثانية) فاللاعب عنده دقيقة+ يرجع. */
+export const ZONE = {
+  startS: 90,        // أول قفل بعد ٩٠ ثانية من بداية الماتش
+  shrinkS: 40,       // مدة القفل نفسه
+  holdS: 45,         // راحة بعد كل قفل
+  radii: [0.92, 0.62, 0.40, 0.18],   // نصف القطر كنسبة من نصف الخريطة، مرحلة ورا مرحلة
+  dps: [1, 1.6, 2.4],                // ضرر في الثانية بره الدايرة — خفيف بالقصد
+  wallH: 60,         // ارتفاع الحاجز الأزرق
+  wallAlpha: 0.16,   // شفافية الحاجز (كان ٠.١ ومكانش بيبان على الرمل)
+  ringH: 1.6,        // حلقة فاتحة على الأرض عشان الحد يبان وانت بعيد
+  ringAlpha: 0.55,
+};
+
+const ZS = { active: false, t0: 0, cx: 0, cz: 0, half: 125, r: 0, dps: 0, phase: -1,
+  mesh: null, ring: null, acc: 0, lock: false };
+
+const easeIO = t => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+
+// حساب الدايرة في لحظة معيّنة (ثانية من بداية الماتش) — دالة صافية عشان تتست من غير مشهد
+export function zoneAt(sec, half) {
+  const H = (half > 0 ? half : 125);
+  const R = ZONE.radii.map(k => k * H);
+  if (!(sec >= ZONE.startS)) return { active: false, phase: -1, r: R[0], dps: 0, shrinking: false, t: 0 };
+  const per = ZONE.shrinkS + ZONE.holdS;
+  const k = Math.floor((sec - ZONE.startS) / per);
+  // آخر مرحلة: الدايرة بتفضل على أصغر قطر — مفيش لوب بيرجّعها تكبر تاني
+  if (k >= R.length - 1) return { active: true, phase: R.length - 2, r: R[R.length - 1],
+    dps: ZONE.dps[ZONE.dps.length - 1], shrinking: false, t: 1 };
+  const into = (sec - ZONE.startS) - k * per;
+  const i = Math.min(k, R.length - 2);
+  const shrinking = into < ZONE.shrinkS;
+  const t = Math.min(1, into / ZONE.shrinkS);
+  const r = shrinking ? R[i] + (R[i + 1] - R[i]) * easeIO(t) : R[i + 1];
+  const dps = ZONE.dps[Math.min(i, ZONE.dps.length - 1)];
+  return { active: true, phase: i, r, dps, shrinking, t: +t.toFixed(3) };
+}
+
+// هل النقطة بره الدايرة؟ (الدالة الصافية اللي الضرر بيعتمد عليها)
+export function zoneOutside(z, x, zz) {
+  if (!z || !z.active || !(z.r > 0)) return false;
+  return Math.hypot(x - z.cx, zz - z.cz) > z.r;
+}
+
+// الضرر التراكمي في خطوة زمنية — بيرجّع كسر الضرر (عشان نتست الأرقام بالظبط)
+export function zoneDamageStep(z, dt, outside) {
+  if (!z || !z.active || !outside) return 0;
+  return Math.max(0, (z.dps || 0) * Math.max(0, dt || 0));
+}
+
+export function blueZone() {
+  return { active: ZS.active, cx: ZS.cx, cz: ZS.cz, r: ZS.r, dps: ZS.dps, phase: ZS.phase };
+}
+
+export function resetZone() {
+  ZS.active = false; ZS.phase = -1; ZS.r = 0; ZS.dps = 0; ZS.acc = 0;
+  ZS.t0 = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  if (ZS.mesh) ZS.mesh.visible = false;
+  if (ZS.ring) ZS.ring.visible = false;
+}
+
+function zoneMesh(ctx) {
+  if (ZS.mesh) return ZS.mesh;
+  const scene = ctx && ctx.scene;
+  if (!scene) return null;
+  const geo = new THREE.CylinderGeometry(1, 1, ZONE.wallH, 64, 1, true);
+  const mat = new THREE.MeshBasicMaterial({ color: 0x2f8cff, transparent: true, opacity: ZONE.wallAlpha,
+    side: THREE.DoubleSide, depthWrite: false, fog: false });
+  const m = new THREE.Mesh(geo, mat);
+  m.name = 'bluezone-wall';
+  m.frustumCulled = false;
+  m.visible = false;
+  m.renderOrder = 4;
+  try { scene.add(m); } catch (e) { return null; }
+  // حلقة فاتحة على الأرض: نفس القطر، ارتفاع صغير، وضوح أعلى
+  const rgeo = new THREE.CylinderGeometry(1, 1, ZONE.ringH, 64, 1, true);
+  const rmat = new THREE.MeshBasicMaterial({ color: 0x63c2ff, transparent: true, opacity: ZONE.ringAlpha,
+    side: THREE.DoubleSide, depthWrite: false, fog: false });
+  const ring = new THREE.Mesh(rgeo, rmat);
+  ring.name = 'bluezone-ring';
+  ring.frustumCulled = false;
+  ring.visible = false;
+  ring.renderOrder = 5;
+  m.add(ring);
+  ZS.ring = ring;
+  ZS.mesh = m;
+  return m;
+}
+
+function tickZone(dt, ctx, now) {
+  const half = (function () {
+    try { const ms = window.__T && window.__T.mapScale && window.__T.mapScale(); if (ms && ms.bnd) return ms.bnd; } catch (e) {}
+    return ZS.half || 125;
+  })();
+  ZS.half = half;
+  const sec = Math.max(0, (now - ZS.t0) / 1000);
+  const z = zoneAt(sec, half);
+  ZS.active = z.active; ZS.phase = z.phase; ZS.r = z.r; ZS.dps = z.dps;
+  if (!z.active) { if (ZS.mesh) ZS.mesh.visible = false; return; }
+
+  // الحاجز الأزرق الشفاف
+  const m = zoneMesh(ctx);
+  if (m) {
+    m.visible = true;
+    m.position.set(ZS.cx, ZONE.wallH * 0.5 - 1, ZS.cz);
+    m.scale.set(z.r, 1, z.r);
+    m.material.opacity = ZONE.wallAlpha;
+    if (ZS.ring) { ZS.ring.visible = true; ZS.ring.position.y = -(ZONE.wallH * 0.5 - 1) + ZONE.ringH * 0.5; ZS.ring.material.opacity = ZONE.ringAlpha; }
+  }
+
+  // ضرر بره الدايرة — على اللاعب بس (البوتات بره الحساب عشان الماتش ما يخلصش فجأة)
+  const P = (ctx && ctx.P) || (typeof window !== 'undefined' && window.__PLAYER && window.__PLAYER.P) || null;
+  if (P && !P.dead) {
+    const out = zoneOutside({ active: z.active, r: z.r, cx: ZS.cx, cz: ZS.cz }, P.x, P.z);
+    ZS.acc += zoneDamageStep(z, dt, out);
+    if (ZS.acc >= 1) {
+      const n = Math.floor(ZS.acc);
+      ZS.acc -= n;
+      // الضرر بيعدّي على طول: ضرر الزون في ببجي مش بيوقف عنده الدرع ولا فترة الحماية
+      try {
+        if (typeof window !== 'undefined' && typeof window.__DMG === 'function') window.__DMG(n);
+        else P.hp = Math.max(0, P.hp - n);
+      } catch (e) { P.hp = Math.max(0, P.hp - n); }
+    }
+  }
+}
+
 /* ---------- مسار الارتداد ---------- */
 // كل سلاح ليه شكل ثابت: ارتفاع + تمايل يمين/شمال بترتيب محسوب من اسم السلاح (45)
 const PATTERNS = {};
@@ -174,11 +303,24 @@ export function zoneOf(point, bot) {
 export function botArmor(b, zone) {
   const lvl = clamp((b && b.level) | 0, 0, 3);
   const vest = { lvl, dur: 999, max: 999, broken: false };
-  const helmet = { lvl: clamp(lvl - 1, 0, 3), dur: 999, max: 999, broken: false };
+  // الخوذة: البوت ممكن يلبس واحدة بالظبط (b.helmet)، وإلا بتتحدد من مستواه زي الأول
+  const hl = (b && typeof b.helmet === 'number') ? clamp(b.helmet | 0, 0, 3) : clamp(lvl - 1, 0, 3);
+  const helmet = { lvl: hl, dur: 999, max: 999, broken: false };
   // red = نسبة اللي الدرع بياخده في المنطقة دي (main.js:655 بيدوّر على ar.red)
   const slot = zone === 'head' ? helmet : (zone === 'leg' || zone === 'arm') ? null : vest;
   const red = slot ? ([0, 0.30, 0.40, 0.55][slot.lvl] || 0) : 0;
   return { vest, helmet, red };
+}
+
+/* ---------- ٧٦٠: معاملات مناطق الإصابة زي ببجي (طلب علي ٥:٠٧) ----------
+   الراس ×٢.٥، الصدر ×١، البطن ×١.١، الدراع ×٠.٩، الرجل ×٠.٩.
+   راس من غير خوذة = موت فوري لأي بندقية، والخوذة (١/٢/٣) بتقلل ٣٠/٤٠/٥٥٪. */
+export const ZONE_MULT = { head: 2.5, chest: 1, belly: 1.1, arm: 0.9, leg: 0.9 };
+
+// هل الإصابة دي هيدشوت على بوت من غير خوذة؟ (main.js بيسأل السؤال ده قبل الضرر)
+export function headLethal(bot, zone) {
+  if (zone !== 'head') return false;
+  try { const a = botArmor(bot, 'head'); return !a || !a.helmet || a.helmet.lvl === 0 || a.helmet.broken; } catch (e) { return true; }
 }
 
 // حساب الضرر النهائي: منطقة + درع + مسافة
@@ -186,7 +328,7 @@ export function hitDamage(W, point, bot, opts) {
   opts = opts || {};
   const d = (W && W.def) || {};
   const zone = opts.zone || zoneOf(point, bot);
-  const mult = { head: (d.hs || 2), chest: 1, belly: 0.95, arm: 0.62, leg: 0.72 }[zone] || 1;
+  const mult = ZONE_MULT[zone] || 1;
   let dmg = (d.dmg || 20) * mult;
   // البوتات: درع تقريبي بمستواها (60)
   const arm = botArmor(bot);
@@ -196,7 +338,9 @@ export function hitDamage(W, point, bot, opts) {
     dmg *= 1 - red;
   }
   if (opts.distance > 60) dmg *= Math.max(0.75, 1 - (opts.distance - 60) / 260);
-  return { dmg: Math.max(1, Math.round(dmg)), zone, head: zone === 'head' };
+  // راس من غير خوذة = موت فوري (٧٦٠)
+  if (headLethal(bot, zone)) dmg = Math.max(dmg, 9999);
+  return { dmg: Math.max(1, Math.round(dmg)), zone, head: zone === 'head', lethal: headLethal(bot, zone) };
 }
 
 // رد فعل الجسم عند الإصابة (57)
@@ -485,6 +629,7 @@ function tickTracers(dt) {
 export function tick(dt, ctx, now) {
   const P = ctx && ctx.P;
   tickRecoil(dt, P);
+  try { tickZone(dt, ctx, now); } catch (e) {}
   tickTracers(dt);
   updateGlints(ctx);
   // اهتزاز الشاشة: بنشيل الاهتزاز القديم الأول وبعدها بنحط الجديد
@@ -512,6 +657,8 @@ export const api = {
   CFG, R, pattern, spreadFor, recoilFor, applyRecoil, tickRecoil, dropDir, zoneOf, botArmor,
   hitDamage, flinch, shake, melee, hitMarker, hitFeedback, bloodBurst, bloodClass, bloodProfile, botForTarget, pierceWood, adsFov, resetCombat, tick,
   tracer, shotTracer, normalizeShot, TRACER, canThrowFromCover,
+  ZONE, zoneAt, zoneOutside, zoneDamageStep, blueZone, resetZone,
+  ZONE_MULT, headLethal,
 };
 
 register('combat', {
@@ -548,6 +695,12 @@ register('combat', {
       });
     } catch (e) {}
     try { on(EV.MAP_LOADED, () => resetCombat()); } catch (e) {}
+    // ٧٦٠: المنطقة الزرقاء بتبدأ من أول الماتش + هوك للميني ماب
+    try { on(EV.MATCH_START, () => { if (!ZS.lock) resetZone(); }); } catch (e) {}
+    try { resetZone(); } catch (e) {}
+    try { if (typeof window !== 'undefined') window.__ZONE = blueZone; } catch (e) {}
+    // هوك للفرق والتشغيل: بنقدّم ساعة الماتش كأنه عدّى ثواني — عشان نختبر الدايرة من غير انتظار
+    try { if (typeof window !== 'undefined') window.__ZONEWARP = (sec) => { ZS.lock = true; ZS.t0 = performance.now() - Math.max(0, +sec || 0) * 1000; return blueZone(); }; } catch (e) {}
   },
   update(dt, now) { try { tick(dt, S_CTX, now || performance.now()); } catch (e) {} },
 });

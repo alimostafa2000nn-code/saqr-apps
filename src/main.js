@@ -851,12 +851,16 @@ function shoot(){
       let zone='chest';
       try{if(CB&&CB.zoneOf)zone=CB.zoneOf(h.point,b)}catch(e){zone=(h.point.y>(b.m.position.y+1.35))?'head':'chest'}
       const head=zone==='head';
-      let _dm=d.dmg*(head?(d.hs||2):(zone==='leg'?0.78:(zone==='arm'?0.82:1)));
+      // ٧٦٠ (علي ٥:٠٧): معاملات ببجي — راس ×٢.٥، صدر ×١، بطن ×١.١، دراع ×٠.٩، رجل ×٠.٩
+      let _dm=d.dmg*(head?2.5:(zone==='leg'?0.9:(zone==='arm'?0.9:(zone==='belly'?1.1:1))));
       // درع البوت (مستوى البوت، البوتات مش بتلبس عتاد حقيقي)
       try{if(CB&&CB.botArmor){const ar=CB.botArmor(b,zone);if(ar&&ar.red)_dm*=(1-ar.red)}}catch(e){}
-      // ٧٦٠ (علي ٤:٣٣): مفيش صديق بيضرب صديق — رصاص على الزميل = صفر ضرر
+      // ٧٦٠: راس من غير خوذة = موت فوري لأي بندقية
+      try{if(CB&&CB.headLethal&&CB.headLethal(b,zone))_dm=Math.max(_dm,b.hp+1)}catch(e){}
+      _dm=Math.max(1,Math.round(_dm));
+      // ٧٦٠ (علي ٤:٣٣): مفيش صديق بيضرب صديق — صفر ضرر، وآخر خطوة بعد كل الحساب
+      // (كان Math.max(1,...) بيرجّع ١ ضرر على الزميل لو حطيناها قبله)
       try{const BM=get('bots');if(BM&&BM.sameTeam&&BM.sameTeam({team:0},b))_dm=0}catch(e){}
-      _dm=Math.max(0,Math.round(_dm));
       b.hp-=_dm;
       b._dmg=(b._dmg||0)+_dm;   // إجمالي ضرر اللاعب على البوت ده — بيتسجّل في modes وقت القتل
       sfx.hit(head);try{af.hit()}catch(e){};

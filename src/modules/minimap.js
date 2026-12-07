@@ -450,6 +450,21 @@ export function draw(g, w, h, s) {
     g.globalAlpha = 1;
   }
 
+  // ٧٦٠: المنطقة الزرقاء (combat.blueZone) — دايرة أزرق بتقفل، والبره بيتلوّن أزرق خفيف
+  try {
+    const bzc = (typeof window !== 'undefined' && typeof window.__ZONE === 'function') ? window.__ZONE() : null;
+    if (bzc && bzc.active && bzc.r > 0) {
+      const zx = tx(bzc.cx), zy = tz(bzc.cz), zr = bzc.r * sc;
+      g.save();
+      g.beginPath(); g.rect(0, 0, w, h); g.arc(zx, zy, zr, 0, 6.2832, true);
+      g.fillStyle = 'rgba(58,160,255,.16)'; g.fill('evenodd');
+      g.restore();
+      g.strokeStyle = '#3aa0ff'; g.lineWidth = 2.5; g.globalAlpha = .95;
+      g.beginPath(); g.arc(zx, zy, zr, 0, 6.2832); g.stroke();
+      g.globalAlpha = 1;
+    }
+  } catch (e) {}
+
   const nf = drawFlags(g, (mm && mm.flags) || [], s.points || [], tx, tz, sc);
   const nl = drawLoot(g, s.loot || [], tx, tz);
   pollBots(s.bots || []);

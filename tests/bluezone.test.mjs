@@ -1,0 +1,67 @@
+// اختبار ٧٦٠: المنطقة الزرقاء — سهلة بالقصد (طلب علي ٤:٣٣ + توجيه ماين «ضحك زي ميمز، مش قاتلة»)
+import * as THREE from 'three';
+import { register as registerLoader } from 'node:module';
+registerLoader('./json-loader.mjs', import.meta.url);
+globalThis.window = globalThis;
+globalThis.document = { createElement: () => ({ style: {}, getContext: () => null }), getElementById: () => null, querySelector: () => null, head: { appendChild() {} }, body: { appendChild() {} } };
+
+const combat = await import('../src/modules/combat.js');
+const { zoneAt, zoneOutside, zoneDamageStep, ZONE } = combat;
+
+let pass = 0, fail = 0;
+const ok = (n, c, extra) => { if (c) pass++; else { fail++; console.log('FAIL ' + n + (extra === undefined ? '' : ' → ' + JSON.stringify(extra))); } };
+
+const HALF = 125;
+const R0 = ZONE.radii[0] * HALF, R1 = ZONE.radii[1] * HALF, R2 = ZONE.radii[2] * HALF, R3 = ZONE.radii[3] * HALF;
+
+// ---- التوقيت: أول قفل بعد ٩٠ ثانية ----
+ok('قبل ٩٠ ثانية مفيش منطقة', zoneAt(0, HALF).active === false && zoneAt(89, HALF).active === false, zoneAt(89, HALF));
+ok('عند ٩٠ ثانية بتبدأ', zoneAt(90, HALF).active === true, zoneAt(90, HALF));
+ok('نصف القطر الأول = ٠.٩٢ من نص الخريطة', Math.abs(zoneAt(90, HALF).r - R0) < 1e-6, zoneAt(90, HALF).r);
+
+// ---- كل قفل بياخد ٤٠ ثانية ----
+const s1 = ZONE.startS + ZONE.shrinkS;         // ١٣٠
+ok('بعد ٤٠ ثانية القفل الأول خلص', Math.abs(zoneAt(s1, HALF).r - R1) < 1e-6, zoneAt(s1, HALF).r);
+ok('نص القفل: بين الاتنين', (() => { const m = zoneAt(ZONE.startS + ZONE.shrinkS / 2, HALF).r; return m < R0 && m > R1; })(), zoneAt(ZONE.startS + 20, HALF).r);
+ok('القفل مش بينزل تحت التاني في نص الطريق', zoneAt(ZONE.startS + 20, HALF).r > R1, zoneAt(ZONE.startS + 20, HALF).r);
+
+// ---- راحة ٤٥ ثانية بعد كل قفل ----
+ok('وقت الراحة القطر ثابت', Math.abs(zoneAt(s1 + 40, HALF).r - R1) < 1e-6, zoneAt(s1 + 40, HALF).r);
+ok('الراحة ٤٥ ثانية بالظبط', Math.abs(zoneAt(s1 + ZONE.holdS - 1, HALF).r - R1) < 1e-6 && zoneAt(s1 + ZONE.holdS, HALF).shrinking === true, zoneAt(s1 + ZONE.holdS, HALF));
+
+// ---- ثلاث مراحل وبعدها بتفضل صغيرة ----
+const per = ZONE.shrinkS + ZONE.holdS;
+ok('المرحلة التانية بتقفل لـ ٠.٤٠', Math.abs(zoneAt(ZONE.startS + per + ZONE.shrinkS, HALF).r - R2) < 1e-6, zoneAt(ZONE.startS + per + ZONE.shrinkS, HALF).r);
+ok('المرحلة التالتة بتقفل لـ ٠.١٨', Math.abs(zoneAt(ZONE.startS + 2 * per + ZONE.shrinkS, HALF).r - R3) < 1e-6, zoneAt(ZONE.startS + 2 * per + ZONE.shrinkS, HALF).r);
+ok('بعد ٥ دقايق بتفضل ٠.١٨ (مش بتقفل لصفر)', Math.abs(zoneAt(600, HALF).r - R3) < 1e-6, zoneAt(600, HALF).r);
+
+// ---- الضرر خفيف: اللاعب عنده وقت يرجع ----
+const dps = ZONE.dps;
+ok('ضرر المرحلة الأولى ١ في الثانية', dps[0] === 1, dps[0]);
+ok('أقصى ضرر ≤ ٣ في الثانية', Math.max(...dps) <= 3, Math.max(...dps));
+const surviveS = 100 / Math.max(...dps);
+ok('واقف بره الدايرة يعيش أكتر من ٤٠ ثانية (' + surviveS.toFixed(0) + ' ثانية)', surviveS > 40, surviveS);
+ok('حتى بأول مرحلة يعيش دقيقة كاملة', 100 / dps[0] >= 100, 100 / dps[0]);
+ok('الضرر بيكبر مع المراحل', dps[0] < dps[1] && dps[1] < dps[2], dps);
+
+// ---- بره / جوّه ----
+const z = { active: true, cx: 0, cz: 0, r: 50, dps: 1 };
+ok('جوّه الدايرة مفيش ضرر', zoneOutside(z, 10, 10) === false, zoneOutside(z, 10, 10));
+ok('بره الدايرة فيه ضرر', zoneOutside(z, 60, 0) === true, zoneOutside(z, 60, 0));
+ok('على الحد بالظبط = جوّه', zoneOutside(z, 50, 0) === false, zoneOutside(z, 50, 0));
+ok('منطقة مش شغالة = مفيش ضرر', zoneOutside({ active: false, r: 50, cx: 0, cz: 0 }, 999, 999) === false);
+
+// ---- خطوة الضرر ----
+ok('ثانية واحدة × ١ = ١ ضرر', Math.abs(zoneDamageStep(z, 1, true) - 1) < 1e-9, zoneDamageStep(z, 1, true));
+ok('٥ ثواني × ٢.٤ = ١٢', Math.abs(zoneDamageStep({ active: true, dps: 2.4 }, 5, true) - 12) < 1e-9, zoneDamageStep({ active: true, dps: 2.4 }, 5, true));
+ok('جوّه مفيش ضرر', zoneDamageStep(z, 5, false) === 0);
+ok('dt سالب مايضرش', zoneDamageStep(z, -3, true) === 0);
+
+// ---- الهوكس اللي الميني ماب بيقراها ----
+ok('blueZone بترجع كائن', typeof combat.blueZone === 'function' && typeof combat.blueZone() === 'object', typeof combat.blueZone);
+const bz = combat.blueZone();
+ok('blueZone فيها active و r', 'active' in bz && 'r' in bz && 'cx' in bz && 'cz' in bz, bz);
+ok('resetZone بتشتغل', (() => { combat.resetZone(); const b = combat.blueZone(); return b.active === false && b.r === 0; })(), combat.blueZone());
+
+console.log('bluezone: ' + pass + ' pass, ' + fail + ' fail');
+if (fail) process.exit(1);

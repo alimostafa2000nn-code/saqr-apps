@@ -22,7 +22,7 @@ function hurtP(n) {
 // الأنواع: n = السعة في الشنطة (٦٣٩)، fuse = الوقت بالملي، r = نصف القطر
 export const TYPES = {
   frag:    { ar: 'قنبلة',   n: 18, fuse: 2100, r: 7,  dmg: [110, 22], cool: 1200 },
-  smoke:   { ar: 'دخان',    n: 14, fuse: 1500, r: 6,  life: 14000, cool: 1500 },
+  smoke:   { ar: 'دخان',    n: 14, fuse: 1500, r: 6,  life: 20000, cool: 1500 },   // ٧٦٠: علي عايزها ٢٠ ثانية
   flash:   { ar: 'صوت',     n: 12, fuse: 1400, r: 9,  blind: 2600, cool: 1500 },
   molotov: { ar: 'مولوتوف', n: 16, fuse: 900,  r: 5,  life: 9000, dmg: [26, 8], cool: 1800 },
   // ٦٣٨: نوع خامس — بيتحط مش بيترمى (place: true)، فالشريط بيلف عليه عادي
