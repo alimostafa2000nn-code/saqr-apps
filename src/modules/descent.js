@@ -2,21 +2,24 @@
    descent.js — النزول: الطيارة، القفز، السقوط الحر، المظلة، الهبوط.
    -----------------------------------------------------------------------------
    وحدة مستقلة: register('descent', {init, update}). مش بتلمس أي ملف تاني.
-   بتغطي اقتراحات مجموعة «الدايرة والنزول»: 113، 114، 115، 116، 119، 120، 121،
-   122، 124، 125، 126، 463، 752.
+   المرجع: ببجي.
 
-   اللي بتقراه من ctx: scene, camera, P, keys, boxes (اختياري)
+   اللي بتقراه من ctx: scene, camera, P, keys, boxes (اختياري), toast (اختياري)
+
    اللي بتعمله:
-     • مسار طيارة عشوائي كل ماتش (خط بيقطع الخريطة بزاوية وموضع عشوائي).
-     • اللاعب يقفز وقت ما يحب بزر «اقفز» (أو مسافة/سبيس)، والطيارة بترميه لوحده
-       في آخر المسار.
-     • سقوط حر بسرعة متغيّرة (غوص = أسرع وأبعد)، مظلة بتتفتح تلقائي على 110م
-       أو يدوي قبلها، وتقدر تقفلها وتفتحها تاني.
-     • المظلة بلون واضح بيتشاف من بعيد، وتأرجح بيدي مسافة أطول، ودفعة قدّام
-       لحظة الفتح لو كنت سريع.
-     • الهبوط على سطح مبنى أو على الأرض — الأسطح من window.__FLOORS (interiors).
-     • لحظة الهبوط: وقفة قصيرة (نص ثانية) وثني للكاميرا قبل ما تقدر تجري.
-     • لوحة خريطة صغيرة قبل النزول تحدد نقطة النزول (124) مع سهم اتجاه.
+     • مسار طيارة مستقيم بيقطع الخريطة (زاوية + إزاحة عشوائية كل ماتش).
+     • وانت جوّه الطيارة تقدر تزحزح مكانك: قدّام/ورا على المسار (تنزل بدري أو
+       متأخر) ويمين/شمال (تنزل على جنب) — نقطة القفز بتتحرك على الخريطة.
+     • الطيارة ظاهرة على خريطة النزول (لوحة الميني ماب) مع مسارها ونقطة القفز،
+       وبتفضل طايرة بعيد بعد ما تقفز (زي ببجي) لحد ما تخرج من الخريطة.
+     • القفز بمزاجك في أي لحظة، والطيارة بترميك لوحدها في آخر الخط.
+     • سقوط حر: الاتجاه + سرعة النزول (غوص = أسرع وأبعد، سحب = أبطأ وأقرب).
+     • مظلة: فتح بدري = نزول هادي وبعيد، فتح متأخر = نزول سريع وقريب.
+       زرار الفتح بيضيء لما تقرب من الأرض، وفيه فتح إجباري أخير قبل الأرض.
+     • ٤ أشكال مظلة تختار منها قبل القفز (قبة / جناح / دلتا / مزدوجة)، والاختيار
+       بيتحفظ على الجهاز. اللون من الاقتصاد لو موجود (__ECO.chutePaint).
+     • الهبوط على سطح مبنى أو على الأرض، وقفة قصيرة (نص ثانية) قبل ما تجري.
+
    اللي مش بتعمله: مش بتضرب ولا بتقتل ولا بتلمس الأوضاع. لو الوحدة اتشالت،
    اللعبة بترجع للسبون القديم بالحرف (كل حاجة جوه try/guard).
    ========================================================================== */
@@ -24,6 +27,7 @@ import * as THREE from 'three';
 import { register, EV, on, emit } from '../shared.js';
 
 const STORE = 'maydan_maps_v1';
+const SHAPE_KEY = 'maydan_chute_shape_v1';
 const AR = '٠١٢٣٤٥٦٧٨٩';
 const ad = n => String(n).replace(/\d/g, d => AR[+d]);
 const clamp = (v, a, b) => v < a ? a : (v > b ? b : v);
@@ -31,19 +35,155 @@ const lerp = (a, b, t) => a + (b - a) * t;
 
 /* ------------------------------ أرقام اللعب ------------------------------ */
 const ALT = 320;          // ارتفاع الطيارة (م)
-const PLANE_SPD = 95;     // سرعة الطيارة (م/ث)
-const CHUTE_AUTO = 110;   // فتح تلقائي فوق الأرض (م)
+const PLANE_SPD = 62;     // سرعة الطيارة (م/ث) — بتقطع خريطة ٢٥٠م في ~١١ ثانية
+const DROP_AT = 0.97;     // الطيارة بترمي في آخر الخط
+const CHUTE_NEAR = 130;   // تحت الرقم ده زرار الفتح بيضيء («دلوقتي»)
+const CHUTE_SAFE = 34;    // فتح إجباري أخير قبل الأرض (لو اللاعب مفتحش)
 const EYE = 1.7;          // ارتفاع العين (زي player.js)
-const FALL_FAST = 55;     // أقصى سرعة سقوط (م/ث)
+const FALL_FAST = 58;     // أقصى سرعة سقوط (غوص)
 const FALL_IDLE = 30;
-const FALL_SLOW = 18;
+const FALL_SLOW = 17;
 const GLIDE = 6.2;        // نزول المظلة (م/ث)
-const GLIDE_FAST = 9.4;
-const LAND_LOCK = 0.45;   // ثانية قفل بعد ملامسة الأرض (126)
-const PLANE_CINE = 1.6;   // مدة مشهد جوه الطيارة (122)
+const GLIDE_FAST = 9.6;
+const GLIDE_H = 9;        // مسافة قدّام على المظلة (م/ث)
+const GLIDE_H_FAST = 13.6;
+const LAND_LOCK = 0.45;   // ثانية قفل بعد ملامسة الأرض
+const PLANE_CINE = 1.6;   // مدة مشهد جوه الطيارة
 const STEP_UP = 0.45;
+const SHIFT_A = 70;       // أقصى إزاحة قدّام/ورا على المسار (م)
+const SHIFT_S = 90;       // أقصى إزاحة يمين/شمال (م)
+const SHIFT_SPD = 60;     // سرعة الزحزحة جوّه الطيارة (م/ث)
 
 const CHUTE_COLORS = [0xff7a1a, 0xffd21e, 0x25c2ff, 0xff2f5e, 0x3ddc84];
+
+/* ------------------------------ أشكال المظلة ------------------------------ */
+// span = عرض الكانوبي بالمتر (بيتطبع في التقرير وفي واجهة الاختيار)
+const SHAPES = [
+  { id: 'dome', name: 'قبة', span: 8.2 },
+  { id: 'wing', name: 'جناح', span: 8.3 },
+  { id: 'delta', name: 'دلتا', span: 9.2 },
+  { id: 'twin', name: 'مزدوجة', span: 8.8 },
+];
+
+function canopyMat(color, glow) {
+  // الكانوبي بيلمع من جوّه شوية (زي القماش المضيّء) — من غير كده الجهة البعيدة
+  // عن الشمس بتطلع بنّي غامق ومش بيتعرف شكلها
+  const c = new THREE.Color(color).multiplyScalar(glow == null ? 0.55 : glow);
+  return new THREE.MeshLambertMaterial({ color: color, side: THREE.DoubleSide, emissive: c, emissiveIntensity: 1 });
+}
+
+// حواف الكانوبي: خطوط من الحافة لأسفل نقطة التعلق
+function addRisers(g, radius, yTop, n) {
+  const lineMat = new THREE.LineBasicMaterial({ color: 0x2b2b2b });
+  const count = n || 6;
+  for (let i = 0; i < count; i++) {
+    const a = i / count * Math.PI * 2;
+    const geo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(Math.cos(a) * radius, yTop, Math.sin(a) * radius),
+      new THREE.Vector3(0, -4.6, 0)
+    ]);
+    g.add(new THREE.Line(geo, lineMat));
+  }
+}
+
+// ١) قبة — نص كورة + شريط أبيض + حافة
+function buildDome(color) {
+  const g = new THREE.Group();
+  const R = 4.1, CUT = Math.PI * 0.44;
+  const rimY = R * Math.cos(CUT);
+  const can = new THREE.Mesh(new THREE.SphereGeometry(R, 22, 9, 0, Math.PI * 2, 0, CUT), canopyMat(color));
+  can.position.y = -rimY;
+  g.add(can);
+  const band = new THREE.Mesh(new THREE.SphereGeometry(R * 1.004, 22, 3, 0, Math.PI * 2, Math.PI * 0.09, Math.PI * 0.1), canopyMat(0xf4f4f4));
+  band.position.y = -rimY;
+  g.add(band);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(R * Math.sin(CUT), 0.07, 5, 26), canopyMat(0xf4f4f4));
+  rim.rotation.x = Math.PI / 2;
+  g.add(rim);
+  addRisers(g, R * Math.sin(CUT) * 0.94, 0, 6);
+  g.userData.span = SHAPES[0].span;
+  return g;
+}
+
+// لوح مقوّس من PlaneGeometry: شبكة مضمونة الاتجاه (مفيش مثلثات مقلوبة)،
+// وبنحرّك النقط بس — النورمالز بتتحسب بعدها من الشبكة.
+function panelMesh(color, w, d, segW, segD, fn, glow) {
+  const geo = new THREE.PlaneGeometry(w, d, segW, segD);
+  geo.rotateX(-Math.PI / 2);                 // المستوى الأفقي، النورمال لفوق
+  const pos = geo.getAttribute('position');
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i);
+    const u = w ? (x / (w / 2)) : 0;         // -١ .. ١ على العرض
+    const t = d ? (z + d / 2) / d : 0;       // ٠ .. ١ على الطول
+    const p = fn(u, t, x, z);
+    pos.setXYZ(i, p.x, p.y, p.z);
+  }
+  pos.needsUpdate = true;
+  geo.computeVertexNormals();
+  return new THREE.Mesh(geo, canopyMat(color, glow));
+}
+
+// ٢) جناح (ram-air) — شريحة مقوّسة بأطراف مايلة لورا وخلايا بيضا
+const WING_HW = 4.5, WING_D = 3.4, WING_ARCH = 2.1;
+const wingY = u => WING_ARCH * (1 - u * u);
+function buildWing(color) {
+  const g = new THREE.Group();
+  g.add(panelMesh(color, WING_HW * 2, WING_D, 22, 6, (u, t, x, z) => ({ x: x, y: wingY(u), z: z + 0.55 * u * u })));
+  for (const c of [-0.44, 0.44]) {
+    const u0 = c - 0.09, u1 = c + 0.09;
+    g.add(panelMesh(0xf4f4f4, (u1 - u0) * WING_HW, WING_D, 4, 6, (u, t, x, z) => {
+      const gu = u0 + (u + 1) / 2 * (u1 - u0);
+      return { x: gu * WING_HW, y: wingY(gu) + 0.035, z: z + 0.55 * gu * gu };
+    }));
+  }
+  // طرفين مقفولين
+  for (const sx of [-1, 1]) {
+    const tip = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.34, WING_D * 0.98), canopyMat(0x8f3a05));
+    tip.position.set(sx * WING_HW, 0.02, 0.55);
+    g.add(tip);
+  }
+  addRisers(g, WING_HW * 0.8, 0.08, 8);
+  g.userData.span = SHAPES[1].span;
+  return g;
+}
+
+// ٣) دلتا — مثلث مقوّس: مقدمة رفيعة وقوس عريض ورا
+const D_HW = 4.5, D_LEN = 7.5, D_ARCH = 2.4;
+function deltaAt(u, t) {
+  const half = D_HW * Math.pow(Math.max(t, 0.04), 0.85);
+  return { x: u * half, y: D_ARCH * (1 - u * u) * (0.32 + 0.68 * t), z: -D_LEN * 0.52 + t * D_LEN };
+}
+function buildDelta(color) {
+  const g = new THREE.Group();
+  g.add(panelMesh(color, 2, D_LEN, 16, 10, (u, t) => deltaAt(u, t)));
+  // شريط أبيض على البريدج (نفس الانحناء)
+  g.add(panelMesh(0xf4f4f4, 0.55, D_LEN, 3, 10, (u, t) => { const p = deltaAt(u * 0.061, t); return { x: p.x, y: p.y + 0.04, z: p.z }; }));
+  addRisers(g, 3.5, 0.22, 6);
+  g.userData.span = SHAPES[2].span;
+  return g;
+}
+
+// ٤) مزدوجة — فطرتين جنب بعض بوصل بينهم
+function buildTwin(color) {
+  const g = new THREE.Group();
+  const R = 2.5, CUT = Math.PI * 0.46;
+  const rimY = R * Math.cos(CUT);
+  for (const sx of [-2.05, 2.05]) {
+    const lobe = new THREE.Mesh(new THREE.SphereGeometry(R, 16, 7, 0, Math.PI * 2, 0, CUT), canopyMat(color));
+    lobe.position.set(sx, -rimY, 0);
+    g.add(lobe);
+    const band = new THREE.Mesh(new THREE.SphereGeometry(R * 1.006, 16, 3, 0, Math.PI * 2, Math.PI * 0.12, Math.PI * 0.09), canopyMat(0xf4f4f4));
+    band.position.set(sx, -rimY, 0);
+    g.add(band);
+  }
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.16, 0.7), canopyMat(0xf4f4f4));
+  g.add(bar);
+  addRisers(g, 3.6, 0.05, 8);
+  g.userData.span = SHAPES[3].span;
+  return g;
+}
+
+const BUILDERS = [buildDome, buildWing, buildDelta, buildTwin];
 
 // لون المظلة: لو الاقتصاد فيه سكن مركّب بياخده من __ECO.chutePaint()،
 // وإلا (أو لو رجّع null) بيرجع للعشوائي القديم. دفاعي بالكامل.
@@ -60,19 +200,22 @@ function chuteColor(rand) {
 /* ------------------------------ الحالة ------------------------------ */
 const S = {
   ctx: null, ready: false, phase: 'idle', t: 0,
-  plane: null, cam: null, chute: null, mark: null,
+  plane: null, chute: null, mark: null,
   pos: { x: 0, y: 0, z: 0 }, vel: { x: 0, z: 0, vy: 0 },
   yaw: 0, dive: 0, boost: 0, lockUntil: 0, landY: 0, dip: 0,
-  root: null, chuteMesh: null, planeMesh: null, info: null, log: [],
-  cine: 0, planeSeen: false, ground: 0, path: null, jumps: 0,
+  root: null, info: null, log: [],
+  cine: 0, ground: 0, path: null, jumps: 0,
+  shift: { a: 0, s: 0 }, shape: 0, canopies: {}, planeMesh: null, chuteMesh: null,
+  ghost: 0, forced: 0,
 };
 
 /* ------------------------------ نصوص ------------------------------ */
 const TXT = {
   jump: 'اقفز', chute: 'افتح المظلة', cut: 'اقفل المظلة', skip: 'تخطي المشهد',
-  alt: 'الارتفاع', spd: 'السرعة', mark: 'نقطة النزول', hint: 'اضغط على الخريطة تحدد نزولك',
+  alt: 'الارتفاع', spd: 'السرعة', mark: 'نقطة النزول', hint: 'الأسهم: زحزح نفسك جوّه الطيارة',
   out: 'الطيارة رميتك — المظلة هتفتح لوحدها', open: 'المظلة اتفتحت', close: 'المظلة اتقفلت',
-  landed: 'هبطت', roof: 'هبطت على سطح', markSet: 'نقطة النزول اتحددت'
+  landed: 'هبطت', roof: 'هبطت على سطح', markSet: 'نقطة النزول اتحددت',
+  shift: 'إزاحة', openNow: 'افتح دلوقتي', shapes: 'شكل المظلة', forced: 'المظلة اتفتحت أوتوماتيك'
 };
 let TX = TXT;
 function loadStrings() {
@@ -120,7 +263,7 @@ function surfaceBelow(x, z, feetY) {
   return best;
 }
 
-/* ------------------------------ مسار الطيارة (113) ------------------------------ */
+/* ------------------------------ مسار الطيارة ------------------------------ */
 // خط عشوائي بيقطع الخريطة: زاوية عشوائية + إزاحة جانبية عشوائية.
 function randomPath(bound, rand) {
   const r = rand || Math.random;
@@ -132,6 +275,17 @@ function randomPath(bound, rand) {
   const A = { x: px - dx * R, z: pz - dz * R };
   const B = { x: px + dx * R, z: pz + dz * R };
   return { a, dx, dz, off, ax: A.x, az: A.z, bx: B.x, bz: B.z, len: Math.hypot(B.x - A.x, B.z - A.z) };
+}
+
+// نقطة القفز الحالية: مكان الطيارة + إزاحة اللاعب جوّه الطيارة، مقصوصة على الخريطة
+function exitPoint() {
+  const p = S.plane;
+  if (!p) return { x: S.pos.x, z: S.pos.z };
+  const B = (S.bound || 125) * 0.94;
+  const rx = -p.dz, rz = p.dx;                     // يمين اتجاه الطيران
+  const x = p.x + p.dx * S.shift.a + rx * S.shift.s;
+  const z = p.z + p.dz * S.shift.a + rz * S.shift.s;
+  return { x: clamp(x, -B, B), z: clamp(z, -B, B) };
 }
 
 /* ------------------------------ مشهد الطيارة ------------------------------ */
@@ -179,48 +333,86 @@ function planeMesh() {
 }
 
 /* ------------------------------ المظلة ------------------------------ */
-function chuteMesh(color) {
-  if (S.chuteMesh) { S.chuteMesh.visible = false; return S.chuteMesh; }
-  const g = new THREE.Group();
-  const can = new THREE.Mesh(
-    new THREE.SphereGeometry(4.2, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.44),
-    new THREE.MeshLambertMaterial({ color: color, side: THREE.DoubleSide, emissive: 0x221100, emissiveIntensity: 0.6 })
-  );
-  can.position.y = 0; g.add(can);
-  const stripe = new THREE.Mesh(
-    new THREE.SphereGeometry(4.22, 16, 3, 0, Math.PI * 2, Math.PI * 0.10, Math.PI * 0.10),
-    new THREE.MeshLambertMaterial({ color: 0xf3f3f3, side: THREE.DoubleSide })
-  );
-  g.add(stripe);
-  const lineMat = new THREE.LineBasicMaterial({ color: 0x333333 });
-  for (let i = 0; i < 6; i++) {
-    const a = i / 6 * Math.PI * 2;
-    const geo = new THREE.BufferGeometry().setFromPoints([
-      new THREE.Vector3(Math.cos(a) * 3.6, -0.4, Math.sin(a) * 3.6),
-      new THREE.Vector3(0, -4.6, 0)
-    ]);
-    g.add(new THREE.Line(geo, lineMat));
+function canopyFor(i, color) {
+  const idx = clamp(i | 0, 0, SHAPES.length - 1);
+  const key = idx + ':' + color;
+  if (!S.canopies[key]) {
+    const g = BUILDERS[idx](color);
+    g.visible = false;
+    g.userData.shape = idx;
+    S.canopies[key] = g;
+    if (S.ctx && S.ctx.scene) S.ctx.scene.add(g);
   }
-  g.visible = false;
-  S.chuteMesh = g;
+  return S.canopies[key];
+}
+
+// بتظهر كانوبي واحد بس — الشكل المختار
+function showCanopy(on) {
+  const color = (S.chute && S.chute.color) || CHUTE_COLORS[0];
+  const g = canopyFor(S.shape, color);
+  for (const k in S.canopies) S.canopies[k].visible = false;
+  if (g) { g.visible = !!on; if (on) S.chuteMesh = g; }
   return g;
+}
+
+function setShape(i, quiet) {
+  const idx = clamp(i | 0, 0, SHAPES.length - 1);
+  S.shape = idx;
+  try { localStorage.setItem(SHAPE_KEY, String(idx)); } catch (e) {}
+  if (S.chute) showCanopy(!!S.chute.open && (S.phase === 'chute'));
+  refreshShapes();
+  if (!quiet) say(TX.shapes + ': ' + SHAPES[idx].name);
+  return SHAPES[idx].id;
+}
+
+function loadShape() {
+  try {
+    const v = parseInt(localStorage.getItem(SHAPE_KEY) || '0', 10);
+    if (isFinite(v)) S.shape = clamp(v, 0, SHAPES.length - 1);
+  } catch (e) {}
 }
 
 /* ------------------------------ الواجهة ------------------------------ */
 const CSS = `
-#mqd{position:fixed;inset:0;pointer-events:none;z-index:60;font-family:system-ui,sans-serif;direction:rtl}
+#mqd{position:fixed;left:0;top:0;right:0;bottom:0;width:100vw;height:100vh;pointer-events:none;z-index:60;font-family:system-ui,sans-serif;direction:rtl}
 #mqd .box{position:absolute;pointer-events:auto;background:#0b1016cc;border:1px solid #ffffff2e;border-radius:14px;color:#fff;backdrop-filter:blur(3px)}
 #mqd-hud{right:2.4vmin;top:34vmin;min-width:19vmin;padding:1vmin 1.4vmin;font:600 2vmin/1.5 system-ui;display:none}
 #mqd-hud b{color:#ffd21e;font-weight:800}
-#mqd-btns{left:50%;transform:translateX(-50%);bottom:16vmin;display:none;gap:1.6vmin;background:none;border:none}
+#mqd-btns{position:absolute;left:50%;transform:translateX(-50%);top:auto;bottom:16vmin;display:none;gap:1.6vmin;background:none;border:none}
 #mqd-btns button{pointer-events:auto;font:800 2.6vmin/1 system-ui;color:#08120a;background:#ffd21e;border:none;border-radius:16px;padding:2vmin 3.4vmin;box-shadow:0 6px 18px #0008}
 #mqd-btns button.ghost{background:#ffffff22;color:#fff;font-weight:700;font-size:2.1vmin;padding:1.6vmin 2.4vmin}
+#mqd-btns button.now{background:#3ddc84;box-shadow:0 0 0 0 #3ddc84cc;animation:mqdPulse 1s infinite}
+@keyframes mqdPulse{0%{box-shadow:0 0 0 0 #3ddc84aa}70%{box-shadow:0 0 0 2.4vmin #3ddc8400}100%{box-shadow:0 0 0 0 #3ddc8400}}
 #mqd-map{left:2.4vmin;top:12vmin;width:26vmin;height:26vmin;padding:.6vmin;display:none}
 #mqd-map canvas{width:100%;height:100%;border-radius:10px;display:block}
 #mqd-map .cap{font:600 1.6vmin/1.4 system-ui;text-align:center;opacity:.85;margin-top:.4vmin}
+#mqd-shapes{left:50%;transform:translateX(-50%);top:3vmin;display:none;gap:1.2vmin;background:none;border:none;padding:0;width:max-content}
+#mqd-shapes .shp{flex:0 0 auto;width:16vmin;box-sizing:border-box;pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:.5vmin;padding:1vmin 1.5vmin;border-radius:12px;background:#0b1016cc;border:1px solid #ffffff2e;color:#fff;font:700 1.8vmin/1 system-ui}
+#mqd-shapes .shp canvas{display:block;flex:0 0 auto;width:10vmin;height:6.4vmin}
+#mqd-shapes .shp.on{border-color:#ffd21e;box-shadow:0 0 0 2px #ffd21e66;background:#2a2410ee}
+#mqd-shapes .cap{position:absolute;top:-2.6vmin;right:0;font:700 1.5vmin/1 system-ui;opacity:.9}
 `;
 
 const el = id => (typeof document !== 'undefined' && document.getElementById) ? document.getElementById(id) : null;
+
+// رسم أيقونة ٢د صغيرة لشكل المظلة في لوحة الاختيار
+function iconShape(cv, i) {
+  if (!cv || !cv.getContext) return;
+  const g = cv.getContext('2d'), W = cv.width, H = cv.height;
+  g.clearRect(0, 0, W, H);
+  g.fillStyle = '#ffd21e'; g.strokeStyle = '#ffd21e'; g.lineWidth = 2;
+  if (i === 0) {
+    g.beginPath(); g.arc(W / 2, H * 0.72, W * 0.34, Math.PI, 0); g.closePath(); g.fill();
+  } else if (i === 1) {
+    g.beginPath(); g.moveTo(W * 0.1, H * 0.42); g.quadraticCurveTo(W * 0.5, H * 0.94, W * 0.9, H * 0.42);
+    g.lineTo(W * 0.9, H * 0.58); g.quadraticCurveTo(W * 0.5, H * 0.98, W * 0.1, H * 0.58); g.closePath(); g.fill();
+  } else if (i === 2) {
+    g.beginPath(); g.moveTo(W * 0.5, H * 0.22); g.lineTo(W * 0.94, H * 0.74); g.lineTo(W * 0.06, H * 0.74); g.closePath(); g.fill();
+  } else {
+    g.beginPath(); g.arc(W * 0.3, H * 0.7, W * 0.2, Math.PI, 0); g.closePath(); g.fill();
+    g.beginPath(); g.arc(W * 0.7, H * 0.7, W * 0.2, Math.PI, 0); g.closePath(); g.fill();
+  }
+}
 
 function dom() {
   if (typeof document === 'undefined' || !document.body || !document.createElement) return null;
@@ -230,9 +422,12 @@ function dom() {
       const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     }
     const root = document.createElement('div'); root.id = 'mqd';
+    let shp = '';
+    for (let i = 0; i < SHAPES.length; i++) shp += '<button class="shp" data-i="' + i + '"><canvas width="70" height="46"></canvas><span>' + SHAPES[i].name + '</span></button>';
     root.innerHTML = `
     <div id="mqd-hud" class="box"></div>
     <div id="mqd-map" class="box"><canvas width="220" height="220"></canvas><div class="cap"></div></div>
+    <div id="mqd-shapes" class="box"><div class="cap"></div>${shp}</div>
     <div id="mqd-btns"><button id="mqd-main"></button><button id="mqd-alt" class="ghost"></button><button id="mqd-skip" class="ghost"></button></div>`;
     document.body.appendChild(root);
     const stop = e => { if (e && e.stopPropagation) e.stopPropagation(); };
@@ -246,13 +441,39 @@ function dom() {
     bind('mqd-main', mainAction); bind('mqd-alt', altAction); bind('mqd-skip', skipCine);
     const cv = el('mqd-map') && el('mqd-map').querySelector ? el('mqd-map').querySelector('canvas') : null;
     if (cv && cv.addEventListener) cv.addEventListener('pointerdown', e => { stop(e); pickMark(e, cv); });
+    // أزرار أشكال المظلة
+    const box = el('mqd-shapes');
+    const cap = box && box.querySelector ? box.querySelector('.cap') : null;
+    if (cap) cap.textContent = TX.shapes;
+    const btns = box && box.querySelectorAll ? box.querySelectorAll('.shp') : [];
+    for (let i = 0; i < btns.length; i++) {
+      const b = btns[i];
+      const cvv = b.querySelector ? b.querySelector('canvas') : null;
+      iconShape(cvv, i);
+      if (b.addEventListener) {
+        b.addEventListener('pointerdown', stop);
+        b.addEventListener('touchstart', stop, { passive: true });
+        b.addEventListener('click', ev => { stop(ev); setShape(i); });
+      }
+    }
+    refreshShapes();
     return root;
   } catch (e) { return null; }
 }
 
+function refreshShapes() {
+  const box = el('mqd-shapes');
+  if (!box || !box.querySelectorAll) return;
+  const btns = box.querySelectorAll('.shp');
+  for (let i = 0; i < btns.length; i++) {
+    const on = i === S.shape;
+    if (btns[i].classList) { if (on) btns[i].classList.add('on'); else btns[i].classList.remove('on'); }
+  }
+}
+
 function show(id, on) {
   const e = el(id);
-  if (e && e.style) e.style.display = on ? (id === 'mqd-btns' ? 'flex' : 'block') : 'none';
+  if (e && e.style) e.style.display = on ? (id === 'mqd-btns' || id === 'mqd-shapes' ? 'flex' : 'block') : 'none';
 }
 function setText(id, s) {
   const e = el(id);
@@ -273,17 +494,29 @@ function drawMap() {
   g.strokeStyle = '#1b1b1b'; g.lineWidth = 3; g.setLineDash([7, 6]);
   g.beginPath(); g.moveTo(tx(S.path.ax), tz(S.path.az)); g.lineTo(tx(S.path.bx), tz(S.path.bz)); g.stroke();
   g.setLineDash([]);
-  // الطيارة
+  // الطيارة (سهم في اتجاه المسار) + نقطة القفز الحالية
   if (S.plane) {
-    g.fillStyle = '#e33'; g.beginPath(); g.arc(tx(S.plane.x), tz(S.plane.z), 5, 0, 6.29); g.fill();
-  }
-  // نقطة النزول
-  if (S.mark) {
+    const px = tx(S.plane.x), pz = tz(S.plane.z);
+    const ex = exitPoint();
+    g.strokeStyle = '#0a7'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(px, pz); g.lineTo(tx(ex.x), tz(ex.z)); g.stroke();
+    g.fillStyle = '#e33';
+    g.save(); g.translate(px, pz); g.rotate(Math.atan2(S.path.dz, S.path.dx));
+    g.beginPath(); g.moveTo(7, 0); g.lineTo(-5, 5); g.lineTo(-5, -5); g.closePath(); g.fill();
+    g.restore();
+    // نقطة القفز
     g.strokeStyle = '#0a7'; g.lineWidth = 3;
-    g.beginPath(); g.arc(tx(S.mark.x), tz(S.mark.z), 6, 0, 6.29); g.stroke();
-    g.beginPath(); g.moveTo(tx(S.mark.x) - 9, tz(S.mark.z)); g.lineTo(tx(S.mark.x) + 9, tz(S.mark.z));
-    g.moveTo(tx(S.mark.x), tz(S.mark.z) - 9); g.lineTo(tx(S.mark.x), tz(S.mark.z) + 9); g.stroke();
+    g.beginPath(); g.arc(tx(ex.x), tz(ex.z), 6, 0, 6.29); g.stroke();
+    g.beginPath(); g.moveTo(tx(ex.x) - 9, tz(ex.z)); g.lineTo(tx(ex.x) + 9, tz(ex.z));
+    g.moveTo(tx(ex.x), tz(ex.z) - 9); g.lineTo(tx(ex.x), tz(ex.z) + 9); g.stroke();
   }
+  // نقطة النزول اللي اللاعب حددها على الخريطة
+  if (S.mark) {
+    g.strokeStyle = '#fff'; g.lineWidth = 2;
+    g.beginPath(); g.arc(tx(S.mark.x), tz(S.mark.z), 4, 0, 6.29); g.stroke();
+  }
+  const cap = m.querySelector ? m.querySelector('.cap') : null;
+  if (cap && S.plane) cap.textContent = TX.mark + ': ' + ad(Math.round(S.plane.k * 100)) + '%';
 }
 
 function pickMark(e, cv) {
@@ -330,7 +563,8 @@ export function start(opts) {
   const rand = () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; };
   S.path = randomPath(B, rand);
   S.phase = 'plane'; S.t = 0; S.cine = PLANE_CINE; S.dive = 0; S.boost = 0;
-  S.lockUntil = 0; S.dip = 0; S.jumps = 0; S.landY = 0;
+  S.lockUntil = 0; S.dip = 0; S.jumps = 0; S.landY = 0; S.ghost = 0; S.forced = 0;
+  S.shift = { a: 0, s: 0 };
   S.plane = {
     x: S.path.ax, z: S.path.az, y: ALT0, yaw: Math.atan2(S.path.dx, S.path.dz),
     dx: S.path.dx, dz: S.path.dz, k: 0, len: S.path.len
@@ -341,20 +575,23 @@ export function start(opts) {
   // اللاعب بيركب الطيارة فورًا (مكان وارتفاع)، من غير ما نستنى أول فريم
   if (ctx.P) { ctx.P.x = S.pos.x; ctx.P.z = S.pos.z; ctx.P.y = ALT0 + EYE; ctx.P.grounded = 0; ctx.P.vy = 0; }
   S.chute = { open: false, color: chuteColor(rand), t: 0 };
+  S.chuteMesh = null;
+  for (const k in S.canopies) { try { if (S.canopies[k].parent) S.canopies[k].parent.remove(S.canopies[k]); } catch (e) {} }
+  S.canopies = {};
   try { const m = JSON.parse(localStorage.getItem(STORE + '_mark') || 'null'); if (m && isFinite(m.x)) S.mark = m; } catch (e) {}
   const pm = planeMesh();
   if (pm && ctx.scene && !pm.parent) ctx.scene.add(pm);
-  const cm = chuteMesh(S.chute.color);
-  if (cm && ctx.scene && !cm.parent) ctx.scene.add(cm);
-  if (cm) { cm.visible = false; }
-  dom(); show('mqd-hud', true); show('mqd-btns', true); show('mqd-map', true);
+  if (pm) pm.visible = true;
+  canopyFor(S.shape, S.chute.color);
+  showCanopy(false);
+  dom(); show('mqd-hud', true); show('mqd-btns', true); show('mqd-map', true); show('mqd-shapes', true);
   drawMap();            // الخريطة بترسم أول فريم — مش مستطيل فاضي
   S.domShown = true;
   try { applyCamera(0); } catch (e) {}
   refreshButtons();
   S.ready = true;
-  S.info = { seed, path: S.path, bound: B };
-  push('start seed=' + seed + ' bound=' + Math.round(B));
+  S.info = { seed, path: S.path, bound: B, shape: SHAPES[S.shape].id };
+  push('start seed=' + seed + ' bound=' + Math.round(B) + ' shape=' + SHAPES[S.shape].id);
   return true;
 }
 
@@ -363,29 +600,30 @@ function push(s) { S.log.push(s); if (S.log.length > 40) S.log.shift(); }
 function jumpOut(auto) {
   if (S.phase !== 'plane') return false;
   S.phase = 'freefall'; S.t = 0; S.cine = 0; S.jumps++;
+  const ex = exitPoint();
   // دفعة قدّام من سرعة الطيارة (بتبقى مسافة أطول لو قفزت بدري)
   S.vel.x = S.plane.dx * PLANE_SPD * 0.34;
   S.vel.z = S.plane.dz * PLANE_SPD * 0.34;
   S.vel.vy = -16;
-  S.pos = { x: S.plane.x, y: S.plane.y, z: S.plane.z };
-  if (S.planeMesh) S.planeMesh.visible = false;
+  S.pos = { x: ex.x, y: S.plane.y, z: ex.z };
   show('mqd-map', false);
   say(auto ? TX.out : TX.jump);
   refreshButtons();
-  push('jump y=' + Math.round(S.pos.y));
+  push('jump y=' + Math.round(S.pos.y) + ' at ' + Math.round(ex.x) + ',' + Math.round(ex.z));
   return true;
 }
 
-function openChute() {
+function openChute(forced) {
   if (S.phase !== 'freefall' || !S.chute || S.chute.open) return false;
   S.chute.open = true; S.chute.t = 0;
   S.phase = 'chute'; S.t = 0;
-  // 116: الفتح بسرعة بيدي دفعة قدّام
+  S.forced = forced ? 1 : 0;
+  // الفتح بسرعة بيدي دفعة قدّام
   S.boost = clamp((-S.vel.vy - 25) / 30, 0, 1) * 1.0;
-  if (S.chuteMesh) { S.chuteMesh.visible = true; }
-  say(TX.open);
+  showCanopy(true);
+  say(forced ? TX.forced : TX.open);
   refreshButtons();
-  push('chute open y=' + Math.round(S.pos.y) + ' boost=' + S.boost.toFixed(2));
+  push('chute open y=' + Math.round(S.pos.y) + ' boost=' + S.boost.toFixed(2) + (forced ? ' forced' : ''));
   return true;
 }
 
@@ -393,7 +631,7 @@ function closeChute() {
   if (S.phase !== 'chute') return false;
   S.chute.open = false; S.phase = 'freefall'; S.t = 0;
   S.vel.vy = Math.max(S.vel.vy, -24);
-  if (S.chuteMesh) S.chuteMesh.visible = false;
+  showCanopy(false);
   say(TX.close);
   refreshButtons();
   push('chute close y=' + Math.round(S.pos.y));
@@ -406,13 +644,13 @@ function land(floorY) {
   S.landY = floorY;
   S.lockUntil = (typeof performance !== 'undefined' ? performance.now() : Date.now()) + LAND_LOCK * 1000;
   S.dip = 1;
-  if (S.chuteMesh) S.chuteMesh.visible = false;
+  showCanopy(false);
   if (ctx && ctx.P) {
     ctx.P.x = S.pos.x; ctx.P.z = S.pos.z;
     ctx.P.y = floorY + EYE;
     ctx.P.grounded = 1; ctx.P.vy = 0;
   }
-  show('mqd-hud', false); show('mqd-btns', false); show('mqd-map', false);
+  show('mqd-hud', false); show('mqd-btns', false); show('mqd-map', false); show('mqd-shapes', false);
   say(floorY > 0.2 ? TX.roof : TX.landed);
   emit('descent_land', { x: +S.pos.x.toFixed(2), z: +S.pos.z.toFixed(2), y: floorY, roof: floorY > 0.2 });
   push('land y=' + floorY.toFixed(2));
@@ -426,13 +664,18 @@ function refreshButtons() {
     alt.textContent = TX.skip; alt.style.display = S.cine > 0 ? '' : 'none';
     skip.style.display = 'none';
   } else if (S.phase === 'freefall') {
-    main.textContent = TX.chute; main.style.display = '';
+    const near = (S.pos.y - (S.ground || 0) - EYE) <= CHUTE_NEAR;
+    main.textContent = near ? TX.openNow : TX.chute;
+    main.style.display = '';
+    if (main.classList) { if (near) main.classList.add('now'); else main.classList.remove('now'); }
     alt.style.display = 'none'; skip.style.display = 'none';
   } else if (S.phase === 'chute') {
     main.textContent = TX.cut; main.style.display = '';
+    if (main.classList) main.classList.remove('now');
     alt.style.display = 'none'; skip.style.display = 'none';
   } else {
     main.style.display = 'none'; alt.style.display = 'none'; skip.style.display = 'none';
+    if (main.classList) main.classList.remove('now');
   }
 }
 
@@ -440,21 +683,35 @@ function refreshButtons() {
 function keysDown(ctx) {
   const k = (ctx && ctx.keys) || {};
   return {
-    f: (k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0),
-    r: (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0),
+    f: (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0),
+    r: (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0),
     space: !!(k.Space || k[' '])
   };
 }
 
 function stepPlane(dt) {
-  const p = S.plane;
+  const p = S.plane, ctx = S.ctx;
   p.k = Math.min(1, p.k + (PLANE_SPD * dt) / Math.max(1, p.len));
   p.x = S.path.ax + (S.path.bx - S.path.ax) * p.k;
   p.z = S.path.az + (S.path.bz - S.path.az) * p.k;
-  S.pos.x = p.x; S.pos.z = p.z; S.pos.y = p.y;
-  const ctx = S.ctx;
-  if (ctx && ctx.P) { ctx.P.x = p.x; ctx.P.z = p.z; ctx.P.y = (p.y0 || ALT) + EYE; ctx.P.grounded = 0; ctx.P.vy = 0; }
-  if (p.k >= 0.86) jumpOut(true);   // 752: الطيارة بترميك لوحدها في آخر المسار
+  // الزحزحة جوّه الطيارة: قدّام/ورا على المسار + يمين/شمال
+  const k = keysDown(ctx);
+  if (k.f) S.shift.a = clamp(S.shift.a + k.f * SHIFT_SPD * dt, -SHIFT_A, SHIFT_A);
+  if (k.r) S.shift.s = clamp(S.shift.s + k.r * SHIFT_SPD * dt, -SHIFT_S, SHIFT_S);
+  const ex = exitPoint();
+  S.pos.x = ex.x; S.pos.z = ex.z; S.pos.y = p.y;
+  if (ctx && ctx.P) { ctx.P.x = ex.x; ctx.P.z = ex.z; ctx.P.y = (p.y0 || ALT) + EYE; ctx.P.grounded = 0; ctx.P.vy = 0; }
+  if (p.k >= DROP_AT) jumpOut(true);   // الطيارة بترميك لوحدها في آخر الخط
+}
+
+// الطيارة بتكمل طيرانها بعد القفز (زي ببجي) لحد ما تخرج من الخريطة
+function stepPlaneGhost(dt) {
+  const p = S.plane;
+  if (!p || S.ghost >= 1) return;
+  p.k = Math.min(1.6, p.k + (PLANE_SPD * dt) / Math.max(1, p.len));
+  p.x = S.path.ax + (S.path.bx - S.path.ax) * p.k;
+  p.z = S.path.az + (S.path.bz - S.path.az) * p.k;
+  if (p.k >= 1.25) { S.ghost = 1; if (S.planeMesh) S.planeMesh.visible = false; }
 }
 
 function stepFall(dt) {
@@ -467,10 +724,10 @@ function stepFall(dt) {
   const rx = Math.cos(yaw), rz = -Math.sin(yaw);
   const ground = surfaceBelow(S.pos.x, S.pos.z, S.pos.y - EYE);
   S.ground = ground;
-  const agl = S.pos.y - ground;
+  const agl = S.pos.y - ground - EYE;
 
   if (S.phase === 'freefall') {
-    // 115: غوص = أسرع وأبعد، سحب = أبطأ وأقرب
+    // غوص = أسرع وأبعد، سحب = أبطأ وأقرب
     const targetVy = k.f > 0 ? -FALL_FAST : (k.f < 0 ? -FALL_SLOW : -FALL_IDLE);
     S.vel.vy += (targetVy - S.vel.vy) * Math.min(1, dt * 1.6);
     const hs = k.f > 0 ? 24 : (k.f < 0 ? 8 : 15);
@@ -479,13 +736,14 @@ function stepFall(dt) {
     const decay = k.f || k.r ? 2.2 : 1.1;
     S.vel.x += ((k.f || k.r ? tx : S.vel.x * 0.35) - S.vel.x) * Math.min(1, dt * decay);
     S.vel.z += ((k.f || k.r ? tz : S.vel.z * 0.35) - S.vel.z) * Math.min(1, dt * decay);
-    if (agl <= CHUTE_AUTO) { openChute(); }
+    // الفتح الإجباري الأخير — مش الفتح العادي (ده بمزاج اللاعب)
+    if (agl <= CHUTE_SAFE) openChute(true);
   } else if (S.phase === 'chute') {
-    // 116: التأرجح — قدّام = أسرع وأبعد، ورا = نزول أهدى
+    // التأرجح: قدّام = أسرع وأبعد، ورا = نزول أهدى
     const fast = k.f > 0 ? 1 : (k.f < 0 ? -0.4 : 0);
     const vy = fast > 0 ? -GLIDE_FAST : -GLIDE;
     S.vel.vy += (vy - S.vel.vy) * Math.min(1, dt * 2.4);
-    const glide = 9 + 4.2 * Math.max(0, fast) + 5 * S.boost;
+    const glide = (fast > 0 ? GLIDE_H_FAST : GLIDE_H) + 5 * S.boost;
     S.vel.x += (fx * glide - S.vel.x) * Math.min(1, dt * 1.5);
     S.vel.z += (fz * glide - S.vel.z) * Math.min(1, dt * 1.5);
     S.boost = Math.max(0, S.boost - dt * 0.45);
@@ -494,12 +752,16 @@ function stepFall(dt) {
   S.pos.x += S.vel.x * dt;
   S.pos.z += S.vel.z * dt;
   S.pos.y += S.vel.vy * dt;
+  // مفيش طيران بره الخريطة
+  const B = (S.bound || 125) * 0.98;
+  if (Math.abs(S.pos.x) > B) { S.pos.x = clamp(S.pos.x, -B, B); S.vel.x *= -0.2; }
+  if (Math.abs(S.pos.z) > B) { S.pos.z = clamp(S.pos.z, -B, B); S.vel.z *= -0.2; }
   if (P) {
     P.x = S.pos.x; P.z = S.pos.z; P.y = S.pos.y;
     P.grounded = 0; P.vy = 0;     // الجاذبية بتاعت player.js متلمسش النزول
   }
   // المظلة فوق الراس
-  if (S.chuteMesh) {
+  if (S.chuteMesh && S.chuteMesh.visible) {
     S.chuteMesh.position.set(S.pos.x, S.pos.y + 4.6, S.pos.z);
     S.chuteMesh.rotation.z = Math.sin((S.t || 0) * 1.7) * 0.06;
   }
@@ -513,7 +775,7 @@ function stepLanded(dt, now) {
   S.dip = Math.max(0, S.dip - dt * 2.6);
   if (!P) return;
   if (now < S.lockUntil) {
-    // 126: قفل قصير بعد ملامسة الأرض — بنثبّت المكان لحد ما الوقت يخلص
+    // قفل قصير بعد ملامسة الأرض — بنثبّت المكان لحد ما الوقت يخلص
     P.x = S.pos.x; P.z = S.pos.z; P.y = S.landY + EYE; P.grounded = 1; P.vy = 0;
   } else {
     S.phase = 'idle'; S.ready = false;
@@ -524,21 +786,26 @@ function applyCamera(dt) {
   const ctx = S.ctx, cam = ctx && ctx.camera, P = ctx.P;
   if (!cam || !P) return;
   if (S.phase === 'plane') {
-    // 122: كاميرا جوه الطيارة، واللقطة تقدر تتخطاها
+    // كاميرا جوه الطيارة، واللقطة تقدر تتخطاها
     const pm = S.planeMesh;
-    if (pm) {
+    const p = S.plane;
+    if (pm && p) {
       pm.visible = true;
-      pm.position.set(S.plane.x, S.plane.y, S.plane.z);
-      pm.rotation.y = S.plane.yaw;
+      pm.position.set(p.x, p.y, p.z);
+      pm.rotation.y = p.yaw;
       pm.rotation.z = Math.sin((S.t || 0) * 0.9) * 0.03;
     }
+    if (!p) return;
     const inCine = S.cine > 0;
-    const yaw = S.plane.yaw;
-    // جوه الكابينة: ورا شوية وارتفاع صغير
-    const bx = S.plane.x - Math.sin(yaw) * (inCine ? 4.6 : 9.5);
-    const bz = S.plane.z - Math.cos(yaw) * (inCine ? 4.6 : 9.5);
-    cam.position.set(bx, S.plane.y + 0.15, bz);
-    cam.lookAt(S.plane.x + Math.sin(yaw) * 40, S.plane.y - (inCine ? 14 : 26), S.plane.z + Math.cos(yaw) * 40);
+    const yaw = p.yaw;
+    const rx = -p.dz, rz = p.dx;                 // يمين الطيارة
+    // جوه الكابينة: ورا شوية + إزاحة اللاعب (عشان تحس إنك بتتحرك جوّه)
+    // إزاحة الكاميرا جوّه الكابينة صغيرة (٦%) — الإحساس بالزحزحة من الخريطة والـHUD،
+    // مش من طلوع الكاميرا بره الطيارة
+    const bx = p.x - Math.sin(yaw) * (inCine ? 4.6 : 9.5) + rx * S.shift.s * 0.06 + p.dx * S.shift.a * 0.06;
+    const bz = p.z - Math.cos(yaw) * (inCine ? 4.6 : 9.5) + rz * S.shift.s * 0.06 + p.dz * S.shift.a * 0.06;
+    cam.position.set(bx, p.y + 0.15, bz);
+    cam.lookAt(p.x + Math.sin(yaw) * 40, p.y - (inCine ? 14 : 26), p.z + Math.cos(yaw) * 40);
     try { cam.fov = 74; cam.updateProjectionMatrix(); } catch (e) {}
     return;
   }
@@ -559,16 +826,24 @@ function updateHud() {
   const agl = Math.max(0, Math.round(S.pos.y - (S.ground || 0) - EYE));
   const sp = Math.round(Math.hypot(S.vel.x, S.vel.z));
   let extra = '';
-  if (S.phase === 'plane') extra = S.cine > 0 ? '' : ' · ' + TX.hint;
+  if (S.phase === 'plane') {
+    extra = S.cine > 0 ? '' : ' · ' + TX.hint;
+    const sh = Math.round(Math.hypot(S.shift.a, S.shift.s));
+    setText('mqd-hud', TX.alt + ': ' + ad(Math.round(S.pos.y - (S.ground || 0) - EYE)) + ' م · ' + TX.shift + ': ' + ad(sh) + ' م' + extra);
+    return;
+  }
   if (S.phase === 'chute') extra = ' · ' + ad(sp) + ' م/ث';
+  if (S.phase === 'freefall' && agl <= CHUTE_NEAR) extra = ' · ' + TX.openNow;
   setText('mqd-hud', TX.alt + ': ' + ad(agl) + ' م · ' + TX.spd + ': ' + ad(Math.abs(Math.round(S.vel.vy))) + ' م/ث' + extra);
 }
+
+let prevSpace = false;
 
 export function update(dt, now) {
   // بره النزول: كل لوحات descent مقفولة (مش شفافة — display:none)
   if (S.phase === 'idle' && S.domShown) {
     S.domShown = false;
-    try { show('mqd-hud', false); show('mqd-btns', false); show('mqd-map', false); } catch (e) {}
+    try { show('mqd-hud', false); show('mqd-btns', false); show('mqd-map', false); show('mqd-shapes', false); } catch (e) {}
   }
   if (!S.ready) return;
   const ctx = S.ctx;
@@ -577,14 +852,17 @@ export function update(dt, now) {
   dt = clamp(dt || 0.016, 0.001, 0.05);
   S.t = (S.t || 0) + dt;
   if (S.phase === 'plane') { if (S.cine > 0) { S.cine -= dt; if (S.cine <= 0) { S.cine = 0; refreshButtons(); } } stepPlane(dt); }
-  else if (S.phase === 'freefall' || S.phase === 'chute') stepFall(dt);
+  else if (S.phase === 'freefall' || S.phase === 'chute') { stepFall(dt); stepPlaneGhost(dt); }
   else if (S.phase === 'landed') stepLanded(dt, now);
   if (S.phase === 'plane' || S.phase === 'freefall' || S.phase === 'chute') {
-    if (keysDown(ctx).space) mainAction();
-  }
+    const k = keysDown(ctx);
+    if (k.space && !prevSpace) mainAction();   // ضغطة واحدة = تصرف واحد
+    prevSpace = k.space;
+  } else prevSpace = false;
   applyCamera(dt);
   updateHud();
   if (S.phase === 'plane') drawMap();
+  else if (S.phase === 'freefall') refreshButtons();
 }
 
 /* ------------------------------ إيقاف / انتظار ------------------------------ */
@@ -593,11 +871,12 @@ export function cancel() {
   S.phase = 'idle';
   S.ready = false;
   S.t = 0; S.cine = 0; S.dive = 0; S.boost = 0; S.jumps = 0; S.mark = null; S.path = null;
-  S.plane = null; S.chute = null; S.domShown = false;
+  S.plane = null; S.chute = null; S.domShown = false; S.ghost = 0; S.forced = 0;
+  S.shift = { a: 0, s: 0 };
   if (S.planeMesh) S.planeMesh.visible = false;
-  if (S.chuteMesh) S.chuteMesh.visible = false;
+  showCanopy(false);
   try { setText('mqd-hud', ''); } catch (e) {}
-  try { show('mqd-hud', false); show('mqd-btns', false); show('mqd-map', false); } catch (e) {}
+  try { show('mqd-hud', false); show('mqd-btns', false); show('mqd-map', false); show('mqd-shapes', false); } catch (e) {}
   push('cancel');
   return true;
 }
@@ -623,6 +902,7 @@ register('descent', {
   init(ctx) {
     S.ctx = ctx;
     loadStrings();
+    loadShape();
     // مفيش بدء تلقائي: بنسجّل الخريطة بس، والخارج (تدفق البداية) هو اللي بينادي start()
     try { on(EV.MAP_LOADED, d => { S.pendingMap = d && d.id; S.phase = S.phase === 'idle' ? 'idle' : S.phase; }); } catch (e) {}
   },
@@ -631,18 +911,23 @@ register('descent', {
 
 /* ------------------------------ بوابة تشخيص/اختبار ------------------------------ */
 export const __test = {
-  S, start, hold, cancel, jumpOut, openChute, closeChute, land, update,
-  randomPath, floorAt, surfaceBelow, chuteColor, CHUTE_COLORS, CHUTE_AUTO, ALT, EYE, LAND_LOCK, GLIDE, FALL_FAST,
+  S, start, hold, cancel, jumpOut, openChute, closeChute, land, update, setShape, exitPoint,
+  randomPath, floorAt, surfaceBelow, chuteColor, canopyFor, showCanopy, SHAPES, BUILDERS,
+  CHUTE_COLORS, CHUTE_NEAR, CHUTE_SAFE, ALT, EYE, LAND_LOCK, GLIDE, GLIDE_H, FALL_FAST, PLANE_SPD, DROP_AT,
+  SHIFT_A, SHIFT_S, SHIFT_SPD,
   setCtx(c) { S.ctx = c; },
   state() {
     return {
       phase: S.phase, x: +S.pos.x.toFixed(2), y: +S.pos.y.toFixed(2), z: +S.pos.z.toFixed(2),
       vy: +S.vel.vy.toFixed(2), hs: +Math.hypot(S.vel.x, S.vel.z).toFixed(2),
       chute: !!(S.chute && S.chute.open), color: S.chute && S.chute.color, boost: +(S.boost || 0).toFixed(2),
-      agl: +(S.pos.y - (S.ground || 0) - EYE).toFixed(2), path: S.path, jumps: S.jumps, log: S.log.slice()
+      agl: +(S.pos.y - (S.ground || 0) - EYE).toFixed(2), path: S.path, jumps: S.jumps, log: S.log.slice(),
+      shift: { a: +S.shift.a.toFixed(2), s: +S.shift.s.toFixed(2) },
+      shape: SHAPES[S.shape].id, shapeIndex: S.shape, planeK: S.plane ? +S.plane.k.toFixed(3) : 0,
+      forced: S.forced, exit: S.plane ? exitPoint() : null
     };
   },
-  reset() { S.ready = false; S.phase = 'idle'; S.log.length = 0; S.mark = null; S.path = null; S.plane = null; S.chute = null; }
+  reset() { S.ready = false; S.phase = 'idle'; S.log.length = 0; S.mark = null; S.path = null; S.plane = null; S.chute = null; S.shift = { a: 0, s: 0 }; }
 };
 
 if (typeof window !== 'undefined') {
@@ -653,6 +938,10 @@ if (typeof window !== 'undefined') {
     // بوابة تشخيص بس (مش مستخدمة في اللعب): تحط اللاعب في نقطة معيّنة في الجو
     set: (x, y, z) => { S.pos.x = +x; S.pos.y = +y; S.pos.z = +z; S.vel.x = 0; S.vel.z = 0; if (S.ctx && S.ctx.P) { S.ctx.P.x = S.pos.x; S.ctx.P.z = S.pos.z; S.ctx.P.y = S.pos.y; } return __test.state(); },
     floors: () => ((typeof window !== 'undefined' && window.__FLOORS) || []).length,
+    shapes: () => SHAPES.map((s, i) => ({ i: i, id: s.id, name: s.name, span: s.span })),
+    shape: (i) => setShape(i, true),
+    shift: (a, s) => { S.shift = { a: clamp(+a || 0, -SHIFT_A, SHIFT_A), s: clamp(+s || 0, -SHIFT_S, SHIFT_S) }; return __test.state(); },
+    exit: () => exitPoint(),
     // تشخيص/اختبار: تقديم النزول بعدد فريمات ثابتة (مش مربوط بسرعة المتصفح)
     tick: (n, dt) => { const k = +n || 1, h = dt || 1 / 30; for (let i = 0; i < k; i++) update(h, performance.now()); return __test.state(); }
   };

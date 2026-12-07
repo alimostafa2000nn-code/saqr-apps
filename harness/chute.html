@@ -1,0 +1,89 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+<style>
+html,body{margin:0;height:100%;background:#9cc4e8;overflow:hidden;font-family:'Cairo',system-ui,sans-serif}
+canvas{display:block}
+#lab{position:fixed;right:18px;top:14px;padding:8px 16px;border-radius:12px;background:#0b1016cc;color:#ffd21e;
+  font:800 26px/1.2 system-ui;direction:rtl}
+#sub{position:fixed;right:18px;top:64px;padding:6px 14px;border-radius:10px;background:#0b101699;color:#fff;
+  font:600 16px/1.2 system-ui;direction:rtl}
+</style></head><body>
+<div id="lab">قبة</div><div id="sub">—</div>
+<script type="module">
+import * as THREE from 'three';
+import { __test as T } from '/src/modules/descent.js';
+
+const W = 900, H = 640;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9cc4e8);
+scene.fog = new THREE.Fog(0x9cc4e8, 60, 160);
+const cam = new THREE.PerspectiveCamera(48, W / H, 0.1, 400);
+cam.position.set(12.5, 10.0, 16.5);
+cam.lookAt(0, 1.4, 0);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(W, H);
+renderer.setPixelRatio(2);
+document.body.appendChild(renderer.domElement);
+
+const sun = new THREE.DirectionalLight(0xfff2d6, 1.35); sun.position.set(14, 26, 10); scene.add(sun);
+const fill = new THREE.DirectionalLight(0xdfeaff, 0.85); fill.position.set(-12, 9, -8); scene.add(fill);
+scene.add(new THREE.HemisphereLight(0xcfe4f7, 0x6b6250, 1.7));
+
+// أرض بعيدة عشان يبان الارتفاع
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshLambertMaterial({ color: 0xb9a882 }));
+ground.rotation.x = -Math.PI / 2; ground.position.y = -40; scene.add(ground);
+const grid = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshLambertMaterial({ color: 0xa89a76 }));
+grid.rotation.x = -Math.PI / 2; grid.position.y = -39.9; scene.add(grid);
+
+// لاعب بمقاس حقيقي (١.٨م) تحت الحبال — عشان المقاس يبان
+const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.34, 1.1, 6, 12), new THREE.MeshLambertMaterial({ color: 0x2f3b4a }));
+body.position.set(0, -5.6, 0); scene.add(body);
+const head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 16, 12), new THREE.MeshLambertMaterial({ color: 0xd8b48a }));
+head.position.set(0, -4.62, 0); scene.add(head);
+
+let cur = null;
+window.__show = (i) => {
+  if (cur) scene.remove(cur);
+  cur = T.canopyFor(i, 0xff7a1a);
+  cur.visible = true;
+  cur.position.set(0, 4.6, 0);
+  cur.rotation.set(0, 0, 0);
+  scene.add(cur);
+  const box = new THREE.Box3();
+  cur.traverse(o => { if (o.isMesh) box.expandByObject(o); });
+  const size = box.getSize(new THREE.Vector3());
+  const sh = T.SHAPES[i];
+  document.getElementById('lab').textContent = sh.name;
+  document.getElementById('sub').textContent = 'عرض ' + size.x.toFixed(1) + 'م · ارتفاع ' + size.y.toFixed(1) + 'م';
+  renderer.render(scene, cam);
+  return { shape: sh.id, name: sh.name, spanX: +size.x.toFixed(2), spanY: +size.y.toFixed(2) };
+};
+window.__dbg = (i) => {
+  if (cur) scene.remove(cur);
+  cur = T.canopyFor(i, 0xff7a1a); cur.visible = true; cur.position.set(0, 4.6, 0); scene.add(cur);
+  const out = [];
+  cur.traverse(o => {
+    if (!o.isMesh) return;
+    const g = o.geometry, n = g.getAttribute('normal'), ix = g.getIndex();
+    let up = 0, down = 0;
+    for (let k = 0; k < n.count; k++) (n.getY(k) < 0 ? down++ : up++);
+    const pos = g.getAttribute('position');
+    // اتجاه الوش الأول
+    const a = ix.getX(0), b2 = ix.getX(1), c = ix.getX(2);
+    const A = new THREE.Vector3().fromBufferAttribute(pos, a), B = new THREE.Vector3().fromBufferAttribute(pos, b2), C = new THREE.Vector3().fromBufferAttribute(pos, c);
+    const nrm = B.clone().sub(A).cross(C.clone().sub(A)).normalize();
+    out.push({ verts: pos.count, up, down, firstNormal: [+nrm.x.toFixed(2), +nrm.y.toFixed(2), +nrm.z.toFixed(2)] });
+  });
+  return out;
+};
+window.__normal = (i) => {
+  if (cur) scene.remove(cur);
+  cur = T.canopyFor(i, 0xff7a1a); cur.visible = true; cur.position.set(0, 4.6, 0); scene.add(cur);
+  cur.traverse(o => { if (o.isMesh) o.material = new THREE.MeshNormalMaterial({ side: THREE.DoubleSide }); });
+  renderer.render(scene, cam);
+  return 'ok';
+};
+window.__show(0);
+renderer.render(scene, cam);
+window.__READY = true;
+</script></body></html>
