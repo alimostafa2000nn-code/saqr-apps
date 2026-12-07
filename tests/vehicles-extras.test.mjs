@@ -298,6 +298,27 @@ for (const [type, want] of [['uaz_open', [2.0, 4.1]], ['uaz_closed', [2.0, 4.1]]
   ok(minZ2 > -60, 'معدّتش الحيطة على 4 فريم/ث (أقرب z=' + minZ2.toFixed(1) + ')');
 }
 
+/* ---------- الراكب: بيبان على القريب وبيتخبى بعد ٤٠ متر ---------- */
+{
+  const car = mk('pickup', 10, 10);
+  const pax = bots[0];
+  pax.m.visible = true; pax.alive = true; pax.veh = car;
+  car.occ[1] = pax;
+  ctx.P.x = 10; ctx.P.z = 14;            // قريب
+  registry.get('vehicles').update(1 / 60, 1000);
+  ok(pax.m.visible === true, 'الراكب باين والعربية قريبة');
+  const near = pax.m.position.clone();
+  ok(Math.abs(near.x - car.x) < 3 && Math.abs(near.z - car.z) < 3, 'الراكب قاعد في مكانه جوّه العربية');
+  ctx.P.x = 10; ctx.P.z = 200;           // بعيد
+  registry.get('vehicles').update(1 / 60, 1001);
+  ok(pax.m.visible === false && pax.m.userData.paxHidden === true, 'الراكب اتخبى بعد ٤٠ متر');
+  ok(car.occ[1] === pax, 'الراكب البعيد فضل في الكرسي (متشالش بسبب الإخفاء)');
+  ctx.P.x = 10; ctx.P.z = 14;
+  registry.get('vehicles').update(1 / 60, 1002);
+  ok(pax.m.visible === true && !pax.m.userData.paxHidden, 'رجعت قربت → الراكب بان تاني');
+  car.occ[1] = null; pax.veh = null;
+}
+
 /* ---------- الوصول من الـregistry زي ما فريق الخرايط بينادي ---------- */
 {
   const reg = registry.get('vehicles');

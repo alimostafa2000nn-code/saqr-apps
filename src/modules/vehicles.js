@@ -1789,7 +1789,10 @@ function botStep(dt) {
     else if (v.occ[0] && v.occ[0] !== 'player') v.occ[0] = null;
     for (let i = 0; i < v.occ.length; i++) {
       const o = v.occ[i];
-      if (o && o !== 'player' && (!o.alive || !o.m || !o.m.visible)) { v.occ[i] = null; if (o) o.veh = null; }
+      if (o && o !== 'player' && (!o.alive || !o.m || (o.m.visible === false && !(o.m.userData && o.m.userData.paxHidden)))) {
+        if (o && o.m) { o.m.visible = true; if (o.m.userData) o.m.userData.paxHidden = false; }
+        v.occ[i] = null; if (o) o.veh = null;
+      }
     }
     const want = Math.min(v.occ.length - 1, v.paxMax != null ? v.paxMax : 3);
     for (let i = 1; i <= want; i++) {
@@ -1801,9 +1804,19 @@ function botStep(dt) {
       v.occ[i] = b2; b2.veh = v; b2.vehSeat = i;
       emit('vehicle_board', { vehicle: v, bot: b2, seat: i });
     }
+    /* الراكب بيبان على القريب بس (٤٠ متر) — الراكب البعيد تكلفة على الفاضي */
+    const pl = V.ctx.P || { x: 0, z: 0 };
+    const far = Math.hypot(v.x - pl.x, v.z - pl.z) > 40;
     for (let i = 1; i < v.occ.length; i++) {
       const b3 = v.occ[i];
       if (!b3 || b3 === 'player' || !b3.m) continue;
+      b3.m.userData = b3.m.userData || {};
+      if (far) {
+        if (b3.m.visible) { b3.m.visible = false; b3.m.userData.paxHidden = true; }
+        continue;
+      }
+      if (b3.m.userData.paxHidden) { b3.m.visible = true; b3.m.userData.paxHidden = false; }
+      if (!b3.m.position || typeof b3.m.position.set !== 'function') continue;
       const [px, py, pz] = seatWorld(v, i);
       b3.m.position.set(px, py - 0.42, pz);
       b3.m.rotation.y = v.yaw + Math.PI;
