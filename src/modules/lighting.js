@@ -26,7 +26,7 @@ function expoK() {
 // الموبايل الهدف ٣٠ إطار: 'mid' هو الافتراضي.
 const PRESETS = {
   low:  { shadow: 0, shadowSize: 512,  tex: 256,  aniso: 1, pbr: false, dust: 0,   exposure: 1.00, nScale: 0.0, cloud: 0.0 },
-  mid:  { shadow: 1, shadowSize: 2048, tex: 512,  aniso: 2, pbr: false, dust: 180, exposure: 1.05, nScale: 1.0, cloud: 0.90 },
+  mid:  { shadow: 1, shadowSize: 1024, tex: 512,  aniso: 2, pbr: false, dust: 180, exposure: 1.05, nScale: 1.0, cloud: 0.90 },
   high: { shadow: 1, shadowSize: 2048, tex: 1024, aniso: 4, pbr: true,  dust: 420, exposure: 1.10, nScale: 1.0, cloud: 0.95 },
 };
 
@@ -1056,6 +1056,41 @@ function prewarm() {
 }
 
 // ---------- ١٣. init / update ----------
+// ---------------- تقليم ميشات الظل ----------------
+// pass الظل بيكلّف لوحده ~٢٠٣٣ draw call و٢.٥٨ مليون مثلث عند ١٦ بوت (قياس حي)،
+// لأن كل ميش في المشهد بيترسم مرتين. مش كل حاجة محتاجة ترمي ظل:
+// اللاعبين والبوتات والعربيات والمباني الكبيرة بس. النخل والحشيش واللوت والديكالز لأ.
+const NO_CAST = /palm|tree|bush|grass|shrub|foliage|leaf|decal|loot|pebble|cloth|flag|wire|fence|sign|dust|smoke|particle|billboard|sprite|glow|light_/i;
+const YES_CAST = /bot|player|char|body|head|torso|arm|leg|veh|car|truck|wheel|hull|chassis|building|wall|house|tower|hut|door/i;
+const CAST_MIN_H = 3.2;      // متر — أي ميش أقصر من كده مش بيعمل ظل
+function shouldCast(o) {
+  if (!o || !o.isMesh) return false;
+  if (o.userData && o.userData.noShadow) return false;
+  const n = (o.name || '') + '|' + ((o.parent && o.parent.name) || '');
+  if (NO_CAST.test(n)) return false;
+  if (YES_CAST.test(n)) return true;
+  const g = o.geometry;
+  if (!g) return false;
+  if (!g.boundingBox && g.computeBoundingBox) g.computeBoundingBox();
+  const bb = g.boundingBox;
+  if (!bb) return false;
+  const sy = Math.abs((o.scale && o.scale.y) || 1) || 1;
+  return (bb.max.y - bb.min.y) * sy >= CAST_MIN_H;
+}
+function trimCasters() {
+  if (!S.scene) return { on: 0, off: 0 };
+  let on = 0, off = 0;
+  S.scene.traverse(o => {
+    if (!o.isMesh) return;
+    const keep = shouldCast(o);
+    if (o.castShadow !== keep) o.castShadow = keep;
+    keep ? on++ : off++;
+  });
+  if (S.sun && S.sun.shadow) S.sun.shadow.needsUpdate = true;
+  S.casters = { on, off };
+  return S.casters;
+}
+
 function init(ctx) {
   if (!ctx || !ctx.scene || !ctx.renderer) { console.warn('[lighting] ctx ناقص — الوحدة واقفة'); return; }
   S.ctx = ctx; S.scene = ctx.scene; S.renderer = ctx.renderer; S.cam = ctx.camera || null;
@@ -1079,6 +1114,7 @@ function init(ctx) {
   applyQuality(S.quality);
   applyTOD(S.hour);
   rescan();
+  try { trimCasters(); } catch (e) { S.lastErr = String(e && e.message || e); }
   prewarm();          // التسخين تحت شاشة التحميل: مفيش كانفس ولا مادة جديدة بعد كده
   S.ready = true;
   if (typeof window !== 'undefined') {
@@ -1088,12 +1124,14 @@ function init(ctx) {
       setTimeOfDay: (h) => { applyTOD(clamp(+h || 0, 0, 24)); return S.hour; },
       setCycle: (m) => { S.cycleMin = Math.max(0, +m || 0); S.hour0 = S.hour; return S.cycleMin; },
       setQuality: (q) => { applyQuality(q); return S.quality; },
+      trimShadows: () => trimCasters(),
       setRim: (i) => { S.rimI = +i || 0; if (S.rim) S.rim.intensity = S.rimI; return S.rimI; },
       stats: () => ({
         ready: S.ready, quality: S.quality, hour: +S.hour.toFixed(2),
         sunEl: +(Math.asin(clamp(S.sunDir.y, -1, 1)) * 180 / Math.PI).toFixed(1),
         fps: +S.fps.toFixed(1), meshes: S.meshes, textures: S.texCount,
         shadow: !!S.preset.shadow, shadowSize: S.preset.shadowSize, tex: S.preset.tex,
+        casters: S.casters || null,
         fog: S.scene && S.scene.fog ? +S.scene.fog.density.toFixed(4) : null, dust: S.preset.dust, queued: S.queue.length,
         live: S.live, frameMs: +S.frameMs.toFixed(1), newMats: S.newMats, matReuse: S.matReuse,
         upgradesLive: S.upgradesLive, deferred: S.deferred.length,
@@ -1188,6 +1226,8 @@ function update(dt, now) {
   if (S.queue.length) { S.pumpCalls = (S.pumpCalls || 0) + 1; try { pumpQueue(S.quality === 'high' ? 12 : 16); } catch (e) { S.lastErr = String(e && e.message || e); } }
   if (S.deferred.length) flushDeferred();
   if (S.frame % 45 === 0) rescan();
+  // ٧٤١: بالوقت مش بالفريم — على ٠.٣ إطار/ثانية «كل ٩٠ فريم» يعني كل ٥ دقايق، والتقليم كان بيفضل قديم
+  if (now - (S.trimAt || 0) > 2000) { S.trimAt = now; try { trimCasters(); } catch (e) { S.lastErr = String(e && e.message || e); } }
   if (S.frame % 30 === 0 && S.tod) { try { applyAtmos(S.tod); } catch (e) {} }
   if (S.frame % 20 === 0 && typeof document !== 'undefined') {
     const on = document.querySelector('#set .q.on');
