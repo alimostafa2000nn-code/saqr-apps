@@ -574,7 +574,8 @@ function create(ctx) {
       'max-width:calc(100vw - 104px);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:1.35;' +
       'direction:rtl;color:#fff;opacity:.72;' +
       'text-shadow:0 1px 2px #000;pointer-events:none;z-index:5;font-family:sans-serif;font-size:11px';
-    try { el.style.setProperty('top', 'max(40px, 8.6vmin)', 'important'); } catch (e) { el.style.top = '40px'; }
+    /* ٧٧٠px² تقاطع مع شريط «مستوى» (مرسوم على كانفس عند y≈٤٧) — ننزل لـ٦٠px */
+    try { el.style.setProperty('top', 'max(60px, 9.6vmin)', 'important'); } catch (e) { el.style.top = '60px'; }
     try { el.style.setProperty('transform', 'none', 'important'); el.style.setProperty('margin-left', '0', 'important'); } catch (e) {}
     const a = document.createElement('div');
     a.className = 'mh1';
