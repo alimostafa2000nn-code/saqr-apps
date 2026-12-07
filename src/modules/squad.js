@@ -137,6 +137,8 @@ const CLASSES = {
   scout: { id: 'scout', name: 'sq_class_scout', hp: 100, reviveK: 1, ability: 'scan', cd: 35 }
 };
 const PING_COLORS = { enemy: '#ff3b30', careful: '#ffcc00', move: '#34c759' };   // 200
+/* ألوان السكواد: كل زميل لون ثابت (نفس ترتيب modes.js) — زي ببجي */
+const SQ_COLORS = ['#d8b45a', '#6ea8fe', '#69db7c', '#ffa94d'];
 const QUICK = [                                                                   // 198
   { k: 'sq_enemies', t: 'هنا أعداء' },
   { k: 'sq_need_ammo', t: 'محتاج ذخيرة' },
@@ -783,11 +785,13 @@ function renderHud() {
     hud.rows.appendChild(title);
     list.forEach((x, i) => {
       const col = x.dead ? '#888' : x.down ? '#ffa94d' : (x.hp < 35 ? '#ff6b6b' : '#69db7c');
+      const idCol = SQ_COLORS[i % SQ_COLORS.length];   // لون الهوية مش لون الحالة
       const role = i === 0 ? T('sq_class_' + S.cfg.cls) : T(ROLES[(i - 1) % ROLES.length]);
       const row = el('div', 'display:flex;gap:6px;align-items:center;background:#00000066;border-radius:8px;padding:1px 7px;min-width:0;white-space:nowrap;overflow:hidden');
       // النقطة دايرة CSS مش جليف — ●/✚/☠ بيطلعوا مربع فاضي على خطوط الأندرويد القديمة
       row.appendChild(el('span', 'flex:0 0 auto;width:7px;height:7px;border-radius:50%;background:' + col + ';display:inline-block'));
-      row.appendChild(el('span', 'flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', x.name || '—'));
+      // لون الهوية على الاسم (ألوان السكواد)، ولون الحالة على النقطة
+      row.appendChild(el('span', 'flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:' + idCol, x.name || '—'));
       // الدور مش في الصف: كان بياكل عرض الاسم والاسم بيتقصّ. الاسم + الصحة بس.
       row.title = role;
       row.appendChild(el('span', 'opacity:.8;flex:0 0 auto', x.dead ? T('sq_dead') : x.down ? T('sq_down') : AD(Math.round(x.hp || 0))));

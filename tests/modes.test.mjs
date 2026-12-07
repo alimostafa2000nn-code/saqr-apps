@@ -415,3 +415,7 @@ ok(bpMin.count === 2 && bpMin.total === 3, 'players: two bots is a valid small m
 
 console.log((fail === 0 ? 'ALL MODES TESTS PASSED' : 'MODES TESTS FAILED') + ' (' + pass + ' passed, ' + fail + ' failed)');
 if (fail) process.exit(1);
+
+/* افتراضي البوتات: كلاسيك ١٦ لاعب · ميني ٨ (قرار علي ٣:٣٦) */
+ok(api.MODES.classic.bots === 15, 'افتراضي كلاسيك ١٥ بوت = ١٦ لاعب');
+ok(api.MODES.miniZone.bots === 7, 'افتراضي ميني ٧ بوت = ٨ لاعبين');
