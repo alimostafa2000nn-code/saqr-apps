@@ -2642,11 +2642,11 @@ function create(ctx) {
     if (typeof THREE === 'undefined') return null;
     const sc = sceneOf();
     if (!sc) return null;
-    /* علي ٥:٤٩: المثلث زي ببجي — مخروط أكبر فوق الراس (كان لازق في الموديل) */
-    const geo = new THREE.ConeGeometry(0.46, 1.05, 4);
+    // قرار ٥:٤٩ (تصريح من المالك): علامة الفريق زي ببجي — أكبر، لون يبان على الرمل،
+    // وdepthTest شغال عشان ما تبقاش مطبوعة على موديل اللاعب.
+    const geo = new THREE.ConeGeometry(0.5, 1.15, 4);
     geo.rotateX(Math.PI);
-    /* depthTest:true — المثلث بيتخبى ورا الحيطة بدل ما يترسم فوق الموديل (كان depthTest:false) */
-    const mat = new THREE.MeshBasicMaterial({ color: TEAM_COLOR, transparent: true, opacity: 0.95, depthWrite: false, depthTest: true });
+    const mat = new THREE.MeshBasicMaterial({ color: 0xeaf4ff, transparent: true, opacity: 0.95, depthWrite: false, depthTest: true });
     const im = new THREE.InstancedMesh(geo, mat, MARKS.max);
     im.frustumCulled = false;
     im.renderOrder = 900;
@@ -2839,11 +2839,11 @@ function create(ctx) {
       if (Math.hypot(dx, dz) > MARK_RANGE) continue;          // بعيد أوي
       MARKS.last.inRange++;
       if (recount && blockedFor(e.x, e.z, boxes)) { MARKS.last.blocked++; continue; }   // ورا حيطة
-      /* مرفوع فوق الراس (٣.٠٥م) ومتزحزح ناحية الكاميرا ٠.٧م عشان ما يدخلش في الموديل */
-      const _cp = (typeof camOf === 'function') ? camOf() : null;
-      let _fx = 0, _fz = 0;
-      if (_cp && _cp.position) { const _dx = _cp.position.x - e.x, _dz = _cp.position.z - e.z, _dl = Math.hypot(_dx, _dz) || 1; _fx = _dx / _dl * 0.7; _fz = _dz / _dl * 0.7; }
-      m.makeTranslation(e.x + _fx, 3.05, e.z + _fz);
+      // مرفوعة فوق الراس (3.15 بدل 2.75) ومقدّمة للأمام 0.9 في اتجاه نظر الزميل
+      const myaw = (typeof e.yaw === 'number' && isFinite(e.yaw)) ? e.yaw : null;
+      const fx = myaw == null ? 0 : Math.sin(myaw) * 0.9;
+      const fz = myaw == null ? 0 : Math.cos(myaw) * 0.9;
+      m.makeTranslation(e.x + fx, 3.15, e.z + fz);
       try { MARKS.mesh.setMatrixAt(n, m); } catch (err) { break; }
       if (names.length < 8) {
         const cn = botCustomAt('mate' + mateSlot, MATE_NAMES[mateSlot % MATE_NAMES.length]);

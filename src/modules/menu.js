@@ -828,6 +828,28 @@ SCREENS.loading = () => {
   return box;
 };
 
+// ستايل شاشة النتيجة (جدول الترتيب زي ببجي) — مرة واحدة بس
+function ensureResCss() {
+  if (typeof document === 'undefined' || document.getElementById('res-css')) return;
+  const st = document.createElement('style'); st.id = 'res-css';
+  st.textContent = ''
+    + '#res-stand{display:flex;flex-direction:column;gap:3px;margin:0 0 6px;width:100%}'
+    + '#res-stand .sl{display:flex;align-items:center;gap:7px;background:#ffffff0f;border:1px solid #ffffff1f;border-radius:9px;padding:4px 9px;font-size:11.5px;line-height:1.15}'
+    + '#res-stand .sl .r{font-weight:800;color:#d8b45a;min-width:12px;text-align:center}'
+    + '#res-stand .sl .dot{width:9px;height:9px;border-radius:50%;flex:none}'
+    + '#res-stand .sl .nm{flex:1 1 auto;text-align:start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+    + '#res-stand .sl .kv{font-weight:800;direction:ltr;white-space:nowrap}'
+    + '#res-tbl{display:flex;flex-direction:column;gap:2px;width:100%;margin-bottom:8px}'
+    + '#res-tbl .tr{display:grid;grid-template-columns:22px 1fr 52px 56px;align-items:center;gap:4px;padding:2px 8px;border-radius:6px;font-size:11.5px;line-height:1.2}'
+    + '#res-tbl .tr:nth-child(even){background:#ffffff0a}'
+    + '#res-tbl .tr.hd{font-size:10px;opacity:.62;padding-bottom:2px}'
+    + '#res-tbl .tr.me{background:#d8b45a26;box-shadow:inset 0 0 0 1px #d8b45a59}'
+    + '#res-tbl .c0{opacity:.8;text-align:center;direction:ltr}'
+    + '#res-tbl .c1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:start}'
+    + '#res-tbl .c2,#res-tbl .c3{direction:ltr;text-align:center;font-weight:700}';
+  (document.head || document.documentElement).appendChild(st);
+}
+
 SCREENS.results = () => {
   header(false);
   const m = readJson(LS_LAST, null);
@@ -847,40 +869,72 @@ SCREENS.results = () => {
   box.appendChild(auto);
   box.appendChild(h('div', 'sub', modeName(m.mode || 'mode_arena') + ' · ' + mapName(m.map || S.cfg.map)));
 
-  const grid = h('div', 'grid2');
-  const stat = (label, val, cls) => {
-    const s = h('div', 'st ' + (cls || ''));
-    s.appendChild(h('span', null, label));
-    s.appendChild(h('b', null, val));
-    return s;
-  };
-  grid.appendChild(stat(tr('result_kills'), AD(m.kills || 0)));
-  grid.appendChild(stat(tr('result_damage'), AD(Math.round(m.damage || 0))));
-  grid.appendChild(stat(tr('result_accuracy'), m.accuracy == null ? '—' : '\u202D' + AD(Math.round(m.accuracy * 100)) + '٪' + '\u202C'));
-  grid.appendChild(stat(tr('result_headshots'), AD(m.headshots || 0)));
-  grid.appendChild(stat(tr('result_survival_time'), m.time == null ? '—' : clock(m.time)));
-  grid.appendChild(stat(tr('result_rank'), m.rank ? AD(m.rank) : '—'));
-  box.appendChild(grid);
+  // ===== ترتيب الفرق + جدول اللاعبين (زي ببجي) =====
+  ensureResCss();
+  const R = (() => { try { const st2 = window.__MODES && window.__MODES.state && window.__MODES.state(); return (st2 && st2.result) || null; } catch (e) { return null; } })();
+  const rows = (R && Array.isArray(R.scoreboard)) ? R.scoreboard.slice(0, 8) : [];
+  if (rows.length) {
+    const myTeam = (rows.find(x => x.human) || {}).team;
+    const agg = {};
+    for (const x of rows) {
+      const k = x.team | 0;
+      agg[k] = agg[k] || { k: k, kills: 0 };
+      agg[k].kills += num(x.kills);
+    }
+    const teams = Object.keys(agg).map(k => agg[k]).sort((a, b2) => b2.kills - a.kills);
+    if (teams.length > 1) {
+      const stand = h('div', ''); stand.id = 'res-stand';
+      teams.forEach((t, i) => {
+        const line = h('div', 'sl');
+        line.appendChild(h('span', 'r', AD(i + 1)));
+        const dot = h('span', 'dot', '');
+        dot.style.background = t.k === 0 ? '#41d97a' : '#ff4136';
+        line.appendChild(dot);
+        line.appendChild(h('span', 'nm', (t.k === 0 ? 'الفريق الأخضر' : 'الفريق الأحمر') + (t.k === myTeam ? ' · فريقك' : '')));
+        line.appendChild(h('b', 'kv', AD(t.kills) + ' قتلة'));
+        stand.appendChild(line);
+      });
+      box.appendChild(stand);
+    }
+    const tb = h('div', ''); tb.id = 'res-tbl';
+    const hd = h('div', 'tr hd');
+    ['#', 'اللاعب', 'قتلات', 'ضرر'].forEach((t, i) => hd.appendChild(h('span', 'c' + i, t)));
+    tb.appendChild(hd);
+    rows.forEach((x, i) => {
+      const r2 = h('div', 'tr' + (x.human ? ' me' : ''));
+      r2.appendChild(h('span', 'c0', AD(i + 1)));
+      const nm = h('span', 'c1', x.human ? (S.player.name || 'أنت') : (x.name || 'بوت'));
+      nm.style.color = (x.team | 0) === 0 ? '#8ff0b0' : '#ff8b82';
+      r2.appendChild(nm);
+      r2.appendChild(h('span', 'c2', AD(num(x.kills))));
+      r2.appendChild(h('span', 'c3', num(x.damage) ? AD(Math.round(num(x.damage))) : '—'));
+      tb.appendChild(r2);
+    });
+    box.appendChild(tb);
+  }
 
-  const b = h('div', 'st best');
-  b.appendChild(h('span', null, tr('result_best')));
-  b.appendChild(h('b', null, AD(best.score || 0) + (lang === 'en' ? ' pts' : ' نقطة')));
-  box.appendChild(b);
+  // قرار ٥:٤٩: سطر أرقام واحد بدل ٦ مربعات + سطر الرقم القياسي — الشاشة تبقى زي ببجي مش مزحومة
+  const sum = h('div', 'st');
+  sum.style.cssText = 'display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin:4px 0 6px;font-size:12px';
+  const kv = (label, val) => { const w2 = h('span', null, label + ' '); const b2 = h('b', null, val); b2.style.cssText = 'color:#d8b45a;font-weight:800;direction:ltr'; w2.appendChild(b2); return w2; };
+  sum.appendChild(kv('المركز', m.rank ? AD(m.rank) : '—'));
+  sum.appendChild(kv('قتلات', AD(m.kills || 0)));
+  sum.appendChild(kv('ضرر', AD(Math.round(m.damage || 0))));
+  if (m.time != null) sum.appendChild(kv('وقت', clock(m.time)));
+  box.appendChild(sum);
 
+  // قرار ٥:٤٩: زرارين زي ببجي — العودة للوبي + مشاهدة. مفيش بدء تلقائي لماتش جديد
+  // (كان بيبدأ ماتش لوحده بعد ٨ ثواني حتى لو اللاعب لسه بيقرا النتيجة أو خرج للوبي).
+  clearInterval(_autoIv); _autoIv = null;
+  auto.textContent = '';
   const row = h('div', 'row');
-  row.appendChild(btn(tr('result_play_again'), 'p', () => startMatch()));
-  row.appendChild(btn(tr('result_main_menu'), 'gh', () => go('main')));
+  row.appendChild(btn('العودة لللوبي', 'p', () => { clearInterval(_autoIv); _autoIv = null; go('main'); }));
+  row.appendChild(btn('مشاهدة', 'gh', () => {
+    clearInterval(_autoIv); _autoIv = null;
+    try { close(); } catch (e) {}
+    try { if (window.__SB && window.__SB.show) window.__SB.show(20000); } catch (e) {}
+  }));
   box.appendChild(row);
-  // جولة تانية تبدأ لوحدها بعد ٨ ثواني
-
-  let left = 8;
-  auto.textContent = 'الجولة الجاية بعد ' + AD(left) + ' ث';
-  clearInterval(_autoIv);
-  _autoIv = setInterval(() => {
-    left--;
-    if (left <= 0) { clearInterval(_autoIv); _autoIv = null; try { startMatch(); } catch (e) {} return; }
-    auto.textContent = 'الجولة الجاية بعد ' + AD(left) + ' ث';
-  }, 1000);
   el.body.appendChild(box);
   return box;
 };
@@ -905,6 +959,7 @@ function render() {
 export function show(name) {
   if (!SCREENS[name]) return false;
   S.screen = name;
+  try { if (el.root && name !== 'results') el.root.style.background = ''; } catch (e) {}
   render();
   return true;
 }
@@ -1002,6 +1057,13 @@ function num(v) { return typeof v === 'number' && isFinite(v) ? v : 0; }
 export function showResults(stats) {
   // خلص الماتش: نرجّع الاتجاه حر (القوايم والمتجر بيشتغلوا في الوضعين)
   try { if (typeof document !== 'undefined') document.body.classList.remove('inmatch'); } catch (e) {}
+  // شاشة النتيجة كانت بتطلع تحت شيت «اشتري قبل ما تنزل» — بنقفله
+  try { const eco = get('economy'); if (eco && typeof eco.hideBuy === 'function') eco.hideBuy(); } catch (e) {}
+  try { if (typeof window !== 'undefined' && window.__ECO && window.__ECO.hideBuy) window.__ECO.hideBuy(); } catch (e) {}
+  // الشيت بيفضل مفتوح فوق الشاشة أحياناً — بنقفله من الـDOM مباشرة
+  try { const be = document.getElementById('eco-buy'); if (be) { be.classList.remove('on'); be.style.display = 'none'; } } catch (e) {}
+  // خلفية معتمة للنتيجة (كانت شفافة فكانت اللعبة والـHUD بيبانوا من وراها)
+  try { if (el.root) el.root.style.background = 'radial-gradient(120% 90% at 50% 0%,#131a24 0%,#0a0e14 62%,#07090d 100%)'; } catch (e) {}
   try { if (typeof screen !== 'undefined' && screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
   const st = stats || {};
   const win = st.win != null ? !!st.win : (st.victory != null ? !!st.victory : null);

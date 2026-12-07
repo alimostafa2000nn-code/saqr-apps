@@ -1195,7 +1195,7 @@ function injectCss() {
 #eco-panel .tag{padding:2px 8px;border-radius:10px;font-size:12px}
 #eco-panel .tag.on{background:#2f6b3a;color:#c9f5cf}
 #eco-panel .tag.off{background:#ffffff14;color:#ffffff77}
-#eco-buy{position:fixed;left:0;right:0;bottom:0;z-index:44;display:none;flex-direction:column;
+#eco-buy{position:fixed;left:0;right:0;bottom:0;z-index:38;display:none;flex-direction:column;
  background:#0b0d10f2;border-top:1px solid #d8b45a66;padding:10px 12px 0;color:#f2eee2;
  font-family:'Cairo',sans-serif;direction:rtl;max-height:64%;overflow:hidden}
 #eco-buy .bbody{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
