@@ -816,13 +816,16 @@ function applyTOD(h) {
   }
   // ٧٤٢: نص الـambient — ده كان سبب «الإضاءة المسطحة»
   if (!S.amb && S.scene) { S.amb = new THREE.AmbientLight(0x9fb2c6, 0.0); S.scene.add(S.amb); }
+  // ٨٤٢: تشبّع ٠٫٦٥ على ألوان الإضاءة (كان فلتر على الكانفس بيغسل السما كمان)
+  try { desat(p.hemiSky, 0.65); desat(p.hemiGnd, 0.65); desat(p.sun, 0.65); desat(p.gnd, 0.65); } catch (e) {}
   if (S.amb) { S.amb.color.setHex(0x9fb2c6); S.amb.intensity = 0.59 * (p.hemiI || 1); }  // ٧٩٦: الظل يبقى رمادي مزرق مش أسود
   if (S.hemi) { S.hemi.color.copy(p.hemiSky); S.hemi.groundColor.copy(p.hemiGnd); S.hemi.intensity = p.hemiI * 0.48; }   // ٧٦٠: ظل أغمق = كونتراست
   // أرضية للوش المظلوم: ضوء مالئ بارد من ناحية عكس الشمس، عشان الحيطة اللي في الضل تفضل حيطة مش فاضي
   if (S.fill) { S.fill.intensity = 0.18 + p.hemiI * 0.12; try { S.fill.color.setHex(0x8fb0d8); } catch (e) {} }
   if (S.scene) {
-    if (!S.scene.fog || !S.scene.fog.isFog) S.scene.fog = new THREE.Fog(p.hor.clone(), 70, 450);
-    else S.scene.fog.color.copy(p.hor).lerp(_cA.setHex(0x9aa8b8), 0.55);   // ٧٦٥: ضباب رمادي-أزرق مش أصفر
+    if (!S.scene.fog || !S.scene.fog.isFog) S.scene.fog = new THREE.Fog(p.hor.clone().lerp(_cA.setHex(0x9FC0DE), 0.62), 90, 520);
+    // ٨٤٢: كان بياخد p.hor (رمادي) → الأفق طلع (155,154,154) رمادي محايد
+    else S.scene.fog.color.copy(p.hor).lerp(_cA.setHex(0x9FC0DE), 0.62);
     /* ضباب خطي */
     if (S.scene.background && S.scene.background.isTexture) { /* سماء HDRI هي المسؤولة */ }
     else if (S.scene.background && S.scene.background.isColor) S.scene.background.copy(p.hor);
@@ -830,7 +833,8 @@ function applyTOD(h) {
   }
   if (S.renderer) S.renderer.toneMappingExposure = S.preset.exposure * p.exp * 0.85 * expoK();
   // ٧٩٦: تشبّع المشهد −٣٥٪ (ببجي باهتة) — فلتر على الكانفس، الـHUD مش متأثر
-  try { const cv = S.renderer && S.renderer.domElement; if (cv && cv.style.filter !== 'saturate(0.65)') cv.style.filter = 'saturate(0.65)'; } catch (e) {}
+  // ٨٤٢: الفلتر كان بيمسح لون السما والأفق كمان. التشبّع بقى على ألوان الإضاءة بس
+  try { const cv = S.renderer && S.renderer.domElement; if (cv && cv.style.filter) cv.style.filter = ''; } catch (e) {}
   try { applyAtmos(p); } catch (e) { console.warn('[lighting] atmos', e && e.message || e); }
   hazeLock();
 }
@@ -961,7 +965,7 @@ function hazeLock() {
   if (!S.scene) return;
   // ٨٢٠: ضباب بلون الجبال #93A6B5 (كان رمادي) ومدّ لـ٤٥٠ عشان الأفق يبان فيه عمق
   const haze = 0x93A6B5;
-  if (!S.scene.fog || !S.scene.fog.isFog) { try { S.scene.fog = new THREE.Fog(haze, 70, 450); } catch (e) {} }
+  if (!S.scene.fog || !S.scene.fog.isFog) { try { S.scene.fog = new THREE.Fog(haze, 90, 520); } catch (e) {} }
   try { S.scene.fog.color.setHex(haze); } catch (e) {}
   try { S.scene.fog.near = 60; S.scene.fog.far = 320; if (S.scene.fog.density == null) S.scene.fog.density = 0; } catch (e) {}
   if (S.scene.background && S.scene.background.isColor) S.scene.background.setHex(haze);
@@ -1316,6 +1320,13 @@ function occlusionPass(dt) {
       try { W && W.__OCCDBG && (W.__OCCDBG.pulled = +d.toFixed(2), W.__OCCDBG.by = h0.object.name || '?'); } catch (e) {}
     }
   }
+}
+
+// ٨٤٢: تنزيل تشبّع لون (٠٫٦٥ = زي فلتر الكانفس القديم) — على الإضاءة بس، مش على السما
+function desat(c, k) {
+  const l = 0.299 * c.r + 0.587 * c.g + 0.114 * c.b;
+  c.r = l + (c.r - l) * k; c.g = l + (c.g - l) * k; c.b = l + (c.b - l) * k;
+  return c;
 }
 
 function update(dt, now) {
