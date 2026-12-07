@@ -251,7 +251,7 @@ function buildHud() {
     // شريط الفريق (175/185)
     // ٣: پانل واحد — الأسماء فوق والأزرار تحت في نفس الكونتينر (كانوا كونتينرين متراكبين ٢٤px).
     // max-height بـvmin عشان ما يوصلش لعصا الحركة على أي ارتفاع شاشة (عصا الحركة bottom:6vmin + 26vmin).
-    const squad = el('div', 'position:absolute;left:8px;top:92px;width:120px;max-height:calc(68vmin - 92px);overflow-y:auto;display:flex;flex-direction:column;gap:3px;font-size:11px;text-shadow:0 1px 3px #000;pointer-events:none');
+    const squad = el('div', 'position:absolute;left:8px;top:92px;width:120px;max-height:148px;overflow-y:auto;display:flex;flex-direction:column;gap:3px;font-size:11px;text-shadow:0 1px 3px #000;pointer-events:none');
     squad.id = 'sq-squad';
     const rows = el('div', 'display:flex;flex-direction:column;gap:3px;min-width:0');
     rows.id = 'sq-rows';
@@ -282,7 +282,7 @@ function buildHud() {
       }
     } catch (e) {}
     // شريط الصحة بقى سطر جوّه الپانل نفسه (قرار ٢) — صفر تقاطع مع العصا
-    const hpSlot = el('div', 'width:100%;margin-top:2px;position:sticky;bottom:0;background:#000000b3;padding:2px 0 0'); hpSlot.id = 'sq-hp';
+    const hpSlot = el('div', 'width:100%;margin-top:2px;position:sticky;bottom:0;background:#0b0f14;padding:2px 0 0'); hpSlot.id = 'sq-hp';
     squad.appendChild(hpSlot);
     let hpTry = 0;
     const hpMove = setInterval(() => {
@@ -304,7 +304,7 @@ function buildHud() {
 }
 function mkBtn(key, label, onTap, opts) {
   if (!hud) return null;
-  const b = el('div', 'padding:2px 4px;border-radius:10px;background:#000000a8;border:1px solid #ffffff45;font-size:10.5px;line-height:1.35;text-align:center;user-select:none;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis', label);
+  const b = el('div', 'padding:2px 4px;border-radius:10px;background:#000000a8;border:1px solid #ffffff45;font-size:10.5px;line-height:1.2;text-align:center;user-select:none;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis', label);
   b.dataset.k = key;
   b.style.display = (opts && opts.hidden) ? 'none' : 'block';
   const fire = (ev) => { if (ev && ev.preventDefault) ev.preventDefault(); onTap(); };
@@ -784,7 +784,7 @@ function renderHud() {
     list.forEach((x, i) => {
       const col = x.dead ? '#888' : x.down ? '#ffa94d' : (x.hp < 35 ? '#ff6b6b' : '#69db7c');
       const role = i === 0 ? T('sq_class_' + S.cfg.cls) : T(ROLES[(i - 1) % ROLES.length]);
-      const row = el('div', 'display:flex;gap:6px;align-items:center;background:#00000066;border-radius:8px;padding:2px 7px;min-width:0;white-space:nowrap;overflow:hidden');
+      const row = el('div', 'display:flex;gap:6px;align-items:center;background:#00000066;border-radius:8px;padding:1px 7px;min-width:0;white-space:nowrap;overflow:hidden');
       // النقطة دايرة CSS مش جليف — ●/✚/☠ بيطلعوا مربع فاضي على خطوط الأندرويد القديمة
       row.appendChild(el('span', 'flex:0 0 auto;width:7px;height:7px;border-radius:50%;background:' + col + ';display:inline-block'));
       row.appendChild(el('span', 'flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', x.name || '—'));
