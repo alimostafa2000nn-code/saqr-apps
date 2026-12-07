@@ -100,7 +100,7 @@ const MODES = {
     desc: 'آخر لاعب أو فريق يفضل حي يكسب. الدايرة بتضيق واللي برّاها بياخد ضرر.',
     descKey: 'mode_classic_desc',
     teamBased: true, teams: 1, teamsAllowed: [1, 2, 3, 4],
-    times: [10, 15], time: 15, respawn: 'none', tickets: 0,
+    times: [10, 15, 20, 32], time: 15, respawn: 'none', tickets: 0,   // 718: ٣٢ دقيقة كاملة
     zone: true, zoneDps: 1, scoreLimit: 0, win: 'survive', record: false
   },
   /* 162: كلاسيك بلا زون — نفس قواعد البقاء من غير دايرة ولا ضرر برّة */
@@ -401,6 +401,7 @@ function normalize(cfg) {
     friendlyFire: !!cfg.friendlyFire,
     zone: cfg.zone === undefined ? !!def.zone : !!cfg.zone,
     zoneDps: Math.max(0, num(cfg.zoneDps, def.zoneDps || 1)),
+    zoneSpeed: Math.max(0.25, Math.min(4, num(cfg.zoneSpeed, 1))),   // 535
     waves: clamp(Math.round(num(cfg.waves, def.waves || 6)), 1, 20),
     countdown: clamp(num(cfg.countdown, 3), 0, 10),
     humans: clamp(Math.round(num(cfg.humans, 1)), 1, 4),
@@ -558,9 +559,10 @@ function create(ctx) {
     if (S.mode === 'classic') {
       subParts.push('أحياء ' + AD(S.players.filter(p => p.alive).length));
       if (S.zone) {
-        if (S.zone.shrinking) subParts.push('\nالدايرة بتضيق');
-        else if (S.zone.nextAt > S.t) subParts.push('\nالدايرة بتضيق بعد ' + clockAr(S.zone.nextAt - S.t));
-        else subParts.push('\nالدايرة ' + AD(Math.round(S.zone.r)) + ' م');
+        if (S.zone.shrinking) subParts.push('\nالدايرة بتضيق · ' + AD(Math.round(S.zone.r)) + ' م');
+        else if (S.zone.nextAt > S.t) {
+          subParts.push('\nالدايرة الجاية ' + AD(S.zone.next ? S.zone.next.r : Math.round(S.zone.r)) + ' م بعد ' + clockAr(S.zone.nextAt - S.t));
+        } else subParts.push('\nالدايرة ' + AD(Math.round(S.zone.r)) + ' م');
       }
     } else if (S.mode === 'control') {
       const owned = [];
@@ -731,69 +733,141 @@ function create(ctx) {
     }
   }
 
-  /* ---- الدايرة (classic) ---- */
-  const ZONE_FRAC = [0.70, 0.50, 0.34, 0.20, 0.09];
-  const ZONE_DPS = [1, 2, 3, 5, 8];
+  /* ---- الدايرة (classic) ----
+     701-719: جدول على طريقة الباتل رويال — أول دايرة بعد دقيقتين (701)، ضرر أول مرحلة ٠.٤٪ (702)،
+     الضرر بيزيد كل مرحلة (703) لحد ١١٪ في آخر مرحلة (704)، البيضا بتظهر قبل الزرقاء (705)،
+     الزرقاء بتمشي بمعدل ثابت (706)، الضرر بيزيد بالمسافة (707)، الضربة بتوصل للكل في نفس الثانية (708)،
+     الأنصاف بتتنصّف ٧٢٥ ← ٣٦٢ (709/710/711)، والمراحل الأخيرة في آخر ٣ دقايق (719). */
+  const ZONE_PLAN = [
+    { wait: 120, shrink: 180, dps: 0.4,  r: 0.50 },     // 701/702/709
+    { wait: 90,  shrink: 120, dps: 0.6,  r: 0.25 },     // 703/710/711
+    { wait: 75,  shrink: 90,  dps: 1.0,  r: 0.125 },
+    { wait: 60,  shrink: 75,  dps: 2.0,  r: 0.0625 },
+    { wait: 50,  shrink: 60,  dps: 4.0,  r: 0.031, double: true },  // 716: المرحلة الخامسة دورتين
+    { wait: 40,  shrink: 45,  dps: 6.0,  r: 0.016 },    // 712
+    { wait: 35,  shrink: 40,  dps: 8.0,  r: 0.008 },    // 712
+    { wait: 30,  shrink: 30,  dps: 10.0, r: 0.004 },    // 713
+    { wait: 20,  shrink: 20,  dps: 11.0, r: 0.002 }     // 704/713
+  ];
+  const ZONE_TAIL = 3;                                   // 719: آخر ٣ مراحل في آخر ٣ دقايق
+
+  /* جدول زمني: أول انتظار زي ما هو (١٢٠ ث) والباقي بيتوزّع، وآخر ٣ مراحل في آخر ٣ دقايق */
+  function zoneTimeline(totalMs) {
+    const n = ZONE_PLAN.length;
+    const tailMs = Math.min(180000, Math.max(30000, totalMs * 0.4));
+    const firstWait = Math.min(ZONE_PLAN[0].wait * 1000, Math.max(15000, totalMs * 0.1));
+    const headN = n - ZONE_TAIL;
+    let headShrink = 0, headWaits = 0;
+    for (let i = 0; i < headN; i++) { headShrink += ZONE_PLAN[i].shrink * 1000; if (i > 0) headWaits += ZONE_PLAN[i].wait * 1000; }
+    const headSpan = Math.max(firstWait + headShrink, totalMs - tailMs);
+    const waitK = headWaits > 0 ? Math.max(0, (headSpan - firstWait - headShrink) / headWaits) : 1;
+    let tailShrink = 0, tailWaits = 0;
+    for (let i = headN; i < n; i++) { tailShrink += ZONE_PLAN[i].shrink * 1000; tailWaits += ZONE_PLAN[i].wait * 1000; }
+    const tailK = tailWaits > 0 ? Math.max(0, (tailMs - tailShrink) / tailWaits) : 1;
+    const out = [];
+    let t = 0;
+    for (let i = 0; i < n; i++) {
+      const e = ZONE_PLAN[i];
+      const w = i === 0 ? firstWait : e.wait * 1000 * (i < headN ? waitK : tailK);
+      const sh = e.shrink * 1000;
+      out.push({ start: Math.round(t + w), shrink: sh, dps: e.dps, r: e.r, double: !!e.double });
+      t += w + sh;
+    }
+    return out;
+  }
 
   function buildZone(cfg) {
     const r0 = Math.max(60, S.map.half * 0.95);
-    const total = Math.max(60000, cfg.timeMinutes * 60000);
+    const total = Math.max(60000, num(cfg.timeMinutes, 15) * 60000);
+    const plan = zoneTimeline(total);
+    const speed = Math.max(0.25, num(cfg.zoneSpeed, 1));           // 535: سرعة الزون قابلة للتحديد
     S.zone = {
       cx: 0, cz: 0, r: r0, r0,
-      stage: 0, stages: ZONE_FRAC.length,
-      nextAt: total * 0.12,
-      shrinking: false, from: r0, to: r0,
-      holdMs: Math.max(15000, total * 0.09),
-      shrinkMs: Math.max(12000, total * 0.06),
-      dps: 0
+      stage: 0, stages: plan.length, plan, speed, totalMs: total,
+      nextAt: plan[0].start / speed,
+      shrinking: false, from: r0, to: r0, tx: 0, tz: 0,
+      shrinkMs: plan[0].shrink, shrinkT: 0,
+      dps: plan[0].dps * (S.cfg.zoneDps || 1),
+      tickAcc: 0, tickMs: 1000,                                    // 708
+      speedMps: 0, next: null
     };
+    previewNext();
+  }
+
+  /* 153/705: الدايرة البيضا اللي جاية، بتظهر قبل ما الزرقاء تتحرك */
+  function previewNext() {
+    const z = S.zone;
+    if (!z || !z.plan) return null;
+    const i = Math.min(z.stage, z.plan.length - 1);
+    const e = z.plan[i];
+    const r = Math.max(12, z.r0 * e.r);
+    const rr = rng(1000 + i * 77);
+    const room = Math.max(0, z.r - r);
+    const a = rr() * Math.PI * 2, d = rr() * room * 0.8;
+    z.next = { cx: z.cx + Math.cos(a) * d, cz: z.cz + Math.sin(a) * d, r: Math.round(r) };
+    return z.next;
   }
 
   function tickZone(ms) {
     const z = S.zone;
     if (!z) return;
     if (!z.shrinking && z.stage < z.stages && S.t >= z.nextAt) {
+      const e = z.plan[Math.min(z.stage, z.stages - 1)];
       z.shrinking = true;
       z.from = z.r;
-      z.to = Math.max(12, z.r0 * ZONE_FRAC[z.stage]);
+      z.to = z.next ? z.next.r : Math.max(12, z.r0 * e.r);
+      z.tx = z.next ? z.next.cx : z.cx;
+      z.tz = z.next ? z.next.cz : z.cz;
+      z.shrinkMs = e.shrink;
       z.shrinkT = 0;
-      emit('zone_shrink', { stage: z.stage + 1, stages: z.stages, from: Math.round(z.from), to: Math.round(z.to) });
+      z.dbl = e.double ? 1 : 0;                                    // 716
+      z.speedMps = Math.round(((z.from - z.to) / Math.max(1, z.shrinkMs / 1000)) * 100) / 100;  // 706
+      emit('zone_shrink', { stage: z.stage + 1, stages: z.stages, from: Math.round(z.from), to: Math.round(z.to), dps: e.dps });
     }
     if (z.shrinking) {
       z.shrinkT += ms;
-      const k = clamp(z.shrinkT / z.shrinkMs, 0, 1);
-      z.r = z.from + (z.to - z.from) * k;
-      // مركز جديد جوه الدايرة الجديدة (ثابت لكل مرحلة)
+      const k = clamp(z.shrinkT / Math.max(1, z.shrinkMs), 0, 1);
+      z.r = z.from + (z.to - z.from) * k;                          // 706: معدل ثابت
+      const step = Math.min(1, ms / Math.max(1, z.shrinkMs));
+      z.cx = z.cx + (z.tx - z.cx) * step;
+      z.cz = z.cz + (z.tz - z.cz) * step;
       if (k >= 1) {
-        z.shrinking = false;
-        z.stage++;
-        z.r = z.to;
-        const r = rng(1000 + z.stage * 77);
-        const room = Math.max(0, z.from - z.to);
-        const a = r() * Math.PI * 2, d = r() * room * 0.8;
-        z.cx += Math.cos(a) * d;
-        z.cz += Math.sin(a) * d;
-        z.dps = ZONE_DPS[Math.min(z.stage, ZONE_DPS.length - 1)] * (S.cfg.zoneDps || 1);
-        z.nextAt = S.t + z.holdMs;
+        if (z.dbl) {                                               // 716: دورة تانية في نفس المرحلة
+          z.dbl = 0; z.from = z.to; z.to = Math.max(10, z.to * 0.6);
+          z.shrinkT = 0; z.shrinkMs = Math.max(6000, Math.round(z.shrinkMs * 0.5));
+        } else {
+          z.shrinking = false;
+          z.stage++;
+          z.r = z.to;
+          z.cx = z.tx; z.cz = z.tz;
+          const nx = z.plan[Math.min(z.stage, z.stages - 1)];
+          z.dps = nx.dps * (S.cfg.zoneDps || 1);
+          z.nextAt = Math.max(S.t + 5000, nx.start / z.speed);
+          previewNext();
+        }
       }
     }
-    // ضرر
-    zoneAcc += ms;
-    if (zoneAcc >= 250) {
-      const dt = zoneAcc / 1000; zoneAcc = 0;
+    /* 708: الضربة بتوصل للكل في نفس الثانية · 707: الضرر بيزيد بالمسافة */
+    z.tickAcc += ms;
+    if (z.tickAcc >= z.tickMs) {
+      z.tickAcc = 0;
       const dps = z.dps || (S.cfg.zoneDps || 1);
       const hurt = [];
+      let total = 0;
       for (const p of S.players) {
         if (!p.alive || p.wave) continue;
         const d = Math.hypot(p.x - z.cx, p.z - z.cz);
-        if (d > z.r) {
-          hurt.push(p.id);
-          if (p.human && ctx.player && typeof ctx.player.damage === 'function') {
-            try { ctx.player.damage(dps * dt); } catch (e) {}
-          }
+        if (d <= z.r) continue;
+        const f = 1 + clamp((d - z.r) / Math.max(25, z.r * 0.6), 0, 2);
+        const dmg = dps * f;
+        hurt.push(p.id);
+        total += dmg;
+        if (p.human && ctx.player && typeof ctx.player.damage === 'function') {
+          try { ctx.player.damage(dmg); } catch (e) {}
         }
       }
-      if (hurt.length) emit('zone_damage', { ids: hurt, dps, dt });
+      z.lastHit = hurt.slice();                 // 708: كل اللي برّة اتضربوا في نفس اللحظة
+      if (hurt.length) emit('zone_damage', { ids: hurt, dps, dt: 1, total: Math.round(total * 100) / 100 });
     }
   }
   function outside(x, z) {
@@ -1305,7 +1379,7 @@ function create(ctx) {
       countdown: S.countdown,
       teams: S.teams.map(t => ({ id: t.id, name: t.name, score: Math.floor(t.score), kills: t.kills, deaths: t.deaths, tickets: t.tickets, alive: t.alive })),
       points: S.points.map(p => ({ id: p.id, label: p.label, owner: p.owner, progress: p.progress, contested: p.contested })),
-      zone: S.zone ? { cx: S.zone.cx, cz: S.zone.cz, r: S.zone.r, stage: S.zone.stage, shrinking: S.zone.shrinking, nextIn: Math.max(0, S.zone.nextAt - S.t) } : null,
+      zone: S.zone ? { cx: S.zone.cx, cz: S.zone.cz, r: S.zone.r, stage: S.zone.stage, stages: S.zone.stages, shrinking: S.zone.shrinking, nextIn: Math.max(0, S.zone.nextAt - S.t), dps: S.zone.dps, speedMps: S.zone.speedMps || 0, next: S.zone.next ? { cx: S.zone.next.cx, cz: S.zone.next.cz, r: S.zone.next.r } : null, lastHit: (S.zone.lastHit || []).slice() } : null,
       waves: S.waves ? { total: S.waves.total, done: S.waves.done, alive: S.waves.alive } : null,
       defend: S.defend ? { hp: S.defend.hp, max: S.defend.max, x: S.defend.x, z: S.defend.z, r: S.defend.r } : null,
       players: S.players.filter(p => !p.wave).length,
@@ -1905,7 +1979,7 @@ function create(ctx) {
     setEntities: applyEntities, setMap, setConfig, setTime, setPlayerCount, setTeams,
     spawnPoint, canRespawn, outside, zone: () => S.zone, rulesLines,
     applyWeather, dropAirdrop, startRedZone, spectateTargets, endRound, picker,
-    airstrike, ladderState, ladderAdvance,
+    airstrike, ladderState, ladderAdvance, zoneTimeline, zonePlan: ZONE_PLAN,
     MODE_ORDER,
     flare: () => dropAirdrop(),
     points: () => S.points, waves: () => S.waves,
