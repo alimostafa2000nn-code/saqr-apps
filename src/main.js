@@ -193,19 +193,21 @@ function aim(){                            // rear sight onto the crosshair axis
 let handsGrp=null;
 function buildHands(){
   const H=new THREE.Group();
-  const skin=new THREE.MeshPhongMaterial({color:0xb08662,specular:0x2a1c10,shininess:12});
-  const sleeve=new THREE.MeshPhongMaterial({color:0x4a4f45,specular:0x161616,shininess:6});
+  const glove=new THREE.MeshPhongMaterial({color:0x2a2420,specular:0x120e0a,shininess:10});
+  const sleeve=new THREE.MeshPhongMaterial({color:0x241f1c,specular:0x0e0b09,shininess:5});
   const part=(w,h,d,m,x,y,z,rx,ry,rz)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);
     b.position.set(x,y,z);b.rotation.set(rx||0,ry||0,rz||0);H.add(b);return b;};
   const seg=(ax,ay,az,bx,by,bz,r,m)=>{const a=new THREE.Vector3(ax,ay,az),b=new THREE.Vector3(bx,by,bz);
     const d=new THREE.Vector3().subVectors(b,a);const len=d.length();
-    const c=new THREE.Mesh(new THREE.CylinderGeometry(r*0.82,r,len,10),m);
+    const c=new THREE.Mesh(new THREE.CylinderGeometry(r*0.8,r,len,10),m);
     c.position.copy(a).add(b).multiplyScalar(0.5);
     c.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());H.add(c);return c;};
-  part(.08,.13,.10,skin,  .075,-.075, .055, .22,0,-.10);       // كف يمين على المقبض
-  part(.075,.085,.145,skin, -.072,-.040,-.285, .10,0,.16);     // كف شمال على الـhandguard
-  seg(.070,-.140,.110,  .200,-.420,.560, .038, sleeve);        // ساعد يمين
-  seg(-.060,-.090,-.240, -.200,-.400,.360, .036, sleeve);      // ساعد شمال
+  // قفازين غامقين على المقبض والـhandguard
+  part(.078,.125,.095,glove,  .072,-.080, .050, .22,0,-.10);
+  part(.072,.082,.135,glove, -.070,-.042,-.285, .10,0,.16);
+  // ذراعين قصيرين غامقين — جزء صغير بس باين تحت الشاشة
+  seg(.072,-.150,.070,  .080,-.330,.120, .034, sleeve);
+  seg(-.068,-.150,-.255, -.076,-.330,-.050, .032, sleeve);
   return H;
 }
 aim();cam.add(gun);
