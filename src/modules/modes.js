@@ -1822,11 +1822,83 @@ function create(ctx) {
     };
   }
 
-  function flowStart() {
-    const cfg = { mode: FLOW.mode, playerCount: Math.max(2, (flowState().roster || []).length || 8), countdown: 3, faction: FLOW.faction };
-    let st = null;
-    try { st = start(cfg); } catch (e) { st = null; }
-    FLOW.started = true;
+  /* ---- لوبي انتظار قبل النزول: عدّاد + أسماء + حدث lobby_ready ---- */
+  const LOBBY = { on: false, left: 0, secs: 15, done: false, box: null, cd: null, list: null };
+
+  function lobbyStep(left, ms) {
+    const l = Math.max(0, num(left, 0) - Math.max(0, num(ms, 0)));
+    return { left: l, done: l <= 0 };
+  }
+
+  function lobbyNames() {
+    const rs = (flowState().roster || []).map(p => p.name || p.id || '').filter(Boolean);
+    return rs.length ? rs : ['أنت'];
+  }
+
+  function lobbyOpen() {
+    if (typeof document === 'undefined') return null;
+    let box = document.getElementById('modes-lobby');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'modes-lobby';
+      box.style.cssText = 'position:fixed;inset:0;z-index:99998;' +
+        'display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:64px;gap:8px;direction:rtl;background:transparent;' +
+        'font-family:Cairo,sans-serif;color:#fff;pointer-events:none';
+      const ttl = document.createElement('div');
+      ttl.textContent = 'في انتظار اللاعبين';
+      ttl.style.cssText = 'font-size:16px;opacity:.9;text-shadow:0 2px 8px #000';
+      const cd = document.createElement('div');
+      cd.style.cssText = 'font-size:52px;font-weight:800;color:#d8b45a;text-shadow:0 4px 18px #000,0 0 22px #000';
+      const list = document.createElement('div');
+      list.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;max-width:70%;justify-content:center;font-size:13px;opacity:.9';
+      box.appendChild(ttl); box.appendChild(cd); box.appendChild(list);
+      (document.body || document.documentElement).appendChild(box);
+      LOBBY.cd = cd; LOBBY.list = list;
+    }
+    box.style.display = 'flex';
+    LOBBY.box = box;
+    if (LOBBY.list) {
+      LOBBY.list.textContent = '';
+      for (const n of lobbyNames()) {
+        const c = document.createElement('div');
+        c.textContent = n;
+        c.style.cssText = 'padding:4px 10px;border-radius:9px;background:#ffffff14';
+        LOBBY.list.appendChild(c);
+      }
+    }
+    return box;
+  }
+
+  function lobbyClose() { if (LOBBY.box) LOBBY.box.style.display = 'none'; }
+
+  function lobbyStart(secs) {
+    const sc = num(secs, 15);
+    LOBBY.secs = sc; LOBBY.left = Math.max(0, sc) * 1000; LOBBY.done = sc <= 0; LOBBY.on = sc > 0;
+    if (!LOBBY.on) return false;
+    lobbyOpen();
+    if (S.phase === 'countdown' || S.phase === 'live') S.phase = 'lobby';
+    try { emit('lobby_wait', { seconds: sc, count: lobbyNames().length }); } catch (e) {}
+    return true;
+  }
+
+  function lobbyTick(ms) {
+    if (!LOBBY.on) return false;
+    const r = lobbyStep(LOBBY.left, ms);
+    LOBBY.left = r.left;
+    if (LOBBY.cd) LOBBY.cd.textContent = AD(Math.max(1, Math.ceil(LOBBY.left / 1000)));
+    if (!r.done) return false;
+    LOBBY.on = false; LOBBY.done = true;
+    lobbyClose();
+    try { emit('lobby_ready', { count: lobbyNames().length }); } catch (e) {}
+    /* رقصة اللوبي: دالة فريق الاقتصاد لو موجودة */
+    try {
+      const E = (typeof window !== 'undefined') ? window.__ECO : null;
+      if (E && typeof E.playEmoteOn === 'function') { for (const b of botList()) { if (b && b.m) E.playEmoteOn(b.m); } }
+    } catch (e) {}
+    return true;
+  }
+
+  function flowPlane() {
     let plane = 'no-descent';
     try {
       const D = (typeof window !== 'undefined') ? window.__DESC : null;
@@ -1835,6 +1907,20 @@ function create(ctx) {
       else r = descent.start({ mode: FLOW.mode, faction: FLOW.faction, seed: S.seed });
       plane = (r === false) ? 'no-ctx' : 'descent';
     } catch (e) { plane = 'descent-error'; }
+    return plane;
+  }
+
+  function flowStart() {
+    const cfg = { mode: FLOW.mode, playerCount: Math.max(2, (flowState().roster || []).length || 8), countdown: 3, faction: FLOW.faction };
+    let st = null;
+    try { st = start(cfg); } catch (e) { st = null; }
+    FLOW.started = true;
+    const lobbySecs = num(S.cfg && S.cfg.lobbySeconds, 15);
+    if (lobbyStart(lobbySecs)) {
+      FLOW.last = { mode: FLOW.mode, faction: FLOW.faction, plane: 'lobby', started: !!st };
+      return FLOW.last;
+    }
+    const plane = flowPlane();
     FLOW.last = { mode: FLOW.mode, faction: FLOW.faction, plane, started: !!st };
     if (plane !== 'descent') { try { emit('flow_no_descent', FLOW.last); } catch (e) {} }
     return FLOW.last;
@@ -2429,6 +2515,19 @@ function create(ctx) {
     const ms = dt * 1000;
     now = num(now, nowMs());
     try { tickMarks(ms); } catch (e) {}
+    if (S.phase === 'lobby') {
+      let ready = false;
+      try { ready = lobbyTick(ms); } catch (e) {}
+      if (ready) {
+        S.phase = 'countdown';
+        S.countdown = Math.max(500, num(S.cfg && S.cfg.countdown, 3) * 1000);
+        const pl = flowPlane();
+        FLOW.last = Object.assign({}, FLOW.last || {}, { plane: pl });
+        if (pl !== 'descent') { try { emit('flow_no_descent', FLOW.last); } catch (e) {} }
+      }
+      renderHud(now);
+      return;
+    }
 
     if (S.phase === 'countdown') {
       S.countdown -= ms;
@@ -2471,6 +2570,7 @@ function create(ctx) {
     setEntities: applyEntities, setMap, setConfig, setTime, setPlayerCount, setTeams,
     spawnPoint, canRespawn, outside, zone: () => S.zone, rulesLines,
     applyWeather, dropAirdrop, startRedZone, spectateTargets, endRound, picker, flow, flowState, flowStart,
+    lobbyStart, lobbyTick, lobbyStep, lobbyState: () => ({ on: LOBBY.on, left: LOBBY.left, done: LOBBY.done, secs: LOBBY.secs }), flowPlane,
     airstrike, ladderState, ladderAdvance, zoneTimeline, zonePlan: ZONE_PLAN, flare, openCrate, applyNvg, buildMarks, clearMarks, tickMarks, marksDebug: () => ({ mesh: !!MARKS.mesh, phase: S.phase, human: S.humanId, team: (S.players.find(p => p.id === S.humanId) || {}).team, ents: (typeof ctx.entities === 'function' ? (ctx.entities() || []).length : -1), scene: !!sceneOf(), blocks: MARKS.boxes ? MARKS.boxes.length : -1, last: MARKS.last || null }),
     namesState: () => ({ shown: NAMES.pool.filter(e => e.style.display === 'block').length, cam: !!camOf() }),
     marksState: () => ({ count: MARKS.mesh ? MARKS.mesh.count : 0, max: MARKS.max, range: MARK_RANGE }),
