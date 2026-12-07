@@ -453,3 +453,12 @@ ok(api.botLook(3)[0].name === 'زياد', 'الجنود: الاسم المعدّ
 ok(api.setBotVariant('mate1', 7).variant === 7, 'الجنود: تغيير شكل الجندي');
 ok(api.botLook(3)[1].variant === 7, 'الجنود: الشكل المعدّل بيتقرا');
 ok(api.setBotName('mate0', '').name === 'محمد', 'الجنود: اسم فاضي يرجّع الافتراضي');
+
+/* ٤ ألوان والفريق = اللون (٤:٣٣) */
+ok(api.TEAM_ORDER.length === 4 && api.TEAM_COLORS.blue === '#4b8bff', 'الفرق: أربع ألوان');
+ok(api.teamColorOf('yellow') === '#ffd93d' && api.teamColorOf('nope') === '#35d05a', 'الفرق: لون معروف وافتراضي');
+ok(api.rivalColorOf('green') !== 'green', 'الفرق: لون الخصم مختلف عن لوني');
+ok(api.lobbyPickTeam('blue') === 'blue' && api.teamPick() === 'blue', 'الفرق: اختيار الأزرق');
+ok(api.flowState().faction === 'red', 'الفرق: الأزرق بيتحوّل للفصيل المقابل في FLOW');
+ok(api.lobbyPickTeam('green') === 'green' && api.flowState().faction === 'green', 'الفرق: رجوع للأخضر');
+ok(api.botLook(3)[0].color === api.teamColorOf('green'), 'الفرق: الجنود بياخدوا لون فريقي');
