@@ -151,6 +151,7 @@ function gableGeo() {
 // ٨٠٨: normal map من كانفس (luminance → height → sobel)
 function normalTexFrom(cv, strength) {
   const w = cv.width, h = cv.height;
+  if (!w || !h || w * h > 1024 * 1024) return null;
   const src = cv.getContext('2d').getImageData(0, 0, w, h).data;
   const H = new Float32Array(w * h);
   for (let i = 0, j = 0; i < H.length; i++, j += 4) H[i] = (src[j] * 0.299 + src[j + 1] * 0.587 + src[j + 2] * 0.114) / 255;
@@ -487,7 +488,7 @@ function build() {
 
   // ===== ٢) المناطق الأربعة =====
   for (const z of S.zones) {
-    const n = Math.round(z.r * (z.id === 'town' ? 3.4 : 1.65) * (S.json && S.json.__clusters ? 0.5 : 1));
+    const n = Math.round(z.r * (z.id === 'town' ? 4.6 : 2.6) * (S.json && S.json.__clusters ? 0.5 : 1));
     for (let i = 0; i < n; i++) {
       const a = rr(0, Math.PI * 2), rad = Math.sqrt(R.r()) * z.r;
       const x = z.x + Math.cos(a) * rad, zz = z.z + Math.sin(a) * rad;
@@ -498,7 +499,9 @@ function build() {
       if (z.id === 'town') {
         // البلدة: نخل وشجيرات وحشيش أكتر بكتير + بروبس — دي اللي بتعمل منظر ببجي
         if (roll < 0.16) {
-          const hgt = rr(4.0, 6.8);
+          const hgt = rr(4.0, 6.8), ry3 = rr(0, 6.28);
+          put(S.sets.acaciaTrunk, x, hgt / 2, zz, ry3, .95, hgt, .95);
+          put(S.sets.acaciaCrown, x, hgt * 0.92, zz, ry3, rr(2.2, 3.2), rr(.8, 1.15), rr(2.2, 3.2));
         } else if (roll < 0.30) put(S.sets.bush, x, 0.34, zz, rr(0, 6.28), rr(.7, 1.2), rr(.5, .9), rr(.7, 1.2));
         else if (roll < 0.40) put(S.sets.grassTuft, x, 0.3, zz, rr(0, 6.28), rr(.9, 1.6), rr(.8, 1.4), rr(.9, 1.6));
         else if (roll < 0.48) {
@@ -597,7 +600,7 @@ function build() {
   }
 
   // ===== ٣ح) مستودعات: أعمدة + سقف جمالون عالي + حواف معدنية + أرضية =====
-  {
+  try {
     const zt = (S.zones || []).find(z => z.id === 'town') || (S.zones || [])[0];
     if (zt) {
       const spots = [[-zt.r * 0.42, -zt.r * 0.30], [zt.r * 0.38, zt.r * 0.26]];
@@ -621,10 +624,10 @@ function build() {
         put(S.sets.trimMetal, x, H + 5.4, zz, ry, W + 1.9, 1.2, 1.2);
       }
     }
-  }
+  } catch (e) { try { console.warn('[worldart] warehouses:', e && e.message || e); } catch (x) {} }
 
   // ===== ٣ج) سقف جمالون + أعمدة + شبابيك على بيوت البلدة =====
-  {
+  try {
     const th = (S.ctx && S.ctx.townHouses) || [];
     for (const b of th) {
       const c = Math.cos(b.r || 0), sn = Math.sin(b.r || 0);
@@ -652,7 +655,7 @@ function build() {
         }
       }
     }
-  }
+  } catch (e) { try { console.warn('[worldart] roofs:', e && e.message || e); } catch (x) {} }
 
   // ===== ٤) نثر الصحرا: شجر سنط وحشيش وشجيرات وصخور على كل الخريطة =====
   // كله InstancedMesh (مجموعة واحدة لكل نوع) — يعني draw calls زيادة بالثلاثة بس.
@@ -816,8 +819,10 @@ function build() {
     const mat = texd
       ? new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, metalness: 0.02, side: twoSided })
       : new THREE.MeshLambertMaterial({ color: 0xffffff, side: twoSided });
-    if (leafy) { mat.map = leafTexture(); mat.alphaTest = 0.45; mat.transparent = false; }
-    if (texd) { mat.map = plankTexture(); const nm = plankNormal(); if (nm) { mat.normalMap = nm; mat.normalScale = new THREE.Vector2(0.85, 0.85); } }
+    try {
+      if (leafy) { mat.map = leafTexture(); mat.alphaTest = 0.45; mat.transparent = false; }
+      if (texd) { mat.map = plankTexture(); const nm = plankNormal(); if (nm) { mat.normalMap = nm; mat.normalScale = new THREE.Vector2(0.85, 0.85); } }
+    } catch (e) { try { console.warn('[worldart] tex:', name, e && e.message || e); } catch (x) {} }
     // الشبابيك والأبواب المسطّحة: ضوء ذاتي بسيط عشان ما تطلعش بقع سودا لما الشمس تبقى في ضهرها
     if (s.name === 'window' || s.name === 'door') { mat.emissive = new THREE.Color(s.name === 'window' ? 0x39434f : 0x3a2c1e); mat.emissiveIntensity = 1; }
     const im = new THREE.InstancedMesh(s.geo, mat, s.items.length);

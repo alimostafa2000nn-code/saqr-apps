@@ -959,10 +959,10 @@ function stripStars(tex) {
 // ٧٩٥: قفل الهيز — لون الضباب والسماء رمادي وردي باهت #8E8282 زي لوحة علي
 function hazeLock() {
   if (!S.scene) return;
-  const haze = 0x8e8282;
+  const haze = 0x94a0ab;   // ٨٠٧: ضباب رمادي-أزرق زي فريمات ببجي
   if (!S.scene.fog) S.scene.fog = new THREE.FogExp2(haze, 0.0042);
   try { S.scene.fog.color.setHex(haze); } catch (e) {}
-  S.scene.fog.density = S.quality === 'low' ? 0.0100 : 0.0110;
+  S.scene.fog.density = S.quality === 'low' ? 0.0130 : 0.0145;
   if (S.scene.background && S.scene.background.isColor) S.scene.background.setHex(haze);
 }
 function applyAtmos(p) {
