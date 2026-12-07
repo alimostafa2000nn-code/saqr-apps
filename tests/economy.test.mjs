@@ -309,5 +309,23 @@ ok4(shotsFired === 4, 'four rounds fired count as four shots');
 ctx.W.id = 'm24'; ctx.W.mag = 5;   // تبديل لسلاح مخزنه ٥
 E.__test.tick(0.016, 1032);
 ok4(E.__test.live.shots === 4, 'switching to a smaller magazine is not counted as shots');
+
+/* ---------- ريجريشن ٥: ملف محفوظ باظ + شرا مرتين ---------- */
+const bad = E.__test.merge(E.__test.blank(), { history: null, stats: null, unlocks: { weapon: 'x' }, xp: '120', coins: 5, season: [] });
+ok4(Array.isArray(bad.history), 'corrupt save cannot turn the history array into null');
+ok4(bad.stats && typeof bad.stats.matches === 'number', 'corrupt stats keep the profile usable');
+ok4(Array.isArray(bad.unlocks.weapon), 'corrupt unlocks stay an array');
+ok4(bad.xp === 0, 'wrong-typed xp is ignored, not copied');
+ok4(bad.coins === 5, 'a valid number still merges');
+ok4(Array.isArray(bad.season) === false, 'corrupt season object is not replaced by an array');
+
+E.__test.setProfile({ coins: 5000 });
+const coinsBefore = E.__test.profile.coins;
+const b1st = E.buyItem('wpn_sand');
+ok4(b1st.ok === true && E.__test.profile.coins < coinsBefore, 'first purchase works and charges coins');
+const afterFirst = E.__test.profile.coins;
+const b2nd = E.buyItem('wpn_sand');
+ok4(b2nd.ok === false && b2nd.why === 'owned', 'buying the same item twice is refused as owned');
+ok4(E.__test.profile.coins === afterFirst, 'the refused second purchase charges nothing');
 console.log(fail ? '\n' + fail + ' FAILED, ' + pass + ' passed' : '\nALL ECONOMY TESTS PASSED (' + pass + ' passed)');
 process.exit(fail ? 1 : 0);

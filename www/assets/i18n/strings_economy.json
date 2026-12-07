@@ -127,5 +127,6 @@
   "rank_n": "ترتيب",
   "empty_slot": "فاضي",
   "no_armor": "مفيش درع",
-  "carry": "اللي معاك"
+  "carry": "اللي معاك",
+  "already_owned": "عندك أصلاً"
 }

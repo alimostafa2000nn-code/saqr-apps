@@ -85,9 +85,10 @@ function merge(base, got) {
   for (const k of Object.keys(got)) {
     const g = got[k], b = base[k];
     if (b === undefined) { base[k] = g; continue; }          // مفاتيح مفتوحة (إنجازات، أسلحة، مقتنيات)
-    if (b && typeof b === 'object' && !Array.isArray(b) && g && typeof g === 'object' && !Array.isArray(g)) base[k] = merge(b, g);
-    else if (Array.isArray(b) && Array.isArray(g)) base[k] = g;
-    else if (typeof b === typeof g) base[k] = g;
+    // ملف محفوظ باظ أو من نسخة قديمة مايقدرش يحوّل مصفوفة لـnull أو لكائن، ولا رقم لنص
+    if (Array.isArray(b)) { if (Array.isArray(g)) base[k] = g; continue; }
+    if (b && typeof b === 'object') { if (g && typeof g === 'object' && !Array.isArray(g)) base[k] = merge(b, g); continue; }
+    if (typeof b === typeof g && g !== null) base[k] = g;
   }
   return base;
 }
@@ -374,6 +375,7 @@ export function owned(type) { return (P.unlocks[type] || []).slice(); }
 
 /* ============================== سجل المباريات ============================== */
 function pushHistory(row) {
+  if (!Array.isArray(P.history)) P.history = [];
   P.history.unshift(row);
   if (P.history.length > CFG.historyMax) P.history.length = CFG.historyMax;
 }
@@ -1226,7 +1228,8 @@ function onPanelClick(e) {
   }
   if (t.dataset.buy) {
     const r = buyItem(t.dataset.buy);
-    toastMsg(r.ok ? tr('bought', 'اتشرى') : tr('no_coins', 'العملة مش كفاية'));
+    toastMsg(r.ok ? tr('bought', 'اتشرى')
+      : (r.why === 'owned' ? tr('already_owned', 'عندك أصلاً') : tr('no_coins', 'العملة مش كفاية')));
     renderPanel(); refreshChip(); return;
   }
   if (t.dataset.prev) {
@@ -1286,9 +1289,11 @@ function showSummary(sum) {
   lines.push('<div class="close" data-close="1">' + tr('tap_close', 'اضغط للإغلاق') + '</div>');
   el.sum.innerHTML = lines.join('');
   el.sum.classList.add('on');
-  setTimeout(hideSummary, 9000);
+  if (sumT) clearTimeout(sumT);
+  sumT = setTimeout(hideSummary, 9000);   // ماتش ورا ماتش: المؤقت القديم مايقفلش الكارت الجديد
 }
-function hideSummary() { if (el.sum) el.sum.classList.remove('on'); }
+let sumT = 0;
+function hideSummary() { if (el.sum) el.sum.classList.remove('on'); if (sumT) { clearTimeout(sumT); sumT = 0; } }
 
 /* ============================== واجهة للاختبار ============================== */
 export const __test = {
