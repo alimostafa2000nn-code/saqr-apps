@@ -418,6 +418,8 @@ register('audiofx', {
     // مش أثناء التحميل — عشان على تليفون ضعيف فك ٢٤٣ ملف ميقفلش الخيط الرئيسي.
     // مفيش أي حاجة بتستنى S.warmPromise؛ اللعبة بتفتح والصوت بيلحق نفسه.
     const startWarm = () => {
+    // مفتاح تشخيص: window.__AUDIO_NO_WARM = true بيقفل التسخين — للاختبار بس
+    if (typeof window !== 'undefined' && window.__AUDIO_NO_WARM) return;
     try {
       if (A.warmAll && !S.warmStarted) {
         S.warmStarted = true;
