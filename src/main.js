@@ -61,7 +61,7 @@ import './modules/loadingscreen.js';
 // botselect: الملف عمره ما وصل الفرع (كان بيوقف الـbuild). شاشة البوتات موجودة أصلاً في menu.js (العدد 2-20 + 5 مستويات)
 // import './modules/botselect.js';
 import {initHud as initPhud, updateHud as updatePhud, pushKill} from './ui/hud.js';
-import {P, setup as setupPlayer, move as playerMove, tickRespawn, damage as damagePlayer, toggleCrouch, jump} from './modules/player.js';
+import {P, setup as setupPlayer, move as playerMove, tickRespawn, damage as damagePlayer, toggleCrouch, toggleProne, jump} from './modules/player.js';
 import {W, setup as setupWeapons, equip, switchSlot, reload as wReload, giveAmmo, takeWeapon} from './modules/weapons.js';
 function reload(){ try{af.reload(W.id)}catch(e){} return wReload(); }
 
@@ -1009,7 +1009,7 @@ window.__GUNDIR=(i)=>{
 };
 window.__CALLS=()=>({calls:R.info.render.calls,tris:R.info.render.triangles,meshes:scene.children.length});
 window.__AF=af;
-window.__GFX=()=>GFX;window.__SC=scopes;window.__DMG=damagePlayer;window.__HURT=hurt;window.__PLAYER={P,toggleCrouch,jump};
+window.__GFX=()=>GFX;window.__SC=scopes;window.__DMG=damagePlayer;window.__HURT=hurt;window.__PLAYER={P,toggleCrouch,toggleProne,jump};
 window.__HURT=(n)=>hurt(n);
 window.__KF=(a,b,h)=>pushKill(a,b,h);
 window.__END=()=>{try{emit('end')}catch(e){return String(e)};return 1};
@@ -1042,7 +1042,7 @@ modes.init({
   entities:()=>[{id:'player',team:0,x:P.x,z:P.z,alive:!P.dead}].concat(
     bots.map((b,i)=>({id:'bot'+i,team:b.team,x:b.m.position.x,z:b.m.position.z,alive:!!b.m.visible}))),
 });
-try{initPhud({onSlot:(i)=>switchSlot(i), onCrouch:()=>toggleCrouch(), onJump:()=>jump(), onUse:()=>pickup(), onThrow:()=>{}})}catch(e){console.warn('hud',e)}
+try{initPhud({onSlot:(i)=>switchSlot(i), onCrouch:()=>toggleCrouch(), onProne:()=>toggleProne(), onJump:()=>jump(), onUse:()=>pickup(), onThrow:()=>{}})}catch(e){console.warn('hud',e)}
 // مزامنة زر العين مع وضع الكاميرا الحقيقي (main.js هو المصدر)
 try{localStorage.setItem('maydan_view',VIEW)}catch(e){}
 try{window.dispatchEvent(new CustomEvent('saqr:view',{detail:{mode:VIEW}}))}catch(e){}

@@ -187,6 +187,7 @@ export function initHud(opts) {
   const act = mk('div', 'ph-act');
   const acts = [
     { id: 'crouch', t: 'انحناء', bottom: '0vmin', fn: 'onCrouch' },
+    { id: 'prone', t: 'انبطاح', bottom: '36vmin', fn: 'onProne' },
     { id: 'jump', t: 'قفز', bottom: '27vmin', fn: 'onJump' },
     { id: 'use', t: 'التقط', bottom: '9vmin', fn: 'onUse' },
     { id: 'throw', t: 'ارمِ', bottom: '18vmin', fn: 'onThrow' },
