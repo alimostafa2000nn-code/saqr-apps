@@ -122,6 +122,10 @@ export function makeInstancedFromGLTF(gltf, placements) {
   gltf.scene.traverse((node) => {
     if (!node.isMesh) return;
     const inst = new THREE.InstancedMesh(node.geometry, node.material, placements.length);
+    /* لازم computeBoundingSphere بعد ما الحدود تتظبط — من غيره الـfrustum culling
+       بيرمي الـInstancedMesh كله لما الكاميرا تخرج عن حدود الهندسة الأصلية. */
+    inst.instanceMatrix.needsUpdate = true;
+    inst.computeBoundingSphere();
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
     const s = new THREE.Vector3();
