@@ -13,7 +13,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as skeletonClone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as chargear from './chargear.js';
-import { emit, on } from '../shared.js';
+import { emit, on, register } from '../shared.js';
 
 const DIR = 'assets/chars/';
 // الميش الوحيد للجندي (٨ بريميتيف، فيه شريط الفريق) + الكليبات من ملف الأنيميشن.
@@ -792,5 +792,14 @@ function repaint(obj, v, skinId) {
   try { attachGear(obj, v, skinId); } catch (e) {}
   obj.userData.skin = skinId;
 }
+
+/* ٧٦٠: الموديول كان بيصدّر بـexport بس ومش مسجّل في الـregistry — فـget('character')
+   في lootinv.js:289 كان بيرجع undefined والعتاد ماكانش بيبان على الموديل. */
+export const MOD = {
+  init() { return true; },   // الموديول مكتبة دوال (main.js بيستوردها) — مفيش تهيئة محتاجة
+  make, update, forget, modelId, modelById, modelSkin, modelList, attachGearVisual, TINT
+};
+try { register('character', MOD); } catch (e) {}
+try { if (typeof window !== 'undefined') window.__CHARACTER = MOD; } catch (e) {}
 
 // السمّاع اتحوّل لـchargear.js (v14): مكان واحد بس للـcharacter:skin
