@@ -49,6 +49,7 @@ import './modules/loadout.js';
 import './modules/grenades.js';
 import './modules/weaponsscreen.js';
 import { laserOn as laserOnFor, setLaserOn } from './modules/attach.js';
+import './modules/gungame.js';
 import './modules/scoreboard.js';
 import './modules/lootinv.js';
 import './modules/combat.js';
