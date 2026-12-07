@@ -289,6 +289,9 @@ function exitPoint() {
 }
 
 /* ------------------------------ مشهد الطيارة ------------------------------ */
+// ملاحظة أداء مقاسة: جوّه الطيارة الرسم بيبقى ٦٨ نداء مقابل ٢٤٨ على الأرض.
+// ده مقصود ومش باج: من ارتفاع ٣٢٠م الكاميرا مش شايفة غير الكابينة، فالـfrustum
+// (مع الضباب) بيقص الخريطة كلها. لو حد شاف الرقم ده بعدين، دي السبب.
 function planeMesh() {
   if (S.planeMesh) return S.planeMesh;
   const g = new THREE.Group();
@@ -386,32 +389,26 @@ const CSS = `
 #mqd-map{left:2.4vmin;top:12vmin;width:26vmin;height:26vmin;padding:.6vmin;display:none}
 #mqd-map canvas{width:100%;height:100%;border-radius:10px;display:block}
 #mqd-map .cap{font:600 1.6vmin/1.4 system-ui;text-align:center;opacity:.85;margin-top:.4vmin}
-#mqd-shapes{left:50%;transform:translateX(-50%);top:3vmin;display:none;gap:1.2vmin;background:none;border:none;padding:0;width:max-content}
-#mqd-shapes .shp{flex:0 0 auto;width:16vmin;box-sizing:border-box;pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:.5vmin;padding:1vmin 1.5vmin;border-radius:12px;background:#0b1016cc;border:1px solid #ffffff2e;color:#fff;font:700 1.8vmin/1 system-ui}
-#mqd-shapes .shp canvas{display:block;flex:0 0 auto;width:10vmin;height:6.4vmin}
+#mqd-shapes{left:50%;transform:translateX(-50%);top:3vmin;display:none;align-items:flex-start;gap:1.2vmin;background:none;border:none;padding:0;width:max-content}
+#mqd-shapes .shp{flex:0 0 auto;width:16vmin;height:12vmin;justify-content:center;box-sizing:border-box;pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:.5vmin;padding:1vmin 1.5vmin;border-radius:12px;background:#0b1016cc;border:1px solid #ffffff2e;color:#fff;font:700 1.8vmin/1 system-ui}
+#mqd-shapes .shp svg{display:block;flex:0 0 auto;width:10vmin;height:6.4vmin;fill:#c9d2db}
+#mqd-shapes .shp.on svg{fill:#ffd21e}
 #mqd-shapes .shp.on{border-color:#ffd21e;box-shadow:0 0 0 2px #ffd21e66;background:#2a2410ee}
 #mqd-shapes .cap{position:absolute;top:-2.6vmin;right:0;font:700 1.5vmin/1 system-ui;opacity:.9}
 `;
 
 const el = id => (typeof document !== 'undefined' && document.getElementById) ? document.getElementById(id) : null;
 
-// رسم أيقونة ٢د صغيرة لشكل المظلة في لوحة الاختيار
-function iconShape(cv, i) {
-  if (!cv || !cv.getContext) return;
-  const g = cv.getContext('2d'), W = cv.width, H = cv.height;
-  g.clearRect(0, 0, W, H);
-  g.fillStyle = '#ffd21e'; g.strokeStyle = '#ffd21e'; g.lineWidth = 2;
-  if (i === 0) {
-    g.beginPath(); g.arc(W / 2, H * 0.72, W * 0.34, Math.PI, 0); g.closePath(); g.fill();
-  } else if (i === 1) {
-    g.beginPath(); g.moveTo(W * 0.1, H * 0.42); g.quadraticCurveTo(W * 0.5, H * 0.94, W * 0.9, H * 0.42);
-    g.lineTo(W * 0.9, H * 0.58); g.quadraticCurveTo(W * 0.5, H * 0.98, W * 0.1, H * 0.58); g.closePath(); g.fill();
-  } else if (i === 2) {
-    g.beginPath(); g.moveTo(W * 0.5, H * 0.22); g.lineTo(W * 0.94, H * 0.74); g.lineTo(W * 0.06, H * 0.74); g.closePath(); g.fill();
-  } else {
-    g.beginPath(); g.arc(W * 0.3, H * 0.7, W * 0.2, Math.PI, 0); g.closePath(); g.fill();
-    g.beginPath(); g.arc(W * 0.7, H * 0.7, W * 0.2, Math.PI, 0); g.closePath(); g.fill();
-  }
+// أيقونة الشكل في لوحة الاختيار — SVG مش كانفس: بيتحجّم مع الأب، ومفيش
+// مشاكل دقة الجهاز أو رسم على كانفس مخفي (الكانفس كان بيطلع فاضي في الصفحة الحية).
+const ICONS = [
+  'M4 40 A31 31 0 0 1 66 40 Z',
+  'M6 20 Q35 46 64 20 L64 29 Q35 52 6 29 Z',
+  'M35 8 L64 37 L6 37 Z',
+  'M3 37 A15 15 0 0 1 33 37 Z M37 37 A15 15 0 0 1 67 37 Z',
+];
+function iconSvg(i) {
+  return '<svg viewBox="0 0 70 46" aria-hidden="true"><path d="' + ICONS[i] + '"/></svg>';
 }
 
 function dom() {
@@ -423,7 +420,7 @@ function dom() {
     }
     const root = document.createElement('div'); root.id = 'mqd';
     let shp = '';
-    for (let i = 0; i < SHAPES.length; i++) shp += '<button class="shp" data-i="' + i + '"><canvas width="70" height="46"></canvas><span>' + SHAPES[i].name + '</span></button>';
+    for (let i = 0; i < SHAPES.length; i++) shp += '<button class="shp" data-i="' + i + '">' + iconSvg(i) + '<span>' + SHAPES[i].name + '</span></button>';
     root.innerHTML = `
     <div id="mqd-hud" class="box"></div>
     <div id="mqd-map" class="box"><canvas width="220" height="220"></canvas><div class="cap"></div></div>
@@ -448,8 +445,6 @@ function dom() {
     const btns = box && box.querySelectorAll ? box.querySelectorAll('.shp') : [];
     for (let i = 0; i < btns.length; i++) {
       const b = btns[i];
-      const cvv = b.querySelector ? b.querySelector('canvas') : null;
-      iconShape(cvv, i);
       if (b.addEventListener) {
         b.addEventListener('pointerdown', stop);
         b.addEventListener('touchstart', stop, { passive: true });
@@ -936,7 +931,7 @@ if (typeof window !== 'undefined') {
     open: () => openChute(), close: () => closeChute(), skip: () => skipCine(),
     mark: (x, z) => { S.mark = { x: +x, z: +z }; return S.mark; }, reset: () => __test.reset(),
     // بوابة تشخيص بس (مش مستخدمة في اللعب): تحط اللاعب في نقطة معيّنة في الجو
-    set: (x, y, z) => { S.pos.x = +x; S.pos.y = +y; S.pos.z = +z; S.vel.x = 0; S.vel.z = 0; if (S.ctx && S.ctx.P) { S.ctx.P.x = S.pos.x; S.ctx.P.z = S.pos.z; S.ctx.P.y = S.pos.y; } return __test.state(); },
+    set: (x, y, z) => { S.pos.x = +x; S.pos.y = +y; S.pos.z = +z; S.vel.x = 0; S.vel.z = 0; S.vel.vy = 0; S.ground = surfaceBelow(S.pos.x, S.pos.z, S.pos.y - EYE); if (S.ctx && S.ctx.P) { S.ctx.P.x = S.pos.x; S.ctx.P.z = S.pos.z; S.ctx.P.y = S.pos.y; } return __test.state(); },
     floors: () => ((typeof window !== 'undefined' && window.__FLOORS) || []).length,
     shapes: () => SHAPES.map((s, i) => ({ i: i, id: s.id, name: s.name, span: s.span })),
     shape: (i) => setShape(i, true),
