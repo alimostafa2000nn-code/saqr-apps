@@ -381,7 +381,7 @@ export function armorPct() {
 export function armorText() {
   const v = INV.equip.vest;
   if (!v || v.broken) return 'مفيش درع';
-  return 'درع ' + Math.round(armorPct() * 100) + '٪';
+  return 'درع ' + AD(Math.round(armorPct() * 100)) + '٪';
 }
 // 495: فلتر اللقط بالنوع — بيوقف الالتقاط التلقائي لنوع معيّن
 export function toggleAuto(kind) {
