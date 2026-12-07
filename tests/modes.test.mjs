@@ -221,11 +221,14 @@ const fl = api.flowState();
 ok(fl.step === 1 && fl.mode === 'classic' && fl.modes.length >= 24, 'flow: starts on the lobby step with every mode listed');
 const DZ = await import('../src/modules/descent.js');
 const fr0 = api.flowStart();
-ok(fr0.plane === 'no-ctx', 'flow: without a game context the plane step says no-ctx instead of pretending');
+ok(fr0.plane === 'lobby' && api.lobbyState().on === true, 'flow: pressing start opens the waiting lobby first');
+for (let i = 0; i < 40; i++) api.update(0.5, 0);
+ok(api.lobbyState().done === true && DZ.__test.state().phase !== 'plane', 'flow: without a game context the plane step says no-ctx instead of pretending');
 DZ.__test.setCtx({ P: { x: 0, z: 0, y: 1.7, grounded: 1 }, boxes: [], keys: {} });
 const fr = api.flowStart();
-ok(fr.plane === 'descent' && fr.started === true, 'flow: the start button runs the match then hands over to descent.js');
-ok(DZ.__test.state().phase === 'plane', 'flow: the player is in the plane right after pressing start');
+ok(fr.plane === 'lobby' && fr.started === true, 'flow: the start button runs the match then waits in the lobby');
+for (let i = 0; i < 40; i++) api.update(0.5, 0);
+ok(DZ.__test.state().phase === 'plane', 'flow: the player is in the plane after the lobby countdown');
 
 /* ---- الدفعة 10: جولات ولون وولف وعدّاد نقاط ---- */
 let st10 = M.start({ mode: 'tdmRounds', playerCount: 8, countdown: 0 });
@@ -241,6 +244,19 @@ ok(st10.timeText === '' && st10.mode === 'scoreRun', '539: score-counter mode ru
 st10 = M.start({ mode: 'classic', playerCount: 6, countdown: 0, noBots: true });
 ok(st10.rules.noBots === true, '543: no-bots flag reaches the match rules');
 ok((M.rulesLines({ mode: 'bomb' }) || []).length > 0, '546: the mode rules are available for the pre-match screen');
+
+/* ---- لوبي الانتظار: عدّاد وحدث lobby_ready ---- */
+let lready = 0;
+busOn('lobby_ready', (d) => { lready = (d && d.count) || 0; });
+const ls = api.lobbyStep(5000, 2000);
+ok(ls.left === 3000 && ls.done === false, 'lobby: the countdown goes down by the frame time');
+ok(api.lobbyStep(800, 1000).done === true && api.lobbyStep(800, 1000).left === 0, 'lobby: the countdown stops at zero, never negative');
+api.start({ mode: 'classic', playerCount: 4, countdown: 3 });
+api.lobbyStart(2);
+ok(api.lobbyState().on === true && api.phase() === 'lobby', 'lobby: starting the wait puts the match in lobby phase');
+for (let i = 0; i < 6; i++) api.update(0.5, 0);
+ok(api.lobbyState().done === true && lready >= 1, 'lobby: finishing the wait fires lobby_ready with the player count');
+ok(api.lobbyStart(0) === false, 'lobby: zero seconds means no waiting at all');
 
 console.log((fail === 0 ? 'ALL MODES TESTS PASSED' : 'MODES TESTS FAILED') + ' (' + pass + ' passed, ' + fail + ' failed)');
 if (fail) process.exit(1);
