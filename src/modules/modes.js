@@ -40,6 +40,9 @@
    الأوضاع: classic / arena / control / tdm / training / defend / solo / challenge
    ========================================================================== */
 
+import { game as SQ_GAME } from '../shared.js';
+import * as squad from './squad.js';
+
 /* ------------------------------ أدوات صغيرة ------------------------------ */
 const AR = '٠١٢٣٤٥٦٧٨٩';
 const LRM = '\u2068', PDI = '\u2069';   // FSI…PDI: عزل السطر باتجاهه الطبيعي
@@ -1187,6 +1190,8 @@ export function init(ctx) {
     } catch (e) {}
   }
   INST = create(ctx || {});
+  // الفريق والإحياء والشات: وحدة تانية على نفس المحرّك (بتشيل نفسها لو حاجة ناقصة)
+  try { squad.init({ game: SQ_GAME, api: INST }); } catch (e) { if (typeof console !== 'undefined') console.warn('[modes] squad', e); }
   if (ctx && typeof ctx.register === 'function') {
     try { ctx.register('modes', INST); } catch (e) {}
   }
@@ -1195,7 +1200,10 @@ export function init(ctx) {
   }
   return INST;
 }
-export function update(dt, now) { if (INST) INST.update(dt, now); }
+export function update(dt, now) {
+  if (INST) INST.update(dt, now);
+  try { squad.update(dt); } catch (e) {}
+}
 export function start(cfg) { return INST ? INST.start(cfg) : null; }
 export function stop(reason) { return INST ? INST.stop(reason) : null; }
 export function state() { return INST ? INST.state() : null; }

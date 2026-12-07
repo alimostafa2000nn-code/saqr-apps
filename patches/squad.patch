@@ -1,0 +1,7 @@
+--- a/src/modules/player.js
++++ b/src/modules/player.js
+@@ move(), سطر سرعة المشي
+-  const sp = 4.5 * (P.ads ? .6 : 1) * (P.crouch ? .48 : 1);
++  // squad.js بيحط P.downSpeed=0.22 وإنت مصاب (زحف) وبيرجّعه 1 بعد الإحياء.
++  // من غير السطر ده اللاعب المصاب بيمشي بسرعة عادية، فالإسقاط بيبقى بلا معنى.
++  const sp = 4.5 * (P.ads ? .6 : 1) * (P.crouch ? .48 : 1) * (P.downSpeed || 1);
