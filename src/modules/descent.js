@@ -205,7 +205,7 @@ const S = {
   yaw: 0, dive: 0, boost: 0, lockUntil: 0, landY: 0, dip: 0,
   root: null, info: null, log: [],
   cine: 0, ground: 0, path: null, jumps: 0,
-  shift: { a: 0, s: 0 }, shape: 0, canopies: {}, planeMesh: null, chuteMesh: null,
+  shift: { a: 0, s: 0 }, shape: 0, canopies: {}, planeMesh: null, chuteMesh: null, matchKey: null, dropped: false,
   ghost: 0, forced: 0,
 };
 
@@ -673,6 +673,10 @@ export function start(opts) {
   opts = opts || {};
   const ctx = S.ctx;
   if (!ctx || !ctx.P) return false;
+  // نزول واحد في الماتش (زي ببجي): نفس الماتش (نفس الـseed) وبعد ما نزلنا = مفيش طيارة تانية
+  const key = (opts.seed != null) ? String(opts.seed) : '';
+  if (key && S.matchKey === key && S.dropped) { push('drop refused: already dropped this match'); return false; }
+  if (key) S.matchKey = key;
   const B = S.bound = bounds(ctx.boxes);
   const ALT0 = opts.alt > 0 ? +opts.alt : ALT;
   const seed = opts.seed != null ? opts.seed : Math.floor(Math.random() * 1e9);
@@ -759,6 +763,7 @@ function closeChute() {
 function land(floorY) {
   const ctx = S.ctx;
   S.phase = 'landed'; S.t = 0;
+  S.dropped = true;          // نزلنا في الماتش ده — مفيش طيارة تانية
   S.landY = floorY;
   S.lockUntil = (typeof performance !== 'undefined' ? performance.now() : Date.now()) + LAND_LOCK * 1000;
   S.dip = 1;
@@ -884,11 +889,14 @@ function stepFall(dt) {
     S.chuteMesh.rotation.z = Math.sin((S.t || 0) * 1.7) * 0.06;
   }
   // هبوط: على أعلى سطح تحت اللاعب (سطح مبنى أو الأرض)
-  const floor = surfaceBelow(S.pos.x, S.pos.z, S.pos.y - EYE + 0.05);
-  if (S.pos.y - EYE <= floor + 0.02) land(floor);
+  let floor = surfaceBelow(S.pos.x, S.pos.z, S.pos.y - EYE + 0.05);
+  // مفيش سطح معروف (بره الخريطة أو دالة رجّعت NaN)؟ أقرب أرض = مستوى الأرض
+  if (!isFinite(floor) || floor < 0) floor = 0;
+  if (S.pos.y - EYE <= floor + 0.02 || S.pos.y < floor + EYE - 0.5) land(floor);
 }
 
 function stepLanded(dt, now) {
+  S.dropped = true;
   const ctx = S.ctx, P = ctx && ctx.P;
   S.dip = Math.max(0, S.dip - dt * 2.6);
   if (!P) return;
@@ -1059,7 +1067,7 @@ export const __test = {
       agl: +(S.pos.y - (S.ground || 0) - EYE).toFixed(2), path: S.path, jumps: S.jumps, log: S.log.slice(),
       shift: { a: +S.shift.a.toFixed(2), s: +S.shift.s.toFixed(2) },
       shape: SHAPES[S.shape].id, shapeIndex: S.shape, planeK: S.plane ? +S.plane.k.toFixed(3) : 0,
-      forced: S.forced, crowd: S.crowdN || 0, crowdErr: S.crowdErr || '', exit: S.plane ? exitPoint() : null
+      forced: S.forced, dropped: !!S.dropped, matchKey: S.matchKey || '', crowd: S.crowdN || 0, crowdErr: S.crowdErr || '', exit: S.plane ? exitPoint() : null
     };
   },
   reset() { S.ready = false; S.phase = 'idle'; setPlaneHud(false); S.log.length = 0; S.mark = null; S.path = null; S.plane = null; S.chute = null; S.shift = { a: 0, s: 0 }; }
