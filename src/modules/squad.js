@@ -778,8 +778,9 @@ function renderHud() {
       const row = el('div', 'display:flex;gap:6px;align-items:center;background:#00000066;border-radius:8px;padding:2px 7px;min-width:0;white-space:nowrap;overflow:hidden');
       // النقطة دايرة CSS مش جليف — ●/✚/☠ بيطلعوا مربع فاضي على خطوط الأندرويد القديمة
       row.appendChild(el('span', 'flex:0 0 auto;width:7px;height:7px;border-radius:50%;background:' + col + ';display:inline-block'));
-      row.appendChild(el('span', 'flex:1 1 auto;min-width:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', x.name || '—'));
-      row.appendChild(el('span', 'opacity:.65;font-size:10px;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', role));
+      row.appendChild(el('span', 'flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', x.name || '—'));
+      // الدور مش في الصف: كان بياكل عرض الاسم والاسم بيتقصّ. الاسم + الصحة بس.
+      row.title = role;
       row.appendChild(el('span', 'opacity:.8;flex:0 0 auto', x.dead ? T('sq_dead') : x.down ? T('sq_down') : AD(Math.round(x.hp || 0))));
       hud.rows.appendChild(row);
     });
