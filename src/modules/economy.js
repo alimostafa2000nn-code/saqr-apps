@@ -10,7 +10,9 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import STR from '../../www/assets/i18n/strings_economy.json';
 import CAT from '../../www/assets/economy/catalog.json';
 import CHARS from '../../www/assets/chars/variants.json';
-import { paintVariant } from './character.js';   // نفس تلوين السكن اللي اللعبة بتستخدمه   // تنويعات الشخصيات — بنقراها وقت البناء، مش fetch
+import { paintVariant, make as makeChar, forget as forgetChar } from './character.js';   // نفس مسار اللعبة: تلوين + تكستشرات العائلة + وش نضيف
+import { build as buildWpnMesh, glbKeyFor } from './wpnmesh.js';   // ميشات الأسلحة الحقيقية (assets/wpn)
+import { count as invCount, removeItem as invRemove } from './lootinv.js';   // مكونات C4 من شنطة الماتش
 
 /* ============================== ثوابت ============================== */
 export const CFG = {
@@ -569,6 +571,11 @@ export const MATCH = {
   buyList: ['m416', 'ump45', 'm24', 'm249', 's686', 'p92'],
 };
 
+// ٦٢٦: تصنيع C4 — شحنة واحدة = ٢ بطارية + ١ بارود + ٢٥٠ فلوس.
+// الشحنة بتعمل ٤٢٠ ضرر في ١٥م (grenades.js) = قتلة مؤكدة؛ قتلة واحدة بتدفع ٣٠٠،
+// فأي سعر فوق ٦٠٠ كان هيخلي مفيش حد يشتريها.
+export const C4RECIPE = { battery: 2, gunpowder: 1, money: 250 };
+
 export const CONTRACTS = [
   { id: 'c_kill3', m: 'kills', goal: 3, money: 400, name: 'اقتل ٣ في الجولة' },
   { id: 'c_dmg300', m: 'damage', goal: 300, money: 300, name: 'اعمل ٣٠٠ ضرر' },
@@ -576,7 +583,7 @@ export const CONTRACTS = [
 ];
 
 const M = {
-  on: false, money: 0, armor: 0, buyUntil: 0, spent: 0, earned: 0,
+  on: false, money: 0, armor: 0, c4: 0, buyUntil: 0, buyPending: 0, spent: 0, earned: 0,
   lastBuy: [], contract: null, contractProg: 0, survAcc: 0, lootSeen: new Map(), lootLen: -1, lootAt: 0,
 };
 
@@ -595,14 +602,20 @@ function matchAdd(n0) {
 }
 
 export function startMatchEconomy() {
-  M.on = true; M.money = MATCH.start; M.armor = 0; M.spent = 0; M.earned = 0;
+  M.on = true; M.money = MATCH.start; M.armor = 0; M.c4 = 0; M.spent = 0; M.earned = 0;
   M.lastBuy = []; M.contractProg = 0; M.survAcc = 0; M.lootSeen.clear();
   M.contract = CONTRACTS[Math.floor(Math.random() * CONTRACTS.length)];
   const st = modesState();
   const auto = !P.prefs || P.prefs.autoBuy !== false;
+  M.buyPending = 0;
   if (!st || st.mode !== 'training') {
-    if (auto) openBuy('start');   // التدريب بيبدأ من غير شيت شرا، عشان ميعطّلش الدليل
-    else refreshChip();           // اللاعب قافل الفتح التلقائي: الشيت بيتفتح بالضغط على الشريط
+    if (!auto) refreshChip();      // اللاعب قافل الفتح التلقائي: الشيت بيتفتح بالضغط على الشريط
+    else if (st && st.mode === 'classic') {
+      // الكلاسيك بيبدأ بطيارة ونزول — الشيت بيغطي ٦٤% من الشاشة فوق الجويستيك وزرار الضرب،
+      // فبنستنى الهبوط وبعدها بنفتحه (والعدّاد الـ١٢ ثانية بيبدأ من هنا مش من بدء الماتش).
+      M.buyPending = 1;
+      refreshChip();
+    } else openBuy('start');
   }
 
 }
@@ -617,6 +630,7 @@ export function endMatchEconomy(win, rank) {
   const coins = Math.min(MATCH.coinCap, Math.floor(left / MATCH.coinPer));   // الباقي بيتحول عملة، مش بيضيع
   M.on = false;
   M.buyUntil = 0;
+  M.buyPending = 0;
   hideBuy();
   return { bonus, left, coins };
 }
@@ -834,6 +848,8 @@ function tick(dt, now) {
     }
     M.lootSeen = seen;
     }
+    // شيت الشراء المؤجّل (كلاسيك): بيتفتح أول ما اللاعب يلمس الأرض
+    if (M.buyPending && ctx.P && ctx.P.grounded) { M.buyPending = 0; openBuy('land'); }
     if (M.buyUntil && Date.now() > M.buyUntil) { M.buyUntil = 0; hideBuy(); }
     if (M.buyUntil) renderBuyTimer();
   }
@@ -983,6 +999,29 @@ function teamPlanHtml(team) {
     '</div>';
 }
 
+function c4Stock() {
+  let b = 0, g = 0;
+  try { b = invCount('battery'); g = invCount('gunpowder'); } catch (e) {}
+  return { b, g };
+}
+function c4Ready() {
+  const st = c4Stock();
+  return st.b >= C4RECIPE.battery && st.g >= C4RECIPE.gunpowder && M.money >= C4RECIPE.money;
+}
+// ٦٢٦: التصنيع نفسه — بياخد المكونات من شنطة الماتش والفلوس من فلوس الماتش
+export function craftC4() {
+  if (!M.on) return { ok: false, why: 'no_match' };
+  const st = c4Stock();
+  if (st.b < C4RECIPE.battery || st.g < C4RECIPE.gunpowder) return { ok: false, why: 'materials', have: st };
+  if (M.money < C4RECIPE.money) return { ok: false, why: 'money' };
+  try { invRemove('battery', C4RECIPE.battery); invRemove('gunpowder', C4RECIPE.gunpowder); } catch (e) { return { ok: false, why: 'inventory' }; }
+  M.money -= C4RECIPE.money; M.spent += C4RECIPE.money;
+  M.c4 = (M.c4 || 0) + 1;
+  toastMsg(tr('c4_crafted', 'شحنة C4 جاهزة') + ' · ' + n(M.c4));
+  renderBuy(); refreshChip();
+  return { ok: true, charges: M.c4 };
+}
+
 function buyBody() {
   const st = modesState();
   const team = M.money + 800 * ((st && st.players ? Math.max(0, st.players - 1) : 0) > 0 ? 1 : 0);
@@ -1007,6 +1046,12 @@ function buyBody() {
   html += buyRow('med', tr('i_med', 'إسعاف'), MATCH.prices.medkit, '+' + n(MATCH.heal) + ' صحة');
   html += buyRow('ammo', tr('i_ammo', 'ذخيرة'), MATCH.prices.ammo, '+' + n(MATCH.ammoBox) + ' طلقة');
   html += buyRow('cover', tr('i_cover', 'حاجز'), MATCH.prices.cover, tr('i_cover_sub', 'بيتحط قدامك'));
+  const st4 = c4Stock();
+  const ok4 = c4Ready();
+  html += '<div class="brow"><div class="bl"><div>' + tr('i_c4', 'C4 (تصنيع)') + '</div>' +
+    '<div class="k">' + tr('c4_mats', '٢ بطارية + ١ بارود') + ' · ' + tr('c4_have', 'عندك') + ' ' + n(st4.b) + '/' + n(C4RECIPE.battery) +
+    ' + ' + n(st4.g) + '/' + n(C4RECIPE.gunpowder) + (M.c4 ? ' · ' + tr('c4_charges', 'شحنات') + ' ' + n(M.c4) : '') + '</div></div>' +
+    '<button class="bbtn' + (ok4 ? '' : ' off') + '" data-craft="c4">' + moneyTxt(C4RECIPE.money) + '</button></div>';
   html += '</div>';
   html += '</div>';
   html += '<div class="bsticky"><div class="bfoot"><button class="bbtn" data-buy="sell">' + tr('sell', 'بيع اللي في إيدك') + '</button>' +
@@ -1025,7 +1070,7 @@ function ensureBuy() {
   d.id = 'eco-buy';
   d.addEventListener('click', e => {
     const raw = e.target; if (!raw) return;
-    const t = (raw.closest && raw.closest('[data-buy],[data-last],[data-closebuy],[data-autobuy]')) || raw;
+    const t = (raw.closest && raw.closest('[data-buy],[data-last],[data-closebuy],[data-autobuy],[data-craft]')) || raw;
     if (!t || !t.dataset) return;
     if (t.dataset.autobuy) {
       P.prefs = P.prefs || {};
@@ -1035,7 +1080,8 @@ function ensureBuy() {
       renderBuy();
       return;
     }
-    if (t.dataset.buy) { buy(t.dataset.buy); }
+    if (t.dataset.craft) { craftC4(); }
+    else if (t.dataset.buy) { buy(t.dataset.buy); }
     else if (t.dataset.last) { repeatLoadout(); }
     else if (t.dataset.closebuy) { M.buyUntil = 0; hideBuy(); }
   });
@@ -1535,13 +1581,16 @@ export function lobbyReady(d) {
 /* ============================== معاينة ٣د للقطعة (شاشة اللبس) ==============================
    موديل صغير جوّه الشاشة بلبس القطعة، بدل أيقونة. نفس موديل اللعبة (variants/char_01.glb)
    ونفس لون اللبس من الكتالوج. بيتقفل بالضغط على أي حتة برّه. */
-const PREV = { root: null, renderer: null, scene: null, cam: null, obj: null, raf: 0, spin: 0 };
+const PREV = { root: null, renderer: null, scene: null, cam: null, obj: null, raf: 0, spin: 0, dbg: 0 };
 
 export function closeModelPreview() {
   if (PREV.raf) { try { cancelAnimationFrame(PREV.raf); } catch (e) {} PREV.raf = 0; }
-  try { if (PREV.renderer) PREV.renderer.dispose(); } catch (e) {}
+  // الرندرر بيفضل عايش (سياق واحد للبرنامج كله) — بنفصل الكانفس بس
+  try { const c = PREV.renderer && PREV.renderer.domElement; if (c && c.parentNode) c.parentNode.removeChild(c); } catch (e) {}
+  try { const st = document.getElementById('eco-mprev'); if (st && st.parentNode) st.parentNode.removeChild(st); } catch (e) {}
+  try { if (PREV.obj) forgetChar(PREV.obj); } catch (e) {}   // من غير كده الموديل يفضل في قايمة تحريك اللعبة
   try { if (PREV.root && PREV.root.parent) PREV.root.parent.removeChild(PREV.root); } catch (e) {}
-  PREV.root = null; PREV.renderer = null; PREV.scene = null; PREV.cam = null; PREV.obj = null;
+  PREV.root = null; PREV.scene = null; PREV.cam = null; PREV.obj = null;
   return true;
 }
 
@@ -1570,42 +1619,155 @@ export function openModelPreview(itemId) {
   wrap.appendChild(box);
   document.body.appendChild(wrap);
   PREV.root = wrap;
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
-  renderer.setSize(300, 300, false);
-  renderer.domElement.style.cssText = 'width:100%;height:100%;display:block';
+  // رندرر واحد بيتعاد استخدامه: كل فتح جديد كان بيعمل سياق WebGL جديد، والفتح التاني
+  // كان بيرجع كادر فاضي (محدودية سياقات المتصفح). بنعمل سياق واحد وننقل الكانفس.
+  let renderer = PREV.renderer;
+  if (!renderer) {
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    PREV.renderer = renderer;
+  }
+  // index.html عنده قاعدة عامة `canvas{position:fixed;inset:0;width:100%;height:100%}` — من
+  // غير التصفير ده كان كنفس المعاينة بيتمدّد على الشاشة كلها ويغطي اللعبة.
+  renderer.domElement.style.cssText = 'position:relative;inset:auto;left:auto;top:auto;width:100%;height:100%;display:block';
+  if (renderer.domElement.parentNode) renderer.domElement.parentNode.removeChild(renderer.domElement);
   holder.appendChild(renderer.domElement);
+  const hw = holder.clientWidth || 300, hh = holder.clientHeight || 300;
+  renderer.setSize(hw, hh, false);
   const scene = new THREE.Scene();
   scene.add(new THREE.HemisphereLight(0xffffff, 0x33405a, 2.4));
   const dl = new THREE.DirectionalLight(0xffffff, 2.2); dl.position.set(1.4, 2.6, 2.2); scene.add(dl);
   const dl2 = new THREE.DirectionalLight(0xffffff, 0.9); dl2.position.set(-2, 1.2, -1.6); scene.add(dl2);
-  const cam = new THREE.PerspectiveCamera(30, 1, 0.01, 50);
-  PREV.renderer = renderer; PREV.scene = scene; PREV.cam = cam;
+  const cam = new THREE.PerspectiveCamera(30, (hw || 300) / (hh || 300), 0.01, 50);
+  PREV.scene = scene; PREV.cam = cam; PREV.dbg = 0;
   const skinId = LOOK_SKIN[it.id] || 'desert';
   const list = (CHARS && CHARS.variants) || [];
   const api = charApi();
   const cur = api && api.selected ? api.selected() : null;
   const vObj = list.find(x => x.id === (cur && cur.id)) || list[0] || null;
-  const url = 'assets/chars/humanoid/variants/char_01.glb';
-  new GLTFLoader().load(url, g => {
-    const root = g.scene;
+  // المعاينة بتبني الموديل بنفس دالة اللعبة (make) — يعني نفس التلوين ونفس تكستشرات
+  // العائلة ونفس الوش النضيف (face_clean) اللي اللاعب شايفه في الميدان، مش تقليد ليها.
+  const frame = (root, kind) => {
     scene.add(root);
-    if (vObj) { try { paintVariant(root, vObj, skinId); } catch (e) {} }   // سكن حقيقي مش تخمين
     root.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(root);
     const size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
-    cam.position.set(c.x + size.y * 0.10, c.y + size.y * 0.16, c.z + size.y * 1.85);
-    cam.lookAt(c.x, c.y + size.y * 0.05, c.z);
+    const halfH = Math.tan((cam.fov * Math.PI / 180) / 2);
+    const halfW = halfH * (cam.aspect || 1);
+    if (kind === 'weapon') {
+      // السلاح ممدود على Z (الماسورة على -Z) — كاميرا على المحور الأفقي = بروفايل جانبي،
+      // والمسافة من الـbounding box عشان كل سلاح يملأ ~٧٠% من عرض الكادر بنفس الحجم.
+      const L = Math.max(size.z, 0.1);
+      cam.position.set(c.x + L / (1.4 * halfW), c.y + size.y * 0.12, c.z);
+      cam.lookAt(c.x, c.y, c.z);
+    } else if (kind === 'object' || kind === 'vehicle') {
+      // مركبة/مظلة: زاوية ٣/٤ والمسافة من أطول بُعد. المركبة بتتقرب أكتر عشان
+      // تملأ ~٧٠% من الكادر (العربية في ٣/٤ بتاخد عرض أقل من طولها الحقيقي).
+      const R = Math.max(size.x, size.y, size.z, 0.2);
+      const fill = kind === 'vehicle' ? 1.9 : 1.25;
+      const dist = R / (fill * Math.min(halfW, halfH));
+      cam.position.set(c.x + dist * 0.5, c.y + R * 0.5, c.z + dist * 0.8);
+      cam.lookAt(c.x, c.y, c.z);
+    } else {
+      const dist = (size.y * 1.04 / 2) / halfH * 1.10;
+      cam.position.set(c.x, c.y + size.y * 0.04, c.z + dist);
+      cam.lookAt(c.x, c.y + size.y * 0.02, c.z);
+    }
+    cam.updateProjectionMatrix();
     PREV.obj = root;
+    PREV.spin = 0;
+    const amp = kind === 'weapon' ? 0.22 : kind === 'char' ? 0.55 : 0.35;
+    const step = kind === 'weapon' ? 0.010 : 0.012;
     const tick = () => {
       if (!PREV.obj) return;
-      PREV.spin += 0.012;
-      PREV.obj.rotation.y = Math.sin(PREV.spin) * 0.55;
+      PREV.spin += step;
+      PREV.obj.rotation.y = Math.sin(PREV.spin) * amp;
       renderer.render(scene, cam);
       PREV.raf = requestAnimationFrame(tick);
     };
     tick();
-  }, undefined, () => {});
+  };
+  // مظلة المعاينة: نفس شكل كانوبي descent.js (قبة + شريط أبيض + ٦ حبال) بلون السكن
+  const buildChute = color => {
+    const g = new THREE.Group();
+    const can = new THREE.Mesh(new THREE.SphereGeometry(4.2, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.44),
+      new THREE.MeshLambertMaterial({ color: new THREE.Color(color), side: THREE.DoubleSide, emissive: 0x221100, emissiveIntensity: 0.6 }));
+    g.add(can);
+    const stripe = new THREE.Mesh(new THREE.SphereGeometry(4.22, 16, 3, 0, Math.PI * 2, Math.PI * 0.10, Math.PI * 0.10),
+      new THREE.MeshLambertMaterial({ color: 0xf3f3f3, side: THREE.DoubleSide }));
+    g.add(stripe);
+    const lm = new THREE.LineBasicMaterial({ color: 0x333333 });
+    for (let i = 0; i < 6; i++) {
+      const a = i / 6 * Math.PI * 2;
+      g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(Math.cos(a) * 3.6, -0.4, Math.sin(a) * 3.6),
+        new THREE.Vector3(0, -4.6, 0)]), lm));
+    }
+    return g;
+  };
+  // المظلة: نفس شكل الكانوبي بتاع descent.js بلون السكن
+  if (it.type === 'chute') {
+    frame(buildChute(it.color || '#ff7a1a'), 'object');
+    return true;
+  }
+  // المركبات: ميش البيك أب الحقيقي من assets/veh بلون الدهان
+  if (it.type === 'vehicle') {
+    const vtint = new THREE.Color(it.color || '#c2a878');
+    new GLTFLoader().load('assets/veh/pickup.glb', gl => {
+      const g = gl.scene;
+      g.traverse(o => {
+        if (!o.isMesh || !o.material) return;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        const out = mats.map(m => { if (!m) return m; const c2 = m.clone(); c2.color = (m.color ? m.color.clone() : new THREE.Color(0xffffff)).lerp(vtint, 0.75); c2.needsUpdate = true; return c2; });
+        o.material = Array.isArray(o.material) ? out : out[0];
+      });
+      frame(g, 'vehicle');
+    }, undefined, () => {});
+    return true;
+  }
+  // الأسلحة: ميش حقيقي من assets/wpn + لون السكن. الأسلحة العامة (wpn_sand…) بتعرض رشاش أساسي.
+  if (it.type === 'weapon') {
+    const wid = it.weapon || 'm416';
+    const tint = new THREE.Color(it.color || '#c8a76a').lerp(new THREE.Color(0xffffff), 0.45);
+    const put = () => {
+      if (!PREV.root) return;                 // اتقفل قبل ما الميش يجهز
+      let g = null;
+      try { g = buildWpnMesh(wid); } catch (e) { g = null; }
+      if (!g) return;
+      g.traverse(o => {
+        if (!o.isMesh || !o.material) return;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        const out = mats.map(m => { if (!m) return m; const c2 = m.clone(); c2.color = tint.clone(); c2.needsUpdate = true; return c2; });
+        o.material = Array.isArray(o.material) ? out : out[0];
+      });
+      frame(g, 'weapon');
+    };
+    // بنحمّل ميش السلاح لوحده من assets/wpn (مش preload بتاع wpnmesh — دي بتحمّل ٤١ سلاح)
+    const key = glbKeyFor(wid) || wid;
+    new GLTFLoader().load('assets/wpn/weapons/wpn_' + key + '.glb', gl => {
+      const g = gl.scene;
+      g.traverse(o => {
+        if (!o.isMesh || !o.material) return;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        const out = mats.map(m => { if (!m) return m; const c2 = m.clone(); c2.color = tint.clone(); c2.needsUpdate = true; return c2; });
+        o.material = Array.isArray(o.material) ? out : out[0];
+      });
+      frame(g, 'weapon');
+    }, undefined, () => { try { put(); } catch (e) {} });   // مفيش GLB → الميش الإجرائي من wpnmesh
+  } else {
+    const idx = Math.max(0, list.findIndex(x => vObj && x.id === vObj.id));
+    let root = null;
+    try { root = makeChar(idx, { skin: skinId, height: 1.75 }); } catch (e) { root = null; }
+    if (root) { frame(root, 'char'); }
+    else {
+      // لو الموديلات لسه مش جاهزة (make بترجع null قبل التحميل) — نفس المسار القديم كاحتياطي
+      new GLTFLoader().load('assets/chars/humanoid/variants/char_01.glb', g => {
+        const r = g.scene;
+        if (vObj) { try { paintVariant(r, vObj, skinId); } catch (e) {} }
+        frame(r, 'char');
+      }, undefined, () => {});
+    }
+  }
   wrap.addEventListener('click', e => {
     if (e.target === wrap || e.target === x) closeModelPreview();
   });
@@ -1861,6 +2023,7 @@ const LOOKS = { list: (CHARS && CHARS.variants) || [] };
 
 // اللعبة فيها ١٧ تركيبة من ٤٨ (٨ غطا × ٦ عتاد)، فمش كل اختيار موجود.
 // اللي اللاعب داس عليه هو اللي بيكسب، والتاني بيقرب له.
+// primary نص ('head'/'gear')، مش بوليان — متبعتش true.
 export function pickVariantId(list, want, currentId, primary) {
   const L = Array.isArray(list) ? list : [];
   if (!L.length) return null;
@@ -2221,11 +2384,12 @@ register('economy', {
         state: () => ({
           level: P.level, xp: P.xp, coins: P.coins, matches: P.stats.matches,
           history: P.history.length, missions: P.missions.daily.length + P.missions.weekly.length,
-          boxes: P.boxes, live: { kills: live.kills, shots: live.shots, hits: live.hits, on: live.on },
+          boxes: P.boxes, c4: M.c4, live: { kills: live.kills, shots: live.shots, hits: live.hits, on: live.on },
         }),
         weaponClass,
         look: applyLook, lookSkin, emote: playEmote, emoteItem, setLook, pickVariantId,
         weaponLevel, vehiclePaint, chutePaint, applyBadge, ensureBadge, playEmoteOn, stopEmote, setLobbyModel, lobbyReady, openModelPreview, closeModelPreview,
+        craftC4, C4RECIPE, c4: () => M.c4,
         test: __test,
       };
     } catch (e) {}
@@ -2276,4 +2440,17 @@ on(EV.PLAYER_DEATH, () => {
 });
 on(EV.MATCH_START, d => {
   if (d && d.respawn && M.on) openBuy('respawn');
+});
+// ٦٢٦: C4 بتتحط من شريط القنابل — grenades.js بينده placeC4 وبيطلق c4_placed.
+// الشحنة اللي بتتحط بتتخصم من عدّاد الماتش، ومبتنزلش تحت الصفر.
+on('c4_placed', d => {
+  if (!M.on) return;
+  if (d && d.team && d.team !== 'player') return;
+  if (M.c4 > 0) M.c4 -= 1;
+  refreshChip();
+});
+
+// الهبوط في الكلاسيك: الشيت المؤجّل بيتفتح هنا (الحدث من descent.js)
+on('descent_land', () => {
+  if (M.buyPending) { M.buyPending = 0; openBuy('land'); }
 });
