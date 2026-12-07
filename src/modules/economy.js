@@ -1660,10 +1660,12 @@ export function openModelPreview(itemId) {
       const L = Math.max(size.z, 0.1);
       cam.position.set(c.x + L / (1.4 * halfW), c.y + size.y * 0.12, c.z);
       cam.lookAt(c.x, c.y, c.z);
-    } else if (kind === 'object') {
-      // مركبة/مظلة: زاوية ٣/٤ والمسافة من أطول بُعد
+    } else if (kind === 'object' || kind === 'vehicle') {
+      // مركبة/مظلة: زاوية ٣/٤ والمسافة من أطول بُعد. المركبة بتتقرب أكتر عشان
+      // تملأ ~٧٠% من الكادر (العربية في ٣/٤ بتاخد عرض أقل من طولها الحقيقي).
       const R = Math.max(size.x, size.y, size.z, 0.2);
-      const dist = R / (1.25 * Math.min(halfW, halfH));
+      const fill = kind === 'vehicle' ? 1.9 : 1.25;
+      const dist = R / (fill * Math.min(halfW, halfH));
       cam.position.set(c.x + dist * 0.5, c.y + R * 0.5, c.z + dist * 0.8);
       cam.lookAt(c.x, c.y, c.z);
     } else {
@@ -1719,7 +1721,7 @@ export function openModelPreview(itemId) {
         const out = mats.map(m => { if (!m) return m; const c2 = m.clone(); c2.color = (m.color ? m.color.clone() : new THREE.Color(0xffffff)).lerp(vtint, 0.75); c2.needsUpdate = true; return c2; });
         o.material = Array.isArray(o.material) ? out : out[0];
       });
-      frame(g, 'object');
+      frame(g, 'vehicle');
     }, undefined, () => {});
     return true;
   }

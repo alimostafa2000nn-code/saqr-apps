@@ -658,5 +658,34 @@ emitEv('c4_placed', { id: 3, x: 0, z: 0, team: 'player' });
 ok4(MC.c4 === 0, 'the charge counter never goes below zero');
 E.endMatchEconomy(false);
 
+/* ---------- سطح __ECO: كل دالة بيناديها موديول تاني لازم تكون موجودة ---------- */
+// نفس فئة باج vehicles: الدالة موجودة كـexport بس مش على الكائن اللي المستهلك بينادي منه.
+{
+  const fs = await import('node:fs');
+  const used = new Set();
+  for (const f of fs.readdirSync('src/modules')) {
+    if (!f.endsWith('.js') || f === 'economy.js') continue;
+    const t = fs.readFileSync('src/modules/' + f, 'utf8');
+    for (const m of t.matchAll(/__ECO\.([a-zA-Z_]+)/g)) used.add(m[1]);
+    // المستهلك غالبًا بيعمل alias: const eco = window.__ECO; eco.chutePaint() —
+    // الجريب على __ECO. لوحده بيفوّت الحالة دي (نفس غلطة registry.get('x').fn).
+    const aliases = new Set();
+    for (const m of t.matchAll(/(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=[^;\n]*__ECO/g)) {
+      if (/eco/i.test(m[1])) aliases.add(m[1]);   // أسماء زي eco/ECO بس — مش متغيرات عامة
+    }
+    for (const a of aliases) {
+      const re = new RegExp('\\b' + a + '\\.([A-Za-z_$][\\w$]*)', 'g');
+      for (const m of t.matchAll(re)) used.add(m[1]);
+    }
+  }
+  const src = fs.readFileSync('src/modules/economy.js', 'utf8');
+  const i0 = src.indexOf('g.__ECO = {');
+  const i1 = src.indexOf('test: __test,', i0);
+  const block = i0 >= 0 && i1 > i0 ? src.slice(i0, i1) : '';
+  const missing = [...used].filter(n => block.indexOf(n) < 0);
+  ok4(used.size > 0, 'other modules do call into __ECO (' + used.size + ' names found)');
+  ok4(missing.length === 0, 'every __ECO.<fn> another module calls exists on the published object — missing: ' + (missing.join(', ') || 'none'));
+}
+
 console.log(fail ? '\n' + fail + ' FAILED, ' + pass + ' passed' : '\nALL ECONOMY TESTS PASSED (' + pass + ' passed)');
 process.exit(fail ? 1 : 0);
