@@ -57,7 +57,7 @@ function buildSets() {
     newSet('carBody', new THREE.BoxGeometry(1.95, 0.8, 4.3), 0x6d5a4a, { kind: 'metal' });
   newSet('carCabin', new THREE.BoxGeometry(1.75, 0.62, 2.0), 0x3a3632, { kind: 'metal' });
   newSet('door', new THREE.PlaneGeometry(1.05, 2.15), 0x5b4028, { kind: 'wood', cast: false });
-  newSet('window', new THREE.PlaneGeometry(0.95, 1.0), 0x2a3038, { kind: 'metal', cast: false });
+  newSet('window', new THREE.PlaneGeometry(0.95, 1.0), 0x3d4753, { kind: 'metal', cast: false });
   newSet('stairs', new THREE.BoxGeometry(1.7, 0.2, 0.36), 0xa89880, { kind: 'stone', cast: false });
   newSet('fence', new THREE.BoxGeometry(2.2, 0.95, 0.09), 0x8a6a44, { kind: 'wood', cast: false });
   newSet('silo', new THREE.CylinderGeometry(2.1, 2.1, 1, 10), 0x9aa0a4, { kind: 'metal' });
@@ -237,6 +237,8 @@ function build() {
     if (!s.items.length) continue;
     const flat = (s.name === 'door' || s.name === 'window' || s.name === 'patch' || s.name === 'road' || s.name === 'hole');
     const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, side: flat ? THREE.DoubleSide : THREE.FrontSide });
+    // الشبابيك والأبواب المسطّحة: ضوء ذاتي بسيط عشان ما تطلعش بقع سودا لما الشمس تبقى في ضهرها
+    if (s.name === 'window' || s.name === 'door') { mat.emissive = new THREE.Color(s.name === 'window' ? 0x39434f : 0x3a2c1e); mat.emissiveIntensity = 1; }
     const im = new THREE.InstancedMesh(s.geo, mat, s.items.length);
     im.name = 'wa_' + s.name;
     im.userData.kind = s.kind || 'default';
