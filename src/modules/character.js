@@ -35,7 +35,12 @@ function paintVariant(sc, v) {
     const out = mats.map(m => {
       const key = (m.name || '').toLowerCase();
       if (key === 'mil_team') { const c = m.clone(); c.color = new THREE.Color(v.team_color || '#1F6FE0'); c.needsUpdate = true; return c; }
-      if (key === 'skin' || key === 'face' || key.startsWith('mil_')) return m;
+      if (key === 'skin' || key === 'face') return m;
+      if (key.startsWith('mil_')) {                 // albedo lives in the texture; tint carries the family factor
+        const t = v.tint && v.tint[key];
+        if (!Array.isArray(t)) return m;
+        const c = m.clone(); c.color = new THREE.Color(t[0], t[1], t[2]); c.needsUpdate = true; return c;
+      }
       let hex = cols[key] || VAR_FALLBACK[key];
       if (!hex && key === 'team' && v.team_color) hex = v.team_color;
       if (!hex) hex = '#9A9A82';
