@@ -759,17 +759,28 @@ window.addEventListener('saqr:view', e => {
 });
 const _tpsRay = new THREE.Raycaster();
 const _tpsA = new THREE.Vector3(), _tpsB = new THREE.Vector3();
-let playerModel = null, playerModelIdx = -1;
+let playerModel = null, playerModelIdx = -1, playerModelTeam = null;
+/* لون فريق اللاعب = لون اللوبي (قرار علي ٤:٤٠) — نفس اللي البوتات بتاخده */
+function playerTeamHex(){
+  try{
+    const pick=(modes.teamPick&&modes.teamPick())||'green';
+    const hex=parseInt(String((modes.teamColorOf&&modes.teamColorOf(pick))||'#35d05a').replace('#',''),16);
+    return isNaN(hex)?null:hex;
+  }catch(e){ return null; }
+}
 function ensurePlayerModel() {
   if (!scene || !chars || !chars.ready || !chars.ready()) return playerModel;
   let idx = 0;
   try { idx = charselect.selectedIndex() | 0; } catch (e) { idx = 0; }
-  if (playerModel && idx === playerModelIdx) return playerModel;
+  const teamHex = playerTeamHex();
+  if (playerModel && idx === playerModelIdx && teamHex === playerModelTeam) return playerModel;
   try {
     if (playerModel && playerModel.parent) playerModel.parent.remove(playerModel);
     let skin = null;
     try { skin = charselect.selectedSkin ? charselect.selectedSkin() : null; } catch (e) { skin = null; }
     const g = chars.make(idx, { height: 1.75, skin });
+    /* شريط الدراع وباتش الكتف بلون فريقي — نفس مسار البوتات (character.setTeam) */
+    try { if (g && chars.setTeam && teamHex !== null) chars.setTeam(g, teamHex); } catch (e) {}
     if (g) {
       // تصحيح المقاس: لو الموديل طلع مش ١.٧٥م بالظبط (اختلاف bind pose) نظبطه بالـ bounding box
       try {
@@ -782,7 +793,7 @@ function ensurePlayerModel() {
         g.userData.baseY = bb2.min.y; // لو الأرجل مش على 0
       } catch (e) {}
       try { chars.forget(g); } catch (e) {}   // إحنا اللي بنختار الكليب للاعب (وقوف/قرفصاء/تصويب)
-      g.position.set(P.x, P.y - 1.7, P.z); scene.add(g); playerModel = g; playerModelIdx = idx; putGunInHand(g);
+      g.position.set(P.x, P.y - 1.7, P.z); scene.add(g); playerModel = g; playerModelIdx = idx; playerModelTeam = teamHex; putGunInHand(g);
     }
   } catch (e) { console.warn('[tps] model', e); }
   return playerModel;
