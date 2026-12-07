@@ -1027,6 +1027,24 @@ try{localStorage.setItem('maydan_view',VIEW)}catch(e){}
 try{window.dispatchEvent(new CustomEvent('saqr:view',{detail:{mode:VIEW}}))}catch(e){}
 /* ضوء محيط خفيف: يمنع الظل إنه يبقى أسود تقريباً (كان بيخلي أرضية الحوش تبان زيتي غامق) */
 const FILL_AMBIENT=new THREE.AmbientLight(0xd9c8b0,0.32);scene.add(FILL_AMBIENT);
+/* عدادات الجهاز (266/571/574/578): وقت الجلسة + البطارية + ذاكرة الجهاز */
+const SESSION_START=(typeof performance!=='undefined'?performance.now():Date.now());
+const BATT={level:null,charging:null};
+try{
+  if(typeof navigator!=='undefined'&&navigator.getBattery){
+    navigator.getBattery().then(function(b){
+      const upd=function(){BATT.level=Math.round((b.level||0)*100);BATT.charging=!!b.charging;};
+      upd(); b.addEventListener('levelchange',upd); b.addEventListener('chargechange',upd); b.addEventListener('chargingchange',upd);
+    }).catch(function(){});
+  }
+}catch(e){}
+function devTxt(){
+  let dm='-';
+  try{ if(typeof navigator!=='undefined'&&navigator.deviceMemory) dm=navigator.deviceMemory+'GB'; }catch(e){}
+  const secs=Math.max(0,Math.round(((typeof performance!=='undefined'?performance.now():Date.now())-SESSION_START)/1000));
+  const mm=Math.floor(secs/60), ss=secs%60;
+  return 'session='+mm+':'+(ss<10?'0':'')+ss+' batt='+(BATT.level===null?'-':BATT.level+'%')+' charging='+(BATT.charging===null?'-':(BATT.charging?'yes':'no'))+' devmem='+dm;
+}
 /* ذاكرة JS + ذاكرة الـGPU (570): الفريم لوحده مش كفاية — التسريب بيبان في الذاكرة */
 function memObj(){
   try{
@@ -1058,6 +1076,7 @@ try{
         'calls='+pick(pv,['calls'])+' tris='+pick(pv,['tris','triangles']),
         'mats='+pick(inf,['mats','materials','newMats'])+' tex='+pick(inf,['textures','tex','texture'])+' deferred='+pick(inf,['deferred']),
         'mem='+memTxt()+' cap='+(FPS_CAP||'off')+' skips='+CAP_SKIPS,
+        devTxt(),
         'loopErr='+(window.__LOOP_ERR?String(window.__LOOP_ERR.msg).slice(0,120):'none')+' errs='+((window.__ERRORS||[]).length)
       ].join('\n');
     }catch(e){return 'report failed: '+e.message}
