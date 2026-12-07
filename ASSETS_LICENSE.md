@@ -221,3 +221,51 @@ the HUD text colour directly.
 ## Sky HDRI
 - `www/assets/env/sky_desert_2k.hdr` — "Syferfontein 18d Clear (Pure Sky)" by Greg Zaal / Jarod Guest, Poly Haven, CC0 (public domain).
   Source: https://polyhaven.com/a/syferfontein_18d_clear_puresky
+
+---
+
+# CREDITS — PBR wall materials + small props (ميدان صقر)
+
+Source for every file: **Poly Haven** (polyhaven.com), downloaded from the official CDN (dl.polyhaven.org) at 1k resolution.
+License: **CC0 1.0** on every file — public domain, no attribution required. Credited anyway, per the project rule.
+License text: https://polyhaven.com/license
+
+## Walls — tiling PBR materials (3 maps each: Diffuse + OpenGL normal + ARM)
+
+| Material | Folder | Source page | Author | License | Tile size (real world) |
+|---|---|---|---|---|---|
+| Mud brick (طوب لبني) | walls/clay_block_wall/ | https://polyhaven.com/a/clay_block_wall | Poly Haven | CC0 1.0 | 2.00 × 2.00 m |
+| Mud render / plaster (محارة) | walls/clay_plaster/ | https://polyhaven.com/a/clay_plaster | Poly Haven | CC0 1.0 | 2.00 × 2.00 m |
+| Cement / concrete (أسمنت) | walls/concrete_wall_007/ | https://polyhaven.com/a/concrete_wall_007 | Poly Haven | CC0 1.0 | 2.16 × 2.16 m |
+
+ARM map channels: R = ambient occlusion, G = roughness, B = metalness.
+
+## Props — glTF 2.0, PBR, 1k textures, each in its own self-contained folder
+
+| Prop | Folder | Source page | Author | License | Triangles | Real size |
+|---|---|---|---|---|---|---|
+| Clay storage jar | props/ceramic_pot/ | https://polyhaven.com/a/ceramic_pot | Poly Haven | CC0 1.0 | 3,592 | 65 × 50 × 37 cm |
+| Small clay pot | props/planter_pot_clay/ | https://polyhaven.com/a/planter_pot_clay | Poly Haven | CC0 1.0 | 3,080 | 27 × 26 × 22 cm |
+| Red painted steel drum, worn, with a hazard sticker | props/barrel_01/ | https://polyhaven.com/a/Barrel_01 | Poly Haven | CC0 1.0 | 2,682 | 56 cm Ø × 88 cm |
+| Blue plastic barrel (plastic, not steel) | props/barrel_02/ | https://polyhaven.com/a/Barrel_02 | Poly Haven | CC0 1.0 | 2,688 | 49 cm Ø × 88 cm |
+| Blue painted steel drum | props/barrel_03/ | https://polyhaven.com/a/barrel_03 | Poly Haven | CC0 1.0 | 1,473 | 63 cm Ø × 93 cm |
+| Old tyre | props/old_tyre/ | https://polyhaven.com/a/old_tyre | Poly Haven | CC0 1.0 | 2,880 | 60 cm Ø × 16.5 cm |
+| Cement / sand sack | props/cement_bag/ | https://polyhaven.com/a/cement_bag | Poly Haven | CC0 1.0 | 844 | 46 × 70 × 18 cm |
+
+Total: 7 props, 17,239 triangles.
+
+## Modifications
+
+1. **JPEG re-encode, no resampling.** Every texture was re-encoded from the official 1k JPEG:
+   diffuse and ARM at quality 82 (4:2:0), normal maps at quality 92 (4:4:4) to avoid banding.
+   Resolution, framing and colour are untouched. Checked against the originals on a 100 % crop:
+   indistinguishable. The set went from 18.9 MB to 6.1 MB.
+2. **cement_bag diffuse rebuilt without the printed branding** (props/cement_bag/textures/cement_bag_diff_1k.jpg).
+   The original sack carries a manufacturer's logo and product text. It was replaced with a plain sack
+   surface: a warm kraft base colour, the original's low-frequency crease and fold shading, and a fine
+   procedural weave. **The normal and ARM maps are the original untouched ones**, so the surface detail
+   (wrinkles, sheen, roughness) is still the real photographed material.
+   Reason: the game is a first-party app and carries no third-party branding.
+   Untouched original available on request.
+
+File names and glTF-internal paths are unchanged, so every prop folder loads as-is.
