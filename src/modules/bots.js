@@ -158,7 +158,7 @@ const DEF_CFG = {
   nameTags: true,
   cover: true,
   loot: true,
-  vehicles: true,
+  vehicles: false,   // قرار علي ٩:٠١: مفيش عربيات ولا مركبات في اللعبة — التوليد مقفول، الكود زي ما هو
   ownVehicles: true,    // لو مفيش ctx.vehicles: الوحدة بتعمل عربيات من الخريطة
   hear: true,
   ffa: false,           // كل بوت ضد الكل

@@ -14,6 +14,7 @@ import { clone as skeletonClone } from 'three/examples/jsm/utils/SkeletonUtils.j
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as chargear from './chargear.js';
 import * as emoteLib from './emotes.js';
+import * as poseLib from './poses.js';
 import { emit, on, register } from '../shared.js';
 
 const DIR = 'assets/chars/';
@@ -167,6 +168,15 @@ export function preload() {
       const ex = emoteLib.buildClips(rest);
       if (ex.length) clips = clips.concat(ex);
       window.__EMOTECLIPS = ex.map(c => c.name);
+      // وضعيات اللعب (idle...) بتتألف إجرائيًا وبتستبدل كليب الملف بنفس الاسم —
+      // كليب الملف للـidle كان بيطبق الإيدين على الصدر. الفلترة قبل الـconcat
+      // عشان ميبقاش في كليبين بنفس الاسم في الميكسر.
+      const pz = poseLib.buildClips(rest);
+      if (pz.length) {
+        const mine = new Set(pz.map(c => c.name));
+        clips = clips.filter(c => !mine.has(c.name)).concat(pz);
+      }
+      window.__POSECLIPS = pz.map(c => c.name);
     } catch (e) { console.warn('[character] emote clips', e); }
     // ملف الأنيميشن بناخد منه الكليبات بس — ميشه وتكستشراته بتترمي (الكليبات بتتربط بالاسم مش بالكائن)
     if (anims && anims.scene && anims.scene !== base) disposeScene(anims.scene);

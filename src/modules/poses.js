@@ -1,0 +1,79 @@
+// src/modules/poses.js — وضعيات اللعب الأساسية (idle/walk/aim/...) ككليبات حقيقية
+// ---------------------------------------------------------------------------
+// كل وضعية بتتألف كـAnimationClip على نفس عظام الريج (نفس فكرة emotes.js)،
+// فبتشتغل على نفس الـmixer ونفس الموديل من غير أي أصل خارجي.
+//
+// الأرقام دي مش تخمين: اتقاست على الريج بالمسح (انظر _m.js) —
+//   upperarm_l: دوران z سالب بينزّل الدراع جانب الجسم (z=-70 ⇒ العضد ١١٠° عن الرأسي)
+//   upperarm_r: معكوس (z موجب)
+//   forearm_*: x موجب يثني الكوع لقدام (x=+40 ⇒ الكوع الداخلي ١٤٠°)
+//   chest: x موجب ميل لقدام · head: y لف
+// كل pose = فرق (delta) بالدرجات عن الرست، زي emotes.js بالظبط.
+import * as THREE from 'three';
+
+const D = Math.PI / 180;
+
+// الوضعية الأساسية للوقوف: الدراعين جانب الجسم (٧٠° تحت الأفق)، كوع بسيط،
+// الجسم مفرود. البندقية في اليد اليمين فالكوع اليمين بيتني أكتر شوية.
+const IDLE_BASE = {
+  upperarm_l: [-6, 0, -70], forearm_l: [24, 0, 0], hand_l: [0, 0, 6],
+  upperarm_r: [-6, 0, 70], forearm_r: [40, 0, 0], hand_r: [0, 0, -6],
+  chest: [0, 0, 0], head: [0, 0, 0],
+};
+
+// تنفّس خفيف: بيمنع الوضعية تبان مجمّدة من غير ما تبقى رقصة.
+function breathe(base, k) {
+  const o = {};
+  for (const b in base) o[b] = base[b].slice();
+  o.chest = [base.chest[0] - 1.2 * k, 0, 0];
+  o.upperarm_l = [base.upperarm_l[0], 0, base.upperarm_l[2] - 1.2 * k];
+  o.upperarm_r = [base.upperarm_r[0], 0, base.upperarm_r[2] + 1.2 * k];
+  o.forearm_l = [base.forearm_l[0] + 2.5 * k, 0, 0];
+  o.forearm_r = [base.forearm_r[0] + 2.5 * k, 0, 0];
+  o.head = [0, 1.2 * k, 0];
+  return o;
+}
+
+export const POSES = {
+  idle: {
+    ar: 'وقوف',
+    dur: 3.2,
+    keys: [
+      [0.0, IDLE_BASE],
+      [0.9, breathe(IDLE_BASE, 1)],
+      [1.8, breathe(IDLE_BASE, 0.15)],
+      [2.6, breathe(IDLE_BASE, 0.75)],
+      [3.2, IDLE_BASE],
+    ],
+  },
+};
+
+export const POSE_NAMES = Object.keys(POSES);
+
+export function buildClips(rest) {
+  const out = [];
+  for (const id in POSES) {
+    const P = POSES[id];
+    const times = P.keys.map(k => k[0]);
+    const bones = new Set();
+    P.keys.forEach(k => Object.keys(k[1]).forEach(b => bones.add(b)));
+    const tracks = [];
+    for (const b of bones) {
+      if (rest && !rest[b]) continue;
+      const base = (rest && rest[b]) || new THREE.Quaternion();
+      const vals = [];
+      for (const [, pose] of P.keys) {
+        const e = pose[b] || [0, 0, 0];
+        const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(e[0] * D, e[1] * D, e[2] * D, 'XYZ'));
+        q.premultiply(base);
+        vals.push(q.x, q.y, q.z, q.w);
+      }
+      tracks.push(new THREE.QuaternionKeyframeTrack(b + '.quaternion', times, vals));
+    }
+    if (!tracks.length) continue;
+    const clip = new THREE.AnimationClip(id, P.dur, tracks);
+    clip.userData = { pose: true, ar: P.ar };
+    out.push(clip);
+  }
+  return out;
+}

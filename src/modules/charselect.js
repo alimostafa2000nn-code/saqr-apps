@@ -77,7 +77,6 @@ const C = { list: [], sel: 0, loading: false, loaded: false };
 const el = { root: null, grid: null, cnt: null, toast: null, open: false };
 let toastT = 0;
 
-function xMark(){const w=document.createElement('span');w.style.cssText='position:relative;display:block;width:13px;height:13px';const a=document.createElement('i'),c=document.createElement('i');a.style.cssText=c.style.cssText='position:absolute;left:0;top:50%;width:100%;height:2px;background:#fff;border-radius:2px;margin-top:-1px';a.style.transform='rotate(45deg)';c.style.transform='rotate(-45deg)';w.appendChild(a);w.appendChild(c);return w;}
 function tr(k) {
   const v = t(k);
   if (v && v !== k) return v;
@@ -420,7 +419,7 @@ function build() {
   hd.appendChild(h('b', null, tr('screen_characters')));
   const cnt = h('span', 'n', '');
   hd.appendChild(cnt);
-  const x = h('div', 'x'); x.style.display='grid'; x.style.placeItems='center'; x.appendChild(xMark());
+  const x = h('div', 'x', '✕');
   x.addEventListener('click', closeCharSelect);
   hd.appendChild(x);
   const sub = h('div', 'sub', tr('char_pick') + ' — ' + tr('char_all_open'));
