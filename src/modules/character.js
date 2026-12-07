@@ -205,6 +205,7 @@ function buildVariants() {
     sc.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
     paintVariant(sc, v);
     swapFamilyTextures(sc, v);
+    healMaplessParts(sc);
     applyHeadFlags(sc, v);
     fixNormals(sc);
     sc.userData.bodyH = baseHeight;   // طول الجسم لوحده (من غير العتاد اللي بيتعلق بعدين)
@@ -212,6 +213,40 @@ function buildVariants() {
     n++;
   }
   try { window.__CHARVARS = { total: variantsList.length, loaded: varScenes.size, builtMs: Math.round(nowMs() - t0) }; } catch (e) {}
+  return n;
+}
+
+/* ٧٦٠: char_rocketbox_7 جاي من الـGLB بمادة لون صريح #b03426 ومن غير map،
+   فبيبان أحمر/وردي على ضهر اللاعب تحت شمس الصحرا. بناخد مادة جزء rocketbox تاني
+   عنده تكستشر عشان يلبس نفس شكل باقي الأجزاء. مفيش جزء تاني بيتمس. */
+const BROKEN_HEX = 0xb03426;
+function healMaplessParts(sc) {
+  if (!sc || !sc.traverse) return 0;
+  let donor = null;
+  sc.traverse(o => {
+    if (donor || !o.isMesh || !o.material) return;
+    const m = Array.isArray(o.material) ? o.material[0] : o.material;
+    if (m && m.map && /rocketbox/i.test(o.name || '')) donor = m;
+  });
+  if (!donor) return 0;
+  let n = 0;
+  sc.traverse(o => {
+    if (!o.isMesh || !o.material) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    let hit = false;
+    const out = mats.map(m => {
+      if (!m) return m;
+      const hex = (m.color && typeof m.color.getHex === 'function') ? m.color.getHex() : null;
+      const broken = /rocketbox_?7/i.test(o.name || '') || hex === BROKEN_HEX;
+      if (!broken || m.map) return m;
+      const c = donor.clone();
+      c.name = m.name || c.name;
+      c.needsUpdate = true;
+      hit = true; n++;
+      return c;
+    });
+    if (hit) o.material = Array.isArray(o.material) ? out : out[0];
+  });
   return n;
 }
 
@@ -647,6 +682,7 @@ function paintedScene(v, skinId) {
     try {
       sc = skeletonClone(vScene);
       paintVariant(sc, v, skinId);
+      healMaplessParts(sc);
       swapFamilyTextures(sc, v, skinId);
       applyCleanHead(sc);
       addFaceShell(sc, v);
@@ -797,7 +833,7 @@ function repaint(obj, v, skinId) {
    في lootinv.js:289 كان بيرجع undefined والعتاد ماكانش بيبان على الموديل. */
 export const MOD = {
   init() { return true; },   // الموديول مكتبة دوال (main.js بيستوردها) — مفيش تهيئة محتاجة
-  make, update, forget, modelId, modelById, modelSkin, modelList, attachGearVisual, TINT
+  make, update, forget, modelId, modelById, modelSkin, modelList, attachGearVisual, healMaplessParts, TINT
 };
 try { register('character', MOD); } catch (e) {}
 try { if (typeof window !== 'undefined') window.__CHARACTER = MOD; } catch (e) {}
