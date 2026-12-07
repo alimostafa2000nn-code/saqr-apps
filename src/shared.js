@@ -2,16 +2,57 @@
 // أي وحدة بتسجّل نفسها هنا، وmain.js بينادي init/update بالترتيب. مفيش وحدة بتلمس ملف وحدة تانية.
 
 // ---------- registry ----------
-export const registry = new Map();
+// DEV: كاشف الوصول لدوال مش موجودة. true في التطوير، false في الباندل (build.sh).
+export const DEV = true;
+
+const RAW = new Map();
+const CACHE = new WeakMap();
+
+function wrap(name, mod) {
+  if (!DEV || !mod || typeof mod !== 'object') return mod;
+  if (CACHE.has(mod)) return CACHE.get(mod);
+  const p = new Proxy(mod, {
+    get(t, prop) {
+      if (typeof prop === 'string' && !(prop in t) && !prop.startsWith('__')) {
+        console.error("registry: '" + name + '.' + prop + "' is not provided");
+      }
+      return t[prop];
+    },
+  });
+  CACHE.set(mod, p);
+  return p;
+}
+
+export const registry = new Proxy(RAW, {
+  get(t, prop) {
+    if (prop === 'get') {
+      return (name) => {
+        const m = t.get(name);
+        if (!m) { if (DEV) console.error("registry.get: no module '" + name + "'"); return undefined; }
+        return wrap(name, m);
+      };
+    }
+    if (prop === 'set' || prop === 'has' || prop === 'delete' || prop === 'clear' || prop === 'keys') {
+      return t[prop].bind(t);
+    }
+    if (prop === 'values') return () => [...t.values()];
+    if (prop === 'size') return t.size;
+    const v = t[prop];
+    return typeof v === 'function' ? v.bind(t) : v;
+  },
+});
+
 export function register(name, mod) {
   if (!name || typeof name !== 'string') throw new Error('register: name مطلوب');
-  if (registry.has(name)) console.warn('[shared] register: ' + name + ' مسجّلة قبل كده، استبدال');
-  registry.set(name, mod || {});
+  if (RAW.has(name)) console.warn('[shared] register: ' + name + ' مسجّلة قبل كده، استبدال');
+  // الـProxy بيتحط وقت التسجيل مش وقت القراءة: كده أي مرجع محتفظ بيه من برّه
+  // (const m = get('x') في أعلى الملف) بيترصد برضه.
+  RAW.set(name, wrap(name, mod || {}));
   return registry.get(name);
 }
 export function get(name) { return registry.get(name); }
 export function initAll(ctx) {
-  const order = [...registry.keys()];
+  const order = [...RAW.keys()];
   for (const k of order) { const m = registry.get(k); if (m && typeof m.init === 'function') m.init(ctx); }
   return order;
 }
