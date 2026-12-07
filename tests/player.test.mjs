@@ -4,7 +4,8 @@
 // القاتلة)، وساعتها move() بترفض الحركة للأبد وزر النار بس هو اللي بيشتغل.
 globalThis.window = globalThis;
 
-const { P, move, damage, heal, tickRespawn, toggleProne, holdAction, reloading, MOVE, __test } = await import('../src/modules/player.js');
+const { P, move, damage, heal, tickRespawn, toggleProne, holdAction, isHolding, reloading, MOVE, __test } = await import('../src/modules/player.js');
+const shared = await import('../src/shared.js');
 
 let pass = 0, fail = 0;
 const ok = (name, cond, extra) => {
@@ -116,6 +117,14 @@ const dSq = move(0.05, env({ KeyW: 1 }));
 ok('وانت بتحيي زميل من الفريق مابتتحركش (759)', dSq === 0 && P.x === xs && P.z === zs, { dSq });
 register('squad', { state: () => ({ revivingWho: null }) });
 ok('بعد ما تسيب الزميل بتتحرك', move(0.05, env({ KeyW: 1 })) > 0.1);
+
+/* ٧٥٩: الإنعاش خلص من غير إشارة إلغاء — القفل لازم يفكّ لوحده */
+holdAction('revive', true);
+shared.register('squad', { state: () => ({ revivingWho: 'mate' }) });
+ok('وانت بتحيي: الحركة مقفولة', move(0.05, env({ KeyW: 1 })) === 0);
+shared.register('squad', { state: () => ({ revivingWho: null }) });
+ok('خلص الإنعاش ومفيش cancel: القفل اتفك لوحده', isHolding() === false);
+ok('وبتتحرك تاني بعد الإنعاش', move(0.05, env({ KeyW: 1 })) > 0.1);
 
 console.log('player: ' + pass + ' pass, ' + fail + ' fail');
 if (fail) process.exit(1);

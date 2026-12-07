@@ -24,17 +24,29 @@ export function holdAction(kind, on) {
   else if (!kind || actionHold === kind) actionHold = '';
   return actionHold;
 }
-export function isHolding() { return !!actionHold; }
-
-// 759: نفس القفل لكن من حالة الفريق — squad.state().revivingWho بيقول انك بتحيي حد
-function reviveHeld() {
-  if (actionHold) return true;
+// 759: الفريق بيقول انك بتحيي حد دلوقتي
+function squadReviving() {
   try {
     const sq = get('squad');
     const st = sq && sq.state ? sq.state() : null;
     return !!(st && st.revivingWho);
   } catch (e) { return false; }
 }
+// 759: الإنعاش بيمنع الحركة، بس القفل بيفضل لازق لو الإنعاش خلص ومحدش بعت «إلغاء»
+// (squad.js:645/660 بيصفّر revivingWho من غير ما يبعت squad_revive_cancel) — واللاعب
+// بعدها مش بيتحرك خالص. بنفكّه من هنا أول ما الفريق يقول إنه مش بيتنعش حد.
+let sawRevive = false;
+function holdActive() {
+  const rv = squadReviving();
+  if (rv) sawRevive = true;
+  // شفنا الإنعاش شغال وبعدها وقف والزر لسه ماسك؟ يبقى خلص ومحدش بعت إلغاء → نفكّ
+  else if (actionHold === 'revive' && sawRevive) { actionHold = ''; sawRevive = false; }
+  return !!actionHold;
+}
+export function isHolding() { return holdActive(); }
+
+// 759: نفس القفل لكن من حالة الفريق — squad.state().revivingWho بيقول انك بتحيي حد
+function reviveHeld() { return holdActive() || squadReviving(); }
 
 export function toggleCrouch() {
   if (P.prone) { P.prone = 0; P.crouch = 0; return 0; }   // من الانبطاح: يقف على طول

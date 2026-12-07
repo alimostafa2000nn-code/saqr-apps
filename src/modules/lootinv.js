@@ -49,6 +49,10 @@ export const ITEMS = {
   ghillie:    { ar: 'بدلة تمويه', w: 2, n: 1, kg: 2.2, kind: 'ghillie' },
   pan:        { ar: 'طاسة', w: 2, n: 1, kg: 1.2, kind: 'pan' },
   ballistic:  { ar: 'درع بالستي', w: 4, n: 1, kg: 8, kind: 'ballistic' },
+  // مواد تصنيع (الاقتصاد: C4) — مش عتاد بيتلبس، بتتاخد في الشنطة زي أي حاجة
+  // kind:'mat' = مادة بتتكدس في الشنطة زي أي عنصر (مش عتاد بيتلبس ومش حاجة بتتستخدم)
+  battery:    { ar: 'بطارية', w: 1, n: 3, kg: 0.35, kind: 'mat', mat: true },
+  gunpowder:  { ar: 'بارود',  w: 1, n: 5, kg: 0.25, kind: 'mat', mat: true },
 };
 
 // الذخيرة: كل نوع في AMMO بيتسجل كعنصر. من غير ده addItem بترفض أي ذخيرة
@@ -649,10 +653,10 @@ function nearestBuilding(j, x, z) {
 
 const KIND_TABLE = {
   // الاحتمالات: [نوع, معرّف, عدد]
-  military: [['weapon', 'm416'], ['weapon', 'm762'], ['weapon', 'sks'], ['weapon', 'kar98k'], ['ammo', null], ['vest2'], ['helmet2'], ['gear', 'repairkit'], ['med', 'firstaid'], ['weapon', 'groza']],
-  clinic:   [['med', 'firstaid'], ['med', 'medkit'], ['med', 'bandage'], ['boost', 'energy'], ['boost', 'painkiller'], ['gear', 'emt'], ['armor', 'vest1'], ['weapon', 'ump45'], ['med', 'injection']],
-  farm:     [['weapon', 's686'], ['weapon', 'sawed_off'], ['boost', 'energy'], ['med', 'bandage'], ['ammo', null], ['gear', 'mechkit'], ['weapon', 'tommy']],
-  house:    [['med', 'bandage'], ['med', 'firstaid'], ['ammo', null], ['weapon', 'p92'], ['weapon', 'uzi'], ['weapon', 's686'], ['armor', 'helmet1'], ['armor', 'vest1'], ['backpack', 'backpack1'], ['gear', 'tacticalpack'], ['boost', 'energy']],
+  military: [['weapon', 'm416'], ['weapon', 'm762'], ['weapon', 'sks'], ['weapon', 'kar98k'], ['ammo', null], ['vest2'], ['helmet2'], ['gear', 'repairkit'], ['med', 'firstaid'], ['weapon', 'groza'], ['gear', 'gunpowder'], ['gear', 'battery']],
+  clinic:   [['med', 'firstaid'], ['med', 'medkit'], ['med', 'bandage'], ['boost', 'energy'], ['boost', 'painkiller'], ['gear', 'emt'], ['armor', 'vest1'], ['weapon', 'ump45'], ['med', 'injection'], ['gear', 'battery']],
+  farm:     [['weapon', 's686'], ['weapon', 'sawed_off'], ['boost', 'energy'], ['med', 'bandage'], ['ammo', null], ['gear', 'mechkit'], ['weapon', 'tommy'], ['gear', 'battery'], ['gear', 'gunpowder']],
+  house:    [['med', 'bandage'], ['med', 'firstaid'], ['ammo', null], ['weapon', 'p92'], ['weapon', 'uzi'], ['weapon', 's686'], ['armor', 'helmet1'], ['armor', 'vest1'], ['backpack', 'backpack1'], ['gear', 'tacticalpack'], ['boost', 'energy'], ['gear', 'battery'], ['gear', 'gunpowder']],
   open:     [['med', 'bandage'], ['ammo', null], ['weapon', 'p1911'], ['boost', 'energy']],
 };
 
@@ -681,10 +685,26 @@ function rollItem(kind, tier, rnd) {
 }
 
 // توليد لوت الخريطة: كل نقطة لوت بتبقى صندوق (٢-٣ حاجات) أو حاجة على الأرض (127، 128، 135، 772، 773، 778)
+// ٧٦٠: مواد التصنيع ليها سقف في الماتش — البطارية ٨ والبارود ٤.
+// من غير السقف الخريطة الكبيرة بتطلع ١١ بطارية و٨ بارود، وده بيزحم اللوت وبيخلي
+// الـC4 رخيص. السقف بيخلي العدد واحد على كل الخرايط مهما كان حجمها.
+export const MAT_CAP = { battery: 8, gunpowder: 4 };
+
+function rollWithCap(kind, tier, rnd, used) {
+  for (let i = 0; i < 3; i++) {
+    const r = rollItem(kind, tier, rnd);
+    const cap = MAT_CAP[r.id];
+    if (!cap) return r;
+    if ((used[r.id] || 0) < cap) { used[r.id] = (used[r.id] || 0) + 1; return r; }
+  }
+  return { kind: 'med', id: 'bandage', n: 1, tier };
+}
+
 export function spawnMapLoot(j, rnd) {
   rnd = rnd || Math.random;
   const loot = S.loot || (S.ctx && S.ctx.loot);
   if (!loot) return 0;
+  const used = {};
   for (const it of loot.slice()) removeWorld(it);
   let made = 0;
   for (const lp of j.loot_points || []) {
@@ -699,14 +719,14 @@ export function spawnMapLoot(j, rnd) {
       const bx = addWorld('box', 'box', x, z, { tier });
       if (bx) { bx.items = []; made++; }
       for (let i = 0; i < count; i++) {
-        const r = rollItem(bk, tier, rnd);
+        const r = rollWithCap(bk, tier, rnd, used);
         const [ox, oz] = ring(i, count, 0.85);
         const it = addWorld(r.kind, r.id, x + ox, z + oz, { tier, n: r.n, box: bx });
         if (it && bx) bx.items.push(it);
         made++;
       }
     } else {
-      const r = rollItem(bk, tier, rnd);
+      const r = rollWithCap(bk, tier, rnd, used);
       addWorld(r.kind, r.id, x, z, { tier, n: r.n });
       made++;
     }
@@ -1048,7 +1068,7 @@ html.lefty #li-armor{left:auto;right:3vmin}
   display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;gap:1px}
 #li-med span{font-size:20px;font-weight:800;line-height:1}
 #li-med .cap{font-size:9.5px;opacity:.8;font-weight:400;font-style:normal;line-height:1}
-#li-med.act{border-color:#f0d68c;background:#2a2410e6}
+#li-med.act,#ph-aux .ab.ab-reg.act{border-color:#f0d68c;background:#2a2410e6}
 /* في العرضي العمود بياخد 34..78vmin من ارتفاع قصير، فمفيش مكان فوقه — ننزل تحته */
 @media (orientation:landscape){
   #li-btn{bottom:2vmin}
@@ -1103,6 +1123,73 @@ function el(tag, cls, parent) {
   return e;
 }
 
+/* ===== ٧٦٠: الزراير على عمود hud.js الرسمي (registerAction) بدل إحداثيات خاصة بنا ===== */
+const ICON_BAG = '<svg class="hud-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h14v11H5z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg>';
+const ICON_MED = '<svg class="hud-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M10.4 5h3.2v5.4H19v3.2h-5.4V19h-3.2v-5.4H5v-3.2h5.4z"/></svg>';
+
+// بيرجّع true لو الزراير اتنقلت لعمود الـHUD. أي بيلد مفيهوش registerAction بيفضل على الـCSS بتاعنا.
+export function hookHudActions(reg) {
+  if (!reg || typeof reg.registerAction !== 'function') return false;
+  if (UI.hudReg === reg && UI.hudMed && UI.hudBag) return true;
+  UI.hudReg = reg;
+  if (UI.btn && UI.btn.style) {
+    // نوقف شيم hud.js (هو بيدوّر على #li-btn ويحوّله بنفسه) — إحنا أولى بيه
+    UI.btn.dataset.saqrShim = '1';
+    UI.btn.style.visibility = 'hidden';
+    UI.btn.style.pointerEvents = 'none';
+  }
+  UI.hudBag = reg.registerAction('inventory', ICON_BAG, () => { try { UI.btn.click(); } catch (e) {} }, 'aux');
+  if (UI.med && UI.med.style) {
+    UI.med.style.visibility = 'hidden';
+    UI.med.style.pointerEvents = 'none';
+  }
+  UI.hudMed = reg.registerAction('med', ICON_MED, null, 'aux');
+  wireMedGestures(UI.hudMed);      // عجلة الدوا بتتفتح بالسحب مش بالكليك
+  placeAux(UI.hudBag); placeAux(UI.hudMed);
+  return true;
+}
+/* ٧٦٠: registerAction المصدَّر من hud.js بيضيّع الوسيط الرابع (where) — hud.js:117
+   بينادي _el.registerAction(id, icon, cb) بس، فالزر بينزل في عمود الحركة.
+   لحد ما يتصلح عندهم، بننقل الزرار لصندوق aux بنفسنا (نفس اللي hud.js بيعمله بالشيم). */
+function placeAux(btn) {
+  if (!btn) return false;
+  try {
+    const box = auxBox();
+    if (!box) return false;
+    if (btn.parentElement !== box) box.appendChild(btn);
+    return true;
+  } catch (e) { return false; }
+}
+/* ٧٦٠: hud.js بيعمل #ph-aux عند الطلب بس (لما where='aux' بيوصل، والـwrapper بيرميه).
+   فلو مش موجود بنعمله بنفس مقاسات hud ونحط فيه زرايرنا — بدل ما تنزل فوق «قفز» في عمود الحركة. */
+function auxBox() {
+  let box = document.querySelector('#ph-aux');
+  if (box) return box;
+  const ph = document.querySelector('#ph');
+  if (!ph) return null;
+  box = document.querySelector('#li-aux');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'li-aux';
+    box.style.cssText = 'position:absolute;right:37.1vmin;top:61.2vmin;display:flex;flex-direction:column;gap:2.4vmin;align-items:flex-end;pointer-events:auto';
+    if (!document.getElementById('li-aux-css')) {
+      const st = document.createElement('style');
+      st.id = 'li-aux-css';
+      st.textContent = '#li-aux .ab.ab-reg{position:relative;right:auto;top:auto;width:11.6vmin;height:11.6vmin;font-size:0}';
+      document.head.appendChild(st);
+    }
+    ph.appendChild(box);
+  }
+  return box;
+}
+function mountHudActions() {
+  if (UI.hudMed && UI.hudBag) return true;
+  try {
+    import('../ui/hud.js').then(m => hookHudActions(m)).catch(() => {});
+  } catch (e) {}
+  return false;
+}
+
 function buildUI() {
   if (UI.root || typeof document === 'undefined' || !document.body) return UI.root;
   const st = document.createElement('style'); st.id = 'li-css'; st.textContent = CSS;
@@ -1115,6 +1202,7 @@ function buildUI() {
   const btn = el('button', '', root); btn.id = 'li-btn'; btn.type = 'button';
   btn.innerHTML = '🎒<span class="cap"></span>';
   btn.addEventListener('click', e => { e.preventDefault(); toggleInv(); });
+  UI.btn = btn;          // ٧٦٠: محتاجينه عشان نقلبه على عمود hud.js ونخفيه
 
   const inv = el('div', '', root); inv.id = 'li-inv';
   const h = el('h4', '', inv);
@@ -1143,6 +1231,7 @@ function buildUI() {
   UI.med.innerHTML = '<span>+</span><i class="cap">دوا</i>';
   UI.wheel = el('div', '', root); UI.wheel.id = 'li-wheel';
   wireMedButton();
+  mountHudActions();
   return root;
 }
 
@@ -1424,9 +1513,12 @@ export function wheelUse(i) {
   return dur;
 }
 
-function wireMedButton() {
-  const b = UI.med;
-  if (!b) return;
+function wireMedButton() { return wireMedGestures(UI.med); }
+
+/* ٧٦٠: نفس الإيماءات على أي زرار (بتاعنا المخفي أو الزرار المسجّل في عمود hud.js) */
+function wireMedGestures(b) {
+  if (!b || b.dataset.medWire === '1') return b;
+  b.dataset.medWire = '1';
   b.addEventListener('pointerdown', e => {
     e.preventDefault();
     try { b.setPointerCapture(e.pointerId); } catch (er) {}
@@ -1451,6 +1543,7 @@ function wireMedButton() {
   };
   b.addEventListener('pointerup', end);
   b.addEventListener('pointercancel', end);
+  return b;
 }
 
 function renderNear() {
@@ -1764,6 +1857,24 @@ export function tick(dt, now) {
     }
     const capEl = UI.root.querySelector('#li-btn .cap');
     if (capEl) capEl.textContent = capText();
+    if (UI.hudBag) {
+      let c2 = UI.hudBag.querySelector('.cap2');
+      if (!c2) { c2 = document.createElement('span'); c2.className = 'cap2'; UI.hudBag.appendChild(c2); }
+      c2.textContent = capText();
+    }
+    if (UI.hudMed) {
+      UI.hudMed.classList.toggle('act', !!(UI.med && UI.med.classList.contains('act')));
+      if (!UI.auxPlaced) {
+        placeAux(UI.hudBag); placeAux(UI.hudMed);
+        UI.auxPlaced = !!(UI.hudMed.parentElement && UI.hudMed.parentElement.id === 'ph-aux');
+      }
+      // ٧٦٠: لو زرار العمود موجود، الأصلي لازم يختفي — مفيش زرارين للشنطة
+      if (UI.hudBag && UI.btn && !UI.btnHidden) {
+        UI.btn.style.visibility = 'hidden';
+        UI.btn.style.pointerEvents = 'none';
+        UI.btnHidden = 1;
+      }
+    }
   }
 }
 

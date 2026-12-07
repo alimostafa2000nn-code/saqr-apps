@@ -404,5 +404,50 @@ ok(/#li-med\{[^}]*bottom:calc\(78vmin \+ 15vmin\)/.test(SRC), 'ليّوت: زر 
 ok(/#li-btn\{[^}]*right:3vmin/.test(SRC) && /#li-med\{[^}]*right:3vmin/.test(SRC), 'ليّوت: الزرارين في نفس عمود الحركة بـvmin مش px');
 ok(/@media \(orientation:landscape\)\{\s*#li-btn\{bottom:2vmin\}\s*#li-med\{bottom:15vmin\}\s*\}/.test(SRC), 'ليّوت: في العرضي الزرارين ينزلوا تحت العمود (مفيش مكان فوقه)');
 
+/* ---- ٧٦٠: الزراير على عمود hud.js الرسمي (registerAction) ---- */
+const regd = [];
+const fakeEl = { dataset: {}, style: {}, classList: { toggle() {}, contains() { return false; } },
+  addEventListener() {}, querySelector() { return null; }, appendChild() {} };
+const fakeReg = { registerAction: (id, icon, cb, where) => { regd.push({ id, icon: !!icon, where, cb: typeof cb }); return fakeEl; } };
+ok(LI.hookHudActions(fakeReg) === true, '٧٦٠: registerAction موجود → الزراير بتتنقل على عموده');
+ok(regd.length === 2 && regd[0].id === 'inventory' && regd[1].id === 'med', '٧٦٠: الشنطة والدوا بأساميهم الرسمية');
+ok(regd.every(r => r.where === 'aux'), '٧٦٠: الاتنين في صندوق aux بتاع hud.js');
+ok(LI.hookHudActions(null) === false && LI.hookHudActions({}) === false, '٧٦٠: بيلد مفيهوش API → مفيش كسر، بنرجع للـCSS بتاعنا');
+ok(LI.hookHudActions(fakeReg) === true && regd.length === 2, '٧٦٠: مش بيسجّل مرتين على نفس العمود');
+
+/* ---- ٧٦٠: مواد التصنيع (بطارية/بارود) للاقتصاد — C4 ---- */
+ok(ITEMS.battery && ITEMS.battery.ar === 'بطارية' && ITEMS.battery.w === 1 && ITEMS.battery.kg > 0,
+  'مواد: البطارية عنصر عادي (وزن ' + (ITEMS.battery && ITEMS.battery.w) + '، ' + (ITEMS.battery && ITEMS.battery.kg) + ' كجم)');
+ok(ITEMS.gunpowder && ITEMS.gunpowder.ar === 'بارود' && ITEMS.gunpowder.w === 1 && ITEMS.gunpowder.kg > 0,
+  'مواد: البارود عنصر عادي');
+ok(ITEMS.battery.mat === true && ITEMS.gunpowder.mat === true && ITEMS.battery.kind === 'mat',
+  'مواد: متعلّمين mat:true وkind:gear — الاقتصاد بيلاقيهم من غير ما يلمس اللوت');
+ok(LI.MAT_CAP.battery === 8 && LI.MAT_CAP.gunpowder === 4, 'مواد: سقف الماتش ٨ بطارية و٤ بارود');
+
+// توزيع حقيقي: بنشغّل مولّد اللوت على خريطة حقيقية ونعدّ
+const THREE = await import('three');
+const shared = await import('../src/shared.js');
+const lootArr = [];
+shared.get('lootinv').init({ loot: lootArr, scene: new THREE.Scene(), boxes: [], bounds: 120 });
+const mapJson = JSON.parse(readFileSync(new URL('../www/assets/maps/map_classic_falcon.json', import.meta.url), 'utf8'));
+const mul = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+let nBat = 0, nGun = 0, nItems = 0;
+const RUNS = 12;
+for (let r = 0; r < RUNS; r++) {
+  lootArr.length = 0;
+  LI.spawnMapLoot(mapJson, mul(500 + r));
+  nItems += lootArr.length;
+  for (const it of lootArr) { if (it.id === 'battery') nBat++; else if (it.id === 'gunpowder') nGun++; }
+}
+const avgBat = nBat / RUNS, avgGun = nGun / RUNS;
+ok(avgBat > 0 && avgBat <= 8, 'مواد: بطارية ' + avgBat.toFixed(2) + ' في الماتش (من ' + (nItems / RUNS).toFixed(0) + ' عنصر)');
+ok(avgGun > 0 && avgGun <= 4, 'مواد: بارود ' + avgGun.toFixed(2) + ' في الماتش');
+ok(avgBat > avgGun, 'مواد: البطارية أسهل من البارود (' + avgBat.toFixed(2) + ' ضد ' + avgGun.toFixed(2) + ')');
+
+LI.resetMatch(); setBackpack(3);
+ok(addItem('battery', 2) > 0 && count('battery') >= 2, 'مواد: البطارية بتتاخد في الشنطة زي أي عنصر');
+ok(addItem('gunpowder', 1) > 0 && count('gunpowder') >= 1, 'مواد: البارود كمان');
+ok(String(itemLabel({ kind: 'gear', id: 'battery', n: 1 })).indexOf('بطارية') >= 0, 'مواد: اللافتة بتطلع اسمها العربي');
+
 console.log('\n' + (fail ? 'FAILED ' + fail + ' / ' : 'ALL LOOTINV TESTS PASSED (') + (pass + fail) + (fail ? '' : ' passed)'));
 process.exit(fail ? 1 : 0);
