@@ -63,6 +63,15 @@ const S = {
       return v === 'all' ? 'all' : (v === 'pick' ? 'pick' : 'team');
     } catch (e) { return 'team'; }
   })(),
+  teamPick: (() => {
+    try {
+      const v = localStorage.getItem('maydan_net_team');
+      if (v === 'red') return 1;
+      if (v === 'green') return 0;
+    } catch (e) {}
+    try { return menu.cfg().team === 'red' ? 1 : 0; } catch (e) {}
+    return 0;
+  })(),
   voicePicks: [],          // أرقام اللاعبين المختارين في الغرفة الحالية
   picksRestored: false,    // استرجاع الاختيار المحفوظ بيحصل مرة لكل غرفة
   fps: 0, netQ: 0,
@@ -144,6 +153,15 @@ function buildUI() {
 
   const status = el('div', 'font-size:13px;text-align:center;min-height:18px;opacity:.9', '');
 
+  /* ---- اختيار الفريق قبل الاستضافة أو الدخول ---- */
+  const teamBox = el('div', 'display:flex;flex-direction:column;gap:6px');
+  teamBox.appendChild(el('div', 'font-size:12px;opacity:.75;text-align:center', 'فريقك'));
+  const trow = el('div', 'display:flex;gap:8px');
+  const bGreen = el('div', 'flex:1;text-align:center;padding:9px 4px;border-radius:12px;border:1px solid #ffffff44;font-size:13px;cursor:pointer', '🟢 الأخضر');
+  const bRed = el('div', 'flex:1;text-align:center;padding:9px 4px;border-radius:12px;border:1px solid #ffffff44;font-size:13px;cursor:pointer', '🔴 الأحمر');
+  trow.appendChild(bGreen); trow.appendChild(bRed);
+  teamBox.appendChild(trow);
+
   /* ---- الصوت: القناة (فريق / الكل) + مايك الساحة ---- */
   const voiceBox = el('div', 'display:none;flex-direction:column;gap:8px;background:#ffffff0f;border:1px solid #ffffff26;border-radius:14px;padding:10px');
   voiceBox.appendChild(el('div', 'font-size:13px;opacity:.8;text-align:center', 'الصوت — تكلم في الساحة أو في الماتش'));
@@ -160,7 +178,7 @@ function buildUI() {
   const closeB = el('div', 'text-align:center;padding:11px;border-radius:14px;background:#ffffff1c;border:1px solid #ffffff33;cursor:pointer', 'اقفل');
 
   card.appendChild(title); card.appendChild(sub); card.appendChild(row);
-  card.appendChild(hostBox); card.appendChild(joinBox); card.appendChild(status);
+  card.appendChild(teamBox); card.appendChild(hostBox); card.appendChild(joinBox); card.appendChild(status);
   card.appendChild(voiceBox); card.appendChild(list); card.appendChild(closeB);
   panel.appendChild(card);
 
@@ -174,7 +192,7 @@ function buildUI() {
   document.body.appendChild(root);
 
   S.ui = { root, btn, badge, panel, hostBox, hostAddr, hostHint, copyBtn, joinBox, ipIn, portIn, bGo, status, list, ptt,
-    voiceBox, bTeam, bAll, bPick, pickBox, bMic };
+    voiceBox, bTeam, bAll, bPick, pickBox, bMic, teamBox, bGreen, bRed };
 
   bHost.addEventListener('click', () => hostRoom());
   bJoin.addEventListener('click', () => {
@@ -193,6 +211,8 @@ function buildUI() {
     } catch (e) { toast(t); }
   });
   closeB.addEventListener('click', () => togglePanel(false));
+  bGreen.addEventListener('click', () => setTeamPick(0));
+  bRed.addEventListener('click', () => setTeamPick(1));
   bTeam.addEventListener('click', () => setVoiceMode('team'));
   bAll.addEventListener('click', () => setVoiceMode('all'));
   bPick.addEventListener('click', () => setVoiceMode('pick'));
@@ -202,7 +222,7 @@ function buildUI() {
   bMic.addEventListener('pointerup', mup);
   bMic.addEventListener('pointercancel', mup);
   bMic.addEventListener('pointerleave', mup);
-  paintVoice();
+  paintVoice(); paintTeam();
 
   /* PTT: ضغط مستمر */
   const down = e => { e.preventDefault(); e.stopPropagation(); pttDown(); };
@@ -212,6 +232,41 @@ function buildUI() {
   ptt.addEventListener('pointercancel', up);
   ptt.addEventListener('pointerleave', up);
   ptt.addEventListener('contextmenu', e => e.preventDefault());
+}
+
+/* اختيار الفريق: بيتحفظ، وبيتبعت للغرفة لو احنا فيها */
+function setTeamPick(t) {
+  S.teamPick = (t === 1 || t === 'red') ? 1 : 0;
+  try { localStorage.setItem('maydan_net_team', S.teamPick === 1 ? 'red' : 'green'); } catch (e) {}
+  try {
+    if (S.room) {
+      if (S.role === 'host' && S.room.setTeam) S.room.setTeam(S.teamPick);
+      else if (S.room.setTeamChoice) S.room.setTeamChoice(S.teamPick);
+    }
+  } catch (e) {}
+  paintTeam(); paintMyTeamColor(); updateBadge(); renderList();
+  toast('فريقك: ' + teamName(S.teamPick));
+  return S.teamPick;
+}
+
+function paintTeam() {
+  const u = S.ui;
+  if (!u.bGreen || !u.bRed) return;
+  const on = 'flex:1;text-align:center;padding:9px 4px;border-radius:12px;font-size:13px;cursor:pointer;background:#0a84ff;border:1px solid #0a84ff';
+  const off = 'flex:1;text-align:center;padding:9px 4px;border-radius:12px;font-size:13px;cursor:pointer;border:1px solid #ffffff44';
+  u.bGreen.style.cssText = S.teamPick === 0 ? on : off;
+  u.bRed.style.cssText = S.teamPick === 1 ? on : off;
+}
+
+/* لون فريقي على موديلي (لو أنا في وضع الشخص الثالث وباين) */
+function paintMyTeamColor() {
+  if (!S.room) return;
+  let pm = null;
+  try { pm = window.__PMODEL ? window.__PMODEL() : null; } catch (e) { pm = null; }
+  if (!pm) return;
+  const hex = TEAM_HEX[(S.room.team === 1) ? 1 : 0];
+  if (pm.userData && pm.userData.__netTeam === hex) return;
+  try { if (chars.setTeam) chars.setTeam(pm, hex); if (pm.userData) pm.userData.__netTeam = hex; } catch (e) {}
 }
 
 function setVoiceMode(m) {
@@ -361,7 +416,9 @@ function updateBadge() {
   const mic = S.talking ? '🔴 يتكلم' : (S.micReady ? '🎙️ جاهز' : '🎙️ مقفول');
   const ch = S.voiceMode === 'all' ? '🔊 الكل'
     : (S.voiceMode === 'pick' ? '🎯 ' + AD(S.voicePicks.length) + ' مختار' : '👥 الفريق');
-  const txt = (S.role === 'host' ? '🟢 غرفة ' : '🔵 ') + AD(S.count) + '/' + AD(S.max) + ' · ' + mic + ' · ' + ch;
+  const myTeam = (S.room && S.room.team === 1) ? 1 : 0;
+  const tm = myTeam === 1 ? '🔴' : '🟢';
+  const txt = tm + (S.role === 'host' ? ' غرفة ' : ' ') + AD(S.count) + '/' + AD(S.max) + ' · ' + mic + ' · ' + ch;
   if (txt !== S.lastBadge) { b.textContent = txt; S.lastBadge = txt; }
 }
 
@@ -376,7 +433,7 @@ async function hostRoom(opts) {
   const bridge = useLoop ? loopBridge('host', o.room || S.roomName) : autoBridge('host', { room: o.room });
   if (!bridge) { setStatus('مفيش ناقل اتصال على الجهاز ده', true); return { err: 'no-bridge' }; }
   const room = createHost({
-    bridge, max: Math.min(MAX_HARD, cfg().max | 0 || 10), name: myName(),
+    bridge, max: Math.min(MAX_HARD, cfg().max | 0 || 10), name: myName(), team: S.teamPick,
     char: charIndex(), room: o.room || S.roomName, map: o.map || currentMap(), onEvent: onRoomEvent,
   });
   const r = await room.start(o.port || cfg().port || DEF_PORT);
@@ -407,7 +464,7 @@ async function joinRoom(ip, port, opts) {
   S.room = room; S.role = 'client'; S.bridge = bridge; S.port = port | 0 || DEF_PORT;
   S.joinedAt = Date.now();
   setStatus('بجرّب أتصل بـ ' + ip + ':' + S.port + ' …');
-  const r = await room.connect(ip, S.port, { name: myName(), char: charIndex(), team: 0 });
+  const r = await room.connect(ip, S.port, { name: myName(), char: charIndex(), team: S.teamPick });
   if (!r || r.err) {
     setStatus('مش لاقي الجهاز. اتأكد إنكم على نفس الهوت سبوت والرقم صح.', true);
     S.room = null; S.role = null; S.bridge = null;
@@ -446,6 +503,7 @@ function leaveRoom(silent) {
   if (S.ui.ptt) S.ui.ptt.style.display = 'none';
   updateBadge(); renderList();
   restoreBots();
+  try { window.dispatchEvent(new Event('charselect_change')); } catch (e) {}   // يرجّع موديلي للونه الأصلي
   if (!silent) toast('خرجت من الغرفة');
 }
 
@@ -530,6 +588,11 @@ function onRoomEvent(ev) {
       else if (ev.code === 'listen') setStatus('مش قادر أفتح البورت', true);
       else setStatus('خطأ في الشبكة: ' + ev.code, true);
       break;
+    case 'team': {
+      dropAvatar(ev.id | 0);          // اللون بيتغيّر → نعيد بناء الموديل واللافتة
+      renderList(); updateBadge(); paintMyTeamColor();
+      break;
+    }
     case 'fire': remoteFire(ev); break;
     case 'hit': if (ev.from !== S.myId) applyIncomingHit(ev); break;
     case 'voice':
@@ -795,6 +858,7 @@ function startOwnLoop() {
 }
 
 let _lastTick = 0;
+let _lastTeamPaint = 0;
 function update(dt) {
   if (!S.room) return;
   const t = (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -808,6 +872,7 @@ function update(dt) {
     updateAvatars(dt);
     S.count = S.room.count ? S.room.count() : S.count;
     updateBadge();
+    if (t - _lastTeamPaint > 800) { _lastTeamPaint = t; paintMyTeamColor(); }   // موديلي ممكن يتعمل متأخر (شخص ثالث)
     // الميكروفون المفتوح (اختياري): يبعت طول ما فيه اتصال
     if (S.openMic && S.mic && !S.mic.running) { /* يتفتح من اللوحة */ }
   } catch (e) { S.lastErr = String((e && e.message) || e); }
@@ -888,6 +953,7 @@ try {
     setPicks: (ids) => { S.voicePicks = (ids || []).map(x => x | 0); applyVoicePref(); paintVoice(); updateBadge(); return S.voicePicks.slice(); },
     team: () => (S.room && S.room.team != null ? S.room.team : 0),
     myName: () => myName(),
+    teamPick: (t) => (t == null ? S.teamPick : setTeamPick(t)),
     earPeek: (b64) => (S.ear ? S.ear.peek(b64) : 0),
     /* لون شريط الفريق المرسوم فعلاً في لافتة اللاعب (تشخيص) */
     tagPx: (id) => {

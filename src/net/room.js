@@ -71,7 +71,8 @@ export function createHost(opts) {
 
   // الهوست نفسه لاعب رقم ٠
   players.set(0, {
-    id: 0, name: cleanName(o.name || 'المضيف'), char: o.char | 0, team: 0, mode: 'team', picks: [],
+    id: 0, name: cleanName(o.name || 'المضيف'), char: o.char | 0,
+    team: (o.team === 1 ? 1 : 0), mode: 'team', picks: [],
     x: 0, y: 0, z: 0, yaw: 0, pitch: 0, anim: 'idle', hp: 100, dead: false,
   });
 
@@ -84,6 +85,16 @@ export function createHost(opts) {
       t: 'welcome', id, room: String(o.room || ''), max, map, srv: SERVER_VERSION,
       pl: wirePlayers(),
     }));
+  }
+
+  /* تغيير فريق لاعب وبثّ التغيير للكل (عشان اللون يتغيّر عند الجميع) */
+  function setTeamOf(id, team) {
+    const p = players.get(id);
+    if (!p) return;
+    p.team = team === 1 ? 1 : 0;
+    if (id === 0) { onEvent({ type: 'team', id, team: p.team }); return; }
+    bridge.send(encode({ t: 'tm', id, tm: p.team }));
+    onEvent({ type: 'team', id, team: p.team });     // المضيف نفسه لازم يعرف عشان يغيّر اللون
   }
 
   function drop(id) {
@@ -118,8 +129,9 @@ export function createHost(opts) {
           bridge.sendTo(conn, encode({ t: 'err', c: 'full' }));
           return;
         }
-        // الفريق بيتوزّع بالتناوب عشان الغرفة تفضل متوازنة (الهوست فريق ٠)
-        const team = players.size % 2;
+        // الفريق: اللاعب بيختار (tq)، ولو مختارش بيتوزّع بالتناوب (الهوست فريق ٠)
+        const req = (m.tq === 0 || m.tq === 1) ? (m.tq | 0) : -1;
+        const team = req >= 0 ? req : (players.size % 2);
         const p = {
           id: conn, name: cleanName(m.n), char: Math.max(0, Math.min(63, m.c | 0)),
           team, mode: normMode(m.v), picks: cleanPicks(m.k, conn),
@@ -156,6 +168,7 @@ export function createHost(opts) {
       case 'pref': {
         const p = players.get(conn);
         if (p) {
+          if (m.tm === 0 || m.tm === 1) setTeamOf(conn, m.tm | 0);
           p.mode = normMode(m.v);
           // القايمة بتتغيّر بس لما تيجي فعلاً — pref من غير k مش معناها «امسح الاختيار»
           if (p.mode === 'pick' && Array.isArray(m.k)) p.picks = cleanPicks(m.k, conn);
@@ -234,6 +247,8 @@ export function createHost(opts) {
         if (canHear(me, p, id)) bridge.sendTo(id, msg);
       }
     },
+    setTeam(t) { setTeamOf(0, t === 1 ? 1 : 0); return players.get(0).team; },
+    team() { const me = players.get(0); return me ? me.team : 0; },
     setMode(m, picks) {
       const me = players.get(0);
       if (!me) return 'team';
@@ -281,7 +296,9 @@ export function createClient(opts) {
     helloT = 0; hellos++;
     bridge.send(encode({
       t: 'hello', n: cleanName(profile && profile.name), c: (profile && profile.char) | 0,
-      tm: (profile && profile.team) | 0, v: myMode, k: myMode === 'pick' ? myPicks : undefined,
+      tm: (profile && profile.team) | 0,
+      tq: (profile && (profile.team === 0 || profile.team === 1)) ? profile.team : undefined,
+      v: myMode, k: myMode === 'pick' ? myPicks : undefined,
     }));
   }
 
@@ -291,7 +308,7 @@ export function createClient(opts) {
         myId = m.id | 0; hellos = 99;
         players.clear();
         for (const p of (m.pl || [])) players.set(p.id | 0, { id: p.id | 0, name: cleanName(p.n), char: p.c | 0, team: p.tm | 0, mode: p.v === 'all' ? 'all' : 'team', x: 0, y: 0, z: 0, yaw: 0, pitch: 0, anim: 'idle', hp: 100, dead: false });
-        { const me = players.get(myId); myTeam = me ? me.team : 0; }
+        { const me = players.get(myId); myTeam = me ? me.team : 0; if (me) myMode = me.mode || myMode; }
         onEvent({ type: 'welcome', id: myId, max: m.max | 0, map: m.map, room: m.room, count: players.size });
         break;
       }
@@ -321,6 +338,14 @@ export function createClient(opts) {
       case 'fire': onEvent({ type: 'fire', id: m.id | 0, w: m.w, o: m.o, d: m.d }); break;
       case 'hit': onEvent({ type: 'hit', from: m.from | 0, dm: +m.dm || 0, hd: !!m.hd }); break;
       case 'v': onEvent({ type: 'voice', id: m.id | 0, q: m.q | 0, b: String(m.b || '') }); break;
+      case 'tm': {
+        const id = m.id | 0;
+        const p = players.get(id);
+        if (p) p.team = (m.tm | 0) === 1 ? 1 : 0;
+        if (id === myId) myTeam = p ? p.team : myTeam;
+        onEvent({ type: 'team', id, team: p ? p.team : 0 });
+        break;
+      }
       case 'chat': onEvent({ type: 'chat', id: m.id | 0, m: String(m.m || '') }); break;
       case 'err': onEvent({ type: 'err', code: String(m.c || 'net') }); break;
       case 'pong': onEvent({ type: 'pong' }); break;
@@ -334,6 +359,12 @@ export function createClient(opts) {
     get team() { return myTeam; },
     mode() { return myMode; },
     picks() { return myPicks.slice(); },
+    setTeamChoice(t) {
+      const tm = (t === 1 || t === 'red') ? 1 : 0;
+      myTeam = tm;
+      if (joined) bridge.send(encode({ t: 'pref', tm }));
+      return tm;
+    },
     setMode(m, picks) {
       myMode = normMode(m);
       if (myMode === 'pick') myPicks = cleanPicks(picks, myId);

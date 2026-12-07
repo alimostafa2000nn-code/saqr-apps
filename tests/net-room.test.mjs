@@ -313,6 +313,46 @@ test('«مختار» بقايمة فاضية: الصوت ما بيوصلش لح�
   b1.close(); b2.close(); hb.close(); host.close();
 });
 
+test('اختيار الفريق الحر: اللاعب بيدخل الفريق اللي اختاره', async () => {
+  const hb = tcpHost();
+  const host = createHost({ bridge: hb, max: 10, name: 'المضيف', team: 1 });   // المضيف أحمر
+  const port = await freePort(); await host.start(port);
+  assert.equal(host.players()[0].team, 1, 'المضيف على الأحمر');
+  const bs = [tcpClient(), tcpClient(), tcpClient()];
+  const cs = bs.map(b => createClient({ bridge: b, onEvent: () => {} }));
+  await cs[0].connect('127.0.0.1', port, { name: 'أ', team: 1 });   // أحمر
+  await cs[1].connect('127.0.0.1', port, { name: 'ب', team: 0 });   // أخضر
+  await cs[2].connect('127.0.0.1', port, { name: 'ج', team: 1 });   // أحمر
+  await pump([host, ...cs], 600);
+
+  const teams = host.players().map(p => p.team);
+  assert.deepEqual(teams, [1, 1, 0, 1], 'الكل في الفريق اللي اختاره (٣ أحمر و١ أخضر مسموح)');
+  assert.equal(cs[0].team, 1); assert.equal(cs[1].team, 0); assert.equal(cs[2].team, 1);
+  for (const b of bs) b.close();
+  hb.close(); host.close();
+});
+
+test('تغيير الفريق وسط الغرفة بيوصل للكل', async () => {
+  const hb = tcpHost();
+  const host = createHost({ bridge: hb, max: 10, name: 'المضيف' });
+  const port = await freePort(); await host.start(port);
+  let seen = -1;
+  const b1 = tcpClient(), b2 = tcpClient();
+  const c1 = createClient({ bridge: b1, onEvent: () => {} });
+  const c2 = createClient({ bridge: b2, onEvent: e => { if (e.type === 'team' && e.id === 1) seen = e.team; } });
+  await c1.connect('127.0.0.1', port, { name: 'أ', team: 0 });
+  await c2.connect('127.0.0.1', port, { name: 'ب', team: 0 });
+  await pump([host, c1, c2], 500);
+  assert.equal(c1.team, 0, 'أخضر في الأول');
+
+  c1.setTeamChoice(1);                       // بقى أحمر
+  await pump([host, c1, c2], 500);
+  assert.equal(host.players().find(p => p.id === 1).team, 1, 'المضيف شاف التغيير');
+  assert.equal(seen, 1, 'اللاعب التاني وصله التغيير');
+  assert.equal(c1.team, 1, 'اللاعب نفسه عارف فريقه الجديد');
+  b1.close(); b2.close(); hb.close(); host.close();
+});
+
 test('الإصابة بتوصل للاعب الصح بس', async () => {
   const hb = tcpHost();
   const host = createHost({ bridge: hb, max: 10, name: 'المضيف' });
