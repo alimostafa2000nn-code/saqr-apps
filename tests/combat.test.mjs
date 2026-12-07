@@ -137,5 +137,15 @@ ok(CB.canThrowFromCover(p361s, cover361low).ok === false, 'واقف: مفيش ح
 ok(CB.canThrowFromCover(p361c, [{ x: 0, z: -1.2, h: 0.9 }]).ok === false, 'ساتر ورايا مش قدامي');
 ok(CB.canThrowFromCover(p361c, []).ok === false, 'من غير سواتر: مفيش');
 
+
+/* ---- 54: شكل الحدث من فريق الأسلحة (player_shot) ---- */
+ok(CB.normalizeShot({ origin:{x:0,y:1,z:0}, dir:{x:0,y:0,z:-1} }) !== null, 'origin/dir مقبول');
+ok(CB.normalizeShot({ from:{x:0,y:1,z:0}, direction:{x:0,y:0,z:-1} }).dir.z === -1, 'from/direction مقبول');
+const ns = CB.normalizeShot({ x:1, y:2, z:3, dx:0, dy:0, dz:1 });
+ok(ns && ns.origin.x === 1 && ns.dir.z === 1, 'x/y/z + dx/dy/dz مقبول');
+ok(CB.normalizeShot(null) === null, 'من غير بيانات: null');
+ok(CB.normalizeShot({ origin:{x:NaN,y:0,z:0}, dir:{x:0,y:0,z:1} }) === null, 'إحداثيات NaN مرفوضة');
+ok(CB.normalizeShot({ dir:{x:0,y:0,z:1} }) === null, 'من غير نقطة انطلاق: null');
+
 console.log('\n' + (fail ? 'FAILED ' + fail + ' / ' : 'ALL COMBAT TESTS PASSED (') + (pass + fail) + (fail ? '' : ' passed)'));
 process.exit(fail ? 1 : 0);
