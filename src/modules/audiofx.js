@@ -265,6 +265,9 @@ register('audiofx', {
       if (A.warmAll) {
         const pr = A.warmAll(A.WARM_MATCH || A.WARM_ALL || [], { concurrency: 4 });
         S.warmPromise = pr;
+        // وعد جاهز للمهندس: await window.__AUDIO_READY قبل ما شاشة التحميل تقفل
+        // (سطر واحد في main.js — دلوقتي التسخين مش متستنى، فاللعبة بتفتح والصوت لسه بيفك)
+        try { window.__AUDIO_READY = pr; } catch (e) { /* ignore */ }
       }
     } catch (e) { /* ignore */ }
     // تسخين الواجهة في وقت فراغ بعد ما الماتش يبدأ (أو بعد ٢٠ ثانية لو مفيش ماتش)

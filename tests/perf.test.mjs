@@ -50,6 +50,10 @@ P.mark('kill'); ok(typeof P.mark('x') === 'string', 'mark بترجع اسم ال
 P.reset(); ok(P.state().worst.length === 0, 'reset بيفضّي أسوأ الفريمات');
 ok(P.scale(0.2) === 0.5 && P.scale(5) === 1, 'scale محدود بين ٠٫٥ و١');
 
+const rp = P.report();
+ok(typeof rp === 'string' && rp.length > 20, 'report بترجع نص');
+ok(rp.indexOf('p95') >= 0 && rp.indexOf('calls') >= 0, 'التقرير فيه p95 وdraw calls');
+
 console.log('');
 if (fail) { console.log('FAILED ' + fail + ' of ' + (pass + fail)); process.exit(1); }
 console.log('ALL PERF TESTS PASSED (' + pass + ' passed)');
