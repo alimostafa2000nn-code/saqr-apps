@@ -17,9 +17,9 @@ out.phase=await p.evaluate(()=>{try{return (window.__MODES.state()||{}).phase}ca
 out.equip=await p.evaluate(()=>{try{const ok=window.__LI.equipArmor('vest','vest3',{force:true,instant:true});return {ok,pct:window.__LI.armorPct&&window.__LI.armorPct(),txt:window.__LI.armorText&&window.__LI.armorText()}}catch(e){return 'ERR '+e}});
 await new Promise(r=>setTimeout(r,400));
 out.absorbWithVest=await p.evaluate(()=>{try{return window.__LI.absorb('chest',40,{})}catch(e){return String(e)}});
-out.hurtNoArmor=await p.evaluate(()=>{const P=window.__PLAYER.P;window.__LI.equip.vest=null;P.hp=100;window.__HURT(40);return {before:100,after:P.hp}});
+out.hurtNoArmor=await p.evaluate(()=>{const P=window.__PLAYER.P;try{window.__LI.INV.equip.vest=null}catch(e){}P.hp=100;window.__HURT(40);return {before:100,after:P.hp}});
 out.hurtWithVest=await p.evaluate(()=>{const P=window.__PLAYER.P;window.__LI.equipArmor('vest','vest3',{force:true,instant:true});P.hp=100;window.__HURT(40);return {before:100,after:P.hp,pct:window.__LI.armorPct&&window.__LI.armorPct()}});
-out.hurtHeadHelmet=await p.evaluate(()=>{const P=window.__PLAYER.P;P.hp=100;return {note:'chest zone only in hurt()',after:P.hp}});
+
 out.errs=errs.slice(0,3);
 console.log(JSON.stringify(out));
 await b.close(); srv.close();
