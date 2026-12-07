@@ -9,7 +9,8 @@ const ok = (c, m) => { c ? (pass++, console.log('PASS', m)) : (fail++, console.l
 
 const { INV, ITEMS, CFG, capacity, used, free, addItem, removeItem, count, setBackpack,
   equipArmor, absorb, repairArmor, useItem, tickHeal, boostSpeed, canUse, buildingKind,
-  makeDropContents, dropSpot, levelColor, itemLabel, syncGearVisual, weightUsed, weightCap, overweight, kgOf, splitStack, tickEquip } = LI;
+  makeDropContents, dropSpot, levelColor, itemLabel, syncGearVisual, weightUsed,
+  medDropDue, makeMedDropContents, makeArmorDropContents, flareAt, callDrop, teamNeeds, itemParts, weightCap, overweight, kgOf, splitStack, tickEquip } = LI;
 
 /* ---- السعة ومستويات الشنطة (129، 140، 413، 645) ---- */
 LI.resetMatch();
@@ -191,6 +192,45 @@ ok(syncGearVisual(null) === 0, 'من غير موديل syncGearVisual بترجع
 const fakeModel = { userData: {}, scale: { y: 1 }, add() {}, traverse() {}, updateMatrixWorld() {} };
 ok(typeof syncGearVisual(fakeModel) === 'number', 'لو character مش مسجّل بترجع رقم مش استثناء');
 ok(INV.gearDirty === true || INV.gearDirty === false, 'gearDirty موجودة كحالة');
+
+
+/* ---- 720: صندوق علاج قبل آخر دايرة ---- */
+ok(medDropDue({ stages: 5, stage: 3 }, false) === true, 'آخر دورتين: صندوق العلاج مستحق');
+ok(medDropDue({ stages: 5, stage: 2 }, false) === false, 'لسه بدري: مش مستحق');
+ok(medDropDue({ stages: 5, stage: 4 }, false) === true, 'آخر دورة: مستحق');
+ok(medDropDue({ stages: 5, stage: 3 }, true) === false, 'لو نزل خلاص مش بينزل تاني');
+ok(medDropDue(null, false) === false, 'من غير زون مفيش صندوق');
+const medC = makeMedDropContents();
+ok(medC.every(x => x.kind === 'med' || x.kind === 'boost'), 'صندوق العلاج فيه علاج وطاقة بس');
+ok(medC.some(x => x.id === 'medkit'), 'فيه شنطة إسعاف مضمونة');
+
+/* ---- 733: الفلير الأزرق بيجيب مدرعة ---- */
+const armC = makeArmorDropContents(() => 0.9);
+ok(armC.some(x => x.id === 'vest3') && armC.some(x => x.id === 'helmet3'), 'المدرعة فيها سترة ٣ وخوذة ٣');
+ok(armC.some(x => x.kind === 'ballistic' || x.id === 'medkit'), 'وفيها حاجة زيادة');
+
+/* ---- 732/733: الفلير آمن من غير مشهد ---- */
+ok(flareAt(0, 0, 'blue') === null, 'الفلير من غير مشهد مابيكسرش (بيرجع null)');
+
+/* ---- شكل سطر الذخيرة: الاسم الأول والكمية بعده ---- */
+ok(itemLabel({ kind: 'ammo', id: '5.56', n: 30 }) === 'عيار ٥.٥٦ ' + String(30).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]) + ' طلقة', 'الذخيرة: الاسم الأول وبعده الكمية: ' + itemLabel({ kind: 'ammo', id: '5.56', n: 30 }));
+ok(itemLabel({ kind: 'bag' }) === 'شنطة', 'الشنطة اسمها في اللافتة');
+
+
+/* ---- 425: فريقك محتاج إيه ---- */
+const tn = teamNeeds();
+ok(typeof tn.count === 'number' && typeof tn.hurt === 'number', 'teamNeeds بترجع أرقام من غير squad مسجّل');
+ok(tn.count === 0 && tn.hurt === 0, 'من غير squad: صفر ومابتكسرش');
+
+
+/* ---- سطر العنصر: الاسم الأول والكمية بعده، كل واحد لوحده ---- */
+const pp1 = itemParts({ kind: 'ammo', id: '5.56', n: 60 });
+ok(pp1.name === 'عيار ٥.٥٦' && pp1.qty === '٦٠ طلقة', 'الذخيرة: الاسم الأول وبعده الكمية بكلمة واضحة');
+const pp2 = itemParts({ kind: 'med', id: 'medkit', n: 1 });
+ok(pp2.name === 'شنطة إسعاف' && pp2.qty === '', 'علاج واحد: مفيش كمية');
+const pp3 = itemParts({ kind: 'med', id: 'bandage', n: 3 });
+ok(pp3.name === 'باندج' && pp3.qty === '×٣', 'الكمية بعد الاسم لما تكون أكتر من واحد');
+ok(itemLabel({ kind: 'ammo', id: '5.56', n: 60 }) === 'عيار ٥.٥٦ ٦٠ طلقة', 'itemLabel زي الأول للّي بيستخدمها');
 
 console.log('\n' + (fail ? 'FAILED ' + fail + ' / ' : 'ALL LOOTINV TESTS PASSED (') + (pass + fail) + (fail ? '' : ' passed)'));
 process.exit(fail ? 1 : 0);

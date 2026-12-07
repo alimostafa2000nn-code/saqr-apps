@@ -125,5 +125,17 @@ ok(tr3.visible === false, 'الخط اختفى بعد ٨٠ مللي');
 CB.resetCombat();
 ok(CB.TRACER.n === 0, 'عدّاد التوهج بيرجع صفر مع الماتش');
 
+
+/* ---- 361: الرمي من ورا ساتر واطي وانت قاعد ---- */
+const cover361low = [{ x: 0, z: 1.2, h: 0.9 }];
+const cover361high = [{ x: 0, z: 1.2, h: 2.0 }];
+const p361c = { x: 0, z: 0, crouch: 1, yaw: 0 };
+const p361s = { x: 0, z: 0, crouch: 0, yaw: 0 };
+ok(CB.canThrowFromCover(p361c, cover361low).ok === true, 'قاعد ورا ساتر واطي: يرمي من غير ما يقف');
+ok(CB.canThrowFromCover(p361c, cover361high).ok === false, 'ساتر عالي: لازم يطلع');
+ok(CB.canThrowFromCover(p361s, cover361low).ok === false, 'واقف: مفيش حاجة تمنعه');
+ok(CB.canThrowFromCover(p361c, [{ x: 0, z: -1.2, h: 0.9 }]).ok === false, 'ساتر ورايا مش قدامي');
+ok(CB.canThrowFromCover(p361c, []).ok === false, 'من غير سواتر: مفيش');
+
 console.log('\n' + (fail ? 'FAILED ' + fail + ' / ' : 'ALL COMBAT TESTS PASSED (') + (pass + fail) + (fail ? '' : ' passed)'));
 process.exit(fail ? 1 : 0);

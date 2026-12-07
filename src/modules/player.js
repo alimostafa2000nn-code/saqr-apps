@@ -6,6 +6,35 @@ import { pointBoxes } from '../spatial.js';
 export const P = { x: 0, z: 0, y: 1.7, yaw: 0, pitch: 0, ads: 0, fire: 0, firing: 0, hp: 100, dead: 0, respawnAt: 0,
   crouch: 0, prone: 0, vy: 0, grounded: 1, jumpLock: 0, floorY: 0 };
 const EYE_STAND = 1.7, EYE_CROUCH = 1.15, EYE_PRONE = 0.55, GRAV = 13.5;
+// 889/882: أرقام الحركة في مكان واحد — التصويب بيبطّأ (889)، والتلقيم بيوقف الجري (882)
+export const MOVE = { base: 4.5, ads: 0.6, reload: 0.72 };
+
+// 882: وحدة الأسلحة مابتـexportش W، فبنقرا التلقيم من غير ربط جامد (نفس طريقة bots.js)
+export function reloading() {
+  try {
+    const T = (typeof window !== 'undefined') ? window.__T : null;
+    return !!(T && T.W && T.W.reloading);
+  } catch (e) { return false; }
+}
+
+// 759: الإنعاش (وأي حاجة بالضغط المستمر) بتوقف الحركة. main.js/الوحدة اللي بتمسك الزرار بتناديها.
+export let actionHold = '';
+export function holdAction(kind, on) {
+  if (on) actionHold = kind || 'hold';
+  else if (!kind || actionHold === kind) actionHold = '';
+  return actionHold;
+}
+export function isHolding() { return !!actionHold; }
+
+// 759: نفس القفل لكن من حالة الفريق — squad.state().revivingWho بيقول انك بتحيي حد
+function reviveHeld() {
+  if (actionHold) return true;
+  try {
+    const sq = get('squad');
+    const st = sq && sq.state ? sq.state() : null;
+    return !!(st && st.revivingWho);
+  } catch (e) { return false; }
+}
 
 export function toggleCrouch() {
   if (P.prone) { P.prone = 0; P.crouch = 0; return 0; }   // من الانبطاح: يقف على طول
@@ -65,6 +94,8 @@ export function move(dt, env) {
   env = env || {};
   const keys = env.keys || {}, boxes = env.boxes || [], BND = env.BND || 125;
   if (P.dead) return 0;
+  // 759: طول ما انت بتعمل حاجة بالضغط المستمر (إنعاش/شيل) مابتتحركش خالص
+  if (reviveHeld()) return 0;
   // حاجز dt: أول فريم أو لما التبويب يتجمّد dt بيبقى ٠ أو NaN، وساعتها السرعة تبقى صفر
   // واللاعب يقف. بنحصر dt بين ١ مللي و٥٠ مللي (نفس سقف main.js) وبنطرد NaN.
   if (!isFinite(dt) || dt <= 0) dt = DT_MIN;
@@ -72,7 +103,8 @@ export function move(dt, env) {
   const x0 = P.x, z0 = P.z;
   // وزن السلاح (speedMul) + الزحف لما تكون مصاب (downSpeed)
   if (P.prone) P.crouch = 1;
-  const sp = 4.5 * (P.ads ? .6 : 1) * (P.crouch ? .48 : 1) * (P.prone ? .32 : 1) * (P.speedMul || 1) * (P.downSpeed || 1);
+  const sp = MOVE.base * (P.ads ? MOVE.ads : 1) * (P.crouch ? .48 : 1) * (P.prone ? .32 : 1)
+    * (P.speedMul || 1) * (P.downSpeed || 1) * (reloading() ? MOVE.reload : 1);
   const f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0);
   const r = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
   if (f || r) {

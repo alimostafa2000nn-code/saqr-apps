@@ -4,7 +4,7 @@
 // القاتلة)، وساعتها move() بترفض الحركة للأبد وزر النار بس هو اللي بيشتغل.
 globalThis.window = globalThis;
 
-const { P, move, damage, heal, tickRespawn, toggleProne, __test } = await import('../src/modules/player.js');
+const { P, move, damage, heal, tickRespawn, toggleProne, holdAction, reloading, MOVE, __test } = await import('../src/modules/player.js');
 
 let pass = 0, fail = 0;
 const ok = (name, cond, extra) => {
@@ -78,6 +78,44 @@ reset();
 /* ١٠) بعد الرجوع بيتحرك تاني */
 const d3 = move(0.05, env({ KeyW: 1 }));
 ok('بيتحرك بعد الإحياء', d3 > 0.1, { d3 });
+
+
+/* ١١) 889: التصويب بيبطّأ الحركة */
+reset();
+const dRun = move(0.05, env({ KeyW: 1 }));
+reset({ ads: 1 });
+const dAds = move(0.05, env({ KeyW: 1 }));
+ok('التصويب أبطأ من الجري (889)', dAds < dRun * 0.75 && dAds > dRun * 0.45, { dRun, dAds });
+
+/* ١٢) 882: التلقيم بيوقف الجري */
+reset();
+globalThis.__T = { W: { reloading: 1 } };
+ok('بيقرا حالة التلقيم (882)', reloading() === true);
+const dReload = move(0.05, env({ KeyW: 1 }));
+ok('وانت بتلقّم بتبقى أبطأ (882)', dReload < dRun * 0.85, { dRun, dReload });
+globalThis.__T = { W: { reloading: 0 } };
+ok('بعد التلقيم سرعتك ترجع', reloading() === false && move(0.05, env({ KeyW: 1 })) > dReload);
+delete globalThis.__T;
+
+/* ١٣) 759: الإنعاش بيوقف الحركة */
+reset();
+holdAction('revive', true);
+const xr = P.x, zr = P.z;
+const dHold = move(0.05, env({ KeyW: 1, KeyD: 1 }));
+ok('وانت بتحيي مابتتحركش (759)', dHold === 0 && P.x === xr && P.z === zr, { dHold });
+holdAction('revive', false);
+ok('بعد ما تسيب الإحياء بتتحرك تاني', move(0.05, env({ KeyW: 1 })) > 0.1);
+
+
+/* ١٤) 759 من حالة الفريق: squad.state().revivingWho */
+const { register } = await import('../src/shared.js');
+register('squad', { state: () => ({ revivingWho: 'خالد' }) });
+reset();
+const xs = P.x, zs = P.z;
+const dSq = move(0.05, env({ KeyW: 1 }));
+ok('وانت بتحيي زميل من الفريق مابتتحركش (759)', dSq === 0 && P.x === xs && P.z === zs, { dSq });
+register('squad', { state: () => ({ revivingWho: null }) });
+ok('بعد ما تسيب الزميل بتتحرك', move(0.05, env({ KeyW: 1 })) > 0.1);
 
 console.log('player: ' + pass + ' pass, ' + fail + ' fail');
 if (fail) process.exit(1);

@@ -304,6 +304,27 @@ function updateGlints(ctx) {
   }
 }
 
+/* ---------- 361: الرمي من غير ما تنزل من الغطاء ---------- */
+// القاعد ورا ساتر واطي (أقل من ١.٣م) يقدر يرمي من فوقه من غير ما يقف.
+export function canThrowFromCover(P, boxes) {
+  if (!P || !boxes || !boxes.length) return { ok: false, coverY: 0 };
+  if (!P.crouch) return { ok: false, coverY: 0 };
+  const yaw = P.yaw || 0;
+  const fx = Math.sin(yaw), fz = Math.cos(yaw);
+  let best = null, bestD = 2.2;
+  for (const b of boxes) {
+    const dx = b.x - P.x, dz = b.z - P.z;
+    const d = Math.hypot(dx, dz);
+    if (d > bestD) continue;
+    const dot = (dx * fx + dz * fz) / (d || 1);
+    if (dot < 0.55) continue;
+    const h = b.h != null ? b.h : (b.height != null ? b.height : 1.0);
+    best = { h, d }; bestD = d;
+  }
+  if (!best) return { ok: false, coverY: 0 };
+  return { ok: best.h <= 1.3, coverY: best.h };
+}
+
 /* ---------- رصاص متوهج كل تالت طلقة (54) ---------- */
 // خط ضوء رفيع بيمشي من الفوهة لنقطة الإصابة، بيظهر كل تالت طلقة وبيقعد ~٥٥ مللي.
 // التكلفة ثابتة: مجموعة صغيرة بتتعاد (pool) ومفيش إنشاء جيومتري وقت اللعب.
@@ -400,7 +421,7 @@ export function adsFov(base, adsMix) {
 export const api = {
   CFG, R, pattern, spreadFor, recoilFor, applyRecoil, tickRecoil, dropDir, zoneOf, botArmor,
   hitDamage, flinch, shake, melee, hitMarker, pierceWood, adsFov, resetCombat, tick,
-  tracer, shotTracer, TRACER,
+  tracer, shotTracer, TRACER, canThrowFromCover,
 };
 
 register('combat', {
