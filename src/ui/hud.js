@@ -166,24 +166,24 @@ html.lefty #ph-fl{right:33vmin;left:auto}
 /* قوس الأكشن على شمال النار */
 #ph #ph-move{position:absolute!important;left:auto!important;right:0!important;top:0!important;width:0!important;height:0!important}
 #ph #ph-a-jump,#ph #ph-a-throw,#ph #ph-a-use,#ph #ph-a-crouch{position:fixed!important;width:6.2vw!important;height:6.2vw!important;border-radius:50%!important;background:#00000066!important;border:1px solid #ffffff33!important;display:flex!important;align-items:center!important;justify-content:center!important}
-#ph #ph-a-jump{right:26.5vw!important;top:47vh!important}
-#ph #ph-a-crouch{right:26.5vw!important;top:64vh!important}
-#ph #ph-a-use{right:26.5vw!important;top:81vh!important}
+#ph #ph-a-jump{right:auto!important;left:62.5vw!important;top:45.3vh!important}
+#ph #ph-a-crouch{right:auto!important;left:62.5vw!important;top:63.5vh!important}
+#ph #ph-a-use{right:auto!important;left:62.5vw!important;top:80.5vh!important}
 #ph #ph-a-throw{right:19.5vw!important;top:50vh!important}
 /* شنطة/دوا/قنبلة: عمود على الحرف اليمين بعيد عن النص */
 /* قرار ٨:٣١: الشنطة تحت شمال جنب العصا، والدوا/القنبلة شمال النار جنب الأكشن */
 #ph #ph-aux{position:fixed!important;left:0!important;top:0!important;width:0!important;height:0!important;display:block!important;gap:0!important}
 #ph #ph-a-inventory{position:fixed!important;left:38vw!important;right:auto!important;bottom:14vh!important;width:6vw!important;height:6vw!important}
-#ph #ph-a-med{position:fixed!important;right:26vw!important;top:22vh!important;width:5vw!important;height:5vw!important}
-#ph #ph-a-grenade{position:fixed!important;right:26vw!important;top:34vh!important;width:5vw!important;height:5vw!important}
+#ph #ph-a-med{position:fixed!important;right:auto!important;left:65.2vw!important;top:30.8vh!important;width:5vw!important;height:5vw!important}
+#ph #ph-a-grenade{position:fixed!important;right:auto!important;left:72.9vw!important;top:30.8vh!important;width:5vw!important;height:5vw!important}
 #sq-root #sq-squad{left:auto!important;right:0.8vw!important;top:15.6vw!important;bottom:auto!important;width:auto!important;max-height:none!important;overflow:visible!important;background:none!important;display:flex!important;flex-direction:row!important;gap:0!important}
 #sq-root #sq-rows{flex-direction:row!important;gap:0.5vw!important;align-items:center!important;max-height:none!important;overflow:visible!important}
 #sq-root #sq-rows>div{font-size:1.6vh!important;line-height:1.6vh!important;height:2.4vh!important;min-width:4.6vw!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:0.3vw!important;padding:0 0.4vw!important;border-radius:4px!important;white-space:nowrap!important;overflow:hidden!important}
-#sq-root #sq-hp{position:fixed!important;transform:none!important;left:32.8vw!important;bottom:3.6vh!important;top:auto!important;width:35vw!important;height:1.6vh!important;border-radius:3px!important;background:#00000077!important;border:1px solid #00000099!important;margin:0!important;padding:0!important}
+#sq-root #sq-hp{position:fixed!important;transform:none!important;left:8vw!important;bottom:3.6vh!important;top:auto!important;width:30vw!important;height:1.6vh!important;border-radius:3px!important;background:#00000077!important;border:1px solid #00000099!important;margin:0!important;padding:0!important}
 #sq-root #ph-hp{position:static!important;height:100%!important;width:100%!important;background:none!important;margin:0!important;padding:0!important}
 #sq-root #ph-hpfill{height:100%!important;width:100%!important;background:#57d75a!important;border-radius:3px!important}
 #sq-root #ph-hptx{display:none!important}
-#ph-hpname{position:fixed;left:32.8vw;bottom:5.5vh;font:700 2.4vh/1 'Teko','Almarai',system-ui;color:#fff;text-shadow:0 1px 2px #000;opacity:.95;letter-spacing:.3px;pointer-events:none;z-index:45;white-space:nowrap}
+#ph-hpname{position:fixed;left:8vw;bottom:5.5vh;font:700 2.4vh/1 'Teko','Almarai',system-ui;color:#fff;text-shadow:0 1px 2px #000;opacity:.95;letter-spacing:.3px;pointer-events:none;z-index:45;white-space:nowrap}
 `;
 
 function mk(tag, id, css) {

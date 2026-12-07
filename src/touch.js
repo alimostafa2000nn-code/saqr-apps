@@ -2,12 +2,14 @@
 // Button positions/sizes are per-device and saved in localStorage.
 const KEY='maydan_btns_v2';
 const DEF=[
-  /* أرقام ببجي الحقيقية (علي ٩:٣٠، من فريم ١٢٨٠×٥٩٠): x% , y% من الشاشة، والقطر % من أصغر ضلع.
-     دي القيم الابتدائية بس — اللاعب يغيّرها من محرّر الأزرار وبتتحفظ في localStorage. */
-  {id:'fire',  t:'نار',   x:.78, y:.68, s:.18, act:'fire'},
-  {id:'ads',   t:'تصويب', x:.72, y:.78, s:.10, act:'ads'},
-  {id:'reload',t:'تعمير', x:.57, y:.92, s:.10, act:'reload'},
-  {id:'swap',  t:'بدّل',  x:.56, y:.72, s:.15, act:'swap'},
+  // أرقام ببجي المقاسة على ٩١٥×٤١٢: القطر نسبة من أصغر ضلع، والمركز نسبة من العرض/الارتفاع
+  {id:'stick', t:'العصا',  x:.18,  y:.78,  s:.22,  act:'stick'},
+  {id:'fire',  t:'نار',    x:.782, y:.684, s:.189, act:'fire'},
+  {id:'ads',   t:'تصويب',  x:.721, y:.784, s:.11,  act:'ads'},
+  // ١+٢: «نظر» اتشال (كان تكرار لزرار الكاميرا #ph-eye)، و«بدّل»/«تعمير» بقوا مثبتين
+  // بإزاحة vmin ثابتة من الركن اليمين-تحت — مش نِسَب من الارتفاع (كانوا بيقعوا جوّه پانل الفريق).
+  {id:'reload',t:'تعمير', x:.572, y:.922, s:.11,  act:'reload'},
+  {id:'swap',  t:'بدّل',  x:.563, y:.726, s:.16,  act:'swap'},
 ];
 const ICON = {
   fire: '<svg viewBox="0 0 24 24" width="62%" height="62%"><path d="M3 10.2h10.4l5.6 1.8-5.6 1.8H3z" fill="#fff" transform="rotate(-38 12 12)"/></svg>',
@@ -47,9 +49,9 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
   // movement stick (fixed)
   const base=document.createElement('div'),knob=document.createElement('div');
   // قرار ٨:١٠: العصا دايرة ١٣٠px مركزها (٩٠،٧٧٠) على ٤١٢x٩١٥
-  base.style.cssText='position:absolute;left:4.9vw;bottom:5.3vh;width:19.7vw;height:19.7vw;border-radius:50%;'+
+  base.style.cssText='position:absolute;border-radius:50%;'+
     'background:#ffffff12;border:2px solid #ffffff33';
-  knob.style.cssText='position:absolute;left:8.7vw;bottom:9.4vh;width:13.5vw;height:13.5vw;border-radius:50%;'+
+  knob.style.cssText='position:absolute;border-radius:50%;'+
     'background:#ffffff2e;border:2px solid #ffffff55';
   root.appendChild(base);root.appendChild(knob);
 
@@ -61,6 +63,16 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
     b.s=sz/m;
     el.style.width=el.style.height=sz+'px';
     el.style.opacity=String(b.o==null?1:b.o);
+    if(b.id==='stick'){
+      const cx=(isLefty()?1-b.x:b.x)*innerWidth, cy=b.y*innerHeight;
+      el.style.left=(cx-sz/2)+'px'; el.style.top=(cy-sz/2)+'px';
+      el.style.right=''; el.style.bottom='';
+      const ks=Math.round(sz*.685);
+      knob.style.width=knob.style.height=ks+'px';
+      knob.style.left=(cx-ks/2)+'px'; knob.style.top=(cy-ks/2)+'px';
+      knob.style.right=''; knob.style.bottom='';
+      return;
+    }
     if(b.lt){
       el.style.left=(b.lt[0]*innerWidth-sz/2)+'px'; el.style.top=(b.lt[1]*innerHeight-sz/2)+'px';
       el.style.right=''; el.style.bottom='';
@@ -75,13 +87,11 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
     el.style.top=(b.y*innerHeight-sz/2)+'px';
     el.style.right=''; el.style.bottom='';
   };
-  const placeStick=()=>{
-    const l=isLefty();
-    base.style.left=l?'':'4vmin';base.style.right=l?'4vmin':'';
-    knob.style.left=l?'':'8.5vmin';knob.style.right=l?'8.5vmin':'';
-  };
+  const stickCfg=()=>layout.find(b=>b.id==='stick')||{id:'stick',x:.18,y:.78,s:.22};
+  const placeStick=()=>{place(stickCfg(),base)};
   placeStick();
   for(const b of layout){
+    if(b.id==='stick'){els.stick=base;continue}
     const el=document.createElement('div');
     el.innerHTML=ICON[b.id]||b.t;
     el.dataset.id=b.id;
@@ -127,7 +137,7 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
   const minSize=()=>Math.min(innerWidth,innerHeight);
   const select=b=>{
     if(!b)return; sel=b;
-    for(const x of layout){els[x.id].style.boxShadow=(x===b)?'0 0 0 3px #d8b45a, 0 0 12px #d8b45a88':'';}
+    for(const x of layout){const e2=els[x.id];if(e2)e2.style.boxShadow=(x===b)?'0 0 0 3px #d8b45a, 0 0 12px #d8b45a88':'';}
     nm.textContent=b.t||b.id;
     op.value=String(Math.round((b.o==null?1:b.o)*100));
   };
@@ -240,8 +250,9 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
     done.style.display=editing?'flex':'none';
     bar.style.display=editing?'flex':'none';
     for(const b of layout){
-      els[b.id].style.opacity=editing?String(Math.max(.35,b.o==null?1:b.o)):String(b.o==null?1:b.o);
-      if(!editing)els[b.id].style.boxShadow='';
+      const el2=els[b.id]; if(!el2)continue;
+      el2.style.opacity=editing?String(Math.max(.35,b.o==null?1:b.o)):String(b.o==null?1:b.o);
+      if(!editing)el2.style.boxShadow='';
     }
     if(editing)select(layout[0]);
     if(!editing)saveLayout(layout);
