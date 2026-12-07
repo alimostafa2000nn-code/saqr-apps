@@ -376,7 +376,7 @@ const S = {
   sunDir: new THREE.Vector3(0, 1, 0),
   queue: [], processed: new WeakSet(),
   meshes: 0, texCount: 0,
-  floor: null, dunes: null, dust: null, dustGeo: null,
+  floor: null, dunes: null, dust: null, dustGeo: null, stars: null, starsGeo: null,
   fps: 0, frames: 0, acc: 0, lastSync: 0, frame: 0,
   shadowExt: 64, canvThisFrame: 0, lastWorldLen: -1,
 };
@@ -560,7 +560,7 @@ function buildDust() {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   const mat = new THREE.PointsMaterial({
-    color: 0xffe6c0, size: 0.10, sizeAttenuation: true,
+    color: 0xffe6c0, size: 0.16, sizeAttenuation: true, map: dotTex(), alphaTest: 0.04,
     transparent: true, opacity: 0.28, depthWrite: false, fog: true,
   });
   const pts = new THREE.Points(geo, mat);
@@ -569,6 +569,49 @@ function buildDust() {
   S.scene.add(pts);
   S.dust = pts;
   S.dustGeo = geo;
+}
+
+
+// ---------- ٨ب. نجوم ----------
+// نجوم الـHDRI مطبوخة في التكستشر، ومفيش طريقة نطفّيها بالشيدر. بنشيلها من البكسلات مرة
+// واحدة عند التحميل، وبعدين نرسم طبقة نجوم ليها كثافة بتتبع انخفاض الشمس: صفر طول
+// النهار وعند الغروب، كاملة بالليل. (نجوم الصبح كانت بتعدّي من فوق قبة النهار.)
+function dotTex() {
+  const c = canvasOf(32), g = c.getContext('2d');
+  const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+  gr.addColorStop(0, 'rgba(255,255,255,1)');
+  gr.addColorStop(0.35, 'rgba(255,255,255,0.75)');
+  gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+function buildStars() {
+  if (S.stars) { S.scene.remove(S.stars); S.stars.geometry.dispose(); S.stars.material.dispose(); S.stars = null; }
+  if (!S.scene) return;
+  const N = 900, R = 460;
+  const pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    // فوق الأفق بشوية (مش في الشريط اللي الدونات البعيدة بتمسحه)، وكثافة أعلى فوق
+    const y = 0.09 + Math.pow(Math.random(), 0.8) * 0.90;
+    const r = Math.sqrt(Math.max(0, 1 - y * y)), a = Math.random() * Math.PI * 2;
+    pos[i * 3] = Math.cos(a) * r * R; pos[i * 3 + 1] = y * R; pos[i * 3 + 2] = Math.sin(a) * r * R;
+    const b = 0.30 + Math.random() * 0.70;               // سطوع متفاوت عشان مش شبكة نقط متساوية
+    col[i * 3] = b; col[i * 3 + 1] = b; col[i * 3 + 2] = Math.min(1, b * 1.06);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const mat = new THREE.PointsMaterial({
+    size: 2.1, sizeAttenuation: false, map: dotTex(), vertexColors: true,
+    transparent: true, opacity: 0, depthWrite: false, depthTest: true,
+    fog: false, blending: THREE.AdditiveBlending,
+  });
+  mat.toneMapped = false;
+  const pts = new THREE.Points(geo, mat);
+  pts.name = 'lighting_stars'; pts.frustumCulled = false; pts.renderOrder = 4; pts.visible = false;
+  S.scene.add(pts); S.stars = pts;
 }
 
 // ---------- ٩. ورق النخل (foliage) — بدل الكورة الخضرا الناعمة ----------
@@ -642,6 +685,7 @@ function applyQuality(q) {
   buildFloor();
   buildDunes();
   buildDust();
+  buildStars();
   if (S.tod) applyTOD(S.hour);
   rescan();
 }
@@ -771,6 +815,44 @@ function clampSunDisc(tex) {
   }
   tex.needsUpdate = true;
 }
+// شيل النجوم المطبوخة من صورة الـHDRI: نجمة = بكسل أسطع بكتير من متوسط مربّعه.
+// مرة واحدة على نصف الكرة العلوي، ومفيش لمس لحوالين قرص الشمس.
+function stripStars(tex) {
+  if (!tex || tex.userData.__nostars || !tex.image || !tex.image.data) return;
+  tex.userData.__nostars = true;
+  const d = tex.image.data, w = tex.image.width, h = tex.image.height;
+  const half = d instanceof Uint16Array, DM = THREE.DataUtils;
+  const val = (i) => half ? DM.fromHalfFloat(d[i]) : d[i];
+  const set = (i, v) => { d[i] = half ? DM.toHalfFloat(v) : v; };
+  const B = 4, bw = Math.ceil(w / B), bh = Math.ceil((h / 2) / B);
+  const avg = new Float32Array(bw * bh);
+  const lum = new Float32Array(w * (h >> 1));
+  for (let y = 0; y < (h >> 1); y++) {
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      const L = 0.2126 * val(i) + 0.7152 * val(i + 1) + 0.0722 * val(i + 2);
+      lum[y * w + x] = L;
+      avg[((y / B) | 0) * bw + ((x / B) | 0)] += L;
+    }
+  }
+  for (let i = 0; i < avg.length; i++) avg[i] /= (B * B);
+  const cx = Math.round(HDRI_SUN.u * w), cy = Math.round((0.5 - HDRI_SUN.el / 180) * h);
+  const ex = Math.round(w * 0.16), ey = Math.round(h * 0.16);
+  let n = 0;
+  for (let y = 0; y < (h >> 1); y++) {
+    for (let x = 0; x < w; x++) {
+      if (Math.abs(x - cx) < ex && Math.abs(y - cy) < ey) continue;   // قرص الشمس
+      const L = lum[y * w + x], b = avg[((y / B) | 0) * bw + ((x / B) | 0)];
+      if (L > b * 3 + 0.03) {
+        const i = (y * w + x) * 4, k = b / Math.max(L, 1e-6);
+        set(i, val(i) * k); set(i + 1, val(i + 1) * k); set(i + 2, val(i + 2) * k);
+        n++;
+      }
+    }
+  }
+  tex.needsUpdate = true;
+  if (n) console.log('[lighting] stars stripped from HDRI:', n, 'px');
+}
 function applyAtmos(p) {
   buildAtmos();
   const sd = S.sunDir;
@@ -801,6 +883,16 @@ function applyAtmos(p) {
     if (dayK > 0.001) S.scene.fog.color.copy(atmU.uBase.value).lerp(atmU.uHaze.value, 0.35);
     else S.scene.fog.color.copy(atmU.uHaze.value);
   }
+  // نجوم: صفر طول النهار (الشمس فوق الأفق أو لسه قريبة منه) وكاملة لما تغرق ١٧°،
+  // عشان مفيش نجوم في سما نهار ولا عند الغروب.
+  const st0 = clamp((-0.12 - sd.y) / 0.18, 0, 1), starF = st0 * st0 * (3 - 2 * st0);
+  if (S.stars) { S.stars.material.opacity = 0.95 * starF; S.stars.visible = starF > 0.01; }
+  // غبار الرمل حاجة نهارية. بعد الغروب بيبان نقط فاتحة على الرمل الأسود، فبيتقفل مع الشمس.
+  if (S.dust) {
+    const du0 = clamp((sd.y + 0.05) / 0.15, 0, 1), dustF = du0 * du0 * (3 - 2 * du0);
+    S.dust.material.opacity = 0.28 * dustF;
+    S.dust.visible = dustF > 0.01;
+  }
   const sc = S.scene;
   if (sc && sc.background && sc.background.isTexture) {
     // خريطة البيئة (IBL) صورة سما نهار. لو سبناها بكثافة ثابتة بتبقى بتنوّر الأرض
@@ -809,6 +901,7 @@ function applyAtmos(p) {
     sc.backgroundIntensity = 0.56 * (0.15 + 0.85 * skyF);
     sc.environmentIntensity = 0.26 * (0.10 + 0.90 * skyF);
     clampSunDisc(sc.background);
+    stripStars(sc.background);
     // نجوم الـHDRI مطبوعة في التكستشر نفسه، مفيش ترم في الشيدر يطفيها. بنغبّش الخلفية
     // لما الشمس تطلع (صفر عند golden hour فالشكل المعتمد زي ما هو) عشان النجوم تختفي في النهار.
     sc.backgroundBlurriness = clamp((sd.y - 0.30) * 3, 0, 0.4);
@@ -952,6 +1045,7 @@ function update(dt, now) {
     if (S.sun.target) S.sun.target.position.set(P.x, 0, P.z);
   }
   if (S.atmos && P) S.atmos.position.set(P.x, 0, P.z);
+  if (S.stars && S.cam) S.stars.position.copy(S.cam.position);
   if (S.dust && S.dustGeo && P) {
     S.dust.position.set(P.x, 0, P.z);
     const a = S.dustGeo.attributes.position, arr = a.array;
