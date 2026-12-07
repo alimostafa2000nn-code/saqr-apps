@@ -999,7 +999,9 @@ function build(ctx) {
   const make = (arr, material) => {
     if (!arr.length) return null;
     const im = new THREE.InstancedMesh(geo, material, arr.length);
-    im.castShadow = false; im.receiveShadow = true;
+    // ٧٦٢: الحيطة والفرايم والصناديق بتـcast ظل — كانت مقفولة فالظلال كانت ناقصة
+    im.castShadow = (arr === wallsArr || arr === trimArr || arr === woodArr || arr === cratesArr);
+    im.receiveShadow = true;
     im.userData.kind = 'concrete';
     arr.forEach((p, i) => {
       q.setFromAxisAngle(up, p.r || 0);

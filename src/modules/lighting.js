@@ -37,8 +37,8 @@ const TOD = [
   { h: 4.4,  sun: 0x1a2a48, sunI: 0.00, zen: 0x060a12, hor: 0x101a2a, gnd: 0x080a0e, hemiSky: 0x1a2540, hemiGnd: 0x0b0d12, fog: 0.0038, hemiI: 0.30, exp: 0.85 },
   { h: 6.0,  sun: 0xffb070, sunI: 1.30, zen: 0x2a4877, hor: 0xe6a678, gnd: 0x2a2018, hemiSky: 0x6a86b0, hemiGnd: 0x4a3a2a, fog: 0.0034, hemiI: 0.75, exp: 1.00 },
   { h: 8.0,  sun: 0xffe0b4, sunI: 2.25, zen: 0x3d6ea8, hor: 0xd6c9b0, gnd: 0x3a2e22, hemiSky: 0xa8c8ec, hemiGnd: 0x8a6a48, fog: 0.0026, hemiI: 1.30, exp: 0.98 },
-  { h: 12.0, sun: 0xffd9a0, sunI: 2.20, zen: 0x3a72b8, hor: 0xdcc9a8, gnd: 0x3a2e22, hemiSky: 0xd8e4f0, hemiGnd: 0x8a6a44, fog: 0.0018, hemiI: 1.25, exp: 0.96 },
-  { h: 16.6, sun: 0xffc07a, sunI: 2.45, zen: 0x4a80c0, hor: 0xe8cfa0, gnd: 0x3a2c1e, hemiSky: 0xb2c6dc, hemiGnd: 0x9a7448, fog: 0.0022, hemiI: 1.32, exp: 1.01 },
+  { h: 12.0, sun: 0xffd9a0, sunI: 2.20, zen: 0x336cb4, hor: 0xe4d2b2, gnd: 0x3a2e22, hemiSky: 0xd8e4f0, hemiGnd: 0x8a6a44, fog: 0.0018, hemiI: 1.25, exp: 0.96 },
+  { h: 16.6, sun: 0xffc07a, sunI: 2.45, zen: 0x3c72bb, hor: 0xf2d9ac, gnd: 0x3a2c1e, hemiSky: 0xb2c6dc, hemiGnd: 0x9a7448, fog: 0.0022, hemiI: 1.32, exp: 1.01 },
   { h: 18.3, sun: 0xff9c52, sunI: 1.85, zen: 0x2f5890, hor: 0xf0a862, gnd: 0x342418, hemiSky: 0x8aa4cc, hemiGnd: 0x8a5c34, fog: 0.0028, hemiI: 0.92, exp: 0.98 },
   { h: 19.4, sun: 0xff6a3a, sunI: 0.55, zen: 0x1c2c4c, hor: 0x9a5c44, gnd: 0x1e1610, hemiSky: 0x44567a, hemiGnd: 0x34281e, fog: 0.0034, hemiI: 0.55, exp: 1.00 },
   { h: 20.6, sun: 0x22304a, sunI: 0.05, zen: 0x080d16, hor: 0x141c2a, gnd: 0x0a0c10, hemiSky: 0x1c2842, hemiGnd: 0x0c0e14, fog: 0.0038, hemiI: 0.35, exp: 0.90 },
@@ -406,10 +406,34 @@ function canvasFor(kind, size, which) {
   canvCache.set(key, cv);
   return cv;
 }
+// ٧٦١: تدرّج لوني على الألبيو نفسه — مش فلتر CSS على الكانفس (ده بيغسل الصورة على موبايل).
+// تشبيع ١٢٪ + تباين ٩٪ + دفء بسيط في الفواتح. مرة واحدة لكل تكستشر وقت البناء.
+function gradeCanvas(c, sat, con, warm) {
+  try {
+    const g = c.getContext('2d');
+    const img = g.getImageData(0, 0, c.width, c.height), d = img.data;
+    const s = sat == null ? 1.12 : sat, k = con == null ? 1.09 : con, w = warm == null ? 1.02 : warm;
+    for (let i = 0; i < d.length; i += 4) {
+      let r = d[i] / 255, gg = d[i + 1] / 255, b = d[i + 2] / 255;
+      const lum = 0.2126 * r + 0.7152 * gg + 0.0722 * b;
+      r = lum + (r - lum) * s; gg = lum + (gg - lum) * s; b = lum + (b - lum) * s;
+      r = (r - 0.5) * k + 0.5; gg = (gg - 0.5) * k + 0.5; b = (b - 0.5) * k + 0.5;
+      r *= w; b /= w;
+      d[i] = r < 0 ? 0 : r > 1 ? 255 : r * 255;
+      d[i + 1] = gg < 0 ? 0 : gg > 1 ? 255 : gg * 255;
+      d[i + 2] = b < 0 ? 0 : b > 1 ? 255 : b * 255;
+    }
+    g.putImageData(img, 0, 0);
+  } catch (e) { /* ignore */ }
+  return c;
+}
+
 function texFor(kind, size, which, repeat, aniso) {
   const key = kind + '|' + size + '|' + which + '|' + repeat;
   if (texCache.has(key)) return texCache.get(key);
-  const t = new THREE.CanvasTexture(canvasFor(kind, size, which));
+  const cv = canvasFor(kind, size, which);
+  if (which === 'a') gradeCanvas(cv);
+  const t = new THREE.CanvasTexture(cv);
   if (which === 'a') t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(repeat, repeat);
@@ -755,7 +779,7 @@ function applyQuality(q) {
 
 // كثافة الضباب بتيجي من جدول وقت اليوم (مش من قيمة ثابتة). الجودة الواطية بتزوّد شوية
 // عشان تخفي ظهور الأجسام البعيد.
-function fogQ() { return (S.quality === 'low' ? 1.15 : 1) * 2.6; }   // ٧٤٢: عمق جوي أقوى — الساحة ١٠٤م محتاجة ضباب يقرّب البعيد
+function fogQ() { return (S.quality === 'low' ? 1.15 : 1) * 3.9; }   // ٧٦٠: عمق أعمق — البعيد ياخد لون الأفق   // ٧٤٢: عمق جوي أقوى — الساحة ١٠٤م محتاجة ضباب يقرّب البعيد
 
 // ---------- ١١. وقت اليوم ----------
 function applyTOD(h) {
@@ -777,11 +801,11 @@ function applyTOD(h) {
     // منحدر ناعم بين ٧° تحت الأفق و٣° فوقه، وصفر لما الشمس تغرب فعلاً.
     const f = clamp((S.sunDir.y + 0.12) / 0.18, 0, 1);
     const sunF = f * f * (3 - 2 * f);
-    S.sun.intensity = p.sunI * 1.81 * sunF;   // ٧٤٢: +٢٥٪ — الشمس كانت مسطحة والفرق مع الـhemi قليل
+    S.sun.intensity = p.sunI * 1.96 * sunF;   // ٧٤٢: +٢٥٪ — الشمس كانت مسطحة والفرق مع الـhemi قليل
     S.sun.castShadow = !!S.preset.shadow && p.sunI * sunF > 0.25;
   }
   // ٧٤٢: نص الـambient — ده كان سبب «الإضاءة المسطحة»
-  if (S.hemi) { S.hemi.color.copy(p.hemiSky); S.hemi.groundColor.copy(p.hemiGnd); S.hemi.intensity = p.hemiI * 0.21; }
+  if (S.hemi) { S.hemi.color.copy(p.hemiSky); S.hemi.groundColor.copy(p.hemiGnd); S.hemi.intensity = p.hemiI * 0.165; }   // ٧٦٠: ظل أغمق = كونتراست
   // أرضية للوش المظلوم: ضوء مالئ بارد من ناحية عكس الشمس، عشان الحيطة اللي في الضل تفضل حيطة مش فاضي
   if (S.fill) { S.fill.intensity = 0.18 + p.hemiI * 0.12; try { S.fill.color.setHex(0x8fb0d8); } catch (e) {} }
   if (S.scene) {
@@ -792,7 +816,7 @@ function applyTOD(h) {
     else if (S.scene.background && S.scene.background.isColor) S.scene.background.copy(p.hor);
     else S.scene.background = p.hor.clone();
   }
-  if (S.renderer) S.renderer.toneMappingExposure = S.preset.exposure * p.exp * 1.30 * expoK();
+  if (S.renderer) S.renderer.toneMappingExposure = S.preset.exposure * p.exp * 1.24 * expoK();
   try { applyAtmos(p); } catch (e) { console.warn('[lighting] atmos', e && e.message || e); }
 }
 

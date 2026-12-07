@@ -104,7 +104,7 @@ function bushGeo() {
 function palmFrondGeo() {
   const parts = [], SEG = 5;
   // حلقتين: ١٢ ورقة طويلة برّه + ٨ قصيرة جوّه، عشان التاج يبقى ممتلئ مش مفرّق
-  const RINGS = [[12, 2.60, 0.40, 0.0, 5.0, 4.2], [8, 1.45, 0.34, 0.39, 6.4, 5.2]];
+  const RINGS = [[12, 2.60, 0.50, 0.0, 5.0, 4.2], [8, 1.45, 0.42, 0.39, 6.4, 5.2]];
   for (const [N, RAD, WID, PH, A1, A2] of RINGS) for (let i = 0; i < N; i++) {
     const a = i / N * Math.PI * 2 + PH, pos = [], idx = [], uv = [];
     for (let k = 0; k <= SEG; k++) {
@@ -138,7 +138,7 @@ function buildSets() {
   newSet('crate', new THREE.BoxGeometry(1, 1, 1), 0x9a7442, { kind: 'wood' });
   newSet('barrel', new THREE.CylinderGeometry(0.34, 0.34, 0.95, 8), 0x7a5c3a, { kind: 'metal' });
   newSet('sandbag', new THREE.BoxGeometry(1.0, 0.34, 0.5), 0xb8a074, { kind: 'default', cast: false });
-  newSet('rock', new THREE.IcosahedronGeometry(1, 0), 0xa89880, { kind: 'stone' });
+  newSet('rock', new THREE.IcosahedronGeometry(1, 0), 0x9c9184, { kind: 'stone' });
   newSet('bush', bushGeo(), 0x6d7f42, { kind: 'foliage' });
   newSet('palmTrunk', new THREE.CylinderGeometry(0.17, 0.26, 1, 6), 0x8a6844, { kind: 'wood' });
   newSet('palmFrond', palmFrondGeo(), 0x5d7f3c, { kind: 'foliage' });
@@ -153,8 +153,8 @@ function buildSets() {
   // كثافة بصرية: سنط (شجر صحراوي)، حشيش ناشف، شجيرة صغيرة، شجرة ميتة
   newSet('acaciaTrunk', new THREE.CylinderGeometry(0.15, 0.26, 1, 5), 0x6b4f33, { kind: 'wood' });
   newSet('acaciaCrown', acaciaCrownGeo(), 0x4f6b34, { kind: 'foliage' });
-  newSet('grassTuft', new THREE.ConeGeometry(0.36, 0.62, 4), 0x9a9160, { kind: 'foliage', cast: false });
-  newSet('dryShrub', new THREE.IcosahedronGeometry(0.7, 0), 0x8a7a4e, { kind: 'foliage', cast: false });
+  newSet('grassTuft', new THREE.ConeGeometry(0.36, 0.62, 4), 0x8a9a5e, { kind: 'foliage', cast: false });
+  newSet('dryShrub', new THREE.IcosahedronGeometry(0.7, 0), 0x9a8a5a, { kind: 'foliage', cast: false });
   // حاجات السطوح — من فوق بيدّي شكل البلد الحقيقي
   newSet('waterTank', new THREE.CylinderGeometry(0.55, 0.55, 0.95, 8), 0xd9d5c8, { kind: 'metal' });
   newSet('roofAC', new THREE.BoxGeometry(0.95, 0.62, 0.62), 0xb6b6ae, { kind: 'metal' });
@@ -563,6 +563,16 @@ function build() {
     S.carSpots = [];
   }
 
+  // ٧٦٢: تفاصيل قريبة — حصى وحشيش صغير منتشر في الساحة كلها عشان الأرض ما تبقاش بلاطة
+  for (let i = 0; i < 4200; i++) {
+    const x = rr(-B * 0.95, B * 0.95), zz = rr(-B * 0.95, B * 0.95);
+    if (blocked(x, zz, 0.6)) continue;
+    const roll = R.r();
+    if (roll < 0.55) put(S.sets.grassTuft, x, 0.2, zz, rr(0, 6.28), rr(.5, 1.0), rr(.5, .9), rr(.5, 1.0));
+    else if (roll < 0.80) put(S.sets.dryShrub, x, 0.14, zz, rr(0, 6.28), rr(.4, .8), rr(.35, .6), rr(.4, .8));
+    else put(S.sets.rock, x, 0.05, zz, rr(0, 6.28), rr(.12, .30), rr(.10, .22), rr(.12, .30));
+  }
+
   // ===== ٥) تحويل كل مجموعة لـInstancedMesh =====
   let draws = 0;
   const counts = {};
@@ -689,7 +699,7 @@ function smoothSand(base, rep) {
   const x = cv.getContext('2d');
   x.fillStyle = base; x.fillRect(0, 0, S2, S2);
   const rnd = rngOf(4242);
-  for (let i = 0; i < 900; i++) {
+  for (let i = 0; i < 4200; i++) {
     const v = (rnd() - 0.5) * 16;
     const c = new THREE.Color(base);
     c.offsetHSL(0, 0, v / 255);
