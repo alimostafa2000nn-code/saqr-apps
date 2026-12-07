@@ -184,6 +184,47 @@ for (const [type, want] of [['uaz_open', [2.0, 4.1]], ['uaz_closed', [2.0, 4.1]]
   delete globalThis.window.__ECO;
   ok(T.paintOfPlayer() === null, 'لو __ECO مش موجود مفيش كراش');
 }
+/* ---------- 883: الضرب من العربية بيأذي الركاب ---------- */
+{
+  const { emit } = await import('../src/shared.js');
+  const spec = T.SPEC.uaz_open;
+  const built = T.buildModel(T.PROC.uaz_open(spec), spec);
+  const v = T.addVehicle(spec, { x: 0, z: 0, yaw: 0 }, built.root, built);
+  const bot = { hp: 40, alive: true, m: { visible: true } };
+  v.occ[0] = 'player'; v.occ[1] = bot;
+  T.V.driving = v; T.V.seat = 0;
+  emit('player_shot', { from: 'player' });
+  emit('player_shot', { from: 'player' });
+  ok(bot.hp === 30, 'الراكب بياخد ضرر من الضرب جوّه العربية: ' + bot.hp);
+  T.V.seat = 1;
+  emit('player_shot', { from: 'player' });
+  ok(bot.hp === 30, 'الراكب اللي مش سايق مكانش بيضرب، مفيش ضرر زيادة');
+  T.V.seat = 0;
+  const bikeSpec = T.SPEC.motorbike;
+  const bikeBuilt = T.buildModel(T.PROC.motorbike(bikeSpec), bikeSpec);
+  const bk = T.addVehicle(bikeSpec, { x: 0, z: 0, yaw: 0 }, bikeBuilt.root, bikeBuilt);
+  const bot2 = { hp: 40, alive: true, m: { visible: true } };
+  bk.occ[0] = 'player'; bk.occ[1] = bot2;
+  T.V.driving = bk;
+  emit('player_shot', { from: 'player' });
+  ok(bot2.hp === 40, 'الموتوسيكل مفيش كابينة، مفيش ضرر للراكب');
+  T.V.driving = null;
+}
+/* ---------- 99: الرمي من العربية ---------- */
+{
+  const spec = T.SPEC.uaz_open;
+  const built = T.buildModel(T.PROC.uaz_open(spec), spec);
+  const v = T.addVehicle(spec, { x: 0, z: 0, yaw: 0 }, built.root, built);
+  T.V.driving = null;
+  ok(T.fireRule('rifle').ok === true, 'على رجلك: أي سلاح');
+  T.V.driving = v; T.V.seat = 1;
+  ok(T.fireRule('rifle').ok === true && T.fireRule('rifle').driver === false, 'الراكب بيضرب بأي سلاح');
+  T.V.seat = 0;
+  ok(T.fireRule('pistol').ok === true, 'السواق بالمسدس: مسموح');
+  ok(T.fireRule('rifle').ok === false, 'السواق بالبندقية: ممنوع');
+  ok(T.fireRule('rifle').pistolOnly === true, 'القاعدة بتقول للسواق: مسدس بس');
+  T.V.driving = null;
+}
 T.V.list.length = 0;
 console.log(fail ? '\n' + fail + ' FAILED' : '\nALL VEHICLE EXTRAS PASSED', '(' + pass + ' passed)');
 process.exit(fail ? 1 : 0);

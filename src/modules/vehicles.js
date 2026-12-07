@@ -364,7 +364,7 @@ function buildUI() {
   root.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:7;font-family:Cairo,sans-serif;direction:rtl';
   const btn = document.createElement('div');
   btn.id = 'vehbtn';
-  btn.style.cssText = 'position:absolute;right:6vmin;bottom:48vmin;display:none;' +
+  btn.style.cssText = 'position:absolute;right:4vmin;top:50vmin;display:none;' +
     'min-width:24vmin;padding:2vmin 4.5vmin;border-radius:3vmin;text-align:center;color:#fff;' +
     'font:700 4.4vmin Cairo,sans-serif;background:#d8b45ae0;border:2px solid #fff8;text-shadow:0 1px 3px #0008;' +
     'pointer-events:auto;user-select:none;-webkit-user-select:none';
@@ -920,6 +920,15 @@ function repaintVehicle(v, hex) {
   });
   if (done) v._paintHex = hex;
   return done;
+}
+/* 99: الرمي من العربية — القاعدة بتتسأل من موديول الأسلحة قبل الطلقة.
+   الراكب (مش السواق) بيضرب بأي سلاح. السواق مسدس بس، لأنه بيسوق بإيد واحدة. */
+function fireRule(weaponId) {
+  const v = V.driving;
+  if (!v) return { ok: true, seat: -1, driver: false, pistolOnly: false };
+  const driver = V.seat === 0;
+  const pistol = /pistol|revolver|deagle|glock|m9|m1911|beretta|uzi_?pistol/i.test(String(weaponId || ''));
+  return { ok: driver ? pistol : true, seat: V.seat, driver, pistolOnly: driver };
 }
 function enter(v, seatIdx) {
   if (!v || v.dead) return false;
@@ -1720,12 +1729,17 @@ function driveCam(dt) {
     /* طارة الدركسيون قدام السواق في العربية بس، وبتلف مع الدريكسيون */
     if (V.seat === 0 && !v.spec.bike) {
       wm3d.visible = true;
-      /* حجم الدركسيون نسبة من عرض الشاشة (٣٥٪) على أي مقاس — بورتريه أو لاندسكيب */
-      const tanV = Math.tan(((cam.fov || 70) * Math.PI / 180) / 2);
-      const aspect = cam.aspect || 1.6;
-      const sc = clamp((0.35 * tanV * aspect * 0.44) / 0.18, 0.10, 1.15);
+      /* حجم الدركسيون ٣٥٪ من عرض الشاشة بالظبط — محسوب من مصفوفة الإسقاط نفسها
+         (مش من aspect الشاشة)، فبيظبط على أي مقاس تليفون. */
+      const D = 0.44, HALF = 0.18;
+      const m0 = (cam.projectionMatrix && cam.projectionMatrix.elements[0]) || 1.4;
+      const m5 = (cam.projectionMatrix && cam.projectionMatrix.elements[5]) || 1.4;
+      const sc = clamp((0.35 * D) / (HALF * m0), 0.06, 2.2);
       wm3d.scale.setScalar(sc);
-      wm3d.position.set(0, -0.30 + 0.10 * sc, -0.44);
+      /* مركزه بحيث قاعه يفضل فوق حرف الشاشة */
+      const halfHNdc = 0.35 * (m5 / m0);
+      const cy = Math.max(-0.45, -0.92 + halfHNdc);
+      wm3d.position.set(0, (cy * D) / m5, -D);
       V.wheelSpin.rotation.z = -v.steer * 2.4;
     }
   } else {
@@ -1781,6 +1795,25 @@ const MOD = {
         if (e.code === 'KeyG' && V.driving && V.driving.flipped) { rightSelf(); e.preventDefault(); }
       });
     } catch (e) {}
+    /* 883: الضرب من جوّه العربية بيأذي الركاب — من غير إحداثيات جديدة، بيسمع player_shot */
+    on('player_shot', (d) => {
+      try {
+        const v = V.driving;
+        if (!v || V.seat !== 0 || v.dead || v.spec.bike) return;
+        let hurt = 0;
+        for (let i = 0; i < v.occ.length; i++) {
+          const o = v.occ[i];
+          if (!o || o === 'player' || !o.hp || o.hp <= 0) continue;
+          o.hp = Math.max(0, o.hp - 5);
+          hurt++;
+          if (o.hp === 0) { o.alive = false; if (o.m) o.m.visible = false; }
+        }
+        if (hurt) {
+          v.bump = (v.bump || 0) + 1;
+          emit('vehicle_damage', { vehicle: v, damage: 5 * hurt, hp: v.hp, why: 'muzzle' });
+        }
+      } catch (e) { }
+    });
     /* 677/826: الرصاص بيوقف على العربية وبيأذيها، والكاوتش بيتضرب */
     on('shot', (d) => {
       try {
@@ -1801,6 +1834,8 @@ const MOD = {
     });
     window.__VEH = {
       ready: () => V.ready,
+      /* 99: موديول الأسلحة يسأل قبل ما يضرب — راجع fireRule */
+      fireRule: (weaponId) => fireRule(weaponId),
       state: () => ({
         ready: V.ready, err: V.err, placed: V.placed, src: V.src, off: V.off,
         driving: V.driving ? V.driving.spec.ar : null,
@@ -1896,7 +1931,7 @@ const MOD = {
 register('vehicles', MOD);
 
 /* هوك اختبار (مش بيتنادى في اللعب): يخلي الفيزيكس والتصادم قابلين للاختبار من غير متصفح */
-export const __test = { V, SPEC, PROC, ensureWheel, driveCam, repaintVehicle, paintOfPlayer, addVehicle, buildModel, driveVehicle, collide, botStep, placeAll, applyManifest,
+export const __test = { V, SPEC, PROC, ensureWheel, driveCam, repaintVehicle, paintOfPlayer, fireRule, addVehicle, buildModel, driveVehicle, collide, botStep, placeAll, applyManifest,
   seats, freeSeat, enter, exitVehicle, switchSeat, hurtVehicle, explodeVehicle, boomAt, rightSelf,
   puncture, stepTracks, publishFloors, playerOn, stepBoxes, mantle, placeCans, stepCans, surfAt, seatWorld, nearest,
   parkedCarMesh };
