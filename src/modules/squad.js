@@ -266,14 +266,14 @@ function buildHud() {
     bleedTxt.id = 'sq-bleedtxt';
     bleed.appendChild(bleedTxt); bleed.appendChild(bleedBar);
     // أزرار الفريق (178/180/184/187/198/750)
-    const bar = el('div', 'width:100%;display:grid;grid-template-columns:1fr 1fr;gap:4px;pointer-events:auto;margin-top:3px;max-height:60px;overflow-y:auto');
+    const bar = el('div', 'width:100%;display:grid;grid-template-columns:1fr 1fr 1fr;gap:3px;pointer-events:auto;margin-top:3px');
     bar.id = 'sq-btns';
     // شات
     const chat = el('div', 'position:absolute;left:8px;bottom:8px;width:min(52vw,260px);font-size:12px;display:flex;flex-direction:column;gap:2px');
     chat.id = 'sq-chat';
     squad.appendChild(bar);
     // شريط الصحة بقى سطر جوّه الپانل نفسه (قرار ٢) — صفر تقاطع مع العصا
-    const hpSlot = el('div', 'width:100%;margin-top:2px'); hpSlot.id = 'sq-hp';
+    const hpSlot = el('div', 'width:100%;margin-top:2px;position:sticky;bottom:0;background:#000000b3;padding:2px 0 0'); hpSlot.id = 'sq-hp';
     squad.appendChild(hpSlot);
     let hpTry = 0;
     const hpMove = setInterval(() => {
@@ -543,7 +543,7 @@ function setClass(id) {
   S.cfg.cls = id; saveCfg(S.cfg);
   const P = player();
   if (P && !P.dead) { try { P.maxHp = CLASSES[id].hp; P.hp = Math.min(CLASSES[id].hp, Math.max(P.hp, CLASSES[id].hp * 0.5)); } catch (e) {} }
-  setLabel('ability', 'نجمة' + ' ' + T(CLASSES[id].name));
+  setLabel('ability', 'نجمة');
   return CLASSES[id];
 }
 function useAbility() {
@@ -804,7 +804,7 @@ function renderHud() {
   // أزرار حسب الحالة
   show('tower', !!(S.chipTaken && !S.towerUsed));
   show('balloon', !!(S.cfg.balloon && S.balloonReady && !S.downed && P && !P.dead));
-  setLabel('ability', 'نجمة' + ' ' + (S.abilityCd > 0 ? AD(Math.ceil(S.abilityCd / 1000)) : T(CLASSES[S.cfg.cls].name)));
+  setLabel('ability', S.abilityCd > 0 ? AD(Math.ceil(S.abilityCd / 1000)) : 'نجمة');
 }
 
 /* ------------------------------ كود الإعداد (207/599) ------------------------------ */
