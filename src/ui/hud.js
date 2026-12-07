@@ -74,6 +74,13 @@ const CSS = `
 #ph-slots .sl:active,#ph-act .ab:active,#ph-eye:active{transform:scale(.9)}
 /* بند ٥٣٦: وضع بلا واجهة — يخفي الـHUD والكروس هير بس. */
 body.nohud #ph,body.nohud #xh,body.nohud #hud{display:none}
+/* وقت السكوب: كل الـHUD يختفي ما عدا الصحة والذخيرة، والعدسة تاخد 88% من أقصر بعد */
+body.scoped #hud>*{opacity:0!important;pointer-events:none!important;transition:opacity .12s}
+body.scoped #ph-hp,body.scoped #ph-ammo{opacity:1!important;pointer-events:none!important}
+body.scoped #xh{opacity:0!important}
+body.scoped #eco-chip,body.scoped #sq-root,body.scoped #vehud,body.scoped #modehud{opacity:0!important;pointer-events:none!important}
+body.scoped #tc{opacity:.2}
+body.scoped #sq-scope .hole{--d:88vmin!important}
 /* بند ٢٢٥: اليد الشمال — لوحات اللعب بتتعكس على المحور الأفقي. */
 html.lefty #ph-map{right:auto;left:2vmin}
 html.lefty #ph-kf{left:auto;right:2vmin}
@@ -344,6 +351,10 @@ export function updateHud(s) {
   if (!s || !el.hpFill) return;
   if (s.P) lastP = s.P;
   if (el.root && s.P) el.root.classList.toggle('ads', !!s.P.ads);
+  // السكوب مفتوح؟ نخفي الـHUD كله ما عدا الصحة والذخيرة
+  let _scoped = false;
+  try { _scoped = !!(window.__SC && window.__SC.isOpen && window.__SC.isOpen()); } catch (e) {}
+  if (document.body && document.body.classList.contains('scoped') !== _scoped) document.body.classList.toggle('scoped', _scoped);
   const hp = Math.max(0, Math.round(s.P.hp));
   el.hpFill.style.width = Math.min(100, hp) + '%';
   el.hpTx.textContent = ad(hp);
