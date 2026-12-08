@@ -484,6 +484,13 @@ function addRim(m) {
 }
 
 // بتتنادى مرة واحدة على base قبل ما التنويعة تتنسخ — فكل النسخ بتورث النورمال والـPBR
+// لون المادة بيتضرب في الخريطة، فلازم نقسم على اللون المرجعي للبدلة الرملية
+// عشان اللون النهائي يبقى هو اللي في الخريطة بدل لونه × لون الخريطة.
+const REF_BODY = new THREE.Color('#9a8a63');
+function deTexColor(c) {
+  c.setRGB(Math.min(1, c.r / REF_BODY.r), Math.min(1, c.g / REF_BODY.g), Math.min(1, c.b / REF_BODY.b));
+}
+
 export function upgradeBodyMaterials(root) {   // ٨٥١: اتصدّرت عشان الاختبار
   if (!root) return 0;
   let n = 0;
@@ -1069,7 +1076,11 @@ function toneBody(root, v, skinId) {
       // مش كروم»). صبغة السكن بتتطبق بعد upgradeBodyMaterials فبتغلب لونه، فبنعيد
       // الزيتوني هنا كمان.
       // الخوذة: زيتوني غامق للبوتات، ورملي فاتح للاعب (سكن محايد) زي البودي
-      if (k === 'mil_helmet') { c.color.lerp(new THREE.Color('#4A4A32'), (neutral || forced) ? 0.12 : 0.72); c.color.multiplyScalar(0.95); }
+      // التكستشر بيتضرب في اللون: خريطة الجسم متوسّطها #877658، فاللون الرملي
+      // فوقها بيطلع #513F22 (بنّي غامق). بنقسم على المرجع الرملي فيطلع الجسم
+      // بلون الخريطة، وأي صبغة فريق/عدو بتتقسم على نفس المرجع فبتفضل شغالة.
+      if (k === 'mil_body') deTexColor(c.color);
+      if (k === 'mil_helmet') { deTexColor(c.color); c.color.multiplyScalar(0.72); }   // الخوذة أغمق من البدلة
       // الكلون بيفقد onBeforeCompile بتاع الريم (الـuserData بيتنسخ فالحراسة بتمنعه)
       if (c.userData) c.userData.__rim = false;
       try { addRim(c); } catch (e) {}
@@ -1151,7 +1162,7 @@ function addFaceShell(sc, v) {
   pos.needsUpdate = true;
   if (cfg.y < 2) keepBelow(g, cfg.y);
   if (!g.index || g.index.count === 0) { g.dispose(); return; }
-  const m = new THREE.MeshLambertMaterial({ color: new THREE.Color(0x1a1e23) });
+  const m = new THREE.MeshLambertMaterial({ color: new THREE.Color(0x464a42) });   // قماش، مش فتحة سودة
   m.name = 'mil_faceshell';
   const mesh = new THREE.SkinnedMesh(g, m);
   try { mesh.bind(head.skeleton, head.bindMatrix); } catch (e) {}
@@ -1176,6 +1187,7 @@ function paintedScene(v, skinId) {
       swapFamilyTextures(sc, v, skinId);
       applyCleanHead(sc);
       addFaceShell(sc, v);
+      seatVisor(sc);
       applyRim(sc);
       fixNormals(sc);
     } catch (e) { sc = null; console.warn('[character] paintedScene', e); }
@@ -1288,6 +1300,109 @@ export function slimSleeves(root, k) {
   return st;
 }
 
+/* ================= صوابع ونعال من هندسة الميش نفسه =================
+   الإضافة بتحصل في فضاء العالم على الفيرتكس، والفيرتكس بتتحسب بمعادلة السكينينج
+   الحقيقية: world = meshWorld · bindMatrixInverse · boneMatrix · v.
+   من غير bindMatrixInverse الأماكن بتطلع بعيدة عن الجوانتي بحوالي ١٠ سم (ده اللي
+   كان بيخلي الصوابع تطفو جانب الإيد)، وده اتقاس بالفريم قبل وبعد.
+   القطع بتتعلّق بالعظمة بـattach فبتتبع الأنيميشن. */
+export const EXTRA_STATS = { models: 0, fingers: 0, boots: 0 };
+const FINGER_MAT = new THREE.MeshLambertMaterial({ color: 0x4a4234, roughness: 1, metalness: 0 });
+const SOLE_MAT = new THREE.MeshLambertMaterial({ color: 0x241e18, roughness: 0.95, metalness: 0 });
+
+export function upgradeBodyExtras(root) {
+  if (!root || (root.userData && root.userData.__extras)) return 0;
+  let body = null;
+  root.traverse(o => { if (!body && o.isSkinnedMesh && o.material && (o.material.name || '').toLowerCase() === 'mil_body') body = o; });
+  if (!body || !body.geometry || !body.geometry.attributes.skinIndex) return 0;
+  if (root.userData) root.userData.__extras = true;
+  try { root.updateMatrixWorld(true); if (body.skeleton && body.skeleton.update) body.skeleton.update(); } catch (e) {}
+  const geo = body.geometry, pos = geo.attributes.position, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight;
+  const bones = body.skeleton.bones, bm = body.skeleton.boneMatrices;
+  const mw = body.matrixWorld.clone(), binv = body.bindMatrixInverse.clone();
+  const boneIdx = n => bones.findIndex(b => b && b.name === n);
+  const vertsOf = (name, thr) => {
+    const bi = boneIdx(name); const out = [];
+    if (bi < 0) return out;
+    const M = new THREE.Matrix4().fromArray(Array.from(bm.subarray(bi * 16, bi * 16 + 16)));
+    const full = mw.clone().multiply(binv).multiply(M);
+    const v = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i++) {
+      let w = 0;
+      for (let k = 0; k < 4; k++) if (si.getComponent(i, k) === bi) w += sw.getComponent(i, k);
+      if (w < thr) continue;
+      v.set(pos.getX(i), pos.getY(i), pos.getZ(i)).applyMatrix4(full);
+      out.push([v.x, v.y, v.z]);
+    }
+    return out;
+  };
+  const bbox = list => {
+    const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+    for (const p of list) for (let k = 0; k < 3; k++) { if (p[k] < mn[k]) mn[k] = p[k]; if (p[k] > mx[k]) mx[k] = p[k]; }
+    return { mn, mx };
+  };
+  const put = (boneName, mesh, p) => {
+    const bn = bones.find(b => b && b.name === boneName);
+    if (!bn) return false;
+    mesh.position.set(p[0], p[1], p[2]);
+    mesh.updateMatrixWorld(true);
+    bn.attach(mesh);
+    return true;
+  };
+  let n = 0;
+  for (const side of ['l', 'r']) {
+    const hv = vertsOf('hand_' + side, 0.5);
+    if (hv.length > 8) {
+      const { mn, mx } = bbox(hv);
+      const cx = (mn[0] + mx[0]) / 2, cz = (mn[2] + mx[2]) / 2;
+      const spread = Math.min(0.024, Math.max(0.016, (mx[0] - mn[0]) * 0.19));
+      for (let i = 0; i < 4; i++) {
+        const box = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.05, 0.018), FINGER_MAT);
+        if (put('hand_' + side, box, [cx + (i - 1.5) * spread, mn[1] + 0.022, cz])) { n++; EXTRA_STATS.fingers++; }
+      }
+      const th = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.042, 0.02), FINGER_MAT);
+      if (put('hand_' + side, th, [cx + (side === 'l' ? -0.045 : 0.045), mn[1] + 0.048, cz])) { n++; EXTRA_STATS.fingers++; }
+    }
+    const fv = vertsOf('foot_' + side, 0.5).concat(vertsOf('toe_' + side, 0.5));
+    if (fv.length > 8) {
+      const { mn, mx } = bbox(fv);
+      const w = mx[0] - mn[0], d = mx[2] - mn[2];
+      const cx = (mn[0] + mx[0]) / 2, cz = (mn[2] + mx[2]) / 2;
+      // اتجاه القدم من عظمة القدم لعظمة الصوابع — النعل بيتلف معاه عشان ما يطلعش
+      // حواف بره الجزمة لما القدم تكون مفتوحة للخارج.
+      const bf = bones.find(b => b && b.name === 'foot_' + side), bt = bones.find(b => b && b.name === 'toe_' + side);
+      const fq = new THREE.Quaternion();
+      if (bf && bt) {
+        const a = new THREE.Vector3(), b2 = new THREE.Vector3();
+        bf.getWorldPosition(a); bt.getWorldPosition(b2);
+        const dir = b2.sub(a); dir.y = 0;
+        if (dir.lengthSq() > 1e-6) fq.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir.normalize());
+      }
+      const sole = new THREE.Mesh(new THREE.BoxGeometry(w * 0.82, 0.016, d * 0.86), SOLE_MAT);
+      sole.quaternion.copy(fq);
+      if (put('foot_' + side, sole, [cx, mn[1] + 0.008, cz - d * 0.02])) { n++; EXTRA_STATS.boots++; }
+      const heel = new THREE.Mesh(new THREE.BoxGeometry(w * 0.78, 0.024, d * 0.2), SOLE_MAT);
+      heel.quaternion.copy(fq);
+      if (put('foot_' + side, heel, [cx, mn[1] + 0.012, mn[2] + d * 0.14])) { n++; EXTRA_STATS.boots++; }
+    }
+  }
+  EXTRA_STATS.models++;
+  return n;
+}
+
+/* النظارة كانت طايرة فوق حرف الخوذة بفاصل — بتنزل ٢٦ مم وتتقدم ٤ مم عشان تقعد
+   على الحرف. الجيومتري بتتنسخ قبل التعديل عشان ما تتغيرش النسخة الأصلية. */
+export function seatVisor(sc) {
+  let g = null;
+  if (sc) sc.traverse(o => { if (!g && o.isMesh && o.material && (o.material.name || '').toLowerCase() === 'mil_goggles') g = o; });
+  if (!g || !g.geometry) return 0;
+  const geo = g.geometry.clone();
+  geo.translate(0, -0.026, 0.004);
+  geo.computeBoundingSphere();
+  g.geometry = geo;
+  return 1;
+}
+
 export function make(index, opts) {
   const o = opts || {};
   if (!base) return null;
@@ -1368,6 +1483,8 @@ export function make(index, opts) {
     // (إيدين مفرودة) لأول فريم. فريم واحد صغير هنا بيحل الموضوع.
     try { rig.mixer.update(1 / 60); } catch (e) {}
   }
+  // صوابع ونعال بعد ما الوضعية اتطبّقت (الفيرتكس بتتحسب في وضع الوقوف)
+  try { upgradeBodyExtras(root); } catch (e) { console.warn('[character] extras', e); }
   root.userData.rig = rig;
   root.userData.play = (name, fade) => playRig(rig, name, fade);
   addBlob(root, s);
