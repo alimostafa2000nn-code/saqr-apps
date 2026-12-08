@@ -384,7 +384,9 @@ const skyUniforms = {
 const S = {
   ready: false, scene: null, renderer: null, cam: null, sun: null, sky: null, hemi: null, fill: null, P: null,
   preset: PRESETS.mid, quality: 'mid',
-  hour: 10.5, cycleMin: 0, hour0: 10.5, hdriSign: 1,
+  // ٨٦٥: كانت ١٠٫٥ = الشمس على ٥٧٫٣° (ضهر). دلوقتي ١٦٫٤ = ٢٥٫٢° (عصر) — ظل أطول ٣٫٣×
+  // وفرق أوضح بين النور والضل. القوس نفسه (sunDir) متغيّرش.
+  hour: 16.4, cycleMin: 0, hour0: 16.4, hdriSign: 1,
   sunDir: new THREE.Vector3(0, 1, 0),
   queue: [], processed: new WeakSet(),
   meshes: 0, texCount: 0,
@@ -825,21 +827,22 @@ function applyTOD(h) {
   skyUniforms.uHaze.value = 0.20 + clamp(1 - Math.abs(p.sunI) * 0.28, 0, 1) * 0.18;   // ٨٢٧: أقل عشان التدرّج يبان
   skyUniforms.uSunDir.value.copy(S.sunDir);
   if (S.sun) {
-    S.sun.color.copy(p.sun);
+    // ٨٦٥: الشمس أدفأ ١٦٪ ناحية #ffd2a0 — كانت أبيض تقريباً (#fff5e9) فكل حاجة نفس القيمة
+    S.sun.color.copy(p.sun).lerp(_cA.setHex(0xffd2a0), 0.16);
     // جدول الأوقات كان مكتوب والساعة متثبّتة على ١٠.٥، فصفوف بعد ١٨:٠٠ كانت لسه بتنوّر
     // الأرض بقوة والشمس تحت الأفق أصلاً (الأرض نهار والسما ليل). الضوء دلوقتي بيتبع القوس:
     // منحدر ناعم بين ٧° تحت الأفق و٣° فوقه، وصفر لما الشمس تغرب فعلاً.
     const f = clamp((S.sunDir.y + 0.12) / 0.18, 0, 1);
     const sunF = f * f * (3 - 2 * f);
-    S.sun.intensity = p.sunI * 1.70 * sunF;   // ٧٤٢: +٢٥٪ — الشمس كانت مسطحة والفرق مع الـhemi قليل
+    S.sun.intensity = p.sunI * 2.10 * sunF;   // ٨٦٥: ١٫٧٠ ← ٢٫١٠ — مفتاح أقوى = ضل أغمق
     S.sun.castShadow = !!S.preset.shadow && p.sunI * sunF > 0.25;
   }
   // ٧٤٢: نص الـambient — ده كان سبب «الإضاءة المسطحة»
   if (!S.amb && S.scene) { S.amb = new THREE.AmbientLight(0x9fb2c6, 0.0); S.scene.add(S.amb); }
   // ٨٤٢: تشبّع ٠٫٦٥ على ألوان الإضاءة (كان فلتر على الكانفس بيغسل السما كمان)
   try { desat(p.hemiSky, 0.35); desat(p.hemiGnd, 0.35); desat(p.sun, 0.65); desat(p.gnd, 0.65); } catch (e) {}
-  if (S.amb) { S.amb.color.setHex(0x8A7E6C); S.amb.intensity = 0.22 * (p.hemiI || 1); }   // ٨٤٦: كان ٠٫٥٩ × hemiI بلون بارد  // ٧٩٦: الظل يبقى رمادي مزرق مش أسود
-  if (S.hemi) { S.hemi.color.copy(p.hemiSky); S.hemi.groundColor.copy(p.hemiGnd); S.hemi.intensity = p.hemiI * 0.30; }   // ٨٤٦: ٠٫٤٨ ← ٠٫٣٠   // ٧٦٠: ظل أغمق = كونتراست
+  if (S.amb) { S.amb.color.setHex(0x8A7E6C); S.amb.intensity = 0.15 * (p.hemiI || 1); }   // ٨٦٥: ٠٫٢٢ ← ٠٫١٥   // ٨٤٦: كان ٠٫٥٩ × hemiI بلون بارد  // ٧٩٦: الظل يبقى رمادي مزرق مش أسود
+  if (S.hemi) { S.hemi.color.copy(p.hemiSky); S.hemi.groundColor.copy(p.hemiGnd); S.hemi.intensity = p.hemiI * 0.20; }   // ٨٦٥: ٠٫٣٠ ← ٠٫٢٠   // ٨٤٦: ٠٫٤٨ ← ٠٫٣٠   // ٧٦٠: ظل أغمق = كونتراست
   // أرضية للوش المظلوم: ضوء مالئ بارد من ناحية عكس الشمس، عشان الحيطة اللي في الضل تفضل حيطة مش فاضي
   if (S.fill) { S.fill.intensity = 0.06 + p.hemiI * 0.05; try { S.fill.color.setHex(0xC8CFD8); } catch (e) {} }   // ٨٤٦: كان 0x8fb0d8 بقوة ٠٫٣١
   if (S.scene) {
