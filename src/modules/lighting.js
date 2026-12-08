@@ -1621,7 +1621,9 @@ function update(dt, now) {
         if (_maxX > _minX && _maxZ > _minZ) {
           const half = Math.max(_maxX - _minX, _maxZ - _minZ) / 2;
           S.arenaHalf = +half.toFixed(1);
-          S.shadowExt = clamp(Math.ceil(half + 6), 60, 170);
+          S.shadowExtBase = clamp(Math.ceil(half + 6), 60, 170);
+          S.shadowExt = S.shadowExtBase;
+          S.shadowExtEl = 0;
           if (S.sun && S.sun.shadow) {
             const c2 = S.sun.shadow.camera;
             c2.left = -S.shadowExt; c2.right = S.shadowExt;
@@ -1656,6 +1658,23 @@ function update(dt, now) {
     placeSun();
   }
   if (P && _blob) _blob.position.set(P.x, 0.03, P.z);
+  // 966b: مدى كاميرا الظل بيتبع زاوية الشمس — الظل بيطول ١/tan(el) ولو المدى ثابت بيتقص
+  if (S.sun && S.sun.shadow && S.shadowExtBase && S.sunDir) {
+    const el = clamp(S.sunDir.y, 0.25, 0.99);
+    if (!(Math.abs(el - (S.shadowExtEl || 0)) < 0.02)) {
+      S.shadowExtEl = el;
+      const tanEl = el / Math.sqrt(Math.max(1e-4, 1 - el * el));
+      const k = clamp(2.34 / tanEl, 1, 2.6);
+      S.shadowExt = clamp(Math.ceil(S.shadowExtBase * k), 60, 240);
+      const c2 = S.sun.shadow.camera;
+      c2.left = -S.shadowExt; c2.right = S.shadowExt;
+      c2.top = S.shadowExt; c2.bottom = -S.shadowExt;
+      c2.updateProjectionMatrix();
+      const ms = (S.sun.shadow.mapSize && S.sun.shadow.mapSize.x) || 2048;
+      S.sun.shadow.normalBias = +(((2 * S.shadowExt) / ms) * 1.5).toFixed(3);
+      S.sun.shadow.needsUpdate = true;
+    }
+  }
   // ضوءين اللاعب: الاتجاه بيتحسب من الكاميرا كل فريم، فالحرف والفيل بيفضلوا معاه في أي وضع
   if (P && S.cam && S.rim) {
     const c = S.cam.position;
