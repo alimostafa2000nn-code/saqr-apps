@@ -1,2107 +1,1116 @@
 {
-  "meta": {
-    "game": "حرب صقر",
-    "map_id": "map_arena_saha",
-    "mode_id": "mode_arena",
-    "name_ar": "ساحة صقر",
-    "name_en": "Saqr Arena",
-    "version": "1.1",
-    "format": "maydan-saqr-map-layout/1",
-    "units": "meters",
-    "axis": "x east, z north, y up",
-    "anchor": "position is the box centre in x/z and the bottom face in y; size is full extents",
-    "ref": "Ali's four Livik reference videos: wooden barn with vertical plank siding, shipping containers as the main cover, red-brown paved floor, pergola, green grass beyond (no grass material exists).",
-    "scatter_off": [
-      "acaciaCrown",
-      "acaciaTrunk",
-      "bush",
-      "dryShrub",
-      "grassTuft",
-      "palmFrond",
-      "palmTrunk",
-      "rock"
-    ],
-    "tint_wall": 0.8,
-    "wall_tex": {
-      "wood_dark": "wood_planks_dirt_color.jpg",
-      "metal_blue": "tex_corrugated.jpg"
-    },
-    "ground_look": "paving"
+ "meta": {
+  "game": "حرب صقر",
+  "map_id": "map_arena_saha",
+  "mode_id": "mode_arena",
+  "name_ar": "ساحة صقر",
+  "name_en": "Saqr Arena",
+  "version": "1.1",
+  "format": "maydan-saqr-map-layout/1",
+  "units": "meters",
+  "axis": "x east, z north, y up",
+  "anchor": "position is the box centre in x/z and the bottom face in y; size is full extents",
+  "ref": "Ali's four Livik reference videos: wooden barn with vertical plank siding, shipping containers as the main cover, red-brown paved floor, pergola, green grass beyond (no grass material exists).",
+  "scatter_off": [
+   "acaciaCrown",
+   "acaciaTrunk",
+   "bush",
+   "dryShrub",
+   "grassTuft",
+   "palmFrond",
+   "palmTrunk",
+   "rock"
+  ],
+  "tint_wall": 0.8,
+  "wall_tex": {
+   "wood_dark": "wood_planks_dirt_color.jpg",
+   "metal_blue": "tex_corrugated.jpg"
   },
-  "bounds": {
-    "size_m": [
-      64,
-      64
-    ],
-    "min": [
-      -32,
-      -32
-    ],
-    "max": [
-      32,
-      32
-    ],
-    "hard_wall": true,
-    "ceiling_m": 40
-  },
-  "ground": [
-    {
-      "id": "ground_main",
-      "position": [
-        0,
-        0,
-        0
-      ],
-      "size": [
-        96,
-        0.4,
-        96
-      ],
-      "rotation_y": 0,
-      "type": "ground",
-      "material": "sand"
-    }
-  ],
-  "areas": [
-    {
-      "id": "zone_warehouse",
-      "name_ar": "المخزن",
-      "name_en": "Warehouse",
-      "kind": "zone",
-      "center": [
-        0,
-        0
-      ],
-      "size": [
-        26,
-        18
-      ]
-    },
-    {
-      "id": "zone_north",
-      "name_ar": "ناحية أ",
-      "name_en": "North Yard",
-      "kind": "zone",
-      "center": [
-        0,
-        -20
-      ],
-      "size": [
-        64,
-        24
-      ]
-    },
-    {
-      "id": "zone_south",
-      "name_ar": "ناحية ب",
-      "name_en": "South Yard",
-      "kind": "zone",
-      "center": [
-        0,
-        20
-      ],
-      "size": [
-        64,
-        24
-      ]
-    }
-  ],
-  "buildings": [
-    {
-      "id": "wh_main",
-      "position": [
-        0,
-        0,
-        0
-      ],
-      "size": [
-        18,
-        7.4,
-        12
-      ],
-      "rotation_y": 0,
-      "material": "wood_dark",
-      "dress_material": true,
-      "type": "workshop",
-      "note": "الورشة مبنى واحد 18x12 (قرار الوالد: 26x18 كبير على ساحة 64x64). interiors بتبني الحيطة والسقف والأرضية والباب."
-    },
-    {
-      "id": "shed_ne",
-      "position": [
-        23,
-        0,
-        -23
-      ],
-      "size": [
-        7,
-        4.2,
-        6
-      ],
-      "rotation_y": 0,
-      "material": "wood_dark",
-      "zone": "arena",
-      "floors": 1,
-      "roof": true,
-      "enterable": true,
-      "cluster": 2,
-      "dress_material": true
-    },
-    {
-      "id": "shed_sw",
-      "position": [
-        -23,
-        0,
-        23
-      ],
-      "size": [
-        7,
-        4.2,
-        6
-      ],
-      "rotation_y": 0,
-      "material": "wood_dark",
-      "zone": "arena",
-      "floors": 1,
-      "roof": true,
-      "enterable": true,
-      "cluster": 2,
-      "dress_material": true
-    }
-  ],
-  "walls": [
-    {
-      "id": "belt_base_0",
-      "position": [
-        0,
-        1.0,
-        -33.0
-      ],
-      "size": [
-        66.0,
-        2.0,
-        0.6
-      ],
-      "material": "container_navy",
-      "solid": true
-    },
-    {
-      "id": "belt_top_0_0",
-      "position": [
-        -26.6,
-        2.3,
-        -33.0
-      ],
-      "size": [
-        12.8,
-        0.6,
-        0.6
-      ],
-      "material": "container_navy",
-      "rotation_y": 3,
-      "solid": true
-    },
-    {
-      "id": "belt_top_0_1",
-      "position": [
-        -13.3,
-        2.8,
-        -33.0
-      ],
-      "size": [
-        12.8,
-        1.6,
-        0.6
-      ],
-      "material": "container_beige",
-      "rotation_y": -4,
-      "solid": true
-    },
-    {
-      "id": "belt_top_0_2",
-      "position": [
-        0.0,
-        3.6,
-        -33.0
-      ],
-      "size": [
-        12.8,
-        3.2,
-        0.6
-      ],
-      "material": "container_navy",
-      "rotation_y": 5,
-      "solid": true
-    },
-    {
-      "id": "belt_top_0_3",
-      "position": [
-        13.3,
-        2.8,
-        -33.0
-      ],
-      "size": [
-        12.8,
-        1.6,
-        0.6
-      ],
-      "material": "container_green",
-      "rotation_y": -3,
-      "solid": true
-    },
-    {
-      "id": "belt_top_0_4",
-      "position": [
-        26.6,
-        2.3,
-        -33.0
-      ],
-      "size": [
-        12.8,
-        0.6,
-        0.6
-      ],
-      "material": "container_beige",
-      "rotation_y": 4,
-      "solid": true
-    },
-    {
-      "id": "belt_base_1",
-      "position": [
-        33.0,
-        1.0,
-        0
-      ],
-      "size": [
-        0.6,
-        2.0,
-        66.0
-      ],
-      "material": "container_navy",
-      "solid": true
-    },
-    {
-      "id": "belt_top_1_0",
-      "position": [
-        33.0,
-        2.3,
-        -26.6
-      ],
-      "size": [
-        0.6,
-        0.6,
-        12.8
-      ],
-      "material": "container_navy",
-      "rotation_y": -3,
-      "solid": true
-    },
-    {
-      "id": "belt_top_1_1",
-      "position": [
-        33.0,
-        2.8,
-        -13.3
-      ],
-      "size": [
-        0.6,
-        1.6,
-        12.8
-      ],
-      "material": "container_beige",
-      "rotation_y": 4,
-      "solid": true
-    },
-    {
-      "id": "belt_top_1_2",
-      "position": [
-        33.0,
-        3.6,
-        0.0
-      ],
-      "size": [
-        0.6,
-        3.2,
-        12.8
-      ],
-      "material": "container_navy",
-      "rotation_y": -5,
-      "solid": true
-    },
-    {
-      "id": "belt_top_1_3",
-      "position": [
-        33.0,
-        2.8,
-        13.3
-      ],
-      "size": [
-        0.6,
-        1.6,
-        12.8
-      ],
-      "material": "container_green",
-      "rotation_y": 3,
-      "solid": true
-    },
-    {
-      "id": "belt_top_1_4",
-      "position": [
-        33.0,
-        2.3,
-        26.6
-      ],
-      "size": [
-        0.6,
-        0.6,
-        12.8
-      ],
-      "material": "container_beige",
-      "rotation_y": -4,
-      "solid": true
-    },
-    {
-      "id": "belt_base_2",
-      "position": [
-        0,
-        1.0,
-        33.0
-      ],
-      "size": [
-        66.0,
-        2.0,
-        0.6
-      ],
-      "material": "container_navy",
-      "solid": true
-    },
-    {
-      "id": "belt_top_2_0",
-      "position": [
-        -26.6,
-        2.3,
-        33.0
-      ],
-      "size": [
-        12.8,
-        0.6,
-        0.6
-      ],
-      "material": "container_navy",
-      "rotation_y": 3,
-      "solid": true
-    },
-    {
-      "id": "belt_top_2_1",
-      "position": [
-        -13.3,
-        2.8,
-        33.0
-      ],
-      "size": [
-        12.8,
-        1.6,
-        0.6
-      ],
-      "material": "container_beige",
-      "rotation_y": -4,
-      "solid": true
-    },
-    {
-      "id": "belt_top_2_2",
-      "position": [
-        0.0,
-        3.6,
-        33.0
-      ],
-      "size": [
-        12.8,
-        3.2,
-        0.6
-      ],
-      "material": "container_navy",
-      "rotation_y": 5,
-      "solid": true
-    },
-    {
-      "id": "belt_top_2_3",
-      "position": [
-        13.3,
-        2.8,
-        33.0
-      ],
-      "size": [
-        12.8,
-        1.6,
-        0.6
-      ],
-      "material": "container_green",
-      "rotation_y": -3,
-      "solid": true
-    },
-    {
-      "id": "belt_top_2_4",
-      "position": [
-        26.6,
-        2.3,
-        33.0
-      ],
-      "size": [
-        12.8,
-        0.6,
-        0.6
-      ],
-      "material": "container_beige",
-      "rotation_y": 4,
-      "solid": true
-    },
-    {
-      "id": "belt_base_3",
-      "position": [
-        -33.0,
-        1.0,
-        0
-      ],
-      "size": [
-        0.6,
-        2.0,
-        66.0
-      ],
-      "material": "container_navy",
-      "solid": true
-    },
-    {
-      "id": "belt_top_3_0",
-      "position": [
-        -33.0,
-        2.3,
-        -26.6
-      ],
-      "size": [
-        0.6,
-        0.6,
-        12.8
-      ],
-      "material": "container_navy",
-      "rotation_y": -3,
-      "solid": true
-    },
-    {
-      "id": "belt_top_3_1",
-      "position": [
-        -33.0,
-        2.8,
-        -13.3
-      ],
-      "size": [
-        0.6,
-        1.6,
-        12.8
-      ],
-      "material": "container_beige",
-      "rotation_y": 4,
-      "solid": true
-    },
-    {
-      "id": "belt_top_3_2",
-      "position": [
-        -33.0,
-        3.6,
-        0.0
-      ],
-      "size": [
-        0.6,
-        3.2,
-        12.8
-      ],
-      "material": "container_navy",
-      "rotation_y": -5,
-      "solid": true
-    },
-    {
-      "id": "belt_top_3_3",
-      "position": [
-        -33.0,
-        2.8,
-        13.3
-      ],
-      "size": [
-        0.6,
-        1.6,
-        12.8
-      ],
-      "material": "container_green",
-      "rotation_y": 3,
-      "solid": true
-    },
-    {
-      "id": "belt_top_3_4",
-      "position": [
-        -33.0,
-        2.3,
-        26.6
-      ],
-      "size": [
-        0.6,
-        0.6,
-        12.8
-      ],
-      "material": "container_beige",
-      "rotation_y": -4,
-      "solid": true
-    }
-  ],
-  "cover": [
-    {
-      "id": "ring_container_0",
-      "type": "container",
-      "position": [
-        16.26,
-        0,
-        16.26
-      ],
-      "size": [
-        6,
-        2.6,
-        2.5
-      ],
-      "rotation_y": 45,
-      "material": "container_beige"
-    },
-    {
-      "id": "ring_container_1",
-      "type": "container",
-      "position": [
-        -16.26,
-        0,
-        16.26
-      ],
-      "size": [
-        6,
-        2.6,
-        2.5
-      ],
-      "rotation_y": 135,
-      "material": "container_navy"
-    },
-    {
-      "id": "ring_container_2",
-      "type": "container",
-      "position": [
-        -16.26,
-        0,
-        -16.26
-      ],
-      "size": [
-        6,
-        2.6,
-        2.5
-      ],
-      "rotation_y": 45,
-      "material": "container_beige"
-    },
-    {
-      "id": "ring_container_3",
-      "type": "container",
-      "position": [
-        16.26,
-        0,
-        -16.26
-      ],
-      "size": [
-        6,
-        2.6,
-        2.5
-      ],
-      "rotation_y": 135,
-      "material": "container_navy"
-    },
-    {
-      "id": "lane_0",
-      "position": [
-        -14.0,
-        0,
-        11.5
-      ],
-      "size": [
-        6.06,
-        2.59,
-        2.44
-      ],
-      "rotation_y": 0,
-      "type": "container",
-      "material": "container_green"
-    },
-    {
-      "id": "lane_1",
-      "position": [
-        -6.5,
-        0,
-        11.5
-      ],
-      "size": [
-        6.06,
-        2.59,
-        2.44
-      ],
-      "rotation_y": 0,
-      "type": "container",
-      "material": "container_beige"
-    },
-    {
-      "id": "lane_2",
-      "position": [
-        6.5,
-        0,
-        11.5
-      ],
-      "size": [
-        6.06,
-        2.59,
-        2.44
-      ],
-      "rotation_y": 0,
-      "type": "container",
-      "material": "container_green"
-    },
-    {
-      "id": "lane_3",
-      "position": [
-        14.0,
-        0,
-        11.5
-      ],
-      "size": [
-        6.06,
-        2.59,
-        2.44
-      ],
-      "rotation_y": 0,
-      "type": "container",
-      "material": "container_navy"
-    },
-    {
-      "id": "lane_4",
-      "position": [
-        -14.0,
-        0,
-        -11.5
-      ],
-      "size": [
-        6.06,
-        2.59,
-        2.44
-      ],
-      "rotation_y": 0,
-      "type": "container",
-      "material": "container_green"
-    },
-    {
-      "id": "lane_5",
-      "position": [
-        -6.5,
-        0,
-        -11.5
-      ],
-      "size": [
-        6.06,
-        2.59,
-        2.44
-      ],
-      "rotation_y": 0,
-      "type": "container",
-      "material": "container_beige"
-    },
-    {
-      "id": "lane_6",
-      "position": [
-        6.5,
-        0,
-        -11.5
-      ],
-      "size": [
-        6.06,
-        2.59,
-        2.44
-      ],
-      "rotation_y": 0,
-      "type": "container",
-      "material": "container_navy"
-    },
-    {
-      "id": "lane_7",
-      "position": [
-        14.0,
-        0,
-        -11.5
-      ],
-      "size": [
-        6.06,
-        2.59,
-        2.44
-      ],
-      "rotation_y": 0,
-      "type": "container",
-      "material": "container_green"
-    },
-    {
-      "id": "lane_8",
-      "position": [
-        -9.0,
-        0,
-        16.5
-      ],
-      "size": [
-        6.06,
-        2.59,
-        2.44
-      ],
-      "rotation_y": 0,
-      "type": "container",
-      "material": "container_green"
-    },
-    {
-      "id": "lane_9",
-      "position": [
-        9.0,
-        0,
-        16.5
-      ],
-      "size": [
-        6.06,
-        2.59,
-        2.44
-      ],
-      "rotation_y": 0,
-      "type": "container",
-      "material": "container_beige"
-    },
-    {
-      "id": "lane_s0",
-      "position": [
-        -13.45,
-        2.59,
-        11.5
-      ],
-      "size": [
-        6.06,
-        2.59,
-        2.44
-      ],
-      "rotation_y": 0,
-      "type": "container",
-      "material": "container_green"
-    },
-    {
-      "id": "lane_s1",
-      "position": [
-        13.45,
-        2.59,
-        11.5
-      ],
-      "size": [
-        6.06,
-        2.59,
-        2.44
-      ],
-      "rotation_y": 0,
-      "type": "container",
-      "material": "container_navy"
-    },
-    {
-      "id": "lane_s2",
-      "position": [
-        -5.95,
-        2.59,
-        -11.5
-      ],
-      "size": [
-        6.06,
-        2.59,
-        2.44
-      ],
-      "rotation_y": 0,
-      "type": "container",
-      "material": "container_beige"
-    },
-    {
-      "id": "lane_s3",
-      "position": [
-        5.95,
-        2.59,
-        -11.5
-      ],
-      "size": [
-        6.06,
-        2.59,
-        2.44
-      ],
-      "rotation_y": 0,
-      "type": "container",
-      "material": "container_navy"
-    }
-  ],
-  "trees": [],
-  "tall_grass": [],
-  "spawns": {
-    "team_a": [
-      {
-        "id": "spawn_a_0",
-        "position": [
-          -2.5,
-          0,
-          -26
-        ],
-        "rotation_y": 0
-      },
-      {
-        "id": "spawn_a_1",
-        "position": [
-          0,
-          0,
-          -26
-        ],
-        "rotation_y": 0
-      },
-      {
-        "id": "spawn_a_2",
-        "position": [
-          2.5,
-          0,
-          -26
-        ],
-        "rotation_y": 0
-      }
-    ],
-    "team_b": [
-      {
-        "id": "spawn_b_0",
-        "position": [
-          -2.5,
-          0,
-          26
-        ],
-        "rotation_y": 180
-      },
-      {
-        "id": "spawn_b_1",
-        "position": [
-          0,
-          0,
-          26
-        ],
-        "rotation_y": 180
-      },
-      {
-        "id": "spawn_b_2",
-        "position": [
-          2.5,
-          0,
-          26
-        ],
-        "rotation_y": 180
-      }
-    ],
-    "solo_drop_zones": [
-      {
-        "id": "drop_0",
-        "position": [
-          0,
-          45,
-          0
-        ],
-        "radius_m": 10
-      },
-      {
-        "id": "drop_1",
-        "position": [
-          0,
-          45,
-          -18
-        ],
-        "radius_m": 8
-      },
-      {
-        "id": "drop_2",
-        "position": [
-          0,
-          45,
-          18
-        ],
-        "radius_m": 8
-      },
-      {
-        "id": "drop_3",
-        "position": [
-          18,
-          45,
-          0
-        ],
-        "radius_m": 8
-      }
-    ]
-  },
-  "loot_points": [
-    {
-      "id": "loot_wh_0",
-      "position": [
-        -7,
-        0,
-        -4
-      ],
-      "tier": "rare",
-      "kind": "crate"
-    },
-    {
-      "id": "loot_wh_1",
-      "position": [
-        7,
-        0,
-        -4
-      ],
-      "tier": "rare",
-      "kind": "crate"
-    },
-    {
-      "id": "loot_wh_2",
-      "position": [
-        -7,
-        0,
-        4
-      ],
-      "tier": "rare",
-      "kind": "crate"
-    },
-    {
-      "id": "loot_wh_3",
-      "position": [
-        7,
-        0,
-        4
-      ],
-      "tier": "rare",
-      "kind": "crate"
-    },
-    {
-      "id": "loot_wh_4",
-      "position": [
-        -7,
-        0,
-        0
-      ],
-      "tier": "rare",
-      "kind": "crate"
-    },
-    {
-      "id": "loot_wh_5",
-      "position": [
-        7,
-        0,
-        0
-      ],
-      "tier": "rare",
-      "kind": "crate"
-    },
-    {
-      "id": "loot_yard_0",
-      "position": [
-        0,
-        0,
-        -20
-      ],
-      "tier": "common",
-      "kind": "crate"
-    },
-    {
-      "id": "loot_yard_1",
-      "position": [
-        0,
-        0,
-        20
-      ],
-      "tier": "common",
-      "kind": "ground"
-    },
-    {
-      "id": "loot_yard_2",
-      "position": [
-        22,
-        0,
-        10
-      ],
-      "tier": "common",
-      "kind": "crate"
-    },
-    {
-      "id": "loot_yard_3",
-      "position": [
-        -22,
-        0,
-        10
-      ],
-      "tier": "common",
-      "kind": "ground"
-    },
-    {
-      "id": "loot_yard_4",
-      "position": [
-        22,
-        0,
-        -10
-      ],
-      "tier": "common",
-      "kind": "crate"
-    },
-    {
-      "id": "loot_yard_5",
-      "position": [
-        -22,
-        0,
-        -10
-      ],
-      "tier": "common",
-      "kind": "ground"
-    },
-    {
-      "id": "loot_yard_6",
-      "position": [
-        0,
-        0,
-        -12
-      ],
-      "tier": "common",
-      "kind": "crate"
-    },
-    {
-      "id": "loot_yard_7",
-      "position": [
-        0,
-        0,
-        12
-      ],
-      "tier": "common",
-      "kind": "ground"
-    },
-    {
-      "id": "loot_yard_8",
-      "position": [
-        -21,
-        0,
-        0
-      ],
-      "tier": "common",
-      "kind": "crate"
-    },
-    {
-      "id": "loot_yard_9",
-      "position": [
-        21,
-        0,
-        0
-      ],
-      "tier": "common",
-      "kind": "ground"
-    }
-  ],
-  "control_flags": [],
-  "safe_zones": [
-    {
-      "id": "safe_map_edge",
-      "type": "safe",
-      "center": [
-        0,
-        0
-      ],
-      "radius_m": 33
-    },
-    {
-      "id": "safe_team_a",
-      "type": "safe",
-      "center": [
-        0,
-        -26
-      ],
-      "radius_m": 7
-    },
-    {
-      "id": "safe_team_b",
-      "type": "safe",
-      "center": [
-        0,
-        26
-      ],
-      "radius_m": 7
-    }
-  ],
-  "vehicle_spawns": [],
-  "routes": [],
-  "notes": [
-    "الأرضية سطر واحد: ground_main بـmaterial dirt_road - تتبدّل لـ grass لما مادة النجيلة تخلص، من غير أي تغيير تاني في الخريطة.",
-    "ساحة ٦٤×٦٤، الحيط المحيط والبوابات مسؤولية arenaRing في اللودر - مفيش perimeter ولا spawn walls هنا بقرار من ميدان.",
-    "الورشة جناحين خشب ١٠×١٨ كل واحد بدورين، بينهم ممر ٤ متر مفتوح من -z لـ+z: تدخلها من ناحية الفريقين وتعدّي منها.",
-    "اللودر بيرمي أي مبنى فوق حد معيّن على المسار الصغير (١٢ مبني نزلوا ٥)، فالهيكل ٤ مباني بس عشان مايتكسّرش.",
-    "الغطا كله بأنواع المحرك: container, jersey, block, wall, sandbag, crates. الكونتينرات هي الغطا الأساسي زي الفيديوهات.",
-    "سبان أ في الجنوب (z = -26) وسبان ب في الشمال (z = +26)، الفريقين متقابلين ومفصولين ٥٢ متر."
-  ],
-  "catwalk": [
-    {
-      "id": "deck_lane_s0",
-      "position": [
-        -13.45,
-        5.18,
-        11.5
-      ],
-      "size": [
-        6.0,
-        0.12,
-        2.44
-      ],
-      "material": "wood",
-      "solid": false,
-      "floor": true
-    },
-    {
-      "id": "step_lane_s0_0",
-      "position": [
-        -18.3,
-        0.37,
-        13.57
-      ],
-      "size": [
-        0.95,
-        0.12,
-        1.7
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": true
-    },
-    {
-      "id": "step_lane_s0_1",
-      "position": [
-        -19.25,
-        0.74,
-        13.57
-      ],
-      "size": [
-        0.95,
-        0.12,
-        1.7
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": true
-    },
-    {
-      "id": "step_lane_s0_2",
-      "position": [
-        -20.2,
-        1.1099999999999999,
-        13.57
-      ],
-      "size": [
-        0.95,
-        0.12,
-        1.7
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": true
-    },
-    {
-      "id": "step_lane_s0_3",
-      "position": [
-        -21.15,
-        1.48,
-        13.57
-      ],
-      "size": [
-        0.95,
-        0.12,
-        1.7
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": true
-    },
-    {
-      "id": "step_lane_s0_4",
-      "position": [
-        -22.1,
-        1.85,
-        13.57
-      ],
-      "size": [
-        0.95,
-        0.12,
-        1.7
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": true
-    },
-    {
-      "id": "step_lane_s0_5",
-      "position": [
-        -23.05,
-        2.2199999999999998,
-        13.57
-      ],
-      "size": [
-        0.95,
-        0.12,
-        1.7
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": true
-    },
-    {
-      "id": "step_lane_s0_6",
-      "position": [
-        -24.0,
-        2.59,
-        13.57
-      ],
-      "size": [
-        0.95,
-        0.12,
-        1.7
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": true
-    },
-    {
-      "id": "deck_lane_s1",
-      "position": [
-        13.45,
-        5.18,
-        11.5
-      ],
-      "size": [
-        6.0,
-        0.12,
-        2.44
-      ],
-      "material": "wood",
-      "solid": false,
-      "floor": true
-    },
-    {
-      "id": "step_lane_s1_0",
-      "position": [
-        9.7,
-        0.37,
-        13.57
-      ],
-      "size": [
-        0.95,
-        0.12,
-        1.7
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": true
-    },
-    {
-      "id": "step_lane_s1_1",
-      "position": [
-        8.75,
-        0.74,
-        13.57
-      ],
-      "size": [
-        0.95,
-        0.12,
-        1.7
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": true
-    },
-    {
-      "id": "step_lane_s1_2",
-      "position": [
-        7.799999999999999,
-        1.1099999999999999,
-        13.57
-      ],
-      "size": [
-        0.95,
-        0.12,
-        1.7
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": true
-    },
-    {
-      "id": "step_lane_s1_3",
-      "position": [
-        6.85,
-        1.48,
-        13.57
-      ],
-      "size": [
-        0.95,
-        0.12,
-        1.7
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": true
-    },
-    {
-      "id": "step_lane_s1_4",
-      "position": [
-        5.8999999999999995,
-        1.85,
-        13.57
-      ],
-      "size": [
-        0.95,
-        0.12,
-        1.7
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": true
-    },
-    {
-      "id": "step_lane_s1_5",
-      "position": [
-        4.949999999999999,
-        2.2199999999999998,
-        13.57
-      ],
-      "size": [
-        0.95,
-        0.12,
-        1.7
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": true
-    },
-    {
-      "id": "step_lane_s1_6",
-      "position": [
-        4.0,
-        2.59,
-        13.57
-      ],
-      "size": [
-        0.95,
-        0.12,
-        1.7
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": true
-    },
-    {
-      "id": "deck_lane_s2",
-      "position": [
-        -5.95,
-        5.18,
-        -11.5
-      ],
-      "size": [
-        6.0,
-        0.12,
-        2.44
-      ],
-      "material": "wood",
-      "solid": false,
-      "floor": true
-    },
-    {
-      "id": "step_lane_s2_0",
-      "position": [
-        -10.8,
-        0.37,
-        -13.57
-      ],
-      "size": [
-        0.95,
-        0.12,
-        1.7
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": true
-    },
-    {
-      "id": "step_lane_s2_1",
-      "position": [
-        -11.75,
-        0.74,
-        -13.57
-      ],
-      "size": [
-        0.95,
-        0.12,
-        1.7
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": true
-    },
-    {
-      "id": "step_lane_s2_2",
-      "position": [
-        -12.700000000000001,
-        1.1099999999999999,
-        -13.57
-      ],
-      "size": [
-        0.95,
-        0.12,
-        1.7
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": true
-    },
-    {
-      "id": "step_lane_s2_3",
-      "position": [
-        -13.65,
-        1.48,
-        -13.57
-      ],
-      "size": [
-        0.95,
-        0.12,
-        1.7
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": true
-    },
-    {
-      "id": "step_lane_s2_4",
-      "position": [
-        -14.600000000000001,
-        1.85,
-        -13.57
-      ],
-      "size": [
-        0.95,
-        0.12,
-        1.7
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": true
-    },
-    {
-      "id": "step_lane_s2_5",
-      "position": [
-        -15.55,
-        2.2199999999999998,
-        -13.57
-      ],
-      "size": [
-        0.95,
-        0.12,
-        1.7
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": true
-    },
-    {
-      "id": "step_lane_s2_6",
-      "position": [
-        -16.5,
-        2.59,
-        -13.57
-      ],
-      "size": [
-        0.95,
-        0.12,
-        1.7
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": true
-    },
-    {
-      "id": "deck_lane_s3",
-      "position": [
-        5.95,
-        5.18,
-        -11.5
-      ],
-      "size": [
-        6.0,
-        0.12,
-        2.44
-      ],
-      "material": "wood",
-      "solid": false,
-      "floor": true
-    },
-    {
-      "id": "step_lane_s3_0",
-      "position": [
-        2.2,
-        0.37,
-        -13.57
-      ],
-      "size": [
-        0.95,
-        0.12,
-        1.7
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": true
-    },
-    {
-      "id": "step_lane_s3_1",
-      "position": [
-        1.2500000000000002,
-        0.74,
-        -13.57
-      ],
-      "size": [
-        0.95,
-        0.12,
-        1.7
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": true
-    },
-    {
-      "id": "step_lane_s3_2",
-      "position": [
-        0.30000000000000027,
-        1.1099999999999999,
-        -13.57
-      ],
-      "size": [
-        0.95,
-        0.12,
-        1.7
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": true
-    },
-    {
-      "id": "step_lane_s3_3",
-      "position": [
-        -0.6499999999999995,
-        1.48,
-        -13.57
-      ],
-      "size": [
-        0.95,
-        0.12,
-        1.7
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": true
-    },
-    {
-      "id": "step_lane_s3_4",
-      "position": [
-        -1.5999999999999996,
-        1.85,
-        -13.57
-      ],
-      "size": [
-        0.95,
-        0.12,
-        1.7
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": true
-    },
-    {
-      "id": "step_lane_s3_5",
-      "position": [
-        -2.55,
-        2.2199999999999998,
-        -13.57
-      ],
-      "size": [
-        0.95,
-        0.12,
-        1.7
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": true
-    },
-    {
-      "id": "step_lane_s3_6",
-      "position": [
-        -3.499999999999999,
-        2.59,
-        -13.57
-      ],
-      "size": [
-        0.95,
-        0.12,
-        1.7
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": true
-    },
-    {
-      "id": "stairbody_s0_0",
-      "position": [
-        -18.3,
-        0.155,
-        14.245
-      ],
-      "size": [
-        0.95,
-        0.31,
-        0.35
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": false
-    },
-    {
-      "id": "stairbody_s0_1",
-      "position": [
-        -19.25,
-        0.34,
-        14.245
-      ],
-      "size": [
-        0.95,
-        0.68,
-        0.35
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": false
-    },
-    {
-      "id": "stairbody_s0_2",
-      "position": [
-        -20.2,
-        0.525,
-        14.245
-      ],
-      "size": [
-        0.95,
-        1.05,
-        0.35
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": false
-    },
-    {
-      "id": "stairbody_s0_3",
-      "position": [
-        -21.15,
-        0.71,
-        14.245
-      ],
-      "size": [
-        0.95,
-        1.42,
-        0.35
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": false
-    },
-    {
-      "id": "stairbody_s0_4",
-      "position": [
-        -22.1,
-        0.895,
-        14.245
-      ],
-      "size": [
-        0.95,
-        1.79,
-        0.35
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": false
-    },
-    {
-      "id": "stairbody_s0_5",
-      "position": [
-        -23.05,
-        1.08,
-        14.245
-      ],
-      "size": [
-        0.95,
-        2.16,
-        0.35
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": false
-    },
-    {
-      "id": "stairbody_s0_6",
-      "position": [
-        -24.0,
-        1.265,
-        14.245
-      ],
-      "size": [
-        0.95,
-        2.53,
-        0.35
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": false
-    },
-    {
-      "id": "stairbody_s1_0",
-      "position": [
-        9.7,
-        0.155,
-        14.245
-      ],
-      "size": [
-        0.95,
-        0.31,
-        0.35
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": false
-    },
-    {
-      "id": "stairbody_s1_1",
-      "position": [
-        8.75,
-        0.34,
-        14.245
-      ],
-      "size": [
-        0.95,
-        0.68,
-        0.35
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": false
-    },
-    {
-      "id": "stairbody_s1_2",
-      "position": [
-        7.799999999999999,
-        0.525,
-        14.245
-      ],
-      "size": [
-        0.95,
-        1.05,
-        0.35
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": false
-    },
-    {
-      "id": "stairbody_s1_3",
-      "position": [
-        6.85,
-        0.71,
-        14.245
-      ],
-      "size": [
-        0.95,
-        1.42,
-        0.35
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": false
-    },
-    {
-      "id": "stairbody_s1_4",
-      "position": [
-        5.8999999999999995,
-        0.895,
-        14.245
-      ],
-      "size": [
-        0.95,
-        1.79,
-        0.35
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": false
-    },
-    {
-      "id": "stairbody_s1_5",
-      "position": [
-        4.949999999999999,
-        1.08,
-        14.245
-      ],
-      "size": [
-        0.95,
-        2.16,
-        0.35
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": false
-    },
-    {
-      "id": "stairbody_s1_6",
-      "position": [
-        4.0,
-        1.265,
-        14.245
-      ],
-      "size": [
-        0.95,
-        2.53,
-        0.35
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": false
-    },
-    {
-      "id": "stairbody_s2_0",
-      "position": [
-        -10.8,
-        0.155,
-        -14.245
-      ],
-      "size": [
-        0.95,
-        0.31,
-        0.35
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": false
-    },
-    {
-      "id": "stairbody_s2_1",
-      "position": [
-        -11.75,
-        0.34,
-        -14.245
-      ],
-      "size": [
-        0.95,
-        0.68,
-        0.35
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": false
-    },
-    {
-      "id": "stairbody_s2_2",
-      "position": [
-        -12.700000000000001,
-        0.525,
-        -14.245
-      ],
-      "size": [
-        0.95,
-        1.05,
-        0.35
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": false
-    },
-    {
-      "id": "stairbody_s2_3",
-      "position": [
-        -13.65,
-        0.71,
-        -14.245
-      ],
-      "size": [
-        0.95,
-        1.42,
-        0.35
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": false
-    },
-    {
-      "id": "stairbody_s2_4",
-      "position": [
-        -14.600000000000001,
-        0.895,
-        -14.245
-      ],
-      "size": [
-        0.95,
-        1.79,
-        0.35
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": false
-    },
-    {
-      "id": "stairbody_s2_5",
-      "position": [
-        -15.55,
-        1.08,
-        -14.245
-      ],
-      "size": [
-        0.95,
-        2.16,
-        0.35
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": false
-    },
-    {
-      "id": "stairbody_s2_6",
-      "position": [
-        -16.5,
-        1.265,
-        -14.245
-      ],
-      "size": [
-        0.95,
-        2.53,
-        0.35
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": false
-    },
-    {
-      "id": "stairbody_s3_0",
-      "position": [
-        2.2,
-        0.155,
-        -14.245
-      ],
-      "size": [
-        0.95,
-        0.31,
-        0.35
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": false
-    },
-    {
-      "id": "stairbody_s3_1",
-      "position": [
-        1.2500000000000002,
-        0.34,
-        -14.245
-      ],
-      "size": [
-        0.95,
-        0.68,
-        0.35
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": false
-    },
-    {
-      "id": "stairbody_s3_2",
-      "position": [
-        0.30000000000000027,
-        0.525,
-        -14.245
-      ],
-      "size": [
-        0.95,
-        1.05,
-        0.35
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": false
-    },
-    {
-      "id": "stairbody_s3_3",
-      "position": [
-        -0.6499999999999995,
-        0.71,
-        -14.245
-      ],
-      "size": [
-        0.95,
-        1.42,
-        0.35
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": false
-    },
-    {
-      "id": "stairbody_s3_4",
-      "position": [
-        -1.5999999999999996,
-        0.895,
-        -14.245
-      ],
-      "size": [
-        0.95,
-        1.79,
-        0.35
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": false
-    },
-    {
-      "id": "stairbody_s3_5",
-      "position": [
-        -2.55,
-        1.08,
-        -14.245
-      ],
-      "size": [
-        0.95,
-        2.16,
-        0.35
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": false
-    },
-    {
-      "id": "stairbody_s3_6",
-      "position": [
-        -3.499999999999999,
-        1.265,
-        -14.245
-      ],
-      "size": [
-        0.95,
-        2.53,
-        0.35
-      ],
-      "material": "container_navy",
-      "solid": false,
-      "floor": false
-    }
+  "ground_look": "paving",
+  "env_props": [
+   {
+    "id": "wh",
+    "file": "warehouse",
+    "x": -20,
+    "z": -8,
+    "ry": 0
+   },
+   {
+    "id": "fac",
+    "file": "factory_hall",
+    "x": 29,
+    "z": -8,
+    "ry": 0
+   },
+   {
+    "id": "car",
+    "file": "car_workshop",
+    "x": -24,
+    "z": 26,
+    "ry": 0
+   },
+   {
+    "id": "twr",
+    "file": "military_guard_tower",
+    "x": 4,
+    "z": 30,
+    "ry": 0
+   },
+   {
+    "id": "s0",
+    "file": "container_stack_40ft_two_high",
+    "x": 8,
+    "z": -32,
+    "ry": 0
+   },
+   {
+    "id": "s1",
+    "file": "container_stack_40ft_two_high",
+    "x": 8,
+    "z": -17.14,
+    "ry": 0
+   },
+   {
+    "id": "s2",
+    "file": "container_stack_40ft_two_high",
+    "x": 8,
+    "z": -2.52,
+    "ry": 0
+   },
+   {
+    "id": "s3",
+    "file": "container_stack_40ft_two_high",
+    "x": 8,
+    "z": 12.22,
+    "ry": 0
+   },
+   {
+    "id": "s4",
+    "file": "container_stack_20ft_three_high",
+    "x": -30,
+    "z": -33,
+    "ry": 0
+   },
+   {
+    "id": "s5",
+    "file": "container_stack_20ft_three_high",
+    "x": -22,
+    "z": -33,
+    "ry": 0
+   },
+   {
+    "id": "d1",
+    "file": "dumpster",
+    "x": -7,
+    "z": 11,
+    "ry": 0
+   },
+   {
+    "id": "cb1",
+    "file": "concrete_barricade",
+    "x": -14,
+    "z": -29,
+    "ry": 0
+   },
+   {
+    "id": "cn1",
+    "file": "camo_net_poles",
+    "x": -40,
+    "z": 16,
+    "ry": 0
+   },
+   {
+    "id": "rh1",
+    "file": "rubble_heap_large",
+    "x": -6,
+    "z": -38,
+    "ry": 0
+   }
   ]
+ },
+ "bounds": {
+  "size_m": [
+   92,
+   92
+  ],
+  "min": [
+   -46,
+   -46
+  ],
+  "max": [
+   46,
+   46
+  ],
+  "hard_wall": true,
+  "ceiling_m": 40
+ },
+ "ground": [
+  {
+   "id": "ground_main",
+   "position": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    108,
+    0.4,
+    108
+   ],
+   "rotation_y": 0,
+   "type": "ground",
+   "material": "sand"
+  }
+ ],
+ "areas": [
+  {
+   "id": "zone_warehouse",
+   "name_ar": "المخزن",
+   "name_en": "Warehouse",
+   "kind": "zone",
+   "center": [
+    0,
+    -8
+   ],
+   "size": [
+    92,
+    60
+   ]
+  },
+  {
+   "id": "zone_north",
+   "name_ar": "ناحية أ",
+   "name_en": "North Yard",
+   "kind": "zone",
+   "center": [
+    0,
+    -30
+   ],
+   "size": [
+    92,
+    32
+   ]
+  },
+  {
+   "id": "zone_south",
+   "name_ar": "ناحية ب",
+   "name_en": "South Yard",
+   "kind": "zone",
+   "center": [
+    0,
+    30
+   ],
+   "size": [
+    92,
+    32
+   ]
+  }
+ ],
+ "buildings": [
+  {
+   "id": "shed_ne",
+   "position": [
+    18,
+    0,
+    -39
+   ],
+   "size": [
+    7,
+    4.2,
+    6
+   ],
+   "rotation_y": 0,
+   "material": "wood_dark",
+   "zone": "arena",
+   "floors": 1,
+   "roof": true,
+   "enterable": true,
+   "cluster": 2,
+   "dress_material": true
+  },
+  {
+   "id": "shed_sw",
+   "position": [
+    18,
+    0,
+    38
+   ],
+   "size": [
+    7,
+    4.2,
+    6
+   ],
+   "rotation_y": 0,
+   "material": "wood_dark",
+   "zone": "arena",
+   "floors": 1,
+   "roof": true,
+   "enterable": true,
+   "cluster": 2,
+   "dress_material": true
+  }
+ ],
+ "walls": [
+  {
+   "id": "belt_base_0",
+   "position": [
+    0,
+    1.0,
+    -46.0
+   ],
+   "size": [
+    92.0,
+    2.0,
+    0.6
+   ],
+   "material": "container_navy",
+   "solid": true
+  },
+  {
+   "id": "belt_top_0_0",
+   "position": [
+    -37.0,
+    2.3,
+    -46.0
+   ],
+   "size": [
+    18.0,
+    0.6,
+    0.6
+   ],
+   "material": "container_navy",
+   "rotation_y": 3,
+   "solid": true
+  },
+  {
+   "id": "belt_top_0_1",
+   "position": [
+    -18.5,
+    2.8,
+    -46.0
+   ],
+   "size": [
+    18.0,
+    1.6,
+    0.6
+   ],
+   "material": "container_beige",
+   "rotation_y": -4,
+   "solid": true
+  },
+  {
+   "id": "belt_top_0_2",
+   "position": [
+    0.0,
+    3.6,
+    -46.0
+   ],
+   "size": [
+    18.0,
+    3.2,
+    0.6
+   ],
+   "material": "container_navy",
+   "rotation_y": 5,
+   "solid": true
+  },
+  {
+   "id": "belt_top_0_3",
+   "position": [
+    18.5,
+    2.8,
+    -46.0
+   ],
+   "size": [
+    18.0,
+    1.6,
+    0.6
+   ],
+   "material": "container_green",
+   "rotation_y": -3,
+   "solid": true
+  },
+  {
+   "id": "belt_top_0_4",
+   "position": [
+    37.0,
+    2.3,
+    -46.0
+   ],
+   "size": [
+    18.0,
+    0.6,
+    0.6
+   ],
+   "material": "container_beige",
+   "rotation_y": 4,
+   "solid": true
+  },
+  {
+   "id": "belt_base_1",
+   "position": [
+    46.0,
+    1.0,
+    0
+   ],
+   "size": [
+    0.6,
+    2.0,
+    92.0
+   ],
+   "material": "container_navy",
+   "solid": true
+  },
+  {
+   "id": "belt_top_1_0",
+   "position": [
+    46.0,
+    2.3,
+    -37.0
+   ],
+   "size": [
+    0.6,
+    0.6,
+    18.0
+   ],
+   "material": "container_navy",
+   "rotation_y": -3,
+   "solid": true
+  },
+  {
+   "id": "belt_top_1_1",
+   "position": [
+    46.0,
+    2.8,
+    -18.5
+   ],
+   "size": [
+    0.6,
+    1.6,
+    18.0
+   ],
+   "material": "container_beige",
+   "rotation_y": 4,
+   "solid": true
+  },
+  {
+   "id": "belt_top_1_2",
+   "position": [
+    46.0,
+    3.6,
+    0.0
+   ],
+   "size": [
+    0.6,
+    3.2,
+    18.0
+   ],
+   "material": "container_navy",
+   "rotation_y": -5,
+   "solid": true
+  },
+  {
+   "id": "belt_top_1_3",
+   "position": [
+    46.0,
+    2.8,
+    18.5
+   ],
+   "size": [
+    0.6,
+    1.6,
+    18.0
+   ],
+   "material": "container_green",
+   "rotation_y": 3,
+   "solid": true
+  },
+  {
+   "id": "belt_top_1_4",
+   "position": [
+    46.0,
+    2.3,
+    37.0
+   ],
+   "size": [
+    0.6,
+    0.6,
+    18.0
+   ],
+   "material": "container_beige",
+   "rotation_y": -4,
+   "solid": true
+  },
+  {
+   "id": "belt_base_2",
+   "position": [
+    0,
+    1.0,
+    46.0
+   ],
+   "size": [
+    92.0,
+    2.0,
+    0.6
+   ],
+   "material": "container_navy",
+   "solid": true
+  },
+  {
+   "id": "belt_top_2_0",
+   "position": [
+    -37.0,
+    2.3,
+    46.0
+   ],
+   "size": [
+    18.0,
+    0.6,
+    0.6
+   ],
+   "material": "container_navy",
+   "rotation_y": 3,
+   "solid": true
+  },
+  {
+   "id": "belt_top_2_1",
+   "position": [
+    -18.5,
+    2.8,
+    46.0
+   ],
+   "size": [
+    18.0,
+    1.6,
+    0.6
+   ],
+   "material": "container_beige",
+   "rotation_y": -4,
+   "solid": true
+  },
+  {
+   "id": "belt_top_2_2",
+   "position": [
+    0.0,
+    3.6,
+    46.0
+   ],
+   "size": [
+    18.0,
+    3.2,
+    0.6
+   ],
+   "material": "container_navy",
+   "rotation_y": 5,
+   "solid": true
+  },
+  {
+   "id": "belt_top_2_3",
+   "position": [
+    18.5,
+    2.8,
+    46.0
+   ],
+   "size": [
+    18.0,
+    1.6,
+    0.6
+   ],
+   "material": "container_green",
+   "rotation_y": -3,
+   "solid": true
+  },
+  {
+   "id": "belt_top_2_4",
+   "position": [
+    37.0,
+    2.3,
+    46.0
+   ],
+   "size": [
+    18.0,
+    0.6,
+    0.6
+   ],
+   "material": "container_beige",
+   "rotation_y": 4,
+   "solid": true
+  },
+  {
+   "id": "belt_base_3",
+   "position": [
+    -46.0,
+    1.0,
+    0
+   ],
+   "size": [
+    0.6,
+    2.0,
+    92.0
+   ],
+   "material": "container_navy",
+   "solid": true
+  },
+  {
+   "id": "belt_top_3_0",
+   "position": [
+    -46.0,
+    2.3,
+    -37.0
+   ],
+   "size": [
+    0.6,
+    0.6,
+    18.0
+   ],
+   "material": "container_navy",
+   "rotation_y": -3,
+   "solid": true
+  },
+  {
+   "id": "belt_top_3_1",
+   "position": [
+    -46.0,
+    2.8,
+    -18.5
+   ],
+   "size": [
+    0.6,
+    1.6,
+    18.0
+   ],
+   "material": "container_beige",
+   "rotation_y": 4,
+   "solid": true
+  },
+  {
+   "id": "belt_top_3_2",
+   "position": [
+    -46.0,
+    3.6,
+    0.0
+   ],
+   "size": [
+    0.6,
+    3.2,
+    18.0
+   ],
+   "material": "container_navy",
+   "rotation_y": -5,
+   "solid": true
+  },
+  {
+   "id": "belt_top_3_3",
+   "position": [
+    -46.0,
+    2.8,
+    18.5
+   ],
+   "size": [
+    0.6,
+    1.6,
+    18.0
+   ],
+   "material": "container_green",
+   "rotation_y": 3,
+   "solid": true
+  },
+  {
+   "id": "belt_top_3_4",
+   "position": [
+    -46.0,
+    2.3,
+    37.0
+   ],
+   "size": [
+    0.6,
+    0.6,
+    18.0
+   ],
+   "material": "container_beige",
+   "rotation_y": -4,
+   "solid": true
+  }
+ ],
+ "cover": [],
+ "trees": [],
+ "tall_grass": [],
+ "spawns": {
+  "team_a": [
+   {
+    "id": "spawn_a_0",
+    "position": [
+     -2.5,
+     0,
+     -26
+    ],
+    "rotation_y": 0
+   },
+   {
+    "id": "spawn_a_1",
+    "position": [
+     0,
+     0,
+     -26
+    ],
+    "rotation_y": 0
+   },
+   {
+    "id": "spawn_a_2",
+    "position": [
+     2.5,
+     0,
+     -26
+    ],
+    "rotation_y": 0
+   }
+  ],
+  "team_b": [
+   {
+    "id": "spawn_b_0",
+    "position": [
+     -2.5,
+     0,
+     26
+    ],
+    "rotation_y": 180
+   },
+   {
+    "id": "spawn_b_1",
+    "position": [
+     0,
+     0,
+     26
+    ],
+    "rotation_y": 180
+   },
+   {
+    "id": "spawn_b_2",
+    "position": [
+     2.5,
+     0,
+     26
+    ],
+    "rotation_y": 180
+   }
+  ],
+  "solo_drop_zones": [
+   {
+    "id": "drop_0",
+    "position": [
+     0,
+     45,
+     0
+    ],
+    "radius_m": 10
+   },
+   {
+    "id": "drop_1",
+    "position": [
+     0,
+     45,
+     -18
+    ],
+    "radius_m": 8
+   },
+   {
+    "id": "drop_2",
+    "position": [
+     0,
+     45,
+     18
+    ],
+    "radius_m": 8
+   },
+   {
+    "id": "drop_3",
+    "position": [
+     18,
+     45,
+     0
+    ],
+    "radius_m": 8
+   }
+  ]
+ },
+ "loot_points": [
+  {
+   "id": "loot_wh_0",
+   "position": [
+    -7,
+    0,
+    -4
+   ],
+   "tier": "rare",
+   "kind": "crate"
+  },
+  {
+   "id": "loot_wh_1",
+   "position": [
+    7,
+    0,
+    -4
+   ],
+   "tier": "rare",
+   "kind": "crate"
+  },
+  {
+   "id": "loot_wh_2",
+   "position": [
+    -7,
+    0,
+    4
+   ],
+   "tier": "rare",
+   "kind": "crate"
+  },
+  {
+   "id": "loot_wh_3",
+   "position": [
+    7,
+    0,
+    4
+   ],
+   "tier": "rare",
+   "kind": "crate"
+  },
+  {
+   "id": "loot_wh_4",
+   "position": [
+    -7,
+    0,
+    0
+   ],
+   "tier": "rare",
+   "kind": "crate"
+  },
+  {
+   "id": "loot_wh_5",
+   "position": [
+    7,
+    0,
+    0
+   ],
+   "tier": "rare",
+   "kind": "crate"
+  },
+  {
+   "id": "loot_yard_0",
+   "position": [
+    0,
+    0,
+    -20
+   ],
+   "tier": "common",
+   "kind": "crate"
+  },
+  {
+   "id": "loot_yard_1",
+   "position": [
+    0,
+    0,
+    20
+   ],
+   "tier": "common",
+   "kind": "ground"
+  },
+  {
+   "id": "loot_yard_2",
+   "position": [
+    22,
+    0,
+    10
+   ],
+   "tier": "common",
+   "kind": "crate"
+  },
+  {
+   "id": "loot_yard_3",
+   "position": [
+    -22,
+    0,
+    10
+   ],
+   "tier": "common",
+   "kind": "ground"
+  },
+  {
+   "id": "loot_yard_4",
+   "position": [
+    22,
+    0,
+    -10
+   ],
+   "tier": "common",
+   "kind": "crate"
+  },
+  {
+   "id": "loot_yard_5",
+   "position": [
+    -22,
+    0,
+    -10
+   ],
+   "tier": "common",
+   "kind": "ground"
+  },
+  {
+   "id": "loot_yard_6",
+   "position": [
+    0,
+    0,
+    -12
+   ],
+   "tier": "common",
+   "kind": "crate"
+  },
+  {
+   "id": "loot_yard_7",
+   "position": [
+    0,
+    0,
+    12
+   ],
+   "tier": "common",
+   "kind": "ground"
+  },
+  {
+   "id": "loot_yard_8",
+   "position": [
+    -21,
+    0,
+    0
+   ],
+   "tier": "common",
+   "kind": "crate"
+  },
+  {
+   "id": "loot_yard_9",
+   "position": [
+    21,
+    0,
+    0
+   ],
+   "tier": "common",
+   "kind": "ground"
+  }
+ ],
+ "control_flags": [],
+ "safe_zones": [
+  {
+   "id": "safe_map_edge",
+   "type": "safe",
+   "center": [
+    0,
+    0
+   ],
+   "radius_m": 33
+  },
+  {
+   "id": "safe_team_a",
+   "type": "safe",
+   "center": [
+    0,
+    -26
+   ],
+   "radius_m": 7
+  },
+  {
+   "id": "safe_team_b",
+   "type": "safe",
+   "center": [
+    0,
+    26
+   ],
+   "radius_m": 7
+  }
+ ],
+ "vehicle_spawns": [],
+ "routes": [],
+ "notes": [
+  "الأرضية سطر واحد: ground_main بـmaterial dirt_road - تتبدّل لـ grass لما مادة النجيلة تخلص، من غير أي تغيير تاني في الخريطة.",
+  "ساحة ٦٤×٦٤، الحيط المحيط والبوابات مسؤولية arenaRing في اللودر - مفيش perimeter ولا spawn walls هنا بقرار من ميدان.",
+  "الورشة جناحين خشب ١٠×١٨ كل واحد بدورين، بينهم ممر ٤ متر مفتوح من -z لـ+z: تدخلها من ناحية الفريقين وتعدّي منها.",
+  "اللودر بيرمي أي مبنى فوق حد معيّن على المسار الصغير (١٢ مبني نزلوا ٥)، فالهيكل ٤ مباني بس عشان مايتكسّرش.",
+  "الغطا كله بأنواع المحرك: container, jersey, block, wall, sandbag, crates. الكونتينرات هي الغطا الأساسي زي الفيديوهات.",
+  "سبان أ في الجنوب (z = -26) وسبان ب في الشمال (z = +26)، الفريقين متقابلين ومفصولين ٥٢ متر."
+ ],
+ "catwalk": [
+  {
+   "id": "deck_r0",
+   "position": [
+    8.0,
+    5.26,
+    -32.0
+   ],
+   "size": [
+    6.0,
+    0.12,
+    2.44
+   ],
+   "material": "wood",
+   "solid": false,
+   "floor": true
+  },
+  {
+   "id": "step_r0_0",
+   "position": [
+    3.15,
+    0.37,
+    -29.93
+   ],
+   "size": [
+    0.95,
+    0.12,
+    1.7
+   ],
+   "material": "container_navy",
+   "solid": false,
+   "floor": true
+  },
+  {
+   "id": "step_r0_1",
+   "position": [
+    2.2,
+    0.74,
+    -29.93
+   ],
+   "size": [
+    0.95,
+    0.12,
+    1.7
+   ],
+   "material": "container_navy",
+   "solid": false,
+   "floor": true
+  },
+  {
+   "id": "step_r0_2",
+   "position": [
+    1.25,
+    1.1099999999999999,
+    -29.93
+   ],
+   "size": [
+    0.95,
+    0.12,
+    1.7
+   ],
+   "material": "container_navy",
+   "solid": false,
+   "floor": true
+  },
+  {
+   "id": "step_r0_3",
+   "position": [
+    0.3,
+    1.48,
+    -29.93
+   ],
+   "size": [
+    0.95,
+    0.12,
+    1.7
+   ],
+   "material": "container_navy",
+   "solid": false,
+   "floor": true
+  },
+  {
+   "id": "step_r0_4",
+   "position": [
+    -0.65,
+    1.85,
+    -29.93
+   ],
+   "size": [
+    0.95,
+    0.12,
+    1.7
+   ],
+   "material": "container_navy",
+   "solid": false,
+   "floor": true
+  },
+  {
+   "id": "stairbody_s0_0",
+   "position": [
+    3.15,
+    0.155,
+    -29.255
+   ],
+   "size": [
+    0.95,
+    0.31,
+    0.35
+   ],
+   "material": "container_navy",
+   "solid": false,
+   "floor": false
+  },
+  {
+   "id": "stairbody_s0_1",
+   "position": [
+    2.2,
+    0.34,
+    -29.255
+   ],
+   "size": [
+    0.95,
+    0.68,
+    0.35
+   ],
+   "material": "container_navy",
+   "solid": false,
+   "floor": false
+  },
+  {
+   "id": "stairbody_s0_2",
+   "position": [
+    1.25,
+    0.525,
+    -29.255
+   ],
+   "size": [
+    0.95,
+    1.05,
+    0.35
+   ],
+   "material": "container_navy",
+   "solid": false,
+   "floor": false
+  },
+  {
+   "id": "stairbody_s0_3",
+   "position": [
+    0.3,
+    0.71,
+    -29.255
+   ],
+   "size": [
+    0.95,
+    1.42,
+    0.35
+   ],
+   "material": "container_navy",
+   "solid": false,
+   "floor": false
+  },
+  {
+   "id": "stairbody_s0_4",
+   "position": [
+    -0.65,
+    0.895,
+    -29.255
+   ],
+   "size": [
+    0.95,
+    1.79,
+    0.35
+   ],
+   "material": "container_navy",
+   "solid": false,
+   "floor": false
+  }
+ ]
 }

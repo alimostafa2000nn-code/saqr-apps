@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { mtnRing } from './mtnring.js';
 import { groundLook, isSahaMap, isSahaExact, mtnLookFor, midDunesFor, mapIdFromGlobals, groundMeshMatches, SAHA_OVERLAY } from './mapterrain.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { register, registry } from '../shared.js';
 import { mapFor, SHELL_OWNS, shellOwns, dressLateMeshes } from './world.js';
 import { sandGround } from './grounddetail.js';
@@ -575,6 +576,66 @@ function unregisterWorldArtMeshes() {
   return n;
 }
 
+
+/* ٩٦٣: أصول البيئة (GLB) من meta.env_props — كل أصل بيتدمج في ميش واحد (draw call واحد)،
+   قاعدته بتتحط على الأرض من الـbbox الحقيقي، وبيتسجّل صندوق تصادم في ctx.boxes. */
+function buildEnvProps(ctx, group) {
+  const list = (S.meta && S.meta.env_props) || (S.json && S.json.meta && S.json.meta.env_props) || [];
+  if (typeof window !== 'undefined') { window.__ENVN = list.length; window.__ENVDBG = { list: list.length, started: 0, merged: 0, mergeFail: [], loadFail: [], thrown: [] }; }
+  if (!list.length) return 0;
+  if (typeof GLTFLoader !== 'function') return 0;
+  const loader = new GLTFLoader();
+  let n = 0;
+  for (const e of list) {
+    const file = String(e.file || '');
+    if (!file) continue;
+    if (typeof window !== 'undefined' && window.__ENVDBG) window.__ENVDBG.started++;
+    loader.load('assets/models/env/' + file + '.glb', (gltf) => {
+      try {
+        const root = gltf.scene; root.updateMatrixWorld(true);
+        const geoms = [], mats = [];
+        root.traverse(o => {
+          if (!o.isMesh || !o.geometry) return;
+          const g = o.geometry.clone();
+          g.applyMatrix4(o.matrixWorld);
+          /* ٩٦٦: الأصول الجديدة Float32 بس مش كل primitive عنده نفس السمات (بعضها بلا uv)
+             وبعضها index وبعضها لأ — والدمج بيرفض الاختلاف. بنوحّد قبل الدمج. */
+          for (const k of Object.keys(g.attributes)) if (!/^(position|normal|uv)$/.test(k)) g.deleteAttribute(k);
+          if (!g.attributes.normal) g.computeVertexNormals();
+          if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+          geoms.push(g); mats.push(o.material);
+        });
+        if (geoms.length > 1) {
+          const anyIndexed = geoms.some(g => g.index);
+          const allIndexed = geoms.every(g => g.index);
+          if (anyIndexed && !allIndexed) {
+            for (let i = 0; i < geoms.length; i++) if (geoms[i].index) geoms[i] = geoms[i].toNonIndexed();
+          }
+        }
+        if (!geoms.length) return;
+        const merged = mergeGeometries(geoms, true);
+        if (!merged) { if (typeof window !== 'undefined' && window.__ENVDBG) window.__ENVDBG.mergeFail.push(file); return; }
+        merged.computeBoundingBox();
+        const bb = merged.boundingBox, sc = e.scale || 1;
+        const m = new THREE.Mesh(merged, mats);
+        m.name = 'env_' + file;
+        m.castShadow = true; m.receiveShadow = true;
+        m.scale.setScalar(sc);
+        m.rotation.y = (e.ry || 0) * Math.PI / 180;
+        /* ٩٦٧: الـpivot مش في نص الأصل — الموضع بيتحسب من مركز الـbbox المدمج مش من الأصل. */
+        const cx = (bb.min.x + bb.max.x) / 2, cz = (bb.min.z + bb.max.z) / 2;
+        m.position.set((e.x || 0) - cx * sc, (e.y || 0) - bb.min.y * sc, (e.z || 0) - cz * sc);
+        group.add(m);
+        const w = (bb.max.x - bb.min.x) * sc, d = (bb.max.z - bb.min.z) * sc, h = (bb.max.y - bb.min.y) * sc;
+        const q = Math.abs(Math.round((e.ry || 0) / 90)) % 2;
+        (ctx.boxes || (ctx.boxes = [])).push({ x: e.x || 0, z: e.z || 0, w: q ? d : w, d: q ? w : d, h, r: 0, k: 'building' });
+        n++;
+        if (typeof window !== 'undefined') { window.__ENV = (window.__ENV || 0) + 1; if (window.__ENVDBG) { window.__ENVDBG.merged++; (window.__ENVDBG.boxes = window.__ENVDBG.boxes || []).push({ f: file, w: +w.toFixed(2), d: +d.toFixed(2), h: +h.toFixed(2), minx: +bb.min.x.toFixed(2), maxx: +bb.max.x.toFixed(2), minz: +bb.min.z.toFixed(2), maxz: +bb.max.z.toFixed(2) }); } }
+      } catch (err) { if (typeof window !== 'undefined') { (window.__ENVERR = window.__ENVERR || []).push(file + ':' + (err && err.message)); if (window.__ENVDBG) window.__ENVDBG.thrown.push(file + ':' + (err && err.message)); } }
+    }, undefined, (err) => { if (typeof window !== 'undefined') { (window.__ENVERR = window.__ENVERR || []).push('load ' + file + ':' + (err && err.message)); if (window.__ENVDBG) window.__ENVDBG.loadFail.push(file + ':' + (err && err.message || err)); } });
+  }
+  return n;
+}
 function build() {
   const j = S.json; if (!j || !S.scene) return 0;
   R.r = rngOf(hash(S.mapId || 'map'));
@@ -1063,6 +1124,7 @@ function build() {
   try { applyGroundTextures(j); } catch (e) {}
   try { buildGroundOverlay(j, B); draws++; } catch (e) {}
   if (DECALS_ON) buildDecals(j, B).then(n => { if (n) { S.draws++; S.counts.decals = n; } }).catch(e => { try { console.warn('worldart decals failed:', e && e.message || e); } catch (x) {} });
+  try { buildEnvProps(S.ctx || { scene: S.scene }, group); } catch (e) { try { console.warn('env props failed', e && e.message); } catch (x) {} }
   S.draws = draws;
   S.counts = counts;
   S.built = true;
@@ -1829,6 +1891,7 @@ export async function loadAndBuild() {
     const raw = await r.json();                       // ٩٦٠: نص الخريطة الأصلي — __SCALED_MAP مش نسخة كاملة (مفيهوش meta)
     S.json = shared || raw;
     S.offRaw = (raw && raw.meta && raw.meta.scatter_off) || (shared && shared.meta && shared.meta.scatter_off) || null;
+    S.meta = (raw && raw.meta) || (shared && shared.meta) || {};   /* ٩٦٣: __SCALED_MAP مش فيه meta */
     S.mapId = id;
   } catch (e) {
     S.json = null; S.mapId = id;
