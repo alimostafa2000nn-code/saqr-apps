@@ -520,6 +520,21 @@ function scheduleIdle(fn) {
 const kindWarned = new Set();
 export function kindWarns() { return [...kindWarned]; }
 export function resetKindWarns() { kindWarned.clear(); }
+// ملخّص كل لايتات المشهد: بيجمع كل AmbientLight وكل HemisphereLight، مش آخر واحد بس.
+export function summarizeLights(scene) {
+  const out = { ambTotal: 0, ambLights: [], hemiTotal: 0, hemiLights: [], sun: null, sunCast: null, env: null };
+  if (!scene || typeof scene.traverse !== 'function') return out;
+  scene.traverse(o => {
+    if (!o) return;
+    if (o.isAmbientLight) { const v = o.intensity || 0; out.ambTotal += v; out.ambLights.push(+v.toFixed(3)); }
+    if (o.isHemisphereLight) { const v = o.intensity || 0; out.hemiTotal += v; out.hemiLights.push(+v.toFixed(3)); }
+    if (o.isDirectionalLight && o.castShadow) { out.sun = +(o.intensity || 0).toFixed(3); out.sunCast = true; }
+  });
+  if (scene.environmentIntensity != null) out.env = +scene.environmentIntensity.toFixed(3);
+  out.ambTotal = +out.ambTotal.toFixed(3);
+  out.hemiTotal = +out.hemiTotal.toFixed(3);
+  return out;
+}
 export function normKind(k, mesh) {
   // ٩١٩ج: النوع غير المسجّل كان بيقع على 'default' في صمت — ده اللي خلى كل جزء جديد
   // يطلع حجر باهت من غير ما حد يعرف. دلوقتي بيصرخ مرة واحدة لكل نوع، ويفضل يرجع default.
@@ -904,7 +919,10 @@ function applyTOD(h) {
   if (S.amb) { S.amb.color.setHex(0x8A7E6C); S.amb.intensity = 1.10 * (p.hemiI || 1); }   // ٨٦٥: ٠٫٢٢ ← ٠٫١٥   // ٨٤٦: كان ٠٫٥٩ × hemiI بلون بارد  // ٧٩٦: الظل يبقى رمادي مزرق مش أسود
   // ٩١٩: ٠.٢٠ ← ٠.٦٠. القياس: إطفاء الظل كله حرّك الضل ١٢ نقطة بس، والمحيط اترفع ٧.٣× وحرّك الـmean ١٦٪ —
   // يعني الضل بيتغذى من الهيمي والبيئة مش من S.amb. الهدف: أبيض في الضل ٩٠–١٢٠.
-  if (S.hemi) { S.hemi.color.copy(p.hemiSky); S.hemi.groundColor.copy(p.hemiGnd); S.hemi.intensity = p.hemiI * 0.60; }   // ٨٦٥: ٠٫٣٠ ← ٠٫٢٠   // ٨٤٦: ٠٫٤٨ ← ٠٫٣٠   // ٧٦٠: ظل أغمق = كونتراست
+  if (S.hemi) { S.hemi.color.copy(p.hemiSky); S.hemi.groundColor.copy(p.hemiGnd); S.hemi.intensity = p.hemiI * 0.60; }
+  // ٩١٩و: المحيط ممكن يكون أكتر من لايت واحد (S.amb هنا + FILL_AMBIENT في main.js:1575)،
+  // وأي قياس بياخد آخر واحد بيطلع رقم غلط (تقرير ٠٩:٢٢ طبع ٠.٠٨ بدل ١.٣١). الملخّص بيجمعهم.
+  if (S.scene && !window.__LIGHTS) window.__LIGHTS = () => summarizeLights(S.scene);   // ٨٦٥: ٠٫٣٠ ← ٠٫٢٠   // ٨٤٦: ٠٫٤٨ ← ٠٫٣٠   // ٧٦٠: ظل أغمق = كونتراست
   // أرضية للوش المظلوم: ضوء مالئ بارد من ناحية عكس الشمس، عشان الحيطة اللي في الضل تفضل حيطة مش فاضي
   if (S.fill) { S.fill.intensity = 0.06 + p.hemiI * 0.05; try { S.fill.color.setHex(0xC8CFD8); } catch (e) {} }   // ٨٤٦: كان 0x8fb0d8 بقوة ٠٫٣١
   if (S.scene) {
