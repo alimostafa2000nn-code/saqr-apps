@@ -138,6 +138,7 @@ try {
     : [{ out: OUT, px: PX, pz: PZ, yaw: YAW, pitch: PITCH, camyaw: CAMYAW, camdist: CAMDIST, lookat: LOOKAT, stamp: STAMP }];
   console.log('BATCH n=' + ITEMS.length);
   for (const it of ITEMS) {
+  await p.evaluate((v) => { window.__CALLSONLY = v; }, !!it.callsonly);
   const pose = await p.evaluate((a) => {
     const P = window.__PLAYER.P;
     if (a.px != null) P.x = +a.px; if (a.pz != null) P.z = +a.pz;
@@ -158,7 +159,7 @@ try {
     const pf = await p.evaluate(() => {
       const out = {};
       try { out.calls = window.__CALLS ? window.__CALLS() : null; } catch (e) { out.callsErr = String(e && e.message || e); }
-      try { out.perf = (window.__PERF && window.__PERF.state) ? window.__PERF.state() : null; } catch (e) { out.perfErr = String(e && e.message || e); }
+      if (!window.__CALLSONLY) { try { out.perf = (window.__PERF && window.__PERF.state) ? window.__PERF.state() : null; } catch (e) { out.perfErr = String(e && e.message || e); } }
       try { out.scene = (typeof window.__SCENESTATS === 'function') ? window.__SCENESTATS() : null; } catch (e) {}
       return out;
     });
