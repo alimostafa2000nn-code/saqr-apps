@@ -185,6 +185,26 @@ export const PBR_FOR = {
 // هو أقصى حاجة ممكنة (الـtint بيضرب فمستحيل يفتّح). فبنعيد رسم الصورة على كانفس بمنحنى رفع
 // (gamma ٠٫٥٥) + تقليل تشبّع (٠٫٥٥) + ضغط تباين حوالين ١٥٠ (٠٫٦٢) — الخشب يفتح والعروق تهدى.
 // المقاس: (89,51,19) L=57 → (134,121,105) L=123، والتباين 44 → 34.
+/* ٩٦١: noColor كان بيشيل الـcolour map خالص → لون مسطح من غير تضليع. دلوقتي بنحوّل الصاج
+   لصورة رمادية مرفوعة (×lift) فالـmap بيدي التفاصيل، والتلوينة (material.color) بتدي اللون.
+   رمادي مش ملوّن عشان لون التكستشر البني ميغيّرش هيو التلوينة. */
+function liftGrayCanvas(img, k) {
+  try {
+    const cv = document.createElement('canvas');
+    cv.width = img.width || img.naturalWidth || 512;
+    cv.height = img.height || img.naturalHeight || 512;
+    const x = cv.getContext('2d');
+    x.drawImage(img, 0, 0, cv.width, cv.height);
+    const d = x.getImageData(0, 0, cv.width, cv.height), a = d.data;
+    const g = k || 2.6;
+    for (let i = 0; i < a.length; i += 4) {
+      const L = Math.min(255, (0.299 * a[i] + 0.587 * a[i + 1] + 0.114 * a[i + 2]) * g);
+      a[i] = a[i + 1] = a[i + 2] = L;
+    }
+    x.putImageData(d, 0, 0);
+    return cv;
+  } catch (e) { return img; }
+}
 function bleachCanvas(img) {
   try {
     const cv = document.createElement('canvas');
@@ -216,6 +236,7 @@ function pbrTextures(kind) {
   const mk = (slot, srgb) => {
     const t = L.load(pbrFile(kind, slot), (tex) => {
       if (kind === 'wood' && slot === 'color') { try { tex.image = bleachCanvas(tex.image); tex.needsUpdate = true; } catch (e) {} }
+      if (cfg.noColor && slot === 'color') { try { tex.image = liftGrayCanvas(tex.image, cfg.lift || 2.6); tex.needsUpdate = true; } catch (e) {} }
     });
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.repeat.set(rep, rep);
@@ -226,7 +247,7 @@ function pbrTextures(kind) {
   /* ٩٥٦: noColor = المادة بتاخد normal + rough من التكستشر، والألابيدو لون مسطح من tint.
      لازم للحاويات: تكستشر الصاج متوسطه (87,41,24) غامق جداً، فأي تلوينة بتتضرب فيه بتبقى بني
      ومفيش فرق بين الأخضر والكحلي. كده التضليع يفضل والتلوينة تبان. */
-  const o = { color: cfg.noColor ? null : mk('color', true), normal: mk('normal', false), rough: mk('rough', false), cfg };
+  const o = { color: mk('color', true), normal: mk('normal', false), rough: mk('rough', false), cfg };
   if (cfg.metalMap) o.metal = mk('metal', false);
   PBR_CACHE[kind] = o; return o;
 }
