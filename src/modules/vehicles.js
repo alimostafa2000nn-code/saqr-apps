@@ -323,15 +323,18 @@ function addDetailKit(src, spec) {
     light(0.22, 0.10, 0.05, cx + W * 0.29, y0 + 0.60, zf + 0.03, DET.head); n++;
     light(0.16, 0.09, 0.04, cx - W * 0.33, y0 + 0.62, zr - 0.03, DET.tail); n++;
     light(0.16, 0.09, 0.04, cx + W * 0.33, y0 + 0.62, zr - 0.03, DET.tail); n++;
-    /* ٧) أقواس عجل مستديرة (نص طارة) فوق فتحة العجل المربعة — بتكسر الحدّة */
+    /* شريط أحمر عريض ورا (زي ببجي) */
+    light(Math.min(W * 0.62, bw * 1.7), 0.075, 0.035, cx, y0 + 0.74, zr - 0.025, DET.tail); n++;
+    /* ٧) أقواس عجل مستديرة (نص طارة) فوق فتحة العجل المربعة — بلون البودي وبسمك أكبر */
+    const archCol = paint.clone().multiplyScalar(0.82).getHex();
     for (const wn of WHEEL_NAMES) {
       const w = src.getObjectByName(wn);
       if (!w) continue;
-      const wr = Math.max(0.30, Math.min(0.62, (w.position.y || 0.42) * 1.12));
+      const wr = Math.max(0.34, Math.min(0.68, (w.position.y || 0.42) * 1.30));
       for (const sgn of [-1, 1]) {
         const ring = new THREE.Mesh(
-          new THREE.TorusGeometry(wr, 0.055, 6, 14, Math.PI),
-          new THREE.MeshLambertMaterial({ color: DET.trim }));
+          new THREE.TorusGeometry(wr, 0.095, 6, 14, Math.PI),
+          new THREE.MeshLambertMaterial({ color: archCol }));
         ring.position.set(cx + sgn * (bw + 0.012), y0 + (w.position.y || 0.42), cz + w.position.z);
         ring.rotation.y = Math.PI / 2;
         ring.castShadow = false; ring.receiveShadow = false;
@@ -347,7 +350,16 @@ function addDetailKit(src, spec) {
       }
       box(0.028, 0.032, 0.11, cx + sgn * (bw + 0.006), seamY + seamH * 0.30, cabZ + cabL * 0.02, DET.chrome); n++;
     }
-    if (!hasGlass) {
+    /* شبابيك جانبية: بتتضاف دايمًا — زجاج الموديل الجانبي بيطلع غامق جدًا،
+       واللوح الفاتح ده فوقه بيخلي الجنب زي القدام بالظبط. */
+    if (gb) {
+      const gh = Math.max(0.22, (gb.max.y - gb.min.y) * 0.82);
+      const gz = Math.max(0.30, (gb.max.z - gb.min.z) * 0.80);
+      const gx = Math.max(Math.abs(gb.max.x), Math.abs(gb.min.x)) + 0.012;
+      for (const sgn of [-1, 1]) {
+        box(0.016, gh, gz, sgn * gx, (gb.min.y + gb.max.y) / 2, (gb.min.z + gb.max.z) / 2, DET.glass, true); n++;
+      }
+    } else {
       for (const sgn of [-1, 1]) {
         box(0.02, H * 0.16, L * 0.14, cx + sgn * (bw + 0.004), y0 + H * 0.72, cabZ - L * 0.04, DET.glass, true); n++;
       }
@@ -422,6 +434,31 @@ function buildModel(src, spec) {
   for (const w of wheels) {
     const kids = [];
     w.traverse((o) => { if (o !== w && o.isMesh) kids.push(o); });
+    /* ١١٣٣: جنط فاتح معدني + ٥ أذرع جوّه الكاوتش. بيتضافوا جوّه مجموعة العجلة
+       فبيتدمجوا في ميش العجلة نفسه — الشكل بيبان والـdraw calls زي ما هي. */
+    try {
+      const wb = new THREE.Box3().setFromObject(w);
+      const wr = Math.max(0.18, Math.min(0.62, Math.max(wb.max.y - wb.min.y, wb.max.z - wb.min.z) / 2));
+      const rimMat = new THREE.MeshLambertMaterial({ color: 0xc2c8cf });
+      const spokeMat = new THREE.MeshLambertMaterial({ color: 0x9aa1a8 });
+      const hubMat = new THREE.MeshLambertMaterial({ color: 0x6d747b });
+      const hw = Math.max(0.06, (wb.max.x - wb.min.x) / 2);   /* نص عرض الكاوتش */
+      for (const sgn of [-1, 1]) {
+        const xo = sgn * (hw * 0.62);                          /* الجنط على وش الكاوتش */
+        const disc = new THREE.Mesh(new THREE.CylinderGeometry(wr * 0.60, wr * 0.60, 0.07, 14), rimMat);
+        disc.rotation.z = Math.PI / 2; disc.position.x = xo;
+        w.add(disc); kids.push(disc);
+        for (let i = 0; i < 5; i++) {
+          const sp = new THREE.Mesh(new THREE.BoxGeometry(0.045, wr * 1.04, 0.05), spokeMat);
+          sp.rotation.x = i * (Math.PI * 2 / 5); sp.position.x = xo + sgn * 0.02;
+          w.add(sp); kids.push(sp);
+        }
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(wr * 0.16, wr * 0.16, 0.09, 10), hubMat);
+        hub.rotation.z = Math.PI / 2; hub.position.x = xo + sgn * 0.03;
+        w.add(hub); kids.push(hub);
+      }
+      w.updateMatrixWorld(true);
+    } catch (e) { }
     const g = bakeList(w, kids);
     for (const k of kids) { if (k.parent) k.parent.remove(k); try { k.geometry.dispose(); } catch (e) {} }
     if (g) {

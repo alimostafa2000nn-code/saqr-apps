@@ -35,8 +35,16 @@ ok(count(car) === before + added, 'كل التفاصيل اتضافت للمود
 
 const carG = mkCar(true);
 const addedG = T.addDetailKit(carG, spec);
-const glassAdded = (() => { let n = 0; carG.traverse((o) => { if (o.isMesh && o.material && o.material.transparent) n++; }); return n; })();
-ok(glassAdded === 1, 'موديل عنده زجاج: مضافش زجاج مكرر (زجاج واحد = الأصلي): ' + glassAdded);
+const glassMeshes = (() => { const a = []; carG.traverse((o) => { if (o.isMesh && o.material && o.material.transparent) a.push(o); }); return a; })();
+const glassAdded = glassMeshes.length;
+ok(glassAdded === 3, 'موديل عنده زجاج: الأصلي + شباكين جانبيين (مش زجاج أمامي مكرر): ' + glassAdded);
+/* الشبابيك الجانبية لازم تبقى بنفس شكل الزجاج الأمامي بالظبط */
+/* الشباكين الجانبيين ليهم نفس الماتيريال، والتحويل لزجاج شفاف بيحصل في buildModel */
+const panes = glassMeshes.filter((o) => o !== carG.getObjectByName('veh_glass_orig'));
+const addedPanes = glassMeshes.filter((o) => o.material && o.material.color && o.material.color.getHexString() === '141a22');
+ok(addedPanes.length === 2, 'شباكين جانبيين مضافين: ' + addedPanes.length);
+const plook = new Set(addedPanes.map((o) => o.material.color.getHexString() + '/' + o.material.opacity.toFixed(2)));
+ok(plook.size === 1, 'الشباكين بنفس اللون والشفافية: ' + [...plook].join(' | '));
 ok(addedG < added, 'بيضيف أقل لما الزجاج موجود: ' + addedG + ' < ' + added);
 
 const bike = mkCar(false);
