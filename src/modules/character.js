@@ -241,7 +241,10 @@ export function preload() {
         clips = clips.filter(c => !mine.has(c.name)).concat(pz);
       }
       // walk/aim: الأرجل من كليب الملف، الإيدين من عندنا
-      for (const n of ['walk', 'aim']) {
+      // الجري والقرفصاء والزحف كانوا على مسارات إيدين الملف، والملف مكسور فيهم
+      // (الإيد بتطلع أفقية لقدام والارتفاع بيوصل 2.8م). بنعيد بناء إيدينهم من
+      // مكتبة الوضعيات زي المشي — الأرجل تفضل من الملف.
+      for (const n of ['walk', 'aim', 'run', 'crouch_idle', 'crouch_walk', 'prone_idle', 'prone_crawl']) {
         const i = clips.findIndex(c => c.name === n);
         if (i >= 0) { try { clips[i] = poseLib.patchArms(clips[i], rest, n); } catch (e) { console.warn('[character] patch', n, e); } }
       }
