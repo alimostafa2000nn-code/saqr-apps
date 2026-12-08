@@ -1014,6 +1014,48 @@ export function waterMat(w, d) {
   return m;
 }
 
+
+// ٨٧٠: كسر تكرار البلاطة (٨م) في طبقة الأرض.
+// قِسنا تكستشر العشب: الحرف مش متقطع (نسبة عدم الاتصال ١٫٠٤× زي أي عمودين جوه الصورة) —
+// يعني «الخطوط» اللي بتشوفها مش درز في التكستشر، دي البلاطة نفسها بتعيد نمطها كل ٨م بالظبط
+// فالعين بتقفل على الشبكة. الحل: تشويه UV بضوضاء بطيئة (خلية ~٤٨م) عشان بلاطتين متجاورتين
+// عمرهم ما يتطابقوا، وتعديل لمعان على خلية ٦٠م عشان الجيران يختلفوا في السطوع كمان.
+const BT_GLSL = `
+varying vec2 vBTw;
+uniform vec3 uBT;
+float btH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float btN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(btH(i), btH(i + vec2(1.0, 0.0)), f.x), mix(btH(i + vec2(0.0, 1.0)), btH(i + vec2(1.0, 1.0)), f.x), f.y); }
+float btF(vec2 p){ return btN(p) * 0.55 + btN(p * 2.03 + 7.1) * 0.30 + btN(p * 4.11 + 13.7) * 0.15; }
+`;
+function breakTiling(mat, o) {
+  o = o || {};
+  const warp = o.warp === undefined ? 0.18 : o.warp;      // بالبلاطة: ٠٫١٨ × ٨م ≈ ١٫٤م
+  const lum = o.lum === undefined ? 0.16 : o.lum;         // ±١٦٪ على خلية ٦٠م
+  const cell = o.cell === undefined ? 1 / 60 : o.cell;
+  const seed = o.seed || 0;
+  const uni = { uBT: { value: new THREE.Vector3(cell, warp, lum) }, uBTs: { value: seed } };
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uBT = uni.uBT; sh.uniforms.uBTs = uni.uBTs;
+    sh.vertexShader = 'varying vec2 vBTw;\n' + sh.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\n\tvBTw = (modelMatrix * vec4(position, 1.0)).xz;');
+    sh.fragmentShader = BT_GLSL + '\nuniform float uBTs;\n' + sh.fragmentShader
+      .replace('#include <map_fragment>', `
+#ifdef USE_MAP
+  vec2 btw = vBTw * 0.021 + uBTs;                     // خلية ~٤٨م
+  vec2 btuv = vMapUv + vec2(btF(btw), btF(btw + 19.3)) * uBT.y;
+  vec4 sampledDiffuseColor = texture2D( map, btuv );
+  diffuseColor *= sampledDiffuseColor;
+#endif
+  diffuseColor.rgb *= 1.0 + (btF(vBTw * uBT.x + uBTs * 3.7) - 0.5) * 2.0 * uBT.z;
+`);
+    mat.userData.btShader = sh;
+  };
+  mat.customProgramCacheKey = () => 'bt-v1-' + cell + '_' + warp + '_' + lum + '_' + seed;
+  mat.needsUpdate = true;
+  return mat;
+}
+
 // تكستشر الأرض: بدل تكرار noise ٨٣ مرة على الخريطة، بلاطة ~٧م + طبقة تانية بمقياس مختلف
 function applyGroundTextures(j) {
   const ms = (S.ctx && S.ctx.worldMeshes) || [];
@@ -1176,7 +1218,7 @@ function buildGroundOverlay(j, B) {
   const noise = (x, z) => Math.sin(x * 0.07 + 1.3) * Math.cos(z * 0.055 - 0.7) * 0.5 + Math.sin((x + z) * 0.021) * 0.5;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i);
-    let lum = 1.00 + noise(x, z) * 0.10 + (rnd() - 0.5) * 0.05;
+    let lum = 1.00 + noise(x, z) * 0.16 + (rnd() - 0.5) * 0.05;   // ٨٧٠: ٠٫١٠ ← ٠٫١٦ (تفاوت أكبر بين البلاطات)
     let r = 0.56, g = 0.78, bl = 0.38;                       // ٨٠٢: أساس عشب أخضر
     const dn = noise(x * 0.22 + 3, z * 0.22 - 9);
     if (dn > 0.42) {                                        // بقع ترابية جوه العشب
@@ -1236,7 +1278,8 @@ function buildGroundOverlay(j, B) {
     vertexColors: true, transparent: true, opacity: 0.96, color: 0xffffff,
     depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
   });
-  ov_userData = { pbr: 'grass', rep: _grep };
+  breakTiling(mat, { seed: 3 });   // ٨٧٠: البلاطة ٨م مش هتبان كشبكة
+  ov_userData = { pbr: 'grass', rep: _grep, bt: true };
   const ov = new THREE.Mesh(geo, mat);
   ov.userData = Object.assign({}, ov_userData);
   ov.position.y = 0.035;
