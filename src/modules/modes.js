@@ -2022,7 +2022,7 @@ function create(ctx) {
     } catch (e) {}
     return 0;
   }
-  const FLOW = { open: false, step: 1, mode: 'classic', faction: 'green', mapId: 'map_arena_yard', count: 2, time: 30, mic: true, character: 0, teams: null, respawn: null, tickets: 3, started: false, last: null, bots: botsFromSettings(), botsSide: 'both' };
+  const FLOW = { open: false, step: 1, mode: 'arena', faction: 'green', mapId: 'map_arena_yard', count: 2, time: 30, mic: true, character: 0, teams: null, respawn: null, tickets: 3, started: false, last: null, bots: botsFromSettings(), botsSide: 'both' };
   /* ترجمة مفاتيح القوانين — الشاشة كانت بتعرض rules_mode بالحرف */
   const RULE_LABELS = {
     rules_mode: 'الوضع', rules_time: 'الوقت', rules_rounds: 'الجولات', rules_revive: 'الإحياء',

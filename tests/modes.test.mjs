@@ -218,8 +218,8 @@ ok((apiZ.state().zone.lastHit || []).indexOf('player') >= 0, '708: the zone tick
 
 /* ---- تدفق البداية: لوبي ← وضع ← بدء ← طيارة ---- */
 const fl = api.flowState();
-/* ٨:٣٨: علي قال «كلاسيكو هو الأساس» — ده بيغلب قرار ٣:٥٢ (الساحة الافتراضي). */
-ok(fl.step === 1 && fl.mode === 'classic' && fl.modes.length >= 24 && fl.modes[0] === 'arena', 'flow: كلاسيك هو الافتراضي (قرار ٨:٣٨)');
+/* ١٢:٢٦: علي عايز ببجي أرينا — الساحة هي الافتراضي (بيغلب قرار ٨:٣٨ الكلاسيك). */
+ok(fl.step === 1 && fl.mode === 'arena' && fl.modes.length >= 24 && fl.modes[0] === 'arena', 'flow: الساحة هي الافتراضي (قرار ١٢:٢٦)');
 const DZ = await import('../src/modules/descent.js');
 const fr0 = api.flowStart();
 ok(fr0.plane === 'lobby' && api.lobbyState().on === true, 'flow: pressing start opens the waiting lobby first');

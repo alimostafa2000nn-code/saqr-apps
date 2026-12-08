@@ -150,7 +150,11 @@ html.lefty #ph-fl{right:33vmin;left:auto}
 /* يمين-تحت: النار كبيرة + تصويب شمالها + بدّل/تعمير فوقها. شمال-تحت: العصا.
    يمين فوق النار: قفز → انحناء → انبطاح (قوس ببجي). الشنطة على الحرف الشمال.
    الصحة والذخيرة تحت، الميني-ماب فوق يمين، البوصلة فوق نص، الكيل-فيد فوق شمال. */
-#modehud,#eco-chip,#sb-btn,#xh,#tip,#gren_chip,#ph-eye{display:none!important}
+#eco-chip,#sb-btn,#xh,#tip,#gren_chip,#ph-eye{display:none!important}
+/* شريط النتيجة (ببجي): فوق في النص، سطر واحد */
+#modehud{position:fixed!important;left:50%!important;top:1.2vh!important;transform:translateX(-50%)!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:0!important;direction:rtl!important;pointer-events:none!important;z-index:46!important}
+#modehud .mh1{font:800 2.6vh/1 'Teko','Almarai',system-ui!important;color:#fff!important;background:#00000066!important;border:1px solid #ffffff26!important;border-radius:4px!important;padding:.3vh 1.4vw!important;text-shadow:0 1px 3px #000!important;white-space:nowrap!important}
+#modehud .mh2,#modehud .mh3{display:none!important}
 /* ميني-ماب فوق يمين */
 #ph #ph-map{left:auto!important;right:0.6vw!important;top:0.6vh!important;width:14.2vw!important;height:14.2vw!important;border-radius:6px!important;border:1px solid #ffffff2e!important;box-shadow:0 0 0 1px #00000055!important;overflow:hidden!important}
 /* بوصلة فوق نص */
@@ -264,10 +268,7 @@ export function initHud(opts) {
       vigOpacity: el.dmg ? (+el.dmg.style.opacity || 0) : 0, arcOpacity: el.arc ? (+el.arc.style.opacity || 0) : 0 });
   } catch (e) {}
 
-  // قرار ٨:١٦: بانل الأهداف/الترتيب بيتشال من الـDOM نهائيًا (مش CSS بس)
-  const killModeHud = () => { try { const m = document.getElementById('modehud'); if (m) m.remove(); } catch (e) {} };
-  killModeHud();
-  try { new MutationObserver(killModeHud).observe(document.body, { childList: true }); } catch (e) {}
+  // قرار ١٢:٢٦: بانل النتيجة بقى ظاهر (شريط ببجي فوق) — الـObserver اللي كان بيمسح #modehud اتشال
 
   // قرار ٨:١٥: زرار المايك بتاع وكيل الصوت — بنستخدم عنصره (__NET.micNode) مش زرار جديد
   const placeMic = () => {
@@ -1144,9 +1145,32 @@ function tickHurt(now) {
   }
 }
 
+let _lastScoreTxt = '';
+let _hudTick = 0;
+function _modeScoreEl() {
+  try {
+    let m = document.getElementById('modehud');
+    if (!m) { m = document.createElement('div'); m.id = 'modehud'; (document.getElementById('hud') || document.body).appendChild(m); }
+    let a = m.querySelector('.mh1');
+    if (!a) { a = document.createElement('div'); a.className = 'mh1'; m.appendChild(a); }
+    return a;
+  } catch (e) { return null; }
+}
+/* modes.js بينادي ctx.hud.setScore/setTimer — بنستقبلهم هنا */
+export function setScore(txt) { const a = _modeScoreEl(); if (a && txt != null) { a.textContent = String(txt); _lastScoreTxt = String(txt); } }
+export function setTimer(txt) { try { if (el && el.time && txt != null) el.time.textContent = String(txt); } catch (e) {} }
+
 export function updateHud(s) {
   if (!s || !el.hpFill) return;
   if (s.P) lastP = s.P;
+  try {
+    _hudTick = (_hudTick + 1) % 20;
+    if (_hudTick === 0 && !_lastScoreTxt && window.__MODES && window.__MODES.hudText) {
+      const ht = window.__MODES.hudText();
+      if (ht && ht.main) setScore(ht.main);
+      if (ht && ht.title && el.time && !el.time.textContent) el.time.textContent = ht.title;
+    }
+  } catch (e) {}
   if (el.root && s.P) el.root.classList.toggle('ads', !!s.P.ads);
   // السكوب مفتوح؟ نخفي الـHUD كله ما عدا الصحة والذخيرة
   let _scoped = false;
