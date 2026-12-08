@@ -351,7 +351,7 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
     const go=e=>{if(e){e.preventDefault();e.stopPropagation()}setEdit(true)};
     bt.addEventListener('click',go);
     bt.addEventListener('touchstart',go,{passive:false});
-    body.appendChild(bt);
+    body.insertBefore(bt, body.firstChild);   // فوق القايمة عشان يبان من غير سكرول
   };
   try{
     ensureEditRow();

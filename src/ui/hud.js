@@ -167,13 +167,13 @@ html.lefty #ph-fl{right:33vmin;left:auto}
 #ph #ph-comp{top:.4vh!important;left:50%!important;width:34vw!important;height:4.2vh!important}
 #ph #ph-time{right:auto!important;left:50%!important;transform:translateX(-50%)!important;top:5vh!important;font-size:2.2vh!important}
 /* ذخيرة تحت يمين */
-#ph #ph-ammo{right:1.6vw!important;bottom:1.4vh!important;min-width:0!important;padding:0!important;text-align:right!important;align-items:flex-end!important;background:none!important;border:0!important;gap:0!important}
+#ph #ph-ammo{right:2.4vw!important;bottom:1.4vh!important;min-width:0!important;padding:0!important;text-align:right!important;align-items:flex-end!important;background:none!important;border:0!important;gap:0!important}
 #ph #ph-ammo svg,#ph #ph-ammo img{display:none!important}
 #ph #ph-mag{font:800 5.4vh/1 'Teko','Almarai',system-ui!important;color:#fff!important;text-shadow:0 2px 0 #000,0 0 8px #000b!important}
 #ph #ph-wn{font:700 1.7vh/1 'Teko','Almarai',system-ui!important;color:#fff!important;text-shadow:0 1px 0 #000!important;margin-top:.3vh!important;opacity:.95!important}
-#ph #ph-w2{font:700 1.5vh/1 'Teko','Almarai',system-ui!important;color:#ffffffb0!important}
+#ph #ph-w2{font:700 1.5vh/1 'Teko','Almarai',system-ui!important;color:#ffffffb0!important;max-width:20vw!important;overflow:hidden!important;white-space:nowrap!important;text-overflow:ellipsis!important}
 /* خانتين السلاح فوق الذخيرة على اليمين (ببجي) */
-#ph #ph-slots{left:auto!important;right:1.4vw!important;bottom:8.6vh!important;top:auto!important;flex-direction:row!important;gap:.9vw!important}
+#ph #ph-slots{left:auto!important;right:2vw!important;bottom:8.6vh!important;top:auto!important;flex-direction:row!important;gap:.9vw!important}
 #ph #ph-slots .sl{width:11vw!important;height:4.6vh!important;border-radius:5px!important;font:800 2.4vh/1 'Teko','Almarai',system-ui!important;background:#00000059!important;border:1px solid #ffffff2e!important}
 #ph #ph-slots .sl{position:relative!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:.4vw!important}
 #ph #ph-slots .sl .sico{display:block;width:auto;height:2.4vh;line-height:0}
@@ -1302,7 +1302,7 @@ export function updateHud(s) {
       b.classList.toggle('on', i === _ac);
       if (wid) {
         const _nm = String(wid).length > 7 ? String(wid).slice(0, 7) : String(wid);
-        b.innerHTML = '<b class="snm">' + _nm.toUpperCase() + '</b><em class="sam">' + ad(Math.max(0, _mg[i] | 0)) + '</em>';
+        b.innerHTML = '<b class="snm">' + _nm.toUpperCase() + '</b>';
       } else {
         b.innerHTML = '';
         b.textContent = ad(i + 1);
@@ -1360,9 +1360,8 @@ export function updateHud(s) {
     const wd = has ? (WEAPONS && WEAPONS[has]) : null;
     if (has && wd) {
       const ico = wd.auto ? ICO.rifle : ICO.pistol;
-      const magTxt = (s.W.slot === i && s.W.mag != null) ? ad(s.W.mag) : (wd.mag ? ad(wd.mag) : '');
-      const html = '<i class="six">' + ad(i + 1) + '</i><b class="sico">' + ico + '</b>'
-        + '<s class="sam">' + magTxt + '</s>';
+      // الذخيرة في لوحة الذخيرة بس — الخانة فيها رقم الخانة وأيقونة السلاح (من غير أرقام مكررة)
+      const html = '<i class="six">' + ad(i + 1) + '</i><b class="sico">' + ico + '</b>';
       if (b.innerHTML !== html) b.innerHTML = html;
     } else if (b.innerHTML) {
       b.innerHTML = '';
