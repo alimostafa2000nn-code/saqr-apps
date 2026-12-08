@@ -438,7 +438,7 @@ function addRim(m) {
 }
 
 // بتتنادى مرة واحدة على base قبل ما التنويعة تتنسخ — فكل النسخ بتورث النورمال والـPBR
-function upgradeBodyMaterials(root) {
+export function upgradeBodyMaterials(root) {   // ٨٥١: اتصدّرت عشان الاختبار
   if (!root) return 0;
   let n = 0;
   root.traverse(o => {
@@ -452,10 +452,15 @@ function upgradeBodyMaterials(root) {
       const c = m.clone();
       c.userData.__up = true;
       if (p) { c.roughness = p.roughness; c.metalness = p.metalness; }
+      // ٨٥١: القماش مطفي — من غير انعكاس بيئة خالص. المشهد فيه PMREM environment
+      // (lighting.js:1204) وكل StandardMaterial بيلمعه، فالدراعات والرِجل كانت بتقرأ كروم.
+      if (key === 'mil_body' || key === 'mil_equip' || key === 'mil_mask' || key === 'mil_head') {
+        c.metalness = 0; c.roughness = Math.max(0.9, c.roughness || 0.9); c.envMapIntensity = 0;
+      }
       if (key === 'mil_helmet') {
         // علي: «الخوذة كروم لامع، ببجي مطفي زيتوني». خشونة عالية ومعدن قليل + تغميق.
         c.roughnessMap = detailTex('metal_rough.png', 2, false);
-        c.roughness = 0.78; c.metalness = 0.10;
+        c.roughness = 0.62; c.metalness = 0.12; c.envMapIntensity = 0.45;   // ٨٥١: نصف مطفي
         // لون الخوذة زيتوني بغض النظر عن السكن (كانت بتاخد صبغة السكن فتطلع كحلي/كروم).
         if (c.color) { c.color.lerp(new THREE.Color('#4A4A32'), 0.72); c.color.multiplyScalar(0.95); }
       }
@@ -782,7 +787,7 @@ function applyHeadFlags(sc, v) {
 // كـSkinnedMesh واحد بأوزان صلبة (كل رأس ليه عظمة واحدة بوزن ١). الأنيميشن بيمشي
 // على العتاد زي الجسم بالحرف، من غير أي إعادة تارجت، والدرا كول +٢ للشخصية.
 const gearCache = new Map();
-const gearMat = new THREE.MeshStandardMaterial({ vertexColors: true, color: 0xffffff, roughness: 0.72, metalness: 0.12 });
+const gearMat = new THREE.MeshStandardMaterial({ vertexColors: true, color: 0xffffff, roughness: 0.88, metalness: 0.02, envMapIntensity: 0.2 });
 
 // نسخة العتاد اللي عليها نسيج القماش: خريطة تفاصيل رمادية بتتضرب في لون القطعة
 // (vertexColors) فبتدي نسيج وخياطة واهتراء من غير ما تغيّر لون الزي.
