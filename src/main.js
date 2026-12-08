@@ -68,7 +68,7 @@ import {setProgress as loadProgress} from './modules/loadingscreen.js';   // ش�
 // botselect: الملف عمره ما وصل الفرع (كان بيوقف الـbuild). شاشة البوتات موجودة أصلاً في menu.js (العدد 2-20 + 5 مستويات)
 // import './modules/botselect.js';
 import {initHud as initPhud, updateHud as updatePhud, pushKill, setScore as hudSetScore, setTimer as hudSetTimer} from './ui/hud.js';
-import {P, PEEK, setup as setupPlayer, move as playerMove, tickRespawn, damage as damagePlayer, toggleCrouch, toggleProne, jump, holdAction} from './modules/player.js';
+import {P, PEEK, eyeHeight, setup as setupPlayer, move as playerMove, tickRespawn, damage as damagePlayer, toggleCrouch, toggleProne, jump, holdAction} from './modules/player.js';
 import {W, setup as setupWeapons, equip, switchSlot, reload as wReload, giveAmmo, takeWeapon} from './modules/weapons.js';
 function reload(){ try{af.reload(W.id)}catch(e){} return wReload(); }
 
@@ -427,10 +427,11 @@ async function startMatch(cfg){
   if (GFX_NEXT) { const q = GFX_NEXT; GFX_NEXT = null; try { applyGfx(q); } catch (e) {} }
   /* شاشة الاختيار بتبعت map_valley / map_coast — مفيش ملفات بالاسم ده؛ بيتبنوا من نفس الأساس بـvariant (٣ وادي · ٤ ساحل). */
   const id = ({ map_valley: 'map_classic_falcon', map_coast: 'map_classic_falcon' })[cfg.map] || cfg.map || 'map_classic_falcon';
-  /* ٨٧٩: النسخة بتتحدد من الـid اللي اتحل فعلاً، مش من cfg.map.
-     «العب» من غير كارت بيحل لـmap_classic_falcon وكان بياخد variant ١ → بيتبني ملف الخريطة
-     الأساسي بـscaleSmall بدل بلدة الساحل (buildCoastMap). دلوقتي بياخد ٤ = نفس اللي كارت «واو» بيديه. */
-  { const VBY_ID = { map_classic_falcon: 4 };
+  /* ٨٧٩ كان هنا variant ٤ لـfalcon («العب» من غير كارت كان بيروح لبلدة الساحل). ٨ ديسمبر:
+     وكيل الواجهة ظبّط كارت الخريطة على variant ١، و٤ = بلدة الساحل الإجرائية اللي بترمي مباني
+     الخريطة — فأي ماتش من غير variant صريح (زرار «العب»، tools/shot.mjs، استدعاء مباشر) كان
+     بيرجع لـ٤ ويبني بلدة الساحل بدل الخريطة. الافتراضي بقى ١. */
+  { const VBY_ID = { map_classic_falcon: 1 };
     const _vv = VBY_ID[id];
     /* شرط `!cfg.variant` مهم: كارت «واو» و«الوادي» بيحددوا نسختهم فوق في VAR_MAP، منسيبهمش ناكلهم. */
     if (_vv && !(cfg.variant > 0)) { cfg = Object.assign({}, cfg, { variant: _vv }); NEXT_VARIANT = _vv; try { window.__MAP_VARIANT = _vv; } catch (e) {} } }
@@ -1443,7 +1444,20 @@ function step(dt){
   if (pm) {
     pm.visible = !!tpsOn;
     if (tpsOn) {
-      pm.position.set(P.x, P.y - 1.7 - (pm.userData.baseY || 0), P.z);
+      /* ارتفاع العين: الانبطاح بس كان غلط — P.y = الأرض+0.55 فالجذر كان بينزل عند
+         الأرض−1.15 والجسم مدفون. القعود مش بنلمسه: كليب القعود متصمّم على جذر −0.41
+         (poses.js)، فنفس 1.7 بتاع الوقوف بيدي القعود الجذر الصح. والانبطاح بيترفع تحت. */
+      const _rigP = pm.userData && pm.userData.rig;
+      /* ٨ ديسمبر: خلوص الأرض في الانبطاح +٠٫٣٠ م — مقيس بالفريم من وكيل الشخصيات
+         (hips −0.13 → +0.17، foot −0.22 → +0.08). لو character.js حط رقمه في
+         rig.root.userData.baseY بنستخدمه، و__PRONE_LIFT بيغيّره من الكونسول للمقارنة. */
+      const PRONE_LIFT = 0.30;
+      const _rby = _rigP && _rigP.root && _rigP.root.userData ? _rigP.root.userData.baseY : undefined;
+      const _lift = (typeof window !== 'undefined' && typeof window.__PRONE_LIFT === 'number') ? window.__PRONE_LIFT
+                 : (typeof _rby === 'number' ? _rby : PRONE_LIFT);
+      const _byProne = P.prone ? _lift : 0;
+      const _eyeH = P.prone ? eyeHeight() : 1.7;   // القعود: الكليب متصمّم على جذر −0.41 (poses.js)
+      pm.position.set(P.x, P.y - _eyeH + _byProne - (pm.userData.baseY || 0), P.z);
       pm.rotation.y = P.yaw + Math.PI;
       // الميل: الجسم بيلف حول رجليه (roll) فالصدر والراس يطلعوا من الغطا من غير ما القدمين تتزحلق
       pm.rotation.z = -(P.peekK || 0) * PEEK.roll;
@@ -1473,7 +1487,7 @@ function step(dt){
     followHeldGuns();
   }
   if (tpsOn) {
-    const feet = P.y - 1.7;
+    const feet = P.y - (P.prone ? eyeHeight() : 1.7);
     const _cd = (window.__CAMDBG || {}), _yo = _cd.yaw || 0;
     /* كاميرا كتف (أرقام مقيسة من فريمات ببجي، طلب علي):
        - مسافة ٢٫٦م بدل ٣٫٤م → الشخصية ٤٢–٤٩٪ من ارتفاع الشاشة.

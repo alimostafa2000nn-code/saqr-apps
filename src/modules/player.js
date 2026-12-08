@@ -8,6 +8,9 @@ export const P = { x: 0, z: 0, y: 1.7, yaw: 0, pitch: 0, ads: 0, fire: 0, firing
   // إحساس الحركة (٨ ديسمبر): السرعة الحالية، مقدار العصا 0..1، قفل الجري، ووضع الجري التلقائي
   v: 0, stick: 0, sprint: 0, autoRun: 0, dx: 0, dz: 0 };
 const EYE_STAND = 1.7, EYE_CROUCH = 1.15, EYE_PRONE = 0.55, GRAV = 13.5;
+/* ارتفاع العين حسب الوضعية — مصدر واحد للأرقام دي. main.js بيستوردها لوضع جذر الموديل
+   وحساب قدم اللاعب للكاميرا، عشان ما يبقاش فيه 1.7 مكتوب هناك وبيفضل قديم لو الرقم اتغيّر هنا. */
+export function eyeHeight() { return P.prone ? EYE_PRONE : P.crouch ? EYE_CROUCH : EYE_STAND; }
 /* ٨ ديسمبر — إحساس الحركة زي ببجي موبايل، بأرقام مقيسة مش بتقدير:
    مصدر أرقام ببجي (r/PUBGMobile, قياس ٢٠٠م في ساحة التدريب، النسخة العالمية 0.7):
    جري بالبندقية 6.0 م/ث · مشي 4.8 · قعود 3.4 · انبطاح (زحف) 1.2 · تصويب أثناء الحركة 1.75.
@@ -241,7 +244,7 @@ export function move(dt, env) {
     P.crouch = 1;
     /* الزحلقة بترجع قبل بلوك الجاذبية، فـP.y مكانش بينزل خالص ⇒ الجسم بيلفّ
        في الهوا نص متر طول النافذة. ننزّله هنا مرة واحدة على ارتفاع القعود. */
-    if (P.snapY) { P.y = (typeof P.floorY === 'number' ? P.floorY : 0) + EYE_CROUCH; P.snapY = 0; }
+    if (P.snapY) { P.y = (typeof P.floorY === 'number' ? P.floorY : 0) + eyeHeight(); P.snapY = 0; }
     const k = Math.max(SLIDE.min, P.slideT / SLIDE.ms);
     const sv = MOVE.run * SLIDE.mul * k * (P.speedMul || 1) * (P.downSpeed || 1);
     P.v = sv;
@@ -280,7 +283,7 @@ export function move(dt, env) {
     if (!_moved && P.autoRun) P.autoRun = 0;   // اتصدم بحاجة ⇒ الجري التلقائي يتلغي
   }
   // قفز وجاذبية: قفزة قصيرة، والطول بيتغيّر مع القعود
-  const eye = P.prone ? EYE_PRONE : P.crouch ? EYE_CROUCH : EYE_STAND;
+  const eye = eyeHeight();
   const feet = P.y - eye;
   const floorY = floorAt(P.x, P.z, feet);
   const target = floorY + eye;
