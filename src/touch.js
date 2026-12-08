@@ -72,9 +72,26 @@ function saveLayout(list){
 }
 // الحساسية (بند ٢٢١) واليد الشمال (بند ٢٢٥) جايين من settings.js عن طريق window.__SENS وكلاس lefty
 // على <html>، عشان الملف ده مايستوردش settings.js (مافيش دورة استيراد).
-function sens(){
+// حساسية منفصلة زي ببجي: كاميرا ثالث/أول شخص، تصويب، وعدسات ٢/٤/٦/٨.
+// المفتاح بيتختار من حالة اللاعب: عدسة مركّبة → مفتاح العدسة، تصويب → ads، غير كده → حسب المنظور.
+function opticSensKey(){
+  try{
+    const w=window.__WPN&&window.__WPN.state&&window.__WPN.state();
+    const id=w&&w.id; if(!id)return null;
+    const a=window.__ATT&&window.__ATT(id); const o=a&&a.optic; if(!o)return null;
+    const m=String(o).match(/([2468])/); return m?('x'+m[1]):null;
+  }catch(e){return null}
+}
+function sens(P){
   const s=(typeof window!=='undefined'&&window.__SENS)||{};
-  return {g:+s.g||1,s:+s.s||1};
+  const n=(v,d)=>{const x=+v;return isFinite(x)&&x>=.4&&x<=2?x:d};
+  const o={tpp:n(s.tpp,n(s.g,1)),fpp:n(s.fpp,1),ads:n(s.ads,n(s.s,1)),
+           x2:n(s.x2,1),x4:n(s.x4,1),x6:n(s.x6,1),x8:n(s.x8,1)};
+  let key='tpp';
+  if(P&&P.ads){const k=opticSensKey();key=(k&&o[k])?k:'ads';}
+  else if(P&&P.view==='fps')key='fpp';
+  o.key=key;o.mul=o[key];
+  return o;
 }
 function isLefty(){try{return document.documentElement.classList.contains('lefty')}catch(e){return false}}
 // ٨ ديسمبر: أرقام الحركة بتتقرأ من player.js (MOVE) مش مكررة هنا — لو اتغيّرت هناك بتتغيّر هنا معاها.
@@ -320,7 +337,7 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
       else if(lid===null){lid=t.identifier;lp={x:t.clientX,y:t.clientY}}
     }},{passive:false});
   root.addEventListener('touchmove',e=>{e.preventDefault();
-    const SS=sens();
+    const SS=sens(P);
     for(const t of e.changedTouches){
       if(drag){
         const b=drag.b;
@@ -345,11 +362,11 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
         keys.KeyD=ux>.25;keys.KeyA=ux<-.25;keys.KeyS=uy>.25;keys.KeyW=uy<-.25;
         const l=mag,an=Math.atan2(uy,ux);
         knob.style.transform=`translate(${Math.cos(an)*l*30}px,${Math.sin(an)*l*30}px)`}
-      else if(t.identifier===cid){const k=P.ads?.0018*SS.s:.0035*SS.g;
+      else if(t.identifier===cid){const k=P.ads?.0018*SS.mul:.0035*SS.mul;
         P.yaw-=(t.clientX-cp.x)*k;
         P.pitch=Math.max(-1.4,Math.min(1.4,P.pitch-(t.clientY-cp.y)*k));
         cp={x:t.clientX,y:t.clientY}}
-      else if(t.identifier===lid){const k=P.ads?.0018*SS.s:.0035*SS.g;
+      else if(t.identifier===lid){const k=P.ads?.0018*SS.mul:.0035*SS.mul;
         P.yaw-=(t.clientX-lp.x)*k;
         P.pitch=Math.max(-1.4,Math.min(1.4,P.pitch-(t.clientY-lp.y)*k));
         lp={x:t.clientX,y:t.clientY}}

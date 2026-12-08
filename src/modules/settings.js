@@ -21,10 +21,15 @@ const LS = 'maydan_settings_v1';
 const LS_GFX = 'maydan_gfx';
 const LS_LANG = 'maydan_lang';
 
+const SENS_KEYS = ['tpp', 'fpp', 'ads', 'x2', 'x4', 'x6', 'x8'];
+const SENS_LABELS = { tpp: 'حساسية الكاميرا (ثالث شخص)', fpp: 'حساسية الكاميرا (أول شخص)',
+  ads: 'حساسية التصويب (ADS)', x2: 'حساسية عدسة ٢×', x4: 'حساسية عدسة ٤×',
+  x6: 'حساسية عدسة ٦×', x8: 'حساسية عدسة ٨×' };
+
 const DEF = { gfx: 'mid', fps: false, crosshair: true,
   sound: { on: true, fx: true, steps: true, ambient: true, volume: .85 }, lang: 'ar',
   vib: { on: true, fire: true, strength: 2 }, fov: 70,
-  sens: { g: 1, s: 1 }, lefty: false, hud: true, prone: true };   // قرار ١٠:٢٩ — زرار الانبطاح ظاهر افتراضيًا زي ببجي
+  sens: { tpp: 1, fpp: 1, ads: 1, x2: 1, x4: 1, x6: 1, x8: 1 }, lefty: false, hud: true, prone: true };   // قرار ١٠:٢٩ — زرار الانبطاح ظاهر افتراضيًا زي ببجي
 
 // نصوص إنجليزي للشاشة. ملف النصوص في الريبو عربي بس، فلحد ما strings_en.json يوصل
 // الشاشة دي بتترجم نفسها.
@@ -96,8 +101,13 @@ function read() {
         if (j.lang === 'ar' || j.lang === 'en') d.lang = j.lang;
         if (j.fov >= 60 && j.fov <= 100) d.fov = j.fov | 0;
         if (j.sens && typeof j.sens === 'object') {
-          if (j.sens.g >= .4 && j.sens.g <= 2) d.sens.g = Math.round(j.sens.g * 10) / 10;
-          if (j.sens.s >= .4 && j.sens.s <= 2) d.sens.s = Math.round(j.sens.s * 10) / 10;
+          // ترحيل: المفتاحين القديمين g/s بقوا tpp/ads، والقيم المحفوظة بتفضل زي ما هي
+          if (j.sens.g >= .4 && j.sens.g <= 2) d.sens.tpp = Math.round(j.sens.g * 10) / 10;
+          if (j.sens.s >= .4 && j.sens.s <= 2) d.sens.ads = Math.round(j.sens.s * 10) / 10;
+          for (const k of SENS_KEYS) {
+            const v = j.sens[k];
+            if (v >= .4 && v <= 2) d.sens[k] = Math.round(v * 10) / 10;
+          }
         }
         if (typeof j.lefty === 'boolean') d.lefty = j.lefty;
         if (typeof j.hud === 'boolean') d.hud = j.hud;
@@ -186,7 +196,7 @@ function applyLayout() {
     document.documentElement.classList.toggle('lefty', !!S.lefty);
     document.body.classList.toggle('nohud', !S.hud);
   } catch (e) {}
-  try { window.__SENS = { g: S.sens.g, s: S.sens.s }; } catch (e) {}
+  try { window.__SENS = clone(S.sens); window.__SENS.g = S.sens.tpp; window.__SENS.s = S.sens.ads; } catch (e) {}
   try {
     window.dispatchEvent(new CustomEvent('saqr:layout', {
       detail: { lefty: !!S.lefty, hud: !!S.hud, sens: clone(S.sens) },
@@ -387,8 +397,23 @@ function renderBody() {
   if (tab === 'ctrl') {
     const c = h('div', 'sec');
     c.appendChild(h('div', 'lbl', tr('tab_ctrl')));
-    c.appendChild(sliderRow(tr('settings_sens_g'), S.sens.g, .4, 2, .1, v => setSetting('sens.g', v)));
-    c.appendChild(sliderRow(tr('settings_sens_s'), S.sens.s, .4, 2, .1, v => setSetting('sens.s', v)));
+    for (const k of SENS_KEYS)
+      c.appendChild(sliderRow(SENS_LABELS[k], S.sens[k], .4, 2, .1, v => setSetting('sens.' + k, v)));
+    {
+      const rr = h('div', 'row');
+      rr.appendChild(h('span', null, 'إعادة ضبط الحساسية'));
+      const rb = h('button', 'chip', 'صفر للكل');
+      rb.style.flex = 'none';
+      const go = e => {
+        if (e) { e.preventDefault(); e.stopPropagation(); }
+        for (const k of SENS_KEYS) setSetting('sens.' + k, 1);
+        renderBody();
+      };
+      rb.addEventListener('click', go);
+      rb.addEventListener('touchstart', go, { passive: false });
+      rr.appendChild(rb);
+      c.appendChild(rr);
+    }
     c.appendChild(h('div', 'note', tr('sens_note')));
     c.appendChild(toggleRow(tr('settings_lefty'), S.lefty, v => setSetting('lefty', v)));
     c.appendChild(toggleRow(tr('settings_prone_btn'), S.prone, v => setSetting('prone', v)));
@@ -488,10 +513,12 @@ export function setSetting(key, val) {
     const n = Math.round(+val);
     if (!(n >= 1 && n <= 3)) return;
     S.vib.strength = n;
-  } else if (key === 'sens.g' || key === 'sens.s') {
+  } else if (key.indexOf('sens.') === 0) {
+    const k = key.slice(5);
+    if (SENS_KEYS.indexOf(k) < 0) return;
     const n = Math.round(+val * 10) / 10;
     if (!(n >= .4 && n <= 2)) return;
-    S.sens[key.slice(5)] = n;
+    S.sens[k] = n;
   } else if (key === 'sound.volume') {
     const n = Math.max(0, Math.min(1, +val));
     if (!isFinite(n)) return;
