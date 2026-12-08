@@ -1188,7 +1188,7 @@ function putGunInHandModel(pm, src) {
     g.position.set(-grip.x * k, -grip.y * k, -grip.z * k);
     const wrap = new THREE.Group();
     wrap.add(g); pm.add(wrap);
-    pm.userData.heldGun = wrap; pm.userData.heldHand = hand;
+    pm.userData.heldGun = wrap; pm.userData.heldHand = hand; pm.userData.heldId = W.id;
     pm.userData.heldOff = new THREE.Vector3(GUN_TUNE.px, GUN_TUNE.py, GUN_TUNE.pz);
     if (heldModels.indexOf(pm) < 0) heldModels.push(pm);
     if (pm === playerModel) { window.__GUN = wrap; window.__GUNHAND = hand; window.__GUNINFO2 = { id: W.id, k: +k.toFixed(5), L: +L.toFixed(3) }; }
@@ -1221,6 +1221,12 @@ function followHeldGuns() {
   for (let i = 0; i < heldModels.length; i++) {
     const m = heldModels[i];
     if (!m || !m.parent || !m.userData || !m.userData.heldGun || !m.visible) continue;
+    /* السلاح في إيد اللاعب لازم يتبع السلاح المختار: قبل كده كان بيتبني مرة واحدة
+       أول ما الموديل يتعمل، فلو غيّر سلاحه كان بيفضل شايل الأول. */
+    if (m === playerModel && m.userData.heldId && m.userData.heldId !== W.id && W.model) {
+      try { holdGun(m, W.model, W.id); } catch (e) {}
+      continue;
+    }
     try {
       m.updateMatrixWorld(true);
       m.userData.heldHand.getWorldPosition(_hgA);

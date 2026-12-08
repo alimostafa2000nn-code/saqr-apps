@@ -1,9 +1,9 @@
 {
  "akm": {
-  "file": "../models/weapons/assault_rifle.glb",
-  "triangles": 49828,
-  "bytes": 1941492,
-  "length_m": 0.88,
+  "file": "../models/weapons/assault_rifle_tevy.glb",
+  "triangles": 38446,
+  "bytes": 2142148,
+  "length_m": 0.861,
   "bbox": {
    "min": [
     -0.021,
@@ -16,7 +16,7 @@
     0.326
    ]
   },
-  "origin": "GLB origin = model root; barrel along +Z in the file (stock at -Z) → yaw_fix π; up +Y",
+  "origin": "tevy CC0 GLB — parts: body/bolt/charging_handle/magazine/selector/trigger",
   "muzzle_point": [
    0.0,
    0.013,
