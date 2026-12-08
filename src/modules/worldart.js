@@ -1200,6 +1200,15 @@ export function ownMaterial(m) {
   return m.material;
 }
 
+/* ٩٤٤: النجيلة كانت «سجادة» أخضر مسطح: بلاطة حبيبات ٤م وطبقة ماكرو ٢٤٠م — يعني تكرار
+   واحد على خريطة ٦٤م، فمفيش أي تفاوت في الكادر. أرقام النجيلة بقت: حبيبات ٢٫٢م (بتبان
+   تحت رجل اللاعب)، بقع ٧٫٥م، ماكرو ٣٤م (دورتين على عرض الساحة)، وتدرّج ظل/نور أوسع
+   (٠٫٧٢–١٫٢٤) عشان الـgL يحرّك تدرّج الأخضر. الرمل زي ما هو بالظبط. */
+const GRASS_TILES = { nearTile: 2.2, farTile: 7.5, macroTile: 34.0, fade0: 18, fade1: 70, shadeLo: 0.72, shadeHi: 1.24 };
+function grassOpts(sizeM, sat, tint) {
+  return Object.assign({ sizeM, normalScale: 1.0, roughness: 0.97, color: 0xffffff, sat, tint, grass: true }, GRASS_TILES);
+}
+
 function applyGroundTextures(j) {
   const ms = (S.ctx && S.ctx.worldMeshes) || [];
   let n = 0;
@@ -1238,7 +1247,7 @@ function applyGroundTextures(j) {
       /* ٩٣٧: الخريطة بتتبني قبل ما S.mapId يتكتب، فبناخد الـid من JSON الخريطة نفسه
          (وإلا اللوك بيرجع رمل على كل الخرايط). */
       const _gl = groundLook((j && (j.id || (j.meta && j.meta.map_id))) || S.mapId, kind, g.id);
-      m.material = sandGround({
+      m.material = _gl.look === 'grass' ? sandGround(grassOpts(sizeM, _gl.sat, _gl.tint)) : sandGround({
         sizeM: sizeM, nearTile: 4.0, farTile: 26.47, macroTile: 240.0,
         fade0: 45, fade1: 170, normalScale: 1.0, roughness: 0.97,
         // ٨٥٨: كان color دافي (0xc2a878) فوق صورة بنّية (متوسطها 172,151,107 = B−R −65) → تلوين
@@ -1268,11 +1277,7 @@ function applyGroundTextures(j) {
          لو اللوك نجيلة، بتاخد نفس مادة التفاصيل الخضرا؛ وباقي البلاط زي ما هو. */
       const _gc = groundLook((j && (j.id || (j.meta && j.meta.map_id))) || S.mapId, kind, g.id);
       if (_gc.look === 'grass') {
-        m.material = sandGround({
-          sizeM: Math.max(g.size[0], g.size[2]), nearTile: 4.0, farTile: 26.47, macroTile: 240.0,
-          fade0: 45, fade1: 170, normalScale: 1.0, roughness: 0.97,
-          color: 0xffffff, sat: _gc.sat, tint: _gc.tint, grass: true,
-        });
+        m.material = sandGround(grassOpts(Math.max(g.size[0], g.size[2]), _gc.sat, _gc.tint));
       } else {
         m.material.map = smoothSand('#b6ada0', Math.max(6, Math.round(Math.max(g.size[0], g.size[2]) / 4)));
         m.material.color.setHex(0xffffff);
@@ -1550,7 +1555,7 @@ function horizonMountains(size) {
   /* ٩٤٣: الساحة بتاخد جبال أفق أوطى وأبهت (mtnLookFor) — الوالد: جبال بعيدة باهتة، مش
      كتلة بيج واقفة ورا السور. البلدة (×١ عتامة ١) ما اتلمستش. */
   const _ml = mtnLookFor(_mid);
-  const L = MTN_LAYERS.map(l => ({ r: Math.round(far * l.farMul), col: l.col, hMin: l.hMin * _ml.hMul, hMax: l.hMax * _ml.hMul, seg: l.seg, seed: l.seed }));
+  const L = MTN_LAYERS.map(l => ({ r: Math.round(far * l.farMul), col: new THREE.Color(l.col).multiplyScalar(_ml.colMul).getHex(), hMin: l.hMin * _ml.hMul, hMax: l.hMax * _ml.hMul, seg: l.seg, seed: l.seed }));
   const grp = new THREE.Group(); grp.name = 'wa_mountains';
   for (const lay of L) {
     const rnd = rngOf(lay.seed);

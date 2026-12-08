@@ -48,9 +48,10 @@ ok(peaksOnMap('map_arena_saha', 400) === false, 'حتى لو نصف الخريط
 ok(peaksOnMap('map_arena_yard', 32) === true, 'الحوش القديم زي ما هو');
 ok(peaksOnMap('map_classic_falcon', 300) === true, 'البلدة زي ما هي');
 const ml = mtnLookFor('map_arena_saha');
-ok(ml.hMul <= 0.6 && ml.opacity <= 0.7, 'جبال الأفق في الساحة اتخفضت: ارتفاع ×' + ml.hMul + ' عتامة ' + ml.opacity);
+ok(ml.hMul <= 0.6 && ml.opacity >= 0.6 && ml.opacity <= 0.85, 'جبال الأفق في الساحة: ارتفاع ×' + ml.hMul + ' عتامة ' + ml.opacity);
 const mt = mtnLookFor('map_classic_falcon');
-ok(mt.hMul === 1 && mt.opacity === 1, 'جبال البلدة ما اتلمستش (×1 عتامة ١)');
+ok(mt.hMul === 1 && mt.opacity === 1 && mt.colMul === 1, 'جبال البلدة ما اتلمستش (×1 عتامة ١ لون ×١)');
+ok(ml.colMul < 0.8 && ml.colMul > 0.5, 'لون جبال الساحة أغمق ×' + ml.colMul + ' (قرار الوالد)');
 
 // التوصيل
 import { readFileSync } from 'node:fs';

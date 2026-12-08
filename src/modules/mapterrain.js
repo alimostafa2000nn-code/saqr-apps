@@ -55,9 +55,12 @@ export const SAHA_OVERLAY = { opacity: 0.40, base: [0.44, 0.62, 0.30], patch: [0
 
 // ٩٤٣: جبال الأفق (wa_mtn) في الساحة — الوالد: تبان جبال بعيدة باهتة، مش كتلة بيج واقفة
 // ورا السور. الارتفاع ×٠٫٥٥ والعتامة ٠٫٦. البلدة زي ما هي (×١ عتامة ١).
-export const SAHA_MTN = { hMul: 0.55, opacity: 0.6 };
+// ٩٤٤: قرار الوالد — النسخة الأغمق: ×٠٫٦٦ على اللون وعتامة ٠٫٨٠ (الأفق الواضح أهم من الباهت).
+export const SAHA_MTN = { hMul: 0.55, opacity: 0.8, colMul: 0.66 };
 export function mtnLookFor(mapId) {
-  return isSahaExact(mapId) ? { hMul: SAHA_MTN.hMul, opacity: SAHA_MTN.opacity } : { hMul: 1, opacity: 1 };
+  return isSahaExact(mapId)
+    ? { hMul: SAHA_MTN.hMul, opacity: SAHA_MTN.opacity, colMul: SAHA_MTN.colMul }
+    : { hMul: 1, opacity: 1, colMul: 1 };
 }
 
 /* ٩٤٣: مخاريط وتلال props.js (props.js:645-667) — ٤٤ مخروط + ٢٢ تل بحدود ٤٤م ارتفاع
