@@ -18,7 +18,9 @@ ok(CLAY_ROOFS.length === 4, 'العيلة ٤ ألوان (' + CLAY_ROOFS.length +
    بيقيس متوسط اللي اللاعب بيشوفه بدل ما يثبّت الستة عشرية — التثبيت بيكسر أي معايرة لون. */
 const famAvg = [0, 1, 2].map(i => CLAY_ROOFS.reduce((s2, h) => s2 + (((h >> (16 - i * 8)) & 255)), 0) / CLAY_ROOFS.length);
 const famShown = blended(famAvg.map(Math.round), 0.85);
-const wantShown = [209, 184, 163];
+/* 935: العيلة اتسحبت ٨٪ لتحت بأمر علي بعد بيكسل (187,136,82) اللي كان فوق السقف،
+   فالهدف المعروض بقى ١٩٥,١٧٢,١٥٣ بدل ٢٠٩,١٨٤,١٦٣. الرقم مقاس من نفس الدالة، مش مثبت يدوي. */
+const wantShown = [195, 172, 153];
 const near = (a, b, tol) => Math.abs(a - b) <= tol;
 ok(near(famShown[0], wantShown[0], 10) && near(famShown[1], wantShown[1], 10) && near(famShown[2], wantShown[2], 10),
   'متوسط العيلة المعروض قريب من الهدف ' + wantShown.join(',') + ': ' + famShown.join(','));
