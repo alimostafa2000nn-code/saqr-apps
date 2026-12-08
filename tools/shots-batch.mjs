@@ -99,6 +99,7 @@ try {
     let st = (sd >>> 0) || 1;
     Math.random = function () { st = (st * 1664525 + 1013904223) >>> 0; return st / 4294967296; };
   }, +SEED);
+  if (has('freezeperf')) await p.evaluateOnNewDocument(() => { window.__NOAUTOPERF = true; });
   await p.goto('http://127.0.0.1:' + PORT + '/index.html', { waitUntil: 'domcontentloaded', timeout: 60000 }); log('goto');
   /* استقصاء بدل waitForFunction: الصفحة بتعمل reload بعد ما الأصول تكبر، والـreload
      بيفصل الـframe فـwaitForFunction بترجع «frame got detached». الاستقصاء بيمسك نفسه. */
@@ -115,6 +116,22 @@ try {
   /* ٩٨٧: تثبيت الجودة — السكالر التلقائي في perf.js بينزّل الجودة على الجهاز الضعيف
      (١-٥ fps في الهارنس)، وده بيغيّر مقاس ماب الظل والتكستشرات بين رن ورن. */
   if (has('q')) { try { await p.evaluate((q) => { try { window.__PERF && window.__PERF.quality && window.__PERF.quality(q); } catch (e) {} }, arg('q', 'mid')); log('q-pinned'); } catch (e) {} }
+  /* ٩٨٩: استنى التحميل يخلص — الميشات كانت لسه بتتضاف وقت التصوير (٩٢٣ ↔ ٩٤٨ ميش
+     بين رن ورن). بنستنى «بصمة تحميل» تفضل ثابتة ٣ قراءات متتالية قبل أي قياس. */
+  if (has('waitloaded')) {
+    let prev = '', stable = 0;
+    for (let i = 0; i < 40 && stable < 3; i++) {
+      const sig = await p.evaluate(() => {
+        const sc = window.__WS || (window.__CAMOBJ && window.__CAMOBJ.parent) || null;
+        let n = 0; try { sc && sc.traverse(o => { if (o.isMesh || o.isInstancedMesh) n++; }); } catch (e) {}
+        const E = window.__ENVDBG || {};
+        return n + '|' + (E.merged || 0) + '|' + (E.started || 0) + '|' + ((E.loadFail || []).length);
+      });
+      if (sig === prev) stable++; else { stable = 0; prev = sig; }
+      if (stable < 3) await sleep(1000);
+    }
+    log('loaded', { sig: prev, stable });
+  }
   const gate = await p.evaluate((m) => ({ id: (window.__MAPLOADED && window.__MAPLOADED.id) || null, scale: window.__MAPLOADED && window.__MAPLOADED.scale, variant: window.__MAPLOADED && window.__MAPLOADED.variant }), MAP);
   if (gate.id !== MAP) throw new Error('الخريطة غلط: ' + JSON.stringify(gate));
   log('gate', gate);

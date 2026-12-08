@@ -320,7 +320,12 @@ function sample(dt, now) {
   if (f.length >= 60 && (now || 0) - S.lastT > 1000) {
     S.lastT = now || 0;
     if (S.p95 > 40) { S.slowRuns++; S.fastRuns = 0; } else if (S.p95 < 22) { S.fastRuns++; S.slowRuns = 0; } else { S.slowRuns = 0; S.fastRuns = 0; }
-    if (S.slowRuns >= 2) { if (stepDown()) S.slowRuns = 0; }
+    /* ٩٨٨: وضع القياس — window.__NOAUTOPERF بيقفل السكالر خالص (مش بيثبّت الجودة،
+       بيمنعها إنها تتغير). الهارنس بيشتغل على ١-٥ fps فالسكالر كان بينزل الجودة
+       في نص الفريم وبيغيّر مقاس ماب الظل، فكل رقم أداء كان مختلف بين رن ورن. */
+    const _frozen = (typeof window !== 'undefined' && window.__NOAUTOPERF);
+    if (_frozen) { /* متجمّد */ }
+    else if (S.slowRuns >= 2) { if (stepDown()) S.slowRuns = 0; }
     else if (S.fastRuns >= 4) { if (stepUp()) S.fastRuns = 0; }
   }
 }
