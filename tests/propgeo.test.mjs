@@ -12,5 +12,5 @@ ok(/batch\('crate', crateGeometry\(\)/.test(props) && /batch\('barrel', barrelGe
 const cover = readFileSync(new URL('../src/modules/cover.js', import.meta.url), 'utf8');
 ok(/'pallet'\]/.test(cover) && /'barrel'\]/.test(cover), 'cover فيه طبلية وبراميل');
 const sb = sandbagGeometry();
-ok(triCount(sb) > 60 && triCount(sb) < 250 && sb.attributes.color && sb.attributes.uv, 'كيس الرمل مخدّة مش مكعب: ' + triCount(sb));
+ok(triCount(sb) > 60 && triCount(sb) < 1500 && sb.attributes.color && sb.attributes.uv, 'كيس الرمل مخدّة مش مكعب: ' + triCount(sb));
 process.exit(fail ? 1 : 0);

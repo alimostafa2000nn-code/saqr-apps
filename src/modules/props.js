@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { register } from '../shared.js';
 // ٩٤٣: قرار المخاريط بيتاخد في mapterrain (أرقام صافية ومتستة في node) مش هنا.
-import { crateGeometry, barrelGeometry, palletGeometry, sandbagGeometry } from './propgeo.js';
+import { crateGeometry, barrelGeometry, palletGeometry, sandbagGeometry, burlapCanvas, SANDBAG_VARIANTS } from './propgeo.js';
 import { mapIdFromGlobals, peaksOnMap } from './mapterrain.js';
 
 const S = { ctx: null, root: null, built: false, groundUuid: '', info: null, last: 0 };
@@ -488,7 +488,7 @@ function buildDecor(cfg) {
   const M = {
     barrel: new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, map: tex(barrelCanvas()) }),
     crate: new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, map: tex(woodCanvas()) }),
-    bag: new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, map: tex(bagCanvas()) }),
+    bag: (() => { const bt = tex(burlapCanvas(), 3, 2); return new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, map: bt, bumpMap: bt, bumpScale: 2.5 }); })(),
     tire: new THREE.MeshLambertMaterial({ color: 0x1d1f22 }),
     rock: new THREE.MeshLambertMaterial({ color: 0xffffff }),
     bush: new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }),
@@ -498,7 +498,7 @@ function buildDecor(cfg) {
   batch('barrel', barrelGeometry(), M.barrel, false);
   batch('crate', crateGeometry(), M.crate, false);
   batch('pallet', palletGeometry(), M.crate, false);
-  batch('bag', sandbagGeometry(), M.bag, false);
+  for (let vi = 0; vi < SANDBAG_VARIANTS; vi++) batch('bag' + vi, sandbagGeometry(vi, true), M.bag, false);
   batch('tire', GEO.torus, M.tire, false);
   batch('rock', GEO.rock, M.rock, false);
   batch('bush', GEO.rock, M.bush, false);
@@ -559,9 +559,15 @@ function buildDecor(cfg) {
   // أكياس رمل (٣ في الكومة)
   const ns = place('bag', Math.round(26 * scale), (x, z) => {
     const r = yaw();
+    // ٣ أكياس: اتنين تحت جنب بعض وواحد فوقهم متقاطع، كل كيس ملفلف شوية ولونه مختلف (٠٫٩ لـ١٫١)
+    const spots = [[-0.27, 0, 0], [0.27, 0, 0], [0, 0.17, 0.5]];
     for (let i = 0; i < 3; i++) {
-      const o = (i - 1) * 0.42;
-      put('bag', local(null, x + Math.cos(r) * o, 0.14 + (i === 1 ? 0.26 : 0), z + Math.sin(r) * o, r + sc(-.15, .15), 0.82, 0.26, 0.44), col.khaki);
+      const o = spots[i], cx = Math.cos(r), sx = Math.sin(r);
+      const px = x + cx * o[0] - sx * o[1] * 0, pz = z + sx * o[0] + cx * o[1] * 0;
+      const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(sc(-.12, .12), r + (i === 2 ? Math.PI / 2 : 0) + sc(-.25, .25), sc(-.1, .1), 'YXZ'));
+      const m = new THREE.Matrix4().compose(new THREE.Vector3(px, i === 2 ? 0.255 : 0.09, pz), q, new THREE.Vector3(0.5, 0.15, 0.25));
+      const v = sc(0.9, 1.1);
+      put('bag' + Math.floor(rnd() * SANDBAG_VARIANTS), m, new THREE.Color(0.93 * v, 0.85 * v, 0.7 * v));
     }
   }, 1.35, 0.45, 2.4);
 

@@ -5,7 +5,7 @@
 //   (عشان تصادم اللاعب/البوتات، خط النظر، وارتداد القنابل)، وكل الرسم في InstancedMesh واحد.
 import * as THREE from 'three';
 import { register } from '../shared.js';
-import { crateGeometry, barrelGeometry, palletGeometry, sandbagGeometry } from './propgeo.js';
+import { crateGeometry, barrelGeometry, palletGeometry, sandbagGeometry, burlapCanvas, SANDBAG_VARIANTS } from './propgeo.js';
 
 const S = { ctx: null, root: null, built: false, baseBoxes: 0, info: null, sig: '' };
 
@@ -25,13 +25,19 @@ const CAT = {
       [1.35, 0.34, 0.8, 0.62, 0.68, 0.32, 0x1d2126], [1.35, 0.34, -0.8, 0.62, 0.68, 0.32, 0x1d2126],
       [-1.35, 0.34, 0.8, 0.62, 0.68, 0.32, 0x1d2126], [-1.35, 0.34, -0.8, 0.62, 0.68, 0.32, 0x1d2126]],
   },
-  // ٩٨٣: متراس أكياس رمل حقيقي — ٣ صفوف متبادلة (٣+٢+٣) من نموذج كيس مخدّة بعقدة، مش بلوك واحد.
+  // ٩٨٣: متراس أكياس رمل — ٧ صفوف متبادلة (٥+٤…) من كيس ٥٠×١٥×٢٥ سم ≈ ١٫٠٥ م، يغطي الواقف.
+  // ٤ نماذج مختلفة (انتفاخ وتجاعيد وعقدة) فمفيش كيسين زي بعض.
+  // الصف: [dx, dy, dz, w, h, d, لون, 'sandbagN', ميل X, ميل Z]
   sandbag: {
-    w: 2.9, d: 1.0, h: 1.15, k: 'default',
+    w: 2.9, d: 0.6, h: 1.05, k: 'default',
     parts: [
-      [-0.95, 0.19, 0, 1.0, 0.38, 0.62, 0xa89372, 'sandbag'], [0, 0.19, 0.02, 1.0, 0.38, 0.62, 0x9c8867, 'sandbag'], [0.95, 0.19, -0.02, 1.0, 0.38, 0.62, 0xb09b78, 'sandbag'],
-      [-0.5, 0.56, 0, 1.0, 0.38, 0.62, 0xb09b78, 'sandbag'], [0.5, 0.56, 0.02, 1.0, 0.38, 0.62, 0xa89372, 'sandbag'],
-      [-0.95, 0.92, 0, 1.0, 0.38, 0.62, 0x9c8867, 'sandbag'], [0, 0.92, -0.02, 1.0, 0.38, 0.62, 0xa89372, 'sandbag'], [0.95, 0.92, 0.02, 1.0, 0.38, 0.62, 0xb09b78, 'sandbag'],
+      [-1.16, 0.075, -0.012, 0.5, 0.15, 0.25, 0xffffff, 'sandbag3', -0.06, -0.06], [-0.58, 0.075, 0.0, 0.5, 0.15, 0.25, 0xe8dcc4, 'sandbag2', 0.03, -0.03], [0, 0.075, 0.012, 0.5, 0.15, 0.25, 0xf6ecd6, 'sandbag1', -0.03, 0.0], [0.58, 0.075, -0.012, 0.5, 0.15, 0.25, 0xdccfb4, 'sandbag0', 0.06, 0.03], [1.16, 0.075, 0.0, 0.5, 0.15, 0.25, 0xeee2c8, 'sandbag3', 0.0, 0.06],
+      [-0.87, 0.225, 0.0, 0.5, 0.15, 0.25, 0xe8dcc4, 'sandbag3', -0.03, 0.0], [-0.29, 0.225, 0.012, 0.5, 0.15, 0.25, 0xf6ecd6, 'sandbag2', 0.06, 0.03], [0.29, 0.225, -0.012, 0.5, 0.15, 0.25, 0xdccfb4, 'sandbag1', 0.0, 0.06], [0.87, 0.225, 0.0, 0.5, 0.15, 0.25, 0xeee2c8, 'sandbag0', -0.06, -0.06],
+      [-1.16, 0.375, 0.012, 0.5, 0.15, 0.25, 0xf6ecd6, 'sandbag0', 0.0, 0.06], [-0.58, 0.375, -0.012, 0.5, 0.15, 0.25, 0xdccfb4, 'sandbag3', -0.06, -0.06], [0, 0.375, 0.0, 0.5, 0.15, 0.25, 0xeee2c8, 'sandbag2', 0.03, -0.03], [0.58, 0.375, 0.012, 0.5, 0.15, 0.25, 0xffffff, 'sandbag1', -0.03, 0.0], [1.16, 0.375, -0.012, 0.5, 0.15, 0.25, 0xe8dcc4, 'sandbag0', 0.06, 0.03],
+      [-0.87, 0.525, -0.012, 0.5, 0.15, 0.25, 0xdccfb4, 'sandbag0', 0.03, -0.03], [-0.29, 0.525, 0.0, 0.5, 0.15, 0.25, 0xeee2c8, 'sandbag3', -0.03, 0.0], [0.29, 0.525, 0.012, 0.5, 0.15, 0.25, 0xffffff, 'sandbag2', 0.06, 0.03], [0.87, 0.525, -0.012, 0.5, 0.15, 0.25, 0xe8dcc4, 'sandbag1', 0.0, 0.06],
+      [-1.16, 0.675, 0.0, 0.5, 0.15, 0.25, 0xeee2c8, 'sandbag1', 0.06, 0.03], [-0.58, 0.675, 0.012, 0.5, 0.15, 0.25, 0xffffff, 'sandbag0', 0.0, 0.06], [0, 0.675, -0.012, 0.5, 0.15, 0.25, 0xe8dcc4, 'sandbag3', -0.06, -0.06], [0.58, 0.675, 0.0, 0.5, 0.15, 0.25, 0xf6ecd6, 'sandbag2', 0.03, -0.03], [1.16, 0.675, 0.012, 0.5, 0.15, 0.25, 0xdccfb4, 'sandbag1', -0.03, 0.0],
+      [-0.87, 0.825, 0.012, 0.5, 0.15, 0.25, 0xffffff, 'sandbag1', -0.06, -0.06], [-0.29, 0.825, -0.012, 0.5, 0.15, 0.25, 0xe8dcc4, 'sandbag0', 0.03, -0.03], [0.29, 0.825, 0.0, 0.5, 0.15, 0.25, 0xf6ecd6, 'sandbag3', -0.03, 0.0], [0.87, 0.825, 0.012, 0.5, 0.15, 0.25, 0xdccfb4, 'sandbag2', 0.06, 0.03],
+      [-1.16, 0.975, -0.012, 0.5, 0.15, 0.25, 0xe8dcc4, 'sandbag2', -0.03, 0.0], [-0.58, 0.975, 0.0, 0.5, 0.15, 0.25, 0xf6ecd6, 'sandbag1', 0.06, 0.03], [0, 0.975, 0.012, 0.5, 0.15, 0.25, 0xdccfb4, 'sandbag0', 0.0, 0.06], [0.58, 0.975, -0.012, 0.5, 0.15, 0.25, 0xeee2c8, 'sandbag3', -0.06, -0.06], [1.16, 0.975, 0.0, 0.5, 0.15, 0.25, 0xffffff, 'sandbag2', 0.03, -0.03],
     ],
   },
   jersey: {
@@ -170,14 +176,20 @@ function texOf(kind) {
 }
 const MATS = {};
 const MGEO = {};
+function burlapTex() {
+  if (typeof document === 'undefined') return null;
+  const t = new THREE.CanvasTexture(burlapCanvas()); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 1);
+  if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace; return t;
+}
 function modelGeo(n) {
-  return MGEO[n] || (MGEO[n] = n === 'sandbag' ? sandbagGeometry() : n === 'crate' ? crateGeometry() : n === 'barrel' ? barrelGeometry() : palletGeometry());
+  return MGEO[n] || (MGEO[n] = /^sandbag\d$/.test(n) ? sandbagGeometry(+n.slice(7)) : n === 'crate' ? crateGeometry() : n === 'barrel' ? barrelGeometry() : palletGeometry());
 }
 function matFor(kind) {
   if (MATS[kind]) return MATS[kind];
   const isModel = kind.startsWith('m_');
-  const map = kind === 'm_sandbag' ? null : texOf(isModel ? (kind === 'm_barrel' ? 'metal' : 'wood') : kind);
+  const map = /^m_sandbag/.test(kind) ? burlapTex() : texOf(isModel ? (kind === 'm_barrel' ? 'metal' : 'wood') : kind);
   const m = new THREE.MeshLambertMaterial({ color: 0xffffff, map: map || null, vertexColors: isModel });
+  if (/^m_sandbag/.test(kind) && map) { m.bumpMap = map; m.bumpScale = 1.4; }
   if (map) m.needsUpdate = true;
   MATS[kind] = m;
   return m;
@@ -218,9 +230,23 @@ function build(ctx) {
       for (const p of C.parts) {
         const off = new THREE.Vector3(p[0], 0, p[2]).applyQuaternion(q);
         const pos = base.clone().add(off).setY(p[1]);
-        const m = new THREE.Matrix4().compose(pos, q, new THREE.Vector3(p[3], p[4], p[5]));
+        const qq = (p[8] || p[9]) ? q.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(p[8] || 0, 0, p[9] || 0))) : q;
+        /* ٩٨٥: كل كيس لوحده — إزاحة وميل وتدرّج لوني من hash للمكان، بدل ما المتراس كله seed واحد */
+        const k = mats.length;
+        let hs = (Math.imul(k + 1, 2654435761) ^ Math.imul(Math.round(x * 97), 40503)) >>> 0;
+        const hr = () => { hs = (Math.imul(hs, 1664525) + 1013904223) >>> 0; return hs / 4294967296; };
+        if (p[7] && p[7].startsWith('sandbag')) {
+          pos.x += (hr() - 0.5) * 0.045; pos.z += (hr() - 0.5) * 0.045; pos.y += (hr() - 0.5) * 0.012;
+          qq.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler((hr() - 0.5) * 0.10, (hr() - 0.5) * 0.12, (hr() - 0.5) * 0.10)));
+        }
+        const m = new THREE.Matrix4().compose(pos, qq, new THREE.Vector3(p[3], p[4], p[5]));
         mats.push(m);
-        colors.push(new THREE.Color(p[6]));
+        const col = new THREE.Color(p[6]);
+        if (p[7] && p[7].startsWith('sandbag')) {
+          const v = 0.78 + hr() * 0.34, warm = (hr() - 0.5) * 0.10;   // بعض الأكياس أغمق/أوسخ
+          col.multiplyScalar(v); col.offsetHSL(warm * 0.05, (hr() - 0.5) * 0.10, 0);
+        }
+        colors.push(col);
         kinds.push(p[7] ? 'm_' + p[7] : C.k);
       }
       boxes.push({ x, z, w: C.w, d: C.d, r: rot, h: C.h, k: C.k });

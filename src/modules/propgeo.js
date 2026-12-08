@@ -132,17 +132,91 @@ export function palletGeometry() {
 
 export function triCount(g) { return g.index ? g.index.count / 3 : g.attributes.position.count / 3; }
 
-/* كيس رمل: مخدّة متدلية — ١×١×١ متمركز (بيتحجّم بـ٠٫٨٢×٠٫٢٦×٠٫٤٤). الأطراف مقروصة وفيها عقدة، وخط تماس على الضهر. */
-export function sandbagGeometry() {
-  const g0 = new THREE.SphereGeometry(0.5, 10, 6);
-  const p = g0.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), t = Math.abs(x) / 0.5;
-    p.setXYZ(i, x * 1.0, y * (1 - 0.45 * t * t) * 1.0, z * (1 - 0.4 * t * t * t));
+/* كيس رمل «مليان»: ٥٠×١٥×٢٥ سم بالمتر جوه الدالة، وبعدين بيتحجّم لـ١×١×١ (instance scale = 0.5,0.15,0.25).
+   مقطع مستطيل مدوّر (bevel ٣سم)، الطرفين ٨٧٪ من عرض النص (مش مدببين)، انتفاخ ٥٪، هبوط خفيف في الضهر،
+   شق طولي على الضهر، ٣ تجاعيد عرضية غير منتظمة، وعقدة مفلطحة على طرف واحد. seed بيغيّر كل ده كيس لكيس.
+   lo = نسخة أخف للكومات الصغيرة. */
+export function sandbagGeometry(seed = 0, lo = false) {
+  let st = (seed * 2654435761 + 12345) >>> 0;
+  const rnd = () => { st = (Math.imul(st, 1664525) + 1013904223) >>> 0; return st / 4294967296; };
+  const LX = 0.5, LY = 0.15, LZ = 0.25, R = 0.03;
+  const plump = 0.03 + rnd() * 0.03, sag = 0.008 + rnd() * 0.006, ky = rnd() > 0.5 ? 1 : -1;
+  const wf = [18 + rnd() * 10, 22 + rnd() * 10, 14 + rnd() * 8], wp = [rnd() * 6.28, rnd() * 6.28, rnd() * 6.28];
+  const wa = lo ? 0.004 : 0.008;
+  const g0 = new THREE.BoxGeometry(LX, LY, LZ, lo ? 4 : 6, 2, lo ? 3 : 4);
+  const p = g0.attributes.position, v = new THREE.Vector3(), inner = new THREE.Vector3();
+  const hx = LX / 2 - R, hy = LY / 2 - R, hz = LZ / 2 - R;
+  for (let n = 0; n < p.count; n++) {
+    v.fromBufferAttribute(p, n);
+    // مقطع مستطيل مدوّر: الرؤوس بتتسحب لجوه وتتزاح بنصف قطر R
+    inner.set(Math.max(-hx, Math.min(hx, v.x)), Math.max(-hy, Math.min(hy, v.y)), Math.max(-hz, Math.min(hz, v.z)));
+    v.sub(inner); if (v.lengthSq() > 1e-12) v.normalize().multiplyScalar(R); v.add(inner);
+    const t = Math.abs(v.x) / (LX / 2), mid = 1 - t * t;
+    // الطرف وش مسطّح بعرض ~٨٧٪ + انتفاخ ٥٪ في النص
+    v.z *= (1 + plump * mid) * (1 - 0.13 * t * t * t);
+    v.y *= (1 + plump * mid) * (1 - 0.1 * t * t);
+    if (v.y > 0) {
+      v.y -= sag * mid * (1 - Math.pow(v.z / (LZ / 2), 2));                              // هبوط الضهر
+      v.y -= 0.011 * mid * Math.max(0, 1 - Math.abs(v.z) / 0.03);                        // شق طولي على الضهر
+    }
+    // ٣ تجاعيد عرضية غير منتظمة على الضهر والجناب
+    const w = Math.sin(v.x * wf[0] + wp[0] + v.z * 9) + 0.8 * Math.sin(v.x * wf[1] + wp[1] - v.z * 6) + 0.6 * Math.sin(v.x * wf[2] + wp[2]);
+    if (v.y > 0) v.y += wa * w * mid;
+    const side = Math.abs(v.z) / (LZ / 2); if (side > 0.85) v.z += Math.sign(v.z) * wa * 0.8 * w * mid;
+    /* الشدّة اللي عند الطرف: الكيس بيتلم شوية قبل العقدة (بدل شريط خشب حوالين الطرف) */
+    const pin = Math.max(0, 1 - Math.abs(v.x - ky * 0.19) / 0.05);
+    v.z *= 1 - 0.13 * pin; v.y *= 1 - 0.11 * pin;
+    p.setXYZ(n, v.x, v.y, v.z);
   }
-  const L = [finishSack(g0, 0xffffff)];
-  for (const s of [-1, 1]) L.push(bevBox(0.1, 0.22, 0.2, 0.02, s * 0.5, -0.02, 0, 0xb0a58c));
-  L.push(bevBox(0.7, 0.05, 0.05, 0.02, 0, 0.5 * 0.82, 0, 0xcfc4a8));
-  return merge(L);
+  /* تطبيع: العرض ٢٥سم والارتفاع ١٥سم بالظبط (الانتفاخ والتجاعيد كانت بتزوّدهم ٩-١٢٪) */
+  g0.computeBoundingBox();
+  const bb = g0.boundingBox;
+  const sy = LY / (bb.max.y - bb.min.y), sz = LZ / (bb.max.z - bb.min.z);
+  g0.scale(1, sy, sz);
+  g0.translate(0, -(bb.max.y + bb.min.y) / 2 * sy, -(bb.max.z + bb.min.z) / 2 * sz);
+  const L = [finish(g0, 0, 0, 0, 0xffffff)];
+  // عقدة مفلطحة على طرف واحد (الطرف بيتغيّر بالـseed) + ربطة تحتها
+  const e = ky * LX / 2;
+  /* العقدة: لخمة صغيرة مفلطحة في نص الوش (مش شريط خشب حوالين الطرف) — ١٢ تراي */
+  L.push(bevBox(0.035, 0.06, 0.1, 0.008, e + ky * 0.008, 0.004, 0, 0xcbb894, (rnd() - 0.5) * 0.5));
+  const m = merge(L);
+  m.scale(1 / LX, 1 / LY, 1 / LZ);
+  m.computeVertexNormals();
+  return m;
 }
-function finishSack(g0, color) { return finish(g0, 0, 0, 0, color); }
+export const SANDBAG_VARIANTS = 4;
+
+/* نسيج خيش: خيوط أفقية ورأسية رفيعة + تلويش. بيتنادى في المتصفح بس (محتاج document). */
+export function burlapCanvas() {
+  /* ٩٨٥: خيش بحياكة بانة — خيوط ٤px متشابكة (سداة/لحمة) بتتبان لحد على ٤٨٠×٢٧٠،
+     + تفاوت في سطوع كل خيط + بقع غامقة. بدل الـ٦٤px الناعم اللي كان بيقرا «بلوك». */
+  const S = 256, c = document.createElement('canvas'); c.width = c.height = S;
+  const x = c.getContext('2d');
+  let st = 987654321; const rnd = () => { st = (Math.imul(st, 1664525) + 1013904223) >>> 0; return st / 4294967296; };
+  x.fillStyle = '#c6b087'; x.fillRect(0, 0, S, S);
+  for (let i = 0; i < S; i += 8) {
+    const a = 0.10 + rnd() * 0.12, b = 0.07 + rnd() * 0.10;
+    x.fillStyle = 'rgba(84,64,36,' + a.toFixed(3) + ')'; x.fillRect(0, i, S, 4);
+    x.fillStyle = 'rgba(255,246,220,' + b.toFixed(3) + ')'; x.fillRect(0, i + 4, S, 4);
+  }
+  for (let i = 0; i < S; i += 8) {
+    const a = 0.09 + rnd() * 0.11, b = 0.06 + rnd() * 0.09;
+    x.fillStyle = 'rgba(74,56,30,' + a.toFixed(3) + ')'; x.fillRect(i, 0, 4, S);
+    x.fillStyle = 'rgba(255,246,220,' + b.toFixed(3) + ')'; x.fillRect(i + 4, 0, 4, S);
+  }
+  /* تقاطعات الخيوط: نقط أغمق كل ٨px (زي عُقد النسج) */
+  for (let py = 0; py < S; py += 8) for (let px = 0; px < S; px += 8) {
+    if (rnd() > 0.45) { x.fillStyle = 'rgba(70,52,26,' + (0.10 + rnd() * 0.14).toFixed(3) + ')'; x.fillRect(px, py, 4, 4); }
+  }
+  for (let i = 0; i < 900; i++) {
+    x.fillStyle = rnd() > 0.5 ? 'rgba(70,54,30,0.12)' : 'rgba(255,248,224,0.10)';
+    x.fillRect((rnd() * S) | 0, (rnd() * S) | 0, 3, 2);
+  }
+  for (let i = 0; i < 22; i++) {
+    const px = rnd() * S, py = rnd() * S, r = 8 + rnd() * 30;
+    const g = x.createRadialGradient(px, py, 0, px, py, r);
+    g.addColorStop(0, 'rgba(92,72,40,0.10)'); g.addColorStop(1, 'rgba(92,72,40,0)');
+    x.fillStyle = g; x.beginPath(); x.arc(px, py, r, 0, 6.2832); x.fill();
+  }
+  return c;
+}
