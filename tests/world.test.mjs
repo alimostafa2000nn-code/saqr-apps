@@ -55,14 +55,16 @@ ok(j.ground[0].size[0] === 900, 'أرض الصحرا الأساسية زي ما 
 ok(j.ground[1].size[2] === 135, 'الطريق قصر كمان: ' + j.ground[1].size[2]);
 ok(j.walls[0].size[0] === 396 && j.walls[0].size[2] === 4, 'سور الخريطة قصر وسمكه زي ما هو');
 
-// السبانات بقت قدام وش مبنى على ٩–١١م (مش في الركن) — الشرط الجديد
-const nearB = (sp) => { const px = sp.position ? sp.position[0] : sp[0], pz = sp.position ? sp.position[2] : sp[2]; let best = 1e9; for (const b of j.buildings) { const ex = Math.max(0, Math.abs(px - b.position[0]) - b.size[0] / 2), ez = Math.max(0, Math.abs(pz - b.position[2]) - b.size[2] / 2); best = Math.min(best, Math.hypot(ex, ez)); } return best; };
-const spA = nearB(j.spawns.team_a[0]), spB = nearB(j.spawns.team_b[0]);
-ok(spA >= 8 && spA <= 12, 'سبون فريق أ على ٩–١٢م من وش مبنى: ' + spA.toFixed(1) + 'م');
-ok(spB >= 8 && spB <= 12, 'سبون فريق ب على ٩–١٢م من وش مبنى: ' + spB.toFixed(1) + 'م');
-const townD = (sp) => { const px = sp.position ? sp.position[0] : sp[0], pz = sp.position ? sp.position[2] : sp[2]; let cx = 0, cz = 0; for (const b of j.buildings) { cx += b.position[0]; cz += b.position[2]; } cx /= j.buildings.length; cz /= j.buildings.length; return Math.hypot(px - cx, pz - cz); };
-ok(townD(j.spawns.team_a[0]) < Math.abs(j.bounds.max[0]) * 0.45, 'سبون فريق أ قريب من مركز البلدة: ' + townD(j.spawns.team_a[0]).toFixed(1));
-
+// 939: الخريطة معلنة team_a/team_b صريحين، فاللودر بيحترمهم زي ما هما -
+// ممنوع يحركهم قدام وش مبنى وممنوع نقطتين على نفس المكان.
+const authoredA = mk().spawns.team_a.length, authoredB = mk().spawns.team_b.length;
+ok(j.spawns.team_a.length === authoredA, 'سبانات team_a المكتوبة اتحملت كلها: ' + j.spawns.team_a.length + ' من ' + authoredA);
+ok(j.spawns.team_b.length === authoredB, 'سبانات team_b المكتوبة اتحملت كلها: ' + j.spawns.team_b.length + ' من ' + authoredB);
+const spKey = (sp) => (+sp.position[0]).toFixed(1) + ',' + (+sp.position[2]).toFixed(1);
+const setA = new Set(j.spawns.team_a.map(spKey)), setB = new Set(j.spawns.team_b.map(spKey));
+ok(setA.size === j.spawns.team_a.length, 'مفيش نقطتين متطابقة في team_a: ' + setA.size + '/' + j.spawns.team_a.length);
+ok(setB.size === j.spawns.team_b.length, 'مفيش نقطتين متطابقة في team_b: ' + setB.size + '/' + j.spawns.team_b.length);
+ok(j.spawnsExplicit === true, 'اللودر سجل إن السبانات صريحة (spawnsExplicit)');
 ok(j.loot_points[0].position[0] === 30 && j.loot_points[0].item === 'ak', 'لوت البلدة في مكانه');
 ok(dist(j.loot_points[1]) < 240, 'لوت بره البلدة اتقرّب: ' + dist(j.loot_points[1]).toFixed(1));
 ok(j.zones[0].radius === 180, 'الزون اتصغّر مع الصحرا: ' + j.zones[0].radius);

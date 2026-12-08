@@ -2126,7 +2126,35 @@ export function dressBuildings(j) {
   return j;
 }
 
+/* 939: النقط المكررة في قايمة سبان - بنشيل التكرار بس، مش بنحرك حد. */
+export function dedupeSpawns(list) {
+  const seen = new Set(); const out = [];
+  for (const sp of (list || [])) {
+    const pos = (sp && (sp.position || sp.pos)) || null;
+    if (!pos) continue;
+    const k = (+pos[0]).toFixed(1) + ',' + (+pos[2]).toFixed(1);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    out.push(sp.id ? sp : Object.assign({}, sp, { id: 'spawn_' + out.length }));
+  }
+  return out;
+}
+
+/* 939: أي خريطة بتعلن سبانات صريحة للفرق (team_a/team_b) بتتحترم زي ما هي.
+   ممنوع نعدي على التوزيع المكتوب بـplaceSpawnsNearBuildings. */
+export function hasExplicitTeamSpawns(j) {
+  if (!j || !j.spawns) return false;
+  return Object.keys(j.spawns).some(t => /^team_/.test(t) && Array.isArray(j.spawns[t]) && j.spawns[t].length > 0);
+}
+
 export function placeSpawnsNearBuildings(j, teams) {
+  if (!teams && hasExplicitTeamSpawns(j)) {
+    for (const t of Object.keys(j.spawns)) {
+      if (/^team_/.test(t) && Array.isArray(j.spawns[t])) j.spawns[t] = dedupeSpawns(j.spawns[t]);
+    }
+    j.spawnsExplicit = true;
+    return j;
+  }
   const bs = (j.buildings || []).filter(b => b && b.size && b.size[0] > 4 && b.size[2] > 4);
   if (!bs.length || !j.spawns) return j;
   const names = teams || Object.keys(j.spawns).filter(t => Array.isArray(j.spawns[t]) && j.spawns[t].length);
