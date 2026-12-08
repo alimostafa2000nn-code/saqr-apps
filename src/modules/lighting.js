@@ -986,12 +986,18 @@ function stripStars(tex) {
 // ٧٩٥: قفل الهيز — لون الضباب والسماء رمادي وردي باهت #8E8282 زي لوحة علي
 function hazeLock() {
   if (!S.scene) return;
-  // ٨٢٠: ضباب بلون الجبال #93A6B5 (كان رمادي) ومدّ لـ٤٥٠ عشان الأفق يبان فيه عمق
-  const haze = 0x93A6B5;
-  if (!S.scene.fog || !S.scene.fog.isFog) { try { S.scene.fog = new THREE.Fog(haze, 40, 520); } catch (e) {} }
-  try { S.scene.fog.color.setHex(haze); } catch (e) {}
-  try { S.scene.fog.near = 40; S.scene.fog.far = 320; if (S.scene.fog.density == null) S.scene.fog.density = 0; } catch (e) {}
-  if (S.scene.background && S.scene.background.isColor) S.scene.background.setHex(haze);
+  // ٨٦٦: الضباب كان لون ثابت #93A6B5 (رمادي) ومدى ٤٠–٣٢٠م — والأرضية ٢٤٠٠م والكاميرا بتقص
+  // عند ٦٠٠م، فكل حاجة بعد ٣٢٠م كانت بتتشبع بالرمادي بدل لون السما، والأرض كانت بتخلص في
+  // خط حاد عند ٦٠٠. دلوقتي: لون الضباب = **نفس لون السما عند الأفق** اللي الشيدر بيرسمه
+  // (atmU.uBase) — فالضباب والأفق بيمشوا سوا بالتعريف مش بالعين. والمدى ٦٠–٦٢٠م: أطول من
+  // cam.far (٦٠٠) بشوية، فالأرض بتختفي في لون السما بدل ما تتقطع.
+  const haze = new THREE.Color();
+  try { haze.copy(atmU.uBase.value); } catch (e) { haze.setHex(0xA6D6F6); }
+  const FAR = 620, NEAR = 60;
+  if (!S.scene.fog || !S.scene.fog.isFog) { try { S.scene.fog = new THREE.Fog(haze.getHex(), NEAR, FAR); } catch (e) {} }
+  try { S.scene.fog.color.copy(haze); } catch (e) {}
+  try { S.scene.fog.near = NEAR; S.scene.fog.far = FAR; if (S.scene.fog.density == null) S.scene.fog.density = 0; } catch (e) {}
+  if (S.scene.background && S.scene.background.isColor) S.scene.background.copy(haze);
 }
 function applyAtmos(p) {
   buildAtmos();

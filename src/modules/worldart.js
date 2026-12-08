@@ -1323,7 +1323,9 @@ function horizonMountains(size) {
     g.setIndex(idx);
     // ٨١٧: renderOrder ٦ = بعد lighting_atmos (٥) وقبل مفيش — depthTest شغال عشان المباني تغطّيها
     // ٨١٨: transparent=true عشان تدخل pass الشفاف وتترسم بعد lighting_atmos (٥) — الأوبيك بيتحسب قبل الشفاف دايمًا
-    const m = new THREE.MeshBasicMaterial({ color: lay.col, fog: false, side: THREE.DoubleSide, depthWrite: false, transparent: true, opacity: 1 });
+    // ٨٦٦: fog:false كانت بتخلي الجبال شريحة حادة ملزوقة في السما — مفيش أي perspective جوي
+    // بين البلد والجبل. مع الضباب بلون الأفق، الطبقات البعيدة بتدوب في السما وبتدي عمق.
+    const m = new THREE.MeshBasicMaterial({ color: lay.col, fog: true, side: THREE.DoubleSide, depthWrite: false, transparent: true, opacity: 1 });
     const mesh = new THREE.Mesh(g, m);
     mesh.frustumCulled = false; mesh.renderOrder = 6; mesh.name = 'wa_mtn';
     grp.add(mesh);
