@@ -27,14 +27,22 @@ export const EMOTES = {
   dance_robot: {
     ar: "روبوت", dur: 4.0, loop: true,
     keys: [
+      // ١) شمال فوق مفرود · يمين تحت مقفول · الراس شمال
       K(0, { upperarm_l: [0, 0, 88], forearm_l: [0, 0, 0], upperarm_r: [0, 0, 70], forearm_r: [0, 0, 92], head: [0, 30, 0], spine: [0, 0, 0], chest: [0, 10, 0] }),
+      // ٢) شمال تحت مقفول · يمين فوق مفرود · الراس يمين
       K(1, { upperarm_l: [0, 0, 14], forearm_l: [0, 0, -95], upperarm_r: [0, 0, -88], forearm_r: [0, 0, 0], head: [0, -30, 0], spine: [0, 0, 0], chest: [0, -10, 0] }),
-      K(2, { upperarm_l: [0, 0, 88], forearm_l: [0, 0, 0], upperarm_r: [0, 0, -40], forearm_r: [0, 0, 40], head: [24, 0, 0], spine: [8, 0, 0], chest: [5, 0, 0] }),
-      K(3, { upperarm_l: [0, 0, -70], forearm_l: [0, 0, -92], upperarm_r: [0, 0, -88], forearm_r: [0, 0, 0], head: [0, -30, 0], spine: [0, 0, 0], chest: [0, -12, 0] }),
-      K(4, { upperarm_l: [0, 0, 88], forearm_l: [0, 0, 0], upperarm_r: [0, 0, 70], forearm_r: [0, 0, 92], head: [0, 30, 0], spine: [0, 0, 0], chest: [0, 12, 0] }),
-      K(5, { upperarm_l: [0, 0, 55], forearm_l: [0, 0, -100], upperarm_r: [0, 0, 35], forearm_r: [0, 0, 100], head: [-18, 0, 0], spine: [-6, 0, 0], chest: [-4, 0, 0] }),
-      K(6, { upperarm_l: [0, 0, 88], forearm_l: [0, 0, 0], upperarm_r: [0, 0, -88], forearm_r: [0, 0, 0], head: [0, 0, 0], spine: [0, 0, 0], chest: [0, 0, 0] }),
-      K(7, { upperarm_l: [0, 0, 88], forearm_l: [0, 0, 0], upperarm_r: [0, 0, 70], forearm_r: [0, 0, 92], head: [0, 30, 0], spine: [0, 0, 0], chest: [0, 10, 0] }),
+      // ٣) الاتنين قدام بزاوية ٩٠ والراس نازلة — وضعية الروبوت الكلاسيكية
+      K(2, { upperarm_l: [0, 80, 10], forearm_l: [0, 0, -90], upperarm_r: [0, -80, -10], forearm_r: [0, 0, 90], head: [24, 0, 0], spine: [8, 0, 0], chest: [5, 0, 0] }),
+      // ٤) شمال قدام · يمين تحت مقفول · الراس يمين
+      K(3, { upperarm_l: [0, 80, 10], forearm_l: [0, 0, -90], upperarm_r: [0, 0, 70], forearm_r: [0, 0, 92], head: [0, -28, 0], spine: [0, 0, 0], chest: [0, -8, 0] }),
+      // ٥) الاتنين فوق مفرودين · الراس لفوق
+      K(4, { upperarm_l: [0, 0, 88], forearm_l: [0, 0, 0], upperarm_r: [0, 0, -88], forearm_r: [0, 0, 0], head: [-18, 0, 0], spine: [-4, 0, 0], chest: [0, 0, 0] }),
+      // ٦) الاتنين تحت مقفولين جنب الجسم — عسكري
+      K(5, { upperarm_l: [0, 0, 14], forearm_l: [0, 0, -95], upperarm_r: [0, 0, -14], forearm_r: [0, 0, 95], head: [0, 0, 0], spine: [0, 0, 0], chest: [0, 0, 0] }),
+      // ٧) يمين قدام · شمال تحت مقفول · الراس شمال
+      K(6, { upperarm_l: [0, 0, 14], forearm_l: [0, 0, -95], upperarm_r: [0, -80, -10], forearm_r: [0, 0, 90], head: [0, 28, 0], spine: [0, 0, 0], chest: [0, 8, 0] }),
+      // ٨) عدّية: الاتنين نص فوق والراس في النص
+      K(7, { upperarm_l: [0, 40, 45], forearm_l: [0, 0, -45], upperarm_r: [0, -40, -45], forearm_r: [0, 0, 45], head: [0, 0, 0], spine: [0, 0, 0], chest: [0, 0, 0] }),
     ],
   },
   // هيب هوب: ركبة مرفوعة، كتف مايل، راس بتتحرك، دراع بيتقافل
@@ -100,21 +108,29 @@ export const EMOTES = {
       // ٧) أكسنت: الإيدين مفتوحين لبرّه والجسم طالع لفوق
       K(6, { upperarm_l: [0, 70, -25], forearm_l: [0, 0, -30], upperarm_r: [0, -70, 25], forearm_r: [0, 0, 30], spine: [-6, 0, 0], spine1: [-2, 0, 0], chest: [0, 0, 0], head: [-8, 0, 0], hips: [0, 0, 0], thigh_l: [-3, 0, 0], shin_l: [6, 0, 0], thigh_r: [-3, 0, 0], shin_r: [6, 0, 0] }),
       // ٨) كفّ على كف (آخر اللحظة — بيلفّ على أول مفتاح)
-      K(7, { upperarm_l: [0, 50, -90], forearm_l: [0, 0, -105], upperarm_r: [0, -50, 90], forearm_r: [0, 0, 105], spine: [2, 0, 0], spine1: [0, 0, 0], chest: [0, 0, 0], head: [0, 0, 0], hips: [0, 0, 0], thigh_l: [-2, 0, 0], shin_l: [4, 0, 0], thigh_r: [-2, 0, 0], shin_r: [4, 0, 0] }),
+      K(7, { upperarm_l: [0, 50, -90], forearm_l: [0, 0, -105], upperarm_r: [0, -50, 90], forearm_r: [0, 0, 105], spine: [5, -8, 0], spine1: [0, -4, 0], chest: [0, -4, 0], head: [3, 10, 0], hips: [0, 0, 0], thigh_l: [-2, 0, 0], shin_l: [4, 0, 0], thigh_r: [-2, 0, 0], shin_r: [4, 0, 0] }),
     ],
   },
   // احتفال: إيدين فوق الراس، قفزة صغيرة، بعدها نزول
   dance_victory: {
     ar: 'احتفال', dur: 4.0, loop: true,
     keys: [
-      K(0, { upperarm_l: [0, 0, -60], forearm_l: [0, 0, -80], upperarm_r: [0, 0, 60], forearm_r: [0, 0, 80], spine: [0, 0, 0], head: [0, 0, 0] }),
+      // ١) الدراعين واطي مفتوحين — استعداد
+      K(0, { upperarm_l: [0, 0, -60], forearm_l: [0, 0, -80], upperarm_r: [0, 0, 60], forearm_r: [0, 0, 80], spine: [0, 0, 0], head: [0, 0, 0], thigh_l: [0, 0, 0], thigh_r: [0, 0, 0] }),
+      // ٢) قفزة: الاتنين فوق مفرودين والركب مرفوعة
       K(1, { upperarm_l: [0, 0, 88], forearm_l: [0, 0, -10], upperarm_r: [0, 0, -88], forearm_r: [0, 0, 10], spine: [-8, 0, 0], head: [-12, 0, 0], thigh_l: [-14, 0, 0], thigh_r: [-14, 0, 0], shin_l: [22, 0, 0], shin_r: [22, 0, 0] }),
-      K(2, { upperarm_l: [0, 0, 80], forearm_l: [0, 0, -25], upperarm_r: [0, 0, -80], forearm_r: [0, 0, 25], spine: [4, 0, 0], head: [6, 0, 0], thigh_l: [-6, 0, 0], thigh_r: [-6, 0, 0] }),
-      K(3, { upperarm_l: [0, 0, 88], forearm_l: [0, 0, -10], upperarm_r: [0, 0, -88], forearm_r: [0, 0, 10], spine: [-8, 0, 0], head: [-12, 0, 0], thigh_l: [-14, 0, 0], thigh_r: [-14, 0, 0] }),
-      K(4, { upperarm_l: [0, 0, 40], forearm_l: [0, 0, -60], upperarm_r: [0, 0, -40], forearm_r: [0, 0, 60], spine: [0, 0, 0], head: [0, 0, 0] }),
-      K(5, { upperarm_l: [0, 0, -70], forearm_l: [0, 0, -95], upperarm_r: [0, 0, 70], forearm_r: [0, 0, 95], spine: [10, 0, 0], head: [10, 0, 0], thigh_l: [-8, 0, 0], thigh_r: [-8, 0, 0] }),
-      K(6, { upperarm_l: [0, 0, 88], forearm_l: [0, 0, -10], upperarm_r: [0, 0, -88], forearm_r: [0, 0, 10], spine: [-8, 0, 0], head: [-12, 0, 0], thigh_l: [-14, 0, 0], thigh_r: [-14, 0, 0] }),
-      K(7, { upperarm_l: [0, 0, -60], forearm_l: [0, 0, -80], upperarm_r: [0, 0, 60], forearm_r: [0, 0, 80], spine: [0, 0, 0], head: [0, 0, 0] }),
+      // ٣) هبوط: الاتنين فوق بس الكوعين مقفولين والركب متنية
+      K(2, { upperarm_l: [0, 0, 80], forearm_l: [0, 0, -55], upperarm_r: [0, 0, -80], forearm_r: [0, 0, 55], spine: [5, 0, 0], head: [6, 0, 0], thigh_l: [-10, 0, 0], thigh_r: [-10, 0, 0], shin_l: [18, 0, 0], shin_r: [18, 0, 0] }),
+      // ٤) ضربة فوق بالراس لفوق
+      K(3, { upperarm_l: [0, 0, 88], forearm_l: [0, 0, -10], upperarm_r: [0, 0, -88], forearm_r: [0, 0, 10], spine: [-8, 0, 0], head: [-14, 0, 0], thigh_l: [-3, 0, 0], thigh_r: [-3, 0, 0], shin_l: [6, 0, 0], shin_r: [6, 0, 0] }),
+      // ٥) نص: الاتنين على الجناب بزاوية ٤٥
+      K(4, { upperarm_l: [0, 0, 40], forearm_l: [0, 0, -60], upperarm_r: [0, 0, -40], forearm_r: [0, 0, 60], spine: [0, 0, 0], head: [0, 0, 0], thigh_l: [-6, 0, 0], thigh_r: [-6, 0, 0], shin_l: [12, 0, 0], shin_r: [12, 0, 0] }),
+      // ٦) انحناء لتحت والإيدين ورا — تنويع
+      K(5, { upperarm_l: [0, 0, -70], forearm_l: [0, 0, -95], upperarm_r: [0, 0, 70], forearm_r: [0, 0, 95], spine: [14, 0, 0], head: [12, 0, 0], thigh_l: [-8, 0, 0], thigh_r: [-8, 0, 0], shin_l: [14, 0, 0], shin_r: [14, 0, 0] }),
+      // ٧) قفزة تانية برجل واحدة والراس لفوق
+      K(6, { upperarm_l: [0, 0, 88], forearm_l: [0, 0, -10], upperarm_r: [0, 0, -88], forearm_r: [0, 0, 10], spine: [-6, 6, 0], head: [-10, 8, 0], thigh_r: [-26, 0, 0], shin_r: [38, 0, 0], thigh_l: [-2, 0, 0], shin_l: [4, 0, 0] }),
+      // ٨) رجوع: الإيدين على الجناب والجسم مستقيم
+      K(7, { upperarm_l: [0, 0, -30], forearm_l: [0, 0, -40], upperarm_r: [0, 0, 30], forearm_r: [0, 0, 40], spine: [2, 0, 0], head: [2, 0, 0], thigh_l: [-4, 0, 0], thigh_r: [-4, 0, 0], shin_l: [8, 0, 0], shin_r: [8, 0, 0] }),
     ],
   },
 };

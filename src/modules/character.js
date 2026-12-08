@@ -706,6 +706,22 @@ function findRig(root) {
 // ---------- الإيموت: رقصة على نفس الريج ----------
 // بترجع اسم الكليب لو اشتغلت. المدة الافتراضية = طول الكليب، والتكرار بيتشال
 // أول ما اللاعب يتحرك أو يضرب (زي ببجي).
+// السلاح اللي في الإيد بيتحط في userData.heldGun (main.js). وقت الإيموت بيختفي
+// ويرجع لحالته اللي كان عليها بالظبط — من غير لمس الريج ولا weapons.js.
+function heldGunOf(rig) {
+  const r = rig && rig.root;
+  return (r && r.userData && r.userData.heldGun) || null;
+}
+function hideHeldGun(rig) {
+  const g = heldGunOf(rig); if (!g) return;
+  if (g.userData.__emoteWas === undefined) g.userData.__emoteWas = g.visible ? 1 : 0;
+  g.visible = false;
+}
+function showHeldGun(rig) {
+  const g = heldGunOf(rig); if (!g) return;
+  if (g.userData.__emoteWas !== undefined) { g.visible = g.userData.__emoteWas === 1; delete g.userData.__emoteWas; }
+}
+
 export function playEmote(obj, name, loops) {
   const rig = findRig(obj);
   if (!rig || !rig.actions[name]) return null;
@@ -719,12 +735,14 @@ export function playEmote(obj, name, loops) {
   const prev = rig.actions[rig.cur];
   if (prev && prev !== a) { try { prev.crossFadeTo(a, 0.15, false); } catch (e) {} }
   rig.cur = name;
+  try { hideHeldGun(rig); } catch (e) {}
   return name;
 }
 export function stopEmote(obj) {
   const rig = findRig(obj);
   if (!rig || !rig.emote) return false;
   rig.emote = null; rig.emoteT = 0;
+  try { showHeldGun(rig); } catch (e) {}
   playRig(rig, 'idle', 0.2);
   return true;
 }
@@ -1389,8 +1407,9 @@ export function update(dt) {
     // إيموت شغال؟ سيب اللعب يكمّل، بس أول حركة بتلغيه
     if (rig.emote) {
       rig.emoteT += step;
-      if (spd > 0.3 || rig.emoteT > rig.emoteDur * rig.emoteLoops) { rig.emote = null; rig.emoteT = 0; }
+      if (spd > 0.3 || rig.emoteT > rig.emoteDur * rig.emoteLoops) { rig.emote = null; rig.emoteT = 0; try { showHeldGun(rig); } catch (e) {} }
       else {
+        try { hideHeldGun(rig); } catch (e) {}
         const ea = rig.actions[rig.emote];
         if (ea && ea.isRunning() && rig.emoteT > 0.2 && ea.getEffectiveWeight() < 0.99) ea.setEffectiveWeight(1);
         rig.mixer.update(step); continue;
