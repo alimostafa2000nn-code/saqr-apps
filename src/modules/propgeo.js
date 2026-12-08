@@ -174,6 +174,13 @@ export function sandbagGeometry(seed = 0, lo = false) {
   const sy = LY / (bb.max.y - bb.min.y), sz = LZ / (bb.max.z - bb.min.z);
   g0.scale(1, sy, sz);
   g0.translate(0, -(bb.max.y + bb.min.y) / 2 * sy, -(bb.max.z + bb.min.z) / 2 * sz);
+  /* قمم الأكياس وقاعها أغمق ٢٠٪ في الفيرتكس كولور — الشقوق بين الأكياس بتبان من غير تراي زيادة */
+  const cA = g0.attributes.color, pA = g0.attributes.position;
+  if (cA) for (let n = 0; n < pA.count; n++) {
+    const yn = Math.min(1, Math.abs(pA.getY(n)) / (LY / 2));
+    const k = 1 - 0.35 * Math.max(0, (yn - 0.32) / 0.68);
+    cA.setXYZ(n, k, k * 0.985, k * 0.96);
+  }
   const L = [finish(g0, 0, 0, 0, 0xffffff)];
   // عقدة مفلطحة على طرف واحد (الطرف بيتغيّر بالـseed) + ربطة تحتها
   const e = ky * LX / 2;
@@ -188,29 +195,42 @@ export const SANDBAG_VARIANTS = 4;
 
 /* نسيج خيش: خيوط أفقية ورأسية رفيعة + تلويش. بيتنادى في المتصفح بس (محتاج document). */
 export function burlapCanvas() {
-  /* ٩٨٦: خيش صح — سداة ولحمة بنفس القوة، خيط ٢px، تباين منخفض جدًا (النسيج بيتقرا من التكرار مش من الغمق)،
-     ومفيش اتجاه غالب عشان مايتقريش عرق خشب. */
+  /* ٩٨٧: خيش بيقرا على مسافة اللعب — الخيط ٥مم (مش ٨ عشان مايبقاش سلة)،
+     والاتساخ بقع كبيرة ٥–٢٠سم بحدود ناعمة هي اللي بتقرا على ٤٨٠×٢٧٠.
+     القاعدة بيج-رملي/كاكي مش كريمي. */
   const S = 256, c = document.createElement('canvas'); c.width = c.height = S;
   const x = c.getContext('2d');
   let st = 987654321; const rnd = () => { st = (Math.imul(st, 1664525) + 1013904223) >>> 0; return st / 4294967296; };
-  x.fillStyle = '#c9b68f'; x.fillRect(0, 0, S, S);
-  for (let i = 0; i < S; i += 4) {
-    const a = 0.030 + rnd() * 0.030;                     // الخيط الغامق: فرق بسيط بس
-    x.fillStyle = 'rgba(96,76,46,' + a.toFixed(3) + ')'; x.fillRect(0, i, S, 2);
-    x.fillStyle = 'rgba(255,248,226,' + (a * 0.8).toFixed(3) + ')'; x.fillRect(0, i + 2, S, 2);
-    const b = 0.030 + rnd() * 0.030;                     // اللحمة بنفس قوة السداة
-    x.fillStyle = 'rgba(96,76,46,' + b.toFixed(3) + ')'; x.fillRect(i, 0, 2, S);
-    x.fillStyle = 'rgba(255,248,226,' + (b * 0.8).toFixed(3) + ')'; x.fillRect(i + 2, 0, 2, S);
+  x.fillStyle = '#bda882'; x.fillRect(0, 0, S, S);
+  /* خيوط: دورة ٥px = ≈٥مم على الكيس، سداة ولحمة نفس القوة وتباين واطي */
+  for (let i = 0; i < S; i += 5) {
+    const a = 0.030 + rnd() * 0.025, b = 0.020 + rnd() * 0.020;
+    x.fillStyle = 'rgba(92,72,44,' + a.toFixed(3) + ')'; x.fillRect(0, i, S, 2);
+    x.fillStyle = 'rgba(255,248,226,' + b.toFixed(3) + ')'; x.fillRect(0, i + 2, S, 3);
+    const a2 = 0.030 + rnd() * 0.025, b2 = 0.020 + rnd() * 0.020;
+    x.fillStyle = 'rgba(92,72,44,' + a2.toFixed(3) + ')'; x.fillRect(i, 0, 2, S);
+    x.fillStyle = 'rgba(255,248,226,' + b2.toFixed(3) + ')'; x.fillRect(i + 2, 0, 3, S);
   }
-  for (let i = 0; i < 2600; i++) {                       // حبيبات صغيرة عشوائية بدل خطوط
-    x.fillStyle = rnd() > 0.5 ? 'rgba(92,74,44,0.07)' : 'rgba(255,250,232,0.06)';
-    x.fillRect((rnd() * S) | 0, (rnd() * S) | 0, 1, 1);
-  }
-  for (let i = 0; i < 16; i++) {                         // اتساخ خفيف غير منتظم
-    const px = rnd() * S, py = rnd() * S, r = 10 + rnd() * 34;
-    const g = x.createRadialGradient(px, py, 0, px, py, r);
-    g.addColorStop(0, 'rgba(98,80,50,0.07)'); g.addColorStop(1, 'rgba(98,80,50,0)');
+  /* بقع اتساخ/رطوبة كبيرة — ٤٠–١١٠ texel ≈ ٤–٢٠سم على الكيس، حدود ناعمة */
+  for (let i = 0; i < 10; i++) {
+    const px = rnd() * S, py = rnd() * S, r = 40 + rnd() * 70;
+    const g = x.createRadialGradient(px, py, r * 0.15, px, py, r);
+    const dark = rnd() > 0.4;
+    g.addColorStop(0, dark ? 'rgba(96,74,42,0.19)' : 'rgba(150,142,120,0.15)');
+    g.addColorStop(0.65, dark ? 'rgba(96,74,42,0.09)' : 'rgba(150,142,120,0.07)');
+    g.addColorStop(1, 'rgba(96,74,42,0)');
     x.fillStyle = g; x.beginPath(); x.arc(px, py, r, 0, 6.2832); x.fill();
+  }
+  /* بقع طين صغيرة مركزة */
+  for (let i = 0; i < 9; i++) {
+    const px = rnd() * S, py = rnd() * S, r = 8 + rnd() * 22;
+    const g = x.createRadialGradient(px, py, 0, px, py, r);
+    g.addColorStop(0, 'rgba(84,62,34,0.21)'); g.addColorStop(1, 'rgba(84,62,34,0)');
+    x.fillStyle = g; x.beginPath(); x.arc(px, py, r, 0, 6.2832); x.fill();
+  }
+  for (let i = 0; i < 2200; i++) {
+    x.fillStyle = rnd() > 0.5 ? 'rgba(92,74,44,0.06)' : 'rgba(255,250,232,0.05)';
+    x.fillRect((rnd() * S) | 0, (rnd() * S) | 0, 1, 1);
   }
   return c;
 }
