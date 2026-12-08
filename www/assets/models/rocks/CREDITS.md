@@ -43,3 +43,38 @@ f18c33cefa720ac4455f23155b1316099af9ee4216ead50b44c36873a3bec4a8  stone_01.glb
 
 **ملاحظة:** كل صخرة جاية بأطلس تكستشر خاص بيها — مفيش أطلس مشترك بين الموديلات (البصمات مختلفة)،
 فمتستغربش إن كل ملف شايل خرائطه. الإجمالي ٦٫١ ميجا للخمسة.
+
+---
+
+## الدفعة الثانية — صخور وأجبال الصحراء (٦ أصول)
+
+نفس المصدر ونفس الترخيص: **Poly Haven، CC0 1.0** — https://polyhaven.com/license
+
+| الملف | صفحة الأصل | الترخيص | مثلثات | المقاس الحقيقي | GLB | تكستشر |
+|---|---|---|---|---|---|---|
+| `mountainside.glb` | https://polyhaven.com/a/mountainside | CC0 1.0 | 120,000 | 10.21 × 10.52 × 5.25 م | 4.07 MB | 512 |
+| `namaqualand_cliff_01.glb` | https://polyhaven.com/a/namaqualand_cliff_01 | CC0 1.0 | 94,369 | 8.28 × 4.96 × 4.39 م | 3.25 MB | 1k |
+| `rock_face_01.glb` | https://polyhaven.com/a/rock_face_01 | CC0 1.0 | 20,174 | 4.95 × 3.56 × 3.83 م | 1.32 MB | 1k |
+| `rock_face_02.glb` | https://polyhaven.com/a/rock_face_02 | CC0 1.0 | 29,565 | 2.71 × 2.47 × 2.13 م | 1.66 MB | 1k |
+| `namaqualand_boulders_01.glb` | https://polyhaven.com/a/namaqualand_boulders_01 | CC0 1.0 | 16,058 | 0.36 × 0.25 × 0.55 م | 1.26 MB | 1k |
+| `namaqualand_stones_01.glb` | https://polyhaven.com/a/namaqualand_stones_01 | CC0 1.0 | 24,220 | 0.08 × 0.04 × 0.06 م | 1.40 MB | 1k |
+
+**ملاحظتين على الدقة:**
+
+- `mountainside` الأصلي ١٥٣٬٤٧٢ مثلث (5.38 MB). نزّلناه لـ**١٢٠٬٠٠٠** مثلث (4.27 MB على القرص)
+  عشان يفضل تحت حد الـ٥ ميجا للأصل الواحد. المقاس بالمتر ما اتغيّرش.
+- `namaqualand_boulders_01` و`stones_01` الأصليين ٤٠٬٨٥٠ و٧٠٬١٢٤ مثلث؛ بعد التصغير بقوا
+  ١٦٬٠٥٨ و٢٤٬٢٢٠. الفرق مش باين بصرياً لأن الاتنين مجموعات حصى صغيرة بتتشاف من بعيد.
+
+بصمات الملفات:
+
+```
+8fae8651b402b9e27d08e452c21485dc7e594699e7fb96c24fec0c96e54d3356  mountainside.glb
+44fa6260fcf6cbe60308ffdeef66d4b03c47cda56ccf6907eea493528fc6f073  namaqualand_cliff_01.glb
+44d2b3aa00f92ed0c8b69038831894eac1dad7abbc0771f5f2670eb377126fd1  rock_face_01.glb
+24eacb0826ba5bd2129d77de785f5465b0e78ffa739bac39c2650f70ae499992  rock_face_02.glb
+51c5b5c44405581451859007d7a614739386b022e535fc3b0cc56f05c8cb3176  namaqualand_boulders_01.glb
+0ee328cefc395185229d772d2329b140ca50836727d4d23ab0ae009fd5c97cce  namaqualand_stones_01.glb
+```
+
+**لوكيل الخرايط:** إزاي تستبدل `map_boulders` بالمجموعة دي — في `INTEGRATION.md` جنبهم في نفس الفولدر.
