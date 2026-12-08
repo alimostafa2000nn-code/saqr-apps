@@ -92,6 +92,13 @@ try {
     localStorage.setItem('maydan_tutorial_v1', JSON.stringify({ done: true, at: 99 }));
     localStorage.setItem('maydan_view', 'tps');
   } catch (e) {} });
+  /* ٩٨٧: فريم قياس حتمي — بذرة ثابتة لـMath.random من أول تحميل الصفحة.
+     من غيرها اللوت والسبان بيغيّروا الفريم ١٠-٢٠ ألف تراينجل بين رن ورن. */
+  const SEED = arg('seed', '');
+  if (SEED) await p.evaluateOnNewDocument((sd) => {
+    let st = (sd >>> 0) || 1;
+    Math.random = function () { st = (st * 1664525 + 1013904223) >>> 0; return st / 4294967296; };
+  }, +SEED);
   await p.goto('http://127.0.0.1:' + PORT + '/index.html', { waitUntil: 'domcontentloaded', timeout: 60000 }); log('goto');
   /* استقصاء بدل waitForFunction: الصفحة بتعمل reload بعد ما الأصول تكبر، والـreload
      بيفصل الـframe فـwaitForFunction بترجع «frame got detached». الاستقصاء بيمسك نفسه. */
@@ -105,6 +112,9 @@ try {
   const st = await p.evaluate(async (a) => { try { await window.__START_MATCH(a.m, { players: 1, bots: a.bots }); return 'ok'; } catch (e) { return 'err ' + ((e && e.message) || e); } }, { m: MAP, bots: NBOTS });
   log('start', { st });
   await sleep(SETTLE0); log('settled');
+  /* ٩٨٧: تثبيت الجودة — السكالر التلقائي في perf.js بينزّل الجودة على الجهاز الضعيف
+     (١-٥ fps في الهارنس)، وده بيغيّر مقاس ماب الظل والتكستشرات بين رن ورن. */
+  if (has('q')) { try { await p.evaluate((q) => { try { window.__PERF && window.__PERF.quality && window.__PERF.quality(q); } catch (e) {} }, arg('q', 'mid')); log('q-pinned'); } catch (e) {} }
   const gate = await p.evaluate((m) => ({ id: (window.__MAPLOADED && window.__MAPLOADED.id) || null, scale: window.__MAPLOADED && window.__MAPLOADED.scale, variant: window.__MAPLOADED && window.__MAPLOADED.variant }), MAP);
   if (gate.id !== MAP) throw new Error('الخريطة غلط: ' + JSON.stringify(gate));
   log('gate', gate);

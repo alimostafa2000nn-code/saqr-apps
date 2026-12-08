@@ -1220,7 +1220,7 @@ function putGunInHandModel(pm, src) {
 const _mq = new THREE.Quaternion(), _cq2 = new THREE.Quaternion(), _dq2 = new THREE.Quaternion();
 const _eu2 = new THREE.Euler(0, 0, 0, 'YXZ');
 const _DOWN_ADS = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.087, 0, 0));   // ٥°
-const _DOWN_HIP = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.384, 0, 0));   // ٢٢°
+const _DOWN_HIP = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.157, 0, 0));   // ٩° (كانت ٢٢° — السلاح كان مدلدل)
 function aimHeldGun(m) {
   const g = m && m.userData && m.userData.heldGun;
   if (!g || !g.parent) return;

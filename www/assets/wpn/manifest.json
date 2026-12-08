@@ -35,7 +35,9 @@
    "bolt-close",
    "stock-open",
    "stock-close"
-  ]
+  ],
+  "lod": "weapons/wpn_akm.glb",
+  "lod_triangles": 3212
  },
  "m416": {
   "file": "weapons/wpn_m416.glb",

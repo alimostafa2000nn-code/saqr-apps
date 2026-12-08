@@ -129,7 +129,10 @@ export async function preload(o = {}) {
   const loader = new GLTFLoader();
   let n = 0;
   await Promise.all([...keys].map(k => new Promise(res => {
-    loader.load(base + MAN[k].file, g => {
+    /* LOD: لو المانيفست فيه ملف خفيف (lod)، بنحمّله للكاش بدل الموديل الثقيل.
+       الكاش ده بيستخدمه اللوت والبوتات والشاشة — مش السلاح اللي في الإيد (ده
+       بيتحمّل من md.file في setWeapon). مثال: akm ثقيل ٣٨٬٤٤٦ → خفيف ٣٬٢١٢. */
+    loader.load(base + (MAN[k].lod || MAN[k].file), g => {
       const root = g.scene;
       root.traverse(o2 => {
         if (!o2.isMesh) return;
