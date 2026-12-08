@@ -27,6 +27,9 @@ globalThis.document = {
   getElementById: () => null, querySelector: () => null, addEventListener() { },
 };
 globalThis.window = globalThis;
+/* ٩٢٩: worldart بياخد هوية الخريطة من __MAPLOADED (اللي world.js بيكتبه وقت التحميل)،
+   ومابيرجعش اسم خريطة مخترع لما مفيش. التست ده بيهيّئ المشهد بنفسه، فبيحط الهوية بنفسه. */
+globalThis.__MAPLOADED = { id: 'map_classic_falcon', variant: 4, houses: 3 };
 
 const MAP = {
   bounds: { max: [80, 80] },

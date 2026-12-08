@@ -27,13 +27,21 @@ function rngOf(seed) { let s = seed >>> 0 || 7; return () => { s = (s * 11035152
 const R = { r: null };
 function rr(a, b) { return a + R.r() * (b - a); }
 
-function mapIdNow() {
+/* ٩٢٩: الخريطة اللي اتحمّلت فعلاً هي المصدر، مش اختيار المنيو في localStorage.
+   world.js بيكتب __MAPLOADED جوه loadMapInto، قبل أي حاجة تانية. قبل كده كان بيقرا
+   localStorage بس، وبعد ٩٢٧ بقى يرجع null لو مفيش اختيار محفوظ — والنتيجة إن loadAndBuild
+   كان بيعمل fetch على assets/maps/null.json، ياخد ٤٠٤، يرجع ٠، وworldart مايتبنيش خالص
+   (built false، لا بروبس ولا مناطق ولا POI) على أي جهاز مامعاهوش خريطة محفوظة. */
+export function mapIdNow() {
+  try {
+    const m = (typeof window !== 'undefined') ? window.__MAPLOADED : null;
+    if (m && typeof m.id === 'string' && /^map_/.test(m.id)) return m.id;
+  } catch (e) {}
   try {
     const j = JSON.parse(localStorage.getItem(CFG) || '{}');
     if (typeof j.map === 'string' && /^map_/.test(j.map)) return j.map;
   } catch (e) {}
-  /* ٩٢٧: كان بيرجع 'map_arena_yard' — اسم خريطة كـfallback بيقرا كأنه قياس.
-     الاسم الحقيقي بقى من __MAPLOADED (world.js بيكتبه وقت التحميل). مفيش حاجة = null. */
+  /* ٩٢٧: كان بيرجع 'map_arena_yard' — اسم خريطة كـfallback بيقرا كأنه قياس. مفيش حاجة = null. */
   return null;
 }
 
@@ -1673,8 +1681,10 @@ function disposeGroup(g) {
 }
 
 // ---------- التحميل ----------
-async function loadAndBuild() {
+export async function loadAndBuild() {
   const id = mapIdNow();
+  /* ٩٢٩: مفيش خريطة = مفيش بناء. مايصحّش نطلب 'null.json' وناخد ٤٠٤ ونعتبرها فشل صامت. */
+  if (!id) { S.json = null; S.mapId = null; return 0; }
   try {
     const r = await fetch('assets/maps/' + id + '.json', { cache: 'force-cache' });
     if (!r.ok) throw new Error('map ' + id);
@@ -1747,6 +1757,7 @@ register('worldart', {
       window.__WORLDART = {
         stats: () => ({ map: S.mapId, built: S.built, draws: S.draws, pois: S.pois || 0, poiAt: S.poiAt || null, counts: S.counts, zones: S.zones.map(z => z.id), ground: S.groundMeshes || 0, groundDbg: S.groundDbg || [], decals: S.counts.decals || 0, tod: S.tod || null }),
         rebuild: () => loadAndBuild(),
+        mapId: () => mapIdNow(),
         setEnabled: (v) => { S.enabled = !!v; if (!v && S.group) { S.scene.remove(S.group); S.built = false; } else loadAndBuild(); },
       };
     }
