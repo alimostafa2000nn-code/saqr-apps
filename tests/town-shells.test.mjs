@@ -110,11 +110,26 @@ ok(I.info().townGroups === 1, 'العدّاد بيقول واحدة: ' + I.info(
 // ومفيش أي مصفوفة بتفلتر 'concrete' — القطع بتتولد وتتسجّل في townParts وتتجاهل عند الرسم.
 // فبيت البلدة كان حيطة وشباك وباب بس: من فوق حيطة مفتوحة، ومن جوه أوضة من غير أرضية ولا سقف.
 const concParts = I.townParts().reduce((n, t) => n + t.parts.filter(p => p.mat === 'concrete' && !p.noVisual).length, 0);
-let roofMesh = null;
-scene.traverse(o => { if (o.isMesh && o.name === 'in_roof') roofMesh = o; });
+/* ٩٣٥: القطع الخرسانية اتقسمت على الدور اللي بتترمي بيه (role)، مش بالتخن ولا بالارتفاع:
+   السقف لوحده بمادة الطين، والأرضية والسلم والبلكونة كل واحد بميشه ومادة البلاطة، والسور
+   بمادة الحيطة. قبل كده كانوا كلهم ميش واحد بمادة السقف، فالطين كان بيصبغ الأرضيات والسلالم. */
+const partsOfRole = (r) => I.townParts().reduce((n, t) => n + t.parts.filter(p => p.mat === 'concrete' && !p.noVisual && p.role === r).length, 0);
+const roleCount = { roof: partsOfRole('roof'), floor: partsOfRole('floor'), stair: partsOfRole('stair'), balcony: partsOfRole('balcony'), parapet: partsOfRole('parapet') };
+const meshOf = (n) => { let m = null; scene.traverse(o => { if (o.isMesh && o.name === n) m = o; }); return m; };
+let roofMesh = meshOf('in_roof');
+const floorMesh = meshOf('in_floor'), stairMesh = meshOf('in_stair'), balMesh = meshOf('in_balcony'), paraMesh = meshOf('in_parapet');
 ok(concParts > 0, 'الهيكل بيرمي قطع concrete (سقف/أرضية/سور): ' + concParts);
+ok(roleCount.roof > 0 && roleCount.floor > 0 && roleCount.stair > 0, 'القطع بقتلها دور وقت الرمي: ' + JSON.stringify(roleCount));
 ok(!!roofMesh, 'في ميش مرسوم للقطع دي (in_roof)');
-ok(!!roofMesh && roofMesh.count === concParts, 'كل قطع concrete مرسومة: ' + (roofMesh ? roofMesh.count : 'مفيش') + ' من ' + concParts);
+ok(!!roofMesh && roofMesh.count === roleCount.roof, 'in_roof فيه قطع السقف بس: ' + (roofMesh ? roofMesh.count : 'مفيش') + ' من ' + roleCount.roof + ' (كل concrete ' + concParts + ')');
+const drawn = [roofMesh, floorMesh, stairMesh, balMesh, paraMesh].reduce((n, m) => n + (m ? m.count : 0), 0);
+ok(drawn === concParts, 'كل قطع concrete مرسومة على ميشات الأدوار: ' + drawn + ' من ' + concParts);
+ok(!!floorMesh && floorMesh.count === roleCount.floor, 'الأرضية على ميشها: ' + (floorMesh ? floorMesh.count : 'مفيش') + ' من ' + roleCount.floor);
+ok(!!stairMesh && stairMesh.count === roleCount.stair, 'السلم على ميشه: ' + (stairMesh ? stairMesh.count : 'مفيش') + ' من ' + roleCount.stair);
+ok(!!floorMesh && !!roofMesh && floorMesh.material !== roofMesh.material, 'الأرضية مادتها مش مادة السقف');
+ok(!!stairMesh && !!roofMesh && stairMesh.material !== roofMesh.material, 'السلم مادته مش مادة السقف');
+ok(!floorMesh || floorMesh.userData.kind !== 'roof_clay', 'الأرضية مش متختمة roof_clay');
+ok(!stairMesh || stairMesh.userData.kind !== 'roof_clay', 'السلم مش متختم roof_clay');
 /* ٩٢٤: السقف نوعه roof_clay — مسجّل في FLAT_KINDS ومش في PBR_FOR، وإلا roofMat بتتبدل
    بخرسانة الحيطة والسقف يقرا لوح أبيض مسطح (ده كان عطل الصبح كله). */
 const W = await import('../src/modules/world.js');

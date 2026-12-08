@@ -416,11 +416,15 @@ function townShell(ctx, out, b, idx) {
   let DW = 1.7, DH = 2.35;                        // باب المخزن بيبقى أعرض وأعلى
   const BDW = 1.5, BDH = 2.2;                     // الباب الخلفي
   const WIN_Y0 = 1.15, WIN_Y1 = 2.35;             // منسوب فتحة الشباك
-  const push = (lx, ly, lz, ww, hh, dd, col, mat, solid, walk, noVisual) => {
+  /* 935: الدور بيتحدد وقت الرمي (role)، مش بالتُخن ولا بالارتفاع. السقف والأرضية والسلم
+     والبلكونة والسور كلهم mat 'concrete'، وكانوا بيتجمعوا في ميش واحد بمادة السقف، فالطين
+     كان بيصبغ الأرضيات والسلالم كمان. */
+  const push = (lx, ly, lz, ww, hh, dd, col, mat, solid, walk, noVisual, role) => {
     const p = {
       x: b.x + lx * c + lz * s, y: ly, z: b.z - lx * s + lz * c,
       w: ww, h: hh, d: dd, r: ry, c: col, solid: !!solid, mat: mat || 'trim', walk: walk || 0
     };
+    if (role) p.role = role;
     if (noVisual) p.noVisual = true;
     if (p.mat === 'wall') p.townWall = true;
     p.townProp = true;
@@ -692,7 +696,7 @@ function townShell(ctx, out, b, idx) {
   }
 
   /* ---- الأرضية ---- */
-  push(0, 0.07, 0, w - 0.06, 0.14, d - 0.06, floorCol, 'concrete', false, 0.14);
+  push(0, 0.07, 0, w - 0.06, 0.14, d - 0.06, floorCol, 'concrete', false, 0.14, false, 'floor');
 
   /* ---- سور صغير حوالين البيت (شكل مختلف) ---- */
   if (b.yard) {
@@ -721,7 +725,7 @@ function townShell(ctx, out, b, idx) {
   const plate = (y, hole) => {                     // أرضية دور بفتحة سلم
     const xL = -w / 2 + 0.45, xR = w / 2 - 0.45, zB = -d / 2 + 0.45, zF = d / 2 - 0.45;
     const seg = (x0, x1, z0, z1) => {
-      if (x1 - x0 > 0.2 && z1 - z0 > 0.2) push((x0 + x1) / 2, y - 0.09, (z0 + z1) / 2, x1 - x0, 0.18, z1 - z0, 0x9c8f78, 'concrete', false, y);
+      if (x1 - x0 > 0.2 && z1 - z0 > 0.2) push((x0 + x1) / 2, y - 0.09, (z0 + z1) / 2, x1 - x0, 0.18, z1 - z0, 0x9c8f78, 'concrete', false, y, false, 'floor');
     };
     seg(xL, xR, zB, hole.z0);
     seg(xL, xR, hole.z1, zF);
@@ -743,7 +747,7 @@ function townShell(ctx, out, b, idx) {
     for (let si = 0; si < steps; si++) {
       const yy = yPrev + rise * (si + 1);
       const lz = z0 - RUN * si;
-      push(sx2, yy - rise / 2, lz, stairW, rise, RUN, 0x8d8375, 'concrete', false, yy);
+      push(sx2, yy - rise / 2, lz, stairW, rise, RUN, 0x8d8375, 'concrete', false, yy, false, 'stair');
       stepList.push({ x: +(b.x + sx2 * c + lz * s).toFixed(2), z: +(b.z - sx2 * s + lz * c).toFixed(2), y: +yy.toFixed(2) });
     }
     (S.townStairSteps = S.townStairSteps || []).push({ cx: b.x, cz: b.z, h: h, steps: stepList });
@@ -769,7 +773,7 @@ function townShell(ctx, out, b, idx) {
     const rail = 0xbfb49b;
     if (sideAxis === 'x') {
       const face = s2 * (w / 2);
-      push(face + s2 * bl.depth / 2, y - 0.09, 0, bl.depth, 0.18, bl.half * 2, 0x9c8f78, 'concrete', false, y);
+      push(face + s2 * bl.depth / 2, y - 0.09, 0, bl.depth, 0.18, bl.half * 2, 0x9c8f78, 'concrete', false, y, false, 'balcony');
       const rx = face + s2 * bl.depth;
       const segL = (bl.half - 0.5);
       push(rx, y + 0.45, -(0.5 + segL / 2), 0.1, 0.9, segL, rail, 'metal', true, 0);
@@ -778,7 +782,7 @@ function townShell(ctx, out, b, idx) {
       push(face + s2 * bl.depth / 2, y + 0.45, bl.half, bl.depth, 0.9, 0.1, rail, 'metal', true, 0);
     } else {
       const face = s2 * (d / 2);
-      push(0, y - 0.09, face + s2 * bl.depth / 2, bl.half * 2, 0.18, bl.depth, 0x9c8f78, 'concrete', false, y);
+      push(0, y - 0.09, face + s2 * bl.depth / 2, bl.half * 2, 0.18, bl.depth, 0x9c8f78, 'concrete', false, y, false, 'balcony');
       const rz = face + s2 * bl.depth;
       const segL = (bl.half - 0.5);
       push(-(0.5 + segL / 2), y + 0.45, rz, segL, 0.9, 0.1, rail, 'metal', true, 0);
@@ -794,7 +798,7 @@ function townShell(ctx, out, b, idx) {
     const zB = -d / 2 - 0.06, zF = d / 2 + 0.06, xL = -w / 2 - 0.06, xR = w / 2 + 0.06;
     const piece = (x0, x1, z0, z1) => {
       if (x1 - x0 < 0.15 || z1 - z0 < 0.15) return;
-      push((x0 + x1) / 2, h - 0.15, (z0 + z1) / 2, x1 - x0, 0.3, z1 - z0, roofCol, 'concrete', false, h);
+      push((x0 + x1) / 2, h - 0.15, (z0 + z1) / 2, x1 - x0, 0.3, z1 - z0, roofCol, 'concrete', false, h, false, 'roof');
     };
     if (!hatch) piece(xL, xR, zB, zF);
     else {
@@ -812,10 +816,10 @@ function townShell(ctx, out, b, idx) {
       push((hatch.x0 + hatch.x1) / 2, h + 0.55, hatch.z0, hatch.x1 - hatch.x0, 0.9, 0.08, 0x7d7f7a, 'metal', false);
     }
     // سور السطح
-    push(0, h + 0.45, d / 2 - 0.15, w, 0.5, 0.3, shade(wallCol, 0.82), 'concrete', false);
-    push(0, h + 0.45, -d / 2 + 0.15, w, 0.5, 0.3, shade(wallCol, 0.82), 'concrete', false);
-    push(w / 2 - 0.15, h + 0.45, 0, 0.3, 0.5, d - 0.6, shade(wallCol, 0.82), 'concrete', false);
-    push(-w / 2 + 0.15, h + 0.45, 0, 0.3, 0.5, d - 0.6, shade(wallCol, 0.82), 'concrete', false);
+    push(0, h + 0.45, d / 2 - 0.15, w, 0.5, 0.3, shade(wallCol, 0.82), 'concrete', false, 0, false, 'parapet');
+    push(0, h + 0.45, -d / 2 + 0.15, w, 0.5, 0.3, shade(wallCol, 0.82), 'concrete', false, 0, false, 'parapet');
+    push(w / 2 - 0.15, h + 0.45, 0, 0.3, 0.5, d - 0.6, shade(wallCol, 0.82), 'concrete', false, 0, false, 'parapet');
+    push(-w / 2 + 0.15, h + 0.45, 0, 0.3, 0.5, d - 0.6, shade(wallCol, 0.82), 'concrete', false, 0, false, 'parapet');
   }
 
   /* ---- تفاصيل الواجهة: مظلة + لوحة + إطار باب ---- */
@@ -1291,7 +1295,16 @@ S.buildN = (S.buildN || 0) + 1;   // ٩٣٠: رقم البناء — بيربط 
   const wallsArr = all.filter(p => (p.mat === 'wall' || p.mat === 'frame' || p.mat === 'furn') && !p.noVisual);
   const plinthArr = all.filter(p => p.mat === 'plinth' && !p.noVisual);
   const slabsArr = all.filter(p => p.mat === 'slab');
-  const concArr = all.filter(p => p.mat === 'concrete' && !p.noVisual);
+  /* 935: الخرسانة اتقسمت على الدور: السقف لوحده بمادة الطين، والأرضية والسلم والبلكونة
+     بمادة البلاطة (ونوع concrete فباس الـPBR بيلبّسهم خرسانة)، والسور بمادة الحيطة عشان
+     يفضل بلون الحيطة زي ما هو مطلوب. */
+  const byRole = (r) => all.filter(p => p.mat === 'concrete' && !p.noVisual && p.role === r);
+  const roofArr = byRole('roof');
+  const floorArr = byRole('floor');
+  const stairArr = byRole('stair');
+  const balconyArr = byRole('balcony');
+  const parapetArr = byRole('parapet');
+  const concArr = all.filter(p => p.mat === 'concrete' && !p.noVisual && !p.role);   // احتياطي: أي قطعة من غير دور
   const trimArr = all.filter(p => p.mat === 'trim' && !p.noVisual);
   const tileArr = all.filter(p => p.mat === 'tile');
   const woodArr = all.filter(p => p.mat === 'wood' && !p.noVisual);
@@ -1341,7 +1354,16 @@ S.buildN = (S.buildN || 0) + 1;   // ٩٣٠: رقم البناء — بيربط 
      كل واحدة على spot.h - 0.15)؛ اللي كان غلط المادة. النوع بقى roof_clay: مسجّل في FLAT_KINDS
      ومش في PBR_FOR، فالـPBR وlighting بيسيبوا roofMat اللي بانيها كتبها، والاسم بيقول
      العيلة (roof_timber بعدين من غير إعادة تسمية). */
-  const imRf = make(concArr, roofMat, 'roof', roofGeo, 'roof_clay');   // ٩٢٨: جيومتري السقف مش جيومتري الحيطة (لون رؤوس ١٫٠)
+  const imRf = make(roofArr, roofMat, 'roof', roofGeo, 'roof_clay');   // ٩٢٨: جيومتري السقف مش جيومتري الحيطة (لون رؤوس ١٫٠)
+  /* 935: الدور التاني — الأرضية والسلم والبلكونة كل واحد في ميشه بمادة البلاطة (slabMat)
+     ومن غير kind، يعني مادته المكتوبة هي المقصودة والـPBR بيسيبها. السور بمادة الحيطة
+     (wallMat) ونوعه concrete زي الحيطة نفسها، فيفضل بلون الحيطة. لو أي مجموعة فضلت
+     فاضية make() بترجع null. */
+  const imFl = make(floorArr, slabMat, 'floor', null);
+  const imSt = make(stairArr, slabMat, 'stair', null);
+  const imBa = make(balconyArr, slabMat, 'balcony', null);
+  const imPa = make(parapetArr, wallMat, 'parapet', wallGeo, 'concrete');
+  const imMs = make(concArr, slabMat, 'misc', null);   // احتياطي: قطعة concrete من غير دور
   const imL = make(lampsArr, lampMat, 'lamp');            // ٩٠٧: من غير نوع — MeshBasicMaterial بتاع إضاءة
   const imC = make(cratesArr, crateMat, 'crate', null, 'wood');
   const imT = make(trimArr, trimMat, 'trim');              // ٩٠٧: من غير نوع — تكستشر الرصيف
@@ -1374,7 +1396,7 @@ S.buildN = (S.buildN || 0) + 1;   // ٩٣٠: رقم البناء — بيربط 
 
   const root = new THREE.Group();
   root.name = 'interiors';   // ٨٤٨: كان من غير اسم فمفيش حد عارف مين مالك الميشات
-  for (const im of [imW, imS, imRf, imL, imC, imG, imT, imTi, imWd, imGw]) if (im) { root.add(im); if (ctx.worldMeshes) ctx.worldMeshes.push(im); }
+  for (const im of [imW, imS, imRf, imFl, imSt, imBa, imPa, imMs, imL, imC, imG, imT, imTi, imWd, imGw]) if (im) { root.add(im); if (ctx.worldMeshes) ctx.worldMeshes.push(im); }
   ctx.scene.add(root);
   S.root = root;
 
@@ -1451,7 +1473,7 @@ S.buildN = (S.buildN || 0) + 1;   // ٩٣٠: رقم البناء — بيربط 
     townParts: all.filter(p => p.townWall || p.townProp).length,
     dressedSpots: (S.townSpots || []).map(b => ({ x: b.x, z: b.z, w: b.w, d: b.d, h: b.h, r: b.r || 0, face: b.face })),
     variants: placed.reduce((m, sp) => { const k = (sp.v || VARIANTS[0]).id; m[k] = (m[k] || 0) + 1; return m; }, {}),
-    drawCalls: (imW ? 1 : 0) + (imS ? 1 : 0) + (imRf ? 1 : 0) + (imL ? 1 : 0) + (imC ? 1 : 0) + (imG ? 1 : 0),
+    drawCalls: (imW ? 1 : 0) + (imS ? 1 : 0) + (imRf ? 1 : 0) + (imFl ? 1 : 0) + (imSt ? 1 : 0) + (imBa ? 1 : 0) + (imPa ? 1 : 0) + (imMs ? 1 : 0) + (imL ? 1 : 0) + (imC ? 1 : 0) + (imG ? 1 : 0),
     spots: placed.map(b => ({ id: b.id, x: +b.x.toFixed(1), z: +b.z.toFixed(1), near: b.near }))
   };
 }
