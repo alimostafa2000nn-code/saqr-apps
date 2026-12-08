@@ -2134,13 +2134,39 @@ export function buildMapGeometry(ctx, j) {
     if (j.__clusters && j.__clusters.length) {
       const byCl = new Map();
       for (const o of cand) { const k = (o.__cluster === undefined ? -2 : o.__cluster); if (!byCl.has(k)) byCl.set(k, []); byCl.get(k).push(o); }
+      // بنفرّغ القوايم كلها (مش بنقصّها على ٤٠) — الـ dedupe اللي بعدها هو اللي بيختار
       ordered = []; let more = true;
-      while (ordered.length < TOWN_HOUSES_N && more) {
+      while (more) {
         more = false;
-        for (const arr of byCl.values()) { const nx = arr.shift(); if (nx) { ordered.push(nx); more = true; if (ordered.length >= TOWN_HOUSES_N) break; } }
+        for (const arr of byCl.values()) { const nx = arr.shift(); if (nx) { ordered.push(nx); more = true; } }
       }
     }
-    ctx.townHouses = ordered.slice(0, TOWN_HOUSES_N).map(o => ({
+    // dedupe بالمسافة: المجمّعات فيها كذا بوكس على نفس البقعة، وكلهم كانوا بياخدوا
+    // هيكل كامل من interiors + سقف من worldart → ٤٠ سقف فوق بعض. الإصلاح هنا في
+    // ctx.townHouses نفسه عشان الاتنين ياخدوا نفس الليستة.
+    const picked = [];
+    for (const o of ordered) {
+      const gap = Math.max(2.5, Math.min(o.size[0], o.size[2]) * 0.6);
+      let ok = true;
+      for (const p of picked) {
+        if (Math.hypot(o.position[0] - p.position[0], o.position[2] - p.position[2]) < gap) { ok = false; break; }
+      }
+      if (ok) picked.push(o);
+      if (picked.length >= TOWN_HOUSES_N) break;
+    }
+    // عدّاد تحقق: أسوأ زوج في اللي اتقبل لازم يكون بعيد >= الـ gap المطلوب
+    let worst = { d: null, need: null, margin: null };
+    for (let i = 1; i < picked.length; i++) {
+      const o = picked[i];
+      const need = Math.max(2.5, Math.min(o.size[0], o.size[2]) * 0.6);
+      for (let k = 0; k < i; k++) {
+        const p = picked[k];
+        const dd = Math.hypot(o.position[0] - p.position[0], o.position[2] - p.position[2]);
+        if (worst.margin === null || dd - need < worst.margin) worst = { d: +dd.toFixed(2), need: +need.toFixed(2), margin: +(dd - need).toFixed(2) };
+      }
+    }
+    if (typeof window !== 'undefined') window.__TOWNHOUSE_STATS = { cand: cand.length, ordered: ordered.length, picked: picked.length, worst };
+    ctx.townHouses = picked.map(o => ({
       id: o.id, x: o.position[0], z: o.position[2], w: o.size[0], d: o.size[2], h: o.size[1],
       r: (o.rotation_y || 0) * Math.PI / 180, mat: o.material
     }));
