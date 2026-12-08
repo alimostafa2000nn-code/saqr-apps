@@ -58,3 +58,33 @@ albedo.flipY = false;          // شرط glTF
 
 ملاحظة: الموديل نفسه مبيحملش خريطة لون، فالخامات اللي جواه (`black`/`steel`/`gunmetal`) بتطلع
 رمادي فلات — عشان كده محتاج `map` + `color`.
+
+---
+
+## أسلحة tevy — **CC0 1.0 (موثّق)**
+
+٣ أسلحة جديدة، مصدرها tevy.dev، الترخيص مكتوب على صفحة كل موديل: **License CC0 1.0**.
+الملفات الأصلية كانت KTX2 + meshopt + `KHR_mesh_quantization`. هنا اتحوّلت لـGLB عادي بخرائط
+JPEG/PNG مدمجة، **من غير KTX2 ومن غير أي لودر زيادة في اللعبة**. الهندسة والـUV منقولة من الأصل
+بالحرف، والصور مش مجرد إعادة تصدير — الصور الأصلية كانت بتطلع مقلوبة رأسياً (flipY) عند سحبها من
+KTX2، واتصلحت، والنتيجة اتقارنت بصرياً مع الأصل وشكلها مطابق.
+
+| الملف | صفحة الأصل | الترخيص | مثلثات | الحجم | الأجزاء المتحركة |
+|---|---|---|---|---|---|
+| `assault_rifle_tevy.glb` | https://tevy.dev/models/assault-rifle | CC0 1.0 | 38,446 | 2.14 MB | `bolt_geo0`, `charging_handle_geo0`, `magazine_geo0`, `selector_geo0`, `trigger_geo0` |
+| `service_pistol_tevy.glb` | https://tevy.dev/models/service-pistol | CC0 1.0 | 10,948 | 1.00 MB | `slide_geo0`, `magazine_geo0`, `trigger_geo0` |
+| `pump_shotgun_tevy.glb` | https://tevy.dev/models/pump-shotgun | CC0 1.0 | 23,528 | 1.41 MB | `pump_geo0`, `shell_geo0`, `trigger_geo0` |
+
+المقاسات الحقيقية (من الـGLB نفسه): البندقية 0.861 م × 0.324 م × 0.053 م · المسدس 0.208 م × 0.157 م × 0.033 م · الشوزن 1.043 م × 0.164 م × 0.044 م.
+
+بصمات الملفات:
+
+```
+4173687ec23579c10f1c150f64ebf0ad568b85ec3aa12d09606c12a82c8a060e  assault_rifle_tevy.glb
+db1e43968821daff18004b1e3e6fc92974a4cac73349b57dbce8b0a517ba6712  service_pistol_tevy.glb
+34cd13f4a5760d62e6a3dccf5a8c7abf92fc892813503fc6c39ca283ac35c4df  pump_shotgun_tevy.glb
+```
+
+كل سلاح مادة واحدة (`weapon`) مزدوجة الوجه، وفيها baseColor (JPEG q90) + metallicRoughness (JPEG q90) + occlusion + normal (PNG 512).
+
+**`assault_rifle.glb` القديم ما اتلمسش** — لسه مكانه ولسه ترخيصه غير موثّق زي ما هو فوق.
