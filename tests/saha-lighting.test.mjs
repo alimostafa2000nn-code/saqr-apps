@@ -17,9 +17,12 @@ ok(/hemiK: saha \? 0\.75 : 1/.test(L), 'الهيمي معامل مستقل ٠٫�
 ok(/fillK: saha \? 6\.0 : 1/.test(L), 'الفيل الاتجاهي ×٦ للساحة');
 ok(/_skySaha \? clamp\(\(sd\.y - 0\.08\) \/ 0\.20, 0, 1\)/.test(L), 'قبة الأزرق في الساحة من ~٥° مش من ٢٠°');
 ok(/_skySaha \? \(0\.30 \+ 0\.30 \* warmK\)/.test(L), 'أفق الساحة دافي دايماً (٠٫٣+)');
+// ٩٥٧: أرضية الصحرا ٢٤٠٠م ممنوعة على الساحة (ساحة ٦٤×٦٤ وسط رمل لا نهائي)
+ok(/function buildFloor\(\) \{\s*\n\s*if \(S\.floor \|\| !S\.scene\) return;\s*\n[\s\S]{0,700}?if \(litKFor\(mapIdFromGlobals[\s\S]{0,120}?\.saha\) \{ S\.floorSkipped = true; return; \}/.test(L), 'buildFloor بتتخطى الساحة');
+ok(/if \(litKFor\(_mid\)\.saha && S\.floor\)/.test(L), 'update بتشيل أرضية الصحرا لو الخريطة ساحة');
 ok(/sunK: saha \? 1\.15 : 1/.test(L), 'الشمس ×١٫١٥ للساحة و١ لغيرها');
 // ٩٥٣: applyTOD بيتنده قبل تحميل الخريطة، فلازم update يعيد النداء لما الـmap id يتغيّر
-ok(/if \(_mid && _mid !== S\.litMapId\) \{ S\.litMapId = _mid; applyTOD\(S\.hour\); \}/.test(L), 'update بيعيد applyTOD أول ما الـmap id يتغيّر');
+ok(/if \(_mid && _mid !== S\.litMapId\) \{\s*\n\s*S\.litMapId = _mid;\s*\n\s*applyTOD\(S\.hour\);/.test(L), 'update بيعيد applyTOD أول ما الـmap id يتغيّر');
 ok(/S\.amb\.intensity = 1\.10 \* \(p\.hemiI \|\| 1\) \* _ambK;/.test(L), 'S.amb مضروب في _ambK');
 ok(/S\.hemi\.intensity = p\.hemiI \* 0\.60 \* _hemiK;/.test(L), 'S.hemi مضروب في _hemiK');
 ok(/S\.fill\.intensity = \(0\.06 \+ p\.hemiI \* 0\.05\) \* _fillK;/.test(L), 'S.fill مضروب في _fillK');

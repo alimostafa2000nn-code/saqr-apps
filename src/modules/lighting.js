@@ -622,6 +622,11 @@ function upgradeMesh(m) {
 // ---------- ٧. أرض الصحرا الممتدة + حلقة الكثبان ----------
 function buildFloor() {
   if (S.floor || !S.scene) return;
+  /* ٩٥٧: الساحة عندها أرضية حقيقية (حجر cracked_red من الماب). المستوي ٢٤٠٠×٢٤٠٠ ده كان
+     بيعمل «صحرا مفتوحة» حوالين ساحة ٦٤×٦٤ = طبق طاير في صحرا، ولونه بيغطي الحجر.
+     الساحة بس ممنوعة منه؛ البلدة زي ما هي بالحرف. الإزالة بتتكرر في update لو الخريطة
+     ما كانتش معروفة وقت البناء (initAll بينده قبل تحميل الخريطة). */
+  if (litKFor(mapIdFromGlobals(typeof window !== 'undefined' ? window : null)).saha) { S.floorSkipped = true; return; }
   // أرضية الصحرا: مادة تفاصيل من grounddetail (حبيبات ٤م + تباين لوني ٢٤٠م + ريبل في النرمال).
   // الكانفس القديم (sand بـrepeat ٦٠٠ على ٢٤٠٠م = بلاطة ٤م بمقاس ٥١٢) كان بيطلع لون واحد
   // مفلطح من قريب؛ ده بديله. البعد بيتحسب من مقاس المستوى نفسه (٢٤٠٠م).
@@ -1531,7 +1536,15 @@ function update(dt, now) {
   // أرقام البلدة. أول ما الـmap id يتغيّر (بلدة ← ساحة) بنعيد نفس الساعة على المعاملات الصح.
   {
     const _mid = (typeof window !== 'undefined' ? mapIdFromGlobals(window) : '') || '';
-    if (_mid && _mid !== S.litMapId) { S.litMapId = _mid; applyTOD(S.hour); }
+    if (_mid && _mid !== S.litMapId) {
+      S.litMapId = _mid;
+      applyTOD(S.hour);
+      // ٩٥٧: لو الخريطة ساحة، أرضية الصحرا ٢٤٠٠م بتتشال مهما كان اتبنت في init.
+      if (litKFor(_mid).saha && S.floor) {
+        try { S.scene.remove(S.floor); S.floor.geometry.dispose(); if (S.floor.material) S.floor.material.dispose(); } catch (e) {}
+        S.floor = null; S.floorSkipped = true;
+      }
+    }
   }
   S.acc += dt; S.frames++;
   if (S.acc >= 0.5) { S.fps = S.frames / S.acc; S.acc = 0; S.frames = 0; }
