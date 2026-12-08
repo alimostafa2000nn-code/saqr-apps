@@ -882,7 +882,7 @@ function applyTOD(h) {
     // منحدر ناعم بين ٧° تحت الأفق و٣° فوقه، وصفر لما الشمس تغرب فعلاً.
     const f = clamp((S.sunDir.y + 0.12) / 0.18, 0, 1);
     const sunF = f * f * (3 - 2 * f);
-    S.sun.intensity = p.sunI * 2.60 * sunF;   // ٩١٩: ٢٫١٠ ← ٢٫٦٠ (مع رفع المحيط، عشان الشمس تفضل >١٨٠)
+    S.sun.intensity = p.sunI * 3.40 * sunF;   // ٩١٩: ٢٫١٠ ← ٢٫٦٠ (مع رفع المحيط، عشان الشمس تفضل >١٨٠)
     S.sun.castShadow = !!S.preset.shadow && p.sunI * sunF > 0.25;
   }
   // ٧٤٢: نص الـambient — ده كان سبب «الإضاءة المسطحة»
@@ -893,7 +893,9 @@ function applyTOD(h) {
   // وفي الشمس >١٨٠. المقاس من فريم ١٣:٣٠ عند ٠٫٣٤: p95 = ١٢٥ (شمس) وp25 = ٣٩ (ضل) — يعني التمن
   // محتاج ~٣× في الخطي والنهار ~١.٥×، فالاتنين اتحركوا. التعريض زي ما هو ٠.٩٩٧ (ماتلمسش).
   if (S.amb) { S.amb.color.setHex(0x8A7E6C); S.amb.intensity = 1.10 * (p.hemiI || 1); }   // ٨٦٥: ٠٫٢٢ ← ٠٫١٥   // ٨٤٦: كان ٠٫٥٩ × hemiI بلون بارد  // ٧٩٦: الظل يبقى رمادي مزرق مش أسود
-  if (S.hemi) { S.hemi.color.copy(p.hemiSky); S.hemi.groundColor.copy(p.hemiGnd); S.hemi.intensity = p.hemiI * 0.20; }   // ٨٦٥: ٠٫٣٠ ← ٠٫٢٠   // ٨٤٦: ٠٫٤٨ ← ٠٫٣٠   // ٧٦٠: ظل أغمق = كونتراست
+  // ٩١٩: ٠.٢٠ ← ٠.٦٠. القياس: إطفاء الظل كله حرّك الضل ١٢ نقطة بس، والمحيط اترفع ٧.٣× وحرّك الـmean ١٦٪ —
+  // يعني الضل بيتغذى من الهيمي والبيئة مش من S.amb. الهدف: أبيض في الضل ٩٠–١٢٠.
+  if (S.hemi) { S.hemi.color.copy(p.hemiSky); S.hemi.groundColor.copy(p.hemiGnd); S.hemi.intensity = p.hemiI * 0.60; }   // ٨٦٥: ٠٫٣٠ ← ٠٫٢٠   // ٨٤٦: ٠٫٤٨ ← ٠٫٣٠   // ٧٦٠: ظل أغمق = كونتراست
   // أرضية للوش المظلوم: ضوء مالئ بارد من ناحية عكس الشمس، عشان الحيطة اللي في الضل تفضل حيطة مش فاضي
   if (S.fill) { S.fill.intensity = 0.06 + p.hemiI * 0.05; try { S.fill.color.setHex(0xC8CFD8); } catch (e) {} }   // ٨٤٦: كان 0x8fb0d8 بقوة ٠٫٣١
   if (S.scene) {
@@ -1135,7 +1137,7 @@ function applyAtmos(p) {
     // نهار كامل الساعة ٨ مساءً. بنخفّضها مع غروب الشمس، و١ عند golden hour فالشكل المعتمد زي ما هو.
     const sf0 = clamp((sd.y + 0.15) / 0.22, 0, 1), skyF = sf0 * sf0 * (3 - 2 * sf0);
     sc.backgroundIntensity = 0.56 * (0.15 + 0.85 * skyF);
-    sc.environmentIntensity = 0.26 * (0.10 + 0.90 * skyF);
+    sc.environmentIntensity = 0.60 * (0.10 + 0.90 * skyF);   // 919
     clampSunDisc(sc.background);
     stripStars(sc.background);
     // نجوم الـHDRI مطبوعة في التكستشر نفسه، مفيش ترم في الشيدر يطفيها. بنغبّش الخلفية
@@ -1314,7 +1316,7 @@ function init(ctx) {
       floor.rotation.x = -Math.PI / 2; floor.position.y = -6; g.add(floor);
       S.scene.environment = pm.fromScene(g, 0.06).texture;
       S.envMade = true;
-      if ('environmentIntensity' in S.scene) S.scene.environmentIntensity = 0.45;
+      if ('environmentIntensity' in S.scene) S.scene.environmentIntensity = 1.0;   // ٩١٩: ٠.٤٥ ← ١.٠ (رافعة الضل التانية)
       dome.geometry.dispose(); floor.geometry.dispose(); pm.dispose();
     }
   } catch (e) { try { console.warn('[lighting] env map فشل:', e && e.message); } catch (e2) {} }
