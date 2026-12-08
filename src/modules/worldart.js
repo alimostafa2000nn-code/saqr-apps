@@ -315,7 +315,9 @@ function buildSets() {
   newSet('acaciaTrunk', new THREE.CylinderGeometry(0.17, 0.26, 1, 12), 0x6b4f33, { kind: 'wood' });
   newSet('acaciaCrown', acaciaCrownGeo(), 0xffffff, { kind: 'foliage', leaf: true });
   newSet('roofGable', gableGeo(), 0xa98457, { kind: 'wood', tex: 'wood' });
-  newSet('post', new THREE.BoxGeometry(1, 1, 1), 0x8b6b4a, { kind: 'wood', tex: 'wood' });
+  // ٨٩٠: عمود الركن كان خشب بني غامق (0x8b6b4a + تكستشر خشب) بيجري من الأرض للسطح على كل
+  // ركن، فبيقرا زاوية صاج صدئة مش معمار. بقى بلون الحيطة أغمق شوية ومن غير تكستشر خشب.
+  newSet('post', new THREE.BoxGeometry(1, 1, 1), 0x9d9080, { kind: 'default' });
   // ٨٧٨: كان 0x3a2a1c بنّي غامق — فريم غامق حوالين زجاج شفاف = الشباك بيقرا كخرم. بقى جير أبيض.
   newSet('winFrame', new THREE.PlaneGeometry(1, 1), 0xd8cfbc, { kind: 'wood', flat: true });
   newSet('doorWood', new THREE.PlaneGeometry(1, 1), 0x5a3f28, { kind: 'wood', flat: true });
@@ -717,7 +719,9 @@ function build() {
       }
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
         const [px, pz] = toW(sx * (b.w / 2 + 0.18), sz * (b.d / 2 + 0.18));
-        put(S.sets.post, px, b.h / 2, pz, 0, 0.24, b.h, 0.24);
+        // ٨٩٠: العمود كان بيوصل لسطح المبنى بالظبط فبيقطع خط السقف. بقى أقصر ٣٥سم، وقاعدته على الأرض.
+        const ph = Math.max(0.5, b.h - 0.35);
+        put(S.sets.post, px, ph / 2, pz, 0, 0.24, ph, 0.24);
       }
       const sides = [[b.w / 2 + 0.06, 0], [-(b.w / 2 + 0.06), Math.PI], [0, b.d / 2 + 0.06], [0, -(b.d / 2 + 0.06)]];
       // ٨٥٩: الشبابيك والأبواب من نفس البذرة: عدد الشبابيك، ارتفاعها، وحجمها، والجهة اللي فيها
