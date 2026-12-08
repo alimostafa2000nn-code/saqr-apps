@@ -149,6 +149,7 @@ try {
 } finally {
   out.bytes_total = out.bytes_total || bytes; out.requests = out.requests || reqs;
   out.navigations = out.navigations || navs; out.nav_urls = out.nav_urls || navUrls; out.doc_loads = out.doc_loads == null ? loads : out.doc_loads;
+  try { fs.writeFileSync('/tmp/requests.json', JSON.stringify({ map: MAP, t_api: out.t_api_ready_ms, t_playable: out.t_playable_ms, total_ms: ms(), mem: memSamples, reqs: reqLog }, null, 0)); out.req_log = reqLog.length; } catch (x) { out.req_dump_err = String(x && x.message || x); }
   await b.close().catch(() => {});
   srv.close();
 }
