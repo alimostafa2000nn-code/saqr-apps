@@ -73,3 +73,23 @@ ok(worldMeshes.length === wmAfter, 'نداء تالي ما بيعيدش البن
 console.log('');
 console.log(fail === 0 ? 'TOWN SHELLS OK (' + pass + ' passed)' : 'TOWN SHELLS FAILED (' + pass + ' passed, ' + fail + ' failed)');
 if (fail) process.exitCode = 1;
+
+// ---- ٩١٨: تحميل تاني للخريطة = مصفوفة جديدة بنفس العدد ----
+// العطل: S.townWant عدّاد. ctx.townHouses بيتبني من الأول في كل loadMap، فبيوت جديدة كلها
+// من غير dressed، والعدّاد بيقول ٤٠ = ٤٠ فـdressTownNow بيرجع صفر. الهياكل اللي في المشهد
+// تفضل بتاعة أول بناء (بمواقع خريطة البوت)، و٩١٥ (b.dressed && shellOwns) بيسمح لـworldart
+// يحط شبابيك وأبواب فوق الهيكل القديم = فتحات مكرّرة على كل بيت.
+const art = await import('../src/modules/worldart.js');
+const fresh = [];
+for (let i = 0; i < 40; i++) fresh.push({ id: 'r' + i, x: (i % 8) * 18 - 63, z: Math.floor(i / 8) * 18 - 36, w: 7, d: 6, h: 4, r: 0, mat: 'concrete' });
+ctx.townHouses = fresh;
+ok(fresh.every(t => !t.dressed), 'التحميل التاني: البيوت الجديدة مش متلبّسة (زي اللعبة بالظبط)');
+const n2 = mod.dressTownNow(ctx);
+ok(n2 === 40, 'تحميل تاني: dressTownNow بيعيد بناء ٤٠ هيكل (العطل: بيرجع ٠ لأن العدّاد ٤٠=٤٠): ' + n2);
+ok(fresh.every(t => t.dressed), 'كل بيوت التحميل التاني اتلبّست: ' + fresh.filter(t => t.dressed).length + '/40');
+ok(I.info().townSpots === 40, 'نقاط التحميل التاني ٤٠ مش ٥: ' + I.info().townSpots);
+ok(art.facadePlanFor(fresh[0]).length === 0, '٩١٥: باس الواجهة شاف البيت متلبّس فما حطّش شبابيك مكرّرة (خطة فاضية): ' + art.facadePlanFor(fresh[0]).length);
+const again = mod.dressTownNow(ctx);
+ok(again === 0, 'نفس المصفوفة تاني: مفيش إعادة بناء (٠): ' + again);
+console.log(`\n${pass} pass, ${fail} fail`);
+process.exit(fail ? 1 : 0);
