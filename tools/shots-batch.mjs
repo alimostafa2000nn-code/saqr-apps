@@ -29,6 +29,7 @@ const A = process.argv.slice(2);
 const arg = (k, d) => { const i = A.indexOf('--' + k); return i >= 0 && A[i + 1] && !A[i + 1].startsWith('--') ? A[i + 1] : d; };
 const has = (k) => A.includes('--' + k);
 const MAP = arg('map', 'map_arena_saha');
+const NBOTS = Math.max(0, +(arg('bots', '2')) || 2);
 const WEAPON = arg('weapon', '');
 const POSE = arg('pose', 'idle');
 const OUT = arg('out', '/downloads/shot.png');
@@ -101,7 +102,7 @@ try {
   }
   if (!apiOk) throw new Error('__START_MATCH مش موجود بعد ٩٠ ثانية');
   log('api');
-  const st = await p.evaluate(async (m) => { try { await window.__START_MATCH(m, { players: 1, bots: 2 }); return 'ok'; } catch (e) { return 'err ' + ((e && e.message) || e); } }, MAP);
+  const st = await p.evaluate(async (a) => { try { await window.__START_MATCH(a.m, { players: 1, bots: a.bots }); return 'ok'; } catch (e) { return 'err ' + ((e && e.message) || e); } }, { m: MAP, bots: NBOTS });
   log('start', { st });
   await sleep(SETTLE0); log('settled');
   const gate = await p.evaluate((m) => ({ id: (window.__MAPLOADED && window.__MAPLOADED.id) || null, scale: window.__MAPLOADED && window.__MAPLOADED.scale, variant: window.__MAPLOADED && window.__MAPLOADED.variant }), MAP);
@@ -138,6 +139,21 @@ try {
     : [{ out: OUT, px: PX, pz: PZ, yaw: YAW, pitch: PITCH, camyaw: CAMYAW, camdist: CAMDIST, lookat: LOOKAT, stamp: STAMP }];
   console.log('BATCH n=' + ITEMS.length);
   for (const it of ITEMS) {
+  /* ٩٨٠: --bots N (الافتراضي ٢) + it.botsview: الكاميرا بتقف قدام أقرب بوت.
+     الهدف: قياس كلفة سلاح البوت على فريم فيه بوتات حقيقية مش فريم فاضي. */
+  if (it.botsview) {
+    const bp = await p.evaluate(() => {
+      let arr = [];
+      try { arr = (window.__BOTS && window.__BOTS()) || []; } catch (e) {}
+      return { n: arr.length, list: arr.slice(0, 10) };
+    });
+    log('BOTS', bp);
+    if (bp.list.length) {
+      const b0 = bp.list[0];
+      it.eye = [+b0.x + 3.2, 1.75, +b0.z + 3.2];
+      it.look = [+b0.x, 1.15, +b0.z];
+    }
+  }
   await p.evaluate((v) => { window.__CALLSONLY = v; }, !!it.callsonly);
   const pose = await p.evaluate((a) => {
     const P = window.__PLAYER.P;
