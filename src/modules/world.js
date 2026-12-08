@@ -2927,8 +2927,10 @@ export async function loadMapInto(ctx, id) {
     const I = get('interiors');
     if (I && I.dressTownNow) I.dressTownNow(ctx);
   } catch (e) { try { console.warn('[world] interiors reddress:', e && e.message || e); } catch (x) {} }
-  /* ٩٢١: آخر خطوة قبل الرجوع — بعد ما البلدة اتلبّست، السبان المحصور بيتنقل لأقرب نقطة مفتوحة. */
-  try { snapSpawnsToOpen(ctx, j.spawns); } catch (e) { try { console.warn('[world] spawn snap:', e && e.message || e); } catch (x) {} }
+  /* ٩٢٢: نقل السبان اتشال من مسار التحميل. الخريطة بتختار variant 4 افتراضيًا وسبانه بيعدّي
+     كل اختبارات الخلوص، والنقل كان مش مستقر (تحميلين لنفس البيلد على variant 1 أدّوا لسبانين
+     بينهم ٢٫٨م، والتاني لزق في كلاتر على ٠٫٢م). الدالة snapSpawnsToOpen فضلت مصدّرة
+     كأداة قياس (probe) — مفيش نداء ليها في مسار التحميل. */
   if (typeof window !== 'undefined') {
     const th = ctx.townHouses || [];
     window.__TOWN_SHELLS = { want: th.length, dressed: th.filter(t => t.dressed).length };
