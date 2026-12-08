@@ -3,16 +3,16 @@
 const KEY='maydan_btns_v2';
 const DEF=[
   // أرقام ببجي المقاسة على ٩١٥×٤١٢: القطر نسبة من أصغر ضلع، والمركز نسبة من العرض/الارتفاع
-  {id:'stick', t:'العصا',  x:.18,  y:.78,  s:.22,  act:'stick'},
-  {id:'fire',  t:'نار',    x:.782, y:.684, s:.189, act:'fire'},
-  {id:'ads',   t:'تصويب',  x:.721, y:.784, s:.11,  act:'ads'},
+  {id:'stick', t:'العصا',  x:.145, y:.715, s:.36,  act:'stick'},
+  {id:'fire',  t:'نار',    x:.862, y:.695, s:.245, act:'fire'},
+  {id:'ads',   t:'تصويب',  x:.742, y:.752, s:.112, act:'ads'},
   // ١+٢: «نظر» اتشال (كان تكرار لزرار الكاميرا #ph-eye)، و«بدّل»/«تعمير» بقوا مثبتين
   // بإزاحة vmin ثابتة من الركن اليمين-تحت — مش نِسَب من الارتفاع (كانوا بيقعوا جوّه پانل الفريق).
-  {id:'reload',t:'تعمير', x:.572, y:.922, s:.11,  act:'reload'},
-  {id:'swap',  t:'بدّل',  x:.563, y:.726, s:.16,  act:'swap'},
+  {id:'reload',t:'تعمير', x:.705, y:.885, s:.09,  act:'reload'},
+  {id:'swap',  t:'بدّل',  x:.625, y:.885, s:.09,  act:'swap'},
 ];
 const ICON = {
-  fire: '<svg viewBox="0 0 24 24" width="62%" height="62%"><path d="M3 10.2h10.4l5.6 1.8-5.6 1.8H3z" fill="#fff" transform="rotate(-38 12 12)"/></svg>',
+  fire: '<svg viewBox="0 0 24 24" width="56%" height="56%"><path d="M12 2.4c2.2 2 3.4 4.6 3.4 7.4v9.2c0 1.5-1.2 2.6-2.6 2.6h-1.6c-1.4 0-2.6-1.1-2.6-2.6V9.8c0-2.8 1.2-5.4 3.4-7.4Z" fill="#fff"/><path d="M10.4 21.6h3.2" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".7"/></svg>',
   ads: '<svg viewBox="0 0 24 24" width="70%" height="70%"><circle cx="12" cy="12" r="6.4" stroke="#fff" stroke-width="2.2" fill="none"/><path d="M12 2.4v4M12 17.6v4M2.4 12h4M17.6 12h4" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="12" r="1.5" fill="#fff"/></svg>',
   reload: '<svg viewBox="0 0 24 24" width="70%" height="70%"><path d="M19.5 12a7.5 7.5 0 1 1-2.6-5.7" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M19.8 3.6v4.6h-4.6" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   swap: '<svg viewBox="0 0 24 24" width="70%" height="70%"><path d="M4 8.5h13" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M13.5 5 17 8.5 13.5 12" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 15.5H7" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M10.5 12 7 15.5 10.5 19" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -99,7 +99,7 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
     el.dataset.id=b.id;
     el.style.cssText='position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;'+
       'color:#fff;font:bold 4vmin sans-serif;user-select:none;text-shadow:0 1px 2px #0008;transition:transform .07s ease;'+
-      'background:'+(b.act==='fire'?'#d9402088':'#ffffff20')+';border:2px solid '+(b.act==='fire'?'#ff6a4a99':'#ffffff55');
+      'background:'+(b.act==='fire'?'#ffffff1c':'#ffffff20')+';border:2px solid '+(b.act==='fire'?'#ffffff66':'#ffffff55');
     root.appendChild(el);els[b.id]=el;place(b,el);
   }
   // الزرار العايم ⚙ اتشال من فوق اللعب (كان بيزحم جنب الميني ماب) وبقى صف في الإعدادات.

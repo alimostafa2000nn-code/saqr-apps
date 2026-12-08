@@ -146,48 +146,56 @@ html.lefty #ph-slots{right:4vmin;left:auto;bottom:34vmin}
 html.lefty #ph-eye{left:2vmin;right:auto;top:31vmin}
 html.lefty #ph-fl{right:33vmin;left:auto}
 }
-/* ===== تخطيط HUD ببجي v2 — قرار ٨:٢٦ (أفقي، نسب من الشاشة) ===== */
+/* ===== تخطيط HUD ببجي v3 — ترتيب ببجي موبايل الافتراضي (أفقي، نسب من الشاشة) ===== */
+/* يمين-تحت: النار كبيرة + تصويب شمالها + بدّل/تعمير فوقها. شمال-تحت: العصا.
+   يمين فوق النار: قفز → انحناء → انبطاح (قوس ببجي). الشنطة على الحرف الشمال.
+   الصحة والذخيرة تحت، الميني-ماب فوق يمين، البوصلة فوق نص، الكيل-فيد فوق شمال. */
 #modehud,#eco-chip,#sb-btn,#xh,#tip,#gren_chip,#ph-eye{display:none!important}
-/* ميني-ماب فوق شمال */
-#ph #ph-map{left:auto!important;right:0.6vw!important;top:0.6vw!important;width:14.2vw!important;height:14.2vw!important;border-radius:6px!important;border:1px solid #ffffff2e!important;box-shadow:0 0 0 1px #00000055!important;overflow:hidden!important}
-/* بوصلة ووقت فوق نص */
-#ph #ph-comp{top:.6vh!important;left:50%!important;width:34vw!important;height:4.4vh!important}
-#ph #ph-time{right:auto!important;left:50%!important;transform:translateX(-50%)!important;top:5.6vh!important;font-size:2.4vh!important}
+/* ميني-ماب فوق يمين */
+#ph #ph-map{left:auto!important;right:0.6vw!important;top:0.6vh!important;width:14.2vw!important;height:14.2vw!important;border-radius:6px!important;border:1px solid #ffffff2e!important;box-shadow:0 0 0 1px #00000055!important;overflow:hidden!important}
+/* بوصلة فوق نص */
+#ph #ph-comp{top:.4vh!important;left:50%!important;width:34vw!important;height:4.2vh!important}
+#ph #ph-time{right:auto!important;left:50%!important;transform:translateX(-50%)!important;top:5vh!important;font-size:2.2vh!important}
 /* ذخيرة تحت يمين */
-#ph #ph-ammo{right:3.4vw!important;bottom:4.4vh!important;min-width:0!important;padding:0!important;text-align:right!important;align-items:flex-end!important;background:none!important;border:0!important;gap:0!important}
+#ph #ph-ammo{right:1.6vw!important;bottom:1.4vh!important;min-width:0!important;padding:0!important;text-align:right!important;align-items:flex-end!important;background:none!important;border:0!important;gap:0!important}
 #ph #ph-ammo svg,#ph #ph-ammo img{display:none!important}
-#ph #ph-mag{font:800 5.2vh/1 'Teko','Almarai',system-ui!important;color:#fff!important;text-shadow:0 2px 0 #000,0 0 8px #000b!important}
+#ph #ph-mag{font:800 5.4vh/1 'Teko','Almarai',system-ui!important;color:#fff!important;text-shadow:0 2px 0 #000,0 0 8px #000b!important}
 #ph #ph-wn{font:700 1.7vh/1 'Teko','Almarai',system-ui!important;color:#fff!important;text-shadow:0 1px 0 #000!important;margin-top:.3vh!important;opacity:.95!important}
 #ph #ph-w2{font:700 1.5vh/1 'Teko','Almarai',system-ui!important;color:#ffffffb0!important}
-/* خانتين سلاح أفقيين تحت يمين جنب الذخيرة */
-#ph #ph-slots{left:auto!important;right:14vw!important;bottom:1.4vh!important;top:auto!important;flex-direction:row!important;gap:1.4vw!important}
-#ph #ph-slots .sl{width:7.6vw!important;height:7.6vw!important;border-radius:6px!important;font:800 2.6vh/1 'Teko','Almarai',system-ui!important;background:#00000059!important;border:1px solid #ffffff2e!important}
-#ph #ph-slots .sl{position:relative!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:0!important}
-#ph #ph-slots .sl .sico{display:block;width:86%;height:2.6vh;line-height:0}
+/* خانتين السلاح فوق الذخيرة على اليمين (ببجي) */
+#ph #ph-slots{left:auto!important;right:1.4vw!important;bottom:8.6vh!important;top:auto!important;flex-direction:row!important;gap:.9vw!important}
+#ph #ph-slots .sl{width:11vw!important;height:4.6vh!important;border-radius:5px!important;font:800 2.4vh/1 'Teko','Almarai',system-ui!important;background:#00000059!important;border:1px solid #ffffff2e!important}
+#ph #ph-slots .sl{position:relative!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:.4vw!important}
+#ph #ph-slots .sl .sico{display:block;width:auto;height:2.4vh;line-height:0}
 #ph #ph-slots .sl .sico svg{width:100%;height:100%;display:block}
-#ph #ph-slots .sl .sam{font:800 2.1vh/1 'Teko','Almarai',system-ui!important;color:#fff!important;text-decoration:none!important;opacity:.98}
+#ph #ph-slots .sl .sam{font:800 2.1vh/1 'Teko','Almarai',system-ui!important;color:#fff!important;text-decoration:none!important;opacity:.98;font-style:normal!important}
+#ph #ph-slots .sl .snm{font:700 1.5vh/1 'Teko','Almarai',system-ui!important;color:#ffffffd0!important;letter-spacing:.2px;max-width:7vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ph #ph-slots .sl.on{border-color:#d8b45a!important;box-shadow:0 0 0 1px #d8b45a66 inset!important}
 #ph #ph-sl2{display:none!important}
-/* قوس الأكشن على شمال النار */
+/* قوس أزرار الحركة على اليمين: قفز أعلى النار، وانحناء وانبطاح شماله لفوق */
 #ph #ph-move{position:absolute!important;left:auto!important;right:0!important;top:0!important;width:0!important;height:0!important}
-#ph #ph-a-jump,#ph #ph-a-throw,#ph #ph-a-use,#ph #ph-a-crouch{position:fixed!important;width:6.2vw!important;height:6.2vw!important;border-radius:50%!important;background:#00000066!important;border:1px solid #ffffff33!important;display:flex!important;align-items:center!important;justify-content:center!important}
-#ph #ph-a-jump{right:auto!important;left:62.5vw!important;top:45.3vh!important}
-#ph #ph-a-crouch{right:auto!important;left:62.5vw!important;top:63.5vh!important}
-#ph #ph-a-use{right:auto!important;left:62.5vw!important;top:80.5vh!important}
-#ph #ph-a-throw{right:19.5vw!important;top:50vh!important}
-/* شنطة/دوا/قنبلة: عمود على الحرف اليمين بعيد عن النص */
-/* قرار ٨:٣١: الشنطة تحت شمال جنب العصا، والدوا/القنبلة شمال النار جنب الأكشن */
+#ph #ph-a-jump,#ph #ph-a-throw,#ph #ph-a-use,#ph #ph-a-crouch,#ph #ph-a-prone{position:fixed!important;border-radius:50%!important;background:#00000059!important;border:1px solid #ffffff33!important;display:flex!important;align-items:center!important;justify-content:center!important}
+#ph #ph-a-jump{left:85.5vw!important;right:auto!important;top:36vh!important;width:10.5vh!important;height:10.5vh!important}
+#ph #ph-a-crouch{left:75vw!important;right:auto!important;top:31vh!important;width:10.5vh!important;height:10.5vh!important}
+#ph #ph-a-prone{left:65vw!important;right:auto!important;top:27vh!important;width:9.5vh!important;height:9.5vh!important}
+#ph #ph-a-use{left:67vw!important;right:auto!important;top:47vh!important;width:9.5vh!important;height:9.5vh!important}
+#ph #ph-a-throw{left:55.5vw!important;right:auto!important;top:52vh!important;width:9.5vh!important;height:9.5vh!important}
+/* الشنطة على الحرف الشمال فوق العصا، والدوا/القنبلة شمال النار */
 #ph #ph-aux{position:fixed!important;left:0!important;top:0!important;width:0!important;height:0!important;display:block!important;gap:0!important}
-#ph #ph-a-inventory{position:fixed!important;left:38vw!important;right:auto!important;bottom:14vh!important;width:6vw!important;height:6vw!important}
-#ph #ph-a-med{position:fixed!important;right:auto!important;left:56.5vw!important;top:36vh!important;width:5vw!important;height:5vw!important}
-#ph #ph-a-grenade{position:fixed!important;right:auto!important;left:56.5vw!important;top:52vh!important;width:5vw!important;height:5vw!important}
-#sq-root #sq-squad{left:auto!important;right:0.8vw!important;top:15.6vw!important;bottom:auto!important;width:auto!important;max-height:none!important;overflow:visible!important;background:none!important;display:flex!important;flex-direction:row!important;gap:0!important}
-#sq-root #sq-rows{flex-direction:row!important;gap:0.5vw!important;align-items:center!important;max-height:none!important;overflow:visible!important}
-#sq-root #sq-rows>div{font-size:1.6vh!important;line-height:1.6vh!important;height:2.4vh!important;min-width:4.6vw!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:0.3vw!important;padding:0 0.4vw!important;border-radius:4px!important;white-space:nowrap!important;overflow:hidden!important}
-#sq-root #sq-hp{position:fixed!important;transform:none!important;left:8vw!important;bottom:3.6vh!important;top:auto!important;width:30vw!important;height:1.6vh!important;border-radius:3px!important;background:#00000077!important;border:1px solid #00000099!important;margin:0!important;padding:0!important}
+#ph #ph-a-inventory{position:fixed!important;left:2.4vw!important;right:auto!important;top:58vh!important;bottom:auto!important;width:9vh!important;height:9vh!important}
+#ph #ph-a-med{position:fixed!important;left:45.5vw!important;right:auto!important;top:66vh!important;width:9vh!important;height:9vh!important}
+#ph #ph-a-grenade{position:fixed!important;left:45.5vw!important;right:auto!important;top:50vh!important;width:9vh!important;height:9vh!important}
+/* الفريق فوق شمال (ببجي)، والكيل-فيد فوقه */
+#sq-root #sq-squad{left:1.2vw!important;right:auto!important;top:13.4vh!important;bottom:auto!important;width:auto!important;max-height:none!important;overflow:visible!important;background:none!important;display:flex!important;flex-direction:column!important;gap:.4vh!important}
+#sq-root #sq-rows{flex-direction:column!important;gap:.4vh!important;align-items:flex-start!important;max-height:none!important;overflow:visible!important}
+#sq-root #sq-rows>div{font-size:1.5vh!important;line-height:1.6vh!important;height:2.2vh!important;min-width:13vw!important;display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:.4vw!important;padding:0 .5vw!important;border-radius:3px!important;white-space:nowrap!important;overflow:hidden!important;background:#00000059!important}
+#ph #ph-kf{position:fixed!important;left:1.2vw!important;top:7vh!important;width:26vw!important;min-width:0!important}
+/* الصحة تحت النص (ببجي) */
+#sq-root #sq-hp{position:fixed!important;transform:none!important;left:50%!important;margin-left:-15vw!important;bottom:1.8vh!important;top:auto!important;width:30vw!important;height:1.5vh!important;border-radius:3px!important;background:#00000077!important;border:1px solid #00000099!important;padding:0!important}
 #sq-root #ph-hp{position:static!important;height:100%!important;width:100%!important;background:none!important;margin:0!important;padding:0!important}
 #sq-root #ph-hpfill{height:100%!important;width:100%!important;background:#57d75a!important;border-radius:3px!important}
 #sq-root #ph-hptx{display:none!important}
-#ph-hpname{position:fixed;left:8vw;bottom:5.5vh;font:700 2.4vh/1 'Teko','Almarai',system-ui;color:#fff;text-shadow:0 1px 2px #000;opacity:.95;letter-spacing:.3px;pointer-events:none;z-index:45;white-space:nowrap}
+#ph-hpname{position:fixed;left:50%!important;transform:translateX(-50%)!important;bottom:3.8vh!important;font:700 2.2vh/1 'Teko','Almarai',system-ui;color:#fff;text-shadow:0 1px 2px #000;opacity:.95;letter-spacing:.3px;pointer-events:none;z-index:45;white-space:nowrap}
 /* ---- قسم damage feedback: الشاشة الحمرا + قوس اتجاه الإصابة + عدّاد القتلات ---- */
 #ph-dmg{position:fixed;inset:0;pointer-events:none;z-index:7;opacity:0;
  background:radial-gradient(ellipse at center,#0000 65%,#6E1B1B5c 85%,#6E1B1B8a 100%)}
@@ -386,9 +394,9 @@ export function initHud(opts) {
   const act = mk('div', 'ph-move');
   // ترتيب العمود اليمين (مقيس على 915x412): y = 150 / 190 / 230 / 270، x = 868
   const ACT_SVG = {
-    jump: '<svg viewBox="0 0 24 24" width="66%" height="66%"><circle cx="12" cy="5.6" r="2.2" fill="#fff"/><path d="M12 8.6v5" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M12 13.6l-3 4.6M12 13.6l3 4.6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M12 2.2V.8" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>',
-    crouch: '<svg viewBox="0 0 24 24" width="66%" height="66%"><circle cx="9.5" cy="5.4" r="2.2" fill="#fff"/><path d="M9.5 8.4v4.2l-2.6 3.4" stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none"/><path d="M9.5 12.6h5.6l3 4" stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none"/><path d="M5 20.4h14" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>',
-    prone: '<svg viewBox="0 0 24 24" width="66%" height="66%"><circle cx="5.4" cy="13.6" r="2.2" fill="#fff"/><path d="M8.4 15.6h9.4" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M5.6 19.4h13" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M16 11.6l2.6 4" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>',
+    jump: '<svg viewBox="0 0 24 24" width="70%" height="70%"><circle cx="12" cy="9.4" r="2.3" fill="#fff"/><path d="M12 12.4v4.4" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/><path d="M12 16.8 9.2 21M12 16.8 14.8 21" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/><path d="M7.4 6.4 12 1.8l4.6 4.6" stroke="#fff" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    crouch: '<svg viewBox="0 0 24 24" width="70%" height="70%"><circle cx="11.4" cy="6.2" r="2.3" fill="#fff"/><path d="M11.4 9.2v3.4l-3.6 1.6" stroke="#fff" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M11.4 12.6h4.2l2.2 4.2" stroke="#fff" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.4 20.6h13.2" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M7.6 2.4 12 .8l4.4 1.6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/></svg>',
+    prone: '<svg viewBox="0 0 24 24" width="70%" height="70%"><circle cx="6.2" cy="11.6" r="2.3" fill="#fff"/><path d="M9 13.6h9.4" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M18.4 13.6l3 3.6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M4.4 19.8h15.2" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M9.6 7.4 6.4 4.2M6.4 4.2h3.4M6.4 4.2v3.4" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".8"/></svg>',
     use: '<svg viewBox="0 0 24 24" width="64%" height="64%"><path d="M12 3.4v9" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M8.3 9.2 12 13l3.7-3.8" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M4.6 16.5v3.4h14.8v-3.4" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>',
     throw: '<svg viewBox="0 0 24 24" width="66%" height="66%"><path d="M3.5 18.5C5.5 10.5 14 8 19.5 11.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none"/><circle cx="20" cy="12.4" r="2.4" fill="#fff"/><path d="M4 18.5h3.2" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>',
   };
@@ -1163,6 +1171,22 @@ export function updateHud(s) {
     el.mag.textContent = '';
     el.wn.textContent = '';
   }
+  // خانات السلاح (ببجي): كل خانة بتوري اسم السلاح + عدد المخزن، والنشطة متحددة
+  try {
+    const _sl = (s.W && s.W.slots) || [], _mg = (s.W && s.W.mags) || [], _ac = (s.W && s.W.slot) | 0;
+    for (let i = 0; i < 2; i++) {
+      const b = el['sl' + i]; if (!b) continue;
+      const wid = _sl[i];
+      b.classList.toggle('on', i === _ac);
+      if (wid) {
+        const _nm = String(wid).length > 7 ? String(wid).slice(0, 7) : String(wid);
+        b.innerHTML = '<b class="snm">' + _nm.toUpperCase() + '</b><em class="sam">' + ad(Math.max(0, _mg[i] | 0)) + '</em>';
+      } else {
+        b.innerHTML = '';
+        b.textContent = ad(i + 1);
+      }
+    }
+  } catch (e) {}
   // سلوت السلاح التاني — بيبان بس لما يكون معاه سلاح في السلوت التاني
   try {
     const slots = (s.W && s.W.slots) || [];
