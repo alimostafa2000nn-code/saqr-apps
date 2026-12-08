@@ -46,3 +46,17 @@ test('الـfov بيرجع للأساس بعد القفل', () => {
   S.close(); settle();
   assert.equal(+cam.fov.toFixed(3), base);
 });
+
+test('baseFov دالة: الزوم بيتقاس على الـFOV الحالي مش على ٦٠', () => {
+  let base2 = 70 - 10;
+  const cam2 = { fov: 60, updateProjectionMatrix() { } };
+  S.init({ camera: cam2, weapon: null, opticBase: 'assets/', baseFov: () => base2 });
+  S.open('4x'); for (let i = 0; i < 400; i++) S.update(1 / 60);
+  const e4 = z => 2 * Math.atan(Math.tan(base2 * Math.PI / 360) / z) * 180 / Math.PI;
+  assert.ok(Math.abs(cam2.fov - e4(4)) < 0.01, `60: ${cam2.fov} != ${e4(4)}`);
+  S.close();
+  base2 = 90 - 10;                       // اللاعب غيّر الـFOV من الإعدادات
+  S.open('4x'); for (let i = 0; i < 400; i++) S.update(1 / 60);
+  assert.ok(Math.abs(cam2.fov - e4(4)) < 0.01, `80: ${cam2.fov} != ${e4(4)}`);
+  S.close();
+});

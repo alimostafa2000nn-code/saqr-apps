@@ -236,9 +236,10 @@ export function setOptic(id) {
 
 export function open(id) {
   build();
-  // الأساس ٦٠ = FOVBASE(70) − ١٠، يعني زاوية الكاميرا في وضع التصويب المستقر.
-  // ملاحظة: لو FOVBASE اتغير من الإعدادات (٦٠..١٠٠) لازم main.js يبعت baseFov
-  // لـ scopes.init، وإلا الزوم هيتحسب على ٦٠. مش ملفي — مذكورة في التقرير.
+  // الأساس = زاوية الكاميرا في وضع التصويب المستقر، بتتقرأ من اللعبة عند كل فتح
+  // (main.js بيبعت دالة بترجّع FOVBASE − ١٠، أو قيمة combat.adsFov لو موجودة).
+  // كده تغيير الـFOV من الإعدادات بيمشي مع الزوم بدل ما يتقاس على ٦٠ الثابتة.
+  if (S.baseFovFn) { const v = +S.baseFovFn(); if (v > 5 && v < 170) S.baseFov = v; }
   if (id) setOptic(id);
   else if (!S.optic) setOptic('4x');
   if (!S.open && S.camera) S.savedFov = S.camera.fov;
@@ -322,7 +323,8 @@ export function init(ctx) {
   S.camera = ctx.camera || null;
   S.weapon = ctx.weapon || null;
   if (ctx.opticBase) S.base = String(ctx.opticBase).replace(/\/*$/, '/');
-  if (+ctx.baseFov > 0) S.baseFov = +ctx.baseFov;
+  if (typeof ctx.baseFov === 'function') S.baseFovFn = ctx.baseFov;
+  else if (+ctx.baseFov > 0) S.baseFov = +ctx.baseFov;
   if (ctx.mask != null) S.mask = clamp(+ctx.mask, 0, 1);
   build();
   if (S.el) S.el.style.setProperty('--mask', S.mask);
