@@ -293,6 +293,17 @@ function boulderGeo() {
   return g;
 }
 const TILE = 2.8;   // ٨٨٨: بلاطة الحيطة بالمتر — قرار الخرايط: ٢٫٨م
+// ٨٩٣: تلوينة المبنى اللي البوكس جوّه بصمته (ولا حاجة = من غير تلوين).
+// الشارع كله كان لون جص واحد، والباتش أصلاً بياخد لون لكل بوكس — فالتنويع مجاني.
+function tintAt(j, x, z) {
+  const T = j && j.__bTint;
+  if (!T) return null;
+  for (let i = 0; i < T.length; i++) {
+    const t = T[i];
+    if (Math.abs(x - t.x) <= t.hw && Math.abs(z - t.z) <= t.hd) return t.c;
+  }
+  return null;
+}
 function addBox(ctx, batch, o, col, solid = true, kind = 'default', shade) {
   const [w, h, d] = o.size;
   const k = kind || 'default';
@@ -1850,6 +1861,14 @@ export function dressBuildings(j) {
   const inside = (o, i) => Math.abs(o.position[0] - i.position[0]) <= (o.size[0] - i.size[0]) / 2 + 0.6
     && Math.abs(o.position[2] - i.position[2]) <= (o.size[2] - i.size[2]) / 2 + 0.6;
   const bs = all.filter(b => !all.some(o => o !== b && o.size[1] > b.size[1] + 0.5 && inside(o, b)));
+  // ٨٩٣: بالِت جص — كريمي، أوكر، رمادي فاتح، أبيض وسخ، رملي دافي، رمادي مزرق.
+  const PLASTER = [0xfff3e0, 0xf0d9b0, 0xe8eaec, 0xf5f2ea, 0xead6b8, 0xdfe4e6];
+  j.__bTint = bs.map((b, i) => {
+    // ٨٩٣: لون لكل مبنى على حدة. الخطوة ٥ متبادلة مع ٦ (٦ ألوان)، يعني كل مبنيين ورا بعض
+    // مستحيل ياخدوا نفس اللون، والستة ألوان كلها بتظهر في أول ٦ مباني — أهون وأضمن من الهاش
+    // اللي كان بيدي ٤ ألوان من ٨.
+    return { x: b.position[0], z: b.position[2], hw: b.size[0] / 2 + 0.6, hd: b.size[2] / 2 + 0.6, c: new THREE.Color(PLASTER[(i * 5) % PLASTER.length]) };
+  });
   if (!bs.length) return j;
   const M = (j.bounds && j.bounds.max && j.bounds.max[0]) ? Math.max(0.3, j.bounds.max[0] / 100) : 1;
   const S = (v) => +(v * M).toFixed(2);
@@ -2530,7 +2549,10 @@ export function buildMapGeometry(ctx, j) {
       if (o.solid !== false) ctx.boxes.push({ x: o.position[0], z: o.position[2], w: o.size[0], d: o.size[2], r: (o.rotation_y || 0) * Math.PI / 180, h: o.size[1], k: 'rock' });
       continue;
     }
-    addBox(ctx, batch, o, mcol(o.material), o.solid !== false, o.material || 'stone', o.shade);
+    const wcol = new THREE.Color(mcol(o.material));
+    const wt = tintAt(j, o.position[0], o.position[2]);
+    if (wt) wcol.multiply(wt);
+    addBox(ctx, batch, o, wcol, o.solid !== false, o.material || 'stone', o.shade);
   }
   for (const o of (j.catwalk || [])) addBox(ctx, batch, o, mcol(o.material), o.solid !== false, o.material || 'wood');
 

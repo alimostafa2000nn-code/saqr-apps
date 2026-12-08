@@ -1038,9 +1038,9 @@ function applyAtmos(p) {
   // النهاري لما الشمس تعدي ٢٠°، وصفر عند golden hour فالشكل المعتمد مش بيتغير.
   const dayK = clamp((sd.y - 0.35) / 0.35, 0, 1);
   // ٨٢٩: كان ٠٫٩٦ = طبقة شبه معتمة بتغطي تدرّج السما بالكامل (عشان كده السما كانت لون واحد)
-  atmU.uBaseA.value = dayK * 0.92;
+  atmU.uBaseA.value = dayK * 0.92;   // ٨٦٧: ٠٫٥٥ ← ٠٫٩٢ — كان ٤٥٪ من الـHDRI المسطح بيبان من تحت التدرّج
   // ٨٩١: سما تحت الأفق بتاخد لون الضباب الحقيقي (نفس لون S.scene.fog) بدل ما تفضل لون واحد
-  try { atmU.uGndCol.value.copy(S.scene.fog && S.scene.fog.color ? S.scene.fog.color : _cWh.setHex(0x5e95d6)); } catch (e) {}   // ٨٦٧: ٠٫٥٥ ← ٠٫٩٢ — كان ٤٥٪ من الـHDRI المسطح بيبان من تحت التدرّج
+  try { atmU.uGndCol.value.copy(S.scene.fog && S.scene.fog.color ? S.scene.fog.color : _cWh.setHex(0x5e95d6)); } catch (e) {}
   if (dayK > 0.001) {
     // نهار: أفق شبه أبيض دافي ← أزرق مفكوك في الزنيت، وضباب عريض من غير حرف ظاهر
     // ٨٢٨: الأفق والسما كانوا رماديين ثابتين (0x9aa3a8 / 0x6e7f8c) — ده اللي كان بيمسح

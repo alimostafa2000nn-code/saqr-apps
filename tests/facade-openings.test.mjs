@@ -42,7 +42,19 @@ ok(/const TILE = 2\.8;/.test(src), 'مقاس البلاطة 2.8م مكتوب ف�
 ok(/const dims = \[\[D_, H_\], \[D_, H_\], \[W_, D_\], \[W_, D_\], \[W_, H_\], \[W_, H_\]\];/.test(src), 'كل وش بياخد مقاسه هو (مش max(w,d) للكل)');
 ok(/map: mapFor\(kind, 1\)/.test(src), 'repeat الميش المدمج بقى 1 — الأرقام بالمتر');
 ok(/bm\.normalScale\.set\(0\.45, 0\.45\)/.test(src), 'نورمال ماب الحيطة اتخفّف');
-ok(/addBox\(ctx, batch, o, mcol\(o\.material\), o\.solid !== false, o\.material \|\| 'stone', o\.shade\)/.test(src), 'shade بيوصل للحيطان (كان بيتنسى)');
+ok(/addBox\(ctx, batch, o, \w+, o\.solid !== false, o\.material \|\| 'stone', o\.shade\)/.test(src), 'shade بيوصل للحيطان (كان بيتنسى)');
+// ٨٩٣: تلوين كل مبنى بلون جص مختلف — الباتش بياخد لون لكل بوكس فالتنويع مجاني
+{
+  const j = { bounds: { max: [100, 100] }, walls: [], buildings: [] };
+  for (let i = 0; i < 8; i++) j.buildings.push({ id: 't' + i, position: [i * 14 - 50, 0, 0], size: [8, 4, 8], rotation_y: 0, material: 'concrete' });
+  mod.dressBuildings(j);
+  const seq = (j.__bTint || []).map(t => t.c.getHex());
+  const PAL = [0xfff3e0, 0xf0d9b0, 0xe8eaec, 0xf5f2ea, 0xead6b8, 0xdfe4e6];
+  ok(new Set(seq).size === 6, 'الستة ألوان الجص كلها بتظهر: ' + new Set(seq).size + ' من ٦');
+  ok(seq.every(h => PAL.includes(h)), 'كل لون خارج من البلِتة بالظبط (مفيش أبيض من index بره المدى)');
+  let same = 0; for (let i = 1; i < seq.length; i++) if (seq[i] === seq[i - 1]) same++;
+  ok(same === 0, 'مفيش مبنيين ورا بعض بنفس اللون');
+}
 
 console.log('');
 console.log(fail === 0 ? 'FACADE OPENINGS OK (' + pass + ' passed)' : 'FACADE OPENINGS FAILED (' + pass + ' passed, ' + fail + ' failed)');
