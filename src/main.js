@@ -1023,11 +1023,14 @@ function ensurePlayerModel() {
 try { window.addEventListener('charselect_change', () => { playerModelIdx = -1; ensurePlayerModel(); }); } catch (e) {}
 
 // ---- السلاح في إيد اللاعب في الشخص الثالث ----
-const GUN_TUNE = { s: 1, px: 0.02, py: -0.03, pz: 0.10, rx: -0.30, ry: 2.10, rz: 0.35 };
+// الأوفست بقى بيحط المقبض في راحة الإيد: قبل كده السلاح كان سايب فراغ ٧٥ مم
+// جانب إيد مفتوحة. الأرقام دي مقاسة من هندسة السلاح نفسه (نقطة المقبض تحت
+// الماسورة عند z=+0.03 في فضاء السلاح) ومن سنتر جوانتي hand_r.
+const GUN_TUNE = { s: 1, px: 0.0858, py: 0.0263, pz: 0.0674, rx: -0.30, ry: 2.10, rz: 0.35 };
 let heldSrc = null, heldLoading = false;
 const gunWait = [];
-try { const j = localStorage.getItem('maydan_gun_tune'); if (j) Object.assign(GUN_TUNE, JSON.parse(j)); } catch (e) {}
-window.__GUNSET = (o) => { Object.assign(GUN_TUNE, o || {}); try { localStorage.setItem('maydan_gun_tune', JSON.stringify(GUN_TUNE)); } catch (e) {} playerModelIdx = -1; return GUN_TUNE; };
+try { const j = localStorage.getItem('maydan_gun_tune2'); if (j) Object.assign(GUN_TUNE, JSON.parse(j)); } catch (e) {}
+window.__GUNSET = (o) => { Object.assign(GUN_TUNE, o || {}); try { localStorage.setItem('maydan_gun_tune2', JSON.stringify(GUN_TUNE)); } catch (e) {} playerModelIdx = -1; return GUN_TUNE; };
 const heldModels = [];
 function putGunInHand(pm) {
   if (!pm) return;
@@ -1054,8 +1057,10 @@ function putGunInHand(pm) {
       // الماسورة في الموديل على -Z؛ اللاعب بيبص على +Z بتاع الموديل
       g.rotation.set(GUN_TUNE.rx, GUN_TUNE.ry, GUN_TUNE.rz);
       g.position.set(-c.x * k, -c.y * k, -c.z * k);
-      pm.add(g);
-      pm.userData.heldGun = g; pm.userData.heldHand = hand;
+      // الجروب بيحمل الأوفست كل فريم، والسنترة بتاعت السلاح جوّه تفضل مكانها
+      const wrap = new THREE.Group();
+      wrap.add(g); pm.add(wrap);
+      pm.userData.heldGun = wrap; pm.userData.heldHand = hand;
       pm.userData.heldOff = new THREE.Vector3(GUN_TUNE.px, GUN_TUNE.py, GUN_TUNE.pz);
       if (heldModels.indexOf(pm) < 0) heldModels.push(pm);
       if (pm === playerModel) {
@@ -1097,8 +1102,9 @@ function putGunInHandModel(pm, src) {
     const c = new THREE.Vector3(); bb.getCenter(c);
     g.rotation.set(GUN_TUNE.rx, GUN_TUNE.ry, GUN_TUNE.rz);
     g.position.set(-c.x * k, -c.y * k, -c.z * k);
-    pm.add(g);
-    pm.userData.heldGun = g; pm.userData.heldHand = hand;
+    const wrap = new THREE.Group();
+    wrap.add(g); pm.add(wrap);
+    pm.userData.heldGun = wrap; pm.userData.heldHand = hand;
     pm.userData.heldOff = new THREE.Vector3(GUN_TUNE.px, GUN_TUNE.py, GUN_TUNE.pz);
     if (heldModels.indexOf(pm) < 0) heldModels.push(pm);
   } catch (e) {}

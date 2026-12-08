@@ -1162,7 +1162,7 @@ function addFaceShell(sc, v) {
   pos.needsUpdate = true;
   if (cfg.y < 2) keepBelow(g, cfg.y);
   if (!g.index || g.index.count === 0) { g.dispose(); return; }
-  const m = new THREE.MeshLambertMaterial({ color: new THREE.Color(0x464a42) });   // قماش، مش فتحة سودة
+  const m = new THREE.MeshLambertMaterial({ color: new THREE.Color(0x555a4d) });   // قماش، مش فتحة سودة
   m.name = 'mil_faceshell';
   const mesh = new THREE.SkinnedMesh(g, m);
   try { mesh.bind(head.skeleton, head.bindMatrix); } catch (e) {}
@@ -1307,8 +1307,8 @@ export function slimSleeves(root, k) {
    كان بيخلي الصوابع تطفو جانب الإيد)، وده اتقاس بالفريم قبل وبعد.
    القطع بتتعلّق بالعظمة بـattach فبتتبع الأنيميشن. */
 export const EXTRA_STATS = { models: 0, fingers: 0, boots: 0 };
-const FINGER_MAT = new THREE.MeshLambertMaterial({ color: 0x4a4234, roughness: 1, metalness: 0 });
-const SOLE_MAT = new THREE.MeshLambertMaterial({ color: 0x241e18, roughness: 0.95, metalness: 0 });
+const FINGER_MAT = new THREE.MeshLambertMaterial({ color: 0x7d6d4d, roughness: 1, metalness: 0 });
+const SOLE_MAT = new THREE.MeshLambertMaterial({ color: 0x4a4034, roughness: 0.95, metalness: 0 });
 
 export function upgradeBodyExtras(root) {
   if (!root || (root.userData && root.userData.__extras)) return 0;
@@ -1350,40 +1350,70 @@ export function upgradeBodyExtras(root) {
     return true;
   };
   let n = 0;
+  // مصفوفة العظمة الكاملة (سكينينج) — منها بنجيب فضاء العظمة نفسه.
+  const boneMat = name => {
+    const bi = boneIdx(name);
+    if (bi < 0) return null;
+    return mw.clone().multiply(binv).multiply(new THREE.Matrix4().fromArray(Array.from(bm.subarray(bi * 16, bi * 16 + 16))));
+  };
   for (const side of ['l', 'r']) {
+    // ---- الصوابع: في فضاء عظمة الإيد ----
+    // أصل العظمة هو الرسغ، فالمحور اللي عليه أكبر امتداد هو اتجاه الصوابع، والطرف
+    // الأبعد هو أطرافها. الصندوق بيتعلّق بـadd جوه العظمة فمحاوره محاور الإيد
+    // بالظبط، وجزؤه الداخلي جوه الجوانتي ٨ مم — مفيش فراغ ولا دوران غلط.
     const hv = vertsOf('hand_' + side, 0.5);
-    if (hv.length > 8) {
-      const { mn, mx } = bbox(hv);
-      const cx = (mn[0] + mx[0]) / 2, cz = (mn[2] + mx[2]) / 2;
-      const spread = Math.min(0.024, Math.max(0.016, (mx[0] - mn[0]) * 0.19));
+    const H = boneMat('hand_' + side);
+    const bn = bones.find(b => b && b.name === 'hand_' + side);
+    if (hv.length > 8 && H && bn) {
+      const Hi = H.clone().invert();
+      const loc = hv.map(p => new THREE.Vector3(p[0], p[1], p[2]).applyMatrix4(Hi));
+      const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+      for (const v of loc) for (let k = 0; k < 3; k++) { const q = v.getComponent(k); if (q < mn[k]) mn[k] = q; if (q > mx[k]) mx[k] = q; }
+      const ext = [mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]];
+      let a = 0; if (ext[1] > ext[a]) a = 1; if (ext[2] > ext[a]) a = 2;
+      const sgn = mx[a] >= -mn[a] ? 1 : -1;
+      const b = (a + 1) % 3, c = (a + 2) % 3;
+      const spread = Math.min(0.021, Math.max(0.013, ext[b] * 0.26));
+      const len = 0.030, th = 0.014;
       for (let i = 0; i < 4; i++) {
-        const box = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.05, 0.018), FINGER_MAT);
-        if (put('hand_' + side, box, [cx + (i - 1.5) * spread, mn[1] + 0.022, cz])) { n++; EXTRA_STATS.fingers++; }
+        const dims = [th, th, th]; dims[a] = len;
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(dims[0], dims[1], dims[2]), FINGER_MAT);
+        const p = [0, 0, 0];
+        p[a] = sgn > 0 ? mx[a] - 0.008 + len / 2 : mn[a] + 0.008 - len / 2;
+        p[b] = (mn[b] + mx[b]) / 2 + (i - 1.5) * spread;
+        p[c] = (mn[c] + mx[c]) / 2;
+        mesh.position.set(p[0], p[1], p[2]);
+        bn.add(mesh); n++; EXTRA_STATS.fingers++;
       }
-      const th = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.042, 0.02), FINGER_MAT);
-      if (put('hand_' + side, th, [cx + (side === 'l' ? -0.045 : 0.045), mn[1] + 0.048, cz])) { n++; EXTRA_STATS.fingers++; }
     }
+    // ---- النعل: من بصمة الجزمة نفسها، جوه الحدود، مش صندوق حوالين القدم كلها ----
     const fv = vertsOf('foot_' + side, 0.5).concat(vertsOf('toe_' + side, 0.5));
     if (fv.length > 8) {
-      const { mn, mx } = bbox(fv);
-      const w = mx[0] - mn[0], d = mx[2] - mn[2];
-      const cx = (mn[0] + mx[0]) / 2, cz = (mn[2] + mx[2]) / 2;
-      // اتجاه القدم من عظمة القدم لعظمة الصوابع — النعل بيتلف معاه عشان ما يطلعش
-      // حواف بره الجزمة لما القدم تكون مفتوحة للخارج.
-      const bf = bones.find(b => b && b.name === 'foot_' + side), bt = bones.find(b => b && b.name === 'toe_' + side);
-      const fq = new THREE.Quaternion();
-      if (bf && bt) {
-        const a = new THREE.Vector3(), b2 = new THREE.Vector3();
-        bf.getWorldPosition(a); bt.getWorldPosition(b2);
-        const dir = b2.sub(a); dir.y = 0;
-        if (dir.lengthSq() > 1e-6) fq.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir.normalize());
+      let ymin = Infinity; for (const p of fv) if (p[1] < ymin) ymin = p[1];
+      // الفيرتكس اللي فوق الكاحل بتتشال — دي اللي كانت بتخلي النعل أوسع وأطول من الجزمة
+      const low = fv.filter(p => p[1] < ymin + 0.022);
+      if (low.length > 6) {
+        let cx = 0, cz = 0; for (const p of low) { cx += p[0]; cz += p[2]; } cx /= low.length; cz /= low.length;
+        let sxx = 0, sxz = 0, szz = 0;
+        for (const p of low) { const dx = p[0] - cx, dz = p[2] - cz; sxx += dx * dx; sxz += dx * dz; szz += dz * dz; }
+        const ang = 0.5 * Math.atan2(2 * sxz, sxx - szz);       // اتجاه القدم في المستوى الأفقي
+        const ux = Math.cos(ang), uz = Math.sin(ang);            // المحور الطويل
+        const vx = -uz, vz = ux;                                 // المحور العريض
+        let lmn = Infinity, lmx = -Infinity, wmn = Infinity, wmx = -Infinity;
+        for (const p of low) {
+          const dx = p[0] - cx, dz = p[2] - cz;
+          const l = dx * ux + dz * uz, w = dx * vx + dz * vz;
+          if (l < lmn) lmn = l; if (l > lmx) lmx = l; if (w < wmn) wmn = w; if (w > wmx) wmx = w;
+        }
+        // بصمة الأرض بس (أقل ٢٢ مم) ومقلّصة ١٠٪ — النعل ما بيطلعش بره الجزمة
+        const L = (lmx - lmn) * 0.80, W = (wmx - wmn) * 0.78;
+        const px = cx + ux * ((lmx + lmn) / 2) + vx * ((wmn + wmx) / 2);
+        const pz = cz + uz * ((lmx + lmn) / 2) + vz * ((wmn + wmx) / 2);
+        const sole = new THREE.Mesh(new THREE.BoxGeometry(W, 0.012, L), SOLE_MAT);
+        sole.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(ux, 0, uz));
+        // ٦ مم بس تحت الجزمة، ومفيش كعب منفصل — الكعب كان هو اللي طالع ورا القدم
+        if (put('foot_' + side, sole, [px, ymin + 0.002, pz])) { n++; EXTRA_STATS.boots++; }
       }
-      const sole = new THREE.Mesh(new THREE.BoxGeometry(w * 0.82, 0.016, d * 0.86), SOLE_MAT);
-      sole.quaternion.copy(fq);
-      if (put('foot_' + side, sole, [cx, mn[1] + 0.008, cz - d * 0.02])) { n++; EXTRA_STATS.boots++; }
-      const heel = new THREE.Mesh(new THREE.BoxGeometry(w * 0.78, 0.024, d * 0.2), SOLE_MAT);
-      heel.quaternion.copy(fq);
-      if (put('foot_' + side, heel, [cx, mn[1] + 0.012, mn[2] + d * 0.14])) { n++; EXTRA_STATS.boots++; }
     }
   }
   EXTRA_STATS.models++;
