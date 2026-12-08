@@ -1093,7 +1093,7 @@ try { window.addEventListener('charselect_change', () => { playerModelIdx = -1; 
 // الأوفست بقى بيحط المقبض في راحة الإيد: قبل كده السلاح كان سايب فراغ ٧٥ مم
 // جانب إيد مفتوحة. الأرقام دي مقاسة من هندسة السلاح نفسه (نقطة المقبض تحت
 // الماسورة عند z=+0.03 في فضاء السلاح) ومن سنتر جوانتي hand_r.
-const GUN_TUNE = { s: 1, px: 0.0858, py: 0.0263, pz: 0.0674, rx: -0.30, ry: 2.10, rz: 0.35 };
+const GUN_TUNE = { s: 1, px: 0.0858, py: 0.0263, pz: 0.0674, rx: -0.30, ry: 2.10, rz: 0.35, lift: 0.18 };
 let heldSrc = null, heldLoading = false;
 const gunWait = [];
 try { const j = localStorage.getItem('maydan_gun_tune2'); if (j) Object.assign(GUN_TUNE, JSON.parse(j)); } catch (e) {}
@@ -1122,7 +1122,7 @@ function putGunInHand(pm) {
       g.scale.setScalar(k);
       const c = new THREE.Vector3(); bb.getCenter(c);
       // الماسورة في الموديل على -Z؛ اللاعب بيبص على +Z بتاع الموديل
-      g.rotation.set(GUN_TUNE.rx, GUN_TUNE.ry, GUN_TUNE.rz);
+      g.rotation.set(0, 0, 0);   // الدوران بقى على الـwrap من الكاميرا (aimHeldGun) — أي دوران هنا بيزيح الماسورة
       g.position.set(-c.x * k, -c.y * k, -c.z * k);
       // الجروب بيحمل الأوفست كل فريم، والسنترة بتاعت السلاح جوّه تفضل مكانها
       const wrap = new THREE.Group();
@@ -1176,6 +1176,23 @@ function putGunInHandModel(pm, src) {
     if (heldModels.indexOf(pm) < 0) heldModels.push(pm);
   } catch (e) {}
 }
+/* السلاح بياخد اتجاهه من الكاميرا كل فريم، مش من راحة الإيد:
+   gunLocalQ = inverse(parentWorldQ) * desiredWorldQ — عشان الماسورة تفضل قدّام
+   في أي وضعية إيد (وقوف/جري/تصويب). الـhip: yaw الكاميرا + ميل ٢٢° لتحت. */
+const _mq = new THREE.Quaternion(), _cq2 = new THREE.Quaternion(), _dq2 = new THREE.Quaternion();
+const _eu2 = new THREE.Euler(0, 0, 0, 'YXZ');
+const _DOWN_ADS = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.087, 0, 0));   // ٥°
+const _DOWN_HIP = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.384, 0, 0));   // ٢٢°
+function aimHeldGun(m) {
+  const g = m && m.userData && m.userData.heldGun;
+  if (!g || !g.parent) return;
+  m.updateWorldMatrix(true, false);
+  m.getWorldQuaternion(_mq);
+  cam.getWorldQuaternion(_cq2);
+  if (P.ads) _dq2.copy(_cq2).multiply(_DOWN_ADS);
+  else { _eu2.setFromQuaternion(_cq2, 'YXZ'); _eu2.x = 0; _eu2.z = 0; _dq2.setFromEuler(_eu2).multiply(_DOWN_HIP); }
+  g.quaternion.copy(_mq.invert().multiply(_dq2));
+}
 // كل موديل شايل سلاح: السلاح يفضل في إيده كل فريم
 const _hgA = new THREE.Vector3();
 function followHeldGuns() {
@@ -1185,8 +1202,10 @@ function followHeldGuns() {
     try {
       m.updateMatrixWorld(true);
       m.userData.heldHand.getWorldPosition(_hgA);
+      _hgA.y += (+GUN_TUNE.lift || 0);          // رفع السلاح لمستوى الصدر (متر في فراغ العالم)
       m.worldToLocal(_hgA);
       m.userData.heldGun.position.copy(_hgA).add(m.userData.heldOff);
+      aimHeldGun(m);
     } catch (e) {}
   }
 }
