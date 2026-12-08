@@ -311,6 +311,19 @@ function gltfPalmParts(gltf) {
     g.scale(1 / H, 1 / H, 1 / H);
     g.computeBoundingBox(); g.computeBoundingSphere();
   }
+  // ٨٦٠: جذع الـGLB أتخن من باب البيت. المقاس المقيس من الملفات:
+  //   tree_palmTall: جذع 0.937×1.133م على طول 6.902م → بعد التطبيع × height_m (٧٫٥) = 1.02–1.23م
+  //   tree_palm:     جذع 0.355م على 4.736م → 0.56م عند ٧٫٥م
+  // الجذع الإجرائي (world.js:372) 0.22م قاعدة / 0.14م قمة — عرض شخص. بنستبدل جذع الـGLB
+  // بأسطوانة مستدقة بنفس المقاس: ٧ أضلاع = ٢٨ مثلث بدل ٣٤، والسعف بتاع الـGLB زي ما هو.
+  if (parts.bark) {
+    const yTop = Math.max(0.2, parts.bark.boundingBox.max.y);
+    const rBase = 0.11 / 7.5, rTop = 0.07 / 7.5;   // بالمتر على ارتفاع مرجعي ٧٫٥م، مطبَّع زي باقي الأجزاء
+    const t = new THREE.CylinderGeometry(rTop, rBase, yTop, 7, 1, false);
+    t.translate(0, yTop / 2, 0);
+    parts.bark.dispose();
+    parts.bark = t;
+  }
   return parts;
 }
 

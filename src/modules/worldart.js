@@ -614,6 +614,10 @@ function build() {
   {
     const th = (S.ctx && S.ctx.townHouses) || [];
     for (const b of th) {
+      // ٨٦٣: البيوت المسطحة (خرسانة/محل) — interiors بتبني واجهتها كاملة: سقف مسطح + بروز
+      // حيطة + بيت سلم + خزان مية. أي حاجة worldart بتضيفها فوقها (جمالون، أعمدة، شبابيك،
+      // باب خشب) تكرار خالص — والفريم كان بيبان فيه سقف خشب طاير فوق بلوك خرسانة.
+      if (b.flatRoof) continue;
       const c = Math.cos(b.r || 0), sn = Math.sin(b.r || 0);
       const toW = (lx, lz) => [b.x + lx * c + lz * sn, b.z - lx * sn + lz * c];
       const k = 2 + Math.floor(R.r() * 3);       // ٢-٤ حاجة على كل سطح
@@ -665,28 +669,54 @@ function build() {
   try {
     const th = (S.ctx && S.ctx.townHouses) || [];
     for (const b of th) {
+      // ٨٦٣: البيوت المسطحة (خرسانة/محل) — interiors بتبني واجهتها كاملة: سقف مسطح + بروز
+      // حيطة + بيت سلم + خزان مية. أي حاجة worldart بتضيفها فوقها (جمالون، أعمدة، شبابيك،
+      // باب خشب) تكرار خالص — والفريم كان بيبان فيه سقف خشب طاير فوق بلوك خرسانة.
+      if (b.flatRoof) continue;
       const c = Math.cos(b.r || 0), sn = Math.sin(b.r || 0);
       const toW = (lx, lz) => [b.x + lx * c + lz * sn, b.z - lx * sn + lz * c];
       const along = Math.max(b.w, b.d), across = Math.min(b.w, b.d);
-      const rot = (b.r || 0) + (b.d > b.w ? Math.PI / 2 : 0);
-      put(S.sets.roofGable, b.x, b.h, b.z, rot, along + 1.2, across * 0.55 + 0.9, across + 1.2);
+      // ٨٥٩: البلدة كانت بتقرا مكررة لأن كل الـ٢٦ بيت واخدين نفس الجمالون بنفس الميل والبروز
+      // ونفس اتجاه التاج. بذرة البيت (b.seed لو الخريطة بتبعتها، وإلا من موضعه ومقاسه) بتحدد
+      // الميل والبروز واتجاه التاج — نفس الميش، scale/rotation مختلفين، صفر تكلفة.
+      const bs = ((typeof b.seed === 'number' ? b.seed : 0) ^ Math.round((b.x || 0) * 13.7)
+        ^ Math.round((b.z || 0) * 7.3) ^ Math.round((b.w || 0) * 31) ^ Math.round((b.d || 0) * 17)) >>> 0;
+      const R = rngOf(bs || 1);
+      // ٨٥٩: البيوت المسطحة (خرسانة/محل) بتيجي من الخرايط بـflatRoof — من غيرها بيتحطلها
+      // جمالون خشب فوق السقف المسطح والنتيجة أسوأ من الأصل.
+      const flat = !!b.flatRoof;
+      let rot = (b.r || 0) + (b.d > b.w ? Math.PI / 2 : 0);
+      if (!flat) {
+        const pitch = 0.72 + 0.55 * R();       // ٠٫٧٢..١٫٢٧ من ارتفاع الجمالون الأصلي
+        const over = 0.55 + 1.35 * R();        // بروز ٠٫٥٥..١٫٩م
+        if (R() < 0.34) rot += Math.PI / 2;    // بعض البيوت تاجها بالاتجاه التاني
+        put(S.sets.roofGable, b.x, b.h, b.z, rot, along + over,
+          (across * 0.55 + 0.9) * pitch, across + over);
+      }
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
         const [px, pz] = toW(sx * (b.w / 2 + 0.18), sz * (b.d / 2 + 0.18));
         put(S.sets.post, px, b.h / 2, pz, 0, 0.24, b.h, 0.24);
       }
       const sides = [[b.w / 2 + 0.06, 0], [-(b.w / 2 + 0.06), Math.PI], [0, b.d / 2 + 0.06], [0, -(b.d / 2 + 0.06)]];
+      // ٨٥٩: الشبابيك والأبواب من نفس البذرة: عدد الشبابيك، ارتفاعها، وحجمها، والجهة اللي فيها
+      // الباب ومكانه على الجهة (مش لازم في النص)، وبعض الفتحات مقفولة.
+      const dSide = Math.min(3, Math.floor(R() * 4));
       for (let si = 0; si < sides.length; si++) {
         const off = sides[si];
         const isLong = si < 2 ? b.d : b.w;
-        const n = Math.max(1, Math.min(3, Math.round(isLong / 3.2)));
+        let n = Math.max(1, Math.min(3, Math.round(isLong / 3.2)));
+        if (isLong > 7 && R() < 0.5) n = Math.min(3, n + 1);
+        const dIdx = (si === dSide) ? Math.floor(R() * n) : -1;
         for (let i = 0; i < n; i++) {
           const t = (i + 0.5) / n - 0.5;
           const lx = si < 2 ? off[0] : t * b.w;
           const lz = si < 2 ? t * b.d : off[1];
           const [wx, wz] = toW(lx, lz);
           const yawW = (b.r || 0) + (si < 2 ? Math.PI / 2 : 0);
-          if (si === 0 && i === 0) { put(S.sets.doorWood, wx, 1.05, wz, yawW, 1.0, 2.1, 1); continue; }
-          put(S.sets.winFrame, wx, b.h * 0.56, wz, yawW, 1.05, 1.15, 1);
+          if (i === dIdx) { put(S.sets.doorWood, wx, 1.05, wz, yawW, 1.0, 2.1, 1); continue; }
+          if (R() < 0.18) continue;
+          const ws = 0.92 + 0.22 * R();
+          put(S.sets.winFrame, wx, b.h * (0.52 + 0.10 * R()), wz, yawW, 1.05 * ws, 1.15 * ws, 1);
         }
       }
     }
@@ -949,7 +979,10 @@ export function waterMat() {
   }
   const t = new THREE.CanvasTexture(cv);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(2, 12);
+  // ٨٦١: كان repeat(2,12) — على صندوق بحر ٢٠٠×٥٥م ده بلاطة ١٠٠م × ٤٫٦م أي شد ٢١:١،
+  // والخطوط الأفقية اللي في الكانفس (٩٠ خط) كانت بتتحول لأشرطة قماش مخملية.
+  // ٦٧×١٨ = بلاطة ٢٫٩٩م × ٣٫٠٦م (نسبة ١٫٠٢ — مربعة تقريباً).
+  t.repeat.set(67, 18);
   const m = new THREE.MeshStandardMaterial({
     map: t, color: 0xa8d4e8, transparent: true, opacity: 0.86,
     roughness: 0.06, metalness: 0.45, envMapIntensity: 1.7,
@@ -995,9 +1028,12 @@ function applyGroundTextures(j) {
       m.material = sandGround({
         sizeM: sizeM, nearTile: 4.0, farTile: 26.0, macroTile: 240.0,
         fade0: 45, fade1: 170, normalScale: 1.0, roughness: 0.97,
-        // ٧٦٦: تلوين الرمل — كان أبيض صافي فالتكستشر بيطلع أصفر فاقع (إحساس بسكوت)
-        // ٧٧١: رمل ببجي مش رمل كريمي — نطاق #c2a878..#a88b5f
-        color: kind === 'dirt_road' ? 0xa88b5f : 0xc2a878,
+        // ٨٥٨: كان color دافي (0xc2a878) فوق صورة بنّية (متوسطها 172,151,107 = B−R −65) → تلوين
+        // مرتين، والألابيدو الخطّي كان (0.223, 0.121, 0.027) أي R−B −0.196: بنّي غامق تقيل.
+        // دلوقتي الخريطة بتتقري لومينانس وبتتلوّن بهدف الرمل الباهت (نفس أرقام lighting_desert_floor)،
+        // والـcolor بقى محايد — الطريق الترابي أغمق شوية بمعامل رمادي بس مش برتقالي.
+        color: kind === 'dirt_road' ? 0xd9d2c4 : 0xffffff,
+        sat: 0.15, tint: [1.68, 1.51, 1.23],
       });
     } else if (kind === 'water') {
       m.material = waterMat();

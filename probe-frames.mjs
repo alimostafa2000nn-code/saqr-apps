@@ -74,6 +74,25 @@ try{
       cam.position.set(px, cam.position.y, pz);
       cam.lookAt(px+ux*500, cam.position.y+9, pz+uz*500);
       extra.eyeY=+cam.position.y.toFixed(2); extra.dir=[+ux.toFixed(2),+uz.toFixed(2)];
+    } else if(MODE==='street'){
+      cam.fov=72;
+      const bx=(window.__BOXES||[]);
+      let best={score:-1e9,ang:0};
+      for(let i=0;i<64;i++){
+        const a=i*Math.PI*2/64, ux=Math.cos(a), uz=Math.sin(a); let score=0;
+        for(const o of bx){
+          const dx=o.x-P.x, dz=o.z-P.z, d=Math.hypot(dx,dz);
+          if(d<1||d>45) continue;
+          const along=dx*ux+dz*uz; if(along<=0) continue;
+          const lat=Math.abs(-dx*uz+dz*ux), half=(Math.max(o.w,o.d)/2);
+          if(lat<half+0.6) score += Math.min(8, 60/d);
+        }
+        if(-score>best.score) best={score:-score,ang:a};
+      }
+      const ux=Math.cos(best.ang), uz=Math.sin(best.ang);
+      cam.position.set(P.x, cam.position.y, P.z);
+      cam.lookAt(P.x+ux*30, cam.position.y-1.5, P.z+uz*30);
+      extra.clear=Math.round(best.score); extra.dir=[+ux.toFixed(2),+uz.toFixed(2)]; extra.eyeY=+cam.position.y.toFixed(2);
     } else if(MODE==='wall'){
       cam.fov=68;
       const all=(window.__BOXES||[]);

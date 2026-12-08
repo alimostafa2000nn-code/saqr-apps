@@ -558,8 +558,15 @@ function buildFloor() {
   // أرضية الصحرا: مادة تفاصيل من grounddetail (حبيبات ٣م + تباين لوني ٢٤٠م + ريبل في النرمال).
   // الكانفس القديم (sand بـrepeat ٦٠٠ على ٢٤٠٠م = بلاطة ٤م بمقاس ٥١٢) كان بيطلع لون واحد
   // مفلطح من قريب؛ ده بديله. البعد بيتحسب من مقاس المستوى نفسه (٢٤٠٠م).
+  // ٨٥٧: لون الرمل النهائي كان جاي من صورة ground_sand_color.jpg نفسها (متوسطها 172,151,107
+  // أي B−R −65) مش من أي لون في الكود — والمادة لونها أبيض. عشان كده vis-53/54 (اللي غيّروا
+  // لون lighting_dunes) ما غيّروش الأرضية خالص، والبكسل فضل #996c39.
+  // الحل: الخريطة تتقرا لومينانس (sat) وتتلوّن بهدف باهت (tint) — التفاصيل بتفضل، التشبّع البني بيروح.
+  // الأرقام محسوبة في الفضاء الخطّي: L(الخريطة) ≈ 0.320، الهدف (0.76,0.73,0.66) sRGB = (0.538,0.484,0.393)
+  // → tint = الهدف/اللومينانس = (1.68, 1.51, 1.23). أي تغيير هنا لازم يتقاس بالبكسل.
   const mat = sandGround({ sizeM: 2400, nearTile: 4.0, farTile: 26.0, macroTile: 240.0,
-    fade0: 45, fade1: 170, normalScale: 1.0, roughness: 0.97 });
+    fade0: 45, fade1: 170, normalScale: 1.0, roughness: 0.97,
+    sat: 0.15, tint: [1.68, 1.51, 1.23] });
   const m = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400, 16, 16), mat);
   m.rotation.x = -Math.PI / 2;
   m.position.y = -0.45;
@@ -629,7 +636,9 @@ function buildDunes() {
   geo.computeVertexNormals();
   const mat = new THREE.MeshStandardMaterial({
     // ٨٥٣: الرمل كان 0xd8bd90 (B−R −72) وبيقرا برتقالي زي صندوق لعبة. بقى باهت ممحي (B−R ≈ −22)
-    color: 0xc2b9a8, roughness: 1.0, metalness: 0, vertexColors: true, map: texFor('sand', S.preset.tex, 'a', 64, S.preset.aniso),
+    // ٨٥٧: الخريطة الإجرائية (212,182,138 → B−R −74) كانت بتضرب في اللون الباهت فترجّعه بنّي.
+    // الكثبان بعيدة (٥٤٠م+) وتفاصيلها مش بتتشاف؛ اللون + تدرّج الرؤوس هو اللي بيوصل للعين.
+    color: 0xc2b9a8, roughness: 1.0, metalness: 0, vertexColors: true,
   });
   const m = new THREE.Mesh(geo, mat);
   m.name = 'lighting_dunes';

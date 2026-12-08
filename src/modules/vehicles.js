@@ -280,6 +280,9 @@ function buildModel(src, spec) {
   const kill = bodyMeshes.concat(glassMeshes);
   for (const m of kill) { if (m.parent) m.parent.remove(m); try { m.geometry.dispose(); } catch (e) {} }
   if (gBody) {
+    // ٨٦٢: نورمالز الجسم بعد الدمج مكسورة — قياس على المشهد: median 0° بس p90 ١٠٩°
+    // و٦٪ من المثلثات فوق ٧٥° (زي مشكلة الشخصيات بالظبط). بنعيد حسابها من الهندسة.
+    try { gBody.computeVertexNormals(); } catch (e) {}
     const m = new THREE.Mesh(gBody, new THREE.MeshLambertMaterial({ vertexColors: true }));
     m.castShadow = true; m.receiveShadow = true; m.name = 'veh_body';
     src.add(m);
