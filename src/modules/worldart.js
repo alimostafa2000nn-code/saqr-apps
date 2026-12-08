@@ -305,7 +305,12 @@ function buildSets() {
   newSet('window', new THREE.PlaneGeometry(0.95, 1.0), 0xffffff, { kind: 'glass', cast: false });
   newSet('stairs', new THREE.BoxGeometry(1.7, 0.2, 0.36), 0xa89880, { kind: 'stone', cast: false });
   newSet('fence', new THREE.BoxGeometry(2.2, 0.95, 0.09), 0xa98457, { kind: 'wood', cast: false, tex: 'wood' });
-  newSet('silo', new THREE.CylinderGeometry(2.1, 2.1, 1, 10), 0x9aa0a4, { kind: 'metal' });
+  // ٨٨٩: الصيلو كان أسطوانة رمادية فاضية بقى قراها الخرايط «ماسورة مش صيلو». رمادي أدفأ + قبة
+  // مخروطية + شريط سلم. القبة والسلم sets منفصلة لأن جسم الصيلو نفسه بيتمدّد في الارتفاع (sy)
+  // والقبة لازم تفضل بنفس الشكل مهما كان طول الصيلو.
+  newSet('silo', new THREE.CylinderGeometry(2.1, 2.1, 1, 10), 0xa39c92, { kind: 'metal' });
+  newSet('siloCap', new THREE.ConeGeometry(2.25, 1.1, 10), 0x8d867c, { kind: 'metal' });
+  newSet('siloLadder', new THREE.BoxGeometry(0.42, 1, 0.07), 0x6b6862, { kind: 'metal' });
   // كثافة بصرية: سنط (شجر صحراوي)، حشيش ناشف، شجيرة صغيرة، شجرة ميتة
   newSet('acaciaTrunk', new THREE.CylinderGeometry(0.17, 0.26, 1, 12), 0x6b4f33, { kind: 'wood' });
   newSet('acaciaCrown', acaciaCrownGeo(), 0xffffff, { kind: 'foliage', leaf: true });
@@ -852,7 +857,11 @@ function build() {
   const farm = S.zones.find(z => z && z.id === 'farm') || S.zones[1] || S.zones[0];
   if (farm && S.sets.silo) {
     put(S.sets.silo, farm.x + 8, 4.5, farm.z - 6, 0, 1, 9, 1);
+    put(S.sets.siloCap, farm.x + 8, 9 + 0.55, farm.z - 6, 0, 1, 1, 1);
+    put(S.sets.siloLadder, farm.x + 8, 4.5, farm.z - 6 + 2.14, 0, 1, 9, 1);
     put(S.sets.silo, farm.x + 13, 3.4, farm.z - 6, 0, 0.8, 6.8, 0.8);
+    put(S.sets.siloCap, farm.x + 13, 6.8 + 0.44, farm.z - 6, 0, 0.8, 0.8, 0.8);
+    put(S.sets.siloLadder, farm.x + 13, 3.4, farm.z - 6 + 1.72, 0, 0.8, 6.8, 1);
   }
 
   // ===== ٤ب) حل العربيات المركونة =====
