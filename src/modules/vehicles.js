@@ -326,32 +326,75 @@ function buildModel(src, spec) {
    لما نجييب موديل CC0 حقيقي، نفس الدالة بترجّع الموديل الحقيقي بدل الإجرائي. */
 /* جيومتري العربية المركونة مرة واحدة، بودي أبيض عشان لون كل عربية ييجي من instanceColor */
 let PARKED_GEO = null;
+/* ألوان دهانات واقعية بدل الأصفر الواحد (كان setHSL(0.03..0.13) = أصفر/برتقالي بس). */
+const CAR_PAINT = [0xe6e7e9, 0x1b1d21, 0xa9aeb4, 0x23324a, 0x8e2b26, 0xb99a63, 0x2f4a38, 0x6d7278];
+function carPaintIdx(rnd) { return Math.floor((rnd ? rnd(1) : Math.random()) * CAR_PAINT.length) % CAR_PAINT.length; }
+function carPaint(rnd) { return new THREE.Color(CAR_PAINT[carPaintIdx(rnd)]); }
+/* مادة واحدة لكل لون (٨ بالكتير) — مفيش مادة جديدة لكل عربية، فالباتشينج فاضل شغال. */
+const PARKED_MATS = [];
+function parkedMat(idx) {
+  let m = PARKED_MATS[idx];
+  if (!m) { m = new THREE.MeshLambertMaterial({ vertexColors: true, color: new THREE.Color(CAR_PAINT[idx]) }); PARKED_MATS[idx] = m; }
+  return m;
+}
+
+/* هندسة العربية المركونة: بودي بمقاطع مستديرة (كبوت/قايمة/سقف/شنطة) + عجل حقيقي + دشم،
+   مدمجة في ميش واحد بفيرتكس كولور. البودي أبيض عشان لون النسخة (instance color) يضرب فيه. */
 function parkedGeo() {
   if (PARKED_GEO) return PARKED_GEO;
   const g = new THREE.Group();
   const M = (c) => new THREE.MeshLambertMaterial({ color: c });
-  const white = M(0xffffff);
-  const box = (w, h, d, x, y, z, m) => {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
-    mesh.position.set(x, y, z); g.add(mesh); return mesh;
-  };
-  box(1.52, 0.52, 4.10, 0, 0.74, 0, white);
-  box(1.48, 0.18, 3.30, 0, 1.04, -0.08, white);
-  box(1.40, 0.58, 2.00, 0, 1.40, -0.15, white);
-  box(1.34, 0.38, 1.74, 0, 1.42, -0.15, M(0x1d2530));
-  box(0.34, 0.16, 0.10, -0.48, 0.88, -2.05, M(0xfff2c0));
-  box(0.34, 0.16, 0.10, 0.48, 0.88, -2.05, M(0xfff2c0));
-  box(0.30, 0.14, 0.10, -0.50, 0.88, 2.05, M(0xc0392b));
-  box(0.30, 0.14, 0.10, 0.50, 0.88, 2.05, M(0xc0392b));
-  for (const [wx, wz] of [[-0.68, -1.32], [0.68, -1.32], [-0.68, 1.32], [0.68, 1.32]]) {
-    const t2 = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.24, 16), M(0x1a1a1a));
-    t2.rotation.z = Math.PI / 2; t2.position.set(wx, 0.33, wz); g.add(t2);
-    const r2 = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.26, 12), M(0x8f9498));
-    r2.rotation.z = Math.PI / 2; r2.position.set(wx, 0.33, wz); g.add(r2);
+  const glassM = M(0x1e242c), tyreM = M(0x181a1c), rimM = M(0x9aa0a6), trimM = M(0x2a2d31);
+  const add = (m) => { g.add(m); return m; };
+  const box = (w, h, d, x, y, z, m) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); return add(b); };
+
+  /* البودي */
+  add(hullBody([
+    { z: -2.08, hw: 0.70, y0: 0.44, y1: 0.74, r: 0.06 },
+    { z: -1.86, hw: 0.84, y0: 0.38, y1: 0.86, r: 0.08 },
+    { z: -1.16, hw: 0.90, y0: 0.34, y1: 0.95, r: 0.10 },
+    { z: -0.52, hw: 0.91, y0: 0.32, y1: 1.00, r: 0.10 },
+    { z: 0.42, hw: 0.91, y0: 0.32, y1: 1.02, r: 0.10 },
+    { z: 1.34, hw: 0.88, y0: 0.34, y1: 0.99, r: 0.10 },
+    { z: 1.94, hw: 0.80, y0: 0.38, y1: 0.88, r: 0.08 },
+    { z: 2.08, hw: 0.69, y0: 0.44, y1: 0.76, r: 0.06 },
+  ], 0xffffff));
+  /* الكابينة (زجاج غامق) + سقف بلون البودي فوقها */
+  add(hullBody([
+    { z: -0.50, hw: 0.79, y0: 0.96, y1: 1.12, r: 0.04 },
+    { z: -0.12, hw: 0.82, y0: 0.98, y1: 1.48, r: 0.10 },
+    { z: 0.76, hw: 0.82, y0: 0.98, y1: 1.50, r: 0.10 },
+    { z: 1.26, hw: 0.77, y0: 0.98, y1: 1.26, r: 0.06 },
+  ], 0x1e242c));
+  add(hullBody([
+    { z: -0.14, hw: 0.79, y0: 1.46, y1: 1.56, r: 0.05 },
+    { z: 0.78, hw: 0.79, y0: 1.46, y1: 1.58, r: 0.05 },
+  ], 0xffffff));
+  /* دشم وأبواب: خطوط رفيعة غامقة على الجناب */
+  for (const sx of [-1, 1]) {
+    box(0.03, 0.62, 1.02, sx * 0.905, 0.66, 0.02, trimM);   // خط الباب
+    box(0.10, 0.07, 0.34, sx * 0.93, 1.02, -0.42, trimM);   // مرايا
+    box(0.06, 0.05, 1.10, sx * 0.90, 0.40, 0.00, trimM);    // عتبة
+  }
+  /* شبكة ودفايزر */
+  box(1.10, 0.20, 0.06, 0, 0.66, -2.10, trimM);
+  box(1.56, 0.16, 0.14, 0, 0.44, -2.06, trimM);
+  box(1.56, 0.16, 0.14, 0, 0.46, 2.06, trimM);
+  /* كشافات */
+  for (const sx of [-1, 1]) {
+    box(0.34, 0.15, 0.08, sx * 0.50, 0.80, -2.05, M(0xfff4d0));
+    box(0.30, 0.13, 0.08, sx * 0.52, 0.82, 2.04, M(0xb0332b));
+  }
+  /* عجل: كاوتش + جنط */
+  for (const [wx, wz] of [[-0.82, -1.32], [0.82, -1.32], [-0.82, 1.30], [0.82, 1.30]]) {
+    const t2 = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.24, 16), tyreM);
+    t2.rotation.z = Math.PI / 2; t2.position.set(wx, 0.34, wz); add(t2);
+    const r2 = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.26, 12), rimM);
+    r2.rotation.z = Math.PI / 2; r2.position.set(wx, 0.34, wz); add(r2);
   }
   g.updateMatrixWorld(true);
   const parts = []; g.traverse((o) => { if (o.isMesh) parts.push(o); });
-  PARKED_GEO = bakeList(g, parts) || new THREE.BoxGeometry(1.6, 1.7, 4.2);
+  PARKED_GEO = bakeList(g, parts) || new THREE.BoxGeometry(1.8, 1.6, 4.2);
   for (const m of parts) { try { m.geometry.dispose(); } catch (e) { } }
   return PARKED_GEO;
 }
@@ -376,7 +419,7 @@ export function parkedCarsMesh(list) {
       im.setMatrixAt(i, m4);
       const seed = Math.abs(((p.x || 0) * 31 + (p.z || 0) * 17) | 0) || 1;
       const rnd = (n) => { const x = Math.sin(seed * 12.9898 + n * 78.233) * 43758.5453; return x - Math.floor(x); };
-      col.setHSL(0.03 + rnd(1) * 0.10, 0.30 + rnd(2) * 0.35, 0.30 + rnd(3) * 0.22);
+      col.copy(carPaint(rnd));
       im.setColorAt(i, col);
     });
     im.instanceMatrix.needsUpdate = true;
@@ -397,46 +440,18 @@ export function parkedCarsMesh(list) {
 let PARKED_MAT = null;
 export function parkedCarMesh(x, z, ry) {
   try {
-  const seed = Math.abs(((x || 0) * 31 + (z || 0) * 17) | 0) || 1;
-  const rnd = (n) => { const x = Math.sin(seed * 12.9898 + n * 78.233) * 43758.5453; return x - Math.floor(x); };
-  const g = new THREE.Group();
-  const paint = new THREE.Color().setHSL(0.03 + rnd(1) * 0.10, 0.30 + rnd(2) * 0.35, 0.30 + rnd(3) * 0.22);
-  const M = (c) => new THREE.MeshLambertMaterial({ color: c });
-  const box = (w, h, d, x, y, z, m) => {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
-    mesh.position.set(x, y, z); g.add(mesh); return mesh;
-  };
-  const bodyM = M(paint);
-  box(1.52, 0.52, 4.10, 0, 0.74, 0, bodyM);
-  box(1.48, 0.18, 3.30, 0, 1.04, -0.08, bodyM);
-  box(1.40, 0.58, 2.00, 0, 1.40, -0.15, bodyM);
-  box(1.34, 0.38, 1.74, 0, 1.42, -0.15, M(0x1d2530));
-  box(0.34, 0.16, 0.10, -0.48, 0.88, -2.05, M(0xfff2c0));
-  box(0.34, 0.16, 0.10, 0.48, 0.88, -2.05, M(0xfff2c0));
-  box(0.30, 0.14, 0.10, -0.50, 0.88, 2.05, M(0xc0392b));
-  box(0.30, 0.14, 0.10, 0.50, 0.88, 2.05, M(0xc0392b));
-  for (const [wx, wz] of [[-0.68, -1.32], [0.68, -1.32], [-0.68, 1.32], [0.68, 1.32]]) {
-    const t2 = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.24, 16), M(0x1a1a1a));
-    t2.rotation.z = Math.PI / 2; t2.position.set(wx, 0.33, wz); g.add(t2);
-    const r2 = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.26, 12), M(0x8f9498));
-    r2.rotation.z = Math.PI / 2; r2.position.set(wx, 0.33, wz); g.add(r2);
-  }
-  g.updateMatrixWorld(true);
-  const parts = [];
-  g.traverse((o) => { if (o.isMesh) parts.push(o); });
-  const geo = bakeList(g, parts);
-  if (!PARKED_MAT) PARKED_MAT = new THREE.MeshLambertMaterial({ vertexColors: true });
-  V.paxStat = V.paxStat || { calls: 0, inst: 0, single: 0 };
-  V.paxStat.single++;
-  V.paxStat.pts = (V.paxStat.pts || []).concat([{ x: x || 0, z: z || 0, ry: ry || 0 }]).slice(0, 24);
-  const mesh = new THREE.Mesh(geo || new THREE.BoxGeometry(1.6, 1.7, 4.2), PARKED_MAT);
-  mesh.castShadow = true; mesh.receiveShadow = true;
-  mesh.name = 'parked_car';
-  mesh.position.set(x || 0, 0, z || 0);
-  mesh.rotation.y = ry || 0;
-  mesh.userData = { parked: true, size: [1.6, 1.7, 4.2] };
-  for (const m of parts) { try { m.geometry.dispose(); } catch (e) { } }
-  return mesh;
+    const seed = Math.abs(((x || 0) * 31 + (z || 0) * 17) | 0) || 1;
+    const rnd = (n) => { const q = Math.sin(seed * 12.9898 + n * 78.233) * 43758.5453; return q - Math.floor(q); };
+    const mesh = new THREE.Mesh(parkedGeo(), parkedMat(carPaintIdx(rnd)));
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    mesh.name = 'parked_car';
+    mesh.position.set(x || 0, 0, z || 0);
+    mesh.rotation.y = ry || 0;
+    mesh.userData = { parked: true, size: [1.8, 1.6, 4.2] };
+    V.paxStat = V.paxStat || { calls: 0, inst: 0, single: 0 };
+    V.paxStat.single++;
+    V.paxStat.pts = (V.paxStat.pts || []).concat([{ x: x || 0, z: z || 0, ry: ry || 0 }]).slice(0, 24);
+    return mesh;
   } catch (e) { return null; }
 }
 
