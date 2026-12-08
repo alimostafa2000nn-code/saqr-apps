@@ -1665,7 +1665,11 @@ function update(dt, now) {
         // 966c: الـcasters = الميشات الكبيرة بس (≥٢م و≥٥٠٠ مثلث). كل caster = draw call في باس الظل،
         // والبروب الصغيرة والقمامة مش اللاعب بياخد باله من ظلها.
         const big = rad >= 2.0 && tri >= 3000;   /* ٩٨٠: العتبة قرار أداء (كانت ٥٠٠) */
-        if (big) { o.castShadow = true; cc++; } else { o.castShadow = false; }
+        /* ٩٨٢ (قرار المالك): ميشات ظلها مش بيتشاف — الإنترير جوه مباني مقفولة، سلاح اللاعب،
+           وشنطة الشخصية. كانت ~٩٥ ألف تراينجل ظل على صقر مقابل صفر فايدة بصرية. */
+        const _nm = (o.name || '') + '|' + ((o.material && o.material.name) || '');
+        const noCast = /^in_|assault-rifle|char_rocketbox|^wpn_|^fp_hands/.test(_nm);
+        if (big && !noCast) { o.castShadow = true; cc++; } else { o.castShadow = false; }
         o.receiveShadow = true; rr++;
       }
       S.shadowStats = { casters: cc, receivers: rr };
