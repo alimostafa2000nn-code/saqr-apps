@@ -178,6 +178,11 @@ export const PBR_FOR = {
   cracked_red:    { dir: 'assets/env/tex/', file: 'cracked_red_ground', rep: 6, tile: 6, tint: 0xffffff, rough: 1.0, metal: 0.00 },
   sand_fine:      { dir: 'assets/env/tex/', file: 'sand_01',            rep: 8, tile: 6, tint: 0xffffff, rough: 1.0, metal: 0.00 },
   wall_concrete:  { dir: 'assets/env/tex/', file: 'concrete_wall_006',  rep: 2, tile: 4, tint: 0xffffff, rough: 1.0, metal: 0.00 },
+  /* ٩٨٩: أنواع الحيطان اللي كانت بترجع fallback رمادي — بقت خامات حقيقية من باندل الأصول
+     الموجود (صفر ملفات جديدة). concrete موجود فوق أصلاً في السطر ١٥٨. */
+  plaster:        { dir: 'assets/env/tex/', file: 'concrete_wall_006',  rep: 2, tile: 4, tint: 0xEFE6D6, rough: 1.0, metal: 0.00 },
+  brick:          { dir: 'assets/env/tex/', file: 'red_brick_pavers',   rep: 2, tile: 4, tint: 0xF0E2D8, rough: 1.0, metal: 0.00 },
+  metalPanel:     { dir: 'assets/env/tex/', file: 'rusty_corrugated_iron', rep: 2, tile: 2, tint: 0xC2C7CB, rough: 1.0, metal: 0.35 },
   brick_pavers:   { dir: 'assets/env/tex/', file: 'red_brick_pavers',   rep: 4, tile: 4, tint: 0xffffff, rough: 1.0, metal: 0.00 },
 
 };
