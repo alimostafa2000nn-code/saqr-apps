@@ -39,9 +39,9 @@ const S_ = (key, fb) => (has(key) ? t(key) : (fb || key));
 
 // ---------- معرّفات العدسات بين الشاشة ومحرك السكوب ----------
 // الشاشة بتستخدم مفاتيح strings (attach_scope_4x)، والمحرك بيستخدم مفاتيح scopes.js
-const OPTIC_ENGINE = { red_dot: 'red_dot', holo: 'holo', scope_2x: '2x', scope_3x: '3x', scope_4x: '4x', scope_6x: '6x', scope_8x: '8x', scope_15x: '15x', scope_4x_thermal: '4x_thermal' };
-const OPTIC_ZOOM = { red_dot: 'زوم ١', scope_2x: 'زوم ٢', scope_3x: 'زوم ٣', scope_4x: 'زوم ٤', scope_6x: 'زوم ٦', scope_8x: 'زوم ٨', scope_15x: 'زوم ١٥', scope_4x_thermal: 'زوم ٤ حراري' };
-const OPTIC_ORDER = ['red_dot', 'scope_2x', 'scope_3x', 'scope_4x', 'scope_6x', 'scope_8x', 'scope_15x', 'scope_4x_thermal'];
+const OPTIC_ENGINE = { red_dot: 'red_dot', holo: 'holo', scope_2x: '2x', scope_3x: '3x', scope_4x: '4x', scope_6x: '6x', scope_8x: '8x', scope_15x: '15x' };
+const OPTIC_ZOOM = { red_dot: 'زوم ١', scope_2x: 'زوم ٢', scope_3x: 'زوم ٣', scope_4x: 'زوم ٤', scope_6x: 'زوم ٦', scope_8x: 'زوم ٨', scope_15x: 'زوم ١٥' };
+const OPTIC_ORDER = ['red_dot', 'scope_2x', 'scope_3x', 'scope_4x', 'scope_6x', 'scope_8x', 'scope_15x'];
 
 // ---------- جدول الملحقات: كل رقم هنا بيغيّر حاجة فعلية في الرمي ----------
 // recoil = مضاعف رجّة الكاميرا لفوق، recoilH = مضاعف التمايل يمين/شمال،

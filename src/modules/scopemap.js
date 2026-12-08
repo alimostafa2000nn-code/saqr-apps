@@ -21,7 +21,7 @@ import { register } from '../shared.js';
 import * as scopes from './scopes.js';
 
 // مفاتيح السكوبات زي ما هي معرّفة في OPTICS جوه scopes.js
-export const SCOPE_IDS = ['red_dot', 'holo', '2x', '3x', '4x', '6x', '8x'];
+export const SCOPE_IDS = ['red_dot', 'holo', '2x', '3x', '4x', '6x', '8x', '15x'];
 
 // السكوب الاحتياطي لو سلاح مالوش ولا سكوب صالح
 export const FALLBACK = 'red_dot';
@@ -42,6 +42,7 @@ const SMG = ['red_dot', 'holo', '2x', '3x', '4x'];         // رشاشات
 const LMG = ['red_dot', 'holo', '2x', '3x', '4x', '6x'];   // مدافع رشاشة
 const DMR = ['red_dot', 'holo', '2x', '3x', '4x', '6x', '8x']; // نص آلية/قنص خفيف
 const SR = ['4x', '6x', '8x'];                             // قناصة
+const SR15 = ['4x', '6x', '8x', '15x'];                    // الأوم بس: ١٥×
 const SG = ['red_dot', 'holo'];                            // شوزن
 const PS = ['red_dot', 'holo', '2x'];                      // مسدسات
 const NONE = ['red_dot'];                                  // اسمي بس (سكينة/قنبلة)
@@ -59,7 +60,7 @@ export const SCOPES_BY_WEAPON = {
   // نص آلية / قنص خفيف
   sks: DMR.slice(), mini14: DMR.slice(), mk14: DMR.slice(),
   // قناصة
-  kar98k: SR.slice(), m24: SR.slice(), awm: SR.slice(), sniper: SR.slice(),
+  kar98k: SR.slice(), m24: SR.slice(), awm: SR15.slice(), sniper: SR.slice(),
   // شوزن
   s686: SG.slice(), sawed_off: SG.slice(), shotgun: SG.slice(),
   // مسدسات

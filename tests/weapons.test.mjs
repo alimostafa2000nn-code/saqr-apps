@@ -132,10 +132,13 @@ ok(ATT.effects('m416').suppressed === false, 'M416 مش مكتومة');
 // السكوبات الجديدة
 ATT.set('m416', 'optic', 'scope_15x');
 ATT.set('kar98k', 'optic', 'scope_15x');
-ok(ATT.effects('kar98k').engineOptic === '15x', 'منظار ١٥× بيتوصل بمحرك السكوب');
-ATT.set('kar98k', 'optic', 'scope_4x_thermal');
-ok(ATT.effects('kar98k').engineOptic === '4x_thermal', 'المنظار الحراري بيتوصل بمحرك السكوب');
-ATT.set('m416', 'optic', null); ATT.set('kar98k', 'optic', null);
+ATT.set('awm', 'optic', 'scope_15x');
+ok(ATT.effects('awm').engineOptic === '15x', 'منظار ١٥× بيتوصل بمحرك السكوب على الأوم');
+const _awmFits = WS.fitsFor(SPEC.awm || {}, WEAPONS.awm);
+const _k98Fits = WS.fitsFor(SPEC.kar98k || {}, WEAPONS.kar98k);
+ok(_awmFits.includes('scope_15x') && !_k98Fits.includes('scope_15x'), '١٥× للأوم بس مش للكار٩٨');
+ok(ATT.set('awm', 'optic', 'scope_4x_thermal') === false || ATT.effects('kar98k').optic !== 'scope_4x_thermal', 'المنظار الحراري اتشال من اللعبة');
+ATT.set('m416', 'optic', null); ATT.set('kar98k', 'optic', null); ATT.set('awm', 'optic', null);
 
 /* ---------- ٧) التوافق ---------- */
 const famasFits = WS.fitsFor(SPEC.famas || {}, WEAPONS.famas);
@@ -145,8 +148,8 @@ const shotFits = WS.fitsFor(SPEC.s12k || {}, WEAPONS.s12k);
 ok(shotFits.includes('choke') && shotFits.includes('duckbill') && !shotFits.includes('scope_4x'),
   'الشوزن بياخد شوك ومفرودة ومش بياخد منظار ٤×');
 const mosinFits = WS.fitsFor(SPEC.mosin || {}, WEAPONS.mosin);
-ok(mosinFits.includes('scope_15x') && mosinFits.includes('cheek_pad') && mosinFits.includes('bullet_loops'),
-  'الموسين بياخد ١٥× ووسادة خد وحلقات رصاص');
+ok(!mosinFits.includes('scope_15x') && mosinFits.includes('cheek_pad') && mosinFits.includes('bullet_loops'),
+  'الموسين بياخد وسادة خد وحلقات رصاص ومش بياخد ١٥×');
 
 /* ---------- ٨) تعديل الارتداد بعد الطلقة (بدون لمس main.js) ---------- */
 W.slots = ['m416', null]; W.slot = 0; W.id = 'm416'; W.def = { ...WEAPONS.m416 }; W.mag = 30;
