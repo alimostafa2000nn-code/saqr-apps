@@ -149,6 +149,40 @@ try {
       camyaw: a.camyaw == null ? 0 : +a.camyaw, camdist: a.camdist == null ? 0 : +a.camdist };
   }, { pose: POSE, px: PX, pz: PZ, yaw: YAW, pitch: PITCH, camyaw: CAMYAW, camdist: CAMDIST, ads: ADS, lx: LK ? LK[0] : null, lz: LK ? LK[1] : null });
   log('pose', pose);
+  if (has('pick')) {
+    const pk = (arg('pick', '') || '').split(',').map(Number);
+    const res = await p.evaluate(([TX, TY, W2, H2]) => {
+const cam = window.__CAMOBJ; const sc = window.__WS || (cam && cam.parent) || null;
+if (!cam || !sc) return { err: 'no cam/scene' };
+const V = cam.position.constructor;
+const hits = [];
+sc.updateMatrixWorld(true);
+sc.traverse(o => {
+  if (!o.isMesh || !o.visible) return;
+  const mat = Array.isArray(o.material) ? o.material[0] : o.material;
+  if (!mat) return;
+  const g = o.geometry; if (!g) return;
+  const c = new V(); o.getWorldPosition(c);
+  let r = 1;
+  try {
+    if (!g.boundingSphere) g.computeBoundingSphere();
+    r = (g.boundingSphere ? g.boundingSphere.radius : 1) * Math.max(o.scale.x || 1, o.scale.y || 1, o.scale.z || 1);
+    if (o.isInstancedMesh && o.boundingSphere) r = o.boundingSphere.radius;
+  } catch (e) {}
+  const d = cam.position.distanceTo(c);
+  if (d < r) return;
+  const ndc = c.clone().project(cam);
+  const sx = (ndc.x * 0.5 + 0.5) * W2, sy = (-ndc.y * 0.5 + 0.5) * H2;
+  const rpx = (r / d) * (W2 * 0.5) / Math.tan((cam.fov || 60) * Math.PI / 360);
+  if (Math.abs(sx - TX) > Math.max(6, rpx) || Math.abs(sy - TY) > Math.max(6, rpx)) return;
+  const src = (mat.map && mat.map.image && (mat.map.image.currentSrc || mat.map.image.src)) || '';
+  hits.push({ name: o.name || null, mat: mat.name || mat.type, hex: mat.color ? mat.color.getHexString() : null, tex: src.split('/').pop() || null, inst: !!o.isInstancedMesh, d: +d.toFixed(1), r: +r.toFixed(1), y: +c.y.toFixed(2) });
+});
+hits.sort((a, b) => a.d - b.d);
+return { n: hits.length, hits: hits.slice(0, 6) };
+    }, [pk[0], pk[1], W, H]);
+    log('pick', res);
+  }
   if (has('dump')) {
     const dump = await p.evaluate(() => {
       let sc = window.__SCENE || (window.__REN && window.__REN.scene) || (window.__CAMOBJ && window.__CAMOBJ.parent) || null;
