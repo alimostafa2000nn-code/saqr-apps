@@ -56,12 +56,22 @@ export const SAHA_OVERLAY = { opacity: 0.40, base: [0.44, 0.62, 0.30], patch: [0
 // ٩٤٣: جبال الأفق (wa_mtn) في الساحة — الوالد: تبان جبال بعيدة باهتة، مش كتلة بيج واقفة
 // ورا السور. الارتفاع ×٠٫٥٥ والعتامة ٠٫٦. البلدة زي ما هي (×١ عتامة ١).
 // ٩٤٤: قرار الوالد — النسخة الأغمق: ×٠٫٦٦ على اللون وعتامة ٠٫٨٠ (الأفق الواضح أهم من الباهت).
-export const SAHA_MTN = { hMul: 0.55, opacity: 0.8, colMul: 0.66 };
+/* ٩٤٥: floor01 = ودبان الحلقة بتقف عند ٥٥٪ من ارتفاع القمة → سلسلة متصلة، مش قمم
+   منفصلة عايمة. قرار الوالد. */
+export const SAHA_MTN = { hMul: 0.55, opacity: 0.8, colMul: 0.66, floor01: 0.55 };
 export function mtnLookFor(mapId) {
   return isSahaExact(mapId)
-    ? { hMul: SAHA_MTN.hMul, opacity: SAHA_MTN.opacity, colMul: SAHA_MTN.colMul }
-    : { hMul: 1, opacity: 1, colMul: 1 };
+    ? { hMul: SAHA_MTN.hMul, opacity: SAHA_MTN.opacity, colMul: SAHA_MTN.colMul, floor01: SAHA_MTN.floor01 }
+    : { hMul: 1, opacity: 1, colMul: 1, floor01: 0 };
 }
+
+/* ٩٤٥: كثبان النص — حلقتين منخفضتين عريضتين بين السور والجبال (١١٠م و١٦٥م، ٣–١٤م).
+   كانت المشكلة إن السهل المستوي بيوصل للجبال على طول، فالقمم بتبان عايمة. الساحة بس. */
+export const MID_DUNES = [
+  { r: 110, hMin: 3.0, hMax: 8.0, col: 0xb9a184, seg: 72, seed: 5501 },
+  { r: 165, hMin: 6.0, hMax: 14.0, col: 0xc4ab86, seg: 72, seed: 5507 },
+];
+export function midDunesFor(mapId) { return isSahaExact(mapId) ? MID_DUNES : []; }
 
 /* ٩٤٣: مخاريط وتلال props.js (props.js:645-667) — ٤٤ مخروط + ٢٢ تل بحدود ٤٤م ارتفاع
    و١٦٥م نصف قطر. شكلها الهرمي المسطح هو اللي بيخلّي الكادر يبان لعبة تانية. الوالد:
