@@ -76,8 +76,8 @@ const CROUCH_BASE = {
      root=-0.41): thigh 66 / shin -120 / foot 54 بيخلّي طرف القدم على y≈+0.01
      زي الوقوف (+0.037)، يعني القدمين على الأرض مش معلّقين ولا غاطسين.
      foot = -(thigh+shin) عشان نعل القدم يفضل موازي الأرض. */
-  thigh_l: [66, 0, 5], shin_l: [-120, 0, 0], foot_l: [54, 0, 0],
-  thigh_r: [66, 0, -5], shin_r: [-120, 0, 0], foot_r: [54, 0, 0],
+  thigh_l: [-66, 0, 5], shin_l: [120, 0, 0], foot_l: [-54, 0, 0],
+  thigh_r: [-66, 0, -5], shin_r: [120, 0, 0], foot_r: [-54, 0, 0],
   spine: [5, 0, 0], chest: [10, 0, 0], head: [-10, 0, 0],
   upperarm_l: [8, 0, -64], forearm_l: [44, 0, 0], hand_l: [0, 0, 6],
   upperarm_r: [8, 0, 64], forearm_r: [52, 0, 0], hand_r: [0, 0, -6],
@@ -88,13 +88,13 @@ const CROUCH_BASE = {
 function crouchStep(k) {
   const o = {};
   for (const b in CROUCH_BASE) o[b] = CROUCH_BASE[b].slice();
-  const tl = 66 + 12 * k, tr = 66 - 12 * k;
-  const sl = -120 + 9 * k, sr = -120 - 9 * k;
+  const tl = -(66 + 12 * k), tr = -(66 - 12 * k);   // محور الرجل في الريج معكوس: سالب = لقدام
+  const sl = 120 - 9 * k, sr = 120 + 9 * k;
   o.thigh_l = [tl, 0, 5]; o.thigh_r = [tr, 0, -5];
   o.shin_l = [sl, 0, 0]; o.shin_r = [sr, 0, 0];
   // نعل القدم يفضل موازي الأرض في كل مفتاح: foot = -(thigh+shin)
-  o.foot_l = [Math.min(70, -(tl + sl)), 0, 0];
-  o.foot_r = [Math.min(70, -(tr + sr)), 0, 0];
+  o.foot_l = [Math.max(-70, -(tl + sl)), 0, 0];
+  o.foot_r = [Math.max(-70, -(tr + sr)), 0, 0];
   o.chest = [10 - 1.5 * Math.abs(k), 0, 0];
   return o;
 }
