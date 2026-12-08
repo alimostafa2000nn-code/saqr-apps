@@ -46,7 +46,7 @@ const WIN_Z = [-1.9, 1.9], WIN_W = 1.9, WIN_SILL = 1.25, WIN_TOP = 2.35;
 // القاطع الداخلي: بيقسم المكان لغرفتين، وبيسيب فتحة مرور
 const PART_Z = -0.9, PART_T = 0.25, PART_DOOR = [1.2, 2.3];
 // سلم الحريق الخارجي على الحيطة الشمال
-const FS_STEPS = 11, FS_RISE = ROOF_Y / FS_STEPS, FS_TREAD = 0.42;
+const FS_W = 1.7, FS_LW = 1.9, FS_Z0 = 3.6, FS_LZ = -1.25, FS_LD = 1.3;   // عرض الدرج · عرض البسطة · بداية الدرج · مركز البسطة · عمق البسطة
 
 const C = {
   wall: 1.0, wallTop: 0.82, floor: 0.62, ceil: 0.9, inner: 0.88, trim: 0.55, glass: 0.2
@@ -186,7 +186,7 @@ function parts(b, out) {
   push(0, H + 0.45, -D / 2 + 0.15, W, 0.5, 0.3, shade(color, C.wallTop), false, 'slab');
   push(W / 2 - 0.15, H + 0.45, 0, 0.3, 0.5, D - 0.6, shade(color, C.wallTop), false, 'slab');
   // الحيطة الشمال: سور مقسوم ناحية فتحة سلم الحريق (z من -1.4 لـ0.4)
-  push(-W / 2 + 0.15, H + 0.45, -2.6, 0.3, 0.5, 2.3, shade(color, C.wallTop), false, 'slab');
+  push(-W / 2 + 0.15, H + 0.45, -2.85, 0.3, 0.5, 1.8, shade(color, C.wallTop), false, 'slab');
   push(-W / 2 + 0.15, H + 0.45, 2.2, 0.3, 0.5, 2.3, shade(color, C.wallTop), false, 'slab');
 
   // ---------------- الحيطة القبلية (الباب الأمامي) ----------------
@@ -320,17 +320,37 @@ function parts(b, out) {
   push(0, H - 0.08, -zIn, W - 2 * T, 0.16, 0.07, trimD, false, 'trim');         // كورس سقف خلفي
 
   // ---------------- سلم الحريق الخارجي (على الحيطة الشمال) ----------------
-  // ١١ درجة بره المبنى، من الأرض للسطح، مع بسطة فوق.
+  /* ٨٨٩: كان عرضه 1.3م، الدرجة 0.42 عمق، والبسطة 1.3×1.2×0.12 على y 6.86 بسقف فلاتة من غير
+     سور ولا سند، والدرج كان بيخلص على z -3.5 والبسطة على -1.6 → البسطة طبق أبيض طاير في الهوا.
+     دلوقتي: عرض 1.7م، 16 درجة قايمة 0.425 (تحت حد المحرك 0.45) بتنزل على الحيطة وتقف على حد
+     البسطة بالظبط، درابزين متصل على كل درجة + قايمة كل درجتين، والبسطة سقفها 0.20م بعارضتين
+     تحتها وعمود نازل للأرض على حدها الخارجي وسور على الضلعين الغربي والشمالي. */
   if (V.fire) {
-    const n = Math.max(8, Math.ceil(ROOF_Y2 / 0.40));
+    const n = Math.max(15, Math.ceil(ROOF_Y2 / 0.45));
     const fr = ROOF_Y2 / n;
+    const TR = (FS_Z0 - (FS_LZ + FS_LD / 2)) / n;
+    const fx = -W / 2 - FS_W / 2 - 0.10;
+    const xOut = -W / 2 - FS_W - 0.10;
     for (let i = 0; i < n; i++) {
       const top = (i + 1) * fr;
-      const z = 3.2 - i * FS_TREAD;
-      push(-W / 2 - 0.75, top / 2, z - FS_TREAD / 2, 1.3, top, FS_TREAD, shade(color, C.floor * 0.9), false, 'slab', top);
-      if (i % 2 === 0) push(-W / 2 - 1.38, top + 0.42, z - FS_TREAD / 2, 0.06, 0.84, 0.06, fc2, false, 'frame');
+      const z = FS_Z0 - i * TR;
+      push(fx, top / 2, z - TR / 2, FS_W, top, TR, shade(color, C.floor * 0.9), false, 'slab', top);
+      push(xOut + 0.05, top + 0.95, z - TR / 2, 0.05, 0.05, TR + 0.02, fc2, false, 'frame');      // إيد السلم
+      if (i % 2 === 0) push(xOut + 0.05, top + 0.50, z - TR / 2, 0.06, 1.00, 0.06, fc2, false, 'frame');
     }
-    push(-W / 2 - 0.75, ROOF_Y2 + 0.06, -1.6, 1.3, 0.12, 1.2, shade(color, C.floor), false, 'slab', ROOF_Y2 + 0.12);
+    /* البسطة: سقف 0.20م + عارضتين + عمود للأرض + سور */
+    const lx = -W / 2 - FS_LW / 2 - 0.10, lz = FS_LZ, lw = FS_LW, ld = FS_LD;
+    const lTop = ROOF_Y2, lBot = lTop - 0.20;
+    push(lx, lTop - 0.10, lz, lw, 0.20, ld, shade(color, C.floor), false, 'slab', lTop);
+    push(lx - lw / 2 + 0.08, lBot - 0.11, lz, 0.10, 0.22, ld, shade(color, C.floor * 0.7), false, 'frame');
+    push(lx + lw / 2 - 0.08, lBot - 0.11, lz, 0.10, 0.22, ld, shade(color, C.floor * 0.7), false, 'frame');
+    push(lx - lw / 2 + 0.07, lBot / 2, lz, 0.14, lBot, 0.14, shade(color, C.floor * 0.7), true, 'frame');   // العمود
+    push(lx - lw / 2 + 0.03, lTop + 1.00, lz, 0.05, 0.05, ld, fc2, false, 'frame');                 // سور غربي
+    push(lx - lw / 2 + 0.03, lTop + 0.55, lz, 0.04, 0.05, ld, fc2, false, 'frame');
+    push(lx, lTop + 1.00, lz - ld / 2 + 0.03, lw, 0.05, 0.05, fc2, false, 'frame');                 // سور شمالي
+    push(lx, lTop + 0.55, lz - ld / 2 + 0.03, lw, 0.04, 0.05, fc2, false, 'frame');
+    for (const pz of [lz - ld / 2 + 0.05, lz, lz + ld / 2 - 0.05])
+      push(lx - lw / 2 + 0.03, lTop + 0.50, pz, 0.06, 1.00, 0.06, fc2, false, 'frame');
   }
 
   // ---------------- أثاث: طربيزة + صناديق (غطاء واطي) ----------------
