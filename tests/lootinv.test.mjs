@@ -648,7 +648,12 @@ ok(LI.ARMOR_BREAK_FADE_MS === 400, 'زمن ومضة الكسر ٠.٤ث');
   ok(wColors.size >= 2, 'السلاح فيه أكتر من لون (جسم + مخزن): ' + wColors.size);
 
   // التشبّع بتاع الهيد لسه شغال على ألوان اللوت (مش شلناه)
-  ok(typeof LI.mute === 'function' && /mute\(p\.c\)/.test(LI_SRC), 'mute بتاع التشبّع لسه مطبّق على ألوان اللوت');
+  // ٥:٥٥: اللوت مستثنى من التشبّع، و mute() نفسها متلمستش (مستخدمة في الـHUD)
+  const spread = (c) => { const r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255; return Math.max(r, g, b) - Math.min(r, g, b); };
+  ok(typeof LI.lootTint === 'function' && /c\.set\(lootTint\(p\.c\)\)/.test(LI_SRC), 'اللوت بيستخدم lootTint مش mute');
+  ok(['0xd32f2f', '0x1e9be0', '0x8a6b1e'].every(h => spread(LI.lootTint(+h)) >= 0.85 * spread(+h)), 'lootTint بيسيب التشبّع (٨٨٪)');
+  ok(['0xd32f2f', '0x1e9be0', '0x8a6b1e'].every(h => spread(LI.mute(+h)) < 0.72 * spread(+h)), 'mute() نفسها لسه بتشبّع ٤٠٪ (متلمستش)');
+  ok(LI.mute(0xf2f2f2) === 0xffffff && LI.lootTint(0xf2f2f2) === 0xf2f2f2, 'الأبيض: mute بيرفعه لأبيض محروق، lootTint بيسيبه');
   // وعمود الضوء بتاع العتاد لسه موجود على العتاد بس
   const vItem = addWorld('vest', 'vest1', 9, 9, {});
   const plainItem = addWorld('gear', 'battery', 9, 9, {});

@@ -570,6 +570,16 @@ export function mute(c) {
 const G_BEAM = new THREE.CylinderGeometry(0.035, 0.035, 0.95, 6, 1, true);   // 427: عمود ضوء
 const BAG_KINDS = { bag: 1, drop: 1, box: 1 };
 
+/* ٥:٥٥ (قرار بعد سؤال علي): اللوت مستثنى من تشبّع ٤٠٪ — بس **مش** بتعديل mute()
+   نفسها، لأنها مستخدمة في نقط قايمة الـHUD. الدالة دي للوت بس: بتسيب ٨٨٪ من
+   التشبّع ومن غير رفع الإضاءة (+٢٢ كان بيحوّل علبة الدوا لأبيض محروق والسلاح
+   لرمادي باهت). */
+export function lootTint(c) {
+  const k = c | 0, r = (k >> 16) & 255, g = (k >> 8) & 255, b = k & 255;
+  const m = (r + g + b) / 3, K = 0.88;
+  return (Math.round(m + (r - m) * K) << 16) | (Math.round(m + (g - m) * K) << 8) | Math.round(m + (b - m) * K);
+}
+
 // لون واحد مشترك لكل اللوت (اللون جوه الجيومتري) — مادة واحدة للعالم كله
 function lootMat() {
   if (!S.lootMat) S.lootMat = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -591,7 +601,7 @@ function mergeParts(parts) {
     g.applyMatrix4(m4);
     if (g.index) g = g.toNonIndexed();
     const pa = g.attributes.position.array, na = g.attributes.normal.array;
-    c.set(mute(p.c));
+    c.set(lootTint(p.c));
     for (let i = 0; i < pa.length; i += 3) {
       pos.push(pa[i], pa[i + 1], pa[i + 2]);
       nor.push(na[i], na[i + 1], na[i + 2]);
