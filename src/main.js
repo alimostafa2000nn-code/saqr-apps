@@ -1138,7 +1138,9 @@ function putGunInHand(pm) {
       /* الدوران بقى على الـwrap من الكاميرا (aimHeldGun). اللي هنا تصحيح محاور الموديل بس:
        موديلات بعضها ماسورتها على +Z، فبنلفها ١٨٠° من المانيفست (yaw_fix). */
     g.rotation.set(0, (md && +md.yaw_fix) || 0, 0);
-      g.position.set(-c.x * k, -c.y * k, -c.z * k);
+      /* الأوفست بيتلف بنفس لفّة الموديل: position = -k * R * center.
+         من غير اللف، مع yaw_fix = π الإزاحة على X وZ تطلع بإشارة مقلوبة. */
+      g.position.copy(c).multiplyScalar(-k).applyEuler(g.rotation);
       // الجروب بيحمل الأوفست كل فريم، والسنترة بتاعت السلاح جوّه تفضل مكانها
       const wrap = new THREE.Group();
       wrap.add(g); pm.add(wrap);
@@ -1178,14 +1180,18 @@ function putGunInHandModel(pm, src) {
     const pAvg = (Math.abs(ps.x) + Math.abs(ps.y) + Math.abs(ps.z)) / 3 || 1;
     const k = (0.78 / L) * GUN_TUNE.s / pAvg;
     g.scale.setScalar(k);
-    g.rotation.set(0, (MAN && MAN[W.id] && +MAN[W.id].yaw_fix) || 0, 0);
+    const _yaw = (MAN && MAN[W.id] && +MAN[W.id].yaw_fix) || 0;
+    g.rotation.set(0, _yaw, 0);
     /* نقطة القبضة كنسبة من طول السلاح (مش رقم ثابت): ٢٧٪ من ناحية الـstock،
        في نص العرض، وتحت المحور شوية. بنزحّها على أصل الإيد. */
     const grip = new THREE.Vector3(
       bb.min.x + sz.x * 0.5,
       bb.min.y + sz.y * 0.55,
       bb.max.z - Math.max(sz.z, 1e-4) * 0.27);   // ٢٧٪ من ناحية الـstock (الـstock عند max.z بعد التقليب)
-    g.position.set(-grip.x * k, -grip.y * k, -grip.z * k);
+    /* الأوفست لازم يتلف بنفس لفّة الموديل: position = -k * R * grip.
+       قبل كده كان -k*grip من غير لف، فمع yaw_fix = π الإزاحة على X وZ
+       كانت بإشارة مقلوبة → السلاح يعوم جنب الإيد مش فيها. */
+    g.position.copy(grip).multiplyScalar(-k).applyEuler(g.rotation);
     const wrap = new THREE.Group();
     wrap.add(g); pm.add(wrap);
     pm.userData.heldGun = wrap; pm.userData.heldHand = hand; pm.userData.heldId = W.id;
