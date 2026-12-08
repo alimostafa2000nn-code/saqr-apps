@@ -998,7 +998,9 @@ function hazeLock() {
   // cam.far (٦٠٠) بشوية، فالأرض بتختفي في لون السما بدل ما تتقطع.
   const haze = new THREE.Color();
   try { haze.copy(atmU.uBase.value); } catch (e) { haze.setHex(0xA6D6F6); }
-  const FAR = 620, NEAR = 60;
+  // ٨٧١: ٦٢٠ ← ٥٦٠. عند حد القص ٦٠٠م كان الضباب بيغطي ٩٦٫٤٪ بس ((600−60)/(620−60))
+  // فـ٣٫٦٪ من لون الأرض كان لسه باين = الحرف المستقيم عند الأفق. بـ٥٦٠ التغطية ١٠٨٪ (بتتقصّ عند ١٠٠٪).
+  const FAR = 560, NEAR = 60;
   if (!S.scene.fog || !S.scene.fog.isFog) { try { S.scene.fog = new THREE.Fog(haze.getHex(), NEAR, FAR); } catch (e) {} }
   try { S.scene.fog.color.copy(haze); } catch (e) {}
   try { S.scene.fog.near = NEAR; S.scene.fog.far = FAR; if (S.scene.fog.density == null) S.scene.fog.density = 0; } catch (e) {}

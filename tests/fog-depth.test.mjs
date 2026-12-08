@@ -10,8 +10,9 @@ const d = L.match(/const FAR = (\d+), NEAR = (\d+)/);
 ok(!!d, 'المدى معرّف');
 if (d) {
   const far = +d[1], near = +d[2];
-  ok(far > 600, 'far الضباب أطول من cam.far=600: ' + far);
-  ok(far <= 900, 'far مش أطول من الخريطة (٩٠٠م): ' + far);
+  ok(far < 600, 'far الضباب أقصر من cam.far=600 عشان حد القص يبقى مغطّى ١٠٠٪: ' + far);
+  ok(far >= 480, 'far مش قصير لدرجة إن البلدة تختفي: ' + far);
+  ok((600 - near) / (far - near) >= 1, 'التغطية عند ٦٠٠م = ' + Math.round((600 - near) / (far - near) * 100) + '٪');
   ok(near >= 40, 'near مش قريب زيادة: ' + near);
 }
 ok(/S\.scene\.fog\.near = NEAR; S\.scene\.fog\.far = FAR/.test(L), 'القيم بتتطبق على الضباب');
