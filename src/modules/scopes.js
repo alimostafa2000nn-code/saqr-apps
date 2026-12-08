@@ -69,6 +69,10 @@ function genReticle(kind) {
   return c.toDataURL('image/png');
 }
 
+// الزوم بإيد اللاعب على ٦×/٨×/١٥× بس — زي ببجي موبايل. ٢× و٣× و٤× والريد دوت
+// والهولو تكبيرهم ثابت: شريط الزوم بيتخفي عليهم ومفيش حاجة تقدر تغيّره.
+const ZOOMABLE = ['6x', '8x', '15x'];
+
 const ZERO_STEPS = [100, 200, 300, 400, 500, 600, 700, 800];
 
 const S = {
@@ -182,7 +186,7 @@ function paint() {
   if (!S.ready) return;
   const o = S.optic || OPTICS['4x'];
   S.R.ret.src = /^gen/.test(o.ret) ? genReticle(o.ret) : S.base + 'reticles/' + o.ret;
-  const multi = o.zmax > o.zmin;
+  const multi = o.zmax > o.zmin && ZOOMABLE.indexOf(S.id) >= 0;
   S.R.zoom.classList.toggle('off', !multi);
   S.R.zlbl.textContent = fmt(S.zShown) + '×';
   S.R.zlbl.style.display = multi ? '' : 'none';
@@ -210,6 +214,8 @@ function applyFov() {
 
 export function setZoom(z) {
   const o = S.optic || OPTICS['4x'];
+  // عدسة ثابتة؟ التكبير بتاعها مالوش تغيير — بترجع قيمتها زي ما هي.
+  if (ZOOMABLE.indexOf(S.id) < 0) return S.z;
   const v = clamp(+z || o.z, o.zmin, o.zmax);
   S.z = v;
   if (!S.open) S.zShown = v;
@@ -230,6 +236,9 @@ export function setOptic(id) {
 
 export function open(id) {
   build();
+  // الأساس ٦٠ = FOVBASE(70) − ١٠، يعني زاوية الكاميرا في وضع التصويب المستقر.
+  // ملاحظة: لو FOVBASE اتغير من الإعدادات (٦٠..١٠٠) لازم main.js يبعت baseFov
+  // لـ scopes.init، وإلا الزوم هيتحسب على ٦٠. مش ملفي — مذكورة في التقرير.
   if (id) setOptic(id);
   else if (!S.optic) setOptic('4x');
   if (!S.open && S.camera) S.savedFov = S.camera.fov;
@@ -340,3 +349,15 @@ export function update(dt) {
 }
 
 export default { init, update, setZoom, open, close, toggle, zeroing };
+
+// جدول التحقق: لكل عدسة، التكبير وزاوية المجال اللي الكاميرا المفروض تاخدها.
+export function fovTable(baseFov) {
+  const b = +baseFov > 0 ? +baseFov : S.baseFov;
+  const rows = [];
+  for (const id in OPTICS) {
+    const o = OPTICS[id];
+    rows.push({ id, zoom: o.z, zmin: o.zmin, zmax: o.zmax,
+      zoomable: ZOOMABLE.indexOf(id) >= 0, fov: +fovFor(o.z).toFixed(3) });
+  }
+  return { baseFov: b, rows };
+}
