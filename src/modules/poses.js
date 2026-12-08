@@ -48,7 +48,7 @@ export const ARMS_BY_CLIP = {
   idle: ARMS_STAND, walk: ARMS_IDLE, aim: ARMS_AIM,
   run: ARMS_RUN,
   crouch_idle: ARMS_IDLE, crouch_walk: ARMS_IDLE,
-  prone_idle: ARMS_IDLE, prone_crawl: ARMS_IDLE,
+  prone_idle: ARMS_IDLE, prone_crawl: ARMS_IDLE, slide_idle: ARMS_IDLE,
 };
 
 // تنفّس خفيف: بيمنع الوضعية تبان مجمّدة من غير ما تبقى رقصة.
@@ -72,8 +72,12 @@ function breathe(base, k) {
    فالكليب بيقفل الفرق بانثناء الرجلين — مش بتحريك الشخصية لتحت. */
 const CROUCH_BASE = {
   hips: [5, 0, 0],
-  thigh_l: [58, 0, 5], shin_l: [-104, 0, 0], foot_l: [46, 0, 0],
-  thigh_r: [58, 0, -5], shin_r: [-104, 0, 0], foot_r: [46, 0, 0],
+  /* الأرقام دي مقيسة على الريج والجذر عند ارتفاع القعود بالظبط (P.y=1.15 ⇒
+     root=-0.41): thigh 66 / shin -120 / foot 54 بيخلّي طرف القدم على y≈+0.01
+     زي الوقوف (+0.037)، يعني القدمين على الأرض مش معلّقين ولا غاطسين.
+     foot = -(thigh+shin) عشان نعل القدم يفضل موازي الأرض. */
+  thigh_l: [66, 0, 5], shin_l: [-120, 0, 0], foot_l: [54, 0, 0],
+  thigh_r: [66, 0, -5], shin_r: [-120, 0, 0], foot_r: [54, 0, 0],
   spine: [5, 0, 0], chest: [10, 0, 0], head: [-10, 0, 0],
   upperarm_l: [8, 0, -64], forearm_l: [44, 0, 0], hand_l: [0, 0, 6],
   upperarm_r: [8, 0, 64], forearm_r: [52, 0, 0], hand_r: [0, 0, -6],
@@ -84,10 +88,13 @@ const CROUCH_BASE = {
 function crouchStep(k) {
   const o = {};
   for (const b in CROUCH_BASE) o[b] = CROUCH_BASE[b].slice();
-  o.thigh_l = [58 + 14 * k, 0, 5];
-  o.thigh_r = [58 - 14 * k, 0, -5];
-  o.shin_l = [-104 + 10 * k, 0, 0];
-  o.shin_r = [-104 - 10 * k, 0, 0];
+  const tl = 66 + 12 * k, tr = 66 - 12 * k;
+  const sl = -120 + 9 * k, sr = -120 - 9 * k;
+  o.thigh_l = [tl, 0, 5]; o.thigh_r = [tr, 0, -5];
+  o.shin_l = [sl, 0, 0]; o.shin_r = [sr, 0, 0];
+  // نعل القدم يفضل موازي الأرض في كل مفتاح: foot = -(thigh+shin)
+  o.foot_l = [Math.min(70, -(tl + sl)), 0, 0];
+  o.foot_r = [Math.min(70, -(tr + sr)), 0, 0];
   o.chest = [10 - 1.5 * Math.abs(k), 0, 0];
   return o;
 }
@@ -103,6 +110,19 @@ const PRONE_BASE = {
   spine: [4, 0, 0], chest: [-6, 0, 0], head: [-52, 0, 0],
   upperarm_l: [-8, 0, -66], forearm_l: [46, 0, 0], hand_l: [0, 0, 6],
   upperarm_r: [-8, 0, 66], forearm_r: [54, 0, 0], hand_r: [0, 0, -6],
+};
+
+/* الزحلقة: رجل ممدودة لقدام والكعب على الأرض، والتانية مطوية تحت الجسم،
+   والجسم مايل لورا. الكليب مصمّم يشتغل والجذر عند ارتفاع القعود (P.crouch=1،
+   root=-0.41) — نفس ارتفاع crouch_idle، فمحتاجش أي تحريك للجذر.
+   ملاحظة: لو اتشغّل والجذر واقف (root=0.128) الجسم هيبان معلّق ٠٫٥م. */
+const SLIDE_BASE = {
+  hips: [-14, 0, 0],
+  thigh_l: [94, 0, 6], shin_l: [-12, 0, 0], foot_l: [-46, 0, 0],
+  thigh_r: [34, 0, -6], shin_r: [-148, 0, 0], foot_r: [70, 0, 0],
+  spine: [-8, 0, 0], chest: [-6, 0, 0], head: [16, 0, 0],
+  upperarm_l: [-34, 0, -42], forearm_l: [26, 0, 0], hand_l: [0, 0, 8],
+  upperarm_r: [10, 0, 62], forearm_r: [50, 0, 0], hand_r: [0, 0, -6],
 };
 
 export const POSES = {
@@ -146,6 +166,15 @@ export const POSES = {
       [1.0, breathe(PRONE_BASE, 0.8)],
       [1.9, breathe(PRONE_BASE, 0.15)],
       [2.8, PRONE_BASE],
+    ],
+  },
+  slide_idle: {
+    ar: 'زحلقة',
+    dur: 0.9,
+    keys: [
+      [0.0, SLIDE_BASE],
+      [0.45, breathe(SLIDE_BASE, 1)],
+      [0.9, SLIDE_BASE],
     ],
   },
 };
