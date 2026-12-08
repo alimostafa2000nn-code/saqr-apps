@@ -754,6 +754,106 @@ export function itemLabel(it) {
 }
 
 // بيحط عنصر في عالم اللوت (نفس مصفوفة main.js عشان الأنيميشن والمسافات تشتغل)
+
+/* ============ ٩:٣٠ صندوق اللوت (كابينة بغطا بيتفتح) ============
+   طلب علي: نقط اللوت كانت من غير شكل يتقري من بعيد. الصندوق دلوقتي: جسم + غطا بمفصلة
+   (ميشين)، الخشب للعادي والمعدن بحزام دهبي وعمود ضوء خفيف للنادر، والغطا بيتفتح لما
+   اللاعب يقرب وفوقه مؤشر فتح (مشترك: ميش واحد بيتنقل لأقرب صندوق). ميكانيكا اللوت
+   ما اتلمستش: الشكل بس. main.js بيلف كل اللوت ويطلّعه ينزل ويطلع — الصندوق مش لازم
+   يلف ولا يطفو، فبنثبّت دوران ومكان الـgroup من جوه (من غير ما نلمس main.js). */
+const CRATE = { geo: {}, beam: null, beamMat: null, marker: null, near: 3.4, mark: 7.5, openAng: 1.05 };
+function crateGeos(rare) {
+  const k = rare ? 'rare' : 'common';
+  if (CRATE.geo[k]) return CRATE.geo[k];
+  const W0 = rare ? 0x56677a : 0x7a6444, W1 = rare ? 0xd9a11b : 0x4f3f2a, W2 = rare ? 0x3a4654 : 0x5e4c34;
+  const body = mergeParts([
+    { g: B(0.56, 0.30, 0.42), y: 0.15, c: W0 },
+    { g: B(0.60, 0.05, 0.46), y: 0.07, c: W1 },                 // حزام سفلي
+    { g: B(0.60, 0.05, 0.46), y: 0.25, c: W1 },                 // حزام علوي
+    { g: B(0.05, 0.31, 0.05), x: -0.27, y: 0.155, z: -0.20, c: W2 },
+    { g: B(0.05, 0.31, 0.05), x: 0.27, y: 0.155, z: -0.20, c: W2 },
+    { g: B(0.05, 0.31, 0.05), x: -0.27, y: 0.155, z: 0.20, c: W2 },
+    { g: B(0.05, 0.31, 0.05), x: 0.27, y: 0.155, z: 0.20, c: W2 },
+    { g: B(0.48, 0.02, 0.34), y: 0.295, c: 0x14100c },          // داخل الصندوق غامق
+    { g: B(0.10, 0.06, 0.08), x: -0.12, y: 0.32, z: 0.02, c: 0xd9a11b },   // لمعة لوت جوه
+    { g: B(0.08, 0.05, 0.08), x: 0.06, y: 0.31, z: -0.05, c: 0x1e9be0 },
+    { g: B(0.07, 0.05, 0.10), x: 0.15, y: 0.31, z: 0.06, c: 0xd32f2f },
+  ]);
+  // الغطا: نقطة المفصلة على الحرف الخلفي (z=0)، والغطا ممتد ناحية +z
+  const lid = mergeParts([
+    { g: B(0.58, 0.05, 0.44), y: 0.025, z: 0.22, c: W0 },
+    { g: B(0.60, 0.05, 0.10), y: 0.03, z: 0.08, c: W1 },
+    { g: B(0.60, 0.05, 0.10), y: 0.03, z: 0.36, c: W1 },
+    { g: B(0.10, 0.05, 0.04), y: 0.02, z: 0.45, c: rare ? 0xffd34a : 0x2a2f36 },   // القفل
+  ]);
+  return (CRATE.geo[k] = { body, lid });
+}
+function crateBeam() {
+  if (!CRATE.beam) {
+    CRATE.beam = new THREE.CylinderGeometry(0.05, 0.05, 1.5, 8, 1, true);
+    CRATE.beamMat = new THREE.MeshBasicMaterial({ color: 0xffc83a, transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending });
+  }
+  return CRATE.beam;
+}
+function buildCrate(g, tier, baseY) {
+  const rare = tier === 'rare' || tier === 'epic';
+  const gg = crateGeos(rare);
+  const inner = new THREE.Group();
+  inner.rotation.y = Math.random() * 6.28;
+  const body = new THREE.Mesh(gg.body, lootMat());
+  const lid = new THREE.Mesh(gg.lid, lootMat());
+  lid.position.set(0, 0.30, -0.22);
+  inner.add(body); inner.add(lid);
+  if (rare) {
+    const beam = new THREE.Mesh(crateBeam(), CRATE.beamMat);
+    beam.position.y = 0.75;
+    g.add(beam);
+  }
+  g.add(inner);
+  // main.js بيكتب rotation.y و position.y كل فريم لكل لوت: بنتجاهل الكتابة دي للصندوق
+  try {
+    Object.defineProperty(g.rotation, 'y', { get() { return 0; }, set() {}, configurable: true });
+    Object.defineProperty(g.position, 'y', { get() { return baseY; }, set() {}, configurable: true });
+  } catch (e) {}
+  return { inner, body, lid, rare, ang: 0 };
+}
+function crateMarker() {
+  if (CRATE.marker) return CRATE.marker;
+  const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.1, 0),
+    new THREE.MeshBasicMaterial({ color: 0xffe9a8, transparent: true, opacity: 0.95, depthWrite: false }));
+  m.scale.set(0.8, 1.4, 0.8); m.visible = false; m.renderOrder = 6;
+  try { if (S.scene) S.scene.add(m); } catch (e) {}
+  CRATE.marker = m;
+  return m;
+}
+export function tickCrates(dt, P) {
+  const loot = S.loot || (S.ctx && S.ctx.loot);
+  if (!loot || !P) return null;
+  let best = null, bd = 1e9;
+  for (const it of loot) {
+    const c = it && it.crate;
+    if (!c || !it.m) continue;
+    const dx = it.m.position.x - P.x, dz = it.m.position.z - P.z;
+    const d = Math.sqrt(dx * dx + dz * dz);
+    const want = (it.open || d < CRATE.near) ? CRATE.openAng : 0;
+    c.ang += (want - c.ang) * Math.min(1, (dt || 0.016) * 7);
+    c.lid.rotation.x = -c.ang;
+    if (!it.open && d < CRATE.mark && d < bd) { bd = d; best = it; }
+  }
+  const mk = CRATE.marker || (best ? crateMarker() : null);
+  if (mk) {
+    if (best && mk.parent !== S.scene) { try { S.scene.add(mk); } catch (e) {} }
+    mk.visible = !!best;
+    if (best) {
+      const t = (typeof performance !== 'undefined' ? performance.now() : 0) / 1000;
+      mk.position.set(best.m.position.x, best.m.position.y + 0.85 + Math.sin(t * 3) * 0.06, best.m.position.z);
+      mk.rotation.y = t * 2;
+    }
+  }
+  if (CRATE.beamMat) CRATE.beamMat.opacity = 0.26 + 0.1 * Math.sin((typeof performance !== 'undefined' ? performance.now() : 0) / 450);
+  return best;
+}
+
 export function addWorld(kind, id, x, z, opts) {
   opts = opts || {};
   const loot = S.loot || (S.ctx && S.ctx.loot);
@@ -765,8 +865,9 @@ export function addWorld(kind, id, x, z, opts) {
   const lvl = (def && def.lvl) || opts.lvl || 0;
   const color = armor ? levelColor(kind, lvl) : (COLOR[kind] || 0x9a9a9a);
   const g = new THREE.Group();
-  const box = new THREE.Mesh(lootGeo(kind, lvl, color), lootMat());
-  g.add(box);
+  let crate = null;
+  if (kind === 'box') crate = buildCrate(g, (opts && opts.tier) || 'common', opts.y || 0);
+  else g.add(new THREE.Mesh(lootGeo(kind, lvl, color), lootMat()));
   /* ٥:٠٧ (طلب علي): مفيش نص طاير في الـ3D خالص — كان تكرار سيئ للافتة الـHUD.
      الاسم بيتقري من لافتة الـHUD بس. عمود الضوء بتاع العتاد سايبه زي ما هو
      (مش جزء من الطلب ده، وله باندل تاني). */
@@ -783,6 +884,7 @@ export function addWorld(kind, id, x, z, opts) {
   g.position.set(x, y, z);
   S.scene.add(g);
   const it = { m: g, kind, id, n, tier: opts.tier || 'common', spin: Math.random() * 6.28, label, def, bag: opts.bag || null, box: !!opts.box };
+  if (crate) it.crate = crate;
   loot.push(it);
   return it;
 }
@@ -2255,6 +2357,7 @@ export function tick(dt, now) {
   watchBotDeaths();
   updateDrops(dt, now);
   tickLabels(P);
+  try { tickCrates(dt, P); } catch (e) {}
 
   // الصندوق: بينزل في نص الماتش وآخر واحد قبل المرحلة الأخيرة (721، 740)
   let phase = null, t = 0;

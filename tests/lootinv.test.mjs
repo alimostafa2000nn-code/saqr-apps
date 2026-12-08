@@ -599,7 +599,7 @@ ok(LI.ARMOR_BREAK_FADE_MS === 400, 'زمن ومضة الكسر ٠.٤ث');
 /* ---- ٥:٣٥: شكل الغنيمة لكل فئة، مش مكعب أبيض واحد (طلب علي) ---- */
 {
   LI.resetMatch();
-  const kinds = ['weapon', 'ammo', 'med', 'boost', 'gear', 'vest', 'helmet', 'backpack', 'pan', 'ghillie', 'ballistic', 'bag', 'drop', 'box'];
+  const kinds = ['weapon', 'ammo', 'med', 'boost', 'gear', 'vest', 'helmet', 'backpack', 'pan', 'ghillie', 'ballistic', 'bag', 'drop'];   // ٩:٣٠: 'box' بقى صندوق بغطا (ميشين) وليه بلوك اختبار تحت
   const body = (it) => {
     const kids = (it && it.m && it.m.children) || [];
     return kids.filter(k => k.isMesh && k.material && k.material.vertexColors);
@@ -699,6 +699,47 @@ ok(LI.ARMOR_BREAK_FADE_MS === 400, 'زمن ومضة الكسر ٠.٤ث');
   ok(D2.WEAPONS.vss.ammo === '9mm', 'VSS على 9mm');
   ok(LI.ammoStackFor('s686').id === '12g' && LI.ammoStackFor('s686').n >= 10, 'ذخيرة S686: ' + JSON.stringify(LI.ammoStackFor('s686')));
   ok(LI.ammoStackFor('knife') === null, 'السكينة من غير ذخيرة');
+  LI.resetMatch();
+}
+
+
+/* ---- ٩:٣٠: صندوق اللوت: كابينة بغطا بيتفتح، نادر غير العادي، ومش بيلف ولا بيطفو ---- */
+{
+  const cscene = { kids: [], add(o) { this.kids.push(o); o.parent = this; }, remove(o) { const i = this.kids.indexOf(o); if (i >= 0) this.kids.splice(i, 1); o.parent = null; } };
+  LI.__test.setCtx({ scene: cscene, loot: [], boxes: [], P: { x: 100, z: 100 }, map: {} });
+  LI.resetMatch();
+  const P0 = { x: 100, z: 100 };
+  const cm = addWorld('box', 'box', 3, 3, { tier: 'common' });
+  const rr2 = addWorld('box', 'box', 8, 3, { tier: 'rare' });
+  const meshesOf = (it) => { const o = []; it.m.traverse(k => { if (k.isMesh) o.push(k); }); return o; };
+  ok(cm && cm.crate && rr2 && rr2.crate, 'الصندوق ليه crate');
+  ok(meshesOf(cm).length === 2, 'الصندوق العادي: جسم + غطا (' + meshesOf(cm).length + ' ميش)');
+  ok(meshesOf(rr2).length === 3, 'الصندوق النادر: جسم + غطا + عمود ضوء (' + meshesOf(rr2).length + ')');
+  ok(cm.crate.body.geometry !== rr2.crate.body.geometry, 'شكل/لون النادر غير العادي');
+  const bbc = new THREE.Box3().setFromBufferAttribute(cm.crate.body.geometry.attributes.position);
+  ok(bbc.min.y >= -0.01 && bbc.max.y < 0.4 && (bbc.max.x - bbc.min.x) > 0.5, 'الصندوق على الأرض ومقاسه كابينة: ' + (bbc.max.x - bbc.min.x).toFixed(2) + '×' + bbc.max.y.toFixed(2));
+  ok(!meshesOf(cm).some(k => k.isSprite) && cm.label === null, 'مفيش لافتة/Sprite 3D على الصندوق');
+  // main.js بيلف ويطلّع: الصندوق يتجاهل
+  cm.m.rotation.y = 3.3; cm.m.position.y = 0.5;
+  ok(cm.m.rotation.y === 0 && cm.m.position.y === 0, 'الصندوق مش بيلف ولا بيطفو (main بيكتب، بيتجاهل)');
+  // الغطا: بعيد مقفول، قريب مفتوح، وبيتقفل تاني
+  for (let i = 0; i < 60; i++) LI.tickCrates(0.05, P0);
+  ok(Math.abs(cm.crate.lid.rotation.x) < 0.02, 'اللاعب بعيد: الغطا مقفول');
+  for (let i = 0; i < 80; i++) LI.tickCrates(0.05, { x: 3, z: 5 });
+  ok(cm.crate.lid.rotation.x < -0.9, 'اللاعب قريب: الغطا اتفتح (' + cm.crate.lid.rotation.x.toFixed(2) + ')');
+  // مؤشر الفتح: ميش واحد مشترك على أقرب صندوق
+  const best = LI.tickCrates(0.05, { x: 3, z: 5 });
+  const mk = cscene.kids.find(k => k.geometry && k.geometry.type === 'OctahedronGeometry');
+  ok(best === cm && mk && mk.visible && Math.abs(mk.position.x - 3) < 0.01, 'مؤشر الفتح ظاهر فوق أقرب صندوق');
+  LI.tickCrates(0.05, P0);
+  ok(!mk.visible, 'المؤشر بيختفي لما اللاعب يبعد');
+  for (let i = 0; i < 80; i++) LI.tickCrates(0.05, P0);
+  ok(Math.abs(cm.crate.lid.rotation.x) < 0.02, 'الغطا بيتقفل لما يبعد');
+  // اتفتح من اللعبة: يفضل مفتوح ومفيش مؤشر
+  cm.items = []; cm.open = true;
+  for (let i = 0; i < 80; i++) LI.tickCrates(0.05, P0);
+  ok(cm.crate.lid.rotation.x < -0.9, 'صندوق اتفتح يفضل مفتوح');
+  ok(LI.tickCrates(0.05, { x: 3, z: 5 }) !== cm, 'مفيش مؤشر فتح على صندوق اتفتح');
   LI.resetMatch();
 }
 
