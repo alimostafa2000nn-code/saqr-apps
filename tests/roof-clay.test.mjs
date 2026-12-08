@@ -60,7 +60,13 @@ ok(/clayRoof\(/.test(src), 'interiors.js بينادي clayRoof');
 ok(/clayRoof\(b\.x/.test(src), 'الاختيار من إحداثيات البيت (b.x)');
 ok(!/shade\(pal\.roof/.test(src), 'السقف مابقاش يقرا pal.roof (ده كان مصدر الخمس بيوت الفاتحة)');
 ok(/roofCol = clayRoof\(/.test(src), 'roofCol نفسه هو لون الطين');
-ok(/make\(concArr, roofMat, 'roof', wallGeo\)/.test(src), 'السقف لسه من غير نوع (kindOwned) فمادته تفضل');
+/* ٩٢٤ مع ٩٣٠: السقف نوعه roof_clay (قرار الوالد: الهوية باسم عيلة، roof_timber بعدين).
+   اللي يهم مش وجود النوع ولا غيابه — اللي يهم إن الـPBR مش بيملكه، فمادة الباني تفضل.
+   الاختبار ده كان بيتأكد من الشكل (من غير نوع) وبقى بيتأكد من الخاصية. */
+const _W = await import('../src/modules/world.js');
+const _k = (src.match(/make\(concArr, roofMat, 'roof', wallGeo(?:, '([a-z_]+)')?\)/) || [])[1] || null;
+ok(_k === null || (_W.FLAT_KINDS[_k] != null && _W.PBR_FOR[_k] == null),
+  'السقف مش مملوك للـPBR فمادته تفضل (' + (_k ? ('نوع ' + _k + ' في FLAT_KINDS ومش في PBR_FOR') : 'kindOwned') + ')');
 
 if (fail) process.exitCode = 1;
 console.log(fail ? ('\nRED — ' + fail + ' فشل، ' + pass + ' نجح') : ('\nGREEN ' + pass + '/' + pass));
