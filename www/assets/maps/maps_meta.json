@@ -2,7 +2,7 @@
  "format": "maydan-saqr-maps-meta/1",
  "note_ar": "أسماء الأماكن ونقاط السيطرة لكل خريطة، مستخرجة من www/assets/maps/*.json. الميني ماب بيقرأ منها.",
  "source": "www/assets/maps/*.json",
- "count": 12,
+ "count": 13,
  "maps": {
   "map_arena_yard": {
    "map_id": "map_arena_yard",
@@ -1240,6 +1240,55 @@
     }
    ],
    "flags": []
+  },
+  "map_arena_saha": {
+   "map_id": "map_arena_saha",
+   "mode_id": "mode_arena",
+   "name_ar": "ساحة صقر",
+   "name_en": "Saqr Arena",
+   "size_m": [
+    64,
+    64
+   ],
+   "bounds": {
+    "min": [
+     -32.0,
+     -32.0
+    ],
+    "max": [
+     32.0,
+     32.0
+    ]
+   },
+   "areas": [
+    {
+     "id": "zone_warehouse",
+     "name_ar": "المخزن",
+     "x": 0,
+     "z": 0,
+     "w": 34,
+     "d": 20,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_north",
+     "name_ar": "ناحية أ",
+     "x": 0,
+     "z": -20,
+     "w": 64,
+     "d": 24,
+     "kind": "zone"
+    },
+    {
+     "id": "zone_south",
+     "name_ar": "ناحية ب",
+     "x": 0,
+     "z": 20,
+     "w": 64,
+     "d": 24,
+     "kind": "zone"
+    }
+   ]
   }
  }
 }
