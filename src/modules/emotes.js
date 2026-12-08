@@ -50,11 +50,11 @@ export const EMOTES = {
       // طلعة + رفع الدراع اليمين
       K(3, { thigh_l: [-4, 0, 0], shin_l: [9, 0, 0], thigh_r: [-4, 0, 0], shin_r: [9, 0, 0], spine: [-3, -4, 0], chest: [0, 3, 0], head: [3, 4, 0], upperarm_l: [0, 0, 18], forearm_l: [0, 0, -78], upperarm_r: [0, 0, -58], forearm_r: [0, 0, 52] }),
       // رفعة ركبة شمال + ضربة دراع
-      K(4, { thigh_l: [-30, 0, 0], shin_l: [46, 0, 0], thigh_r: [-6, 0, 0], shin_r: [14, 0, 0], spine: [2, 12, 0], chest: [0, -10, 0], head: [-2, -12, 0], upperarm_l: [0, 0, 46], forearm_l: [0, 0, -68], upperarm_r: [0, 0, -8], forearm_r: [0, 0, 100] }),
+      K(4, { thigh_l: [-55, 0, 0], shin_l: [70, 0, 0], thigh_r: [-6, 0, 0], shin_r: [14, 0, 0], spine: [2, 12, 0], chest: [0, -10, 0], head: [-2, -12, 0], upperarm_l: [0, 0, 46], forearm_l: [0, 0, -68], upperarm_r: [0, 0, -8], forearm_r: [0, 0, 100] }),
       // الاتنين فوق (raise the roof) — فرق واضح عن باقي المفاتيح
       K(5, { thigh_l: [-6, 0, 0], shin_l: [12, 0, 0], thigh_r: [-6, 0, 0], shin_r: [12, 0, 0], spine: [-2, 0, 0], chest: [0, 0, 0], head: [4, 0, 0], upperarm_l: [0, 0, 72], forearm_l: [0, 0, -34], upperarm_r: [0, 0, -72], forearm_r: [0, 0, 34] }),
       // رفعة ركبة يمين + ضربة الدراع التاني
-      K(6, { thigh_l: [-6, 0, 0], shin_l: [14, 0, 0], thigh_r: [-30, 0, 0], shin_r: [46, 0, 0], spine: [2, -12, 0], chest: [0, 10, 0], head: [-2, 12, 0], upperarm_l: [0, 0, 8], forearm_l: [0, 0, -100], upperarm_r: [0, 0, -46], forearm_r: [0, 0, 68] }),
+      K(6, { thigh_l: [-6, 0, 0], shin_l: [14, 0, 0], thigh_r: [-55, 0, 0], shin_r: [70, 0, 0], spine: [2, -12, 0], chest: [0, 10, 0], head: [-2, 12, 0], upperarm_l: [0, 0, 8], forearm_l: [0, 0, -100], upperarm_r: [0, 0, -46], forearm_r: [0, 0, 68] }),
       // استقرار قبل اللفة — دراعين على الوسط بزاوية مختلفة
       K(7, { thigh_l: [-10, 0, 0], shin_l: [20, 0, 0], thigh_r: [-10, 0, 0], shin_r: [20, 0, 0], spine: [2, 0, 0], chest: [0, 0, 0], head: [0, 6, 0], upperarm_l: [0, 0, 28], forearm_l: [0, 0, -88], upperarm_r: [0, 0, -28], forearm_r: [0, 0, 88] }),
     ],
@@ -63,14 +63,22 @@ export const EMOTES = {
   dance_floss: {
     ar: 'فلوس', dur: 4.0, loop: true,
     keys: [
-      K(0, { upperarm_l: [0, 0, -55], forearm_l: [0, 0, -30], upperarm_r: [0, 0, 20], forearm_r: [0, 0, 55], hips: [0, 22, 0], spine: [0, 12, 0], spine1: [0, 8, 0], chest: [0, 6, 0], head: [0, -14, 0], thigh_l: [-10, 0, 0], shin_l: [16, 0, 0], thigh_r: [6, 0, 0] }),
-      K(1, { upperarm_l: [0, 0, -55], forearm_l: [0, 0, -85], upperarm_r: [0, 0, 55], forearm_r: [0, 0, 85], hips: [0, -22, 0], spine: [0, -12, 0], spine1: [0, -8, 0], chest: [0, -6, 0], head: [0, 14, 0], thigh_l: [6, 0, 0], thigh_r: [-10, 0, 0], shin_r: [16, 0, 0] }),
-      K(2, { upperarm_l: [0, 0, -55], forearm_l: [0, 0, -30], upperarm_r: [0, 0, 20], forearm_r: [0, 0, 55], hips: [0, 22, 0], spine: [0, 12, 0], spine1: [0, 8, 0], chest: [0, 6, 0], head: [0, -14, 0], thigh_l: [-10, 0, 0], shin_l: [16, 0, 0], thigh_r: [6, 0, 0] }),
-      K(3, { upperarm_l: [0, 0, -55], forearm_l: [0, 0, -85], upperarm_r: [0, 0, 55], forearm_r: [0, 0, 85], hips: [0, -22, 0], spine: [0, -12, 0], spine1: [0, -8, 0], chest: [0, -6, 0], head: [0, 14, 0], thigh_l: [6, 0, 0], thigh_r: [-10, 0, 0], shin_r: [16, 0, 0] }),
-      K(4, { upperarm_l: [0, 0, -55], forearm_l: [0, 0, -30], upperarm_r: [0, 0, 20], forearm_r: [0, 0, 55], hips: [0, 22, 0], spine: [0, 12, 0], spine1: [0, 8, 0], chest: [0, 6, 0], head: [0, -14, 0], thigh_l: [-10, 0, 0], shin_l: [16, 0, 0], thigh_r: [6, 0, 0] }),
-      K(5, { upperarm_l: [0, 0, -55], forearm_l: [0, 0, -85], upperarm_r: [0, 0, 55], forearm_r: [0, 0, 85], hips: [0, -22, 0], spine: [0, -12, 0], spine1: [0, -8, 0], chest: [0, -6, 0], head: [0, 14, 0], thigh_l: [6, 0, 0], thigh_r: [-10, 0, 0], shin_r: [16, 0, 0] }),
-      K(6, { upperarm_l: [0, 0, -55], forearm_l: [0, 0, -30], upperarm_r: [0, 0, 20], forearm_r: [0, 0, 55], hips: [0, 22, 0], spine: [0, 12, 0], spine1: [0, 8, 0], chest: [0, 6, 0], head: [0, -14, 0], thigh_l: [-10, 0, 0], shin_l: [16, 0, 0], thigh_r: [6, 0, 0] }),
-      K(7, { upperarm_l: [0, 0, -55], forearm_l: [0, 0, -85], upperarm_r: [0, 0, 55], forearm_r: [0, 0, 85], hips: [0, -22, 0], spine: [0, -12, 0], spine1: [0, -8, 0], chest: [0, -6, 0], head: [0, 14, 0], thigh_l: [6, 0, 0], thigh_r: [-10, 0, 0], shin_r: [16, 0, 0] }),
+      // ١) الدراعين واطيين قدام الوسط والجسم ملفوف لشمال، الورك رايح يمين
+      K(0, { upperarm_l: [0, 70, -55], forearm_l: [0, 0, -85], upperarm_r: [0, -70, 55], forearm_r: [0, 0, 85], hips: [0, 16, 6], spine: [0, -11, -4], spine1: [0, -6, 0], chest: [0, -5, 0], head: [0, 12, 0], thigh_l: [-6, 0, 0], shin_l: [10, 0, 0], thigh_r: [-3, 0, 0], shin_r: [6, 0, 0] }),
+      // ٢) نفس الجهة أوطى وأعمق + نزلة على الركب
+      K(1, { upperarm_l: [0, 20, -10], forearm_l: [0, 0, -34], upperarm_r: [0, -70, 18], forearm_r: [0, 0, 100], hips: [0, 20, 9], spine: [0, -14, -5], spine1: [0, -8, 0], chest: [0, -6, 0], head: [0, 14, 0], thigh_l: [-13, 0, 0], shin_l: [24, 0, 0], thigh_r: [-8, 0, 0], shin_r: [15, 0, 0] }),
+      // ٣) عدّية النص: الاتنين عابرين قدام الصدر والإيدين جنب بعض، الجسم قايم
+      K(2, { upperarm_l: [0, 72, -30], forearm_l: [0, 0, -100], upperarm_r: [0, -72, 30], forearm_r: [0, 0, 100], hips: [0, 0, 0], spine: [0, 0, 0], spine1: [0, 0, 0], chest: [0, 0, 0], head: [0, 0, 0], thigh_l: [-4, 0, 0], shin_l: [8, 0, 0], thigh_r: [-4, 0, 0], shin_r: [8, 0, 0] }),
+      // ٤) رمية ليمين (مراية ١)
+      K(3, { upperarm_l: [0, 78, -30], forearm_l: [0, 0, -95], upperarm_r: [0, -10, -12], forearm_r: [0, 0, 16], hips: [0, -16, -6], spine: [0, 11, 4], spine1: [0, 6, 0], chest: [0, 5, 0], head: [0, -12, 0], thigh_l: [-3, 0, 0], shin_l: [6, 0, 0], thigh_r: [-6, 0, 0], shin_r: [10, 0, 0] }),
+      // ٥) مراية ٢ (أوطى وأعمق)
+      K(4, { upperarm_l: [0, 70, -18], forearm_l: [0, 0, -100], upperarm_r: [0, -20, 10], forearm_r: [0, 0, 34], hips: [0, -20, -9], spine: [0, 14, 5], spine1: [0, 8, 0], chest: [0, 6, 0], head: [0, -14, 0], thigh_l: [-8, 0, 0], shin_l: [15, 0, 0], thigh_r: [-13, 0, 0], shin_r: [24, 0, 0] }),
+      // ٦) أكسنت: الاتنين فوق في V، الجسم لفّة بسيطة، نزلة خفيفة
+      K(5, { upperarm_l: [0, 0, 62], forearm_l: [0, 0, -34], upperarm_r: [0, 0, -62], forearm_r: [0, 0, 34], hips: [0, 0, 0], spine: [-5, 0, 0], spine1: [0, 0, 0], chest: [0, 0, 0], head: [-7, 0, 0], thigh_l: [-7, 0, 0], shin_l: [14, 0, 0], thigh_r: [-7, 0, 0], shin_r: [14, 0, 0] }),
+      // ٧) رمية شمال عالية + رفعة ركبة يمين (الوزن على الشمال)
+      K(6, { upperarm_l: [0, 12, 34], forearm_l: [0, 0, -10], upperarm_r: [0, -80, 40], forearm_r: [0, 0, 90], hips: [0, 16, 7], spine: [0, -11, -4], spine1: [0, -7, 0], chest: [0, -5, 0], head: [0, 13, 0], thigh_r: [-28, 0, 0], shin_r: [42, 0, 0], thigh_l: [-3, 0, 0], shin_l: [6, 0, 0] }),
+      // ٨) استقرار: الإيدين على الوسط، الركب متنية، ميل قدام بسيط
+      K(7, { upperarm_l: [0, 0, -42], forearm_l: [0, 0, -72], upperarm_r: [0, 0, 42], forearm_r: [0, 0, 72], hips: [0, -6, -3], spine: [7, 4, 0], spine1: [3, 0, 0], chest: [0, 2, 0], head: [4, -4, 0], thigh_l: [-11, 0, 0], shin_l: [20, 0, 0], thigh_r: [-11, 0, 0], shin_r: [20, 0, 0] }),
     ],
   },
   // تصفيق: إيدين بتتقابل قدام الصدر ٤ مرات والجسم بيتمايل
