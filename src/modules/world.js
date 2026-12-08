@@ -1818,16 +1818,22 @@ export function dressBuildings(j) {
     if (i % 5 !== 0) b.material = mats[i % mats.length];
     const w = b.size[0], h = b.size[1], d = b.size[2];
     const ry = (b.rotation_y || 0) * Math.PI / 180, cs = Math.cos(ry), sn = Math.sin(ry);
+    // put() بيمرّر كل مقاس على S() (×M) والمواضع لأ، وb.size أصلاً بالمتر النهائي — فالـW()
+    // بتقسّم على M عشان الناتج يطلع بالمتر المضبوط مهما كان مقاس الخريطة.
+    const W = (v) => v / M;
     const put = (lx, ly, lz, ww, hh, dd, m, sh) => {
       const x = b.position[0] + lx * cs + lz * sn, z = b.position[2] - lx * sn + lz * cs;
       j.walls.push({ id: 'dw_' + j.walls.length, position: [+x.toFixed(2), +ly.toFixed(2), +z.toFixed(2)], size: [S(ww), S(hh), S(dd)], rotation_y: b.rotation_y || 0, material: m, solid: false, shade: sh });
     };
     // ١) سور سطحي (parapet) على الأربع حواف
+    // ٨٨٥: السور كان بيمرّر w خام على S() (×M) — طوله M × عرض المبنى وسمكه 0.22×M.
+    // على arena_yard (M=1.25) بيطلع 9.5م على مبنى 7.6م (0.95م طايرة لكل ناحية)،
+    // وعلى classic_falcon_b (M=1.5) 11.4م (1.90م لكل ناحية). دلوقتي كل مقاس بالمتر النهائي.
     const t = 0.22, ph = 0.85;
-    put(0, h + S(ph) / 2, d / 2 - S(t) / 2, w, ph, t, 'concrete');
-    put(0, h + S(ph) / 2, -(d / 2 - S(t) / 2), w, ph, t, 'concrete');
-    put(w / 2 - S(t) / 2, h + S(ph) / 2, 0, t, ph, d, 'concrete');
-    put(-(w / 2 - S(t) / 2), h + S(ph) / 2, 0, t, ph, d, 'concrete');
+    put(0, h + ph / 2, d / 2 - t / 2, W(w), W(ph), W(t), 'concrete');
+    put(0, h + ph / 2, -(d / 2 - t / 2), W(w), W(ph), W(t), 'concrete');
+    put(w / 2 - t / 2, h + ph / 2, 0, W(t), W(ph), W(d), 'concrete');
+    put(-(w / 2 - t / 2), h + ph / 2, 0, W(t), W(ph), W(d), 'concrete');
     // ٢) خزان ميه + تكييف + بيت درج — حسب النموذج
     if (i % 3 !== 2) put(w * 0.2, h + S(0.65), -d * 0.2, 1.5, 1.3, 1.5, 'metal');
     if (i % 2 === 0) put(-w * 0.25, h + S(0.4), d * 0.16, 1.1, 0.75, 0.85, 'metal');
@@ -1848,7 +1854,6 @@ export function dressBuildings(j) {
        في نفس مادة المبنى، والغمق بيجي من الـvertex colour (0.78) مش من مادة تانية.
        put() بيمرّر كل مقاس على S() (×M) والمواضع لأ، وb.size أصلاً بالمتر النهائي — فالـW()
        بتقسّم على M عشان الناتج يطلع بالمتر المضبوط (٦سم/١٢سم) ومطابق لعرض المبنى نفسه. */
-    const W = (v) => v / M;
     const trim = b.material, SH = 0.78;
     if (h >= 2.9) {
       const by = 2.5, bh = W(0.12), bo = W(0.06);
