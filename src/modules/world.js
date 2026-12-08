@@ -2202,6 +2202,58 @@ function spaceOutBuildings(j, MIN, CAP) {
   return st;
 }
 
+// ٨٦١: حيطة بتتقاطع مع مبنى — بتتقصّ عند وش المبنى بدل ما تطلع من نص البيت.
+// قياس قبل: ٢٨ حيطة بتتقاطع، ١٤ منها باينة من برّه.
+function trimWallsOutOfBuildings(j) {
+  const B = j.buildings || [], W = j.walls || [];
+  if (!B.length || !W.length) return 0;
+  const inside = (px, pz, b, pad) => {
+    const c = Math.cos(b.r || 0), s = Math.sin(b.r || 0), dx = px - b.position[0], dz = pz - b.position[2];
+    const lx = dx * c + dz * s, lz = -dx * s + dz * c;
+    return Math.abs(lx) <= b.size[0] / 2 + pad && Math.abs(lz) <= b.size[2] / 2 + pad;
+  };
+  const out = [];
+  let fixed = 0, removed = 0;
+  for (const w of W) {
+    if (!w || !w.size || !w.position || w.size[1] < 1.2) { out.push(w); continue; }
+    const r = (w.rotation_y || 0) * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
+    const alongX = w.size[0] >= w.size[2];
+    const L = alongX ? w.size[0] : w.size[2];
+    const th = alongX ? w.size[2] : w.size[0];
+    const pad = th / 2 + 0.12;
+    const dir = alongX ? [c, s] : [-s, c];
+    const step = Math.min(0.25, Math.max(0.1, L / 8));
+    const runs = [];
+    let run = null;
+    for (let t = -L / 2; t <= L / 2 + 1e-6; t += step) {
+      const px = w.position[0] + dir[0] * t, pz = w.position[2] + dir[1] * t;
+      const hit = B.some(b => inside(px, pz, b, pad));
+      if (hit && !run) run = { a: t };
+      else if (!hit && run) { run.b = t - step; runs.push(run); run = null; }
+    }
+    if (run) { run.b = L / 2; runs.push(run); }
+    if (!runs.length) { out.push(w); continue; }
+    fixed++;
+    const pieces = [];
+    let cur = -L / 2;
+    for (const hr of runs) { if (hr.a - cur > 0.3) pieces.push([cur, hr.a]); if (hr.b > cur) cur = hr.b; }
+    if (L / 2 - cur > 0.3) pieces.push([cur, L / 2]);
+    if (!pieces.length) { removed++; continue; }
+    pieces.forEach((pc, k) => {
+      const mid = (pc[0] + pc[1]) / 2, len = pc[1] - pc[0];
+      const nw = Object.assign({}, w);
+      nw.id = (w.id || 'cw') + '_t' + k;
+      nw.position = [w.position[0] + dir[0] * mid, w.position[1], w.position[2] + dir[1] * mid];
+      nw.size = alongX ? [len, w.size[1], w.size[2]] : [w.size[0], w.size[1], len];
+      out.push(nw);
+    });
+  }
+  j.walls = out;
+  const st = { trimmed: fixed, removedWhole: removed };
+  if (typeof window !== 'undefined') window.__WALLTRIM = st;
+  return fixed;
+}
+
 // ٨٥٨: بلاطة مربعة على أي أرضية مش مربعة — mapFor بيحط نفس التكرار على المحورين،
 // فبحر ٢٠٠×٥٥ كان بلاطته ٣م × ٠٫٨٢م (استطالة ٣٫٦:١) وبيبان قماش مخطط.
 function groundTex(kind, w, d) {
@@ -2250,6 +2302,7 @@ function clearTreesInBuildings(j) {
 
 export function buildMapGeometry(ctx, j) {
   try { spaceOutBuildings(j); } catch (e) {}
+  try { trimWallsOutOfBuildings(j); } catch (e) {}
   try { clearTreesInBuildings(j); } catch (e) {}
   let groundMat = 'sand';
   const BND = j.bounds.max[0];
