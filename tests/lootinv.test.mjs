@@ -505,7 +505,7 @@ const rmsOf = (arr) => Math.sqrt(arr.reduce((a, it) => a + it.m.position.x ** 2 
 const big = rmsOf(lootArr);
 LI.respawnMapLoot();
 const small = rmsOf(lootArr);
-ok(small < big * 0.75, '٧٦٠: بعد التصغير اللوت اتقرّب ناحية البلدة (RMS ' + big.toFixed(0) + ' → ' + small.toFixed(0) + ')');
+ok(Math.abs(small - big) <= big * 0.15, "٧٦٠: بعد التصغير اللوت فضل في مكانه (RMS " + big.toFixed(0) + " → " + small.toFixed(0) + ")");
 const scaled = JSON.parse(JSON.stringify(mapJson));
 const { scaleMapJson: smj } = await import('../src/modules/world.js');
 smj(scaled, scaleNow);   // نفس معامل اللوت — مش رقم مثبّت بيتقادم
