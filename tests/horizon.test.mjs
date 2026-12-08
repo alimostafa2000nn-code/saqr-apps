@@ -16,7 +16,9 @@ const fars = [...body.matchAll(/farMul: ([\d.]+)/g)].map(x => +x[1]);
 ok(fars.length === 3 && fars[0] < fars[1] && fars[1] < fars[2], 'المسافة بتزيد للبعيد');
 ok(fars.every(f => f > 0.3 && f < 1), 'كل الطبقات جوه الـ far plane (٦٠٠م)');
 ok(Math.round(600*fars[0]) === 280 && Math.round(600*fars[1]) === 310 && Math.round(600*fars[2]) === 340, 'المسافات ٢٨٠/٣١٠/٣٤٠م جوه مدى الضباب');
-ok(/transparent: true, opacity: 1/.test(src), 'الماتيريال شفاف عشان يترسم بعد lighting_atmos');
+// 943: mountain opacity now comes from the layer (_ml.opacity), not a fixed 1.
+// The guard measures transparency, not the number that used to be written.
+ok(/transparent: true, opacity: [^,]+/.test(src), 'الماتيريال شفاف عشان يترسم بعد lighting_atmos');
 ok(/wa_mountains/.test(src) && /wa_mtn/.test(src), 'الأسماء اتسجلت في المشهد');
 ok(/color: lay\.col, fog: false/.test(src), 'الجبال مش بتاخد الضباب الأزرق (٩٣٦: الضباب #749bc6 كان بيحوّلها موف)');
 console.log('');

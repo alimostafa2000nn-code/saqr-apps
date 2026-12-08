@@ -39,7 +39,8 @@ for (const lay of LAYERS) {
 // التوصيل: الهندسة بقت من الموديول، والمادة بقت بتقرا الألفا
 ok(/import \{ mtnRing \} from '\.\/mtnring\.js';/.test(W), 'worldart.js بيستورد mtnRing');
 ok(/const g = mtnRing\(lay, rnd\);/.test(W), 'حلقة الجبال بتتبني من mtnRing');
-ok(/transparent: true, opacity: 1, vertexColors: true \}\)/.test(W), 'مادة الجبال vertexColors: true — من غيرها الألفا مش هتشتغل');
+// 943: opacity is _ml.opacity (per layer) instead of 1.
+ok(/transparent: true, opacity: [^,]+, vertexColors: true \}\)/.test(W), 'مادة الجبال vertexColors: true — من غيرها الألفا مش هتشتغل');
 ok(!/verts\[i \* 6 \+ 3\] = x;/.test(W), 'الكود القديم (صفين) اتشال');
 
 console.log('');
