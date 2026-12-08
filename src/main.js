@@ -1904,10 +1904,44 @@ window.__LASER_SET=setLaser;  // ويقلب منه
 window.__LASER_STATE=laserState;
 try{addEventListener('keydown',e=>{if(e.code==='KeyL'&&!e.repeat&&!uiPaused())setLaser()})}catch(e){}
 
+/* ٩٨٣ (قرار المالك): إنترير المباني — كل نوع إنترير مجموعة InstancedMesh واحدة بتغطي
+   مباني الخريطة كلها، فمفيش معنى لقرار إظهار لكل ميش. القرار واحد: لو مفيش أي قطعة
+   إنترير قريبة من اللاعب، كل الـin_* بتختفي. على صقر ده ٦٥٬٧١٢ تراينجل.
+   المبنى نفسه من برّه مش in_* (وشّه من world.js) فمش بيتأثر. */
+const _IN_CELL = 7.5;
+let _inMs = null, _inGrid = null;
+function cullInteriors(){
+  const P = window.__PLAYER && window.__PLAYER.P;
+  if(!P) return;
+  if(_inMs === null){
+    _inMs = []; _inGrid = new Set();
+    const v = new THREE.Vector3();
+    const _root = (typeof window !== 'undefined' && window.__WS) || scene;
+    _root.traverse(o => { if(o && o.isInstancedMesh && /^in_/.test(o.name || '')) _inMs.push(o); });
+    for(let k = 0; k < _inMs.length; k++){
+      const a = _inMs[k].instanceMatrix && _inMs[k].instanceMatrix.array;
+      if(!a) continue;
+      for(let i = 0; i < a.length; i += 16){
+        v.set(a[i+12], a[i+13], a[i+14]).applyMatrix4(_inMs[k].matrixWorld);
+        _inGrid.add(Math.floor(v.x/_IN_CELL) + ',' + Math.floor(v.z/_IN_CELL));
+      }
+    }
+    if(!_inMs.length || !_inGrid.size){ _inMs = []; return; }
+  }
+  if(!_inMs.length) return;
+  const cx = Math.floor(P.x/_IN_CELL), cz = Math.floor(P.z/_IN_CELL);
+  let near = false;
+  for(let i = -1; i <= 1 && !near; i++)
+    for(let j = -1; j <= 1 && !near; j++)
+      if(_inGrid.has((cx+i) + ',' + (cz+j))) near = true;
+  for(let k = 0; k < _inMs.length; k++) if(_inMs[k].visible !== near) _inMs[k].visible = near;
+  window.__INCULL = { meshes: _inMs.length, cells: _inGrid.size, near, hidden: near ? 0 : _inMs.length };
+}
 function loop(n){
   // التسجيل في أول الحلقة مش في آخرها: أي استثناء جوه الفريم ما يوقفش اللوب للأبد.
   requestAnimationFrame(loop);
   window.__FRAMES++;
+  try{ if((window.__FRAMES & 7) === 0) cullInteriors(); }catch(e){}
   try{
     if(FPS_CAP>0 && (n-last) < (1000/FPS_CAP)-1.5){ CAP_SKIPS++; return; }
     // ١٣١٠: خطوات ثابتة (accumulator) بدل قص الـdt لـ0.05.
