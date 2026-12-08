@@ -2460,7 +2460,32 @@ export function buildMapGeometry(ctx, j) {
       const k = m && m.userData && m.userData.kind;
       if (!k || !PBR_FOR[k]) continue;
       const nm = pbrMaterial(k);
-      if (nm) { m.material = nm; m.material.needsUpdate = true; n++; }
+      if (nm) {
+        // ٨٨٩: الأرض والطرق بتاخد PBR_FOR[kind] من غير rep → repeat=1، يعني تكستشر واحد
+        // مسحوب على أرض ٢٠٠×٢٠٠م (٥ بكسل/متر) وعلى شريط طريق ١٢٠م. مسار الكانفس (groundTex)
+        // بيبلّط كل ٣م، فالعيب كان بيبان بس لما PBR شغال — وده المسار اللي بتتصور منه اللقطات.
+        // الحل: بلاطة كل ٥م على مقاس الميش نفسه، على clone للأرض بس (مش لكل ميش).
+        if (m.userData && m.userData.ground) {
+          const bm = nm.clone();
+          try {
+            const gp = m.geometry && m.geometry.parameters;
+            if (gp) {
+              const wM = gp.width || 1, dM = gp.depth || gp.height || 1, TILE_G = 5;
+              for (const slot of ['map', 'normalMap', 'roughnessMap']) {
+                if (bm[slot]) {
+                  bm[slot] = bm[slot].clone();
+                  bm[slot].repeat.set(Math.max(1, Math.round(wM / TILE_G)), Math.max(1, Math.round(dM / TILE_G)));
+                  bm[slot].needsUpdate = true;
+                }
+              }
+            }
+          } catch (e) {}
+          m.material = bm;
+        } else {
+          m.material = nm;
+        }
+        m.material.needsUpdate = true; n++;
+      }
     }
     try { console.log('[world] PBR materials applied:', n); } catch (e) {}
   }).catch(() => {});
