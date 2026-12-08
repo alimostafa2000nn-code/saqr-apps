@@ -23,6 +23,7 @@ const MEAS=`(()=>{ const pm=window.__PMODEL&&window.__PMODEL(); const out={pm:!!
   out.bones=Object.keys(bones);
   out.heldHand=pm.userData&&pm.userData.heldHand||null;
   return out; })()`;
+const MEASFN=new Function('return ('+MEAS+')');
 const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',protocolTimeout:150000,
   args:['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader','--window-size=915,412']});
 try{
@@ -35,9 +36,9 @@ try{
   await p.waitForFunction('window.__CHARS!==null',{timeout:90000,polling:400});
   await p.evaluate(()=>{ try{ window.__VIEW.set('tps'); }catch(e){} });
   await sleep(1500);
-  console.log('IDLE', JSON.stringify(await p.evaluate((s)=>eval(s), MEAS)));
+  console.log('IDLE', JSON.stringify(await p.evaluate(MEASFN)));
   await p.evaluate(()=>{ const it=[...document.querySelectorAll('#sq-emote .it')]; if(it[0]) it[0].click(); });
-  await sleep(80);  console.log('EMOTE_T80', JSON.stringify(await p.evaluate((s)=>eval(s), MEAS)));
-  await sleep(250); console.log('EMOTE_T330', JSON.stringify(await p.evaluate((s)=>eval(s), MEAS)));
-  await sleep(500); console.log('EMOTE_T830', JSON.stringify(await p.evaluate((s)=>eval(s), MEAS)));
+  await sleep(80);  console.log('EMOTE_T80', JSON.stringify(await p.evaluate(MEASFN)));
+  await sleep(250); console.log('EMOTE_T330', JSON.stringify(await p.evaluate(MEASFN)));
+  await sleep(500); console.log('EMOTE_T830', JSON.stringify(await p.evaluate(MEASFN)));
 } finally { await b.close(); srv.close(); }

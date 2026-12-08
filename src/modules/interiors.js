@@ -1191,11 +1191,14 @@ function build(ctx) {
   const lampMat = new THREE.MeshBasicMaterial({ color: 0xffe6b0 });
   const doorMat = new THREE.MeshLambertMaterial({ color: 0x8a5f36, emissive: 0x000000, emissiveIntensity: 0 });
   const crateMat = new THREE.MeshLambertMaterial({ color: 0xa4783f, emissive: 0x000000, emissiveIntensity: 0 });
-  const glassMat = new THREE.MeshLambertMaterial({ color: 0xbfe2ee, transparent: true, opacity: 0.32, emissive: 0x000000, emissiveIntensity: 0 });
+  // ٨٧٣: نفس زجاج worldart.js بالظبط (GLASS) — قبل كده كان 0xbfe2ee بـ٠٫٣٢ = بقعة أزرق مسطح
+  const G = { base: 0x8FA9B8, opacity: 0.55, emissive: 0x22303A, emissiveI: 0.35 };
+  const glassMat = new THREE.MeshLambertMaterial({ color: G.base, transparent: true, opacity: G.opacity,
+    emissive: new THREE.Color(G.emissive), emissiveIntensity: G.emissiveI, side: THREE.DoubleSide, depthWrite: false });
   const trimMat = new THREE.MeshLambertMaterial({ map: tex(slabCanvas(), 3, 3), emissive: 0x000000, emissiveIntensity: 0 });
   const tileMat = new THREE.MeshLambertMaterial({ map: tex(tileCanvas(), 6, 4), emissive: 0x000000, emissiveIntensity: 0 });
   const woodMat = new THREE.MeshLambertMaterial({ color: 0x6f4a2c, emissive: 0x000000, emissiveIntensity: 0 });
-  const gwinMat = new THREE.MeshLambertMaterial({ color: 0x39434f, emissive: 0x000000, emissiveIntensity: 0 });
+  const gwinMat = glassMat;   // ٨٧٣: كان 0x39434f معتم = تالت شكل للزجاج في نفس اللعبة
   const ld = new THREE.TextureLoader();
   const swap = (mat, url, rx, ry) => { try { ld.load(url, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace; mat.map = t; mat.needsUpdate = true; }, undefined, () => { }); } catch (e) { } };
   // ٨٦٤: الحيطة كانت tex_brick.jpg — تباين ١٨٨ (المونة شبه سودة) وحواف عالية التردد ١٦٫٦،

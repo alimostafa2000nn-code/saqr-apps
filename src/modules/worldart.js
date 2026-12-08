@@ -35,6 +35,11 @@ function mapIdNow() {
 }
 
 // ---------- تعريف مجموعات البروبس ----------
+// ٨٧٣: زجاج واحد للاتنين. كان فيه نظامين اتعملوا في وقتين مختلفين:
+// worldart شباك 0x2A3A4A معتم + ضوء ذاتي 0x39434F بكامل قوته (ولما الشمس وراه = خرم أسود)،
+// وinteriors 0xbfe2ee بـ٣٢٪ شفافية (بقعة أزرق مسطح). فارق لمعان الأساس ٤٫٥×.
+// الأرقام دي لازم تطابق GLASS في interiors.js — فيه تست بيحرس التطابق.
+export const GLASS = { base: 0x8FA9B8, opacity: 0.55, emissive: 0x22303A, emissiveI: 0.35 };
 function newSet(name, geo, color, opt) {
   const s = { name, geo, color, items: [], cast: true, recv: true };
   Object.assign(s, opt || {});
@@ -285,8 +290,8 @@ function buildSets() {
     newSet('carBody', new THREE.BoxGeometry(1.95, 0.8, 4.3), 0x6d5a4a, { kind: 'metal' });
   newSet('carCabin', new THREE.BoxGeometry(1.75, 0.62, 2.0), 0x3a3632, { kind: 'metal' });
   newSet('door', new THREE.PlaneGeometry(1.05, 2.15), 0x8b6b4a, { kind: 'wood', cast: false, tex: 'wood' });
-  // ٨٢٧: زجاج داكن أزرق #2A3A4A بدل الرمادي المسطح
-  newSet('window', new THREE.PlaneGeometry(0.95, 1.0), 0x2A3A4A, { kind: 'metal', cast: false });
+  // ٨٧٣: اللون بقى محايد — GLASS.base في المادة (كان 0x2A3A4A غامق جداً)
+  newSet('window', new THREE.PlaneGeometry(0.95, 1.0), 0xffffff, { kind: 'glass', cast: false });
   newSet('stairs', new THREE.BoxGeometry(1.7, 0.2, 0.36), 0xa89880, { kind: 'stone', cast: false });
   newSet('fence', new THREE.BoxGeometry(2.2, 0.95, 0.09), 0xa98457, { kind: 'wood', cast: false, tex: 'wood' });
   newSet('silo', new THREE.CylinderGeometry(2.1, 2.1, 1, 10), 0x9aa0a4, { kind: 'metal' });
@@ -889,7 +894,11 @@ function build() {
       if (texd) { mat.map = plankTexture(); const nm = plankNormal(); if (nm) { mat.normalMap = nm; mat.normalScale = new THREE.Vector2(0.85, 0.85); } }
     } catch (e) { try { console.warn('[worldart] tex:', name, e && e.message || e); } catch (x) {} }
     // الشبابيك والأبواب المسطّحة: ضوء ذاتي بسيط عشان ما تطلعش بقع سودا لما الشمس تبقى في ضهرها
-    if (s.name === 'window' || s.name === 'door') { mat.emissive = new THREE.Color(s.name === 'window' ? 0x39434f : 0x3a2c1e); mat.emissiveIntensity = 1; }
+    if (s.name === 'window') {                                  // ٨٧٣: زجاج موحّد
+      mat.color.setHex(GLASS.base); mat.emissive = new THREE.Color(GLASS.emissive);
+      mat.emissiveIntensity = GLASS.emissiveI; mat.transparent = true;
+      mat.opacity = GLASS.opacity; mat.depthWrite = false;
+    } else if (s.name === 'door') { mat.emissive = new THREE.Color(0x3a2c1e); mat.emissiveIntensity = 1; }
     const im = new THREE.InstancedMesh(s.geo, mat, s.items.length);
     im.name = 'wa_' + s.name;
     im.userData.kind = s.kind || 'default';
