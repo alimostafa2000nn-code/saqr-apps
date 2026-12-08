@@ -875,7 +875,7 @@ const ATM_VERT = `varying vec3 vDir; void main(){ vDir = normalize(position); ve
 const ATM_FRAG = `
 precision highp float;
 varying vec3 vDir;
-uniform vec3 uSunDir, uHaze, uWarm, uGlow, uBase, uBaseZen, uGndCol;
+uniform vec3 uSunDir, uHaze, uWarm, uGlow, uBase, uBaseZen, uGndCol, uHor;
 uniform float uBaseA, uHazeA, uHazeK, uTint, uGlowA;
 void main(){
   vec3 d = normalize(vDir);
@@ -892,7 +892,9 @@ void main(){
   float ag = clamp(uGlowA * (0.16 * pow(sd, 12.0) + 0.22 * pow(sd, 160.0)), 0.0, 0.85);
   // تدرّج رأسي: قريب من الأبيض عند الأفق ← أزرق مفكوك عند الزنيت (بيبان بس لما uBaseA > 0)
   // الأزرق بيمسك لحد ٢٠° فوق الأفق، والغسيل بيبدأ في آخر ٢٠° بس
-  vec3 base = mix(uBase, uBaseZen, smoothstep(0.0, 0.95, e));   // ٨٦٧: ٠٫٥٢ ← ٠٫٩٥ — الأزرق الغامق يوصل الزنيت مش ٣١°
+  // ٨٩٧: لون الأفق = لون الضباب نفسه (uHor) مش uBase الفاتح. قبل كده الأفق كان بيقعد على
+  // (178,182,187) L≈182 — أفتح من أي جبل قدامه، فبيتقري ورقة مرسومة. دلوقتي الأفق = الضباب بالتعريف.
+  vec3 base = mix(uHor, uBaseZen, smoothstep(0.0, 0.95, e));   // ٨٦٧: ٠٫٥٢ ← ٠٫٩٥ — الأزرق الغامق يوصل الزنيت مش ٣١°
   float ab = uBaseA * (1.0 - 0.5 * sd);
   float a = 1.0 - (1.0 - ab) * (1.0 - ah) * (1.0 - at) * (1.0 - ag);
   vec3 c = (base * ab + hz * ah * (1.0 - ab) + uWarm * at * (1.0 - ah) * (1.0 - ab) + uGlow * ag * (1.0 - ah) * (1.0 - at) * (1.0 - ab)) / max(a, 1e-4);
@@ -901,7 +903,7 @@ void main(){
 const atmU = {
   uSunDir: { value: new THREE.Vector3(0, 1, 0) },
   uHaze: { value: new THREE.Color(0xe0b985) }, uWarm: { value: new THREE.Color(0xff9a4a) }, uGlow: { value: new THREE.Color(0xffc27a) },
-  uBase: { value: new THREE.Color(0x4a8fe6) }, uBaseZen: { value: new THREE.Color(0x6f9ac8) }, uGndCol: { value: new THREE.Color(0x5e95d6) }, uBaseA: { value: 0.0 },
+  uBase: { value: new THREE.Color(0x4a8fe6) }, uBaseZen: { value: new THREE.Color(0x6f9ac8) }, uGndCol: { value: new THREE.Color(0x5e95d6) }, uHor: { value: new THREE.Color(0x6f9ac8) }, uBaseA: { value: 0.0 },
   uHazeA: { value: 0.92 }, uHazeK: { value: 7.5 }, uTint: { value: 0.30 }, uGlowA: { value: 0.75 },
 };
 function buildAtmos() {
@@ -1027,7 +1029,7 @@ function applyAtmos(p) {
   atmU.uSunDir.value.copy(sd);
   const k = clamp(1 - sd.y * 2.6, 0, 1);            // ١ = الشمس على الأفق
   // شريط أفق برتقالي رفيع (مش غطا على السما)
-  atmU.uHaze.value.copy(p.hor).lerp(_cOr.setHex(0xf0a050), 0.55);
+  // ٨٩٧: الهالة بقت بتتحسب تحت بعد ما uBase/uBaseZen يتحدّدوا — الدفء بيتحكم فيه k مش رقم ثابت
   atmU.uWarm.value.set(0xffa860);
   atmU.uGlow.value.copy(p.sun).lerp(_cWh.setHex(0xfff4e0), 0.5);
   atmU.uTint.value = 0.10 + 0.12 * k;
@@ -1052,6 +1054,18 @@ function applyAtmos(p) {
     atmU.uHazeA.value = 0.40 - 0.12 * dayK;  // ٨٣٠: كان ٠٫٧٠ = طبقة معتمة فوق التدرّج
     atmU.uWarm.value.copy(p.hor).lerp(_cWh.setHex(0xfff2e0), 0.0);   // ٨٤٥: وقفنا سحب الأفق ناحية أبيض الشمس — كان بياكل السيان
   }
+  /* ٨٩٧: لون الأفق/الهالة — منسوب الشمس هو اللي بيحدد دفء الغروب.
+     قبل كده كان `p.hor.lerp(0xf0a050, 0.55)` ثابت: برتقالي غروب في سما الظهر، والأفق بيطلع
+     (178,182,187) L≈182 — أفتح من الحلقة البعيدة المضبّبة (94,136,174) L≈130، فالسما بتقرا
+     أقرب من الجبال. دلوقتي: نهار = لون الضباب نفسه (uHor = uBase ← uBaseZen ٠٫٥٥، نفس وصفة
+     hazeLock بالظبط)، والدفء (0.08 → 0.55) بيتحرّك مع k اللي معمول بنفس منحنى باقي الجدول.
+     النتيجة بالحساب (ACES + grade): الظهر (103,137,176) L=133، والغروب (179,138,127) L=146. */
+  const warmK = clamp(1 - sd.y * 2.6, 0, 1);
+  const warmW = 0.08 + 0.47 * warmK;
+  if (dayK > 0.001) atmU.uHor.value.copy(atmU.uBase.value).lerp(atmU.uBaseZen.value, 0.55);
+  else atmU.uHor.value.copy(p.hor);
+  atmU.uHaze.value.copy(atmU.uHor.value).lerp(_cOr.setHex(0xf0a050), warmW);
+
   // لون الضباب = لون السما عند الأفق بالظبط، عشان مفيش خط فاصل بين الأرض والسما
   if (S.scene && S.scene.fog) {
     // ٨٨١: كان uBase ← uHaze الدافي ٠٫٣٥ (L=200) — أفتح من السما اللي ورا الجبال (L=135)،
