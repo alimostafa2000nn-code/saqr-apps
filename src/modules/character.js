@@ -517,6 +517,8 @@ export function upgradeBodyMaterials(root) {   // ٨٥١: اتصدّرت عشا�
         // لون الخوذة زيتوني بغض النظر عن السكن (كانت بتاخد صبغة السكن فتطلع كحلي/كروم).
         if (c.color) { c.color.lerp(new THREE.Color('#4A4A32'), 0.72); c.color.multiplyScalar(0.95); }
       }
+      // الوش ببشرة: لون مادة الراس في الـGLB رمادي غامق فوش الجندي كان بيطلع بقعى.
+      if (key === 'mil_head' && c.color) c.color.setRGB(1, 1, 1);
       if (key === 'mil_goggles') { c.transparent = true; c.opacity = 0.5; c.depthWrite = false; c.roughness = 0.06; c.metalness = 0.2; }
       if (nf && !c.normalMap) { c.normalMap = nrmTex(nf); c.normalScale = new THREE.Vector2(1.25, 1.25); }
       if (key === 'mil_body') {
@@ -844,7 +846,7 @@ function addBlob(root, s) {
 // الخوذة والقناع والنظارة كل واحد بريميتيف لوحده، فبنقدر نخفي اللي مش من طقم الشخصية.
 // قبل كده العشرين كانوا كلهم بنفس الخوذة ونفس القناع الأسود، وده أكبر سبب إن الشكل متكرر.
 const HEAD_HIDE = {
-  helmet:         { helmet: false, mask: false, goggles: false },
+  helmet:         { helmet: false, mask: true,  goggles: false },   // وش ظاهر ببشرة تحت الخوذة (ببجي)
   helmet_bare:    { helmet: false, mask: true,  goggles: true  },
   cap:            { helmet: true,  mask: true,  goggles: true  },
   boonie:         { helmet: true,  mask: true,  goggles: true  },
@@ -1079,6 +1081,7 @@ function toneBody(root, v, skinId) {
       // التكستشر بيتضرب في اللون: خريطة الجسم متوسّطها #877658، فاللون الرملي
       // فوقها بيطلع #513F22 (بنّي غامق). بنقسم على المرجع الرملي فيطلع الجسم
       // بلون الخريطة، وأي صبغة فريق/عدو بتتقسم على نفس المرجع فبتفضل شغالة.
+      if (k === 'mil_head') { c.color.setRGB(1, 1, 1); }   // الوش ببشرة: لون المادة في الـGLB كان رمادي فوش الجندي كان بيطلع رمادي
       if (k === 'mil_body') deTexColor(c.color);
       if (k === 'mil_helmet') { deTexColor(c.color); c.color.multiplyScalar(0.72); }   // الخوذة أغمق من البدلة
       // الكلون بيفقد onBeforeCompile بتاع الريم (الـuserData بيتنسخ فالحراسة بتمنعه)
@@ -1148,6 +1151,8 @@ function keepBelow(g, cutY) {
 }
 
 function addFaceShell(sc, v) {
+  // الوش العادي (خوذة + وش ظاهر) مش بيتغطّى بقشرة — ببجي جندي وشه باين.
+  if (v && (v.head || 'helmet') === 'helmet' && !v.cover) return;
   const cfg = v && FACE_SHELL[v.cover];
   if (!cfg) return;
   let head = null;

@@ -404,6 +404,21 @@ function legGear(p, out) {
   }
 }
 
+function neckGear(p, out) {
+  // شال رقبة زي جندي ببجي: حلقة قماش حوالين الرقبة + طرف نازل على الصدر.
+  // بيتعلّق على spine1 (مش الراس) عشان ما يلفّش مع نظرة الجندي.
+  const c = shadeHex(p.cloth2 || p.cloth || '#5c6146', 0.86);
+  const ring = new THREE.TorusGeometry(0.092, 0.030, 8, 20);
+  ring.rotateX(Math.PI / 2);
+  ring.scale(1.0, 1.15, 0.86);
+  place(colored(ring, c), 0.0, 1.472, 0.010);
+  ring.userData.__bone = 'spine1';
+  out.rest.push(ring);
+  const tail = box(0.075, 0.145, 0.030, 0.030, 1.395, 0.108, shadeHex(c, 0.92), 0.06, 0, 0.10);
+  tail.userData.__bone = 'spine1';
+  out.rest.push(tail);
+}
+
 function armBand(p, out) {
   // شريط الفريق على الدراعين — بيتقرا من بعيد
   for (const s of [1, -1]) {
