@@ -11,7 +11,8 @@ ok(!/shadow\.bias\s*=/.test(mainCode), 'main.js مابيكتبش shadow.bias');
 ok(!/shadow\.normalBias\s*=/.test(mainCode), 'main.js مابيكتبش shadow.normalBias');
 ok(/sun\.shadow\.bias = /.test(lightCode), 'lighting.js هو اللي بيكتب bias');
 ok(/sun\.shadow\.normalBias = \+\(texel \* 1\.5\)\.toFixed\(3\)/.test(lightCode), 'normalBias مشتق من مقاس التكسيل');
-ok(/const texel = \(2 \* S\.shadowExt\) \/ S\.preset\.shadowSize/.test(lightCode), 'texel = (2×المدى)/حجم الخريطة');
+// ٩٦٦: المقام بقى مقاس الماب الفعلي (sun.shadow.mapSize.x) — الماب كانت ١٠٢٤ والـbias على ٢٠٤٨
+ok(/const texel = \(2 \* S\.shadowExt\) \/ _msz/.test(lightCode), 'texel = (2×المدى)/حجم الخريطة الفعلي');
 ok(/S\.shadowExt = q === 'low' \? 60 : 90/.test(lightCode), 'المدى ±٩٠ على mid/high و±٦٠ على low');
 // الحساب: ٢٠٤٨ على ±٩٠ = ٠.٠٨٨م/تكسيل، و١٠٢٤ على ±٦٠ = ٠.١١٧م/تكسيل
 const t1 = (2 * 90) / 2048, t2 = (2 * 60) / 1024;

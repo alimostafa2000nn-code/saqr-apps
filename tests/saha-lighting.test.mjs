@@ -12,8 +12,8 @@ const ok = (c, m) => { c ? (pass++, console.log('PASS', m)) : (fail++, console.l
 
 /* ---------- فحص بنيوي ---------- */
 ok(/export function litKFor\(mapId\)/.test(L), 'في دالة litKFor(معرّف الخريطة) للتفريع');
-ok(/ambK: saha \? 0\.40 : 1/.test(L), 'معامل المحيط ٠٫٤٠ للساحة و١ لغيرها');
-ok(/hemiK: saha \? 0\.75 : 1/.test(L), 'الهيمي معامل مستقل ٠٫٧٥ للساحة');
+ok(/ambK: saha \? 0\.34 : 1/.test(L), 'معامل المحيط ٠٫٣٤ للساحة و١ لغيرها');
+ok(/hemiK: saha \? 0\.60 : 1/.test(L), 'الهيمي معامل مستقل ٠٫٦٠ للساحة');
 ok(/fillK: saha \? 6\.0 : 1/.test(L), 'الفيل الاتجاهي ×٦ للساحة');
 ok(/_skySaha \? clamp\(\(sd\.y - 0\.08\) \/ 0\.20, 0, 1\)/.test(L), 'قبة الأزرق في الساحة من ~٥° مش من ٢٠°');
 ok(/_skySaha \? \(0\.30 \+ 0\.30 \* warmK\)/.test(L), 'أفق الساحة دافي دايماً (٠٫٣+)');
@@ -22,6 +22,15 @@ ok(/function buildFloor\(\) \{\s*\n\s*if \(S\.floor \|\| !S\.scene\) return;\s*\
 ok(/if \(litKFor\(_mid\)\.saha && S\.floor\)/.test(L), 'update بتشيل أرضية الصحرا لو الخريطة ساحة');
 ok(/sunK: saha \? 1\.15 : 1/.test(L), 'الشمس ×١٫١٥ للساحة و١ لغيرها');
 // ٩٥٣: applyTOD بيتنده قبل تحميل الخريطة، فلازم update يعيد النداء لما الـmap id يتغيّر
+// ٩٦٦: الـnormalBias محسوب من مقاس ماب الظل الفعلي مش من الـpreset — الماب كانت ١٠٢٤ والـbias على ٢٠٤٨
+ok(/const _msz = \(sun\.shadow\.mapSize && sun\.shadow\.mapSize\.x\) \|\| S\.preset\.shadowSize;/.test(L), 'الـtexel من مقاس الماب الفعلي');
+ok(/const texel = \(2 \* S\.shadowExt\) \/ _msz;/.test(L), 'texel مقسوم على المقاس الفعلي');
+ok(/S\.shadowPassLen = _wm\.length;/.test(L), 'أعلام الظل مربوطة بعدد ميشات العالم (حدث)، مش بعدّاد فريمات');
+ok(/if \(want && S\.sun\.shadow\.mapSize\.x !== want\)/.test(L), 'مقاس ماب الظل بيترجع للـpreset لو حد غيّره');
+// 966: blob contact shadow + shadow camera extent from arena size
+ok(/function ensureBlobShadow\(\)/.test(L), 'blob shadow under player');
+ok(/_blob\.position\.set\(P\.x, 0\.03, P\.z\)/.test(L), 'blob follows player');
+ok(/S\.shadowExt = clamp\(Math\.ceil\(half \+ 6\), 60, 170\)/.test(L), 'shadow ext from arena size');
 ok(/if \(_mid && _mid !== S\.litMapId\) \{\s*\n\s*S\.litMapId = _mid;\s*\n\s*applyTOD\(S\.hour\);/.test(L), 'update بيعيد applyTOD أول ما الـmap id يتغيّر');
 ok(/S\.amb\.intensity = 1\.10 \* \(p\.hemiI \|\| 1\) \* _ambK;/.test(L), 'S.amb مضروب في _ambK');
 ok(/S\.hemi\.intensity = p\.hemiI \* 0\.60 \* _hemiK;/.test(L), 'S.hemi مضروب في _hemiK');

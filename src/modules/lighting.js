@@ -852,7 +852,10 @@ function applyQuality(q) {
     //   mid/high: ٢٠٤٨ على ±٩٠ = ٠.٠٨٨م/تكسيل → normalBias ٠.١٣٢
     //   low:      ١٠٢٤ على ±٦٠ = ٠.١١٧م/تكسيل → normalBias ٠.١٧٦
     S.shadowExt = q === 'low' ? 60 : 90;
-    const texel = (2 * S.shadowExt) / S.preset.shadowSize;
+    // ٩٦٦: الـtexel من مقاس الماب الفعلي مش من الـpreset. الماب كانت بتتعمل ١٠٢٤ والـbias
+    // محسوب على ٢٠٤٨ → نص القيمة → acne على الأرض (شريط عريض عند منتصف المسافة).
+    const _msz = (sun.shadow.mapSize && sun.shadow.mapSize.x) || S.preset.shadowSize;
+    const texel = (2 * S.shadowExt) / _msz;
     sun.shadow.camera.left = -S.shadowExt; sun.shadow.camera.right = S.shadowExt;
     sun.shadow.camera.top = S.shadowExt; sun.shadow.camera.bottom = -S.shadowExt;
     sun.shadow.camera.near = 1; sun.shadow.camera.far = 400;
@@ -903,7 +906,7 @@ export function litKFor(mapId) {
      الرفع موزّع: محيط ٠٫٤٠ (أرضية)، هيمي ٠٫٧٥ (سما/أرض = تدرّج مش مسطّح)،
      والفيل الاتجاهي (S.fill، مش بياخد ظل) ×٦ عشان الوشوش الرأسية يبقى فيها شكل مش فلات.
      الإجمالي مع المالئ ~١٫٠٧ — لسه أقل من ١٫٩٧٨ اللي كان مسطّح. */
-  return { saha, ambK: saha ? 0.40 : 1, hemiK: saha ? 0.75 : 1, sunK: saha ? 1.15 : 1, fillK: saha ? 6.0 : 1, sky: saha };
+  return { saha, ambK: saha ? 0.34 : 1, hemiK: saha ? 0.60 : 1, sunK: saha ? 1.15 : 1, fillK: saha ? 6.0 : 1, sky: saha };
 }
 function applyTOD(h) {
   S.hour = h;
@@ -1233,6 +1236,26 @@ function applyAtmos(p) {
 
 // main.js بيرجّع الشمس لـ(+38,+70,+26) حوالين اللاعب كل فريم (سطر 138 و901) فكان اتجاه الشمس ثابت ٥٨° وظل قصير.
 // بنلف position.set بتاع الشمس بحيث أي كتابة من بره تطلع باتجاه الشمس الحقيقي.
+// 966: ظل تلامس ناعم تحت اللاعب
+let _blob = null;
+function ensureBlobShadow() {
+  if (_blob || !S.scene) return;
+  try {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+    const g2 = cv.getContext('2d');
+    const gr = g2.createRadialGradient(64, 64, 4, 64, 64, 62);
+    gr.addColorStop(0, 'rgba(0,0,0,0.85)');
+    gr.addColorStop(0.55, 'rgba(0,0,0,0.42)');
+    gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g2.fillStyle = gr; g2.fillRect(0, 0, 128, 128);
+    const mat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, opacity: 0.62 });
+    mat.polygonOffset = true; mat.polygonOffsetFactor = -4; mat.polygonOffsetUnits = -4;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), mat);
+    m.rotation.x = -Math.PI / 2; m.renderOrder = 2; m.frustumCulled = false;
+    S.scene.add(m); _blob = m;
+  } catch (e) {}
+}
+
 function placeSun() {
   const sun = S.sun, P = S.P, d = S.sunDir;
   if (!sun || !P) return;
@@ -1561,6 +1584,66 @@ function update(dt, now) {
       }
     }
   }
+  // ٩٦٦: الظل — main.js:1509 بيصفّر castShadow على ميشات العالم بعد بدء الماتش، فتطبيق الأعلام
+  // لازم يتكرر مع حدث «الخريطة اتبنت» ومع أي تغيّر في عدد الميشات (مش بعدّاد فريمات)،
+  // ومقاس ماب الظل بيترجع للـpreset لو حد غيّره (اتقاس: ١٠٢٤ مع quality=mid).
+  if (S.ctx && S.ctx.worldMeshes && S.ctx.worldMeshes.length) {
+    const _wm = S.ctx.worldMeshes;
+    if (_wm.length !== S.shadowPassLen) {
+      S.shadowPassLen = _wm.length;
+      let cc = 0, rr = 0;
+      for (let i = 0; i < _wm.length; i++) {
+        const o = _wm[i];
+        if (!o || !o.isMesh || !o.geometry) continue;
+        const g = o.geometry;
+        if (!g.boundingSphere) { try { g.computeBoundingSphere(); } catch (e) { continue; } }
+        const rad = (g.boundingSphere ? g.boundingSphere.radius : 0) * Math.max(o.scale.x || 1, o.scale.y || 1, o.scale.z || 1);
+        o.userData._shRad = rad;
+        if (rad > 1.0) { o.castShadow = true; cc++; }
+        o.receiveShadow = true; rr++;
+      }
+      S.shadowStats = { casters: cc, receivers: rr };
+      // 966: مدى كاميرا الظل من مقاس الساحة نفسها مش رقم ثابت
+      try {
+        let _minX = 1e9, _maxX = -1e9, _minZ = 1e9, _maxZ = -1e9;
+        for (let i = 0; i < _wm.length; i++) {
+          const o = _wm[i];
+          if (!o || !o.userData || !o.userData.ground || !o.geometry) continue;
+          o.updateWorldMatrix(true, false);
+          const g = o.geometry;
+          if (!g.boundingBox) { try { g.computeBoundingBox(); } catch (e) { continue; } }
+          const bx = g.boundingBox.clone().applyMatrix4(o.matrixWorld);
+          if (bx.min.x < _minX) _minX = bx.min.x;
+          if (bx.max.x > _maxX) _maxX = bx.max.x;
+          if (bx.min.z < _minZ) _minZ = bx.min.z;
+          if (bx.max.z > _maxZ) _maxZ = bx.max.z;
+        }
+        if (_maxX > _minX && _maxZ > _minZ) {
+          const half = Math.max(_maxX - _minX, _maxZ - _minZ) / 2;
+          S.arenaHalf = +half.toFixed(1);
+          S.shadowExt = clamp(Math.ceil(half + 6), 60, 170);
+          if (S.sun && S.sun.shadow) {
+            const c2 = S.sun.shadow.camera;
+            c2.left = -S.shadowExt; c2.right = S.shadowExt;
+            c2.top = S.shadowExt; c2.bottom = -S.shadowExt;
+            c2.updateProjectionMatrix();
+            const ms = (S.sun.shadow.mapSize && S.sun.shadow.mapSize.x) || 2048;
+            S.sun.shadow.normalBias = +(((2 * S.shadowExt) / ms) * 1.5).toFixed(3);
+            S.sun.shadow.needsUpdate = true;
+          }
+        }
+      } catch (e) {}
+      try { ensureBlobShadow(); } catch (e) {}
+    }
+    if (S.sun && S.sun.shadow && S.preset) {
+      const want = S.preset.shadowSize;
+      if (want && S.sun.shadow.mapSize.x !== want) {
+        S.sun.shadow.mapSize.set(want, want);
+        if (S.sun.shadow.map) { S.sun.shadow.map.dispose(); S.sun.shadow.map = null; }
+        S.sun.shadow.needsUpdate = true;
+      }
+    }
+  }
   S.acc += dt; S.frames++;
   if (S.acc >= 0.5) { S.fps = S.frames / S.acc; S.acc = 0; S.frames = 0; }
   if (S.cycleMin > 0) {
@@ -1572,6 +1655,7 @@ function update(dt, now) {
   if (S.sun && P) {
     placeSun();
   }
+  if (P && _blob) _blob.position.set(P.x, 0.03, P.z);
   // ضوءين اللاعب: الاتجاه بيتحسب من الكاميرا كل فريم، فالحرف والفيل بيفضلوا معاه في أي وضع
   if (P && S.cam && S.rim) {
     const c = S.cam.position;
