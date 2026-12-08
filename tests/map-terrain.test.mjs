@@ -57,7 +57,7 @@ ok(ml.colMul < 0.8 && ml.colMul > 0.5, 'لون جبال الساحة أغمق ×
 import { readFileSync } from 'node:fs';
 const W = readFileSync(new URL('../src/modules/worldart.js', import.meta.url), 'utf8');
 const L = readFileSync(new URL('../src/modules/lighting.js', import.meta.url), 'utf8');
-ok(/groundLook\(\(j && \(j\.id/.test(W) && /kind, g\.id\)/.test(W), 'worldart بياخد لوك الأرض من id الخريطة ومن id الأرضية');
+ok(/const _gid = \(j && \(j\.id \|\| \(j\.meta && j\.meta\.map_id\)\)\) \|\| S\.mapId;/.test(W) && /groundLook\(_gid, kind, g\.id\)/.test(W), 'worldart بياخد لوك الأرض من id الخريطة (مرة واحدة في _gid) ومن id الأرضية');
 ok(/sat: _gl\.sat, tint: _gl\.tint/.test(W), 'المادة بتاخد الأرقام من اللوك مش أرقام ثابتة');
 ok(/mapIdFromGlobals\(window\)/.test(L) && /fogMixFor\(_mid\)/.test(L) && /S\.scene\.fog\.color\.lerp\(_sandHaze, _mix\)/.test(L), 'lighting بتمزج لون الضباب حسب الخريطة');
 /* ٩٤٣: بلاطة arena_floor بتتبني PlaneGeometry (المقاس في width/height، مفيش depth)
