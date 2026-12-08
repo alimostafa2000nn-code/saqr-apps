@@ -73,7 +73,9 @@ function reload(){ try{af.reload(W.id)}catch(e){} return wReload(); }
 
 const AD=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const cv=document.getElementById('c');
-const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
+// ٨٨٣: antialias مقفول عن قصد — الكومبوزر بيرسم على render target مش multisampled، فالـMSAA
+// كان مابيكلّفش حاجة ومابيعملش حاجة في نفس الوقت (الـAA الحقيقي هو SMAA بعد الباس).
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:false,powerPreference:'high-performance'});
 R.setSize(innerWidth,innerHeight);R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
 R.toneMapping=THREE.ACESFilmicToneMapping;R.outputColorSpace=THREE.SRGBColorSpace;  // التعريض ملك lighting.js وحده
 R.info.autoReset=false;
@@ -135,7 +137,40 @@ bloom.enabled=false; // مقفول: شمس الـHDRI قيمها عالية جد
 composer.addPass(bloom);
 const smaa=new SMAAPass(innerWidth,innerHeight);
 composer.addPass(smaa);
-composer.addPass(new OutputPass());
+/* ٨٨٣: GRADE — جوه نفس باس الإخراج (OutputPass)، يعني **صفر باس زيادة وصفر render target
+   زيادة**. التكلفة الحقيقية bandwidth بس (~٣٣ ميجا/فريم على 1080p = ١–٢ مللي على موبايل
+   متوسط) + ~٢٠ عملية حسابية لكل بكسل. الـgrade بيشتغل بعد تحويل sRGB (مساحة العرض) عشان
+   يبقى متوقّع زي أي LUT، ومتدرّج بـuGradeK: 0 = مقفول تمامًا، 1 = كامل.
+   المقادير متعمّدة صغيرة: كونتراست ±٦٪، فصل لون ±٤٫٥٪، رفعة ظل +٥ كود فاليو، تشبّع ميدتون
+   +١٠٪. لو علي شاف «فلتر» يبقى قوي أوي.
+   بيتظبط من الكونسول: __VP({grade:0}) للمقارنة. */
+const outPass=new OutputPass();
+try{
+  outPass.uniforms.uGradeK={value:1.0};
+  const _GDECL=[
+    'uniform float uGradeK;',
+    'vec3 gradeLook(vec3 c){',
+    '  if(uGradeK<=0.001) return c;',
+    '  vec3 o=c;',
+    '  float l=dot(c,vec3(0.2126,0.7152,0.0722));',
+    '  c=clamp((c-0.5)*1.06+0.5,0.0,1.0);',
+    '  c*=mix(vec3(0.955,0.985,1.045),vec3(1.045,1.005,0.965),smoothstep(0.10,0.85,l));',
+    '  c+=vec3(0.020,0.015,0.008)*(1.0-smoothstep(0.0,0.32,l));',
+    '  float m=clamp(1.0-abs(l-0.5)*2.0,0.0,1.0);',
+    '  c=mix(vec3(l),c,1.0+0.10*m);',
+    '  return mix(o,clamp(c,0.0,1.0),clamp(uGradeK,0.0,1.0));',
+    '}',''].join('\n');
+  const _F=outPass.material.fragmentShader;
+  const _A='\t\tvoid main() {';
+  const _B='\t\t\t\tgl_FragColor = sRGBTransferOETF( gl_FragColor );\n\n\t\t\t#endif\n';
+  if(_F.indexOf(_A)<0||_F.indexOf(_B)<0){
+    console.warn('[grade] نقاط الربط مش موجودة في OutputShader (نسخة three اتغيّرت؟) — الـgrade اتعطّل');
+  }else{
+    outPass.material.fragmentShader=_F.replace(_A,'\t\t'+_GDECL+'\n'+_A)
+      .replace(_B,_B+'\n\t\t\tgl_FragColor.rgb = gradeLook( gl_FragColor.rgb );\n');
+  }
+}catch(e){console.warn('[grade]',e&&e.message||e)}
+composer.addPass(outPass);
 let POST=true;
 /* قياس وقت الفريم: لو عدّى ٣٤ms نقلل البوست بدل ما نسيب اللعبة سلايد شو */
 const PERF={t0:0,sum:0,n:0,avg:0,stage:0};
@@ -154,7 +189,7 @@ function perfTick(){
   PERF.t0=now;
 }
 window.__FT=()=>({avg:+PERF.avg.toFixed(2),stage:PERF.stage,gtao:!!(gtao&&gtao.enabled),bloom:!!bloom.enabled,post:POST,env:ENVOK});
-window.__VP=(o)=>{o=o||{};if('post'in o)POST=!!o.post;if('gtao'in o&&gtao)gtao.enabled=!!o.gtao;if('bloom'in o)bloom.enabled=!!o.bloom;if('smaa'in o&&smaa)smaa.enabled=!!o.smaa;if('exp'in o)R.toneMappingExposure=o.exp;if('bs'in o)bloom.strength=o.bs;if('bt'in o)bloom.threshold=o.bt;if('br'in o)bloom.radius=o.br;return {post:POST,gtao:!!(gtao&&gtao.enabled),bloom:bloom.enabled,bs:bloom.strength,bt:bloom.threshold,exp:+R.toneMappingExposure.toFixed(2)}};
+window.__VP=(o)=>{o=o||{};if('post'in o)POST=!!o.post;if('gtao'in o&&gtao)gtao.enabled=!!o.gtao;if('bloom'in o)bloom.enabled=!!o.bloom;if('smaa'in o&&smaa)smaa.enabled=!!o.smaa;if('exp'in o)R.toneMappingExposure=o.exp;if('bs'in o)bloom.strength=o.bs;if('bt'in o)bloom.threshold=o.bt;if('br'in o)bloom.radius=o.br;if('grade'in o&&outPass&&outPass.uniforms&&outPass.uniforms.uGradeK)outPass.uniforms.uGradeK.value=Math.max(0,Math.min(1,+o.grade));return {post:POST,gtao:!!(gtao&&gtao.enabled),bloom:bloom.enabled,bs:bloom.strength,bt:bloom.threshold,exp:+R.toneMappingExposure.toFixed(2),grade:outPass&&outPass.uniforms&&outPass.uniforms.uGradeK?+outPass.uniforms.uGradeK.value:0}};
 function renderFrame(){if(POST){R.info.reset();composer.render()}else{R.info.reset();R.render(scene,cam)}}
 function sunFollow(){
   sun.target.position.set(P.x,0,P.z);sun.target.updateMatrixWorld();
