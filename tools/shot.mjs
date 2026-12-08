@@ -1,0 +1,129 @@
+#!/usr/bin/env node
+/* أداة التصوير الرسمية لميدان صقر — مبنية على هارنس وكيل الخرايط (probe-tps.mjs).
+   المبدأ: التصوير جوّه الصفحة نفسها (drawImage من كانفس الـrenderer على كانفس 2D
+   وبعدين toDataURL) — مش page.screenshot. ده اللي بيمنع Target closed وبيخلي
+   الفريم هو نفس الفريم اللي اللعبة رسمته.
+
+   التشغيل:
+     node tools/shot.mjs --map map_arena_saha --weapon akm --pose idle \
+        --out /downloads/shot.png --size 960x540
+   باراميترات:
+     --map      خريطة (افتراضي map_arena_saha)
+     --weapon   سلاح يتسلّم قبل التصوير (افتراضي: زي ما اللعبة بدأت)
+     --pose     idle | run | crouch | prone
+     --out      مسار PNG
+     --size     WxH (افتراضي 960x540)
+     --px --pz  مكان اللاعب · --yaw (درجات) · --pitch (درجات)
+     --settle   ثواني استقرار بعد كل خطوة (افتراضي 8 بعد start، 2.5 بعد السلاح/الوضعية)
+     --stamp    سطر زيادة على الفريم
+     --keep     يسيب البراوزر مفتوح (تشخيص)
+   الخروج: 0 لو الفريم اتكتب، 1 لو فشل أو الفريم فاضي.
+*/
+import http from 'http'; import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
+import puppeteer from 'puppeteer-core';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'www');
+const A = process.argv.slice(2);
+const arg = (k, d) => { const i = A.indexOf('--' + k); return i >= 0 && A[i + 1] && !A[i + 1].startsWith('--') ? A[i + 1] : d; };
+const has = (k) => A.includes('--' + k);
+const MAP = arg('map', 'map_arena_saha');
+const WEAPON = arg('weapon', '');
+const POSE = arg('pose', 'idle');
+const OUT = arg('out', '/downloads/shot.png');
+const [W, H] = arg('size', '960x540').split('x').map(n => +n || 0);
+const PX = arg('px', null), PZ = arg('pz', null), YAW = arg('yaw', null), PITCH = arg('pitch', null);
+const SETTLE0 = +arg('settle', 8) * 1000, SETTLE1 = 2500;
+const STAMP = arg('stamp', '');
+const PORT = 11000 + Math.floor(Math.random() * 400);
+const T0 = Date.now(); const log = (m, o) => console.log('T+' + ((Date.now() - T0) / 1000).toFixed(1) + ' ' + m + (o ? ' ' + JSON.stringify(o) : ''));
+
+const TYPES = { '.html':'text/html','.js':'text/javascript','.json':'application/json','.css':'text/css','.png':'image/png','.jpg':'image/jpeg','.glb':'model/gltf-binary','.woff2':'font/woff2','.ogg':'audio/ogg','.wasm':'application/wasm' };
+const srv = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u === '/') u = '/index.html';
+  fs.readFile(path.join(root, u), (e, d) => { if (e) { r.writeHead(404); r.end('x'); return; } r.writeHead(200, { 'content-type': TYPES[path.extname(u)] || 'application/octet-stream' }); r.end(d); }); });
+await new Promise(r => srv.listen(PORT, r));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* كل تشغيل بيفتح صفحة جديدة ويقفلها — مفيش handle قديم بيفضل معلّق */
+const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', protocolTimeout: 200000,
+  args: ['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader','--window-size=' + W + ',' + H] });
+let code = 1;
+try {
+  const p = await b.newPage();
+  p.on('pageerror', e => log('PAGEERR ' + String(e).slice(0, 120)));
+  await p.setViewport({ width: Math.min(W, 480), height: Math.min(H, 270), hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
+  await p.evaluateOnNewDocument(() => { try {
+    localStorage.setItem('maydan_firstrun_v1', JSON.stringify({ done: true, step: 99 }));
+    localStorage.setItem('maydan_tutorial_v1', JSON.stringify({ done: true, at: 99 }));
+    localStorage.setItem('maydan_view', 'tps');
+  } catch (e) {} });
+  await p.goto('http://127.0.0.1:' + PORT + '/index.html', { waitUntil: 'domcontentloaded', timeout: 60000 }); log('goto');
+  await p.waitForFunction('window.__START_MATCH', { timeout: 60000, polling: 250 }); log('api');
+  const st = await p.evaluate(async (m) => { try { await window.__START_MATCH(m, { players: 1, bots: 2 }); return 'ok'; } catch (e) { return 'err ' + ((e && e.message) || e); } }, MAP);
+  log('start', { st });
+  await sleep(SETTLE0); log('settled');
+  const gate = await p.evaluate((m) => ({ id: (window.__MAPLOADED && window.__MAPLOADED.id) || null, scale: window.__MAPLOADED && window.__MAPLOADED.scale, variant: window.__MAPLOADED && window.__MAPLOADED.variant }), MAP);
+  if (gate.id !== MAP) throw new Error('الخريطة غلط: ' + JSON.stringify(gate));
+  log('gate', gate);
+  if (WEAPON) {
+    let cur = null;
+    for (let k = 0; k < 6; k++) {
+      await p.evaluate(async (w) => { try { await Promise.race([window.__T.setWeapon(w), new Promise(z => setTimeout(() => z('timeout'), 8000))]); } catch (e) {} }, WEAPON);
+      cur = await p.evaluate(() => (window.__WPN && window.__WPN.state) ? window.__WPN.state().id : null);
+      if (cur === WEAPON) break;
+      await sleep(1000);
+    }
+    log('weapon', { want: WEAPON, got: cur });
+    if (cur !== WEAPON) throw new Error('السلاح مطلوب ' + WEAPON + ' واللي في الإيد ' + cur);
+    await sleep(SETTLE1);
+  }
+  const pose = await p.evaluate((a) => {
+    const P = window.__PLAYER.P;
+    if (a.px != null) P.x = +a.px; if (a.pz != null) P.z = +a.pz;
+    if (a.yaw != null) P.yaw = +a.yaw * Math.PI / 180;
+    if (a.pitch != null) { const v = +a.pitch * Math.PI / 180; if ('pitch' in P) P.pitch = v; if ('pitchCam' in P) P.pitchCam = v; if ('vPitch' in P) P.vPitch = v; }
+    try { if (a.pose === 'crouch' || a.pose === 'prone') window.__PLAYER.toggleCrouch(); if (a.pose === 'prone') window.__PLAYER.toggleProne(); } catch (e) {}
+    try { if (a.pose === 'run') window.__DBG.keys['KeyW'] = 1; } catch (e) {}
+    return { pose: a.pose, x: +P.x.toFixed(2), z: +P.z.toFixed(2), yawDeg: +(P.yaw * 180 / Math.PI).toFixed(1) };
+  }, { pose: POSE, px: PX, pz: PZ, yaw: YAW, pitch: PITCH });
+  log('pose', pose);
+  await sleep(POSE === 'run' ? 2500 : 800);
+  await p.setViewport({ width: W, height: H, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
+  await sleep(1200);
+  const shot = await p.evaluate((a) => new Promise(done => {
+    let fired = false; const fin = v => { if (!fired) { fired = true; done(v); } };
+    setTimeout(() => fin({ err: 'watchdog' }), 90000);
+    requestAnimationFrame(() => { try {
+      const R = window.__REN, cw = R.domElement.width, ch = R.domElement.height;
+      const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+      const g = cv.getContext('2d', { willReadFrequently: true });
+      g.drawImage(R.domElement, 0, 0, cw, ch);
+      const d = g.getImageData(0, 0, cw, ch).data;
+      /* فحص الفريم الفاضي: نسبة السواد + مدى الإضاءة (فريم يونيفورم = مدى صغير) */
+      let black = 0, mn = 255, mx = 0;
+      for (let i = 0; i < d.length; i += 16) { const l = d[i] * 0.3 + d[i + 1] * 0.6 + d[i + 2] * 0.1; if (l < mn) mn = l; if (l > mx) mx = l; if (l < 10) black++; }
+      const total = Math.floor(d.length / 16), range = Math.round(mx - mn);
+      const pl = window.__PLAYER.P, w = (window.__WPN && window.__WPN.state) ? window.__WPN.state().id : '?';
+      const label = a.map + ' · ' + w + ' · ' + a.pose + ' · ' + cw + 'x' + ch + (a.stamp ? ' · ' + a.stamp : '');
+      g.textBaseline = 'top'; g.font = 'bold 14px monospace';
+      const tw = g.measureText(label).width;
+      g.fillStyle = 'rgba(0,0,0,0.85)'; g.fillRect(6, 6, tw + 12, 22);
+      g.fillStyle = '#00ff88'; g.fillText(label, 12, 11);
+      try { if (a.pose === 'run') window.__DBG.keys['KeyW'] = 0; } catch (e) {}
+      fin({ img: cv.toDataURL('image/png'), black, total, range, blackFrac: +(black / total).toFixed(3), map: (window.__MAPLOADED && window.__MAPLOADED.id) || null, weapon: w,
+        player: [+pl.x.toFixed(2), +pl.y.toFixed(2), +pl.z.toFixed(2)], tps: (window.__T && window.__T.tpsinfo) ? window.__T.tpsinfo() : null });
+    } catch (e) { fin({ err: String((e && e.message) || e) }); } });
+  }), { map: MAP, pose: POSE, stamp: STAMP });
+  if (shot.err) throw new Error('التصوير فشل: ' + shot.err);
+  const buf = Buffer.from(shot.img.split(',')[1], 'base64');
+  if (shot.blackFrac > 0.9 || shot.range < 18) throw new Error('الفريم فاضي (سواد=' + shot.blackFrac + ' مدى=' + shot.range + ')');
+  fs.mkdirSync(path.dirname(OUT), { recursive: true });
+  fs.writeFileSync(OUT, buf);
+  const meta = { ...shot }; delete meta.img;
+  console.log('SHOT ' + JSON.stringify({ ok: true, out: OUT, bytes: buf.length, ...meta }));
+  code = 0;
+} catch (e) {
+  console.log('SHOT ' + JSON.stringify({ ok: false, out: OUT, error: String((e && e.message) || e) }));
+} finally {
+  if (!has('keep')) { try { await b.close(); } catch (e) {} srv.close(); }
+}
+process.exit(code);
