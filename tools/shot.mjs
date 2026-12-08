@@ -475,8 +475,8 @@ return { n: hits.length, hits: hits.slice(0, 6) };
   }
   /* الريندر الهيدلس بطيء واللعبة بتحصر dt عند ٥٠ مللي، فالزمن الجيم بيجري أبطأ
      من الزمن الحقيقي: ٢.٥ ثانية مش كفاية إن P.v توصل سرعة الجري (٦) والكليب يتغيّر. */
-  await sleep(POSE === 'run' ? (+(HOLD || 7) * 1000) : 800);
-  await sleep(1200);
+  await sleep(POSE === 'run' ? (+(HOLD || 7) * 1000) : (has('fast') ? 300 : 800));
+  await sleep(has('fast') ? 400 : 1200);
   /* ٩٩٠: استنى لحد ما الكانفس يطلع صورة حقيقية بدل ما ننام مدة ثابتة ونصوّر سواد */
   const ready = await p.evaluate(async (WAITMAX) => {
     const R = window.__REN; if (!R || !R.domElement) return { err: 'no renderer' };
@@ -495,7 +495,7 @@ return { n: hits.length, hits: hits.slice(0, 6) };
       await frame();
     }
     return { ok: false, ms: Math.round(performance.now() - t0), range: last };
-  }, has('fast') ? 2500 : 60000);
+  }, has('fast') ? 1000 : 60000);
   log('ready', ready);
   let shot = null;
   for (let attempt = 1; attempt <= 3; attempt++) {
