@@ -11,6 +11,10 @@
 // مفيش موسيقى: البند ١٠٤ في REQS.md (طلب علي) "مفيش موسيقى في اللعبة خالص". اقتراح ٢٣٨/٢٣٩
 // بيتعارضوا مع الطلب ده، فمتسابين للتقرير ومش متعملين هنا.
 const BASE = 'assets/audio/';
+// ٩٤٤: بعض الأصول (صوت الباب) موجودة في assets/free/audio بس. 'free:door_open.ogg'
+// بيتحوّل للمسار ده، عشان play() تفضل شغالة على نفس الجدول والتسخين.
+const FREE_BASE = 'assets/free/audio/';
+function resolvePath(p) { return String(p).indexOf('free:') === 0 ? FREE_BASE + String(p).slice(5) : BASE + p; }
 
 // ---------- سجل أخطاء الصوت (بيظهر في __AUDIO_DIAG) ----------
 const ERRORS = [];
@@ -59,7 +63,7 @@ function armResume() {
     // بنعمله هنا — إحنا جوه اللمسة نفسها، فالسياق بيبدأ running مش suspended.
     if (!ctx) { try { initAudio(); } catch (e) { logErr('initInGesture', e); } }
     if (!ctx) return;
-    if (ctx.state === 'running') { flushPending(); if (resumeTimer) { clearInterval(resumeTimer); resumeTimer = null; } return; }
+    if (ctx.state === 'running') { flushPending(); try { ambientStart(); } catch (e) { } if (resumeTimer) { clearInterval(resumeTimer); resumeTimer = null; } return; }
     try {
       const pr = ctx.resume();
       if (pr && pr.catch) pr.catch(e => logErr('resume', e));
@@ -148,7 +152,7 @@ function toMono(buf) {
 function load(p) {
   if (!ctx) return Promise.resolve(null);
   if (cache.has(p)) return cache.get(p);
-  const pr = fetch(BASE + p)
+  const pr = fetch(resolvePath(p))
     .then(r => (r.ok ? r.arrayBuffer() : Promise.reject(0)))
     .then(b => new Promise((res, rej) => ctx.decodeAudioData(b, res, rej)))
     .then(buf => { buf = toMono(buf); if (buf) READY.set(p, buf); return buf; })
@@ -254,6 +258,14 @@ export function testTone(freq = 660, dur = 0.45) {
 try {
   if (typeof window !== 'undefined') {
     window.__AUDIO_TEST = testTone;
+    // ٩٤٤-٩٤٧: مفاتيح قياس للفريق (مكاني / محيطي / خطوات / اصطدام)
+    window.__AUDIO_PLAYAT = playAt;
+    window.__AUDIO_SETLISTENER = setListener;
+    window.__AUDIO_LISTENER = listenerState;
+    window.__AMBIENT_ON = ambientOn;
+    window.__AMBIENT_LEVEL = ambientLevel;
+    window.__AUDIO_AMBIENT_START = ambientStart;
+    window.__AUDIO_SYNTH = synth;
     // __AUDIO_TEST_LOOP(true) — صفير كل ٢ ثانية لحد ما تقفله؛ بيشتغل من غير أي ملف صوت
     window.__AUDIO_TEST_LOOP = (on) => {
       if (window.__ATL) { clearInterval(window.__ATL); window.__ATL = null; }
@@ -303,6 +315,49 @@ function trackVoice(src, nodes, until) {
 export function liveVoices() { pruneVoices(); return LIVE.length; }
 export function voicesStat() { pruneVoices(); return { live: LIVE.length, max: MAX_VOICES }; }
 
+
+// ٩٤٤: جدول الخطوات — أسماء الملفات اللي موجودة فعلًا على القرص (٣ نسخ مشي + ٣ جري).
+const STEP_FILES = {
+  sand:      { walk: ['step_sand_walk_1.ogg', 'step_sand_walk_2.ogg', 'step_sand_walk_3.ogg'],
+               run:  ['step_sand_run_1.ogg', 'step_sand_run_2.ogg', 'step_sand_run_3.ogg'] },
+  dirt:      { walk: ['step_dirt_walk_1.ogg', 'step_dirt_walk_2.ogg', 'step_dirt_walk_3.ogg'],
+               run:  ['step_dirt_run_1.ogg', 'step_dirt_run_2.ogg', 'step_dirt_run_3.ogg'] },
+  concrete:  { walk: ['step_concrete_walk_1.ogg', 'step_concrete_walk_2.ogg', 'step_concrete_walk_3.ogg'],
+               run:  ['step_concrete_run_1.ogg', 'step_concrete_run_2.ogg', 'step_concrete_run_3.ogg'] },
+  metal:     { walk: ['step_metal_walk_1.ogg', 'step_metal_walk_2.ogg', 'step_metal_walk_3.ogg'],
+               run:  ['step_metal_run_1.ogg', 'step_metal_run_2.ogg', 'step_metal_run_3.ogg'] },
+  wood:      { walk: ['step_wood_walk_1.ogg', 'step_wood_walk_2.ogg', 'step_wood_walk_3.ogg'],
+               run:  ['step_wood_run_1.ogg', 'step_wood_run_2.ogg', 'step_wood_run_3.ogg'] },
+  grass:     { walk: ['step_grass_walk_1.ogg', 'step_grass_walk_2.ogg', 'step_grass_walk_3.ogg'],
+               run:  ['step_grass_run_1.ogg', 'step_grass_run_2.ogg', 'step_grass_run_3.ogg'] },
+  tallgrass: { walk: ['step_tallgrass_walk_1.ogg', 'step_tallgrass_walk_2.ogg', 'step_tallgrass_walk_3.ogg'],
+               run:  ['step_tallgrass_run_1.ogg', 'step_tallgrass_run_2.ogg', 'step_tallgrass_run_3.ogg'] },
+};
+const STEP_PLAIN = {
+  gravel: ['step_gravel_1.ogg', 'step_gravel_2.ogg', 'step_gravel_3.ogg'],
+  asphalt: ['step_asphalt_1.ogg', 'step_asphalt_2.ogg', 'step_asphalt_3.ogg'],
+  concrete: ['step_concrete_1.ogg', 'step_concrete_2.ogg', 'step_concrete_3.ogg'],
+  metal: ['step_metal_1.ogg', 'step_metal_2.ogg', 'step_metal_3.ogg'],
+  wood: ['step_wood_1.ogg', 'step_wood_2.ogg', 'step_wood_3.ogg'],
+  sand: ['step_sand_1.ogg', 'step_sand_2.ogg', 'step_sand_3.ogg'],
+};
+// الخامة اللي كل سطح بيلبسها
+const STEP_FAM = { sand: 'sand', dirt: 'dirt', concrete: 'concrete', metal: 'metal', wood: 'wood',
+  grass: 'grass', tallgrass: 'tallgrass', gravel: 'gravel', asphalt: 'asphalt' };
+// طابع كل خامة: فلتر + رنة/حفرة
+const STEP_CHAR = {
+  metal:    { lp: 0,    ring: { f: [1180, 1420, 1660], dur: 0.16, vol: 0.55, type: 'triangle' } },
+  wood:     { lp: 2600, ring: { f: [180, 220, 260],    dur: 0.09, vol: 0.60, type: 'sine' } },
+  sand:     { lp: 1500 },
+  dirt:     { lp: 1700 },
+  concrete: { lp: 6000 },
+  gravel:   { lp: 4200 },
+  asphalt:  { lp: 3800 },
+  grass:    { lp: 2400 },
+  tallgrass:{ lp: 2200 },
+};
+const STEP_LAST = new Map();
+
 // play: نفس السلوك القديم + بان/فلاتر/تأخير/صدى/قناة.
 // ٩٤١: على الأندرويد السياق بيتعمل suspended قبل أول لمسة. قبل كده كل صوت كان بيتعمل
 // ويبدأ على سياق مقفول = بيتضيع للأبد، واللعبة بترجع true كأنه اشتغل. بقى بيتحفظ في طابور
@@ -326,7 +381,7 @@ export function play(p, opts = {}) {
   }
   return playNow(p, opts);
 }
-function playNow(p, { vol = 1, rate = 1, pan = 0, delay = 0, bus = 'fx', lp = 0, echo = 0, attack = 0 } = {}) {
+function playNow(p, { vol = 1, rate = 1, pan = 0, delay = 0, bus = 'fx', lp = 0, echo = 0, attack = 0, at = null } = {}) {
   if (!ctx || muted) return false;
   pruneVoices();
   // سقف الأصوات الحية: بنفصل أقدم صوت بدل ما نرمي الصوت الجديد (مفيش صوت بيضيع، والعُقد بتفضل محدودة)
@@ -361,7 +416,11 @@ function playNow(p, { vol = 1, rate = 1, pan = 0, delay = 0, bus = 'fx', lp = 0,
     }
     node.connect(g);
     let out = g;
-    if (pan && ctx.createStereoPanner) {
+    if (at) {
+      // ٩٤٧: مكاني — الاتجاه والمسافة بيتحسبوا من موضع المستمع، مش pan يدوي
+      const pn = makePanner(at);
+      if (pn) { g.connect(pn); out = pn; nodes.push(pn); }
+    } else if (pan && ctx.createStereoPanner) {
       const pn = ctx.createStereoPanner(); pn.pan.value = Math.max(-1, Math.min(1, pan));
       g.connect(pn); out = pn; nodes.push(pn);
     }
@@ -389,7 +448,8 @@ function beep(t0, f, dur, { type = 'sine', vol = 0.3, pan = 0, bus = 'ui', glide
   g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
   const nodes = [o, g];
   let out = g;
-  if (pan && A.createStereoPanner) { const pn = A.createStereoPanner(); pn.pan.value = pan; g.connect(pn); out = pn; nodes.push(pn); }
+  if (CURRENT_AT) { const pn = makePanner(CURRENT_AT); if (pn) { g.connect(pn); out = pn; nodes.push(pn); } }
+  else if (pan && A.createStereoPanner) { const pn = A.createStereoPanner(); pn.pan.value = pan; g.connect(pn); out = pn; nodes.push(pn); }
   o.connect(g); out.connect((BUS && BUS[bus]) || master);
   trackVoice(o, nodes, t0 + dur + 0.25);
   o.start(t0); o.stop(t0 + dur + 0.02);
@@ -406,7 +466,8 @@ function burst(t0, dur, { f = 1200, q = 0.8, type = 'bandpass', vol = 0.3, pan =
   g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
   const nodes = [src, f1, g];
   let out = g;
-  if (pan && A.createStereoPanner) { const pn = A.createStereoPanner(); pn.pan.value = pan; g.connect(pn); out = pn; nodes.push(pn); }
+  if (CURRENT_AT) { const pn = makePanner(CURRENT_AT); if (pn) { g.connect(pn); out = pn; nodes.push(pn); } }
+  else if (pan && A.createStereoPanner) { const pn = A.createStereoPanner(); pn.pan.value = pan; g.connect(pn); out = pn; nodes.push(pn); }
   src.connect(f1); f1.connect(g); out.connect((BUS && BUS[bus]) || master);
   trackVoice(src, nodes, t0 + dur + 0.25);
   src.start(t0); src.stop(t0 + dur + 0.02);
@@ -538,7 +599,14 @@ export const SYNTH = {
   },
 };
 
-export function synth(kind, o) { const f = SYNTH[kind]; return f ? f(o) : false; }
+let CURRENT_AT = null;   // ٩٤٧: موقع الصوت المتولّد الحالي (بيتقرا في beep/burst)
+export function synth(kind, o) {
+  const f = SYNTH[kind];
+  if (!f) return false;
+  const prev = CURRENT_AT;
+  CURRENT_AT = (o && o.at) || null;
+  try { return f(o); } finally { CURRENT_AT = prev; }
+}
 
 // ---------- محرّك العربية: طبقات بتزيد مع السرعة ----------
 export function engine(opts = {}) {
@@ -629,6 +697,169 @@ const PLAYLOG = [];
 export function playLog(clear) { const out = PLAYLOG.slice(); if (clear) PLAYLOG.length = 0; return out; }
 try { if (typeof window !== 'undefined') window.__PLAYLOG = playLog; } catch (e) { /* ignore */ }
 
+
+// ---------------------------------------------------------------------------
+// ٩٤٥ — اصطدام الرصاصة بالخامة (طلب علي)
+// ---------------------------------------------------------------------------
+const IMPACT = {
+  metal:    { f: 'impacts/bullet_metal.ogg',    ring: { f: [1780, 2140, 2460], dur: 0.18, vol: 0.5, type: 'triangle' } },
+  wood:     { f: 'impacts/bullet_wood.ogg',     ring: { f: [190, 230, 270],    dur: 0.07, vol: 0.5, type: 'sine' } },
+  concrete: { f: 'impacts/bullet_concrete.ogg', debris: { f: 2400, q: 0.9, dur: 0.20, vol: 0.30 } },
+  stone:    { f: 'impacts/bullet_concrete.ogg', debris: { f: 2100, q: 0.9, dur: 0.22, vol: 0.32 } },
+  sand:     { f: 'impacts/bullet_sand.ogg',     lp: 1300 },
+  dirt:     { f: 'impacts/bullet_dirt.ogg',     lp: 1500 },
+  glass:    { f: 'impacts/impact_glass.ogg',    debris: { f: 3800, q: 1.2, dur: 0.16, vol: 0.22 } },
+  water:    { f: 'impacts/impact_ground.ogg',   lp: 900 },
+  default:  { f: 'impacts/impact_ground.ogg' },
+};
+export function playImpact(material, opts = {}) {
+  if (!initAudio() || muted) return false;
+  const m = String(material || 'default').toLowerCase();
+  const d = IMPACT[m] || IMPACT.default;
+  const o = opts || {};
+  const rate = (o.rate || 1) * (0.94 + Math.random() * 0.12);
+  const vol = (o.vol == null ? 0.85 : o.vol) * (0.88 + Math.random() * 0.24);
+  const ok = play(d.f, { vol, rate, pan: o.pan || 0, lp: o.lp || d.lp || 0, bus: o.bus || 'fx', delay: o.delay || 0 });
+  if (!ok || !ctx) return ok;
+  try {
+    const t = ctx.currentTime + (o.delay || 0);
+    if (d.ring) beep(t, d.ring.f[Math.floor(Math.random() * d.ring.f.length)] * rate, d.ring.dur,
+      { type: d.ring.type, vol: d.ring.vol * vol, pan: o.pan || 0, bus: o.bus || 'fx' });
+    if (d.debris) burst(t + 0.01, d.debris.dur, { f: d.debris.f * rate, q: d.debris.q, vol: d.debris.vol * vol, pan: o.pan || 0, bus: o.bus || 'fx' });
+  } catch (e) { /* ignore */ }
+  return true;
+}
+
+// ٩٤٤: اسم عام للخطوة (لوكيل الحركة/القتال) — نفس مسار sfx.step
+export function playFootstep(material, running = false, opts = {}) { return sfx.step(material, running, opts); }
+
+// ---------------------------------------------------------------------------
+// ٩٤٦ — الصوت المحيطي: هوا + طيور بعيدة + صرير معدن/مدينة، كله على قناة amb
+// ---------------------------------------------------------------------------
+const AMB = { on: false, level: 0.5, wind: null, timers: [], birdT: 0, creakT: 0 };
+export function ambientStart(level) {
+  if (!initAudio() || muted) return false;
+  if (typeof level === 'number') AMB.level = clamp01(level);
+  if (AMB.on) return true;
+  AMB.on = true;
+  try {
+    const n = Math.floor(ctx.sampleRate * 3);
+    const b = ctx.createBuffer(1, n, ctx.sampleRate);
+    const d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    const src = ctx.createBufferSource(); src.buffer = b; src.loop = true;
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 420; f.Q.value = 0.6;
+    const g = ctx.createGain(); g.gain.value = 0;
+    src.connect(f); f.connect(g); g.connect((BUS && BUS.amb) || master);
+    src.start(0);
+    const lfo = setInterval(() => {
+      if (!AMB.on || !ctx) return;
+      const t = ctx.currentTime;
+      try {
+        f.frequency.setTargetAtTime(300 + Math.random() * 320, t, 2.5);
+        g.gain.setTargetAtTime(0.045 * AMB.level * (0.7 + Math.random() * 0.6), t, 2.0);
+      } catch (e) { /* ignore */ }
+    }, 7000);
+    AMB.wind = { src, f, g }; AMB.timers.push(lfo);
+    const bird = () => {
+      if (!AMB.on || !ctx) return;
+      try {
+        const t = ctx.currentTime, pan = (Math.random() - 0.5) * 1.4;
+        const n2 = 2 + Math.floor(Math.random() * 3);
+        for (let i = 0; i < n2; i++) beep(t + i * 0.075, 1900 + Math.random() * 1400, 0.05,
+          { type: 'sine', vol: 0.02 * AMB.level, pan, bus: 'amb' });
+      } catch (e) { /* ignore */ }
+      AMB.birdT = setTimeout(bird, 8000 + Math.random() * 14000);
+    };
+    AMB.birdT = setTimeout(bird, 4000 + Math.random() * 6000);
+    const creak = () => {
+      if (!AMB.on || !ctx) return;
+      try {
+        const t = ctx.currentTime, pan = (Math.random() - 0.5) * 1.2;
+        burst(t, 0.5, { f: 260 + Math.random() * 240, q: 6, type: 'bandpass', vol: 0.012 * AMB.level, pan, bus: 'amb', sweepTo: 180 });
+      } catch (e) { /* ignore */ }
+      AMB.creakT = setTimeout(creak, 15000 + Math.random() * 30000);
+    };
+    AMB.creakT = setTimeout(creak, 12000 + Math.random() * 15000);
+  } catch (e) { logErr('ambientStart', e); AMB.on = false; return false; }
+  return true;
+}
+export function ambientStop() {
+  AMB.on = false;
+  for (const t of AMB.timers) { try { clearInterval(t); } catch (e) { } }
+  AMB.timers = [];
+  if (AMB.birdT) { try { clearTimeout(AMB.birdT); } catch (e) { } AMB.birdT = 0; }
+  if (AMB.creakT) { try { clearTimeout(AMB.creakT); } catch (e) { } AMB.creakT = 0; }
+  if (AMB.wind) {
+    try { AMB.wind.g.gain.setTargetAtTime(0, ctx.currentTime, 0.4); AMB.wind.src.stop(ctx.currentTime + 2); } catch (e) { }
+    AMB.wind = null;
+  }
+  return true;
+}
+export function ambientLevel(v) { AMB.level = clamp01(v); if (AMB.wind && ctx) { try { AMB.wind.g.gain.setTargetAtTime(0.045 * AMB.level, ctx.currentTime, 0.5); } catch (e) { } } return AMB.level; }
+export function ambientOn() { return AMB.on; }
+
+
+
+// ---------------------------------------------------------------------------
+// ٩٤٧ (طلب علي): الصوت مكاني — PannerNode بـHRTF، والمستمع بيتحرك مع الكاميرا.
+// الأصوات اللي مش مكانية (واجهة/سلاحك) تفضل على play() العادي.
+// ---------------------------------------------------------------------------
+let LISTENER = null;
+function listenerNode() {
+  if (!ctx) return null;
+  if (!LISTENER) LISTENER = ctx.listener || null;
+  return LISTENER;
+}
+/** setListener({x,y,z}, {x,y,z}=قدام, {x,y,z}=فوق) — بينادي كل فريم من main/audiofx */
+export function setListener(pos, forward, up) {
+  const L = listenerNode();
+  if (!L || !pos) return false;
+  const t = ctx.currentTime;
+  const p = pos || { x: 0, y: 0, z: 0 };
+  const f = forward || { x: 0, y: 0, z: -1 };
+  const u = up || { x: 0, y: 1, z: 0 };
+  try {
+    if (L.positionX) {
+      L.positionX.setTargetAtTime(p.x, t, 0.02); L.positionY.setTargetAtTime(p.y, t, 0.02); L.positionZ.setTargetAtTime(p.z, t, 0.02);
+      L.forwardX.setTargetAtTime(f.x, t, 0.02); L.forwardY.setTargetAtTime(f.y, t, 0.02); L.forwardZ.setTargetAtTime(f.z, t, 0.02);
+      L.upX.setTargetAtTime(u.x, t, 0.02); L.upY.setTargetAtTime(u.y, t, 0.02); L.upZ.setTargetAtTime(u.z, t, 0.02);
+    } else {
+      L.setPosition(p.x, p.y, p.z); L.setOrientation(f.x, f.y, f.z, u.x, u.y, u.z);
+    }
+    return true;
+  } catch (e) { logErr('setListener', e); return false; }
+}
+export function listenerState() {
+  const L = listenerNode();
+  if (!L) return null;
+  try {
+    return L.positionX ? { x: +L.positionX.value.toFixed(2), y: +L.positionY.value.toFixed(2), z: +L.positionZ.value.toFixed(2) }
+      : { x: null, legacy: true };
+  } catch (e) { return null; }
+}
+/** panner جاهز لنقطة في العالم */
+export function makePanner(at, opts = {}) {
+  if (!ctx || !ctx.createPanner) return null;
+  const p = ctx.createPanner();
+  try {
+    p.panningModel = opts.hrtf === false ? 'equalpower' : 'HRTF';
+    p.distanceModel = 'inverse';
+    p.refDistance = opts.ref == null ? 4 : opts.ref;
+    p.maxDistance = opts.max == null ? 180 : opts.max;
+    p.rolloffFactor = opts.rolloff == null ? 1.1 : opts.rolloff;
+    if (p.positionX) {
+      p.positionX.value = at.x; p.positionY.value = at.y || 0; p.positionZ.value = at.z;
+    } else { p.setPosition(at.x, at.y || 0, at.z); }
+  } catch (e) { /* ignore */ }
+  return p;
+}
+/** يشغّل صوت من نقطة في العالم. نفس باراميترات play() + at */
+export function playAt(p, at, opts = {}) {
+  if (!at) return play(p, opts);
+  return play(p, Object.assign({}, opts, { at }));
+}
+
 export const sfx = {
   fire(id, suppressed, file, extra) {
     // حرس: لو وصل أوبجكت بدل id ميبنيش [object Object].ogg
@@ -657,13 +888,52 @@ export const sfx = {
   reload(id, quick, file) { play(reloadPath(id, quick, file), { vol: .85 }); },
   swap(id) { play(swapPath(id), { vol: .7 }); },
   ads(id, on) { play(adsPath(id, on), { vol: .55 }); },
+  /* ٩٤٤ (طلب علي): صوت الخطوة بيتغير بالخامة — معدن رنان، خشب أجوف، رمل مكتوم، خرسانة حادة.
+     الأصوات كلها من المكتبة الموجودة في assets/audio/footsteps (مفيش أصل جديد)، والتنويع
+     من ٣ نسخ لكل خامة + عشوائية في السرعة والصوت، والنسخة ما بتتكررش ورا بعضها. */
   step(surface, running, extra) {
     const s = SURF[surface] || 'concrete';
-    const v = ['concrete', 'metal', 'asphalt', 'gravel'].includes(s);
-    const n = 1 + Math.floor(Math.random() * 3);
     const o = extra || {};
-    play('footsteps/' + (v ? 'step_' + s + '_' + n : s + (running ? '_run' : '_walk')) + '.ogg',
-      { vol: (running ? .55 : .35) * (o.vol || 1), rate: .95 + Math.random() * .12, pan: o.pan || 0, lp: o.lp || 0, bus: o.bus || 'fx', delay: o.delay || 0 });
+    const fam = STEP_FAM[s] || 'concrete';
+    const mode = running ? 'run' : 'walk';
+    const key = fam + '|' + mode;
+    const list = STEP_FILES[fam] && STEP_FILES[fam][mode];
+    let f = null;
+    if (list && list.length) {
+      let i = Math.floor(Math.random() * list.length);
+      if (list.length > 1 && STEP_LAST.get(key) === i) i = (i + 1 + Math.floor(Math.random() * (list.length - 1))) % list.length;
+      STEP_LAST.set(key, i);
+      f = 'footsteps/' + list[i];
+    } else {
+      // خامة ليها نسخ مشي/جري بس، أو نسخة واحدة
+      const plain = STEP_PLAIN[fam] || STEP_PLAIN.concrete;
+      f = 'footsteps/' + plain[Math.floor(Math.random() * plain.length)];
+    }
+    const ch = STEP_CHAR[fam] || {};
+    const jitter = 0.94 + Math.random() * 0.12;
+    const vol = (running ? .55 : .35) * (o.vol == null ? 1 : o.vol) * (0.88 + Math.random() * 0.24);
+    const ok = play(f, { vol, rate: jitter * (running ? 1.06 : 1), pan: o.pan || 0,
+      lp: o.lp || ch.lp || 0, bus: o.bus || 'fx', delay: o.delay || 0 });
+    // جسم الصوت: رنة المعدن وحفرة الخشب بتتضاف كطبقة رقيقة فوق العينة
+    if (ok && ch.ring && ctx) {
+      try {
+        const t = ctx.currentTime + (o.delay || 0);
+        beep(t, ch.ring.f[Math.floor(Math.random() * ch.ring.f.length)] * jitter, ch.ring.dur,
+          { type: ch.ring.type, vol: ch.ring.vol * (running ? 1.1 : 1) * vol, pan: o.pan || 0, bus: o.bus || 'fx' });
+      } catch (e) { /* ignore */ }
+    }
+    return ok;
+  },
+  /* ٩٤٥ (طلب علي): ضربة الرصاصة على الخامة. */
+  impact(material, extra) { return playImpact(material, extra); },
+  /* ٩٤٤: الباب — جاهزة لوكيل الخرايط. sfx.door('open'|'close', {vol,pan,lp,delay,rate}).
+     بترجع true لو الصوت اتشغّل. لو الملف لسه بيتحمّل بترجع false من غير ما ترمي. */
+  door(kind, extra) {
+    const o = extra || {};
+    const k = String(kind || 'open').toLowerCase();
+    const f = k === 'close' ? 'free:door_close.ogg' : 'free:door_open.ogg';
+    return play(f, { vol: (o.vol == null ? .75 : o.vol), rate: (o.rate || 1) * (0.96 + Math.random() * 0.08),
+      pan: o.pan || 0, lp: o.lp || 0, bus: o.bus || 'fx', delay: o.delay || 0 });
   },
   hit(head) { play('hitmarkers/' + (head ? 'hit_headshot' : 'hit_body') + '.ogg', { vol: .8, bus: 'ui' }); },
   kill() { play('hitmarkers/kill_confirm.ogg', { vol: .8, bus: 'ui' }); },
@@ -675,7 +945,8 @@ export const sfx = {
 // مفتاح تشخيص: من الكونسول/القياس نقدر نطلب صوت سلاح معيّن ونشوف الملف اللي اشتغل
 try { if (typeof window !== 'undefined') { window.__SFX = sfx; window.__PLAYLOG = playLog; } } catch (e) { /* ignore */ }
 const SURF = { sand: 'sand', dirt: 'dirt', mud_brick: 'concrete', concrete: 'concrete', stone: 'gravel',
-  rock: 'gravel', metal: 'metal', wood: 'wood', paving: 'asphalt', asphalt: 'asphalt' };
+  rock: 'gravel', metal: 'metal', wood: 'wood', paving: 'asphalt', asphalt: 'asphalt',
+  gravel: 'gravel', grass: 'grass', tallgrass: 'tallgrass', glass: 'concrete' };
 
 
 // كل الأصوات اللي ممكن تتعزف في ماتش — ٢٥٣ ملف (٢.٦ ميجا على القرص، ~٢٦ ميجا بعد فك الضغط).
@@ -938,7 +1209,7 @@ export const WARM_ALL = [
 // تقسيم (المدير، ١١:١١): أصوات الماتش بس بتتسخّن قبل اللعب. الواجهة مش مستعجلة
 // (مفيش قتال في القوائم)، فبتتسخّن بعد ما الماتش يبدأ في وقت فراغ — توفير رام على جهاز ضعيف.
 export const WARM_MATCH = WARM_ALL.filter(p => p.indexOf('ui/') !== 0);
-export const WARM_UI = WARM_ALL.filter(p => p.indexOf('ui/') === 0);
+export const WARM_UI = WARM_ALL.filter(p => p.indexOf('ui/') === 0).concat(['free:door_open.ogg', 'free:door_close.ogg']);
 
 
 const WARMED = new Set(WARM_ALL);

@@ -3,7 +3,7 @@
 import { register, game, clamp } from '../shared.js';
 import { surfaceAt } from './world.js';
 import { isRunning } from './runstate.js';
-import { getCtx } from '../audio.js';
+import { getCtx, sfx as ASFX } from '../audio.js';
 
 // بصمة كل سطح: نوع الفلتر، التردد، Q، مدة الضربة، نغمة جسم اختيارية.
 // كل سطح له 3 تنويعات، والتنويع ما بيتكررش ورا بعضه.
@@ -15,6 +15,11 @@ const PROFILES = {
   metal:    { type: 'highpass', f: [3200, 3700, 4200],  q: 5.0, dur: 0.12, tone: [1250, 0.10],   gain: 0.4 },
 };
 const ALIAS = { paving: 'stone', rock: 'stone', mud_brick: 'stone', dirt_road: 'sand', default: 'sand' };
+
+// ٩٤٤ (طلب علي): بنشغّل عينات الخطوات الحقيقية من المكتبة بدل النويز المفلتر،
+// وكل سطح بيلبس عائلة صوت: معدن/خشب/رمل/خرسانة/حجر.
+const FAMILY = { sand: 'sand', stone: 'gravel', concrete: 'concrete', wood: 'wood', metal: 'metal' };
+const FLOOR_FAMILY = { upper: 'wood', roof: 'concrete' };
 
 // ٨٠٧ — صوت الخطوة جوه البيت بيفرق بين الدور الأرضي والدور اللي فوق والسطح.
 // الأرضية بتاعة الدور الأرضي = بروفايل السطح الأصلي، والدور العلوي خشب/جص أجوف،
@@ -76,8 +81,13 @@ export function step(surface, running = false, vol = 1, floor = 'ground') {
   const p = fl === 'ground' ? PROFILES[s] : FLOOR_PROFILES[fl];
   const variant = pickVariant(s + '|' + fl);
   const rate = 1 + (Math.random() - 0.5) * 0.12 + (running ? 0.05 : 0) + (fl === 'upper' ? 0.04 : fl === 'roof' ? 0.08 : 0);
-  const desc = { surface: s, floor: fl, variant, freq: Math.round(p.f[variant] * rate), run: !!running };
+  const fam = fl === 'ground' ? (FAMILY[s] || 'sand') : FLOOR_FAMILY[fl];
+  const desc = { surface: s, floor: fl, variant, fam, freq: Math.round(p.f[variant] * rate), run: !!running };
   log.push(desc); if (log.length > LOG_MAX) log.shift();
+  // ٩٤٤: العينة الحقيقية الأول — بتمر على قناة fx والماستر، فكتم الصوت ومستوى الصوت بيأثروا عليها.
+  try {
+    if (ASFX && ASFX.step && ASFX.step(fam, !!running, { vol: clamp(vol, 0, 2) })) return desc;
+  } catch (e) { /* fallback للنويز */ }
   const a = ctxAudio();
   if (!a) return desc;
   try {
@@ -125,5 +135,6 @@ register('surfacesfx', {
   },
 });
 
+try { if (typeof window !== 'undefined') window.__SURFACEFX = { step, normalize, floorAt, log, PROFILES, FLOOR_PROFILES, FAMILY }; } catch (e) { /* ignore */ }
 export const surfacesfx = { step, normalize, floorAt, setEnabled: v => { enabled = !!v; }, log, PROFILES, FLOOR_PROFILES };
 export default surfacesfx;

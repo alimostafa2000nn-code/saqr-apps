@@ -1831,7 +1831,7 @@ function ensureDriven(rig) {
 // فيلم سريع ولا زحف.
 // سرعات وكيل الحركة في player.js: جري 6.0 · هرولة 4.8 · قعود 3.4 · انبطاح 1.2 · تصويب 1.75
 const MOVE_REF = { walk: 4.8, run: 6.0, crouch_walk: 3.4, prone_crawl: 1.2 };
-const MOVE_FAM = { crouch: ['crouch_idle', 'crouch_walk'], prone: ['prone_idle', 'prone_crawl'] };
+const MOVE_FAM = { crouch: ['crouch_idle', 'crouch_walk'], prone: ['prone_idle', 'prone_crawl'], slide: ['slide_idle', 'slide_idle'] };
 const MOVE_CLAMP = [0.7, 1.5];
 /* سرعة الأرض الأصلية لكل كليب — مقيسة من الكليب نفسه (مسافة القدم في الخطوة ÷ مدة الدورة):
    walk ٠٫٥٧٥م/خطوة × ٢ في ٠٫٨٧ث = ١٫٣٢م/ث · run ٠٫٧١٨م × ٢ في ٠٫٦ث = ٢٫٣٩م/ث. */
@@ -1892,7 +1892,7 @@ export function update(dt) {
     // وupdate كان بيستبدلها بـ walk أول ما اللاعب يتحرك. دلوقتي بنحافظ على العائلة
     // ونختار idle/حركة جواها، فالقرفصاء بتمشي قرفصاء مش واقفة.
     const curName = String(rig.cur || '');
-    const fam = /^crouch/.test(curName) ? 'crouch' : (/^prone/.test(curName) ? 'prone' : null);
+    const fam = /^crouch/.test(curName) ? 'crouch' : (/^prone/.test(curName) ? 'prone' : (/^slide/.test(curName) ? 'slide' : null));
     const want = fam
       ? (MOVE_FAM[fam][spd > 0.25 ? 1 : 0] || MOVE_FAM[fam][0])
       // الحد بقى 2.6 مش 5.4: كليب المشي معمول لـ١٫٣٢م/ث بس، فالهرولة (4.8) والجري (6.0)

@@ -140,6 +140,8 @@ function botShot(b, i, L) {
   A.sfx.fire(botWeapon(b, i), false, null, {
     pan: sp.pan * 0.9, lp: lpFor(sp.dist, sp.front), delay: delayFor(sp.dist),
     echo: open * 0.55, bus: 'fx', vol: gain,
+    // ٩٤٧: مكاني — الصوت بيطلع من نقطة البوت في العالم (PannerNode + HRTF)
+    at: { x: b.m.position.x, y: (b.m.position.y || 0) + 1.4, z: b.m.position.z },
   });
   S.stats.botShots++;
   // ٢٣٦: لو البوت بيضرب عليك، الرصاصة بتعدي جنبك — صفير + تأخير وصول الصوت
@@ -170,6 +172,8 @@ function botSteps(L, now) {
     if (sp.dist > 38) continue;
     const surf = surfaceAt(game.boxes || [], 'sand', x, z);
     A.sfx.step(surf, d > 0.06, {
+      // ٩٤٧: خطوة البوت من مكانه في العالم
+      at: { x, y: 1.3, z },
       vol: gainFor(sp.dist, { ref: 3, max: 40 }) * 0.9,
       pan: sp.pan * 0.9, lp: lpFor(sp.dist, sp.front), delay: delayFor(sp.dist), bus: 'fx',
     });
@@ -399,7 +403,13 @@ function linkFire(name, d) {
     if (L.by === 'speed' && d && typeof d.speed === 'number') {
       vol *= clamp(d.speed / 34, 0.3, 1);
     }
-    return !!A.play(L.f, { vol, rate: L.r || 1, bus: 'ui' });
+    /* ٩٤٧: لو الحدث جاي بموقع (انفجار/قنبلة/عربية)، الصوت بيطلع من نقطته في العالم. */
+    let at = null;
+    if (d) {
+      if (d.at && isFinite(d.at.x)) at = { x: d.at.x, y: d.at.y || 1.2, z: d.at.z };
+      else if (isFinite(d.x) && isFinite(d.z)) at = { x: d.x, y: isFinite(d.y) ? d.y : 1.2, z: d.z };
+    }
+    return !!A.play(L.f, { vol, rate: L.r || 1, bus: 'ui', at });
   } catch (e) { return false; }
 }
 
@@ -519,6 +529,18 @@ register('audiofx', {
   },
   update(dt, now) {
     S.t += dt;
+    /* ٩٤٧: المستمع بيتحرك مع الكاميرا كل فريم — من غيره المكاني بيبقى ثابت عند نقطة الصفر. */
+    try {
+      const c = cam();
+      if (c && c.position) {
+        const pp = (game && game.P) || {};
+        const yaw = (pp.yaw != null ? pp.yaw : c.rotation.y) || 0;
+        const pitch = c.rotation.x || 0;
+        A.setListener({ x: c.position.x, y: c.position.y, z: c.position.z },
+          { x: -Math.sin(yaw) * Math.cos(pitch), y: Math.sin(pitch), z: -Math.cos(yaw) * Math.cos(pitch) },
+          { x: 0, y: 1, z: 0 });
+      }
+    } catch (e) { /* ignore */ }
     if (!S.ready) return;
     if (now - S.settingsAt > 1500) { S.settingsAt = now; readSettings(); }
     if (S.t - S.acc < 0.1) return;            // ١٠ هرتز كفاية للأصوات

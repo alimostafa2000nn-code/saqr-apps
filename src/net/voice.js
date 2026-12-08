@@ -13,6 +13,23 @@
 import { RATE, FRAME_SAMPLES, encodeFrame, decodeFrame, downsample, rms, newState } from './adpcm.js';
 import { b64enc, b64dec } from './wire.js';
 
+
+/* ------------------------------------------------------------------ */
+/* ٩٤٨ — أزرار الصوت في الواجهة                                        */
+/* ------------------------------------------------------------------ */
+/* hud بيعمل نشر لـwindow.__VOICE = {mic, spk, all} (١ = شغال، ٠ = مقفول)،
+   ومحدش كان بيقراها، فالكتم كان رقم بيتغير وبس. هنا بنقراها وقت كل استخدام
+   (مفيش تأخير polling) وبنطبّقها على المايك والسماعة. */
+export function voiceGate() {
+  let v = null;
+  try { v = (typeof window !== 'undefined' && window.__VOICE) ? window.__VOICE : null; } catch (e) { v = null; }
+  const all = !!(v && (v.all === 1 || v.all === true));
+  const mic = !all && !(v && (v.mic === 0 || v.mic === false));
+  const spk = !all && !(v && (v.spk === 0 || v.spk === false));
+  return { mic, spk, all };
+}
+try { if (typeof window !== 'undefined') window.__VOICE_GATE = voiceGate; } catch (e) { /* ignore */ }
+
 /* ------------------------------------------------------------------ */
 /* التسجيل                                                             */
 /* ------------------------------------------------------------------ */
@@ -22,7 +39,7 @@ export function createMic(opts) {
   const onLevel = o.onLevel || (() => {});
   const onState = o.onState || (() => {});
 
-  let ctx = null, stream = null, node = null, src = null;
+  let ctx = null, stream = null, node = null, src = null, gateTimer = 0;
   let state = newState();
   let seq = 0;
   let talking = false, running = false, lastTrackStates = [];
@@ -41,7 +58,7 @@ export function createMic(opts) {
         const small = r > 1.01 ? downsample(acc, rate, RATE, FRAME_SAMPLES) : acc;
         level = rms(small);
         onLevel(level);
-        if (talking && running) {
+        if (talking && running && voiceGate().mic) {
           try { onFrame(encodeFrame(small, seq++ & 0xff, state)); frames++; }
           catch (e) { dropped++; }
         }
@@ -84,6 +101,15 @@ export function createMic(opts) {
         src.connect(node);
         node.connect(ctx.destination);   // لازم عشان الـprocessor يشتغل (مش بيطلع صوت)
         running = true;
+        /* ٩٤٨: المايك المقفول من الزرار بيقفل المسار نفسه (مش بس الفريمات) */
+        if (gateTimer) clearInterval(gateTimer);
+        gateTimer = setInterval(() => {
+          try {
+            const on = voiceGate().mic;
+            if (!stream) return;
+            stream.getAudioTracks().forEach(t => { if (t.enabled !== on) t.enabled = on; });
+          } catch (e) { /* ignore */ }
+        }, 250);
         onState('on');
         return { ok: true };
       } catch (e) {
@@ -102,6 +128,7 @@ export function createMic(opts) {
     },
     stop() {
       running = false; talking = false;
+      if (gateTimer) { try { clearInterval(gateTimer); } catch (e) { } gateTimer = 0; }
       try { if (stream) { stream.getTracks().forEach(t => t.stop()); lastTrackStates = stream.getTracks().map(t => t.readyState); } } catch (e) {}
       try { if (node) node.disconnect(); } catch (e) {}
       try { if (src) src.disconnect(); } catch (e) {}
@@ -135,7 +162,7 @@ export function createEar() {
     stats: () => ({ played, chans: chans.size }),
     /* باكدج صوت واصل من لاعب */
     play(id, b64) {
-      if (muted || !b64) return 0;
+      if (muted || !b64 || !voiceGate().spk) return 0;
       let bytes;
       try { bytes = b64dec(b64); } catch (e) { return 0; }
       const { pcm } = decodeFrame(bytes);
