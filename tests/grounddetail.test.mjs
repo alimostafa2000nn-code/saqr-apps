@@ -12,9 +12,16 @@ ok(/vec3 gCol = mix\( gNear, gFar, gFade \);/.test(gd), 'الخلط خطي: mix(
 ok(!/mix\( gNear, gFar, 0\.55 \)/.test(gd), 'الصيغة المتداخلة القديمة (0.55) اتشالت');
 
 // ٢. المقاس البعيد من كل نداء حقيقي
+/* 944: two tile sets now: sand (4/26.47/240) unchanged, grass (2.2/7.5/34).
+   The guard measures that sand is untouched and that grass numbers come from one
+   constant (GRASS_TILES), not that every literal in the file equals 26.47. */
 const calls = [...gd.matchAll(/farTile: ([\d.]+)/g), ...wa.matchAll(/farTile: ([\d.]+)/g), ...li.matchAll(/farTile: ([\d.]+)/g)];
 const fars = [...new Set(calls.map(m => +m[1]))];
-ok(fars.length >= 1 && fars.every(v => Math.abs(v - 26.47) < 1e-6), 'farTile = 26.47 في كل النداءات: ' + (fars.join(',') || 'مفيش'));
+ok(fars.includes(26.47), 'الرمل: farTile 26.47 لسه في النداءات: ' + fars.join(','));
+const gt = wa.match(/const GRASS_TILES = \{([^}]+)\}/);
+ok(!!gt, 'GRASS_TILES معرّفة — مصدر واحد لأرقام النجيلة');
+if (gt) ok(/nearTile: 2\.2/.test(gt[1]) && /farTile: 7\.5/.test(gt[1]) && /macroTile: 34/.test(gt[1]), 'أرقام النجيلة ٢٫٢/٧٫٥/٣٤ في GRASS_TILES');
+ok(/grassOpts\([\s\S]{0,300}GRASS_TILES\)/.test(wa), 'grassOpts بتاخد أرقامها من GRASS_TILES مش حرفيًا في النداء');
 
 // ٣. النسبة مش عدد صحيح (٦٫٦١٨ مش ٦٫٥ اللي كانت بتطابق الطبقتين كل ٥٢م)
 const ratio = 26.47 / 4.0;
