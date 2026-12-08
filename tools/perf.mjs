@@ -61,9 +61,10 @@ try {
     await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 170,
       downloadThroughput: 9 * 1024 * 1024 / 8, uploadThroughput: 1.5 * 1024 * 1024 / 8, connectionType: 'cellular4g' });
   }
-  let bytes = 0, reqs = 0, navs = 0;
+  let bytes = 0, reqs = 0, navs = 0, loads = 0; const navUrls = [];
+  try { await cdp.send('Page.enable'); cdp.on('Page.loadEventFired', () => { loads++; }); } catch (e) {}
   cdp.on('Network.loadingFinished', e => { bytes += (e.encodedDataLength || 0); reqs++; });
-  p.on('framenavigated', f => { if (f === p.mainFrame()) navs++; });
+  p.on('framenavigated', f => { if (f === p.mainFrame()) { navs++; navUrls.push(f.url().slice(0, 90)); } });
   p.on('pageerror', e => { out.pageerror = String(e).slice(0, 200); });
 
   const t0 = Date.now();
@@ -111,10 +112,11 @@ try {
   out.playable = playable;
   out.bytes_total = bytes;
   out.requests = reqs;
-  out.navigations = navs;
+  out.navigations = navs; out.nav_urls = navUrls; out.doc_loads = loads;
+  try { out.nav_type = await p.evaluate(() => { const e = performance.getEntriesByType('navigation')[0]; return e ? e.type : null; }); } catch (x) {}
 
   /* فريم ريت جوّه الماتش */
-  if (playable) {
+  if (playable && FPS_SEC > 0) {
     await sleep(1500);
     const fpsr = await p.evaluate((sec) => new Promise(res => {
       const d = []; let last = performance.now(); const t0 = last;
@@ -135,6 +137,8 @@ try {
 } catch (e) {
   out.error = String(e && e.message || e);
 } finally {
+  out.bytes_total = out.bytes_total || bytes; out.requests = out.requests || reqs;
+  out.navigations = out.navigations || navs; out.nav_urls = out.nav_urls || navUrls; out.doc_loads = out.doc_loads == null ? loads : out.doc_loads;
   await b.close().catch(() => {});
   srv.close();
 }
@@ -145,6 +149,8 @@ if (out.t_domcontentloaded_ms != null) console.log('DOMContentLoaded      ' + (o
 if (out.t_first_paint_ms != null) console.log('أول رسم               ' + (out.t_first_paint_ms / 1000).toFixed(1) + ' ث');
 if (out.t_api_ready_ms != null) console.log('API جاهز              ' + (out.t_api_ready_ms / 1000).toFixed(1) + ' ث   (' + mb(out.bytes_at_api) + ' · ' + out.navigations_at_api + ' reload)');
 if (out.t_playable_ms != null) console.log('الماتش قابل للعب      ' + (out.t_playable_ms / 1000).toFixed(1) + ' ث   ← الرقم اللي يهم علي');
+console.log('تحميلات مستند حقيقية  ' + (out.doc_loads != null ? out.doc_loads : '?') + ' · نوع آخر تحميل: ' + (out.nav_type || '?') + ' · navigations: ' + (out.navigations || 0));
+if (out.nav_urls) console.log('عناوين التنقل         ' + JSON.stringify(out.nav_urls));
 console.log('المنقول كله           ' + mb(out.bytes_total || 0) + ' في ' + (out.requests || 0) + ' طلب · reload: ' + (out.navigations || 0));
 if (out.fps) console.log('فريم ريت              ' + out.fps.fps + ' fps (' + out.fps.frames + ' فريم / ' + (out.fps.ms / 1000).toFixed(1) + ' ث) · p50 ' + out.fps.p50 + 'ms · p95 ' + out.fps.p95 + 'ms · أسوأ ' + out.fps.worst + 'ms');
 if (out.render_info) console.log('الرندر                ' + out.render_info.calls + ' draw call · ' + out.render_info.tris.toLocaleString() + ' مثلث · ' + out.render_info.geoms + ' geom · ' + out.render_info.texs + ' tex');

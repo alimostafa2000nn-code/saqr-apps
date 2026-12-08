@@ -2037,8 +2037,11 @@ function create(ctx) {
   /* علي ٨:٣٨: خريطتين — وادي وساحل — بمصغرة حقيقية ٢٩٢×٢٩٢ مقصوصة (من وكيل الخرايط). */
   /* علي ٨:٥٣: خريطتين بس في الشاشة — «الساحة» (٦٥×٦٥ مسوّرة) و«واو» (٢٠٠×٢٠٠، كانت اسمها ساحل). */
   const MAP_CHOICES = [
+    /* ١٠:٤٦ — ساحة الصقر هي الخريطة الأساسية. المصغرة لسه عند وكيل الخرايط،
+       فالسطر بيشاور على assets/maps/minimap-arena_saqr.png والكارت بيظهر بالاسم لو الملف مش موجود. */
+    { id: 'map_arena_saqr', name: 'ساحة الصقر', variant: 1 },
     { id: 'map_arena_saha', name: 'الساحة', img: 'assets/maps/minimap-arena.png', variant: 1 },
-    { id: 'map_classic_falcon', name: 'واو', img: 'assets/maps/minimap-waw.png', variant: 4 },
+    { id: 'map_classic_falcon', name: 'واو', img: 'assets/maps/minimap-waw.png', variant: 1 },
   ];
   /* الخريطة التالتة (وادي) — الكود موجود ومستخبي، مش بيتعرض في الشاشة */
   /* المصغرة بتتقرا بالاسم من www/assets/maps/ — تبديل صورة = تبديل ملف، مفيش كود */
