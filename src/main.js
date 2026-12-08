@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
-import {styleGun, buildAR, ARSPEC} from './modules/wpnmesh.js';
+import {styleGun, buildAR, ARSPEC, attachHands} from './modules/wpnmesh.js';
 import {RGBELoader} from 'three/examples/jsm/loaders/RGBELoader.js';
 import {EffectComposer} from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/examples/jsm/postprocessing/RenderPass.js';
@@ -217,9 +217,11 @@ async function setWeapon(id){
   W.id=id;W.def=def;updateHUD();
   const tk=++W.token;
   if(!md){W.id=id;W.def=def;updateHUD();return 'nomanifest'}
-  let g=null;
-  if(ARSPEC[id]){ g=buildAR(id); }   // موديل إجرائي بحواف ومخزن منحني بدل الـGLB المكوّب
-  else g=await new Promise(r=>gl.load('assets/wpn/'+md.file,x=>r(x.scene),undefined,()=>r(null)));
+  let g=null, fromGLB=false;
+  // ١٢:٤٨: الموديل الحقيقي (GLB) لكل سلاح — كان بيتبدّل بموديل إجرائي مكعّب لأربع بنادق
+  g=await new Promise(r=>gl.load('assets/wpn/'+md.file,x=>r(x.scene),undefined,()=>r(null)));
+  if(g)fromGLB=true;
+  if(!g&&ARSPEC[id]) g=buildAR(id);   // احتياطي لو الـGLB مش موجود
   if(tk!==W.token)return 'stale';
   if(!g){W.id=id;W.def=def;updateHUD();return 'noglb'}
   while(gun.children.length)gun.remove(gun.children[0]);
@@ -246,6 +248,8 @@ async function setWeapon(id){
     }
   }catch(e){}
   gun.add(g);W.model=g;
+  // الإيدين بتركب على الـviewmodel نفسه (مش جوه الموديل) عشان الحجم يفضل بالمتر
+  try{ if(fromGLB) attachHands(gun, md); }catch(e){}
   try{
     g.updateMatrixWorld(true);
     const inv=gun.matrixWorld.clone().invert();
