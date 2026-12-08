@@ -122,5 +122,24 @@ ok(F.count() === 0, 'clear بيفضّي كل حاجة');
   ok(/AUDIO\.playImpact\(materialOf\(kind\), \{ at,/.test(src) && /playImpactSound\(kind, dist, h\.point\)/.test(src), 'نقطة الاصطدام بتتبعت في at');
 }
 
+/* ---- ٩:٣٦: صوت اصطدام الانفجار (playImpactAt / surfaceKindAt) ---- */
+{
+  const fs = await import('node:fs');
+  const g = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshBasicMaterial());
+  g.rotation.x = -Math.PI / 2; g.position.set(0, 0, 0); g.userData.kind = 'sand';
+  scene.add(g); g.updateMatrixWorld(true);
+  ok(F.surfaceKindAt({ x: 0, y: 1.4, z: 0 }) === 'sand', 'الراي كاست لتحت لقى الأرض رمل');
+  ok(F.materialAt({ x: 0, y: 1.4, z: 0 }) === 'sand', 'materialAt → sand');
+  ok(F.surfaceKindAt({ x: 500, y: 1.4, z: 500 }) === 'concrete', 'بره الأرض → concrete (مش بيكراش)');
+  ok(F.surfaceKindAt(null) === 'concrete' && F.materialAt(undefined) === 'concrete', 'من غير نقطة → concrete');
+  const r1 = F.playImpactAt({ x: 0, y: 1.4, z: 0 }, 1);
+  ok(r1 === 'legacy' || r1 === 'playImpact', 'playImpactAt بتحاول تشغّل الصوت: ' + r1);
+  ok(F.playImpactAt(null, 1) !== 'none', 'من غير نقطة برضه بتحاول (concrete)');
+  const src = fs.readFileSync(new URL('../src/modules/impactfx.js', import.meta.url), 'utf8');
+  ok(/export function playImpactAt/.test(src) && /export function materialAt/.test(src) && /export function surfaceKindAt/.test(src), 'الدوال التلاتة متصدّرة');
+  ok(/AUDIO\.playImpact\(materialOf\(kind\), \{ at, vol: v \}\)/.test(src), 'vol بينفع يوصل ١ للانفجار (مش مقيّد بـ٠٫٦)');
+  scene.remove(g);
+}
+
 console.log(fail ? '\n' + fail + ' FAILED' : '\nALL IMPACTFX TESTS PASSED', '(' + pass + ' passed)');
 process.exit(fail ? 1 : 0);

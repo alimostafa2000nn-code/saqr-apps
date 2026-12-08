@@ -47,6 +47,40 @@ const MAT_OF = {
 };
 export function materialOf(kind) { return MAT_OF[String(kind || '').toLowerCase()] || 'concrete'; }
 export function hasPlayImpact() { return typeof AUDIO.playImpact === 'function'; }
+
+/* ٩:٣٦: صوت الاصطدام في نقطة (الانفجارات) — الانفجار ليه صوتين: الانفجار نفسه (grenades.js)
+   واصطدامه بالسطح. الخامة من السطح اللي تحت النقطة (راي كاست لتحت ٤م)، وإلا concrete. */
+let _ray = null, _down = null;
+export function surfaceKindAt(point) {
+  try {
+    if (!scene || !point || point.x == null) return 'concrete';
+    if (!_ray) {
+      _ray = new THREE.Raycaster(); _down = new THREE.Vector3(0, -1, 0);
+      _ray.camera = new THREE.PerspectiveCamera();     // المشهد فيه sprites؛ من غير كاميرا الراي كاست بيرمي
+    }
+    _ray.set(new THREE.Vector3(point.x, point.y + 0.25, point.z), _down);
+    _ray.far = 4;
+    const hits = _ray.intersectObjects(scene.children, true) || [];
+    for (const h of hits) {
+      const k = h.object && h.object.userData && h.object.userData.kind;
+      if (k) return String(k);
+    }
+  } catch (e) { /* مش بنكسر الصوت عشان راي كاست */ }
+  return 'concrete';
+}
+export function materialAt(point) { return materialOf(surfaceKindAt(point)); }
+/* بيرجع 'playImpact' (وكيل الصوت) أو 'legacy' (الملف القديم) أو 'none'. */
+export function playImpactAt(point, vol) {
+  const v0 = vol == null ? 1 : +vol;
+  const v = v0 > 1 ? 1 : (v0 < 0.05 ? 0.05 : v0);
+  const at = point && point.x != null ? { x: point.x, y: point.y, z: point.z } : undefined;
+  const kind = surfaceKindAt(point);
+  if (hasPlayImpact()) {
+    try { AUDIO.playImpact(materialOf(kind), { at, vol: v }); return 'playImpact'; } catch (e) { /* نكمّل */ }
+  }
+  try { playSnd(impactSoundFile(kind), { vol: v, rate: 0.9 + Math.random() * 0.2, bus: 'fx' }); return 'legacy'; } catch (e) {}
+  return 'none';
+}
 let _lastSfx = 0;
 function playImpactSound(kind, dist, at0) {
   const d = dist > 0 ? dist : 4;
