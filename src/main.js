@@ -1227,7 +1227,7 @@ window.__VIEW = { get: () => VIEW, set: m => { VIEW = m; try { localStorage.setI
 window.__PMODEL = () => playerModel;   // 414: موديل اللاعب عشان العتاد يبان عليه
 window.__PM = () => ({ h: (function(){try{const b=new THREE.Box3().setFromObject(playerModel);return +(b.max.y-b.min.y).toFixed(2)}catch(e){return null}})(), faceDot: (function(){try{const v=new THREE.Vector3(0,0,1).applyQuaternion(playerModel.quaternion);const t=new THREE.Vector3(cam.position.x-playerModel.position.x,0,cam.position.z-playerModel.position.z).normalize();return +v.dot(t).toFixed(2)}catch(e){return null}})(), idx: playerModelIdx, cur: playerModel && playerModel.userData && playerModel.userData.rig ? playerModel.userData.rig.cur : null, vis: playerModel ? playerModel.visible : null, rot: playerModel ? +playerModel.rotation.y.toFixed(2) : null, yaw: +P.yaw.toFixed(2), clips: (chars.clipNames ? chars.clipNames().length : -1) });
 function surfaceAt(x,z){return worldSurfaceAt(boxes,GROUND_MAT,x,z)}
-let stepAcc=0,prevAds=0;
+let prevAds=0;
 
 // ---------------- movement ----------------
 // ---------------- حجب كاميرا الشخص الثالث -------------
@@ -1447,8 +1447,12 @@ function step(dt){
   }
   sky.position.set(P.x,0,P.z);sun.target.position.set(P.x,0,P.z);
   const _mv=Math.hypot(P.x-_ox,P.z-_oz);
-  if(_mv>0&&!P.dead){stepAcc+=_mv;const _run=!!P.sprint||(+P.v>3.4);   /* move-feel: running is P.sprint/P.v now, not the Shift key */
-    if(stepAcc>(_run?2.1:1.7)){stepAcc=0;try{const _ss=(typeof get==='function')?get('surfacesfx'):null;if(_ss&&_ss.step)_ss.step();else{sfx.step(surfaceAt(P.x,P.z),_run);af.footstep()}}catch(e){}}}
+  /* ٩٦٢ (باج مسموع من وكيل الأوضاع): العدّاد المكرر اتشال من هنا.
+     surfacesfx.update هي اللي بتعدّ المسافة وتنادي step(surface, running, 1, floor) — وmain.js
+     كانت بتعدّ تاني بنفس الأرقام (1.7/2.1) وتنادي دالة surfacesfx.step من غير أي باراميتر، فكل خطوة كانت
+     بتطلع مرتين ونصها صوت مشي وإنت بتجري. المسار الواحد بقى في surfacesfx بس.
+     وعتبة +P.v>3.4 اللي كانت هنا كانت مساوية لـMOVE.crouch بالظبط (يعني القعود كان بيتحسب جري)،
+     فمكانها الصح isRunning() في surfacesfx — الرقم الميت اتشال مش اتنسخ. */
   if((P.ads?1:0)!==prevAds){prevAds=P.ads?1:0;sfx.ads(W.id,!!P.ads);
     /* ٢١:١٠: السكوب يفتح بس لما يكون فيه عدسة مركّبة فعلاً. قبل كده كان بيفتح على طول
        (adsScope بيرجّع أول عدسة بيدعمها السلاح) وده كان بيخفي الموديل حتى من غير عدسة. */
