@@ -48,7 +48,7 @@ ok(tall.length === 12, 'مبنى ٣٫٠م بياخد التلاتة كاملين
 ok(/shade: sh \}/.test(src), 'put بيمرّر shade في الـwall');
 ok(/o\.material \|\| 'default', o\.shade\)/.test(src), 'البناء بيمرّر o.shade لـaddBox');
 ok(/const _b = \(shade == null \|\| !\(shade > 0\)\) \? 1 : shade;/.test(src), 'boxBatch بيفهم shade');
-ok(/const _v = _f \* _b;/.test(src), 'الفيرتكس = تظليل × غمق');
+ok(/const tv = vertexTintRGB\(_b, tint\);/.test(src) && /const f = \(shade == null \|\| !\(shade > 0\)\) \? 1 : shade;/.test(src), '٨٩٨: الفيرتكس = تظليل × (غمق × تلوينة)');
 ok(!/'trim'/.test(src) && !/trim_dark/.test(src), 'مفيش مادة جديدة اسمها trim');
 
 // كل تفصيل معرّف بمبناها، عشان يتشال لو المبنى له هيكل كامل من interiors
