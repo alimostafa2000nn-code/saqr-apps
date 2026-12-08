@@ -624,49 +624,96 @@ export const ARSPEC = {
 
 /* ١٢:٤٨: الإيدين بقت دالة مستقلة عشان تتركب على أي موديل (GLB أو إجرائي).
    md = مدخل المانيفست؛ الكف الشمال بيتحط على الحاضن واليمين على القبضة. */
+/* ٨ ديسمبر: الإيدين كانت ٢٦ ميش (كف + ظهر كف + ٨ صوابع + إبهامين + كمّ لكل إيد)
+   وكل واحد draw call لوحده. بقت **ميش واحد مدموج بخامة واحدة** (wpn_glove):
+   نفس الشكل، بس draw call واحد. الجسم في التالت-شخص بيستخدم إيديه الحقيقية،
+   فالإيدين دول بيركّبوا على الـviewmodel بس — وبيختفوا معاه في التالت-شخص. */
+function _mergeParts(parts) {
+  const pos = [], nor = [];
+  for (const it of parts) {
+    const g = it.geo.index ? it.geo.toNonIndexed() : it.geo;
+    if (it.m) g.applyMatrix4(it.m);
+    const p = g.attributes.position, n = g.attributes.normal;
+    for (let i = 0; i < p.count; i++) {
+      pos.push(p.getX(i), p.getY(i), p.getZ(i));
+      if (n) nor.push(n.getX(i), n.getY(i), n.getZ(i)); else nor.push(0, 1, 0);
+    }
+    try { g.dispose(); } catch (e) {}
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  return out;
+}
 export function attachHands(parent, md, opts) {
   const o = opts || {};
-  const b = (md && md.bbox) || { min: [-0.021, -0.15, -0.645], max: [0.024, 0.061, 0.326] };
-  const L = b.max[2] - b.min[2];
-  const gripZ = o.gripZ != null ? o.gripZ : 0.042;
-  const gripY = o.gripY != null ? o.gripY : -0.048;
-  const hgZ = o.hgZ != null ? o.hgZ : (b.min[2] + L * 0.34);
-  const mtl = (k) => new THREE.MeshStandardMaterial({ name: MATN[k], color: MATC[MATN[k]] || 0x4e545a });
-  const handR = new THREE.Group();
-  handR.position.set(0.006, gripY, gripZ); handR.rotation.x = -0.20;
-  const fistR = new THREE.Mesh(bev(0.070, 0.100, 0.086, 0.016), mtl('glove')); handR.add(fistR);
-  const backR = new THREE.Mesh(bev(0.056, 0.062, 0.020, 0.008), mtl('rubber')); backR.position.set(0.010, 0.006, 0.048); handR.add(backR);
+  /* الموضع من الموديل نفسه مش من المانيڤست: بنقيس الـbbox الحقيقي للسلاح جوّه
+     الـparent، وبنحوّل نقطة الفوهة (muzzle_point) لنفس الفراغ. كده الكف الشمال
+     بيقعد على الحاضن مهما كانت لفّة الموديل أو مقياسه. */
+  let zA = null, zB = null, yLo = null, yHi = null, muzzleZ = null, stockZ = null;
+  try {
+    const g = parent && parent.children && parent.children.find(c => c && (c.isMesh || c.isGroup));
+    if (g) {
+      parent.updateMatrixWorld(true);
+      const wb = new THREE.Box3().setFromObject(g);
+      if (!wb.isEmpty()) {
+        const a = parent.worldToLocal(wb.min.clone()), c2 = parent.worldToLocal(wb.max.clone());
+        zA = Math.min(a.z, c2.z); zB = Math.max(a.z, c2.z);
+        yLo = Math.min(a.y, c2.y); yHi = Math.max(a.y, c2.y);
+        if (md && md.muzzle_point) {
+          try {
+            const mp = new THREE.Vector3(+md.muzzle_point[0] || 0, +md.muzzle_point[1] || 0, +md.muzzle_point[2] || 0);
+            mp.applyMatrix4(g.matrix);
+            const l = parent.worldToLocal(mp.clone());
+            if (isFinite(l.z)) muzzleZ = l.z;
+          } catch (e) {}
+        }
+        if (muzzleZ == null) muzzleZ = zA;
+        stockZ = (Math.abs(muzzleZ - zA) < Math.abs(muzzleZ - zB)) ? zB : zA;
+      }
+    }
+  } catch (e) {}
+  const L = (zA != null && zB != null) ? Math.abs(zB - zA) : 0.97;
+  const dir = (muzzleZ != null && stockZ != null && stockZ !== muzzleZ) ? Math.sign(stockZ - muzzleZ) : -1;   // من الفوهة ناحية الأخمص
+  const gripZ = o.gripZ != null ? o.gripZ : (stockZ != null ? stockZ - dir * L * 0.20 : 0.042);
+  const gripY = o.gripY != null ? o.gripY : (yLo != null ? yLo + (yHi - yLo) * 0.30 : -0.048);
+  const hgZ = o.hgZ != null ? o.hgZ : (muzzleZ != null ? muzzleZ + dir * L * 0.34 : -0.315);
+  const hgY = (yLo != null ? yLo + (yHi - yLo) * 0.45 : 0.008);
+  const SC = 0.8;                                   // الكفوف كانت كبيرة على السلاح
+  const glove = [], sleeve = [];
+  const M = (px, py, pz, rx, rz) => new THREE.Matrix4().compose(
+    new THREE.Vector3(px || 0, py || 0, pz || 0),
+    new THREE.Quaternion().setFromEuler(new THREE.Euler(rx || 0, 0, rz || 0)),
+    new THREE.Vector3(SC, SC, SC));
+  const HR = M(0.006, gripY, gripZ, -0.20, 0);      // الإيد اليمين على المقبض
+  const HL = M(-0.004, hgY, hgZ, 0, 0);             // الشمال على الحاضن
+  const put = (arr, H, geo, px, py, pz, rx, rz) => arr.push({ geo, m: new THREE.Matrix4().multiplyMatrices(H, M(px, py, pz, rx, rz)) });
+  put(glove, HR, bev(0.070, 0.100, 0.086, 0.016));
+  put(glove, HR, bev(0.056, 0.062, 0.020, 0.008), 0.010, 0.006, 0.048);
   for (let i = 0; i < 4; i++) {
     const y = 0.030 - i * 0.026;
-    const a = new THREE.Mesh(bev(0.048, 0.019, 0.030, 0.007), mtl('glove'));
-    a.position.set(-0.010, y, -0.040); a.rotation.x = -0.35; handR.add(a);
-    const b = new THREE.Mesh(bev(0.046, 0.019, 0.026, 0.007), mtl('glove'));
-    b.position.set(-0.022, y - 0.008, -0.012); b.rotation.x = 1.15; handR.add(b);
+    put(glove, HR, bev(0.048, 0.019, 0.030, 0.007), -0.010, y, -0.040, -0.35, 0);
+    put(glove, HR, bev(0.046, 0.019, 0.026, 0.007), -0.022, y - 0.008, -0.012, 1.15, 0);
   }
-  const thumbR = new THREE.Mesh(bev(0.026, 0.062, 0.030, 0.012), mtl('glove')); thumbR.position.set(-0.040, 0.014, -0.020); thumbR.rotation.z = 0.35; handR.add(thumbR);
-  const thumbR2 = new THREE.Mesh(bev(0.024, 0.026, 0.042, 0.010), mtl('glove')); thumbR2.position.set(-0.020, 0.020, 0.006); thumbR2.rotation.z = -0.6; handR.add(thumbR2);
-  // ١٤:٢٠ (قرار الميدان عند دمج w3g/w3i): الدراع الإجرائي armR كان مدّي الكمين لفوق
-  // (rotation.x = 2.60) والإيدين بقوا من IK الريج في chars-hands، فالميش مش بيركب خلاص.
-  //   const armR = new THREE.Mesh(_cyl(0.030, 0.037, 0.22, 12), mtl('sleeve')); armR.rotation.x = 2.60; armR.position.set(0.020, -0.124, 0.085); handR.add(armR);
-  const cuffR = new THREE.Mesh(_cyl(0.041, 0.041, 0.055, 12), mtl('sleeve')); cuffR.rotation.x = 2.60; cuffR.position.set(0.010, -0.058, 0.046); handR.add(cuffR);
-  parent.add(handR);
-  const handL = new THREE.Group();
-  handL.position.set(-0.004, -0.004, hgZ);
-  const fistL = new THREE.Mesh(bev(0.064, 0.080, 0.120, 0.016), mtl('glove')); handL.add(fistL);
-  const backL = new THREE.Mesh(bev(0.020, 0.058, 0.086, 0.008), mtl('rubber')); backL.position.set(0.046, 0.006, 0); handL.add(backL);
+  put(glove, HR, bev(0.026, 0.062, 0.030, 0.012), -0.040, 0.014, -0.020, 0, 0.35);
+  put(glove, HR, bev(0.024, 0.026, 0.042, 0.010), -0.020, 0.020, 0.006, 0, -0.6);
+  put(sleeve, HR, _cyl(0.041, 0.041, 0.055, 12), 0.010, -0.058, 0.046, 2.60, 0);
+  put(glove, HL, bev(0.064, 0.080, 0.120, 0.016));
+  put(glove, HL, bev(0.020, 0.058, 0.086, 0.008), 0.046, 0.006, 0);
   for (let i = 0; i < 4; i++) {
     const y = 0.030 - i * 0.022;
-    const a = new THREE.Mesh(bev(0.026, 0.019, 0.098, 0.007), mtl('glove'));
-    a.position.set(0.030, y, 0); a.rotation.z = 0.18; handL.add(a);
-    const b = new THREE.Mesh(bev(0.024, 0.017, 0.090, 0.007), mtl('glove'));
-    b.position.set(-0.004, y - 0.012, 0); b.rotation.z = -0.55; handL.add(b);
+    put(glove, HL, bev(0.026, 0.019, 0.098, 0.007), 0.030, y, 0, 0, 0.18);
+    put(glove, HL, bev(0.024, 0.017, 0.090, 0.007), -0.004, y - 0.012, 0, 0, -0.55);
   }
-  const thumbL = new THREE.Mesh(bev(0.022, 0.058, 0.062, 0.012), mtl('glove')); thumbL.position.set(0.034, 0.028, 0.010); handL.add(thumbL);
-  // نفس الحاجة للدراع الشمال (كان rotation.x = 2.57) — الإيدين من الـIK.
-  //   const armL = new THREE.Mesh(_cyl(0.028, 0.035, 0.22, 12), mtl('sleeve')); armL.rotation.x = 2.57; armL.rotation.z = 0.25; armL.position.set(-0.032, -0.098, 0.060); handL.add(armL);
-  const cuffL = new THREE.Mesh(_cyl(0.038, 0.038, 0.052, 12), mtl('sleeve')); cuffL.rotation.x = 2.57; cuffL.rotation.z = 0.25; cuffL.position.set(-0.014, -0.048, 0.036); handL.add(cuffL);
-  parent.add(handL);
-  return { handR, handL };
+  put(glove, HL, bev(0.022, 0.058, 0.062, 0.012), 0.034, 0.028, 0.010);
+  put(sleeve, HL, _cyl(0.038, 0.038, 0.052, 12), -0.014, -0.048, 0.036, 2.57, 0.25);
+  /* ميشين بس: كف واحد بخامة الجوانتي + كم واحد بخامة الكم الأوليفي. */
+  const mk = (arr, name, matKey) => {
+    const mesh = new THREE.Mesh(_mergeParts(arr), new THREE.MeshStandardMaterial({ name: MATN[matKey], color: MATC[MATN[matKey]] }));
+    mesh.name = name; mesh.frustumCulled = false; mesh.castShadow = false;
+    parent.add(mesh); return mesh;
+  };
+  return { hands: mk(glove, 'fp_hands', 'glove'), cuffs: mk(sleeve, 'fp_cuffs', 'sleeve') };
 }
 
 export function buildAR(id, o = {}) {
