@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
-import {styleGun, buildAR, ARSPEC, attachHands, preloadFPHand, preloadFPArms, attachFPArms} from './modules/wpnmesh.js';
+import {styleGun, buildAR, ARSPEC, attachHands, preloadFPHand, preloadFPArms, attachFPArms, mountOptic} from './modules/wpnmesh.js';
 try{preloadFPHand();}catch(e){}
 try{preloadFPArms();}catch(e){}
 import {RGBELoader} from 'three/examples/jsm/loaders/RGBELoader.js';
@@ -243,6 +243,9 @@ function aim(){   /* ٢٢:٠٣: الـADS القديم كان eA=(0,0,0) — د�
                      (rear_sight_point من المانيفست) بتسقط على (206,457) = نص الشاشة بالظبط. */
   eA.set(0.20,0.30,0.08);
   pA.set(0.085,-0.107,-0.154);
+  /* ٨ ديسمبر: لو فيه عدسة مركّبة على الريل، الكاميرا تطلع لمحورها — عشان ADS يبص
+     من جوه العدسة مش من فوقها. محور العدسة بيتحسب من جيومترى السلاح في mountOptic. */
+  try{const oy=gun.userData&&gun.userData.opticY;if(oy!=null&&isFinite(oy))pA.y-=(oy-REAR.y);}catch(e){}
 }
 
 
@@ -329,6 +332,12 @@ async function setWeapon(id){
   /* إيدين الأول-شخص: ميش واحد مدموج (كانت ٢٦) — بيركّبوا على الـviewmodel
      اللي بيختفي في التالت-شخص، فمفيش إيدين فوق بعض. */
   try{ if(fromGLB && !attachFPArms(gun, md)) attachHands(gun, md); }catch(e){}
+  /* العدسة: مجسم على الريل حسب الاختيار (تشخيص: window.__OPTIC يفرض نوع) */
+  try{
+    const forced=(typeof window!=='undefined'&&window.__OPTIC)?window.__OPTIC:null;
+    const opt=forced||fittedOptic(id);
+    mountOptic(gun, md, opt||null);
+  }catch(e){}
   try{
     g.updateMatrixWorld(true);
     const inv=gun.matrixWorld.clone().invert();

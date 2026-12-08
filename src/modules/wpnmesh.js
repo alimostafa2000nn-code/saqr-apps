@@ -777,6 +777,68 @@ export async function preloadFPArms() {
   } catch (e) {}
   return FPARMS;
 }
+/* ٨ ديسمبر: bbox في إطار الـparent المحلي، مش في الـworld.
+   القياس في الـworld كان بيقرأ المحور z (طول السلاح) جزء منه على y لما السلاح يكون
+   ملفوف في وضع الورك، فـyHi يطلع أكبر من الحقيقة — العدسة طلعت فوق الفريم، والقبضة
+   اتحركت. هنا بنحوّل كل ميش بالـmatrix بتاعه للفراغ المحلي بتاع الـparent. */
+function localBoxOf(parent, root) {
+  const b = new THREE.Box3();
+  if (!parent || !root) return b;
+  try {
+    parent.updateMatrixWorld(true); root.updateMatrixWorld(true);
+    const inv = parent.matrixWorld.clone().invert();
+    const tmp = new THREE.Box3(), mm = new THREE.Matrix4();
+    root.traverse(o => {
+      if (!(o.isMesh || o.isSkinnedMesh) || !o.geometry) return;
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      const gb = o.geometry.boundingBox; if (!gb) return;
+      tmp.copy(gb); mm.multiplyMatrices(inv, o.matrixWorld); tmp.applyMatrix4(mm); b.union(tmp);
+    });
+  } catch (e) {}
+  return b;
+}
+/* ٨ ديسمبر: حقائق الشكل من الجيومترى نفسها: الطرف الأنحف = الفوهة، وسطح الريل =
+   أعلى نقطة في نص السلاح حوالين منطقة الريل. (bbox المانيفست مش مطابق للـGLB —
+   بيقول أعلى نقطة ٠٫٠٦١ والملف الحقيقي ٠٫١١٦٥، والعدسة كانت بتطلع ١٥ سم فوق الريل.) */
+function geomFacts(parent, root, box) {
+  const out = { muzzleZ: null, stockZ: null, railY: null };
+  try {
+    if (!parent || !root || !box || box.isEmpty()) return out;
+    const zA = box.min.z, zB = box.max.z, L = zB - zA;
+    if (!(L > 1e-4)) return out;
+    parent.updateMatrixWorld(true); root.updateMatrixWorld(true);
+    const inv = parent.matrixWorld.clone().invert();
+    const mm = new THREE.Matrix4(), v = new THREE.Vector3();
+    let aMax = -1e9, aMin = 1e9, bMax = -1e9, bMin = 1e9;
+    const halfW = Math.max(0.012, (box.max.x - box.min.x) * 0.35);
+    const NB = 20, bins = new Array(NB).fill(null);      // أقصى y في كل شريحة على نص السلاح
+    root.traverse(o => {
+      if (!(o.isMesh || o.isSkinnedMesh) || !o.geometry || !o.geometry.attributes || !o.geometry.attributes.position) return;
+      mm.multiplyMatrices(inv, o.matrixWorld);
+      const pa = o.geometry.attributes.position, n = pa.count;
+      const step = Math.max(1, Math.floor(n / 6000));
+      for (let i = 0; i < n; i += step) {
+        v.fromBufferAttribute(pa, i).applyMatrix4(mm);
+        const t = (v.z - zA) / L;
+        if (t < 0.10) { if (v.y > aMax) aMax = v.y; if (v.y < aMin) aMin = v.y; }
+        else if (t > 0.90) { if (v.y > bMax) bMax = v.y; if (v.y < bMin) bMin = v.y; }
+        if (Math.abs(v.x) <= halfW) {
+          const k = Math.min(NB - 1, Math.max(0, Math.floor(t * NB)));
+          if (bins[k] == null || v.y > bins[k]) bins[k] = v.y;
+        }
+      }
+    });
+    const thinA = (aMax - aMin) < (bMax - bMin);
+    out.muzzleZ = thinA ? zA : zB;
+    out.stockZ = thinA ? zB : zA;
+    /* سطح الريل = الوسيط بتاع أعلى نقطة في الشرائح الوسطانية. أقصى قيمة لوحدها
+       بتطلع من فرشة/نيشان أمامي أعلى من الريل، فالعدسة كانت بتقعد فوقه بفجوة. */
+    const ys = [];
+    for (let k = 3; k < NB - 3; k++) if (bins[k] != null) ys.push(bins[k]);
+    if (ys.length) { ys.sort((p, q) => p - q); out.railY = ys[Math.floor(ys.length / 2)]; }
+  } catch (e) {}
+  return out;
+}
 /** بيركّب الأذرع على الـviewmodel ويحط عظمة hand_r على نقطة القبضة. */
 export function attachFPArms(parent, md, opts) {
   if (!FPARMS) return null;
@@ -796,20 +858,23 @@ export function attachFPArms(parent, md, opts) {
   } catch (e) {}
   root.updateMatrixWorld(true);
   const hand = root.getObjectByName('hand_r') || root.getObjectByName('hand_l');
+  const palm4 = root.getObjectByName('Palm_R') || root.getObjectByName('Palm_L');
+  const wrist4 = root.getObjectByName('Wrist_R') || root.getObjectByName('Wrist_L');
+  const tip4 = root.getObjectByName('Middle_Tip_R') || root.getObjectByName('Middle_Tip_L');
   /* نقطة القبضة: نفس حساب attachHands من bbox السلاح */
   let zA = null, zB = null, yLo = null, yHi = null, muzzleZ = null, stockZ = null;
   try {
     const g = parent && parent.children && parent.children.find(c => c && (c.isMesh || c.isGroup));
     if (g) {
       parent.updateMatrixWorld(true);
-      const wb = new THREE.Box3().setFromObject(g);
+      const wb = localBoxOf(parent, g);
       if (!wb.isEmpty()) {
-        const a = parent.worldToLocal(wb.min.clone()), c2 = parent.worldToLocal(wb.max.clone());
+        const a = wb.min, c2 = wb.max;
         zA = Math.min(a.z, c2.z); zB = Math.max(a.z, c2.z);
         yLo = Math.min(a.y, c2.y); yHi = Math.max(a.y, c2.y);
         if (md && md.muzzle_point) {
           const mp = new THREE.Vector3(+md.muzzle_point[0] || 0, +md.muzzle_point[1] || 0, +md.muzzle_point[2] || 0);
-          mp.applyMatrix4(g.matrix);
+          mp.applyMatrix4(g.matrixWorld);
           const l = parent.worldToLocal(mp.clone());
           if (isFinite(l.z)) muzzleZ = l.z;
         }
@@ -825,7 +890,13 @@ export function attachFPArms(parent, md, opts) {
   /* تطبيع المقياس: طول الساعد (forearm_r → hand_r) ≈ ٢٨ سم في الإنسان */
   const target = new THREE.Vector3(0, gripY, gripZ);
   const elbow = root.getObjectByName('forearm_r') || root.getObjectByName('forearm_l');
-  if (hand && elbow) {
+  if (palm4 && wrist4 && tip4) {
+    const wp = wrist4.getWorldPosition(new THREE.Vector3()), tp = tip4.getWorldPosition(new THREE.Vector3());
+    const d4 = wp.distanceTo(tp);
+    if (d4 > 1e-4 && isFinite(d4)) { root.scale.multiplyScalar(0.185 / d4); root.updateMatrixWorld(true); }
+    const pp = palm4.getWorldPosition(new THREE.Vector3());
+    root.position.copy(target).sub(pp);
+  } else if (hand && elbow) {
     const d = hand.getWorldPosition(new THREE.Vector3()).distanceTo(elbow.getWorldPosition(new THREE.Vector3()));
     if (d > 1e-4 && isFinite(d)) { root.scale.multiplyScalar(0.28 / d); root.updateMatrixWorld(true); }
   }
@@ -834,9 +905,139 @@ export function attachFPArms(parent, md, opts) {
     root.position.copy(target).sub(hp);
   }
   root.traverse(o2 => { if (o2.isMesh) { o2.frustumCulled = false; o2.castShadow = false; } });
+  /* ٨ ديسمبر: الجلد كان فاتح فلات (كتلة وردية). بنغمّقه من غير ما نلمس التيكستشر —
+     لون الماتريال بيتضرب في الـmap، فالجلد بيغمق والتفاصيل بتفضل. */
+  try {
+    const seen = [];
+    root.traverse(o2 => {
+      if (!o2.isMesh) return;
+      const ms = Array.isArray(o2.material) ? o2.material : [o2.material];
+      for (const m of ms) {
+        if (!m || seen.indexOf(m) >= 0) continue;
+        seen.push(m);
+        const nm = String(m.name || '').toLowerCase();
+        if (nm.indexOf('skin') >= 0) { m.color.setHex(0x8a6650); m.roughness = 0.82; m.metalness = 0.0; }
+      }
+    });
+  } catch (e) {}
   parent.add(root);
   root.updateMatrixWorld(true);
+  /* جوانتي/كم أسود على الساعد: أسطوانة مخروطية متثبتة على عظمة الساعد نفسها،
+     فبتاخد وضع الـaim تلقائيًا. نصف القطر مشتق من طول الساعد (٥٫٥ سم على ٢٨ سم). */
+  try {
+    for (const side of ['r', 'l']) {
+      const fa = root.getObjectByName('forearm_' + side), hb = root.getObjectByName('hand_' + side);
+      if (!fa || !hb) continue;
+      const off = hb.position.clone();
+      const len = off.length();
+      if (!(len > 1e-5)) continue;
+      const dirv = off.clone().normalize();
+      const rad = len * 0.196;
+      const geo = new THREE.CylinderGeometry(rad * 0.88, rad * 1.12, len * 1.02, 12, 1, true);
+      const mtl = new THREE.MeshStandardMaterial({ name: 'fp_sleeve_dark', color: 0x1d1f22, roughness: 0.92, metalness: 0.02, side: THREE.DoubleSide });
+      const m = new THREE.Mesh(geo, mtl);
+      m.name = 'fp_sleeve_' + side;
+      m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dirv);
+      m.position.copy(dirv).multiplyScalar(len * 0.5);
+      m.castShadow = false; m.frustumCulled = false;
+      fa.add(m);
+    }
+  } catch (e) {}
+  /* كفّ إجرائي مقفول فوق الكف المفرود بتاع v3 (الكف المفرود مش هيتقفل أبدًا —
+     مفيش عظام صوابع في الملف). */
+  try {
+    for (const sd of ['R', 'L']) {
+      const w = root.getObjectByName('Wrist_' + sd), pl = root.getObjectByName('Palm_' + sd);
+      if (!w || !pl) continue;
+      const off = pl.position.clone(), len = off.length();
+      if (!(len > 1e-5)) continue;
+      const dv = off.clone().normalize();
+      const rad = len * 0.62;
+      const geo = new THREE.CylinderGeometry(rad * 0.86, rad * 1.10, len * 1.55, 12, 1, true);
+      const mtl = new THREE.MeshStandardMaterial({ name: 'fp_sleeve_dark', color: 0x2f3326, roughness: 0.94, metalness: 0.02, side: THREE.DoubleSide });
+      const m = new THREE.Mesh(geo, mtl);
+      m.name = 'fp_sleeve_' + sd;
+      m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dv.clone().negate());
+      m.position.copy(dv).multiplyScalar(-len * 0.75);
+      m.castShadow = false; m.frustumCulled = false;
+      w.add(m);
+    }
+  } catch (e) {}
+  if (!palm4) try {
+    const ph = attachHands(parent, md, { rightOnly: true });
+    if (ph && ph.hands && ph.hands.material) { ph.hands.material.color.setHex(0x2b2c2f); ph.hands.material.roughness = 0.9; }
+  } catch (e) {}
   return root;
+}
+/* ٨ ديسمبر: عدسات 3D على الريل — مش طبقة شاشة بس. لكل نوع شكل ومقاس مختلف،
+   وموضعها من bbox السلاح (فوق الـreceiver ناحية الأخمص)، فبتتركب على أي سلاح GLB. */
+const OPTIC_SPEC = {
+  red_dot:  { kind: 'dot',   len: 0.062, w: 0.030, h: 0.042, tube: 0.0 },
+  holo:     { kind: 'holo',  len: 0.078, w: 0.046, h: 0.050, tube: 0.0 },
+  scope_2x: { kind: 'scope', len: 0.150, r: 0.016, bell: 0.021 },
+  scope_3x: { kind: 'scope', len: 0.165, r: 0.017, bell: 0.022 },
+  scope_4x: { kind: 'scope', len: 0.180, r: 0.018, bell: 0.024 },
+  scope_6x: { kind: 'scope', len: 0.200, r: 0.019, bell: 0.026 },
+  scope_8x: { kind: 'scope', len: 0.220, r: 0.021, bell: 0.029 },
+  scope_15x:{ kind: 'scope', len: 0.260, r: 0.023, bell: 0.033 },
+};
+export function mountOptic(parent, md, opticId) {
+  const prev = parent.getObjectByName('fp_optic');
+  if (prev) parent.remove(prev);
+  const key = String(opticId || '').toLowerCase();
+  const sp = OPTIC_SPEC[key];
+  if (!sp) return null;
+  /* مكان الريل من جيومترى السلاح نفسه (مش من bbox المانيفست) */
+  let zA = null, zB = null, muzzleZ = null, stockZ = null, railY = null, yTop = 0.03;
+  try {
+    const g = parent.children.find(c => c && c !== prev && (c.isMesh || c.isGroup));
+    if (g) {
+      const wb = localBoxOf(parent, g);
+      if (!wb.isEmpty()) {
+        const f = geomFacts(parent, g, wb);
+        zA = wb.min.z; zB = wb.max.z; yTop = wb.max.y;
+        muzzleZ = f.muzzleZ; stockZ = f.stockZ; railY = f.railY;
+      }
+    }
+  } catch (e) {}
+  const dir = (muzzleZ != null && stockZ != null && stockZ !== muzzleZ) ? Math.sign(stockZ - muzzleZ) : -1;
+  const L = (zA != null && zB != null) ? Math.abs(zB - zA) : 0.97;
+  const railZ = (stockZ != null) ? stockZ - dir * L * 0.30 : 0.10;
+  const baseY = (railY != null ? railY : yTop);
+  const grp = new THREE.Group(); grp.name = 'fp_optic';
+  const metal = new THREE.MeshStandardMaterial({ name: 'optic_metal', color: 0x1b1e21, metalness: 0.85, roughness: 0.38 });
+  const glass = new THREE.MeshStandardMaterial({ name: 'optic_glass', color: 0x101c22, metalness: 0.2, roughness: 0.05, transparent: true, opacity: 0.55 });
+  const dot = new THREE.MeshStandardMaterial({ name: 'optic_dot', color: 0xff2a2a, emissive: 0xff1a1a, emissiveIntensity: 1.6 });
+  const add = (geo, mat, x, y, z, rx) => { const m = new THREE.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); if (rx) m.rotation.x = rx; grp.add(m); return m; };
+  if (sp.kind === 'scope') {
+    add(new THREE.CylinderGeometry(sp.r, sp.r, sp.len, 16).rotateX(Math.PI / 2), metal, 0, 0, 0);
+    add(new THREE.CylinderGeometry(sp.bell, sp.r, sp.len * 0.28, 16).rotateX(Math.PI / 2), metal, 0, 0, -dir * sp.len * 0.62);
+    add(new THREE.CylinderGeometry(sp.r * 1.18, sp.r * 1.18, sp.len * 0.16, 16).rotateX(Math.PI / 2), metal, 0, 0, dir * sp.len * 0.42);
+    add(new THREE.CylinderGeometry(sp.bell * 0.86, sp.bell * 0.86, 0.004, 16).rotateX(Math.PI / 2), glass, 0, 0, -dir * (sp.len * 0.62 + sp.len * 0.14));
+    add(new THREE.CylinderGeometry(sp.r * 0.9, sp.r * 0.9, 0.004, 16).rotateX(Math.PI / 2), glass, 0, 0, dir * (sp.len * 0.5));
+    add(new THREE.CylinderGeometry(sp.r * 0.42, sp.r * 0.42, sp.r * 1.5, 10), metal, 0, sp.r * 1.25, 0);       // برج التظبيط العلوي
+    add(new THREE.CylinderGeometry(sp.r * 0.36, sp.r * 0.36, sp.r * 1.2, 10).rotateZ(Math.PI / 2), metal, sp.r * 1.2, 0, 0);
+    for (const z of [-sp.len * 0.28, sp.len * 0.28]) add(new THREE.BoxGeometry(sp.r * 2.1, sp.r * 0.9, 0.012), metal, 0, -sp.r * 1.05, z);
+    grp.position.set(0, baseY + sp.bell + 0.004, railZ);
+  } else if (sp.kind === 'holo') {
+    add(new THREE.BoxGeometry(sp.w, sp.h * 0.42, sp.len), metal, 0, -sp.h * 0.22, 0);
+    add(new THREE.BoxGeometry(sp.w * 0.82, sp.h * 0.62, 0.008), metal, 0, sp.h * 0.10, dir * sp.len * 0.42);
+    add(new THREE.BoxGeometry(sp.w * 0.62, sp.h * 0.48, 0.004), glass, 0, sp.h * 0.10, dir * sp.len * 0.38);
+    add(new THREE.BoxGeometry(sp.w * 0.5, sp.h * 0.20, 0.010), metal, 0, -sp.h * 0.30, 0);
+    grp.position.set(0, baseY + sp.h * 0.32, railZ);
+  } else {
+    add(new THREE.CylinderGeometry(sp.w * 0.42, sp.w * 0.42, sp.len, 14).rotateX(Math.PI / 2), metal, 0, sp.h * 0.16, 0);
+    add(new THREE.BoxGeometry(sp.w, sp.h * 0.40, sp.len * 0.72), metal, 0, -sp.h * 0.18, 0);
+    add(new THREE.TorusGeometry(sp.w * 0.40, sp.w * 0.06, 8, 16), metal, 0, sp.h * 0.16, -dir * sp.len * 0.5);
+    add(new THREE.CircleGeometry(sp.w * 0.34, 16), glass, 0, sp.h * 0.16, -dir * sp.len * 0.52);
+    add(new THREE.SphereGeometry(0.0022, 6, 6), dot, 0, sp.h * 0.16, -dir * sp.len * 0.50);
+    grp.position.set(0, baseY + sp.h * 0.30, railZ);
+  }
+  grp.traverse(o => { if (o.isMesh) { o.castShadow = false; o.frustumCulled = true; if (o.geometry) { o.geometry.computeBoundingBox(); o.geometry.computeBoundingSphere(); } } });
+  parent.add(grp);
+  /* محور النظر في العدسة — aim() في main.js بيستخدمه يظبط الكاميرا على العدسة */
+  try { parent.userData.opticY = grp.position.y + (sp.kind === 'scope' ? 0 : sp.h * 0.16); } catch (e) {}
+  return grp;
 }
 export function attachHands(parent, md, opts) {
   const o = opts || {};
@@ -848,15 +1049,15 @@ export function attachHands(parent, md, opts) {
     const g = parent && parent.children && parent.children.find(c => c && (c.isMesh || c.isGroup));
     if (g) {
       parent.updateMatrixWorld(true);
-      const wb = new THREE.Box3().setFromObject(g);
+      const wb = localBoxOf(parent, g);
       if (!wb.isEmpty()) {
-        const a = parent.worldToLocal(wb.min.clone()), c2 = parent.worldToLocal(wb.max.clone());
+        const a = wb.min, c2 = wb.max;
         zA = Math.min(a.z, c2.z); zB = Math.max(a.z, c2.z);
         yLo = Math.min(a.y, c2.y); yHi = Math.max(a.y, c2.y);
         if (md && md.muzzle_point) {
           try {
             const mp = new THREE.Vector3(+md.muzzle_point[0] || 0, +md.muzzle_point[1] || 0, +md.muzzle_point[2] || 0);
-            mp.applyMatrix4(g.matrix);
+            mp.applyMatrix4(g.matrixWorld);
             const l = parent.worldToLocal(mp.clone());
             if (isFinite(l.z)) muzzleZ = l.z;
           } catch (e) {}
@@ -915,6 +1116,7 @@ export function attachHands(parent, md, opts) {
     put(glove, HR, SPH(THK * 0.46, 1, 1, 1), -0.030, 0.004, -0.012, 0, 0, 0.8);
   }
   /* ===== الإيد الشمال: كف تحت الحاضن، الصوابع بتركب فوقه وتلف عليه ===== */
+  if (!o.rightOnly) {
   put(glove, HL, bev(0.058, 0.070, 0.100, 0.022), 0, 0, 0, 0, 0, 0.90);
   put(glove, HL, SPH(0.032, 1.10, 1.0, 1.55), 0.004, -0.004, 0.004, 0, 0, 1.0);
   for (let i = 0; i < 4; i++) {
@@ -925,6 +1127,7 @@ export function attachHands(parent, md, opts) {
   put(glove, HL, _tube([[0.030, 0.030, 0.030], [0.020, 0.040, 0.004], [-0.004, 0.042, -0.010]], 0.0106, 0.0080, 8, 8), 0, 0, 0, 0, 0, 0.95);
   put(sleeve, HL, _tube([[-0.008, -0.034, 0.020], [-0.018, -0.062, 0.078], [-0.026, -0.084, 0.150]], 0.036, 0.050, 8, 12), 0, 0, 0, 0, 0, 0.92);
   put(sleeve, HL, _tube([[-0.006, -0.030, 0.016], [-0.010, -0.042, 0.036]], 0.039, 0.041, 4, 12), 0, 0, 0, 0, 0, 0.52);
+  }   // rightOnly: الإيد الشمال والكم بيتشالوا
   /* ميشين بس: كف واحد بخامة الجوانتي + كم واحد بخامة الكم الأوليفي. */
   const mk = (arr, name, matKey) => {
     const mtl = new THREE.MeshStandardMaterial({ name: MATN[matKey], color: MATC[MATN[matKey]] });
@@ -935,7 +1138,7 @@ export function attachHands(parent, md, opts) {
     mesh.frustumCulled = true;
     parent.add(mesh); return mesh;
   };
-  const out = { hands: mk(glove, 'fp_hands', 'glove'), cuffs: mk(sleeve, 'fp_cuffs', 'sleeve') };
+  const out = { hands: mk(glove, 'fp_hands', 'glove'), cuffs: sleeve.length ? mk(sleeve, 'fp_cuffs', 'sleeve') : null };
   /* الإيد اليمنى من الريج: نفس نقطة القبضة (HR) مع تصحيح اتجاه/مقياس. */
   if (HANDMODE === 'rig' && FPHAND) {
     const mat = new THREE.MeshStandardMaterial({ name: 'wpn_glove', color: 0x22262a, roughness: 0.9, metalness: 0.05 });
