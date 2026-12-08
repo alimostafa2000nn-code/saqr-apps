@@ -452,8 +452,12 @@ function applyMapScale(players){ try {
   /* ٨٧٥: إعادة بناء الغرف والبروبس بعد أي rebuild. قبل كده الچيومتري بيتغيّر والبروبس
      بتفضل على خريطة تانية (worldart بيقرا __SCALED_MAP مرة واحدة عند init) → حتت
      طايرة في الهوا وحيطان مش بتاعة البيوت. */
-  try { const im = get('interiors'); if (im && im.init) im.init(game); } catch(e){ logErr(e,'rescale:interiors'); }
-  try { const wa = get('worldart'); if (wa && wa.init) wa.init(game); } catch(e){ logErr(e,'rescale:worldart'); }
+  /* ٩٣٣: الـctx اللي بيتبني عليه العالم هو MAPCTX (فيه scene/worldMeshes/boxes/townHouses)،
+     وgame كائن تاني. إعادة التهيئة بـgame كانت بتخلي interiors تقرا ctx.townHouses = undefined
+     فترجع لـfallback أقرب ٥ مبانٍ: ٣٤ بيت بلا هيكل وسقف. قياس على variant 4: world.js
+     اختار ٣٩ بيت في كل بناء (__BGLOG)، وinteriors سجّل ليستة ٠ في البناءين الأخيرين. */
+  try { const im = get('interiors'); if (im && im.init) im.init(MAPCTX || game); } catch(e){ logErr(e,'rescale:interiors'); }
+  try { const wa = get('worldart'); if (wa && wa.init) wa.init(MAPCTX || game); } catch(e){ logErr(e,'rescale:worldart'); }
   try { window.__CAMOBJ = game.camera || cam; window.__REN = game.renderer || R; window.__WS = game.scene || scene; } catch(e) {}
   return s;
 } catch(e){ logErr(e,'map_scale'); return null; } }

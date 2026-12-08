@@ -1049,8 +1049,16 @@ function dressTown(ctx, out) {
      variant 4 العدّاد قال ٣٩ متلبّس والهندسة فيها ٥ بيوت، فلازم نعرف أي pass اشتغل على
      ليستة فاضية وقع على fallback أقرب ٥ مبانٍ. */
   try { (S.dressLog = S.dressLog || []).push({ build: S.buildN || 0, list: (ctx.townHouses && ctx.townHouses.length) || 0, at: Math.round((typeof performance !== 'undefined' ? performance.now() : 0)) }); if (S.dressLog.length > 14) S.dressLog.shift(); } catch (e) {}
-  const list = (ctx.townHouses && ctx.townHouses.length)
-    ? ctx.townHouses.slice()
+  /* 933: لو الـctx الحالي مامعاهوش ليستة بيوت البلدة، بنرجع لآخر ليستة شوفناها (S.townLast)
+     قبل ما نقع على fallback أقرب 5 مبانٍ. الـfallback بيدّي 5 بيوت بهيكل و34 بيت من غير
+     سقف، ولازم يبقى صوت عالي مش صامت. */
+  const srcList = (ctx.townHouses && ctx.townHouses.length) ? ctx.townHouses
+    : ((S.townLast && S.townLast.length) ? S.townLast : null);
+  if (!srcList && (S.townWant || 0) > 0) {
+    try { console.warn('[interiors] town list empty and ctx has no townHouses - fallback nearest 5 of ' + S.townWant); } catch (e) {}
+  }
+  const list = srcList
+    ? srcList.slice()
     : (ctx.boxes || []).filter(b => (b.h || 0) >= 2.6 && (b.w || 0) >= 6 && (b.d || 0) >= 6)
         .sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z)).slice(0, 5);
   S.townSpots = list;
@@ -1551,6 +1559,7 @@ function tickDoors(dt) {
 }
 
 register('interiors', {
+  townParts: () => (S.townHousesParts || []).slice(),
   init(ctx) {
     S.ctx = ctx; S.built = false;
     try {
@@ -1571,7 +1580,7 @@ register('interiors', {
     // (بيوت جديدة من غير dressed) حتى لو نفس العدد — ولازم الهيكل يتبني من أول وجديد،
     // وإلا ٩١٥ (b.dressed) بيسمح لـworldart يضيف شبابيك فوق الهيكل القديم.
     if (!want || ctx.townHouses === S.townArr || !ready(ctx)) return 0;
-    S.townWant = want; S.townArr = ctx.townHouses;
+    S.townWant = want; S.townArr = ctx.townHouses; S.townLast = ctx.townHouses; S.townRecover = 0;
     try { teardown(); build(ctx); S.built = true; return want; }
     catch (e) { try { console.warn('[interiors] reddress failed', e); } catch (x) {} return 0; }
   },
@@ -1594,6 +1603,16 @@ register('interiors', {
       return;
     }
     if (ctx.boxes.length < S.baseBoxes) teardown();
+    /* 933: تعافي — لو الهياكل أقل من المطلوب بعد بناء، بنعيد التلبيس (بحد أقصى 3 محاولات). */
+    if (S.built && (S.townWant || 0) > 0 && (S.townHousesParts || []).length < S.townWant) {
+      const n = (S.townHousesParts || []).length;
+      if ((S.townRecover || 0) < 3) {
+        S.townRecover = (S.townRecover || 0) + 1;
+        try { console.warn('[interiors] town shells ' + n + '/' + S.townWant + ' - redress ' + S.townRecover + '/3'); } catch (e) {}
+        try { teardown(); build(ctx); S.built = true; } catch (e) {}
+        return;
+      }
+    }
     tickDoors(dt || 0.016);
   },
 });

@@ -2255,7 +2255,7 @@ export function placeSpawnsNearBuildings(j, teams) {
 }
 
 export function scaleSmall(j, s, variant) {
-  if (s < 0.12) return scaleTiny(j, s, variant);
+  if (s < 0.12) { const r = scaleTiny(j, s, variant); r.__path = r.__path || 'tiny'; return r; }
   j.__mapScale = s;
   const dOf = (o) => Math.hypot(o.position[0], o.position[2]);
   const bs = (j.buildings || []).slice().sort((a, b) => dOf(a) - dOf(b));
@@ -2321,9 +2321,11 @@ export function scaleSmall(j, s, variant) {
 export function scaleMapJson(j, s, variant) {
   if (!j || !(s > 0) || s === 1) return j;
   const V = +(variant || (typeof window !== 'undefined' && window.__MAP_VARIANT) || 1);
-  if (V === VARIANT_VALLEY) return buildValleyMap(j, s);
-  if (V === VARIANT_WAW) return buildCoastMap(j, s);
-  if (s < 0.35) return scaleSmall(j, s, variant);   // ٢٠٠م وأصغر = خريطة صغيرة (تقليل عدد + مقياس موحّد)
+  /* ٩٣٢: كل فرع بيسجّل مساره على الخريطة (__path) — من غيره مش بنعرف الخريطة اللي
+     buildMapGeometry شايفها دي مولّدة (coast/valley) ولا مصغّرة ولا الأصل. */
+  if (V === VARIANT_VALLEY) { const r = buildValleyMap(j, s); r.__path = 'valley'; return r; }
+  if (V === VARIANT_WAW) { const r = buildCoastMap(j, s); r.__path = 'coast'; return r; }
+  if (s < 0.35) { const r = scaleSmall(j, s, variant); r.__path = r.__path || 'small'; return r; }
   const R = j.__townR || townRadius(j);
   j.__townR = R;
   j.__mapScale = s;
@@ -2632,6 +2634,18 @@ export function dressLateMeshes(list) {
 }
 
 export function buildMapGeometry(ctx, j) {
+  /* ٩٣٢: سجل بناء — كل نداء بيسجّل الخريطة اللي شافها والمسار اللي ولّدها وطول ليستة
+     بيوت البلدة قبل الاختيار. لزم لأن على variant 4 بناء ٣ و٤ اشتغلوا بليستة فاضية. */
+  try {
+    const lg = (ctx.__bgLog = ctx.__bgLog || []);
+    lg.push({ n: lg.length + 1, path: (j && j.__path) || '?', variant: ctx.mapVariant == null ? null : ctx.mapVariant,
+      scale: ctx.mapScale, b: ((j && j.buildings) || []).length,
+      ids: ((j && j.buildings) || []).slice(0, 3).map(o => o.id),
+      townBefore: Array.isArray(ctx.townHouses) ? ctx.townHouses.length : 'absent',
+      hasTown: hasTownJson(j), picked: null });
+    if (lg.length > 10) lg.shift();
+    if (typeof window !== 'undefined') window.__BGLOG = lg;
+  } catch (e) {}
   LAST_CTX = ctx;
   try { spaceOutBuildings(j); } catch (e) {}
   try { trimWallsOutOfBuildings(j); } catch (e) {}
@@ -2725,6 +2739,7 @@ export function buildMapGeometry(ctx, j) {
       try { console.warn('[world] town pick empty at scale ' + ctx.mapScale + ' — رجعنا ' + picked.length + ' بيت بالـid'); } catch (e) {}
     }
     if (picked.length) ctx.townPickIds = picked.map(o => o.id);
+    try { const lg = ctx.__bgLog; if (lg && lg.length) lg[lg.length - 1].picked = picked.length; } catch (e) {}
     ctx.townHouses = picked.map(o => ({
       id: o.id, x: o.position[0], z: o.position[2], w: o.size[0], d: o.size[2], h: o.size[1],
       r: (o.rotation_y || 0) * Math.PI / 180, mat: o.material
@@ -2966,7 +2981,17 @@ export async function loadMapInto(ctx, id) {
     try { const I = get('interiors'); const tp = (I && I.townParts) ? I.townParts() : []; built = tp.length; } catch (e) {}
     window.__MAPLOADED = { id: String(id), variant: (ctx.mapVariant == null ? null : ctx.mapVariant),
       scale: (ctx.mapScale == null ? null : ctx.mapScale), houses: th.length, shells: built };
-    window.__TOWN_SHELLS = { want: th.length, dressed: built, by: 'interiors.townParts()' };
+    /* ٩٣٣: العدّاد حيّ مش لقطة وقت التحميل — بيقرا الهياكل المبنيّة لحظة السؤال، عشان
+       العلم والهندسة مايقدروش يتناقضوا تاني لو حصل بناء بعد التحميل. */
+    window.__TOWN_SHELLS = {};
+    try {
+      Object.defineProperty(window.__TOWN_SHELLS, 'want', { get: () => th.length, enumerable: true });
+      Object.defineProperty(window.__TOWN_SHELLS, 'dressed', { get: () => { try { const I = get('interiors'); return (I && I.townParts) ? I.townParts().length : 0; } catch (e) { return 0; } }, enumerable: true });
+      Object.defineProperty(window.__TOWN_SHELLS, 'by', { get: () => 'interiors.townParts()', enumerable: true });
+      /* الدالة دي للقياس: قيم عادية (data) — الـgetters بتضيع لو حد عمل structured clone
+         للكائن، فكانت بتقرا ٠ وهي ٣٩. */
+      window.__TOWN_SHELLS.now = () => { let n = 0; try { const I = get('interiors'); n = (I && I.townParts) ? I.townParts().length : 0; } catch (e) {} return { want: th.length, dressed: n }; };
+    } catch (e) { window.__TOWN_SHELLS = { want: th.length, dressed: built, by: 'interiors.townParts()' }; }
     if (th.length && built < th.length) {
       try { console.warn('[world] town shells: ' + built + '/' + th.length + ' — ' + (th.length - built) + ' بيت بلا هيكل'); } catch (e) {}
     }
