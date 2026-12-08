@@ -2895,7 +2895,6 @@ function create(ctx) {
   /* ---- علامة الفريق: مثيل واحد (InstancedMesh) لكل العلامات ----
      الأعداء مفيش عليهم علامة خالص. العلامة بتختفي لو الزميل بعيد أو ورا حيطة. */
   const MARKS = { mesh: null, max: 24, labels: [], next: 0, team: 0 };
-  const TEAM_COLOR = 0x35d05a;
   const MARK_RANGE = 90;
 
   /* 537: قوانين مخصصة تتشارك بكود نصي */
@@ -2986,9 +2985,10 @@ function create(ctx) {
     if (!sc) return null;
     // قرار ٥:٤٩ (تصريح من المالك): علامة الفريق زي ببجي — أكبر، لون يبان على الرمل،
     // وdepthTest شغال عشان ما تبقاش مطبوعة على موديل اللاعب.
-    const geo = new THREE.ConeGeometry(0.5, 1.15, 4);
+    /* علي ٣:٤٣: علامة صغيرة فوق الراس (~٠٫١٥م) — مش لوح على الضهر */
+    const geo = new THREE.ConeGeometry(0.075, 0.15, 4);
     geo.rotateX(Math.PI);
-    const mat = new THREE.MeshBasicMaterial({ color: 0xeaf4ff, transparent: true, opacity: 0.95, depthWrite: false, depthTest: true });
+    const mat = new THREE.MeshBasicMaterial({ color: 0xeaf4ff, transparent: true, opacity: 0.85, depthWrite: false, depthTest: true });
     const im = new THREE.InstancedMesh(geo, mat, MARKS.max);
     im.frustumCulled = false;
     im.renderOrder = 900;
@@ -3178,14 +3178,15 @@ function create(ctx) {
       MARKS.last.sameTeam++;
       if (e.alive === false) continue;
       const dx = e.x - (me ? me.x : 0), dz = e.z - (me ? me.z : 0);
-      if (Math.hypot(dx, dz) > MARK_RANGE) continue;          // بعيد أوي
+      const dist = Math.hypot(dx, dz);
+      if (dist > MARK_RANGE) continue;                        // بعيد أوي
+      if (dist < 6) continue;                                 // قريب جدًا: العلامة مش لازمة
+      /* ADS: modes.js مش شايف حالة التصويب — بنقراها من window.__ADS لو حد حطها (main.js) */
+      if (typeof window !== 'undefined' && window.__ADS) continue;
       MARKS.last.inRange++;
       if (recount && blockedFor(e.x, e.z, boxes)) { MARKS.last.blocked++; continue; }   // ورا حيطة
-      // مرفوعة فوق الراس (3.15 بدل 2.75) ومقدّمة للأمام 0.9 في اتجاه نظر الزميل
-      const myaw = (typeof e.yaw === 'number' && isFinite(e.yaw)) ? e.yaw : null;
-      const fx = myaw == null ? 0 : Math.sin(myaw) * 0.9;
-      const fz = myaw == null ? 0 : Math.cos(myaw) * 0.9;
-      m.makeTranslation(e.x + fx, 3.15, e.z + fz);
+      /* فوق الراس بالظبط ٢٫٢م — من غير إزاحة للأمام */
+      m.makeTranslation(e.x, 2.2, e.z);
       try { MARKS.mesh.setMatrixAt(n, m); } catch (err) { break; }
       if (names.length < 8) {
         const cn = botCustomAt('mate' + mateSlot, MATE_NAMES[mateSlot % MATE_NAMES.length]);
