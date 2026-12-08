@@ -78,6 +78,9 @@ function fenceRun(x, z, ry, n) {
   }
 }
 function put(s, x, y, z, ry, sx, sy, sz, col, rx) {
+  /* ٩٤٤: خريطة تقدر تطلب استثناء نوع من النثر عبر meta.scatter_off (مثال: ["rock"]).
+     المفتاح مش موجود = السلوك القديم بالحرف، فالبلدة والوادي ما اتغيروش. */
+  if (S.off && s && s.name && S.off.has(s.name)) return;
   let ax = sx == null ? 1 : sx, ay = sy == null ? 1 : sy, az = sz == null ? 1 : sz;
   // ٧٥٣: تاج الشجر كان بيتسحق من الاستدعاء نفسه — sx ١.٨–٣.٢ وsy ٠.٧–١.١٥،
   // يعني ارتفاعه تلت عرضه. القاعدة: ارتفاع التاج ≥ عرضه. فبنصغّر العرض ونرفع الارتفاع.
@@ -1783,6 +1786,9 @@ export async function loadAndBuild() {
     S.json = null; S.mapId = id;
     return 0;
   }
+  /* ٩٤٤: قائمة الأنواع المستثناة من النثر لهذه الخريطة (meta.scatter_off) */
+  { const off = (S.json && S.json.meta && S.json.meta.scatter_off) || [];
+    S.off = (Array.isArray(off) && off.length) ? new Set(off.map(String)) : null; }
   const r2 = S.enabled ? build() : 0;
   /* ٩٤٦: الأرض كانت بتترسم رمل لحد ما تايمر ١٨٠٠مّ يشتغل — الجيتكيبر قاسها:
      +١٢٫٥ث بعد __START_MATCH رمل، +١٥٫٥ث نجيلة. السبب إن applyGroundTextures

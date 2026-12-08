@@ -462,7 +462,9 @@ function townShell(ctx, out, b, idx) {
     rock: { wall: 0xa8a196, roof: 0x8e887e },
     concrete: { wall: 0xb9b3a6, roof: 0xa39d90 },
     metal: { wall: 0xa8adb2, roof: 0x8b9196 },
-    wood: { wall: 0x8a6a48, roof: 0x6f4a2c }
+    wood: { wall: 0x8a6a48, roof: 0x6f4a2c },
+    wood_dark: { wall: 0x6b4a2f, roof: 0x4a3320 },
+    metal_blue: { wall: 0x3f5c73, roof: 0x2f4557 }
   };
   const PALKEYS = ['mud_brick', 'sand', 'white', 'stone', 'concrete', 'brick'];
   const pal = MATPAL[b.mat] || MATPAL[PALKEYS[idx % PALKEYS.length]];

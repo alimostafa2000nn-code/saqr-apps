@@ -44,7 +44,7 @@ try {
   console.log('town_flip_ms', dt);
   await sleep(1500);
   await shot(p, 'town-plus15');
-  await sleep(3000);
-  await shot(p, 'town-plus45');
+  await sleep(11000);
+  await shot(p, 'town-plus125');
   console.log('errs', errs.length, JSON.stringify(errs.slice(0, 5)));
 } finally { await b.close(); srv.close(); }
