@@ -1668,7 +1668,9 @@ function update(dt, now) {
         /* ٩٨٢ (قرار المالك): ميشات ظلها مش بيتشاف — الإنترير جوه مباني مقفولة، سلاح اللاعب،
            وشنطة الشخصية. كانت ~٩٥ ألف تراينجل ظل على صقر مقابل صفر فايدة بصرية. */
         const _nm = (o.name || '') + '|' + ((o.material && o.material.name) || '');
-        const noCast = /^in_|assault-rifle|char_rocketbox|^wpn_|^fp_hands/.test(_nm);
+        /* ٩٨٤: char_rocketbox اتشال من القائمة — ده موديل الشخصية كله (بودي/راس/قناع/خوذة)،
+           ومشيل ظله بيسيب الجسم طاير على الأرض. اللي يتشال: الإنترير والسلاح في الإيد. */
+        const noCast = /^in_|assault-rifle|^wpn_|^fp_hands/.test(_nm);
         if (big && !noCast) { o.castShadow = true; cc++; } else { o.castShadow = false; }
         o.receiveShadow = true; rr++;
       }
