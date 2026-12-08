@@ -714,6 +714,67 @@ function clusterToRatio(src, target) {
   return best || src;
 }
 
+
+/* ٩٨٨: الكونتينرات — ٦ ستاكات من ملفين، وكلهم بيشتركوا في نفس المواد (كاش الملف)، فكانوا
+   كلهم بنفس اللون وأملس من غير أي تفاصيل. الحل: كلون للمواد لكل ستاك (٦ كولات زيادة بس)،
+   وتلوين من بالِت ببجي + تكستشر كانفاس للخطوط الرأسية والإطار والباب والمقبضين.
+   التكستشر بيستخدم الـUV اللي الـGLB شايله أصلاً (أو box projection من ٩٨١) — صفر تراينجل زيادة. */
+const CONT_COLORS = [0x8E3B2C, 0x9A7B2E, 0x4F5A34, 0x2F4A63, 0x6B4632, 0x77797A];
+let _contTex = null, _contIdx = 0;
+function containerTex() {
+  if (_contTex) return _contTex;
+  if (typeof document === 'undefined') return null;
+  const S2 = 256, cv = document.createElement('canvas'); cv.width = cv.height = S2;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#E8E8E8'; g.fillRect(0, 0, S2, S2);
+  // خطوط رأسية (تمويج الصاج): ٨ أضلاع في التكسيل
+  for (let i = 0; i < 8; i++) {
+    const x = i * 32;
+    const gr = g.createLinearGradient(x, 0, x + 32, 0);
+    gr.addColorStop(0, '#9A9A9A'); gr.addColorStop(0.35, '#F4F4F4');
+    gr.addColorStop(0.65, '#D2D2D2'); gr.addColorStop(1, '#8C8C8C');
+    g.fillStyle = gr; g.fillRect(x + 2, 10, 28, S2 - 20);
+  }
+  // إطار علوي وسفلي + قوائم
+  g.fillStyle = '#6E6E6E'; g.fillRect(0, 0, S2, 12); g.fillRect(0, S2 - 14, S2, 14);
+  g.fillRect(0, 0, 10, S2); g.fillRect(S2 - 10, 0, 10, S2);
+  // باب: لوح أوسط بخط لحام + مقبضين
+  g.fillStyle = 'rgba(0,0,0,0.16)'; g.fillRect(96, 16, 64, S2 - 34);
+  g.fillStyle = '#5A5A5A'; g.fillRect(126, 16, 4, S2 - 34);
+  g.fillStyle = '#3C3C3C';
+  g.fillRect(116, 96, 8, 26); g.fillRect(132, 96, 8, 26);
+  // صدأ: بقع خفيفة
+  for (let i = 0; i < 90; i++) {
+    const x = (i * 97) % S2, y = (i * 53) % S2, r = 1 + ((i * 31) % 3);
+    g.fillStyle = 'rgba(90,60,40,' + (0.05 + ((i % 5) * 0.02)).toFixed(2) + ')';
+    g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill();
+  }
+  const t = new THREE.CanvasTexture(cv);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace;
+  _contTex = t;
+  return t;
+}
+function containerMats(mats, w, d, h, seed) {
+  const base = containerTex();
+  /* ٩٨٨ب: اللون مربوط بمكان الستاك مش بترتيب التحميل — الأصول بتتحمّل async فالترتيب
+     كان بيتغيّر من تشغيل لتشغيل، فنفس الكونتينر كان بيبقى أحمر مرة وزيتوني مرة. */
+  const _h = ((Math.round(seed * 10) * 73856093) ^ (Math.round(seed * 7) * 19349663)) >>> 0;
+  const col = CONT_COLORS[_h % CONT_COLORS.length];
+  return mats.map((mm) => {
+    const c = mm.clone();
+    if (base) {
+      const tex = base.clone(); tex.needsUpdate = true;
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(1, 1);   // الـUV نفسه بيتكرر كل ENV_UV_TILE (١٫٦م) — ٨ أضلاع = ضلع كل ٢٠سم
+      c.map = tex;
+    }
+    c.color = new THREE.Color(col);
+    c.roughness = 0.85; c.metalness = 0.15;
+    c.needsUpdate = true;
+    return c;
+  });
+}
 function buildEnvProps(ctx, group) {
   const list = (S.meta && S.meta.env_props) || (S.json && S.json.meta && S.json.meta.env_props) || [];
   if (typeof window !== 'undefined') { window.__ENVN = list.length; window.__ENVDBG = { list: list.length, started: 0, merged: 0, cached: 0, mergeFail: [], loadFail: [], thrown: [] }; }
@@ -734,13 +795,15 @@ function buildEnvProps(ctx, group) {
        ولا مبنى اتدمج ولا صندوق تصادم اتسجّل. */
     const w = (bb.max.x - bb.min.x) * sc, d = (bb.max.z - bb.min.z) * sc, h = (bb.max.y - bb.min.y) * sc;
     const t0 = triCountOf(merged);
-    const m = new THREE.Mesh(merged, mats);
+    /* ٩٨٨: الكونتينر بياخد مواد مستنسخة (لكل ستاك) بلون وتكستشر — مش المواد المشتركة */
+    const _mats = /container/i.test(file) ? containerMats(mats, w, d, h, (e.x || 0) * 11 + (e.z || 0) * 17) : mats;
+    const m = new THREE.Mesh(merged, _mats);
     m.name = 'env_' + file;
     m.castShadow = true; m.receiveShadow = true;
     let node = m;
     if (e.lod !== false && t0 >= 3000) {
       const g1 = clusterToRatio(merged, 0.30), g2 = clusterToRatio(g1, 0.33);   // ~٣٠٪ ثم ~١٠٪ من L0
-      const n1 = new THREE.Mesh(g1, mats), n2 = new THREE.Mesh(g2, mats);
+      const n1 = new THREE.Mesh(g1, _mats), n2 = new THREE.Mesh(g2, _mats);
       n1.name = m.name + '_l1'; n2.name = m.name + '_l2';
       n1.castShadow = false; n1.receiveShadow = true;
       n2.castShadow = false; n2.receiveShadow = true;
