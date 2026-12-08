@@ -146,7 +146,7 @@ export const MAT = {
   // فـkeepMat() كانت بترجع false وdressBuildings بتستبدل مادة كل مبنى بجص.
   wood_dark: 0x6b4a2f, metal_blue: 0x3f5c73,
   container_red: 0x8a3a2e, container_green: 0x5d6b3e, container_grey: 0x7d8288,
-  container_beige: 0xb8a888, container_navy: 0x2f3a52, corrugated: 0xa8adb2,
+  container_beige: 0xb8a888, container_navy: 0x2f3a52,
 };
 
 // ٨١٣: خامات PBR مصوّرة (ambientCG, CC0) — www/textures/pbr/<set>_<slot>.jpg
@@ -173,10 +173,6 @@ export const PBR_FOR = {
   container_green: { dir: 'assets/env/tex/', file: 'rusty_corrugated_iron', noColor: true, rep: 2, tile: 2, tint: 0x6f7d4a, rough: 1.0, metal: 0.35 },
   container_beige: { dir: 'assets/env/tex/', file: 'rusty_corrugated_iron', noColor: true, rep: 2, tile: 2, tint: 0xb9a882, rough: 1.0, metal: 0.35 },
   container_navy:  { dir: 'assets/env/tex/', file: 'rusty_corrugated_iron', noColor: true, rep: 2, tile: 2, tint: 0x3d4a63, rough: 1.0, metal: 0.35 },
-  /* ٩٨٠: صاج مضلّع مجلفن للسور المحيط — نفس صورة الكونتينرات بس بدرجة رمادية معدنية. */
-  /* ٩٨١هـ: السور كان فلات رمادي (noColor) فطلع أزرق مسطّح. دلوقتي نفس التكستشر المجلفن
-     المنزوع التشبّع اللي في المستودع — رمادي-أزرق باهت بتضليع حقيقي. */
-  corrugated:      { dir: 'assets/env/tex/', file: 'galv_corrugated', noColor: false, rep: 16, tile: 2, tint: 0xffffff, rough: 1.0, metal: 0.22 },
   plaster_orange: { file: 'metal',    tile: 2, tint: 0xc98a4a, rough: 1.0, metal: 1.00, metalMap: true },
   dirt:           { file: 'ground',   tile: 6, tint: 0xffffff, rough: 1.0, metal: 0.00 },
   cracked_red:    { dir: 'assets/env/tex/', file: 'cracked_red_ground', rep: 6, tile: 6, tint: 0xffffff, rough: 1.0, metal: 0.00 },
@@ -746,14 +742,14 @@ export function arenaRing(j, halfOverride) {
   {
     const R = half - 1.2, WH = 3.4, WT = 0.6, GW = 7.0;
     j.walls = [];
-    const seg = (x, z, w, d) => j.walls.push({ id: 'arena_w' + j.walls.length, position: [+x.toFixed(2), 0, +z.toFixed(2)], size: [+w.toFixed(2), WH, +d.toFixed(2)], rotation_y: 0, material: 'corrugated', solid: true });
+    const seg = (x, z, w, d) => j.walls.push({ id: 'arena_w' + j.walls.length, position: [+x.toFixed(2), 0, +z.toFixed(2)], size: [+w.toFixed(2), WH, +d.toFixed(2)], rotation_y: 0, material: 'mud_brick', solid: true });
     const sideW = R - GW / 2;
     for (const sz of [-1, 1]) {                                  // شمال وجنوب: مدخل في النص
       seg(-(GW / 2 + sideW / 2), sz * R, sideW, WT);
       seg((GW / 2 + sideW / 2), sz * R, sideW, WT);
       // بوابة: عمودين بارتفاع السور بالظبط. الكمرة (lintel) اتشالت — كانت عارضة طايرة في الهوا
       // فوق الفتحة ٧م ومش متسندة على حاجة غير ٠.٩م من كل ناحية (شوف لقطة ٢١:٢٦).
-      for (const sx of [-1, 1]) j.walls.push({ id: 'arena_gate' + j.walls.length, position: [sx * (GW / 2 + 0.45), 0, sz * R], size: [0.9, WH, WT + 0.25], rotation_y: 0, material: 'metal', solid: true });
+      for (const sx of [-1, 1]) j.walls.push({ id: 'arena_gate' + j.walls.length, position: [sx * (GW / 2 + 0.45), 0, sz * R], size: [0.9, WH, WT + 0.25], rotation_y: 0, material: 'brick', solid: true });
     }
     for (const sx of [-1, 1]) seg(sx * R, 0, WT, R * 2);          // شرق وغرب: حيطة كاملة
     // الساحة: نشيل طرق/أرصفة البلدة القديمة — تفضل أرضية الساحة بس

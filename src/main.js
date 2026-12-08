@@ -27,6 +27,7 @@ import * as botMod from './modules/bots.js';
 import {mapFor, MAT, mcol, loadMapInto, clearMapGeometry, rescaleMap, surfaceAt as worldSurfaceAt} from './modules/world.js';
 import './modules/props.js';
 import './modules/worldart.js';
+import './modules/warehouse.js';   // ٩٨١: مستودع إجرائي — ملف مستقل
 import './modules/landmarks.js';
 import './modules/interiors.js';
 import './modules/cover.js';

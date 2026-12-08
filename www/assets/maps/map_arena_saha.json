@@ -29,13 +29,6 @@
   "ground_look": "paving",
   "env_props": [
    {
-    "id": "wh",
-    "file": "warehouse",
-    "x": -20,
-    "z": -8,
-    "ry": 0
-   },
-   {
     "id": "fac",
     "file": "factory_hall",
     "x": 29,
@@ -213,7 +206,7 @@
     6
    ],
    "rotation_y": 0,
-   "material": "wood_dark",
+   "material": "plaster_orange",
    "zone": "arena",
    "floors": 1,
    "roof": true,
@@ -234,13 +227,265 @@
     6
    ],
    "rotation_y": 0,
-   "material": "wood_dark",
+   "material": "brick_wall",
    "zone": "arena",
    "floors": 1,
    "roof": true,
    "enterable": true,
    "cluster": 2,
    "dress_material": true
+  },
+  {
+   "id": "house_1",
+   "position": [
+    16,
+    0,
+    12
+   ],
+   "size": [
+    12,
+    3.4,
+    9
+   ],
+   "rotation_y": 0,
+   "floors": 2,
+   "material": "wall_concrete",
+   "roof": true,
+   "__cluster": 0
+  },
+  {
+   "id": "house_2",
+   "position": [
+    32,
+    0,
+    2
+   ],
+   "size": [
+    11,
+    3.2,
+    8
+   ],
+   "rotation_y": 90,
+   "floors": 2,
+   "material": "mud_brick",
+   "roof": true,
+   "__cluster": 0
+  },
+  {
+   "id": "house_3",
+   "position": [
+    32,
+    0,
+    -16
+   ],
+   "size": [
+    13,
+    3.6,
+    9
+   ],
+   "rotation_y": 180,
+   "floors": 2,
+   "material": "block_beige",
+   "roof": true,
+   "__cluster": 0
+  },
+  {
+   "id": "house_4",
+   "position": [
+    12,
+    0,
+    -30
+   ],
+   "size": [
+    11,
+    3.2,
+    8
+   ],
+   "rotation_y": 270,
+   "floors": 2,
+   "material": "stone",
+   "roof": true,
+   "__cluster": 0
+  },
+  {
+   "id": "house_5",
+   "position": [
+    -4,
+    0,
+    -34
+   ],
+   "size": [
+    12,
+    3.4,
+    9
+   ],
+   "rotation_y": 0,
+   "floors": 2,
+   "material": "wood_dark",
+   "roof": true,
+   "__cluster": 0
+  },
+  {
+   "id": "house_6",
+   "position": [
+    -20,
+    0,
+    26
+   ],
+   "size": [
+    13,
+    3.6,
+    9
+   ],
+   "rotation_y": 90,
+   "floors": 2,
+   "material": "metal_blue",
+   "roof": true,
+   "__cluster": 0
+  },
+  {
+   "id": "house_7",
+   "position": [
+    2,
+    0,
+    26
+   ],
+   "size": [
+    11,
+    3.2,
+    8
+   ],
+   "rotation_y": 180,
+   "floors": 2,
+   "material": "plaster_orange",
+   "roof": true,
+   "__cluster": 0
+  },
+  {
+   "id": "house_8",
+   "position": [
+    26,
+    0,
+    26
+   ],
+   "size": [
+    12,
+    3.4,
+    9
+   ],
+   "rotation_y": 270,
+   "floors": 2,
+   "material": "brick_wall",
+   "roof": true,
+   "__cluster": 0
+  },
+  {
+   "id": "house_9",
+   "position": [
+    -38,
+    0,
+    10
+   ],
+   "size": [
+    11,
+    3.2,
+    8
+   ],
+   "rotation_y": 0,
+   "floors": 2,
+   "material": "wall_concrete",
+   "roof": true,
+   "__cluster": 0
+  },
+  {
+   "id": "house_10",
+   "position": [
+    -38,
+    0,
+    -24
+   ],
+   "size": [
+    12,
+    3.4,
+    9
+   ],
+   "rotation_y": 90,
+   "floors": 2,
+   "material": "mud_brick",
+   "roof": true,
+   "__cluster": 0
+  },
+  {
+   "id": "house_11",
+   "position": [
+    16,
+    0,
+    -8
+   ],
+   "size": [
+    11,
+    3.2,
+    8
+   ],
+   "rotation_y": 180,
+   "floors": 2,
+   "material": "block_beige",
+   "roof": true,
+   "__cluster": 0
+  },
+  {
+   "id": "store_1",
+   "position": [
+    2,
+    0,
+    -6
+   ],
+   "size": [
+    8,
+    4.2,
+    7
+   ],
+   "rotation_y": 0,
+   "floors": 1,
+   "material": "wood_dark",
+   "roof": true,
+   "__cluster": 0
+  },
+  {
+   "id": "store_2",
+   "position": [
+    36,
+    0,
+    20
+   ],
+   "size": [
+    7,
+    4.2,
+    6
+   ],
+   "rotation_y": 45,
+   "floors": 1,
+   "material": "container_green",
+   "roof": true,
+   "__cluster": 0
+  },
+  {
+   "id": "store_3",
+   "position": [
+    -8,
+    0,
+    14
+   ],
+   "size": [
+    8,
+    4.2,
+    7
+   ],
+   "rotation_y": 90,
+   "floors": 1,
+   "material": "metal_blue",
+   "roof": true,
+   "__cluster": 0
   }
  ],
  "walls": [
@@ -625,8 +870,298 @@
    "solid": true
   }
  ],
- "cover": [],
- "trees": [],
+ "cover": [
+  {
+   "position": [
+    0,
+    0,
+    -16
+   ],
+   "size": [
+    3.2,
+    1.1,
+    0.8
+   ],
+   "rotation_y": 0,
+   "material": "concrete",
+   "id": "yard_cover_1",
+   "type": "concrete"
+  },
+  {
+   "position": [
+    6,
+    0,
+    18
+   ],
+   "size": [
+    3.2,
+    2.2,
+    0.9
+   ],
+   "rotation_y": 90,
+   "material": "concrete",
+   "id": "yard_cover_2",
+   "type": "concrete"
+  },
+  {
+   "position": [
+    -12,
+    0,
+    6
+   ],
+   "size": [
+    3.2,
+    1.1,
+    0.8
+   ],
+   "rotation_y": 45,
+   "material": "concrete",
+   "id": "yard_cover_3",
+   "type": "concrete"
+  },
+  {
+   "position": [
+    -6,
+    0,
+    -22
+   ],
+   "size": [
+    2.4,
+    1.1,
+    1.2
+   ],
+   "rotation_y": 0,
+   "material": "concrete",
+   "id": "yard_cover_4",
+   "type": "concrete"
+  },
+  {
+   "position": [
+    20,
+    0,
+    4
+   ],
+   "size": [
+    3.2,
+    2.2,
+    0.9
+   ],
+   "rotation_y": 0,
+   "material": "concrete",
+   "id": "yard_cover_5",
+   "type": "concrete"
+  },
+  {
+   "position": [
+    -16,
+    0,
+    -30
+   ],
+   "size": [
+    3.2,
+    1.1,
+    0.8
+   ],
+   "rotation_y": 90,
+   "material": "concrete",
+   "id": "yard_cover_6",
+   "type": "concrete"
+  }
+ ],
+ "trees": [
+  {
+   "id": "palm_001",
+   "type": "palm",
+   "position": [
+    22.0,
+    0,
+    0.0
+   ],
+   "height_m": 7.5,
+   "canopy_m": 4.2,
+   "trunk_m": 0.6
+  },
+  {
+   "id": "palm_002",
+   "type": "palm",
+   "position": [
+    -5.73,
+    0,
+    32.5
+   ],
+   "height_m": 7.5,
+   "canopy_m": 4.2,
+   "trunk_m": 0.6
+  },
+  {
+   "id": "palm_003",
+   "type": "palm",
+   "position": [
+    -13.17,
+    0,
+    36.18
+   ],
+   "height_m": 7.5,
+   "canopy_m": 4.2,
+   "trunk_m": 0.6
+  },
+  {
+   "id": "palm_004",
+   "type": "palm",
+   "position": [
+    -33.34,
+    0,
+    19.25
+   ],
+   "height_m": 7.5,
+   "canopy_m": 4.2,
+   "trunk_m": 0.6
+  },
+  {
+   "id": "palm_005",
+   "type": "palm",
+   "position": [
+    -20.67,
+    0,
+    7.52
+   ],
+   "height_m": 7.5,
+   "canopy_m": 4.2,
+   "trunk_m": 0.6
+  },
+  {
+   "id": "palm_006",
+   "type": "palm",
+   "position": [
+    -27.08,
+    0,
+    4.78
+   ],
+   "height_m": 7.5,
+   "canopy_m": 4.2,
+   "trunk_m": 0.6
+  },
+  {
+   "id": "palm_007",
+   "type": "palm",
+   "position": [
+    -33.0,
+    0,
+    0.0
+   ],
+   "height_m": 7.5,
+   "canopy_m": 4.2,
+   "trunk_m": 0.6
+  },
+  {
+   "id": "palm_008",
+   "type": "palm",
+   "position": [
+    -37.92,
+    0,
+    -6.69
+   ],
+   "height_m": 7.5,
+   "canopy_m": 4.2,
+   "trunk_m": 0.6
+  },
+  {
+   "id": "palm_009",
+   "type": "palm",
+   "position": [
+    -20.67,
+    0,
+    -7.52
+   ],
+   "height_m": 7.5,
+   "canopy_m": 4.2,
+   "trunk_m": 0.6
+  },
+  {
+   "id": "palm_010",
+   "type": "palm",
+   "position": [
+    -23.82,
+    0,
+    -13.75
+   ],
+   "height_m": 7.5,
+   "canopy_m": 4.2,
+   "trunk_m": 0.6
+  },
+  {
+   "id": "palm_011",
+   "type": "palm",
+   "position": [
+    -25.28,
+    0,
+    -21.21
+   ],
+   "height_m": 7.5,
+   "canopy_m": 4.2,
+   "trunk_m": 0.6
+  },
+  {
+   "id": "palm_012",
+   "type": "palm",
+   "position": [
+    -24.75,
+    0,
+    -29.49
+   ],
+   "height_m": 7.5,
+   "canopy_m": 4.2,
+   "trunk_m": 0.6
+  },
+  {
+   "id": "palm_013",
+   "type": "palm",
+   "position": [
+    -11.0,
+    0,
+    -19.05
+   ],
+   "height_m": 7.5,
+   "canopy_m": 4.2,
+   "trunk_m": 0.6
+  },
+  {
+   "id": "palm_014",
+   "type": "palm",
+   "position": [
+    3.82,
+    0,
+    -21.67
+   ],
+   "height_m": 7.5,
+   "canopy_m": 4.2,
+   "trunk_m": 0.6
+  },
+  {
+   "id": "palm_015",
+   "type": "palm",
+   "position": [
+    24.75,
+    0,
+    -29.49
+   ],
+   "height_m": 7.5,
+   "canopy_m": 4.2,
+   "trunk_m": 0.6
+  },
+  {
+   "id": "palm_016",
+   "type": "palm",
+   "position": [
+    37.92,
+    0,
+    -6.69
+   ],
+   "height_m": 7.5,
+   "canopy_m": 4.2,
+   "trunk_m": 0.6
+  }
+ ],
  "tall_grass": [],
  "spawns": {
   "team_a": [
