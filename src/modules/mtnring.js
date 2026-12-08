@@ -7,6 +7,9 @@ import * as THREE from 'three';
 export const MTN_FADE = 0.15;
 export const MTN_BASE_Y = -80;
 
+/* ٩٤٥: floor01 (٠..١) بيرفع ودبان الحلقة لفوق: القمة بتفضل hMax والوادي بيقف عند
+   floor01×hMax بدل ما ينزل لحد hMin. النتيجة سلسلة متصلة بدل قمم منفصلة بينها فراغ.
+   floor01 = ٠ بيرجّع السلوك القديم بالظبط (البلدة). */
 export function mtnRing(lay, rnd) {
   const ph = [rnd() * 6.28, rnd() * 6.28, rnd() * 6.28];
   const amp = (lay.hMax - lay.hMin) * 0.5, mid = (lay.hMax + lay.hMin) * 0.5;
@@ -19,7 +22,12 @@ export function mtnRing(lay, rnd) {
     // ٨٤٩: كانت ٣ جيوب جيبية بس → كل قمة مثلث متساوي. ضفنا قمم ثانوية حادة + عشوائية
     const jag = (rnd() - 0.5) * 0.30;
     const sharp = Math.pow(Math.abs(Math.sin(a * 7 + ph[1] * 1.7)), 3) * 0.28;
-    const h = mid + amp * (Math.sin(a * 3 + ph[0]) * 0.42 + Math.sin(a * 5 + ph[1]) * 0.24 + Math.sin(a * 11 + ph[2]) * 0.10 + sharp + jag);
+    let h = mid + amp * (Math.sin(a * 3 + ph[0]) * 0.42 + Math.sin(a * 5 + ph[1]) * 0.24 + Math.sin(a * 11 + ph[2]) * 0.10 + sharp + jag);
+    const fl = lay.floor01 || 0;
+    if (fl > 0) {
+      const t = Math.max(0, Math.min(1, (h - lay.hMin) / Math.max(1e-6, lay.hMax - lay.hMin)));
+      h = lay.hMax * (fl + (1 - fl) * t);
+    }
     const x = Math.cos(a) * lay.r, z = Math.sin(a) * lay.r;
     const y0 = MTN_BASE_Y, y2 = h, y1 = y2 - MTN_FADE * (y2 - y0);
     const ys = [y0, y1, y2], as = [1, 1, 0];

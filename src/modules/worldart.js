@@ -9,7 +9,7 @@
 // اللي بيستخدمها من بره: window.__WORLDART.stats() / rebuild() / setEnabled(bool)
 import * as THREE from 'three';
 import { mtnRing } from './mtnring.js';
-import { groundLook, isSahaMap, isSahaExact, mtnLookFor, mapIdFromGlobals, groundMeshMatches, SAHA_OVERLAY } from './mapterrain.js';
+import { groundLook, isSahaMap, isSahaExact, mtnLookFor, midDunesFor, mapIdFromGlobals, groundMeshMatches, SAHA_OVERLAY } from './mapterrain.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { register, registry } from '../shared.js';
 import { mapFor, SHELL_OWNS, shellOwns, dressLateMeshes } from './world.js';
@@ -1555,7 +1555,7 @@ function horizonMountains(size) {
   /* ٩٤٣: الساحة بتاخد جبال أفق أوطى وأبهت (mtnLookFor) — الوالد: جبال بعيدة باهتة، مش
      كتلة بيج واقفة ورا السور. البلدة (×١ عتامة ١) ما اتلمستش. */
   const _ml = mtnLookFor(_mid);
-  const L = MTN_LAYERS.map(l => ({ r: Math.round(far * l.farMul), col: new THREE.Color(l.col).multiplyScalar(_ml.colMul).getHex(), hMin: l.hMin * _ml.hMul, hMax: l.hMax * _ml.hMul, seg: l.seg, seed: l.seed }));
+  const L = MTN_LAYERS.map(l => ({ r: Math.round(far * l.farMul), col: new THREE.Color(l.col).multiplyScalar(_ml.colMul).getHex(), hMin: l.hMin * _ml.hMul, hMax: l.hMax * _ml.hMul, seg: l.seg, seed: l.seed, floor01: _ml.floor01 }));
   const grp = new THREE.Group(); grp.name = 'wa_mountains';
   for (const lay of L) {
     const rnd = rngOf(lay.seed);
@@ -1573,6 +1573,16 @@ function horizonMountains(size) {
     const mesh = new THREE.Mesh(g, m);
     mesh.frustumCulled = false; mesh.renderOrder = 6; mesh.name = 'wa_mtn';
     grp.add(mesh);
+  }
+  /* ٩٤٥: كثبان النص (الساحة بس): حلقتين منخفضتين عريضتين بين السور والجبال عشان السهل
+     ما يوصلش للجبال على طول. التكلفة: ٢×٧٢×٢×٢ = ٥٧٦ مثلث ودراو كول واحد لكل حلقة. */
+  const _dunes = midDunesFor(_mid);
+  for (const d of _dunes) {
+    const dg = mtnRing(Object.assign({ floor01: 0.45 }, d), rngOf(d.seed));
+    const dm = new THREE.MeshBasicMaterial({ color: d.col, fog: false, side: THREE.DoubleSide, depthWrite: false, transparent: true, opacity: 1, vertexColors: true });
+    const dmesh = new THREE.Mesh(dg, dm);
+    dmesh.frustumCulled = false; dmesh.renderOrder = 6; dmesh.name = 'wa_middunes';
+    grp.add(dmesh);
   }
   grp.renderOrder = 6;
   S.scene.add(grp); S.mountains = grp;
