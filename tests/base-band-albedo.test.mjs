@@ -14,7 +14,7 @@ const makeCalls = [...I.matchAll(/const (im\w+) = make\((\w+), (\w+), '(\w+)'(?:
 ok(makeCalls.length >= 8, 'عدد ميشات interiors المقروءة: ' + makeCalls.length);
 const bad = makeCalls.filter(c => vcMats.includes(c[3]) && !c[5]);
 ok(bad.length === 0, 'كل ميش مادته vertexColors ليه جيومتري بلون: ' + (bad.length ? JSON.stringify(bad.map(b => b[1])) : 'مفيش ولا واحد'));
-ok(/const imPl = make\(plinthArr, plinthMat, 'plinth', wallGeo\);/.test(I), 'بلاطة الأساس بقت على wallGeo (شايل اللون)');
+ok(/const imPl = make\(plinthArr, plinthMat, 'plinth', wallGeo\)/.test(I), 'بلاطة الأساس بقت على wallGeo (شايل اللون)');
 ok(/wallGeo\.setAttribute\('color', new THREE\.Float32BufferAttribute\(ca, 3\)\)/.test(I), 'wallGeo فعلاً فيه color attribute');
 ok(!/const imPl = make\(plinthArr, plinthMat, 'plinth'\);/.test(I), 'الشكل القديم (بوكس من غير لون) اتشال');
 

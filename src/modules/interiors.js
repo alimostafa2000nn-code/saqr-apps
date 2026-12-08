@@ -1255,14 +1255,18 @@ function build(ctx) {
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), sc = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0);
   // ٨٤٨: كل ميش بقى له اسم — التشخيص بقى ثانية واحدة بدل لقطات
-  const make = (arr, material, tag, g0) => {
+  const make = (arr, material, tag, g0, kind) => {
     if (!arr.length) return null;
     const im = new THREE.InstancedMesh(g0 || geo, material, arr.length);
     im.name = 'in_' + (tag || 'x');
     // ٧٦٢: الحيطة والفرايم والصناديق بتـcast ظل — كانت مقفولة فالظلال كانت ناقصة
     im.castShadow = (arr === wallsArr || arr === trimArr || arr === woodArr || arr === cratesArr);
     im.receiveShadow = true;
-    im.userData.kind = 'concrete';
+    /* ٩٠٧: النوع بقى بييجي من موقع النداء بدل ما يتختم 'concrete' على كل ميش. pass الـPBR في
+       world.js بيستبدل مادة أي ميش نوعه في PBR_FOR — فالختم الأعمى كان بيلغي قرارات مكتوبة:
+       اللمبة MeshBasicMaterial (إضاءة مش بتتأثر بنور) بقت خرسانة، وبلاطة الأساس خسرت ستوكو ٨٩٦،
+       والإطار خسر تكستشر الرصيف، والبلاط خسر بلاطه. من غير نوع = الميش بيحتفظ بمادته. */
+    if (kind) im.userData.kind = kind;
     arr.forEach((p, i) => {
       q.setFromAxisAngle(up, p.r || 0);
       pos.set(p.x, p.y, p.z); sc.set(p.w, p.h, p.d);
@@ -1281,18 +1285,17 @@ function build(ctx) {
     if (typeof im.computeBoundingSphere === 'function') { try { im.computeBoundingSphere(); } catch (e) { } }
     return im;
   };
-  const imW = make(wallsArr, wallMat, 'wall', wallGeo);
-  const imS = make(slabsArr, slabMat, 'slab');
-  const imL = make(lampsArr, lampMat, 'lamp');
-  const imC = make(cratesArr, crateMat, 'crate');
-  if (imC) imC.userData.kind = 'wood';
-  const imT = make(trimArr, trimMat, 'trim');
+  const imW = make(wallsArr, wallMat, 'wall', wallGeo, 'concrete');
+  const imS = make(slabsArr, slabMat, 'slab', null, 'concrete');
+  const imL = make(lampsArr, lampMat, 'lamp');            // ٩٠٧: من غير نوع — MeshBasicMaterial بتاع إضاءة
+  const imC = make(cratesArr, crateMat, 'crate', null, 'wood');
+  const imT = make(trimArr, trimMat, 'trim');              // ٩٠٧: من غير نوع — تكستشر الرصيف
   // ٨٩٦: بلاطة الأساس كانت بتتبني على `geo` (بوكس من غير color attribute) و plinthMat
   // فيه vertexColors: true → الشيدر بيقري اللون صفر، فالألابيدو بيتضرب في صفر = شريطة سودة
   // حوالي متر حوالين كل مبنى. دلوقتي بتاخد wallGeo اللي شايل الـcolor attribute.
-  const imPl = make(plinthArr, plinthMat, 'plinth', wallGeo);
-  const imTi = make(tileArr, tileMat, 'tile');
-  const imWd = make(woodArr, woodMat, 'wood');
+  const imPl = make(plinthArr, plinthMat, 'plinth', wallGeo);   // ٩٠٧: من غير نوع — ستوكو ٨٩٦
+  const imTi = make(tileArr, tileMat, 'tile', null, 'concrete_floor');
+  const imWd = make(woodArr, woodMat, 'wood', null, 'wood');
   const imGw = make(gwinArr, gwinMat, 'gwin');
 
   // زجاج الشبابيك: ميش واحد لكل الشبابيك، بيتكسر بالرصاص
