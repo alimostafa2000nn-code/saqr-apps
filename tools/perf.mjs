@@ -45,6 +45,7 @@ const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', hea
     '--window-size=' + W + ',' + H, '--js-flags=--max-old-space-size=1024', '--disable-background-timer-throttling',
     '--disable-renderer-backgrounding', '--disable-features=CalculateNativeWinOcclusion', '--mute-audio', '--hide-scrollbars'] });
 const out = { map: MAP, throttle: THROTTLE, size: W + 'x' + H };
+const t0 = Date.now(); const ms = () => Date.now() - t0;
 let bytes = 0, reqs = 0, navs = 0, loads = 0; const navUrls = [];
 const reqLog = [], meta = {}, memSamples = [];   /* جرد الطلبات + ذاكرة الـrenderer */
 try {
@@ -71,8 +72,7 @@ try {
   p.on('framenavigated', f => { if (f === p.mainFrame()) { navs++; navUrls.push(f.url().slice(0, 90)); } });
   p.on('pageerror', e => { out.pageerror = String(e).slice(0, 200); });
 
-  const t0 = Date.now();
-  const ms = () => Date.now() - t0;
+
   await p.goto('http://127.0.0.1:' + PORT + '/index.html', { waitUntil: 'domcontentloaded', timeout: 90000 });
   out.t_domcontentloaded_ms = ms();
 
@@ -167,5 +167,7 @@ console.log('المنقول كله           ' + mb(out.bytes_total || 0) + ' ف
 if (out.fps) console.log('فريم ريت              ' + out.fps.fps + ' fps (' + out.fps.frames + ' فريم / ' + (out.fps.ms / 1000).toFixed(1) + ' ث) · p50 ' + out.fps.p50 + 'ms · p95 ' + out.fps.p95 + 'ms · أسوأ ' + out.fps.worst + 'ms');
 if (out.render_info) console.log('الرندر                ' + out.render_info.calls + ' draw call · ' + out.render_info.tris.toLocaleString() + ' مثلث · ' + out.render_info.geoms + ' geom · ' + out.render_info.texs + ' tex');
 if (out.error) console.log('خطأ                   ' + out.error);
+if (out.req_dump_err) console.log('فشل كتابة الجرد       ' + out.req_dump_err);
+if (out.req_log) console.log('جرد الطلبات            /tmp/requests.json (' + out.req_log + ' طلب)');
 if (has('json')) console.log(JSON.stringify(out, null, 1));
 process.exit(out.error ? 1 : 0);
