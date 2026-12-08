@@ -163,7 +163,7 @@ export async function preload(o = {}) {
 const CACHE = new Map();
 let MANC = null;                        // مانيفست محفوظ: مش محتاجين نجيبه كل مرة
 const PEND = new Set();                 // ملفات بتتحمّل دلوقتي — منع التكرار
-const PRELOAD_DEFAULT = 'akm';          // الافتراضي لو محدش حدّد (أخف ملف: lod ٣٤٩ كيلو)
+const PRELOAD_DEFAULT = 'm416';          // سلاح البداية الفعلي (main.js:2021: loadout.weapon() الافتراضي m416، ١٥٥ كيلو)
 
 /** تحميل ميش سلاح واحد عند الطلب — بيتنادى من build() أول ما السلاح يظهر. */
 export function ensureGlb(id) {
@@ -869,27 +869,14 @@ export function attachFPArms(parent, md, opts) {
   /* ٨ ديسمبر: الأذرع لازم تبقى **مضافة للسلاح قبل أي قياس** — القياس بـworldToLocal
      كان بيتم والـroot لسه مفصول (root.parent === null)، فكل الأرقام كانت في فراغ
      غلط والأذرع مكانت بتترندر أصلًا. */
-  if (parent) { parent.add(root); parent.updateMatrixWorld(true); }
-  root.updateMatrixWorld(true);
-  /* كليب aim — ثابت، مش محتاج تحديث كل فريم */
-  try {
-    const clips = FPARMS.animations || [];
-    const clip = clips.find(c => /aim/i.test(c.name)) || clips[0];
-    if (clip) {
-      FP_MIX = new THREE.AnimationMixer(root);
-      FP_ACT = FP_MIX.clipAction(clip); FP_ACT.play();
-      FP_MIX.update(0.35);
-    }
-  } catch (e) {}
-  root.updateMatrixWorld(true);
-  const hand = root.getObjectByName('hand_r') || root.getObjectByName('hand_l');
-  const palm4 = root.getObjectByName('Palm_R') || root.getObjectByName('Palm_L');
-  const wrist4 = root.getObjectByName('Wrist_R') || root.getObjectByName('Wrist_L');
-  const tip4 = root.getObjectByName('Middle_Tip_R') || root.getObjectByName('Middle_Tip_L');
   /* نقطة القبضة: نفس حساب attachHands من bbox السلاح */
   let zA = null, zB = null, yLo = null, yHi = null, muzzleZ = null, stockZ = null;
   try {
-    const g = parent && parent.children && parent.children.find(c => c && (c.isMesh || c.isGroup));
+    const g = parent && parent.children && parent.children.find(c => {
+      if (!c || (!c.isMesh && !c.isGroup)) return false;
+      let holdsRoot = false; c.traverse(o2 => { if (o2 === root) holdsRoot = true; });
+      return !holdsRoot;
+    });
     if (g) {
       parent.updateMatrixWorld(true);
       const wb = localBoxOf(parent, g);
@@ -908,10 +895,28 @@ export function attachFPArms(parent, md, opts) {
       }
     }
   } catch (e) {}
+  /* ٨ ديسمبر: القياس بقى قبل إضافة الأذرع للسلاح — قبل كده كان بيلقط صندوق الأذرع نفسها */
+  if (parent) { parent.add(root); parent.updateMatrixWorld(true); }
+  root.updateMatrixWorld(true);
+  /* كليب aim — ثابت، مش محتاج تحديث كل فريم */
+  try {
+    const clips = FPARMS.animations || [];
+    const clip = clips.find(c => /aim/i.test(c.name)) || clips[0];
+    if (clip) {
+      FP_MIX = new THREE.AnimationMixer(root);
+      FP_ACT = FP_MIX.clipAction(clip); FP_ACT.play();
+      FP_MIX.update(0.35);
+    }
+  } catch (e) {}
+  root.updateMatrixWorld(true);
+  const hand = root.getObjectByName('hand_r') || root.getObjectByName('hand_l');
+  const palm4 = root.getObjectByName('Palm_R') || root.getObjectByName('Palm_L');
+  const wrist4 = root.getObjectByName('Wrist_R') || root.getObjectByName('Wrist_L');
+  const tip4 = root.getObjectByName('Middle_Tip_R') || root.getObjectByName('Middle_Tip_L');
   const L = (zA != null && zB != null) ? Math.abs(zB - zA) : 0.97;
   const dir = (muzzleZ != null && stockZ != null && stockZ !== muzzleZ) ? Math.sign(stockZ - muzzleZ) : -1;
-  const gripZ = o.gripZ != null ? o.gripZ : (stockZ != null ? stockZ - dir * L * 0.42 : 0.042);   /* ٨ ديسمبر: ٠٫٢٠ كانت بتسيب القبضة ورا مستوى الكاميرا فالأذرع مش بتترندر */
-  const gripY = o.gripY != null ? o.gripY : (yLo != null ? yLo + (yHi - yLo) * 0.30 : -0.048);
+  const gripZ = o.gripZ != null ? o.gripZ : (stockZ != null ? stockZ - dir * L * 0.80 : -0.15);   /* ٨ ديسمبر: ٠٫٤٢ كانت بتطلع القبضة ورا مؤخرة السلاح (z=٠٫٢١٤ والمخزن ٠٫٠٨١) */
+  const gripY = o.gripY != null ? o.gripY : (yLo != null ? yLo + (yHi - yLo) * 0.28 : -0.13);
   /* تطبيع المقياس: طول الساعد (forearm_r → hand_r) ≈ ٢٨ سم في الإنسان */
   const target = new THREE.Vector3(0, gripY, gripZ);
   const elbow = root.getObjectByName('forearm_r') || root.getObjectByName('forearm_l');
@@ -934,11 +939,19 @@ export function attachFPArms(parent, md, opts) {
     const depth = rb.isEmpty() ? 0 : (rb.max.z - rb.min.z);
     if (depth > 1e-4) { root.scale.multiplyScalar(0.30 / depth); root.updateMatrixWorld(true); }
     const rb2 = localBoxOf(parent, root);
-    if (!rb2.isEmpty()) {
+    const bp0 = palm4 || hand;
+    if (bp0) {
+      /* ٨ ديسمبر: مركز الصندوق مش الكف. عظمة الكف بتقع في آخر الصندوق (z≈٠٫٢٦ في فراغ
+         السلاح، والكاميرا عند ٠٫١٥) فكانت بتتحط ورا مستوى الكاميرا → صفر بكسل.
+         بنثبّت عظمة الكف نفسها على القبضة. */
+      parent.updateMatrixWorld(true); root.updateMatrixWorld(true);
+      const pl = parent.worldToLocal(bp0.getWorldPosition(new THREE.Vector3()));
+      if (isFinite(pl.z)) { root.position.add(target.clone().sub(pl)); root.updateMatrixWorld(true); }
+    } else if (!rb2.isEmpty()) {
       const c = rb2.getCenter(new THREE.Vector3());
       root.position.add(target.clone().sub(c));
-      window.__ARMSBOX = { min: rb2.min.toArray().map(v => +v.toFixed(3)), max: rb2.max.toArray().map(v => +v.toFixed(3)), depth: +depth.toFixed(4) };
     }
+    if (!rb2.isEmpty()) window.__ARMSBOX = { min: rb2.min.toArray().map(v => +v.toFixed(3)), max: rb2.max.toArray().map(v => +v.toFixed(3)), depth: +depth.toFixed(4) };
   } else if (false) {
     /* ٨ ديسمبر: في موديلات Godot XR عظام الهيكل عايشة في فراغ مختلف عن فراغ الميش
        المرسوم (قياس موضع عظمة الكف بيطلع ~١٩٠ وحدة بعيد عن السلاح). فالتثبيت هنا
@@ -964,6 +977,32 @@ export function attachFPArms(parent, md, opts) {
     root.position.copy(target).sub(parent.worldToLocal(hp.clone()));
   }
   root.traverse(o2 => { if (o2.isMesh) { o2.frustumCulled = false; o2.castShadow = false; } });
+  /* ٨ ديسمبر: خامة الموديل الأصلية مش بترسم (الجيومترى والهيكل سليمين — كيوب تحكّم
+     أحمر ظهر، وخامة MeshBasic حمرا على الأذرع ظهرت). بنعمل خامة MeshStandard بسيطة
+     من الـbaseColor map بس، من غير أي إضافات ولا خرائط نورمال. */
+  try {
+    const seenM = [];
+    root.traverse(o2 => {
+      if (!o2.isMesh) return;
+      const src = Array.isArray(o2.material) ? o2.material : [o2.material];
+      const out = src.map(m => {
+        if (!m || seenM.indexOf(m) >= 0) return m;
+        seenM.push(m);
+        const nm = String(m.name || '').toLowerCase();
+        const mm = new THREE.MeshStandardMaterial({
+          name: m.name || 'fp_arm',
+          color: (m.color && m.color.clone) ? m.color.clone() : new THREE.Color(0xffffff),
+          map: m.map || null,
+          roughness: nm.indexOf('glove') >= 0 ? 0.86 : 0.78,
+          metalness: 0.04,
+          side: THREE.FrontSide,
+        });
+        if (mm.map) mm.map.colorSpace = THREE.SRGBColorSpace;
+        return mm;
+      });
+      o2.material = Array.isArray(o2.material) ? out : out[0];
+    });
+  } catch (e) {}
   try {
     root.updateMatrixWorld(true);
     const bp = (palm4 || hand);
@@ -979,6 +1018,8 @@ export function attachFPArms(parent, md, opts) {
       palmLocal: pw ? parent.worldToLocal(pw.clone()).toArray().map(v => +v.toFixed(2)) : null,
       rootParent: root.parent ? (root.parent.name || root.parent.type) : null,
       box: (() => { const b = localBoxOf(parent, root); return b.isEmpty() ? null : { c: b.getCenter(new THREE.Vector3()).toArray().map(v => +v.toFixed(3)), min: b.min.toArray().map(v => +v.toFixed(3)), max: b.max.toArray().map(v => +v.toFixed(3)) }; })()
+,
+      kids: (() => { try { return parent.children.map(c => { let h = false; c.traverse(o3 => { if (o3 === root) h = true; }); const bb = localBoxOf(parent, c); return { n: (c.name || c.type), holdsRoot: h, z: bb.isEmpty() ? null : [+bb.min.z.toFixed(3), +bb.max.z.toFixed(3)], y: bb.isEmpty() ? null : [+bb.min.y.toFixed(3), +bb.max.y.toFixed(3)] }; }); } catch (e) { return null; } })()
     };
   } catch (e) {}
   /* ٨ ديسمبر: الجلد كان فاتح فلات (كتلة وردية). بنغمّقه من غير ما نلمس التيكستشر —
@@ -1236,11 +1277,32 @@ export function fpArmsTest(cam) {
   r.position.set(0.10, -0.18, -0.45);
   r.rotation.set(0, 0, 0);
   r.scale.set(1, 1, 1);
-  r.traverse(o => { o.visible = true; if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => { if (m) { m.side = THREE.DoubleSide; m.needsUpdate = true; } }); } } });
+  r.traverse(o => { o.visible = true; if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; } });
   cam.add(r);
   cam.updateMatrixWorld(true);
+  /* ٨ ديسمبر: كيوب أحمر كتحكّم — لو الكيوب ظهر والأذرع لأ، تبقى الأذرع؛ لو الاتنين
+     لأ، تبقى نقطة الاختبار/الأب غلط. */
+  try {
+    if (!window.__ARMTESTCUBE) {
+      const cb = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.12), new THREE.MeshBasicMaterial({ color: 0xff0000 }));
+      cb.name = 'armtest_cube';
+      cb.position.set(0.28, -0.18, -0.45);
+      cam.add(cb);
+      window.__ARMTESTCUBE = true;
+    }
+  } catch (e) {}
   let n = 0, mats = [];
-  r.traverse(o => { if (o.isMesh) { n++; const m = o.material; mats.push((m && (m.name || m.type)) + ':' + (m && m.visible ? 'vis' : 'hid') + ':' + (m && m.transparent ? 'tr' : 'op') + ':' + (m && m.opacity)); } });
+  r.traverse(o => {
+    if (!o.isMesh) return;
+    n++;
+    const m = o.material;
+    const pa = o.geometry && o.geometry.attributes && o.geometry.attributes.position;
+    const cnt = pa ? pa.count : -1;
+    if (o.geometry && !o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+    const bs = o.geometry && o.geometry.boundingSphere;
+    const sk = o.isSkinnedMesh && o.skeleton ? ('bones=' + o.skeleton.bones.length + ':bind=' + o.bindMode) : 'noskin';
+    mats.push((m && (m.name || m.type)) + ':' + (m && m.visible ? 'vis' : 'hid') + ':v' + cnt + ':r' + (bs ? +bs.radius.toFixed(3) : 'null') + ':' + sk);
+  });
   return 'ok meshes=' + n + ' ' + mats.join(' | ');
 }
 export function buildAR(id, o = {}) {
