@@ -58,7 +58,7 @@ const COLORS = ['#d8b45a', '#3fae6b', '#3d8ee0', '#d94040', '#9b59d0', '#e08b2c'
 const NAMES = ['فهد', 'صقر', 'نمر', 'ذئب', 'أسد', 'سيف', 'خالد', 'عمر', 'رمزي', 'جبل',
   'حر', 'شاهين', 'باز', 'ضرغام', 'طارق', 'زياد', 'منصور', 'يوسف', 'أنس', 'رفعت'];
 
-const DEF_CFG = { map: 'map_arena_saha', bots: 8, level: 2, relation: 'against', team: 'green', weapon: 'm416', mic: 'on', micTo: 'team', micName: '' };
+const DEF_CFG = { map: 'map_arena_saqr', bots: 8, level: 2, relation: 'against', team: 'green', weapon: 'm416', mic: 'on', micTo: 'team', micName: '' };
 const DEF_PLAYER = { name: '', glyph: 'emblem', color: '#d8b45a' };
 
 // ---------- نصوص ----------

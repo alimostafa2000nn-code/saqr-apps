@@ -2022,7 +2022,7 @@ function create(ctx) {
     } catch (e) {}
     return 0;
   }
-  const FLOW = { open: false, step: 1, mode: 'arena', faction: 'green', mapId: 'map_arena_saha', count: 2, time: 30, mic: true, character: 0, teams: null, respawn: null, tickets: 3, started: false, last: null, bots: botsFromSettings(), botsSide: 'both' };
+  const FLOW = { open: false, step: 1, mode: 'arena', faction: 'green', mapId: 'map_arena_saqr', count: 2, time: 30, mic: true, character: 0, teams: null, respawn: null, tickets: 3, started: false, last: null, bots: botsFromSettings(), botsSide: 'both' };
   /* ترجمة مفاتيح القوانين — الشاشة كانت بتعرض rules_mode بالحرف */
   const RULE_LABELS = {
     rules_mode: 'الوضع', rules_time: 'الوقت', rules_rounds: 'الجولات', rules_revive: 'الإحياء',
@@ -4016,7 +4016,7 @@ export function zone() { return INST ? INST.zone() : null; }
    consumed by: — لسه مفيش مستهلك. المنادي الحالي (menu.js) بيشتق الوضع من الخريطة
    (map_classic_falcon = كلاسيك) واللوبي (#modes-flow) افتراضه كلاسيك كمان. */
 export const ARENA_CFG = {
-  mode: 'arena', map: 'map_arena_saha', teams: 2, teamCounts: [4, 4], squadSize: 4,
+  mode: 'arena', map: 'map_arena_saqr', teams: 2, teamCounts: [4, 4], squadSize: 4,
   timeMinutes: 10, scoreLimit: 40, respawn: 'infinite', respawnDelay: 1000
 };
 
