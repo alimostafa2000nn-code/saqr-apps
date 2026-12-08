@@ -1419,6 +1419,7 @@ function step(dt){
   gun.rotation.set(eH.x+(eA.x-eH.x)*t,eH.y+(eA.y-eH.y)*t,eH.z+(eA.z-eH.z)*t);
   /* تشخيص: بروفايل من الجنب — لف مجموعة السلاح حول نفسها بعد ما اللعبة تظبط زاويتها */
   if(typeof window!=='undefined'&&window.__GUNROT){const GR=window.__GUNROT;gun.rotation.set(+GR[0]||0,+GR[1]||0,+GR[2]||0);}
+  if(typeof window!=='undefined'&&window.__HIDEGUN&&W.model)W.model.visible=false;   // تشخيص: جسم السلاح بس مخفي (الأذرع child للـgun فمينفعش نخفي الـgun كله)
   gun.scale.setScalar((sH+(sA-sH)*t)*kA);
   try{
     const bb=gun.userData&&gun.userData.bbLocal;

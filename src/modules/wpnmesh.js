@@ -846,6 +846,15 @@ export function attachFPArms(parent, md, opts) {
   const root = FPARMS.scene;
   if (root.parent) root.parent.remove(root);
   root.position.set(0, 0, 0); root.rotation.set(0, 0, 0); root.scale.set(1, 1, 1);
+  /* ٨ ديسمبر: الموديلات دي بتوصل وmatrixAutoUpdate مقفول على عقدها، فتغيير
+     position/scale على الـroot مكانش بيتطبق خالص — الأذرع كانت بتفضل في مكانها
+     الأصلي (بعيد ~٣٠٠ وحدة) ومش بتتحرك مع أي حساب. */
+  root.traverse(o => { o.matrixAutoUpdate = true; });
+  /* ٨ ديسمبر: الأذرع لازم تبقى **مضافة للسلاح قبل أي قياس** — القياس بـworldToLocal
+     كان بيتم والـroot لسه مفصول (root.parent === null)، فكل الأرقام كانت في فراغ
+     غلط والأذرع مكانت بتترندر أصلًا. */
+  if (parent) { parent.add(root); parent.updateMatrixWorld(true); }
+  root.updateMatrixWorld(true);
   /* كليب aim — ثابت، مش محتاج تحديث كل فريم */
   try {
     const clips = FPARMS.animations || [];
@@ -885,26 +894,66 @@ export function attachFPArms(parent, md, opts) {
   } catch (e) {}
   const L = (zA != null && zB != null) ? Math.abs(zB - zA) : 0.97;
   const dir = (muzzleZ != null && stockZ != null && stockZ !== muzzleZ) ? Math.sign(stockZ - muzzleZ) : -1;
-  const gripZ = o.gripZ != null ? o.gripZ : (stockZ != null ? stockZ - dir * L * 0.20 : 0.042);
+  const gripZ = o.gripZ != null ? o.gripZ : (stockZ != null ? stockZ - dir * L * 0.42 : 0.042);   /* ٨ ديسمبر: ٠٫٢٠ كانت بتسيب القبضة ورا مستوى الكاميرا فالأذرع مش بتترندر */
   const gripY = o.gripY != null ? o.gripY : (yLo != null ? yLo + (yHi - yLo) * 0.30 : -0.048);
   /* تطبيع المقياس: طول الساعد (forearm_r → hand_r) ≈ ٢٨ سم في الإنسان */
   const target = new THREE.Vector3(0, gripY, gripZ);
   const elbow = root.getObjectByName('forearm_r') || root.getObjectByName('forearm_l');
-  if (palm4 && wrist4 && tip4) {
-    const wp = wrist4.getWorldPosition(new THREE.Vector3()), tp = tip4.getWorldPosition(new THREE.Vector3());
-    const d4 = wp.distanceTo(tp);
-    if (d4 > 1e-4 && isFinite(d4)) { root.scale.multiplyScalar(0.185 / d4); root.updateMatrixWorld(true); }
-    const pp = palm4.getWorldPosition(new THREE.Vector3());
-    root.position.copy(target).sub(pp);
+  if (palm4 || hand) {
+    /* تثبيت من صندوق الميش في فراغ السلاح: عمق الذراع (z) = ٣٠ سم، وبعدها مركز
+       الصندوق على القبضة. (عظام الموديل بعيدة ~٣٠٠ وحدة عن الميش، فمش صالحة كمرجع.) */
+    parent.updateMatrixWorld(true); root.updateMatrixWorld(true);
+    const rb = localBoxOf(parent, root);
+    const depth = rb.isEmpty() ? 0 : (rb.max.z - rb.min.z);
+    if (depth > 1e-4) { root.scale.multiplyScalar(0.30 / depth); root.updateMatrixWorld(true); }
+    const rb2 = localBoxOf(parent, root);
+    if (!rb2.isEmpty()) {
+      const c = rb2.getCenter(new THREE.Vector3());
+      root.position.add(target.clone().sub(c));
+      window.__ARMSBOX = { min: rb2.min.toArray().map(v => +v.toFixed(3)), max: rb2.max.toArray().map(v => +v.toFixed(3)), depth: +depth.toFixed(4) };
+    }
+  } else if (false) {
+    /* ٨ ديسمبر: في موديلات Godot XR عظام الهيكل عايشة في فراغ مختلف عن فراغ الميش
+       المرسوم (قياس موضع عظمة الكف بيطلع ~١٩٠ وحدة بعيد عن السلاح). فالتثبيت هنا
+       من صندوق الميش نفسه: عمق الذراع (z) = ٣٠ سم، وبعدها مركز الصندوق على القبضة. */
+    parent.updateMatrixWorld(true); root.updateMatrixWorld(true);
+    const rb = localBoxOf(parent, root);
+    const depth = rb.isEmpty() ? 0 : (rb.max.z - rb.min.z);
+    if (depth > 1e-4) { root.scale.multiplyScalar(0.30 / depth); root.updateMatrixWorld(true); }
+    const rb2 = localBoxOf(parent, root);
+    if (!rb2.isEmpty()) {
+      const c = rb2.getCenter(new THREE.Vector3());
+      root.position.add(target.clone().sub(c));
+      window.__ARMSBOX = { min: rb2.min.toArray().map(v => +v.toFixed(3)), max: rb2.max.toArray().map(v => +v.toFixed(3)), depth: +depth.toFixed(4) };
+    }
   } else if (hand && elbow) {
+    parent.updateMatrixWorld(true); root.updateMatrixWorld(true);
     const d = hand.getWorldPosition(new THREE.Vector3()).distanceTo(elbow.getWorldPosition(new THREE.Vector3()));
     if (d > 1e-4 && isFinite(d)) { root.scale.multiplyScalar(0.28 / d); root.updateMatrixWorld(true); }
   }
   if (hand) {
     const hp = hand.getWorldPosition(new THREE.Vector3());
-    root.position.copy(target).sub(hp);
+    parent.updateMatrixWorld(true);
+    root.position.copy(target).sub(parent.worldToLocal(hp.clone()));
   }
   root.traverse(o2 => { if (o2.isMesh) { o2.frustumCulled = false; o2.castShadow = false; } });
+  try {
+    root.updateMatrixWorld(true);
+    const bp = (palm4 || hand);
+    const pw = bp ? bp.getWorldPosition(new THREE.Vector3()) : null;
+    const par = parent.getWorldPosition(new THREE.Vector3());
+    window.__ARMSDBG = {
+      has: !!bp, rootPos: root.position.toArray().map(v => +v.toFixed(3)),
+      rootScale: +root.scale.x.toFixed(4), target: target.toArray().map(v => +v.toFixed(3)),
+      palmWorld: pw ? pw.toArray().map(v => +v.toFixed(3)) : null,
+      parentWorld: par.toArray().map(v => +v.toFixed(3)),
+      meshes: (() => { let n = 0; root.traverse(o => { if (o.isMesh) n++; }); return n; })(),
+      palmIsDescendant: (() => { let ok = false; if (bp) root.traverse(o => { if (o === bp) ok = true; }); return ok; })(),
+      palmLocal: pw ? parent.worldToLocal(pw.clone()).toArray().map(v => +v.toFixed(2)) : null,
+      rootParent: root.parent ? (root.parent.name || root.parent.type) : null,
+      box: (() => { const b = localBoxOf(parent, root); return b.isEmpty() ? null : { c: b.getCenter(new THREE.Vector3()).toArray().map(v => +v.toFixed(3)), min: b.min.toArray().map(v => +v.toFixed(3)), max: b.max.toArray().map(v => +v.toFixed(3)) }; })()
+    };
+  } catch (e) {}
   /* ٨ ديسمبر: الجلد كان فاتح فلات (كتلة وردية). بنغمّقه من غير ما نلمس التيكستشر —
      لون الماتريال بيتضرب في الـmap، فالجلد بيغمق والتفاصيل بتفضل. */
   try {
