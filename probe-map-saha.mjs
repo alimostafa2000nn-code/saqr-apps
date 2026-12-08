@@ -26,11 +26,13 @@ try {
       path: sm && sm.__path, scale: sm && sm.__mapScale,
       ground: sm && sm.ground ? sm.ground.map(g=>g.id+':'+g.material).join(',') : null };
   });
-  await sleep(6000);
-  console.log('T6 ' + JSON.stringify(await sample()));
-  await sleep(6000);
+  await sleep(11000);
   console.log('T12 ' + JSON.stringify(await sample()));
-  fs.writeFileSync('/downloads/saha-frame-'+(process.env.W||640)+'x'+(process.env.H||360)+'.png', Buffer.from(await p.screenshot({ encoding: 'base64' }), 'base64'));
+  const _base='/downloads/saha-frame-'+(process.env.W||640)+'x'+(process.env.H||360);
+  fs.writeFileSync(_base+'.png', Buffer.from(await p.screenshot({ encoding: 'base64' }), 'base64'));
   console.log('shot ok');
+  await sleep(3000);
+  fs.writeFileSync(_base+'-late.png', Buffer.from(await p.screenshot({ encoding: 'base64' }), 'base64'));
+  console.log('shot late ok');
 } catch (e) { console.log('FATAL', String(e).slice(0, 160)); }
 finally { try { await b.close(); } catch(e){} try { srv.close(); } catch(e){} }
