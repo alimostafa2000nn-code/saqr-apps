@@ -126,6 +126,18 @@ CB.resetCombat();
 ok(CB.TRACER.n === 0, 'عدّاد التوهج بيرجع صفر مع الماتش');
 
 
+/* ---- طلب علي ١٥:٥٣: اهتزاز الإصابة ---- */
+{
+  CB.resetCombat();
+  const s1 = CB.shakeHit(5);
+  ok(s1 > 0.05 && s1 < 0.2, 'ضربة خفيفة = رجّة بسيطة: ' + s1.toFixed(3));
+  const big = CB.shakeHit(45);
+  ok(big > s1, 'الضربة الكبيرة بترجّ أكتر: ' + big.toFixed(3));
+  ok(CB.shakeHit(999) <= 0.42, 'الرجّة ليها سقف (مش بتتراكم): ' + CB.shakeHit(999).toFixed(3));
+  CB.resetCombat();
+  ok(CB.R.shake === 0, 'resetCombat بيرجّع الاهتزاز صفر');
+}
+
 /* ---- طلب علي ١٥:٤١: شكل الارتداد — أول ٦ طلقات لفوق، بعدها يمين/شمال ---- */
 {
   const pat = CB.pattern('m416');

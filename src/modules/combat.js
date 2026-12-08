@@ -38,6 +38,7 @@ export const CFG = {
   punchDmg: 26,
   punchCd: 620,
   shakeFire: 0.22,
+  shakeHit: 0.10,           // اهتزاز بسيط مع أي إصابة (طلب علي ١٥:٥٣)
   shakeBoom: 1.0,
 };
 
@@ -444,6 +445,13 @@ export function flinch(bot, dir) {
 }
 
 /* ---------- الاهتزاز (69) ---------- */
+// اهتزاز الإصابة: كل ضربة بترجّ الكاميرا شوية، والرجّة بتكبر مع الضرر (سقف ٠.٤٢)
+export function shakeHit(dmg) {
+  const k = Math.min(0.42, CFG.shakeHit * 0.6 + (+dmg || 0) * 0.006);
+  R.shake = Math.max(R.shake, k);
+  R.shakeT = performance.now();
+  return R.shake;
+}
 export function shake(kind) {
   const k = kind === 'boom' ? CFG.shakeBoom : CFG.shakeFire;
   R.shake = Math.max(R.shake, k);
@@ -936,6 +944,7 @@ register('combat', {
       }
     } catch (e) {}
     try { on(EV.PLAYER_HIT, d => { if (d && d.damage >= 25) shake('boom'); }); } catch (e) {}
+    try { on(EV.PLAYER_HIT, d => { shakeHit(d && d.damage); }); } catch (e) {}
     // ٧٦٠: بقعة دم على موديل اللاعب نفسه
     try { on(EV.PLAYER_HIT, () => { try { const pm = window.__PMODEL && window.__PMODEL(); const P = S_CTX && S_CTX.P; if (pm && P) bloodStain(pm, { x: P.x, y: (P.y || 0) + 1.2, z: P.z }, P.hp / 100); } catch (e) {} }); } catch (e) {}
     // ٧٦٠: بركة تحت اللاعب لما يموت
@@ -964,7 +973,7 @@ register('combat', {
     // هوك تشخيص لإحساس الضرب (أرقام من تشغيل حقيقي، مش من التستات)
     try { if (typeof window !== 'undefined') window.__FEEL = {
       muzzle: () => MUZZLE.live.length, tracer: () => TRACER.live.length,
-      heat: () => R.heat, idx: () => R.idx, pool: () => ({ m: MUZZLE.pool.length, t: TRACER.pool.length }),
+      heat: () => R.heat, idx: () => R.idx, shake: () => +R.shake.toFixed(3), shakeHit: (n) => shakeHit(n), pool: () => ({ m: MUZZLE.pool.length, t: TRACER.pool.length }),
       pattern: (id) => pattern(id),
       // للتشغيل البصري بس: الرندر الهيدلس بيعمل ~١ فريم/ثانية، فالفلاش (٥٠ مللي) مش بيتلقط.
       // الهوك ده بيطوّل عمر الفلاش/الخط مؤقتاً عشان الكاميرا تلقطهم — مش بيغيّر أي منطق.
