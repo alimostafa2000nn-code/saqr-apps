@@ -251,6 +251,17 @@ export const mcol = m => MAT[m] || MAT.default;
 //   شباك: 0x6E7F92 × 0.18 → (٤٨,٥٦,٦٤) sRGB — رمادي غامق مايل للأزرق
 //   باب:  0xA78860 × 0.10 → (٥٦,٤٢,٢٨) sRGB — بني غامق دافي
 export const FLAT_KINDS = { glass: 0x6E7F92, door_wood: 0xA78860, awning_wood: 0x8A6A45 };
+/* ٨٩٣/٨٩٨: بالِت الجص — كريمي، أوكر، رمادي فاتح، أبيض وسخ، رملي دافي، رمادي مزرق.
+   مصدّر عشان التيست يحسب منه انتشار الألابيدو على مباني نوع واحد. */
+export const PLASTER_PALETTE = [0xfff3e0, 0xf0d9b0, 0xe8eaec, 0xf5f2ea, 0xead6b8, 0xdfe4e6];
+/* ٨٩٨: البالتة كلها فاتحة (٠٫٨٥–٠٫٩٦ في الفضاء الخطي)، فلو استخدمناها زي ما هي البلد كلها بتغمق
+   ~١٠٪. بنقسم على متوسط لمعانها، فالانتشار بيفضل زي ما هو والمتوسط بيرجع ١٫٠ بالظبط —
+   يعني التلوين بيفرّق المباني ومش بيغيّر سطوع الشارع. */
+export const PLASTER_NORM = (() => {
+  let s = 0;
+  for (const h of PLASTER_PALETTE) { const c = new THREE.Color(h); s += 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; }
+  return 1 / (s / PLASTER_PALETTE.length);
+})();
 
 /* ===========================================================================
 export const MAT = {sand:0xc2a878,paving:0xb9b0a0,stone:0xc9b48a,mud_brick:0xb5936a,concrete:0xbfbcb4,
@@ -265,9 +276,15 @@ export const mcol = m => MAT[m] || MAT.default;
 /* ---- تجميع الهندسة: كل الأجسام الساكنة بتندمج في ميش واحد لكل نوع مادة ----
    الهدف: تقليل الـdraw calls من ~1300 لعدد صغير. اللون بيتحول لـvertex color
    عشان كل صناديق النوع الواحد تشارك نفس المادة والتكستشر. */
+/* ٨٩٨: العامل الوحيد اللي بيحوّل تلوينة المبنى لـvertex color. التلوينة بتتضرب هنا مرة واحدة بس،
+   والألابيدو النهائي = تكستشر × tint المادة × (أبيض × تظليل × تلوينة) — كل لون مرة واحدة. */
+export function vertexTintRGB(shade, tint) {
+  const f = (shade == null || !(shade > 0)) ? 1 : shade;
+  return [f * (tint ? tint.r : 1), f * (tint ? tint.g : 1), f * (tint ? tint.b : 1)];
+}
 function boxBatch() {
   const map = new Map();   // kind -> { geos: [], }
-  const push = (kind, geo, pos, ry, color, sx, sy, shade, mtile) => {
+  const push = (kind, geo, pos, ry, color, sx, sy, shade, mtile, tint) => {
     const m = new THREE.Matrix4().makeRotationY(ry || 0);
     m.setPosition(pos[0], pos[1], pos[2]);
     geo.applyMatrix4(m);
@@ -289,7 +306,9 @@ function boxBatch() {
       for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (sx || 1), uv.getY(i) * (sy || 1));
     }
     const n = geo.attributes.position.count;
-    const col = new Float32Array(n * 3), c = new THREE.Color(color);
+    // ٨٩٨: color (wcol) بيفضل في التوقيع لأن نداءات تانية بتبعته، بس مش هو حامل التلوينة —
+    // التلوينة بتيجي في الباراميتر tint وبتتضرب في vertexTintRGB مرة واحدة.
+    const col = new Float32Array(n * 3);
     // ٨٨٠: تظليل التلامس — من غير هندسة ولا draw call زيادة (اللون بيروح في نفس الـvertex color
     // اللي التجميع شايله أصلاً). البوكس عنده حلقتين رأسيتين بس، فالتدرّج خطّي بينهم:
     //   • حيطة (h ≥ ٢٫١م): قاعدة ×0.85 وسقف ×1.15 — متوسط (0.85+1.15)/2 = 1.00 بالظبط،
@@ -308,8 +327,10 @@ function boxBatch() {
       // الضرب مرتين اللي عملناه قبل كده. دلوقتي الألابيدو = تكستشر × tint × عامل — يعني
       // متوسط اللون ما بيتغيّرش خالص، اللي بيتغيّر هو التدرّج. الكانفس (fallback) بيتلوّن
       // من الكانفس نفسه (mapFor) اللي أصلاً ملوّن، فمش بيضيع لون.
-      const _v = _f * _b;   // ٨٨٤: _b = درجة غمق اختيارية (تفاصيل الواجهة 0.78) — مادة واحدة
-      col[i * 3] = _v; col[i * 3 + 1] = _v; col[i * 3 + 2] = _v;
+      // ٨٩٨: _v = معامل التظليل (أبيض × غمق)، وضربه في تلوينة المبنى — التلوينة بتتضرب مرة واحدة
+      // هنا بالظبط، ومش بتتحط في wcol ولا في لون المادة، فمفيش ضرب مرتين.
+      const tv = vertexTintRGB(_b, tint);
+      col[i * 3] = _f * tv[0]; col[i * 3 + 1] = _f * tv[1]; col[i * 3 + 2] = _f * tv[2];
     }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     if (!map.has(kind)) map.set(kind, []);
@@ -343,13 +364,13 @@ function tintAt(j, x, z) {
   }
   return null;
 }
-function addBox(ctx, batch, o, col, solid = true, kind = 'default', shade) {
+function addBox(ctx, batch, o, col, solid = true, kind = 'default', shade, tint) {
   const [w, h, d] = o.size;
   const k = kind || 'default';
   const geo = new THREE.BoxGeometry(w, h, d);
   const ry = (o.rotation_y || 0) * Math.PI / 180;
   batch.push(k, geo, [o.position[0], o.position[1] + h / 2, o.position[2]], ry, col,
-    1, 1, shade, TILE);
+    1, 1, shade, TILE, tint);
   if (solid) ctx.boxes.push({ x: o.position[0], z: o.position[2], w, d, r: ry, h, k });
 }
 
@@ -1901,12 +1922,12 @@ export function dressBuildings(j) {
     && Math.abs(o.position[2] - i.position[2]) <= (o.size[2] - i.size[2]) / 2 + 0.6;
   const bs = all.filter(b => !all.some(o => o !== b && o.size[1] > b.size[1] + 0.5 && inside(o, b)));
   // ٨٩٣: بالِت جص — كريمي، أوكر، رمادي فاتح، أبيض وسخ، رملي دافي، رمادي مزرق.
-  const PLASTER = [0xfff3e0, 0xf0d9b0, 0xe8eaec, 0xf5f2ea, 0xead6b8, 0xdfe4e6];
+  const PLASTER = PLASTER_PALETTE;
   j.__bTint = bs.map((b, i) => {
     // ٨٩٣: لون لكل مبنى على حدة. الخطوة ٥ متبادلة مع ٦ (٦ ألوان)، يعني كل مبنيين ورا بعض
     // مستحيل ياخدوا نفس اللون، والستة ألوان كلها بتظهر في أول ٦ مباني — أهون وأضمن من الهاش
     // اللي كان بيدي ٤ ألوان من ٨.
-    return { x: b.position[0], z: b.position[2], hw: b.size[0] / 2 + 0.6, hd: b.size[2] / 2 + 0.6, c: new THREE.Color(PLASTER[(i * 5) % PLASTER.length]) };
+    return { x: b.position[0], z: b.position[2], hw: b.size[0] / 2 + 0.6, hd: b.size[2] / 2 + 0.6, c: new THREE.Color(PLASTER[(i * 5) % PLASTER.length]).multiplyScalar(PLASTER_NORM) };
   });
   if (!bs.length) return j;
   const M = (j.bounds && j.bounds.max && j.bounds.max[0]) ? Math.max(0.3, j.bounds.max[0] / 100) : 1;
@@ -2593,7 +2614,7 @@ export function buildMapGeometry(ctx, j) {
     const wcol = new THREE.Color(mcol(o.material));
     const wt = tintAt(j, o.position[0], o.position[2]);
     if (wt) wcol.multiply(wt);
-    addBox(ctx, batch, o, wcol, o.solid !== false, o.material || 'stone', o.shade);
+    addBox(ctx, batch, o, wcol, o.solid !== false, o.material || 'stone', o.shade, wt);   // ٨٩٨: wt = تلوينة المبنى لوحدها
   }
   for (const o of (j.catwalk || [])) addBox(ctx, batch, o, mcol(o.material), o.solid !== false, o.material || 'wood');
 

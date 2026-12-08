@@ -15,9 +15,9 @@ if (m) {
   ok(midBot >= 0.7, 'ظل التلامس مش أسود: ' + midBot);
 }
 ok(/geo\.parameters && geo\.parameters\.height/.test(src), 'الارتفاع مقروء من BoxGeometry.parameters');
-ok(/col\[i \* 3\] = _v; col\[i \* 3 \+ 1\] = _v; col\[i \* 3 \+ 2\] = _v;/.test(src),
-  'الفيرتكس شايل عامل التظليل بس (أبيض × معامل) — مش لون المادة، فمفيش ضرب مرتين مع tint');
-ok(/const _v = _f \* _b;/.test(src) && /shade == null \|\| !\(shade > 0\)\) \? 1 : shade/.test(src),
+ok(/const tv = vertexTintRGB\(_b, tint\);/.test(src) && /col\[i \* 3\] = _f \* tv\[0\];/.test(src),
+  '٨٩٨: الفيرتكس = تظليل × (غمق × تلوينة المبنى) — تلوينة واحدة، ولسه مش لون المادة');
+ok(/shade == null \|\| !\(shade > 0\)\) \? 1 : shade/.test(src),
   'الغمق الاختياري (shade) بيتضرب في نفس المعامل، والافتراضي ١');
 ok(!/col\[i \* 3\] = c\.r \* _f/.test(src), 'لون المادة مابقاش بيتضرب في الفيرتكس');
 ok(/const bm = nm\.clone\(\);\s*\n\s*bm\.vertexColors = true;/.test(src),

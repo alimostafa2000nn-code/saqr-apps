@@ -1,3 +1,4 @@
+import * as THREE_M from 'three';
 // ٨٨٧: البوكس العادي بقى فيه فتحات — شبابيك وباب، كوادات مجمّعة بصفر draw call
 import { readFileSync } from 'node:fs';
 const mod = await import('../src/modules/world.js');
@@ -46,7 +47,7 @@ ok(/const TILE = 2\.8;/.test(src), 'مقاس البلاطة 2.8م مكتوب ف�
 ok(/const dims = \[\[D_, H_\], \[D_, H_\], \[W_, D_\], \[W_, D_\], \[W_, H_\], \[W_, H_\]\];/.test(src), 'كل وش بياخد مقاسه هو (مش max(w,d) للكل)');
 ok(/map: mapFor\(kind, 1\)/.test(src), 'repeat الميش المدمج بقى 1 — الأرقام بالمتر');
 ok(/bm\.normalScale\.set\(0\.45, 0\.45\)/.test(src), 'نورمال ماب الحيطة اتخفّف');
-ok(/addBox\(ctx, batch, o, wcol, o\.solid !== false, o\.material \|\| 'stone', o\.shade\)/.test(src), 'shade بيوصل للحيطان (كان بيتنسى)');
+ok(/addBox\(ctx, batch, o, wcol, o\.solid !== false, o\.material \|\| 'stone', o\.shade, wt\);/.test(src), 'shade (والتلوينة) بيوصلوا للحيطان');
 // ٨٩٤: التشديد اللي الـgatekeeper طلبه — \w+ كان بيعدّي أي لون، دلوقتي بنثبت إن اللون اسمه wcol
 // وإن wcol نفسه متولّد من mcol(o.material) × تلوينة المبنى، يعني اللون لسه جاي من الخامة
 ok(/const wcol = new THREE\.Color\(mcol\(o\.material\)\);/.test(src), 'wcol متولّد من mcol(o.material) — اللون لسه جاي من الخامة');
@@ -56,10 +57,13 @@ ok(/const wt = tintAt\(j, o\.position\[0\], o\.position\[2\]\);\s*\n\s*if \(wt\)
   const j = { bounds: { max: [100, 100] }, walls: [], buildings: [] };
   for (let i = 0; i < 8; i++) j.buildings.push({ id: 't' + i, position: [i * 14 - 50, 0, 0], size: [8, 4, 8], rotation_y: 0, material: 'concrete' });
   mod.dressBuildings(j);
-  const seq = (j.__bTint || []).map(t => t.c.getHex());
-  const PAL = [0xfff3e0, 0xf0d9b0, 0xe8eaec, 0xf5f2ea, 0xead6b8, 0xdfe4e6];
+  const seq = (j.__bTint || []).map(t => [t.c.r.toFixed(3), t.c.g.toFixed(3), t.c.b.toFixed(3)].join(','));
+  const PAL = mod.PLASTER_PALETTE, N = mod.PLASTER_NORM;
   ok(new Set(seq).size === 6, 'الستة ألوان الجص كلها بتظهر: ' + new Set(seq).size + ' من ٦');
-  ok(seq.every(h => PAL.includes(h)), 'كل لون خارج من البلِتة بالظبط (مفيش أبيض من index بره المدى)');
+  // ٨٩٨: اللون = لون البلِتة × معامل التطبيع (المتوسط ١)، فبنطابق بعد ما نشيل التطبيع
+  const nearPal = c => PAL.some(h => { const p = new THREE_M.Color(h);
+    return Math.abs(p.r * N - c.r) < 1e-6 && Math.abs(p.g * N - c.g) < 1e-6 && Math.abs(p.b * N - c.b) < 1e-6; });
+  ok((j.__bTint || []).every(t => nearPal(t.c)), 'كل لون = لون من البلِتة × معامل التطبيع (مفيش أبيض من idx بره المدى)');
   let same = 0; for (let i = 1; i < seq.length; i++) if (seq[i] === seq[i - 1]) same++;
   ok(same === 0, 'مفيش مبنيين ورا بعض بنفس اللون');
 }
