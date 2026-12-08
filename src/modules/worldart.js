@@ -35,11 +35,27 @@ function mapIdNow() {
 }
 
 // ---------- تعريف مجموعات البروبس ----------
+// ٨٧٣: زجاج واحد للاتنين. كان فيه نظامين اتعملوا في وقتين مختلفين:
+// worldart شباك 0x2A3A4A معتم + ضوء ذاتي 0x39434F بكامل قوته (ولما الشمس وراه = خرم أسود)،
+// وinteriors 0xbfe2ee بـ٣٢٪ شفافية (بقعة أزرق مسطح). فارق لمعان الأساس ٤٫٥×.
+// الأرقام دي لازم تطابق GLASS في interiors.js — فيه تست بيحرس التطابق.
+export const GLASS = { base: 0x8FA9B8, opacity: 0.55, emissive: 0x22303A, emissiveI: 0.35 };
 function newSet(name, geo, color, opt) {
   const s = { name, geo, color, items: [], cast: true, recv: true };
   Object.assign(s, opt || {});
   S.sets[name] = s;
   return s;
+}
+// ٨٧٨: تنويع لون الشباك. كل الشبابيك كانت بنفس اللون بالظبط فبتقرا كألواح مسطحة.
+// تسلسل النسبة الذهبية (٠٫٦١٨) مش هاش على الموضع: بيضمن إن **الجيران دايماً مختلفين**
+// (الفرق بين أي شباكين متتاليين ≥ ٠٫٧ من المدى)، مش مجرد تفاوت عشوائي ممكن يجيب جارين متطابقين.
+let _winSeq = 0;
+function winTint(seq) {
+  const u = ((seq * 0.6180339887) % 1) * 2 - 1;
+  const c = new THREE.Color();
+  const cl = (v) => Math.max(0, Math.min(1, v));
+  c.setRGB(cl(0.88 + u * 0.12), cl(0.92 + u * 0.08), cl(0.96 - u * 0.10));
+  return c;
 }
 function put(s, x, y, z, ry, sx, sy, sz, col, rx) {
   let ax = sx == null ? 1 : sx, ay = sy == null ? 1 : sy, az = sz == null ? 1 : sz;
@@ -75,7 +91,42 @@ function branchGeo(len, r0, r1, yaw, tilt) {
   g.rotateY(yaw);
   return g;
 }
+// ٨٠٣: التاج كان ٣ كتل icosahedron = «مكعبات». بقى ٤ مستويات متقاطعة بملمس ورق شجر شفاف
+let LEAF_TEX = null;
+function leafTexture() {
+  if (LEAF_TEX) return LEAF_TEX;
+  const N = 256;
+  const cv = document.createElement('canvas'); cv.width = cv.height = N;
+  const x = cv.getContext('2d');
+  x.clearRect(0, 0, N, N);
+  const rnd = rngOf(5521);
+  const greens = ['#3f5a26', '#4c6b2c', '#5c7d36', '#2f4720', '#6b8f3f'];
+  for (let i = 0; i < 150; i++) {
+    const a = rnd() * 6.283, r = Math.pow(rnd(), 0.6) * N * 0.47;
+    const px = N / 2 + Math.cos(a) * r, py = N / 2 + Math.sin(a) * r * 0.9;
+    x.save(); x.translate(px, py); x.rotate(rnd() * 6.283);
+    x.fillStyle = greens[(rnd() * greens.length) | 0];
+    x.globalAlpha = 0.85 + rnd() * 0.15;
+    x.beginPath(); x.ellipse(0, 0, 5 + rnd() * 9, 3 + rnd() * 5, 0, 0, 6.283); x.fill();
+    x.restore();
+  }
+  const t = new THREE.CanvasTexture(cv);
+  if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  LEAF_TEX = t;
+  return t;
+}
 function acaciaCrownGeo() {
+  const parts = [];
+  for (let i = 0; i < 4; i++) {
+    const g = new THREE.PlaneGeometry(2, 2, 1, 1);
+    g.translate(0, 1, 0);
+    g.rotateY(i * Math.PI / 4);
+    parts.push(g);
+  }
+  return mergeParts(parts, 'acaciaCrown');
+}
+function acaciaCrownGeoOld() {
   // ٧٤٧: ٣ كتل فوق بعض بمقاس متناقص — ارتفاع التاج ≥ عرضه، وممنوع scale.y < scale.x
   const parts = [
     blobGeo(0.86, 0.00, -0.10, 0.00, 1.00),
@@ -94,6 +145,79 @@ function acaciaCrownGeo() {
   const all = parts.concat(branches);
   return mergeParts(all, 'acaciaCrown');
 }
+// ٨٠٥: سقف جمالون — منشور مثلث، الحرف على المحور X، قاعدة ١×١ وارتفاع ١
+function gableGeo() {
+  const P = [], U = [], I = [];
+  const V = [
+    [-0.5, 0, -0.5], [0.5, 0, -0.5], [0.5, 0, 0.5], [-0.5, 0, 0.5],
+    [-0.5, 1, 0], [0.5, 1, 0],
+  ];
+  const quad = (a, b, c, d) => { const n = P.length / 3; [a, b, c, d].forEach(v => P.push(v[0], v[1], v[2])); U.push(0,0, 1,0, 1,1, 0,1); I.push(n, n+1, n+2, n, n+2, n+3); };
+  const tri = (a, b, c) => { const n = P.length / 3; [a, b, c].forEach(v => P.push(v[0], v[1], v[2])); U.push(0,0, 1,0, 0.5,1); I.push(n, n+1, n+2); };
+  quad(V[3], V[2], V[5], V[4]);
+  quad(V[1], V[0], V[4], V[5]);
+  tri(V[0], V[3], V[4]);
+  tri(V[2], V[1], V[5]);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+  g.setIndex(I); g.computeVertexNormals();
+  return g;
+}
+// ٨٠٨: normal map من كانفس (luminance → height → sobel)
+function normalTexFrom(cv, strength) {
+  const w = cv.width, h = cv.height;
+  if (!w || !h || w * h > 1024 * 1024) return null;
+  const src = cv.getContext('2d').getImageData(0, 0, w, h).data;
+  const H = new Float32Array(w * h);
+  for (let i = 0, j = 0; i < H.length; i++, j += 4) H[i] = (src[j] * 0.299 + src[j + 1] * 0.587 + src[j + 2] * 0.114) / 255;
+  const out = document.createElement('canvas'); out.width = w; out.height = h;
+  const ox = out.getContext('2d'); const img = ox.createImageData(w, h);
+  const st = strength == null ? 2.2 : strength;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const xl = H[y * w + ((x - 1 + w) % w)], xr = H[y * w + ((x + 1) % w)];
+      const yu = H[((y - 1 + h) % h) * w + x], yd = H[((y + 1) % h) * w + x];
+      let nx = (xl - xr) * st, ny = (yu - yd) * st, nz = 1;
+      const L = Math.hypot(nx, ny, nz) || 1; nx /= L; ny /= L; nz /= L;
+      const k = (y * w + x) * 4;
+      img.data[k] = (nx * 0.5 + 0.5) * 255; img.data[k + 1] = (ny * 0.5 + 0.5) * 255;
+      img.data[k + 2] = (nz * 0.5 + 0.5) * 255; img.data[k + 3] = 255;
+    }
+  }
+  ox.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(out);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 4;
+  return t;
+}
+let PLANK_TEX = null, PLANK_NRM = null;
+function plankTexture() {
+  if (PLANK_TEX) return PLANK_TEX;
+  const N = 256, cv = document.createElement('canvas'); cv.width = cv.height = N;
+  const x = cv.getContext('2d'); const rnd = rngOf(3311);
+  x.fillStyle = '#a98457'; x.fillRect(0, 0, N, N);
+  for (let row = 0; row < 8; row++) {
+    const y0 = row * N / 8;
+    x.fillStyle = ['#b08b5c', '#a17c50', '#b58f60', '#9a754a'][(rnd() * 4) | 0];
+    x.fillRect(0, y0, N, N / 8 - 1);
+    x.fillStyle = 'rgba(60,42,26,0.55)'; x.fillRect(0, y0 + N / 8 - 1.5, N, 1.5);
+    for (let i = 0; i < 26; i++) {
+      x.strokeStyle = 'rgba(70,50,30,' + (0.05 + rnd() * 0.12).toFixed(2) + ')';
+      x.lineWidth = 1; x.beginPath();
+      const yy = y0 + rnd() * (N / 8); x.moveTo(0, yy);
+      for (let k = 1; k < 6; k++) x.lineTo(k * N / 5, yy + (rnd() - 0.5) * 3);
+      x.stroke();
+    }
+  }
+  const t = new THREE.CanvasTexture(cv);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4; PLANK_TEX = t;
+  try { PLANK_NRM = normalTexFrom(cv, 2.6); } catch (e) { PLANK_NRM = null; }
+  return t;
+}
+function plankNormal() { if (!PLANK_TEX) plankTexture(); return PLANK_NRM; }
 function bushGeo() {
   const parts = [blobGeo(0.62, 0, 0, 0, 0.8), blobGeo(0.42, 0.55, 0.05, 0.2, 0.8), blobGeo(0.36, -0.45, -0.04, -0.3, 0.8)];
   return mergeParts(parts, 'bush');
@@ -101,24 +225,41 @@ function bushGeo() {
 
 // ٧٥٥: «سعف النخل» كان ConeGeometry(1.7, 0.95, 7) — مخروط عرضه ٣.٤ وارتفاعه ٠.٩٥،
 // يعني قرص أخضر مسطح. ده اللي كان بيبان شمسية فوق عمود. دلوقتي ٩ ورقات حقيقية.
+// ٧٩٧: النخل اتشال — علي: «نخل وحش أسوأ من مفيش نخل». الدوال باقية مستخدمة في الخرائط التانية
+// ٧٩٧: النخل اتشال — علي: «نخل وحش أسوأ من مفيش نخل». الدوال باقية مستخدمة في الخرائط التانية
 function palmFrondGeo() {
-  const parts = [], SEG = 5;
-  // حلقتين: ١٢ ورقة طويلة برّه + ٨ قصيرة جوّه، عشان التاج يبقى ممتلئ مش مفرّق
-  const RINGS = [[12, 2.60, 0.50, 0.0, 5.0, 4.2], [8, 1.45, 0.42, 0.39, 6.4, 5.2]];
-  for (const [N, RAD, WID, PH, A1, A2] of RINGS) for (let i = 0; i < N; i++) {
-    const a = i / N * Math.PI * 2 + PH, pos = [], idx = [], uv = [];
+  // ٧٧٦: التاج كان شرايط مسطحة عريضة (عرض ٠٫٥م) فبيبان أوراق خضرا مش سعف نخل.
+  // دلوقتي كل سعفة = عصا وسطى + وريقات مثلثة على الجانبين، وحلقتين (١٢ برّه + ٨ جوّه).
+  const parts = [];
+  const RINGS = [[12, 2.75, 0.34, 0.0, 0.95, 1.35], [8, 1.55, 0.26, 0.39, 1.15, 0.80]];
+  for (const [N, RAD, WID, PH, LIFT, DROP] of RINGS) for (let i = 0; i < N; i++) {
+    const a = i / N * Math.PI * 2 + PH;
+    const SEG = 6, pts = [];
     for (let k = 0; k <= SEG; k++) {
-      const u = k / SEG;
-      const w = WID * (1 - u * 0.88);
-      const r = u * RAD;
-      // ٧٥٦: القوس القديم كان بيطلع ٠.٦٦ متر بس على ٣.٥ عرض — قرص تاني.
-      // دلوقتي بيطلع لـ١.٧ وبعدين يتقوس لـ٠.٩.
-      const y = A1 * u - A2 * u * u;
-      const x = Math.cos(a) * r, z = Math.sin(a) * r;
-      const px = -Math.sin(a) * w, pz = Math.cos(a) * w;
-      pos.push(x - px, y, z - pz, x + px, y, z + pz);
-      uv.push(u, 0, u, 1);
-      if (k < SEG) { const b2 = k * 2; idx.push(b2, b2 + 1, b2 + 2, b2 + 1, b2 + 3, b2 + 2); }
+      const u = k / SEG, r = u * RAD;
+      const y = LIFT * u - DROP * u * u;
+      pts.push([Math.cos(a) * r, y, Math.sin(a) * r, u]);
+    }
+    const pos = [], idx = [], uv = [];
+    const v = (x, y, z, uu, vv) => { pos.push(x, y, z); uv.push(uu, vv); return pos.length / 3 - 1; };
+    for (let k = 0; k < SEG; k++) {
+      const p0 = pts[k], p1 = pts[k + 1];
+      const w0 = 0.030 * (1 - p0[3] * 0.6), w1 = 0.030 * (1 - p1[3] * 0.6);
+      const nx = -Math.sin(a), nz = Math.cos(a);
+      const i0 = v(p0[0] - nx * w0, p0[1], p0[2] - nz * w0, p0[3], 0);
+      const i1 = v(p0[0] + nx * w0, p0[1], p0[2] + nz * w0, p0[3], 1);
+      const i2 = v(p1[0] - nx * w1, p1[1], p1[2] - nz * w1, p1[3], 0);
+      const i3 = v(p1[0] + nx * w1, p1[1], p1[2] + nz * w1, p1[3], 1);
+      idx.push(i0, i1, i2, i1, i3, i2);
+      if (k === 0) continue;
+      for (const sd of [-1, 1]) {
+        const w = WID * (1 - p0[3] * 0.88);
+        const ox = Math.cos(a + Math.PI / 2 * sd) * w, oz = Math.sin(a + Math.PI / 2 * sd) * w;
+        const a0 = v(p0[0], p0[1], p0[2], p0[3], 0.5);
+        const a1 = v(p1[0], p1[1], p1[2], p1[3], 0.5);
+        const a2 = v(p1[0] + ox, p1[1] - 0.16, p1[2] + oz, p1[3], sd > 0 ? 1 : 0);
+        idx.push(a0, a1, a2);
+      }
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -129,32 +270,54 @@ function palmFrondGeo() {
   return mergeParts(parts, 'palmFrond');
 }
 
+// ٨٤٩: خصلة حشيش من ٣ مخاريط رفيعة بدل مخروط واحد سميك
+function tuftGeo() {
+  const parts = [];
+  const spec = [[0, 0, 0.62, 0.16, 0], [-0.17, 0.10, 0.44, 0.12, 0.34], [0.16, -0.09, 0.36, 0.11, -0.40]];
+  for (const [dx, dz, h, r, tilt] of spec) {
+    const g = new THREE.ConeGeometry(r, h, 5);
+    g.translate(dx, h / 2, dz);
+    if (tilt) g.rotateZ(tilt);
+    parts.push(g);
+  }
+  return mergeParts(parts, 'tuft');
+}
+
 function buildSets() {
   S.sets = {};
   // مفردات البير (POI): حجر الطوق + خشب القوائم + سقف قماش
   newSet('wellStone', new THREE.BoxGeometry(0.55, 0.7, 0.36), 0x9a9284);
   newSet('wellBeam', new THREE.BoxGeometry(1, 1, 1), 0x7a5330);
   newSet('wellRoof', new THREE.BoxGeometry(1, 1, 1), 0x8a3f2e);
-  newSet('crate', new THREE.BoxGeometry(1, 1, 1), 0x9a7442, { kind: 'wood' });
+  newSet('crate', new THREE.BoxGeometry(1, 1, 1), 0xa98457, { kind: 'wood', tex: 'wood' });
   newSet('barrel', new THREE.CylinderGeometry(0.34, 0.34, 0.95, 8), 0x7a5c3a, { kind: 'metal' });
   newSet('sandbag', new THREE.BoxGeometry(1.0, 0.34, 0.5), 0xb8a074, { kind: 'default', cast: false });
   newSet('rock', new THREE.IcosahedronGeometry(1, 0), 0x9c9184, { kind: 'stone' });
-  newSet('bush', bushGeo(), 0x6d7f42, { kind: 'foliage' });
-  newSet('palmTrunk', new THREE.CylinderGeometry(0.17, 0.26, 1, 6), 0x8a6844, { kind: 'wood' });
+  newSet('bush', bushGeo(), 0x4A5A38, { kind: 'foliage' });   // ٨٤٩: أخضر باهت غامق زي ببجي
+  // ٨١٩: جذع نخلة حقيقي ٣٠–٤٠سم (كان ٣٤–٥٢سم وشكله ٢م في الكادر)
+  newSet('palmTrunk', new THREE.CylinderGeometry(0.07, 0.11, 1, 12), 0x8a6844, { kind: 'wood' });
   newSet('palmFrond', palmFrondGeo(), 0x5d7f3c, { kind: 'foliage' });
   newSet('pole', new THREE.CylinderGeometry(0.11, 0.16, 1, 6), 0x7d6a52, { kind: 'wood' });
     newSet('carBody', new THREE.BoxGeometry(1.95, 0.8, 4.3), 0x6d5a4a, { kind: 'metal' });
   newSet('carCabin', new THREE.BoxGeometry(1.75, 0.62, 2.0), 0x3a3632, { kind: 'metal' });
-  newSet('door', new THREE.PlaneGeometry(1.05, 2.15), 0x5b4028, { kind: 'wood', cast: false });
-  newSet('window', new THREE.PlaneGeometry(0.95, 1.0), 0x3d4753, { kind: 'metal', cast: false });
+  newSet('door', new THREE.PlaneGeometry(1.05, 2.15), 0x8b6b4a, { kind: 'wood', cast: false, tex: 'wood' });
+  // ٨٧٣: اللون بقى محايد — GLASS.base في المادة (كان 0x2A3A4A غامق جداً)
+  newSet('window', new THREE.PlaneGeometry(0.95, 1.0), 0xffffff, { kind: 'glass', cast: false });
   newSet('stairs', new THREE.BoxGeometry(1.7, 0.2, 0.36), 0xa89880, { kind: 'stone', cast: false });
-  newSet('fence', new THREE.BoxGeometry(2.2, 0.95, 0.09), 0x8a6a44, { kind: 'wood', cast: false });
+  newSet('fence', new THREE.BoxGeometry(2.2, 0.95, 0.09), 0xa98457, { kind: 'wood', cast: false, tex: 'wood' });
   newSet('silo', new THREE.CylinderGeometry(2.1, 2.1, 1, 10), 0x9aa0a4, { kind: 'metal' });
   // كثافة بصرية: سنط (شجر صحراوي)، حشيش ناشف، شجيرة صغيرة، شجرة ميتة
-  newSet('acaciaTrunk', new THREE.CylinderGeometry(0.15, 0.26, 1, 5), 0x6b4f33, { kind: 'wood' });
-  newSet('acaciaCrown', acaciaCrownGeo(), 0x4f6b34, { kind: 'foliage' });
-  newSet('grassTuft', new THREE.ConeGeometry(0.36, 0.62, 4), 0x8a9a5e, { kind: 'foliage', cast: false });
-  newSet('dryShrub', new THREE.IcosahedronGeometry(0.7, 0), 0x9a8a5a, { kind: 'foliage', cast: false });
+  newSet('acaciaTrunk', new THREE.CylinderGeometry(0.17, 0.26, 1, 12), 0x6b4f33, { kind: 'wood' });
+  newSet('acaciaCrown', acaciaCrownGeo(), 0xffffff, { kind: 'foliage', leaf: true });
+  newSet('roofGable', gableGeo(), 0xa98457, { kind: 'wood', tex: 'wood' });
+  newSet('post', new THREE.BoxGeometry(1, 1, 1), 0x8b6b4a, { kind: 'wood', tex: 'wood' });
+  // ٨٧٨: كان 0x3a2a1c بنّي غامق — فريم غامق حوالين زجاج شفاف = الشباك بيقرا كخرم. بقى جير أبيض.
+  newSet('winFrame', new THREE.PlaneGeometry(1, 1), 0xd8cfbc, { kind: 'wood', flat: true });
+  newSet('doorWood', new THREE.PlaneGeometry(1, 1), 0x5a3f28, { kind: 'wood', flat: true });
+  newSet('trimMetal', new THREE.BoxGeometry(1, 0.16, 0.16), 0x5a6168, { kind: 'metal' });
+  newSet('floorPatch', new THREE.PlaneGeometry(1, 1), 0x8b8683, { kind: 'concrete', flat: true });
+  newSet('grassTuft', tuftGeo(), 0x5E6B42, { kind: 'foliage', cast: false });   // ٨٤٩: كان مخروط فسفوري
+  newSet('dryShrub', new THREE.IcosahedronGeometry(0.7, 0), 0x8A7D52, { kind: 'foliage', cast: false });
   // حاجات السطوح — من فوق بيدّي شكل البلد الحقيقي
   newSet('waterTank', new THREE.CylinderGeometry(0.55, 0.55, 0.95, 8), 0xd9d5c8, { kind: 'metal' });
   newSet('roofAC', new THREE.BoxGeometry(0.95, 0.62, 0.62), 0xb6b6ae, { kind: 'metal' });
@@ -300,6 +463,19 @@ function build() {
   buildPoiWell(B);
   const sp = (j.spawns && j.spawns.team_a && j.spawns.team_a[0]) ? j.spawns.team_a[0].position : [0, 0];
   const spawn = [sp[0] || 0, sp[2] || 0];
+  // ٨٢١: منطقة الميلاد فاضية ١٤م من كل نقاط الميلاد (ببجي بتنزّلك في فضاء مفتوح)
+  const SPAWN_CLEAR = 24;   // ٨٣٣: ١٦م كان قريب أوي — الجذع كان بيعدّي الكادر
+  const spawnPts = [];
+  for (const team of Object.values(j.spawns || {})) {
+    for (const s2 of (team || [])) {
+      const pp = s2 && (s2.position || s2);
+      if (pp && pp.length >= 2) spawnPts.push([pp[0] || 0, pp[2] || 0]);
+    }
+  }
+  if (!spawnPts.length) spawnPts.push(spawn);
+  const inSpawnClear = (x, zz) => { for (const s3 of spawnPts) if (Math.hypot(x - s3[0], zz - s3[1]) < SPAWN_CLEAR) return true; return false; };
+  const treePts = [];   // تباعد ٥م بين الجذوع
+  const treeFar = (x, zz) => { for (const t of treePts) if (Math.hypot(x - t[0], zz - t[1]) < 5) return false; treePts.push([x, zz]); return true; };
 
   // ===== ١) أبواب وشبابيك وسلالم على المباني الموجودة =====
   const dSet = S.sets.door, wSet = S.sets.window, stSet = S.sets.stairs;
@@ -332,36 +508,50 @@ function build() {
     }
     // شبابيك على يمين وشمال الباب + دور تاني لو المبنى عالي
     const ax = -fz, az = fw;
+    // ٧٩٦: شباك مايتحطّش غير لو فيه حيطة فعلية تحته — قبل كده ٢١٦ من ٢٢٦ شباك
+    // كانوا معلّقين في الهوا
+    const wallNear = (x, z) => {
+      const bs = (S.ctx && S.ctx.boxes) || [];
+      for (const b of bs) {
+        const dx = Math.max(0, Math.abs(x - b.x) - b.w / 2), dz = Math.max(0, Math.abs(z - b.z) - b.d / 2);
+        if (Math.hypot(dx, dz) < 0.9) return true;
+      }
+      return false;
+    };
     const n = Math.max(1, Math.floor(halfW / 2.2));
     for (let i = 1; i <= n; i++) {
       for (const sgn of [-1, 1]) {
         const ox = ax * sgn * i * 2.1, oz = az * sgn * i * 2.1;
         if (Math.abs(ox) > halfW - 0.8 || Math.abs(oz) > halfW - 0.8) continue;
-        put(wSet, cx + ox, 1.55, cz + oz, faceYaw);
-        if (hh > 3.6) put(wSet, cx + ox, 2.95, cz + oz, faceYaw, 1, 0.9, 1);
+        const wx = cx + ox, wz = cz + oz;
+        if (!wallNear(wx, wz)) continue;
+        put(wSet, wx, 1.55, wz, faceYaw, 1, 1, 1, winTint(_winSeq++));                     // ٨٧٨
+        if (hh > 3.6) put(wSet, wx, 2.95, wz, faceYaw, 1, 0.9, 1, winTint(_winSeq++));      // ٨٧٨
       }
     }
   }
 
   // ===== ٢) المناطق الأربعة =====
   for (const z of S.zones) {
-    const n = Math.round(z.r * (z.id === 'town' ? 3.4 : 1.65) * (S.json && S.json.__clusters ? 0.5 : 1));
+    const n = Math.round(z.r * (z.id === 'town' ? 4.6 : 2.6) * (S.json && S.json.__clusters ? 0.5 : 1));
     for (let i = 0; i < n; i++) {
       const a = rr(0, Math.PI * 2), rad = Math.sqrt(R.r()) * z.r;
       const x = z.x + Math.cos(a) * rad, zz = z.z + Math.sin(a) * rad;
       if (Math.abs(x) > B * 0.94 || Math.abs(zz) > B * 0.94) continue;
       if (blocked(x, zz, 1.2)) continue;
-      if (Math.hypot(x - spawn[0], zz - spawn[1]) < 6) continue;
+      if (inSpawnClear(x, zz)) continue;
       const roll = R.r();
       if (z.id === 'town') {
         // البلدة: نخل وشجيرات وحشيش أكتر بكتير + بروبس — دي اللي بتعمل منظر ببجي
         if (roll < 0.16) {
-          const hgt = rr(4.0, 6.8);
-          put(S.sets.palmTrunk, x, hgt / 2, zz, rr(0, 6.28), 1, hgt, 1);
-          put(S.sets.palmFrond, x, hgt + 0.25, zz, rr(0, 6.28), rr(2.0, 2.7), 1.5, rr(2.0, 2.7));
+          if (!treeFar(x, zz)) continue;
+          const hgt = rr(4.0, 6.8), ry3 = rr(0, 6.28);
+          put(S.sets.acaciaTrunk, x, hgt / 2, zz, ry3, .95, hgt, .95);
+          put(S.sets.acaciaCrown, x, hgt * 0.92, zz, ry3, rr(2.2, 3.2), rr(.8, 1.15), rr(2.2, 3.2));
         } else if (roll < 0.30) put(S.sets.bush, x, 0.34, zz, rr(0, 6.28), rr(.7, 1.2), rr(.5, .9), rr(.7, 1.2));
         else if (roll < 0.40) put(S.sets.grassTuft, x, 0.3, zz, rr(0, 6.28), rr(.9, 1.6), rr(.8, 1.4), rr(.9, 1.6));
         else if (roll < 0.48) {
+          if (!treeFar(x, zz)) continue;
           const hgt = rr(3.2, 4.8), ry2 = rr(0, 6.28);
           put(S.sets.acaciaTrunk, x, hgt / 2, zz, ry2, .9, hgt, .9);
           put(S.sets.acaciaCrown, x, hgt * 0.92, zz, ry2, rr(1.8, 2.6), rr(.7, 1.0), rr(1.8, 2.6));
@@ -382,8 +572,6 @@ function build() {
         else if (roll < 0.46) put(S.sets.barrel, x, 0.48, zz, rr(0, 6.28), 1.3, 1.3, 1.3, 0xd8c07a);
         else if (roll < 0.62) {
           const hgt = rr(4.2, 6.4);
-          put(S.sets.palmTrunk, x, hgt / 2, zz, rr(0, 6.28), 1, hgt, 1);
-          put(S.sets.palmFrond, x, hgt + 0.25, zz, rr(0, 6.28), rr(2.0, 2.7), 1.5, rr(2.0, 2.7));
         }
         else if (roll < 0.80) put(S.sets.bush, x, 0.35, zz, rr(0, 6.28), rr(.7, 1.3), rr(.5, .9), rr(.7, 1.3));
         else put(S.sets.crate, x, 0.5, zz, rr(0, 6.28), rr(.8, 1.1), rr(.7, 1), rr(.8, 1.1));
@@ -428,8 +616,6 @@ function build() {
         const roll = R.r();
         if (roll < 0.30) {
           const hgt = rr(3.8, 6.6);
-          put(S.sets.palmTrunk, x, hgt / 2, zz, rr(0, 6.28), 1, hgt, 1);
-          put(S.sets.palmFrond, x, hgt + 0.25, zz, rr(0, 6.28), rr(2.0, 2.7), 1.5, rr(2.0, 2.7));
         } else if (roll < 0.60) put(S.sets.bush, x, 0.34, zz, rr(0, 6.28), rr(.7, 1.25), rr(.5, .95), rr(.7, 1.25));
         else if (roll < 0.82) put(S.sets.grassTuft, x, 0.3, zz, rr(0, 6.28), rr(.9, 1.7), rr(.8, 1.5), rr(.9, 1.7));
         else {
@@ -445,6 +631,10 @@ function build() {
   {
     const th = (S.ctx && S.ctx.townHouses) || [];
     for (const b of th) {
+      // ٨٦٣: البيوت المسطحة (خرسانة/محل) — interiors بتبني واجهتها كاملة: سقف مسطح + بروز
+      // حيطة + بيت سلم + خزان مية. أي حاجة worldart بتضيفها فوقها (جمالون، أعمدة، شبابيك،
+      // باب خشب) تكرار خالص — والفريم كان بيبان فيه سقف خشب طاير فوق بلوك خرسانة.
+      if (b.flatRoof) continue;
       const c = Math.cos(b.r || 0), sn = Math.sin(b.r || 0);
       const toW = (lx, lz) => [b.x + lx * c + lz * sn, b.z - lx * sn + lz * c];
       const k = 2 + Math.floor(R.r() * 3);       // ٢-٤ حاجة على كل سطح
@@ -459,6 +649,95 @@ function build() {
       }
     }
   }
+
+  // ===== ٣ح) مستودعات: أعمدة + سقف جمالون عالي + حواف معدنية + أرضية =====
+  try {
+    const zt = (S.zones || []).find(z => z.id === 'town') || (S.zones || [])[0];
+    if (zt) {
+      const spots = [[-zt.r * 0.42, -zt.r * 0.30], [zt.r * 0.38, zt.r * 0.26]];
+      for (const [ox, oz] of spots) {
+        const x = zt.x + ox, zz = zt.z + oz;
+        if (blocked(x, zz, 8)) continue;
+        // ٨٣١: كان W=14,D=10,H=4.8 وسقف جمالون ٥.٤م + شرايطين معدنيين ١٦م طايرين
+        // في الهوا (٤.٩م و١٠.٢م) وشعاع تاج — علي شافهم كأجسام طايرة/بلاطات رمادية.
+        // بقوا مستودع صغير بحيطان صاج وسقف منخفض ملزوق على الحيطة، ومن غير شرايط.
+        const W = 8, D = 6, H = 3.4, ry = rr(0, 3.14);
+        const c = Math.cos(ry), sn = Math.sin(ry);
+        const toW = (lx, lz) => [x + lx * c + lz * sn, zz - lx * sn + lz * c];
+        put(S.sets.floorPatch, x, 0.04, zz, ry, W + 3, 1, D + 3, 0xffffff, -Math.PI / 2);
+        for (let i = 0; i < 4; i++) for (const sd of [-1, 1]) {
+          const lx = -W / 2 + (i / 3) * W, lz = sd * (D / 2);
+          const [px, pz] = toW(lx, lz);
+          put(S.sets.post, px, H / 2, pz, ry, 0.26, H, 0.26);
+        }
+        // حيطان صاج على الأربع جهات — من غيرها السقف بيبان طاير في الهوا
+        for (const sd of [-1, 1]) {
+          const [fx, fz] = toW(0, sd * (D / 2));
+          put(S.sets.trimMetal, fx, H / 2, fz, ry, W, H / 0.16, 1);
+          const [qx, qz] = toW(sd * (W / 2), 0);
+          put(S.sets.trimMetal, qx, H / 2, qz, ry + Math.PI / 2, D, H / 0.16, 1);
+        }
+        put(S.sets.roofGable, x, H + 0.04, zz, ry, W + 0.7, 1.5, D + 0.7);
+      }
+    }
+  } catch (e) { try { console.warn('[worldart] warehouses:', e && e.message || e); } catch (x) {} }
+
+  // ===== ٣ج) سقف جمالون + أعمدة + شبابيك على بيوت البلدة =====
+  try {
+    const th = (S.ctx && S.ctx.townHouses) || [];
+    for (const b of th) {
+      // ٨٦٣: البيوت المسطحة (خرسانة/محل) — interiors بتبني واجهتها كاملة: سقف مسطح + بروز
+      // حيطة + بيت سلم + خزان مية. أي حاجة worldart بتضيفها فوقها (جمالون، أعمدة، شبابيك،
+      // باب خشب) تكرار خالص — والفريم كان بيبان فيه سقف خشب طاير فوق بلوك خرسانة.
+      if (b.flatRoof) continue;
+      const c = Math.cos(b.r || 0), sn = Math.sin(b.r || 0);
+      const toW = (lx, lz) => [b.x + lx * c + lz * sn, b.z - lx * sn + lz * c];
+      const along = Math.max(b.w, b.d), across = Math.min(b.w, b.d);
+      // ٨٥٩: البلدة كانت بتقرا مكررة لأن كل الـ٢٦ بيت واخدين نفس الجمالون بنفس الميل والبروز
+      // ونفس اتجاه التاج. بذرة البيت (b.seed لو الخريطة بتبعتها، وإلا من موضعه ومقاسه) بتحدد
+      // الميل والبروز واتجاه التاج — نفس الميش، scale/rotation مختلفين، صفر تكلفة.
+      const bs = ((typeof b.seed === 'number' ? b.seed : 0) ^ Math.round((b.x || 0) * 13.7)
+        ^ Math.round((b.z || 0) * 7.3) ^ Math.round((b.w || 0) * 31) ^ Math.round((b.d || 0) * 17)) >>> 0;
+      const R = rngOf(bs || 1);
+      // ٨٥٩: البيوت المسطحة (خرسانة/محل) بتيجي من الخرايط بـflatRoof — من غيرها بيتحطلها
+      // جمالون خشب فوق السقف المسطح والنتيجة أسوأ من الأصل.
+      const flat = !!b.flatRoof;
+      let rot = (b.r || 0) + (b.d > b.w ? Math.PI / 2 : 0);
+      if (!flat) {
+        const pitch = 0.72 + 0.55 * R();       // ٠٫٧٢..١٫٢٧ من ارتفاع الجمالون الأصلي
+        const over = 0.55 + 1.35 * R();        // بروز ٠٫٥٥..١٫٩م
+        if (R() < 0.34) rot += Math.PI / 2;    // بعض البيوت تاجها بالاتجاه التاني
+        put(S.sets.roofGable, b.x, b.h, b.z, rot, along + over,
+          (across * 0.55 + 0.9) * pitch, across + over);
+      }
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+        const [px, pz] = toW(sx * (b.w / 2 + 0.18), sz * (b.d / 2 + 0.18));
+        put(S.sets.post, px, b.h / 2, pz, 0, 0.24, b.h, 0.24);
+      }
+      const sides = [[b.w / 2 + 0.06, 0], [-(b.w / 2 + 0.06), Math.PI], [0, b.d / 2 + 0.06], [0, -(b.d / 2 + 0.06)]];
+      // ٨٥٩: الشبابيك والأبواب من نفس البذرة: عدد الشبابيك، ارتفاعها، وحجمها، والجهة اللي فيها
+      // الباب ومكانه على الجهة (مش لازم في النص)، وبعض الفتحات مقفولة.
+      const dSide = Math.min(3, Math.floor(R() * 4));
+      for (let si = 0; si < sides.length; si++) {
+        const off = sides[si];
+        const isLong = si < 2 ? b.d : b.w;
+        let n = Math.max(1, Math.min(3, Math.round(isLong / 3.2)));
+        if (isLong > 7 && R() < 0.5) n = Math.min(3, n + 1);
+        const dIdx = (si === dSide) ? Math.floor(R() * n) : -1;
+        for (let i = 0; i < n; i++) {
+          const t = (i + 0.5) / n - 0.5;
+          const lx = si < 2 ? off[0] : t * b.w;
+          const lz = si < 2 ? t * b.d : off[1];
+          const [wx, wz] = toW(lx, lz);
+          const yawW = (b.r || 0) + (si < 2 ? Math.PI / 2 : 0);
+          if (i === dIdx) { put(S.sets.doorWood, wx, 1.05, wz, yawW, 1.0, 2.1, 1); continue; }
+          if (R() < 0.18) continue;
+          const ws = 0.92 + 0.22 * R();
+          put(S.sets.winFrame, wx, b.h * (0.52 + 0.10 * R()), wz, yawW, 1.05 * ws, 1.15 * ws, 1);
+        }
+      }
+    }
+  } catch (e) { try { console.warn('[worldart] roofs:', e && e.message || e); } catch (x) {} }
 
   // ===== ٤) نثر الصحرا: شجر سنط وحشيش وشجيرات وصخور على كل الخريطة =====
   // كله InstancedMesh (مجموعة واحدة لكل نوع) — يعني draw calls زيادة بالثلاثة بس.
@@ -483,10 +762,17 @@ function build() {
       }
       return best;
     };
+    // ٨٠٦: الشجر مجموعات كثيفة في بقع وفاضي في غيرها — مش توزيع منتظم زي مشط
+    const CL = [];
+    for (let i = 0; i < 18; i++) {
+      const a = R.r() * 6.283, rad = Math.sqrt(R.r()) * B * 0.86;
+      CL.push({ x: Math.cos(a) * rad, z: Math.sin(a) * rad, r: rr(8, 18) });
+    }
+    const inCluster = (x, zz) => { for (const c of CL) if (Math.hypot(x - c.x, zz - c.z) < c.r) return true; return false; };
     for (let i = 0; i < nD; i++) {
       const x = rr(-B * 0.97, B * 0.97), zz = rr(-B * 0.97, B * 0.97);
       if (blocked(x, zz, 1.6)) continue;
-      if (Math.hypot(x - spawn[0], zz - spawn[1]) < 9) continue;
+      if (inSpawnClear(x, zz)) continue;
       let inZone = false;
       for (const z of S.zones) if (Math.hypot(x - z.x, zz - z.z) < z.r * 0.92) { inZone = true; break; }
       if (smallMap && !inZone && segDist(x, zz) > 14) continue;
@@ -499,12 +785,13 @@ function build() {
           const hgt = rr(3.4, 5.2), ry2 = rr(0, 6.28);
           put(S.sets.acaciaTrunk, x, hgt / 2, zz, ry2, 1, hgt, 1);
           put(S.sets.acaciaCrown, x, hgt * 0.92, zz, ry2, rr(2.0, 2.9), rr(.75, 1.05), rr(2.0, 2.9));
-          put(S.sets.acaciaCrown, x + rr(-.6, .6), hgt * 1.12, zz + rr(-.6, .6), ry2 + 0.7, rr(1.1, 1.7), rr(.5, .8), rr(1.1, 1.7));
+          put(S.sets.acaciaCrown, x + rr(-.3, .3), hgt * 1.12, zz + rr(-.3, .3), ry2 + 0.7, rr(1.1, 1.7), rr(.5, .8), rr(1.1, 1.7));
         } else put(S.sets.dryShrub, x, 0.3, zz, rr(0, 6.28), rr(.8, 1.3), rr(.6, 1), rr(.8, 1.3));
       } else if (roll < 0.30) {
-        // حشيش ناشف — أكتر حاجة في الصحرا
+        if (!inCluster(x, zz)) continue;
         put(S.sets.grassTuft, x, 0.3, zz, rr(0, 6.28), rr(.7, 1.6), rr(.6, 1.4), rr(.7, 1.6));
       } else if (roll < 0.50) {
+        if (!inCluster(x, zz)) continue;
         put(S.sets.dryShrub, x, 0.3, zz, rr(0, 6.28), rr(.7, 1.4), rr(.5, 1.1), rr(.7, 1.4));
       } else if (roll < 0.68) {
         // كومة صخور: ٢-٤ حجر جنب بعض
@@ -513,18 +800,17 @@ function build() {
           put(S.sets.rock, x + rr(-1.2, 1.2), rr(.15, .35), zz + rr(-1.2, 1.2), rr(0, 6.28), rr(.4, 1.3), rr(.3, 1.0), rr(.4, 1.3));
         }
       } else if (roll < 0.84) {
+        if (!inCluster(x, zz)) continue;
         const hgt = rr(3.6, 5.6), ry2 = rr(0, 6.28);
         put(S.sets.acaciaTrunk, x, hgt / 2, zz, ry2, 1.1, hgt, 1.1);
         put(S.sets.acaciaCrown, x, hgt * 0.92, zz, ry2, rr(2.2, 3.2), rr(.8, 1.15), rr(2.2, 3.2));
-        put(S.sets.acaciaCrown, x + rr(-.7, .7), hgt * 1.15, zz + rr(-.7, .7), ry2 + 1.1, rr(1.2, 1.9), rr(.55, .85), rr(1.2, 1.9));
+        put(S.sets.acaciaCrown, x + rr(-.35, .35), hgt * 1.15, zz + rr(-.35, .35), ry2 + 1.1, rr(1.2, 1.9), rr(.55, .85), rr(1.2, 1.9));
       } else if (roll < 0.94) {
         // مجموعة نخل: ٢-٣ نخلات جنب بعض (زي الواحات)
         const k = 2 + Math.floor(R.r() * 2);
         for (let q = 0; q < k; q++) {
           const hgt = rr(4.5, 7.2);
           const px = x + rr(-2.2, 2.2), pz = zz + rr(-2.2, 2.2);
-          put(S.sets.palmTrunk, px, hgt / 2, pz, rr(0, 6.28), 1, hgt, 1);
-          put(S.sets.palmFrond, px, hgt + 0.25, pz, rr(0, 6.28), rr(2.0, 2.7), 1.5, rr(2.0, 2.7));
         }
       } else if (roll < 0.97) {
         // حيطة مهدومة: ٢-٣ أجزاء قصيرة على الأرض
@@ -542,7 +828,9 @@ function build() {
   }
 
   // ===== ٣) أعمدة كهربا وأسلاك بين المحطة والبلدة =====
-  const poleA = S.zones[2], poleB = S.zones[0];
+  // ٧٧٣: الخريطة الصغيرة عندها زون واحد بس — S.zones[2] كان undefined وbuild() بيموت من هنا
+  const poleA = S.zones[2] || S.zones[0], poleB = S.zones[0];
+  if (!poleA || !poleB) { /* مفيش زون = مفيش أعمدة */ } else {
   const nP = 7, pts = [];
   for (let i = 0; i < nP; i++) {
     const t = i / (nP - 1);
@@ -559,10 +847,13 @@ function build() {
     const len = Math.hypot(dx, dz);
     if (len > 45) continue;
   }
+  }
   // صومعتين في المزرعة
-  const farm = S.zones[1];
-  put(S.sets.silo, farm.x + 8, 4.5, farm.z - 6, 0, 1, 9, 1);
-  put(S.sets.silo, farm.x + 13, 3.4, farm.z - 6, 0, 0.8, 6.8, 0.8);
+  const farm = S.zones.find(z => z && z.id === 'farm') || S.zones[1] || S.zones[0];
+  if (farm && S.sets.silo) {
+    put(S.sets.silo, farm.x + 8, 4.5, farm.z - 6, 0, 1, 9, 1);
+    put(S.sets.silo, farm.x + 13, 3.4, farm.z - 6, 0, 0.8, 6.8, 0.8);
+  }
 
   // ===== ٤ب) حل العربيات المركونة =====
   // الأولوية: نداء جماعي واحد (InstancedMesh من فريق العربيات) → بعدين فردي → بعدين صندوق
@@ -605,9 +896,21 @@ function build() {
     const s = S.sets[name];
     if (!s.items.length) continue;
     const flat = (s.name === 'door' || s.name === 'window' || s.name === 'patch' || s.name === 'road' || s.name === 'hole');
-    const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, side: flat ? THREE.DoubleSide : THREE.FrontSide });
+    const leafy = !!s.leaf, texd = s.tex === 'wood';
+    const twoSided = (flat || leafy || s.flat) ? THREE.DoubleSide : THREE.FrontSide;
+    const mat = texd
+      ? new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, metalness: 0.02, side: twoSided })
+      : new THREE.MeshLambertMaterial({ color: 0xffffff, side: twoSided });
+    try {
+      if (leafy) { mat.map = leafTexture(); mat.alphaTest = 0.45; mat.transparent = false; }
+      if (texd) { mat.map = plankTexture(); const nm = plankNormal(); if (nm) { mat.normalMap = nm; mat.normalScale = new THREE.Vector2(0.85, 0.85); } }
+    } catch (e) { try { console.warn('[worldart] tex:', name, e && e.message || e); } catch (x) {} }
     // الشبابيك والأبواب المسطّحة: ضوء ذاتي بسيط عشان ما تطلعش بقع سودا لما الشمس تبقى في ضهرها
-    if (s.name === 'window' || s.name === 'door') { mat.emissive = new THREE.Color(s.name === 'window' ? 0x39434f : 0x3a2c1e); mat.emissiveIntensity = 1; }
+    if (s.name === 'window') {                                  // ٨٧٣: زجاج موحّد
+      mat.color.setHex(GLASS.base); mat.emissive = new THREE.Color(GLASS.emissive);
+      mat.emissiveIntensity = GLASS.emissiveI; mat.transparent = true;
+      mat.opacity = GLASS.opacity; mat.depthWrite = false;
+    } else if (s.name === 'door') { mat.emissive = new THREE.Color(0x3a2c1e); mat.emissiveIntensity = 1; }
     const im = new THREE.InstancedMesh(s.geo, mat, s.items.length);
     im.name = 'wa_' + s.name;
     im.userData.kind = s.kind || 'default';
@@ -637,7 +940,7 @@ function build() {
   // ===== ٦) الأرض: تكستشرات حقيقية + طبقة تدرّج + ديكالز =====
   try { applyGroundTextures(j); } catch (e) {}
   try { buildGroundOverlay(j, B); draws++; } catch (e) {}
-  buildDecals(j, B).then(n => { if (n) { S.draws++; S.counts.decals = n; } }).catch(e => { try { console.warn('worldart decals failed:', e && e.message || e); } catch (x) {} });
+  if (DECALS_ON) buildDecals(j, B).then(n => { if (n) { S.draws++; S.counts.decals = n; } }).catch(e => { try { console.warn('worldart decals failed:', e && e.message || e); } catch (x) {} });
   S.draws = draws;
   S.counts = counts;
   S.built = true;
@@ -673,6 +976,98 @@ const SURF_FOR = {
   default: 'surf_earth_dry.jpg',
 };
 
+// ٧٧٤: الميه كانت بتترسم بلون الرمل (مفيش فرع ليها في applyGroundTextures) فمش باينة خالص.
+// دلوقتي: كانفس موجات أزرق + شفافية + لمعة عالية، وبيتحرك في update().
+// ٨٧١: الميّة كانت مادة واحدة بـrepeat ثابت (٦٧×١٨) — ده كان مضبوط على صندوق ٢٠٠×٥٥م بس.
+// أي صندوق تاني كان بياخد نفس التكرار فبلاطته بتتمدّد: صندوق ١٢٠×٤٠ كان بيطلع ١٫٧٩×٢٫٢٢م
+// (نسبة ٠٫٨١) وصندوق ٤٠٠×٦٠ كان ٥٫٩٧×٣٫٣٣م (نسبة ١٫٧٩). دلوقتي التكرار بيتحسب من مقاس
+// الصندوق نفسه: بلاطة ٣م × ٣م على أي مقاس، ومادة لكل مقاس (الكاش بالمفتاح).
+const _waterMats = {};
+let _waterCv = null;
+function waterCanvas() {
+  if (_waterCv) return _waterCv;
+  const N = 256, cv = document.createElement('canvas');
+  cv.width = cv.height = N;
+  const x = cv.getContext('2d');
+  x.fillStyle = '#1b4a60'; x.fillRect(0, 0, N, N);
+  for (let i = 0; i < 90; i++) {
+    const y = Math.random() * N, a = 0.05 + Math.random() * 0.11;
+    x.strokeStyle = 'rgba(196,228,242,' + a.toFixed(3) + ')';
+    x.lineWidth = 0.6 + Math.random() * 1.8;
+    x.beginPath(); x.moveTo(0, y);
+    for (let px = 0; px <= N; px += 12) x.lineTo(px, y + Math.sin(px * 0.045 + i) * 2.4);
+    x.stroke();
+  }
+  for (let i = 0; i < 40; i++) {                       // لمعات قصيرة
+    const px = Math.random() * N, py = Math.random() * N;
+    x.strokeStyle = 'rgba(235,248,255,' + (0.10 + Math.random() * 0.18).toFixed(3) + ')';
+    x.lineWidth = 1; x.beginPath(); x.moveTo(px, py); x.lineTo(px + 6 + Math.random() * 14, py); x.stroke();
+  }
+  _waterCv = cv;
+  return cv;
+}
+export function waterMat(w, d) {
+  const W = Math.max(1, +w || 200), D = Math.max(1, +d || 55);
+  const rx = Math.max(1, Math.round(W / 3.0)), ry = Math.max(1, Math.round(D / 3.0));
+  const key = rx + 'x' + ry;
+  if (_waterMats[key]) return _waterMats[key];
+  const t = new THREE.CanvasTexture(waterCanvas());
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  // ٨٦١: كان repeat(2,12) = شد ٢١:١. ٨٧١: بقى من مقاس الصندوق (بلاطة ٣م مربعة).
+  t.repeat.set(rx, ry);
+  t.userData = { tile: [Math.round(W / rx * 100) / 100, Math.round(D / ry * 100) / 100] };
+  const m = new THREE.MeshStandardMaterial({
+    map: t, color: 0xa8d4e8, transparent: true, opacity: 0.86,
+    roughness: 0.06, metalness: 0.45, envMapIntensity: 1.7,
+  });
+  m.depthWrite = false;
+  m.userData.water = { w: W, d: D, rx, ry };
+  _waterMats[key] = m; S.waterMat = m; S.waterMats = _waterMats;
+  return m;
+}
+
+
+// ٨٧٠: كسر تكرار البلاطة (٨م) في طبقة الأرض.
+// قِسنا تكستشر العشب: الحرف مش متقطع (نسبة عدم الاتصال ١٫٠٤× زي أي عمودين جوه الصورة) —
+// يعني «الخطوط» اللي بتشوفها مش درز في التكستشر، دي البلاطة نفسها بتعيد نمطها كل ٨م بالظبط
+// فالعين بتقفل على الشبكة. الحل: تشويه UV بضوضاء بطيئة (خلية ~٤٨م) عشان بلاطتين متجاورتين
+// عمرهم ما يتطابقوا، وتعديل لمعان على خلية ٦٠م عشان الجيران يختلفوا في السطوع كمان.
+const BT_GLSL = `
+varying vec2 vBTw;
+uniform vec3 uBT;
+float btH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float btN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(btH(i), btH(i + vec2(1.0, 0.0)), f.x), mix(btH(i + vec2(0.0, 1.0)), btH(i + vec2(1.0, 1.0)), f.x), f.y); }
+float btF(vec2 p){ return btN(p) * 0.55 + btN(p * 2.03 + 7.1) * 0.30 + btN(p * 4.11 + 13.7) * 0.15; }
+`;
+function breakTiling(mat, o) {
+  o = o || {};
+  const warp = o.warp === undefined ? 0.18 : o.warp;      // بالبلاطة: ٠٫١٨ × ٨م ≈ ١٫٤م
+  const lum = o.lum === undefined ? 0.16 : o.lum;         // ±١٦٪ على خلية ٦٠م
+  const cell = o.cell === undefined ? 1 / 60 : o.cell;
+  const seed = o.seed || 0;
+  const uni = { uBT: { value: new THREE.Vector3(cell, warp, lum) }, uBTs: { value: seed } };
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uBT = uni.uBT; sh.uniforms.uBTs = uni.uBTs;
+    sh.vertexShader = 'varying vec2 vBTw;\n' + sh.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\n\tvBTw = (modelMatrix * vec4(position, 1.0)).xz;');
+    sh.fragmentShader = BT_GLSL + '\nuniform float uBTs;\n' + sh.fragmentShader
+      .replace('#include <map_fragment>', `
+#ifdef USE_MAP
+  vec2 btw = vBTw * 0.021 + uBTs;                     // خلية ~٤٨م
+  vec2 btuv = vMapUv + vec2(btF(btw), btF(btw + 19.3)) * uBT.y;
+  vec4 sampledDiffuseColor = texture2D( map, btuv );
+  diffuseColor *= sampledDiffuseColor;
+#endif
+  diffuseColor.rgb *= 1.0 + (btF(vBTw * uBT.x + uBTs * 3.7) - 0.5) * 2.0 * uBT.z;
+`);
+    mat.userData.btShader = sh;
+  };
+  mat.customProgramCacheKey = () => 'bt-v1-' + cell + '_' + warp + '_' + lum + '_' + seed;
+  mat.needsUpdate = true;
+  return mat;
+}
+
 // تكستشر الأرض: بدل تكرار noise ٨٣ مرة على الخريطة، بلاطة ~٧م + طبقة تانية بمقياس مختلف
 function applyGroundTextures(j) {
   const ms = (S.ctx && S.ctx.worldMeshes) || [];
@@ -685,19 +1080,50 @@ function applyGroundTextures(j) {
       const okSize = gp && Math.abs((gp.width || 0) - g.size[0]) < 1.2 && Math.abs((gp.depth || 0) - g.size[2]) < 1.2;
       if (okSize && Math.abs(x.position.x - g.position[0]) < 0.7 && Math.abs(x.position.z - g.position[2]) < 0.7) { m = x; break; }
     }
-    if (!m) continue;
+    if (!m) {
+      // ٧٧٧: الخريطة بتتغير بالحجم بعد التوليد فمطابقة المقاس بتفشل — للميه بنطابق بالمركز فقط
+      if ((g.material || '') === 'water') {
+        let best = null, bd = 1e9;
+        for (const x of ms) {
+          if (!x.material || !x.position) continue;
+          const d = Math.hypot(x.position.x - g.position[0], x.position.z - g.position[2]);
+          if (d < bd) { bd = d; best = x; }
+        }
+        if (best && bd < 6) { m = best; S.waterFuzzy = (S.waterFuzzy || 0) + 1; }
+      }
+    }
+    if (!m) { if ((g.material || '') === 'water') S.waterMiss = (S.waterMiss || 0) + 1; continue; }
     const kind = g.material || 'sand';
+    if (kind === 'water') S.waterHit = (S.waterHit || 0) + 1;
     const tile = g.id === 'ground_main' ? 14 : 9;
     const rep = Math.max(2, Math.round(Math.max(g.size[0], g.size[2]) / tile));
-    // الرمل والطريق: مادة تفاصيل من grounddetail (حبيبات ٣م + ماكرو ٢٤٠م + ريبل).
+    // الرمل والطريق: مادة تفاصيل من grounddetail (حبيبات ٤م + ماكرو ٢٤٠م + ريبل).
     // الكانفس الناعم القديم (smoothSand) كان بيطلع لون واحد من غير أي حبيبات — ده بديله.
     if (kind === 'sand' || kind === 'dirt_road' || kind === 'default') {
       const sizeM = Math.max(g.size[0], g.size[2]);
       m.material = sandGround({
-        sizeM: sizeM, nearTile: 4.0, farTile: 26.0, macroTile: 240.0,
+        sizeM: sizeM, nearTile: 4.0, farTile: 26.47, macroTile: 240.0,
         fade0: 45, fade1: 170, normalScale: 1.0, roughness: 0.97,
-        color: kind === 'dirt_road' ? 0xd6bd97 : 0xffffff,
+        // ٨٥٨: كان color دافي (0xc2a878) فوق صورة بنّية (متوسطها 172,151,107 = B−R −65) → تلوين
+        // مرتين، والألابيدو الخطّي كان (0.223, 0.121, 0.027) أي R−B −0.196: بنّي غامق تقيل.
+        // دلوقتي الخريطة بتتقري لومينانس وبتتلوّن بهدف الرمل الباهت (نفس أرقام lighting_desert_floor)،
+        // والـcolor بقى محايد — الطريق الترابي أغمق شوية بمعامل رمادي بس مش برتقالي.
+        color: kind === 'dirt_road' ? 0xd9d2c4 : 0xffffff,
+        sat: 0.15, tint: [1.68, 1.51, 1.23],
       });
+    } else if (kind === 'water') {
+      m.material = waterMat(g.size && g.size[0], g.size && g.size[2]);   // ٨٧١: بمقاس الصندوق
+      m.material.needsUpdate = true;
+    } else if (kind === 'rock') {
+      m.material.map = tex(ASSET_SURF + 'surf_stone_face.jpg', rep);
+      m.material.color.setHex(0xbdb6a8);
+      m.material.roughness = 0.92; m.material.metalness = 0.0;
+      m.material.needsUpdate = true;
+    } else if (kind === 'metal') {
+      m.material.map = tex(ASSET_SURF + 'surf_metal_rust_tan.jpg', rep);
+      m.material.color.setHex(0x9aa0a2);
+      m.material.roughness = 0.55; m.material.metalness = 0.45;
+      m.material.needsUpdate = true;
     } else if (kind === 'paving' || kind === 'concrete') {
       m.material.map = smoothSand('#b6ada0', Math.max(6, Math.round(Math.max(g.size[0], g.size[2]) / 4)));
       m.material.color.setHex(0xffffff);
@@ -742,6 +1168,47 @@ function smoothSand(base, rep) {
   return t;
 }
 
+// ٨٠٢: عشب — الأرض خضرا مش رمل. تكستشر كانفس بيتكرر على ~٩م
+const GRASS_CACHE = {};
+const GRASS_NRM = {};
+function smoothGrass(base, rep) {
+  const k = base + '|' + rep;
+  if (GRASS_CACHE[k]) return GRASS_CACHE[k];
+  const N = 128;
+  const cv = document.createElement('canvas'); cv.width = cv.height = N;
+  const x = cv.getContext('2d');
+  x.fillStyle = base; x.fillRect(0, 0, N, N);
+  const rnd = rngOf(9137);
+  const cols = ['#4a5a28', '#5a6b33', '#647539', '#42521f', '#6b7d42'];
+  const W9 = (px, py, fn) => { for (const dx of [-N, 0, N]) for (const dy of [-N, 0, N]) fn(px + dx, py + dy); };
+  for (let i = 0; i < 2600; i++) {
+    x.fillStyle = cols[(rnd() * cols.length) | 0];
+    x.globalAlpha = 0.35 + rnd() * 0.45;
+    const px = rnd() * N, py = rnd() * N, rr2 = 1.5 + rnd() * 6;
+    W9(px, py, (qx, qy) => { x.beginPath(); x.arc(qx, qy, rr2, 0, 6.29); x.fill(); });
+  }
+  x.globalAlpha = 1;
+  for (let i = 0; i < 5200; i++) {
+    const px = rnd() * N, py = rnd() * N, ln = 1.5 + rnd() * 4, a = (rnd() - 0.5) * 0.8 - Math.PI / 2;
+    x.strokeStyle = rnd() > 0.5 ? '#7d9a4a' : '#3f5726';
+    x.lineWidth = 0.8;
+    W9(px, py, (qx, qy) => { x.beginPath(); x.moveTo(qx, qy); x.lineTo(qx + Math.cos(a) * ln, qy + Math.sin(a) * ln); x.stroke(); });
+  }
+  for (let i = 0; i < 90; i++) {
+    x.fillStyle = 'rgba(120,96,62,' + (0.10 + rnd() * 0.18).toFixed(2) + ')';
+    const px = rnd() * N, py = rnd() * N, rr3 = 2 + rnd() * 7;
+    W9(px, py, (qx, qy) => { x.beginPath(); x.arc(qx, qy, rr3, 0, 6.29); x.fill(); });
+  }
+  const t = new THREE.CanvasTexture(cv);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(rep, rep);
+  if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  try { GRASS_NRM[k] = normalTexFrom(cv, 1.8); } catch (e) { GRASS_NRM[k] = null; }
+  GRASS_CACHE[k] = t;
+  return t;
+}
+
 // طبقة تدرّج واحدة (draw call واحد) بvertex colors: طرق، زلط حوالين المباني، بقع أغمق
 function buildGroundOverlay(j, B) {
   if (S.overlay) { S.scene.remove(S.overlay); S.overlay.geometry.dispose(); S.overlay.material.dispose(); S.overlay = null; }
@@ -761,10 +1228,27 @@ function buildGroundOverlay(j, B) {
   }
   const blds = (j.buildings || []).map(b => [b.position[0], b.position[2], Math.max(b.size[0], b.size[2]) / 2 + 2.5]);
   const noise = (x, z) => Math.sin(x * 0.07 + 1.3) * Math.cos(z * 0.055 - 0.7) * 0.5 + Math.sin((x + z) * 0.021) * 0.5;
+  // ٨٧٥: الطبقة دي كانت عشب أخضر مثبّت على كل خريطة. على خريطة رمل بتبقى أكبر سطح في الكادر
+  // وبتدهن الصحرا أخضر بـ٩٦٪ عتامة (المقاس على نفس البقعة: ٨٧,٧٩,٦١ من غيرها → ٦٩,٧٢,٥٣ معاها،
+  // يعني G بقى فوق R). دلوقتي بتيجي من مادة الأرض بتاعة الخريطة نفسها: رمل→رمل، عشب→عشب.
+  const _gk = ((j.ground || []).find(x => x.id === 'ground_main') || (j.ground || [])[0] || {}).material || 'sand';
+  const _green = /grass|foliage|green|moss/i.test(_gk);
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i);
-    let lum = 1.02 + noise(x, z) * 0.05 + (rnd() - 0.5) * 0.02;
-    let r = 1.0, g = 0.96, bl = 0.90;
+    let lum = 1.00 + noise(x, z) * 0.16 + (rnd() - 0.5) * 0.05;   // ٨٧٠: ٠٫١٠ ← ٠٫١٦ (تفاوت أكبر بين البلاطات)
+    let r = _green ? 0.56 : 0.55, g = _green ? 0.78 : 0.50, bl = _green ? 0.38 : 0.39;   // ٨٧٥: ٠٨٠٢ عشب · رمل للخرايط الرملية
+    const dn = noise(x * 0.22 + 3, z * 0.22 - 9);
+    if (dn > 0.42) {                                        // بقع ترابية جوه العشب
+      const k2 = Math.min(1, (dn - 0.42) * 2.4);
+      r = r * (1 - k2) + 0.90 * k2; g = g * (1 - k2) + 0.70 * k2; bl = bl * (1 - k2) + 0.42 * k2;
+    }
+    const big = noise(x * 0.075 + 21, z * 0.075 - 13);      // ٨٠٤: بقع كبيرة تكسر التكرار
+    lum *= 1 + big * 0.34;                                   // ٨١٥: تباين على مقياس ٢–٥م (مرجع علي)
+    const patch = noise(x * 0.045 - 31, z * 0.045 + 17);     // بقع ترابية كبيرة #8A7A55
+    if (patch > 0.30) {
+      const k3 = Math.min(1, (patch - 0.30) * 1.8) * 0.85;
+      r = r * (1 - k3) + 0.541 * k3; g = g * (1 - k3) + 0.478 * k3; bl = bl * (1 - k3) + 0.333 * k3;
+    }
     // طرق ترابية: أفتح وأدفى مع حواف مهترية
     for (const rd of roads) {
       const dx = rd[2] - rd[0], dz = rd[3] - rd[1];
@@ -772,7 +1256,7 @@ function buildGroundOverlay(j, B) {
       const t = Math.max(0, Math.min(1, ((x - rd[0]) * dx + (z - rd[1]) * dz) / (L * L)));
       const px = rd[0] + dx * t, pz = rd[1] + dz * t;
       const d = Math.hypot(x - px, z - pz) + (rnd() - 0.5) * 0.8;
-      if (d < 4.2) { const k = 1 - d / 4.2; lum += 0.10 * k; r = 1.0; g = 0.93 + 0.04 * k; bl = 0.83 + 0.05 * k; }
+      if (d < 5.0) { const k = 1 - d / 5.0; lum += 0.05 * k; r = r * (1 - k) + 0.545 * k; g = g * (1 - k) + 0.451 * k; bl = bl * (1 - k) + 0.333 * k; }
     }
     // زلط/غبار حوالين المباني
     for (const b of blds) {
@@ -782,31 +1266,167 @@ function buildGroundOverlay(j, B) {
     // بقع رمل أغمق (رطوبة/منخفضات)
     if (noise(x * 0.4 + 11, z * 0.4 - 5) < -0.55) lum -= 0.07;
     lum = Math.max(0.55, Math.min(1.25, lum));
+    // ٨٤٩: العشب كان أخضر مشبع غامق (61,73,30) — بنسحب اللون ناحية الزيتوني ونرفع الإضاءة
+    // ٨٥٠: كان (113,115,72) والهدف (105,100,85) — قلّلنا الأخضر ورفعنا الأزرق
+    { const m = (r + g + bl) / 3; r = m * 1.04 + (r - m) * 0.32; g = m * 0.97 + (g - m) * 0.24; bl = m * 1.02 + (bl - m) * 0.34; }
     c.setRGB(r * lum, g * lum, bl * lum);
     colArr[i * 3] = c.r; colArr[i * 3 + 1] = c.g; colArr[i * 3 + 2] = c.b;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colArr, 3));
-  const mat = new THREE.MeshLambertMaterial({
-    map: smoothSand('#efe3c8', Math.max(3, Math.round(size / 85))),
-    vertexColors: true, transparent: true, opacity: 0.55, color: 0xffffff,
+  // ٨١٣: عشب PBR حقيقي (ambientCG CC0) — بلاطة ٨م زي ما علي طلب
+  const _grep = Math.max(4, Math.round(size / 8));
+  const _L = new THREE.TextureLoader();
+  const _pbr = (slot, srgb) => {
+    const t = _L.load('textures/pbr/' + (_green ? 'grass_' : 'ground_') + slot + '.jpg');   // ٨٧٥
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(_grep, _grep);
+    if (srgb && THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
+    try { t.anisotropy = S.renderer ? S.renderer.capabilities.getMaxAnisotropy() : 8; } catch (e) {}
+    return t;
+  };
+  const _gc = _pbr('color', true);
+  const mat = new THREE.MeshStandardMaterial({
+    map: _gc, normalMap: _pbr('normal', false),
+    normalScale: new THREE.Vector2(0.7, 0.7),
+    // ٨١٤: من غير roughnessMap — خريطة الخشونة بتاعة العشب بتعمل لمعة بيضا قوية
+    // على زاوية النظر القريبة (٤٤٪ من بكسلات الكادر تحت كانت أبيض ٢٤٦+)
+    roughness: 0.97, metalness: 0.0,
+    // ٨٤٩: رفعة زيتونية بسيطة عشان العشب ما يفضلش غامق (الـmap بيضرب في اللون فمش ينفع نفتّح بالـcolor)
+    emissive: new THREE.Color(_green ? 0x64665E : 0x6a6154), emissiveIntensity: _green ? 0.45 : 0.25,   // ٨٧٥
+    vertexColors: true, transparent: true, opacity: _green ? 0.96 : 0.50, color: 0xffffff,   // ٨٧٥: الرمل ٠٫٥٠ مش ٠٫٩٦
     depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
   });
+  breakTiling(mat, { seed: 3 });   // ٨٧٠: البلاطة ٨م مش هتبان كشبكة
+  ov_userData = { pbr: _green ? 'grass' : 'ground', rep: _grep, bt: true, kind: _gk };
   const ov = new THREE.Mesh(geo, mat);
+  ov.userData = Object.assign({}, ov_userData);
   ov.position.y = 0.035;
   ov.receiveShadow = true;
   ov.renderOrder = 1;
   ov.name = 'wa_ground_overlay';
-  ov.userData.kind = 'sand';
+  ov.userData.kind = 'foliage';
   S.scene.add(ov);
   S.overlay = ov;
+  // ٨١٥: ممرات ترابية بتكستشر ground_ وحواف ناعمة (alpha في vertex colors)
+  // ٨١٦: dirtPaths اتشالت — vertex alpha مش مدعوم على الماتيريال ده فكانت بتغطي العشب كله بالتراب
+  // ٨١٥: جبال الأفق — ٣ طبقات silhouette
+  try { const _m = horizonMountains(size); if (typeof window !== 'undefined') window.__MTN = { ok: true, kids: _m.children.length, r: _m.children.map(c => Math.round(c.geometry.boundingSphere ? 0 : 0)) }; }
+  catch (e) { console.log('[worldart] mountains FAILED', String(e)); if (typeof window !== 'undefined') window.__MTN = { ok: false, err: String(e).slice(0, 120) }; }
   return ov;
+}
+
+// ممرات ترابية: نفس شبكة الأرض، alpha متدرّج حوالين الطرق، تكستشر ground_
+function dirtPaths(size, geo, roads) {
+  if (S.dirtPaths) { S.scene.remove(S.dirtPaths); S.dirtPaths.geometry = null; S.dirtPaths = null; }
+  if (!roads || !roads.length) return null;
+  const pos = geo.attributes.position;
+  const col = new Float32Array(pos.count * 4);
+  let any = false;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i);
+    let d = 1e9;
+    for (const rd of roads) {
+      const dx = rd[2] - rd[0], dz = rd[3] - rd[1];
+      const L = Math.hypot(dx, dz) || 1;
+      const t = Math.max(0, Math.min(1, ((x - rd[0]) * dx + (z - rd[1]) * dz) / (L * L)));
+      d = Math.min(d, Math.hypot(x - (rd[0] + dx * t), z - (rd[1] + dz * t)));
+    }
+    let a = (5.4 - d) / 3.2; a = Math.max(0, Math.min(1, a)); a = a * a * (3 - 2 * a);
+    col[i * 4] = 1; col[i * 4 + 1] = 1; col[i * 4 + 2] = 1; col[i * 4 + 3] = a * 0.94;
+    if (a > 0.05) any = true;
+  }
+  if (!any) return null;
+  const g2 = new THREE.BufferGeometry();
+  g2.setAttribute('position', pos);
+  if (geo.attributes.normal) g2.setAttribute('normal', geo.attributes.normal);
+  if (geo.attributes.uv) g2.setAttribute('uv', geo.attributes.uv);
+  if (geo.index) g2.setIndex(geo.index);
+  g2.setAttribute('color', new THREE.BufferAttribute(col, 4));
+  const L2 = new THREE.TextureLoader();
+  const rep = Math.max(4, Math.round(size / 6));
+  const mk = (slot, srgb) => {
+    const t = L2.load('textures/pbr/ground_' + slot + '.jpg');
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep);
+    if (srgb && THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
+    try { t.anisotropy = S.renderer ? S.renderer.capabilities.getMaxAnisotropy() : 8; } catch (e) {}
+    return t;
+  };
+  const m2 = new THREE.MeshStandardMaterial({
+    map: mk('color', true), normalMap: mk('normal', false), normalScale: new THREE.Vector2(0.8, 0.8),
+    roughness: 0.97, metalness: 0.0, vertexColors: true, transparent: true,
+    depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+  });
+  const pv = new THREE.Mesh(g2, m2);
+  pv.position.y = 0.05; pv.receiveShadow = true; pv.renderOrder = 2; pv.name = 'wa_dirt_paths';
+  S.scene.add(pv); S.dirtPaths = pv;
+  return pv;
+}
+
+// ٨١٥: جبال الأفق — ٣ طبقات (ألوان علي: #7E93A6 / #93A6B5 / #A8B8C4)
+// ٨٣٢: ألوان الجبال كانت (126,147,166)/(147,166,181)/(168,184,196) — يعني نفس لون
+// السما بالظبط، فكانت موجودة ومرسومة وبرضه مش باينة في أي لقطة. غمّقناها ٣ درجات
+// تحت السما الحالية (160,169,171) والهدف الجديد (110,150,175) عشان تبان silhouette.
+// ٨٤٩: أرقام علي من فريم ببجي — الجبال البعيدة أفتح وأزرق (هوا)، والقريبة أغمق
+export const MTN_LAYERS = [
+  // ٨٥٠: أزرق أكتر في الطبقة القريبة (B−R من +61 لـ +75 في اللون الأساسي) عشان الضباب بيقصر الفرق
+  { key: 'near', rMul: 0.92, farMul: 0.4667, col: 0x5582A0, hMin: 55,  hMax: 115, seg: 84, seed: 4411 },
+  { key: 'mid',  rMul: 1.02, farMul: 0.5167, col: 0x688DA6, hMin: 80,  hMax: 150, seg: 64, seed: 8821 },
+  { key: 'far',  rMul: 1.14, farMul: 0.5667, col: 0x7A9CB0, hMin: 105, hMax: 190, seg: 48, seed: 1237 },
+];
+// جبال الأفق: ٣ طبقات silhouette باهتة (مرجع علي) — من غير ضباب عشان تفضل واضحة
+function horizonMountains(size) {
+  if (S.mountains) return S.mountains;
+  const far = (S.camera && S.camera.far) || 600;
+  // ٨١٦: مسافات ثابتة جوه الـfar plane (٦٠٠) — مش مربوطة بحجم الخريطة
+  const L = MTN_LAYERS.map(l => ({ r: Math.round(far * l.farMul), col: l.col, hMin: l.hMin, hMax: l.hMax, seg: l.seg, seed: l.seed }));
+  const grp = new THREE.Group(); grp.name = 'wa_mountains';
+  for (const lay of L) {
+    const rnd = rngOf(lay.seed);
+    const ph = [rnd() * 6.28, rnd() * 6.28, rnd() * 6.28];
+    const amp = (lay.hMax - lay.hMin) * 0.5, mid = (lay.hMax + lay.hMin) * 0.5;
+    const n = lay.seg;
+    const verts = new Float32Array((n + 1) * 2 * 3);
+    const idx = [];
+    for (let i = 0; i <= n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      // ٨٤٩: كانت ٣ جيوب جيبية بس → كل قمة مثلث متساوي. ضفنا قمم ثانوية حادة + عشوائية
+      const jag = (rnd() - 0.5) * 0.30;
+      const sharp = Math.pow(Math.abs(Math.sin(a * 7 + ph[1] * 1.7)), 3) * 0.28;
+      const h = mid + amp * (Math.sin(a * 3 + ph[0]) * 0.42 + Math.sin(a * 5 + ph[1]) * 0.24 + Math.sin(a * 11 + ph[2]) * 0.10 + sharp + jag);
+      const x = Math.cos(a) * lay.r, z = Math.sin(a) * lay.r;
+      verts[i * 6 + 0] = x; verts[i * 6 + 1] = -80; verts[i * 6 + 2] = z;
+      verts[i * 6 + 3] = x; verts[i * 6 + 4] = h;   verts[i * 6 + 5] = z;
+    }
+    for (let i = 0; i < n; i++) {
+      const b0 = i * 2, t0 = i * 2 + 1, b1 = (i + 1) * 2, t1 = (i + 1) * 2 + 1;
+      idx.push(b0, b1, t1, b0, t1, t0);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+    g.setIndex(idx);
+    // ٨١٧: renderOrder ٦ = بعد lighting_atmos (٥) وقبل مفيش — depthTest شغال عشان المباني تغطّيها
+    // ٨١٨: transparent=true عشان تدخل pass الشفاف وتترسم بعد lighting_atmos (٥) — الأوبيك بيتحسب قبل الشفاف دايمًا
+    // ٨٦٦: fog:false كانت بتخلي الجبال شريحة حادة ملزوقة في السما — مفيش أي perspective جوي
+    // بين البلد والجبل. مع الضباب بلون الأفق، الطبقات البعيدة بتدوب في السما وبتدي عمق.
+    const m = new THREE.MeshBasicMaterial({ color: lay.col, fog: true, side: THREE.DoubleSide, depthWrite: false, transparent: true, opacity: 1 });
+    const mesh = new THREE.Mesh(g, m);
+    mesh.frustumCulled = false; mesh.renderOrder = 6; mesh.name = 'wa_mtn';
+    grp.add(mesh);
+  }
+  grp.renderOrder = 6;
+  S.scene.add(grp); S.mountains = grp;
+  try { console.log('[worldart] mountains built', grp.children.length, L.map(l => l.r).join('/'), 'sceneKids', S.scene.children.length); } catch (e) {}
+  return grp;
 }
 
 // أطلس ديكالز واحد (tyre / oil / crack / bullet / gravel) = draw call واحد
 function loadImg(url) {
   return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = url; });
 }
+// ٧٩٩: أطلس الديكالز (كاوتش/زيت/شقوق/ثقوب رصاص) كان بيتحط كله على الأرض المستوية
+// (كل الـquads على y=0.045) — على الرمل بيبان كشبكة سودا مش ببجي. اتقفل.
+const DECALS_ON = false;
 async function buildDecals(j, B) {
+  if (!DECALS_ON) return 0;
   if (S.decals) { S.scene.remove(S.decals); S.decals.geometry.dispose(); S.decals.material.dispose(); S.decals = null; }
   const files = ['decal_tyre_tracks_01.png', 'decal_oil_stain_01.png', 'decal_crack_01.png', 'decal_bullet_hole.png'];
   const imgs = await Promise.all(files.map(f => loadImg(ASSET_DEC + f).catch(() => null)));
@@ -846,6 +1466,17 @@ async function buildDecals(j, B) {
   if (gravel) {
     const cx = (4 % cols) * cell, cy = Math.floor(4 / cols) * cell;
     x.drawImage(gravel, cx, cy, cell, cell);
+    // ٧٨٣: الزلط كان مربع كامل بلون مختلف = استيكر ملزوق على الرمل. بنقنّع الخلية بقناع دائري متلاشي.
+    x.save();
+    const rg = x.createRadialGradient(cx + cell / 2, cy + cell / 2, cell * 0.08, cx + cell / 2, cy + cell / 2, cell * 0.47);
+    rg.addColorStop(0, 'rgba(0,0,0,1)');
+    rg.addColorStop(0.55, 'rgba(0,0,0,0.82)');
+    rg.addColorStop(0.85, 'rgba(0,0,0,0.25)');
+    rg.addColorStop(1, 'rgba(0,0,0,0)');
+    x.globalCompositeOperation = 'destination-in';
+    x.fillStyle = rg; x.fillRect(cx, cy, cell, cell);
+    x.globalCompositeOperation = 'source-over';
+    x.restore();
     cells.push({ i: 4, u0: cx / cv.width, v0: 1 - (cy + cell) / cv.height, u1: (cx + cell) / cv.width, v1: 1 - cy / cv.height });
   }
   if (!cells.length) return 0;
@@ -1020,6 +1651,7 @@ function setLandmark(obj, opts) {
 
 register('worldart', {
   init(ctx) {
+    try { window.__WA = { waterMat: waterMat, dbg: () => ({ hit: S.waterHit || 0, miss: S.waterMiss || 0, fuzzy: S.waterFuzzy || 0, ground: S.groundMeshes || 0, meshes: S.waterMeshes || 0 }) }; } catch (e) {}
     if (!ctx || !ctx.scene) return;
     S.ctx = ctx; S.scene = ctx.scene;
     atmosphere();
@@ -1043,6 +1675,36 @@ register('worldart', {
         S.pending = setTimeout(() => { S.pending = 0; loadAndBuild(); }, 900);
       }
       S.lastWorldLen = n;
+    }
+    // ٧٧٨: ميش الميه جاي من world.js بماتيريال الرمل. applyGroundTextures بيفشل في مطابقته
+    // (المقاس بيتغير بعد التوليد)، فبندوّر عليه بالـuserData.kind ونركّب عليه خامة الميه.
+    const _now = (typeof performance !== 'undefined' ? performance.now() : 0);
+    if (!S.waterScan || _now - S.waterScan > 1200) {
+      S.waterScan = _now;
+      const _wm = (S.ctx && S.ctx.worldMeshes) || [];
+      let _n = 0;
+      for (const _m of _wm) {
+        if (_m && _m.userData && _m.userData.kind === 'water') {
+          _n++;
+          let w = 200, d = 55;
+          try {
+            const gm = _m.geometry;
+            if (gm) { if (!gm.boundingBox) gm.computeBoundingBox(); const bb = gm.boundingBox;
+              if (bb) { w = (bb.max.x - bb.min.x) * Math.abs(_m.scale.x || 1); d = (bb.max.z - bb.min.z) * Math.abs(_m.scale.z || 1); } }
+          } catch (e) {}
+          const _want = waterMat(w, d);   // ٨٧١: المقاس من هندسة الميش نفسه
+          if (_m.material !== _want) { _m.material = _want; _want.needsUpdate = true; }
+        }
+      }
+      S.waterMeshes = _n;
+    }
+    // ٧٧٤: حركة سطح الميه — إزاحة بطيئة على المحورين
+    for (const _k in (S.waterMats || {})) {           // ٨٧١: كل مقاسات الميّة بتتحرك
+      const _mm = S.waterMats[_k];
+      if (!_mm || !_mm.map) continue;
+      const t = _mm.map;
+      t.offset.y = (t.offset.y + 0.0016) % 1;
+      t.offset.x = (t.offset.x + 0.0004) % 1;
     }
   },
 });

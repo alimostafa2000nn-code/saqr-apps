@@ -1,15 +1,16 @@
 // economy.js — الاقتصاد والتقدم: خبرة ومستوى، عملة، إحصائيات، سجل مباريات، مهام، مكافآت.
 // وحدة مستقلة: بتسجّل نفسها، بتقرا من ctx (P/W/bots) وبتشتغل من غير باقي الوحدات.
 // التخزين: localStorage['maydan_economy_v1'] فقط. النصوص: www/assets/i18n/strings_economy.json.
+import * as ICO from '../ui/icons.js';
 import { register, EV, on, emit, AD, clamp, hash } from '../shared.js';
 import { WEAPONS } from '../data.js';
 import * as modesMod from './modes.js';
 import { W as WEAP, takeWeapon, giveAmmo } from './weapons.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import STR from '../../www/assets/i18n/strings_economy.json';
-import CAT from '../../www/assets/economy/catalog.json';
-import CHARS from '../../www/assets/chars/variants.json';
+import STR from '../../www/assets/i18n/strings_economy.json' with { type: 'json' };
+import CAT from '../../www/assets/economy/catalog.json' with { type: 'json' };
+import CHARS from '../../www/assets/chars/variants.json' with { type: 'json' };
 import { paintVariant, make as makeChar, forget as forgetChar } from './character.js';   // نفس مسار اللعبة: تلوين + تكستشرات العائلة + وش نضيف
 import { build as buildWpnMesh, glbKeyFor } from './wpnmesh.js';   // ميشات الأسلحة الحقيقية (assets/wpn)
 import { count as invCount, removeItem as invRemove } from './lootinv.js';   // مكونات C4 من شنطة الماتش
@@ -951,7 +952,7 @@ export function showPreview(id) {
     '<div class="pnote">' + tr('cosmetic_only', 'شكل بس، مفيش أي تأثير على اللعب') + '</div>' +
     '<div class="prow">' +
     (has ? '<span class="done">' + tr('owned', 'عندك') + '</span>'
-      : '<button class="btn' + (P.coins >= it.price ? '' : ' off') + '" data-prevbuy="' + it.id + '">' + n(it.price) + ' 🪙</button>') +
+      : '<button class="btn' + (P.coins >= it.price ? '' : ' off') + '" data-prevbuy="' + it.id + '">' + n(it.price) + ' ' + ICO.coin + '</button>') +
     '<button class="btn off" data-prevclose="1">' + tr('close', 'قفل') + '</button></div>' +
     '</div>';
   el2.classList.add('on');
@@ -1902,7 +1903,7 @@ function tabProgress() {
   return '' +
     '<div class="card"><div class="row"><div><div class="k">' + tr('lvl', 'المستوى') + '</div>' +
     '<div class="v" style="font-size:26px">' + n(P.level) + '</div></div>' +
-    '<div style="text-align:left"><div class="k">' + tr('coins', 'العملة') + '</div><div class="v">' + n(P.coins) + ' 🪙</div></div></div>' +
+    '<div style="text-align:left"><div class="k">' + tr('coins', 'العملة') + '</div><div class="v">' + n(P.coins) + ' ' + ICO.coin + '</div></div></div>' +
     '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
     '<div class="k" style="margin-top:6px">' + n(have) + ' / ' + n(need) + ' ' + tr('xp', 'خبرة') + '</div></div>' +
     '<div class="card"><div class="row"><b>' + tr('stats', 'إحصائياتي') + '</b><span class="k">' +
@@ -1936,7 +1937,7 @@ function missionRow(m) {
       : '<span class="miss">' + n(m.prog) + '/' + n(m.goal) + '</span>');
   return '<div class="card"><div class="row"><div>' + tr(m.id, m.id) + '</div>' + btn + '</div>' +
     '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
-    '<div class="k" style="margin-top:6px">' + n(m.coins) + ' 🪙 · ' + n(m.xp) + ' ' + tr('xp', 'خبرة') + '</div></div>';
+    '<div class="k" style="margin-top:6px">' + n(m.coins) + ' ' + ICO.coin + ' · ' + n(m.xp) + ' ' + tr('xp', 'خبرة') + '</div></div>';
 }
 
 function tabShop() {
@@ -1950,13 +1951,13 @@ function tabShop() {
       '<div><div>' + it.name + (it.seasonal ? ' <span class="k">(' + tr('seasonal', 'موسمي') + ')</span>' : '') + '</div>' +
       '<div class="k">' + tr('r_' + it.rarity, it.rarity) + ' · ' + tr('t_' + it.type, it.type) + '</div></div></div>' +
       (has ? '<span class="done">' + tr('owned', 'عندك') + '</span>'
-        : '<button class="btn' + (can ? '' : ' off') + '" data-buy="' + it.id + '">' + n(it.price) + ' 🪙</button>') +
+        : '<button class="btn' + (can ? '' : ' off') + '" data-buy="' + it.id + '">' + n(it.price) + ' ' + ICO.coin + '</button>') +
       '</div>' +
       '<div class="row" style="margin-top:6px"><button class="btn off" data-prev="' + it.id + '">' + tr('preview', 'معاينة') + '</button>' +
       '<span class="k">' + tr('cosmetic_only', 'شكل بس، مفيش أي تأثير على اللعب') + '</span></div></div>';
   }).join('');
   const skins = ITEMS.filter(i => i.type === 'weapon').length;
-  return '<div class="card"><div class="row"><b>' + tr('shop', 'المتجر') + '</b><span class="k">' + n(P.coins) + ' 🪙</span></div>' +
+  return '<div class="card"><div class="row"><b>' + tr('shop', 'المتجر') + '</b><span class="k">' + n(P.coins) + ' ' + ICO.coin + '</span></div>' +
     '<div class="k" style="margin-top:4px">' + tr('shop_hint', 'بيتغير كل يوم. كله بعملة اللعب، مفيش فلوس حقيقية.') + '</div></div>' +
     rows +
     '<div class="card"><div class="row"><span>' + tr('wpn_skins', 'سكنات سلاح متاحة') + '</span><b>' + n(skins) + '</b></div></div>' +
@@ -1972,7 +1973,7 @@ function tabAch() {
       (hidden ? tr('hidden_name', '؟؟؟') : a.name) + '</div>' +
       '<span class="tag ' + (has ? 'on' : 'off') + '">' + (has ? '✓ ' + tr('unlocked', 'اتفتحت') : tr('locked', 'مقفولة')) + '</span>' +
       '</div><div class="k" style="margin-top:4px">' +
-      (hidden ? tr('hidden_desc', 'إنجاز مخفي، اعمله وهو بيتفتح') : a.desc) + ' · ' + n(a.coins) + ' 🪙</div></div>';
+      (hidden ? tr('hidden_desc', 'إنجاز مخفي، اعمله وهو بيتفتح') : a.desc) + ' · ' + n(a.coins) + ' ' + ICO.coin + '</div></div>';
   }).join('');
   const got = ACH.filter(a => P.ach[a.id]).length;
   return '<div class="card"><div class="row"><b>' + tr('ach', 'الإنجازات') + '</b><span class="k">' + n(got) + '/' + n(ACH.length) + '</span></div></div>' + list;
@@ -1988,7 +1989,7 @@ function tabSeason() {
     const item = SEASON.itemTiers.indexOf(t) >= 0;
     rows += '<div class="card"><div class="row"><div>' + tr('tier', 'مستوى') + ' ' + n(t) + (item ? ' · ' + tr('box', 'صندوق') : '') + '</div>' +
       (got ? '<span class="done">' + tr('claimed', 'اتاخدت') + '</span>'
-        : (done ? '<button class="btn" data-season="' + t + '">' + tr('claim', 'استلم') + ' ' + n(SEASON.coins) + ' 🪙</button>'
+        : (done ? '<button class="btn" data-season="' + t + '">' + tr('claim', 'استلم') + ' ' + n(SEASON.coins) + ' ' + ICO.coin + '</button>'
           : '<span class="miss">' + n(t * SEASON.step) + ' ' + tr('xp', 'خبرة') + '</span>')) + '</div></div>';
   }
   return '<div class="card"><div class="row"><b>' + tr('season', 'باس الموسم') + '</b><span class="k">' + tr('tier', 'مستوى') + ' ' + n(tier) + '</span></div>' +
@@ -2162,10 +2163,11 @@ function lookChip(part, val, cur, label) {
 }
 
 function tabItems() {
-  const types = ['weapon', 'outfit', 'helmet', 'chute', 'vehicle', 'frame', 'title', 'emote'];
+  // قرار ٩:٠١ — مفيش عربيات في اللعبة، فقسم «دهان عربية» اتشال من المتجر
+  const types = ['weapon', 'outfit', 'helmet', 'chute', 'frame', 'title', 'emote'];
   const names = {
     weapon: tr('t_weapon', 'سكن سلاح'), outfit: tr('t_outfit', 'لبس'), helmet: tr('t_helmet', 'خوذة'),
-    chute: tr('t_chute', 'مظلة'), vehicle: tr('t_vehicle', 'دهان عربية'), frame: tr('t_frame', 'إطار'), title: tr('t_title', 'لقب'),
+    chute: tr('t_chute', 'مظلة'), frame: tr('t_frame', 'إطار'), title: tr('t_title', 'لقب'),
     emote: tr('t_emote', 'إيموت'),
   };
   let out = lookCard();
@@ -2256,7 +2258,7 @@ function tabHistory() {
       '<div class="row" style="margin-top:6px"><span>' + res + '</span>' +
       '<span>' + n(h.kills) + ' ' + tr('kills', 'قتلات') + ' · ' + n(h.deaths) + ' ' + tr('deaths', 'موت') +
       ' · ' + n(h.acc) + '٪</span></div>' +
-      '<div class="k" style="margin-top:4px">+' + n(h.xp) + ' ' + tr('xp', 'خبرة') + ' · +' + n(h.coins) + ' 🪙</div></div>';
+      '<div class="k" style="margin-top:4px">+' + n(h.xp) + ' ' + tr('xp', 'خبرة') + ' · +' + n(h.coins) + ' ' + ICO.coin + '</div></div>';
   }).join('');
 }
 
@@ -2395,10 +2397,10 @@ function showSummary(sum) {
   lines.push('<div class="res ' + (sum.win ? 'win' : 'lose') + '">' + res + '</div>');
   if (r0.kills != null) lines.push('<div class="sc">' + n(r0.kills) + ' ' + tr('kills', 'قتلات') + ' · ' + n(r0.deaths || 0) + ' ' + tr('deaths', 'موت') +
     (sum.rank > 0 ? ' · ' + tr('rank_n', 'ترتيب') + ' ' + n(sum.rank) : '') + '</div>');
-  lines.push('<div class="big">+' + n(sum.xp) + ' ' + tr('xp', 'خبرة') + ' · +' + n(sum.coins) + ' 🪙</div>');
+  lines.push('<div class="big">+' + n(sum.xp) + ' ' + tr('xp', 'خبرة') + ' · +' + n(sum.coins) + ' ' + ICO.coin + '</div>');
   if (sum.rankUp) lines.push('<div class="l">' + tr('rank_up', 'طلعت رتبة') + ': ' + sum.rankUp + '</div>');
   for (const sk of (sum.skins || [])) lines.push('<div class="l">' + tr('new_skin', 'سكن جديد') + ': ' + sk.name + '</div>');
-  if (sum.leftMoney) lines.push('<div class="l">' + tr('left_money', 'فلوس الماتش') + ': ' + n(sum.leftMoney) + ' → +' + n(sum.matchCoins || 0) + ' 🪙</div>');
+  if (sum.leftMoney) lines.push('<div class="l">' + tr('left_money', 'فلوس الماتش') + ': ' + n(sum.leftMoney) + ' → +' + n(sum.matchCoins || 0) + ' ' + ICO.coin + '</div>');
   if (sum.assists) lines.push('<div class="l">' + tr('assists', 'مساعدات') + ': ' + n(sum.assists) + '</div>');
   if (sum.firstWin) lines.push('<div class="l">' + tr('first_win', 'أول فوز النهاردة، بونص زيادة') + '</div>');
   if (sum.levels && sum.levels.length) lines.push('<div class="l">' + tr('level_up', 'طلعت مستوى') + ' ' + n(sum.level) + '</div>');

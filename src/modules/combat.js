@@ -49,7 +49,7 @@ export const ZONE = {
   shrinkS: 40,       // مدة القفل نفسه
   holdS: 45,         // راحة بعد كل قفل
   radii: [0.92, 0.62, 0.40, 0.18],   // نصف القطر كنسبة من نصف الخريطة، مرحلة ورا مرحلة
-  dps: [1, 1.6, 2.4],                // ضرر في الثانية بره الدايرة — خفيف بالقصد
+  dps: [2, 6, 14, 30],               // ضرر في الثانية بره الدايرة — الدايرة بتقتل (طلب علي ٨:٤٨)
   wallH: 60,         // ارتفاع الحاجز الأزرق
   wallAlpha: 0.16,   // شفافية الحاجز (كان ٠.١ ومكانش بيبان على الرمل)
   ringH: 1.6,        // حلقة فاتحة على الأرض عشان الحد يبان وانت بعيد
@@ -68,15 +68,19 @@ export function zoneAt(sec, half) {
   if (!(sec >= ZONE.startS)) return { active: false, phase: -1, r: R[0], dps: 0, shrinking: false, t: 0 };
   const per = ZONE.shrinkS + ZONE.holdS;
   const k = Math.floor((sec - ZONE.startS) / per);
+  /* الضرر بيزيد مع الوقت: أول ما الدايرة تشتغل بيبدأ من ضرر المرحلة،
+     وبعد ٣ دقايق جوّه الدايرة بيبقى ×٣ — اللي بره بيموت (طلب علي ٨:٤٨) */
+  const ramp = 1 + Math.min(2, Math.max(0, (sec - ZONE.startS) / 120));
+  const D = (i) => Math.round((ZONE.dps[Math.min(i, ZONE.dps.length - 1)] || 0) * ramp * 10) / 10;
   // آخر مرحلة: الدايرة بتفضل على أصغر قطر — مفيش لوب بيرجّعها تكبر تاني
   if (k >= R.length - 1) return { active: true, phase: R.length - 2, r: R[R.length - 1],
-    dps: ZONE.dps[ZONE.dps.length - 1], shrinking: false, t: 1 };
+    dps: D(ZONE.dps.length - 1), shrinking: false, t: 1 };
   const into = (sec - ZONE.startS) - k * per;
   const i = Math.min(k, R.length - 2);
   const shrinking = into < ZONE.shrinkS;
   const t = Math.min(1, into / ZONE.shrinkS);
   const r = shrinking ? R[i] + (R[i + 1] - R[i]) * easeIO(t) : R[i + 1];
-  const dps = ZONE.dps[Math.min(i, ZONE.dps.length - 1)];
+  const dps = D(i);
   return { active: true, phase: i, r, dps, shrinking, t: +t.toFixed(3) };
 }
 
@@ -435,6 +439,12 @@ export function bloodBurst(pos, wid, normal) {
   if (!pos) return null;
   const p = bloodProfile(wid);
   const n = normal || { x: 0, y: 0.35, z: 0 };
+  /* سحابة دم على الجسم (٧٠px ≈ ٥.٥٪ من الشاشة، من فيديو ببجي)
+     consumed by: impactfx.bloodCloud — نفس اللحظة اللي الدم بيتولد فيها */
+  try {
+    const F = (typeof window !== 'undefined') ? window.__IMPACTFX : null;
+    if (F && typeof F.bloodCloud === 'function') F.bloodCloud(pos, { dist: 4, color: 0x8e1410 });
+  } catch (e) {}
   let parts = 0, decal = null;
   // impactfx/decals مش مسجّلين في الـregistry (main.js بيستوردهم للـside effects بس)
   // فبناخدهم من الـwindow اللي بيحطوه بنفسهم، وبعدين الـregistry كاحتياطي

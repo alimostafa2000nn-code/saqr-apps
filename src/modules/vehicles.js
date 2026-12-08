@@ -13,7 +13,7 @@ import { register, clamp, AD, emit, on } from '../shared.js';
 import { WEAPONS } from '../data.js';
 import { t } from '../strings.js';
 import { damage as hurtPlayer } from './player.js';
-import VSTR from '../../www/assets/i18n/strings_vehicles.json';
+import VSTR from '../../www/assets/i18n/strings_vehicles.json' with { type: 'json' };
 
 const ASSET = 'assets/veh/';
 const RAD = Math.PI / 180;
@@ -280,6 +280,9 @@ function buildModel(src, spec) {
   const kill = bodyMeshes.concat(glassMeshes);
   for (const m of kill) { if (m.parent) m.parent.remove(m); try { m.geometry.dispose(); } catch (e) {} }
   if (gBody) {
+    // ٨٦٢: نورمالز الجسم بعد الدمج مكسورة — قياس على المشهد: median 0° بس p90 ١٠٩°
+    // و٦٪ من المثلثات فوق ٧٥° (زي مشكلة الشخصيات بالظبط). بنعيد حسابها من الهندسة.
+    try { gBody.computeVertexNormals(); } catch (e) {}
     const m = new THREE.Mesh(gBody, new THREE.MeshLambertMaterial({ vertexColors: true }));
     m.castShadow = true; m.receiveShadow = true; m.name = 'veh_body';
     src.add(m);
@@ -1121,102 +1124,6 @@ const PROC = {
     pWheel(g, 'wheel_front', 0, r, -1.12, r, 0.13);
     pWheel(g, 'wheel_rl', -0.56, r, 0.95, r, 0.14);
     pWheel(g, 'wheel_rr', 0.56, r, 0.95, r, 0.14);
-    return g;
-  },
-  /* دبابة: هيكل عريض + برج بيلف + مدفع */
-  tank(spec) {
-    const g = new THREE.Group(), P = spec.paint, r = 0.52;
-    g.add(hullBody([
-      { z: -3.05, hw: 1.30, y0: 0.62, y1: 1.10, r: 0.10 },
-      { z: -2.55, hw: 1.45, y0: 0.55, y1: 1.42, r: 0.12 },
-      { z: -1.20, hw: 1.48, y0: 0.52, y1: 1.52, r: 0.12 },
-      { z: 0.60, hw: 1.48, y0: 0.52, y1: 1.52, r: 0.12 },
-      { z: 2.30, hw: 1.44, y0: 0.55, y1: 1.44, r: 0.12 },
-      { z: 3.05, hw: 1.28, y0: 0.62, y1: 1.20, r: 0.10 },
-    ], P));
-    /* الجنازير */
-    for (const sx of [-1, 1]) {
-      pBox(g, 0.46, 0.86, 5.80, sx * 1.30, 0.46, 0, 0x24241f);
-      for (let k = 0; k < 5; k++) pBox(g, 0.52, 0.30, 0.42, sx * 1.32, 0.34, -2.20 + k * 1.10, 0x3a3a33);
-    }
-    /* البرج بيلف */
-    const tur = new THREE.Group();
-    tur.name = 'turret';
-    const tBody = hullBody([
-      { z: -1.05, hw: 0.78, y0: 1.52, y1: 2.02, r: 0.10 },
-      { z: -0.30, hw: 0.92, y0: 1.52, y1: 2.20, r: 0.12 },
-      { z: 0.75, hw: 0.90, y0: 1.52, y1: 2.18, r: 0.12 },
-      { z: 1.35, hw: 0.74, y0: 1.52, y1: 2.00, r: 0.10 },
-    ], P);
-    tur.add(tBody);
-    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.12, 3.30, 12), new THREE.MeshLambertMaterial({ color: 0x2f3129 }));
-    barrel.rotation.x = Math.PI / 2;
-    barrel.position.set(0, 1.95, -1.85);
-    tur.add(barrel);
-    const muzzle = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.34, 12), new THREE.MeshLambertMaterial({ color: 0x22241e }));
-    muzzle.rotation.x = Math.PI / 2;
-    muzzle.position.set(0, 1.95, -3.42);
-    tur.add(muzzle);
-    g.add(tur);
-    pWheels4(g, 1.30, -2.20, 2.20, 0.34, 0.16);
-    return g;
-  },
-  /* مدرعة APC: هيكل عالي + برج رشاش صغير */
-  apc(spec) {
-    const g = new THREE.Group(), P = spec.paint, r = 0.46;
-    g.add(hullBody([
-      { z: -2.70, hw: 1.12, y0: 0.62, y1: 1.24, r: 0.10 },
-      { z: -2.30, hw: 1.24, y0: 0.52, y1: 1.62, r: 0.12 },
-      { z: -1.70, hw: 1.26, y0: 0.50, y1: 2.02, r: 0.14 },
-      { z: 0.90, hw: 1.26, y0: 0.50, y1: 2.08, r: 0.14 },
-      { z: 2.35, hw: 1.22, y0: 0.54, y1: 1.96, r: 0.12 },
-      { z: 2.75, hw: 1.10, y0: 0.62, y1: 1.80, r: 0.10 },
-    ], P));
-    g.add(hullBody([
-      { z: -2.28, hw: 1.02, y0: 1.30, y1: 1.58, r: 0.05 },
-      { z: -1.78, hw: 1.02, y0: 1.30, y1: 1.94, r: 0.05 },
-    ], 0x223040, true));
-    const tur = new THREE.Group();
-    tur.name = 'turret';
-    tur.add(hullBody([
-      { z: -0.55, hw: 0.52, y0: 2.06, y1: 2.34, r: 0.08 },
-      { z: 0.10, hw: 0.58, y0: 2.06, y1: 2.44, r: 0.08 },
-      { z: 0.70, hw: 0.52, y0: 2.06, y1: 2.32, r: 0.08 },
-    ], P));
-    const mg = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 1.10, 8), new THREE.MeshLambertMaterial({ color: 0x2a2c26 }));
-    mg.rotation.x = Math.PI / 2;
-    mg.position.set(0, 2.28, -1.05);
-    tur.add(mg);
-    g.add(tur);
-    pLights(g, 1.12, 1.06, -2.68, 2.73);
-    pWheels4(g, 1.18, -1.85, 1.80, r, 0.32);
-    return g;
-  },
-  /* مدفع مسحوب: قاعدة + عجل + سبطانة */
-  cannon(spec) {
-    const g = new THREE.Group(), P = spec.paint, r = 0.40;
-    const bed = new THREE.Mesh(new THREE.BoxGeometry(0.90, 0.26, 2.30), new THREE.MeshLambertMaterial({ color: P }));
-    bed.position.set(0, 0.62, 0.15);
-    g.add(bed);
-    const shield = new THREE.Mesh(new THREE.BoxGeometry(1.50, 0.80, 0.10), new THREE.MeshLambertMaterial({ color: P }));
-    shield.position.set(0, 1.02, -0.62);
-    shield.rotation.x = -0.18;
-    g.add(shield);
-    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.10, 2.60, 12), new THREE.MeshLambertMaterial({ color: 0x2b2d27 }));
-    barrel.rotation.x = Math.PI / 2 - 0.12;
-    barrel.position.set(0, 1.12, -1.55);
-    g.add(barrel);
-    for (const sx of [-1, 1]) {
-      const w = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.14, 14), new THREE.MeshLambertMaterial({ color: 0x1b1b1b }));
-      w.rotation.z = Math.PI / 2;
-      w.position.set(sx * 0.78, r, 0.10);
-      g.add(w);
-      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 1.70), new THREE.MeshLambertMaterial({ color: P }));
-      leg.position.set(sx * 0.42, 0.30, 1.05);
-      leg.rotation.y = sx * 0.16;
-      g.add(leg);
-    }
-    pWheel(g, 'wheel_rear', 0, r * 0.6, 1.10, r * 0.6, 0.10);
     return g;
   },
   /* دبابة: هيكل عريض + برج بيلف + مدفع */

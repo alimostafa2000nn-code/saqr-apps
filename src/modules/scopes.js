@@ -31,10 +31,48 @@ const OPTICS = {
   '4x':    { ar: '٤×', ret: 'reticle_4x.png', zmin: 3,    zmax: 4, z: 4 },
   '6x':    { ar: '٦×', ret: 'reticle_6x.png', zmin: 4.5,  zmax: 6, z: 6 },
   '8x':    { ar: '٨×', ret: 'reticle_8x.png', zmin: 6,    zmax: 8, z: 8 },
-  // ١٥× للسنايبر الثقيل، و٤× حراري: نفس شبكة الـ٨× والـ٦× لأن مفيش أصل شبكة جديد
-  '15x':   { ar: '١٥×', ret: 'reticle_8x.png', zmin: 11,   zmax: 15, z: 15 },
-  '4x_thermal': { ar: '٤× حراري', ret: 'reticle_6x.png', zmin: 3, zmax: 4, z: 4, thermal: 1 },
+  // ١٥× للأوم (AWM) بس، وشبكتها مرسومة في الكود (gen15x) لأن مفيش أصل PNG ليها
+  '15x':   { ar: '١٥×', ret: 'gen15x', zmin: 11,   zmax: 15, z: 15 },
 };
+
+// شبكة ١٥×: مرسومة على كانفس (مفيش أصل PNG) — صليب رفيع + نقط ميل + شجرة تحت المركز
+function genReticle(kind) {
+  if (typeof document === 'undefined') return '';
+  const N = 512, c = document.createElement('canvas'); c.width = c.height = N;
+  const x = c.getContext('2d'); if (!x) return '';
+  const m = N / 2;
+  x.clearRect(0, 0, N, N);
+  x.strokeStyle = 'rgba(8,10,8,.95)'; x.fillStyle = 'rgba(8,10,8,.95)';
+  // صليب رفيع كامل
+  x.lineWidth = 1.6;
+  x.beginPath(); x.moveTo(m, 8); x.lineTo(m, N - 8); x.moveTo(8, m); x.lineTo(N - 8, m); x.stroke();
+  // أعمدة تخينة من الحواف للمنتصف
+  x.lineWidth = 4.5;
+  x.beginPath();
+  x.moveTo(m, 8); x.lineTo(m, m * 0.42); x.moveTo(m, N - 8); x.lineTo(m, m * 1.58);
+  x.moveTo(8, m); x.lineTo(m * 0.42, m); x.moveTo(N - 8, m); x.lineTo(m * 1.58, m);
+  x.stroke();
+  // نقط ميل على المحورين كل ٣٢ بكسل
+  for (let i = 1; i <= 6; i++) {
+    const d = i * 32;
+    for (const [px, py] of [[m, m - d], [m, m + d], [m - d, m], [m + d, m]]) {
+      x.beginPath(); x.arc(px, py, 1.9, 0, 6.284); x.fill();
+    }
+  }
+  // شجرة تحت المركز (هاش أفقي بيتوسّع)
+  x.lineWidth = 1.3;
+  for (let i = 1; i <= 5; i++) {
+    const dy = m + 40 + i * 30, w = i * 13;
+    x.beginPath(); x.moveTo(m - w, dy); x.lineTo(m + w, dy); x.stroke();
+    for (const px of [m - w, m - w / 2, m + w / 2, m + w]) { x.beginPath(); x.arc(px, dy, 1.6, 0, 6.284); x.fill(); }
+  }
+  return c.toDataURL('image/png');
+}
+
+// الزوم بإيد اللاعب على ٦×/٨×/١٥× بس — زي ببجي موبايل. ٢× و٣× و٤× والريد دوت
+// والهولو تكبيرهم ثابت: شريط الزوم بيتخفي عليهم ومفيش حاجة تقدر تغيّره.
+const ZOOMABLE = ['6x', '8x', '15x'];
+
 const ZERO_STEPS = [100, 200, 300, 400, 500, 600, 700, 800];
 
 const S = {
@@ -147,8 +185,8 @@ function build() {
 function paint() {
   if (!S.ready) return;
   const o = S.optic || OPTICS['4x'];
-  S.R.ret.src = S.base + 'reticles/' + o.ret;
-  const multi = o.zmax > o.zmin;
+  S.R.ret.src = /^gen/.test(o.ret) ? genReticle(o.ret) : S.base + 'reticles/' + o.ret;
+  const multi = o.zmax > o.zmin && ZOOMABLE.indexOf(S.id) >= 0;
   S.R.zoom.classList.toggle('off', !multi);
   S.R.zlbl.textContent = fmt(S.zShown) + '×';
   S.R.zlbl.style.display = multi ? '' : 'none';
@@ -176,6 +214,8 @@ function applyFov() {
 
 export function setZoom(z) {
   const o = S.optic || OPTICS['4x'];
+  // عدسة ثابتة؟ التكبير بتاعها مالوش تغيير — بترجع قيمتها زي ما هي.
+  if (ZOOMABLE.indexOf(S.id) < 0) return S.z;
   const v = clamp(+z || o.z, o.zmin, o.zmax);
   S.z = v;
   if (!S.open) S.zShown = v;
@@ -196,6 +236,10 @@ export function setOptic(id) {
 
 export function open(id) {
   build();
+  // الأساس = زاوية الكاميرا في وضع التصويب المستقر، بتتقرأ من اللعبة عند كل فتح
+  // (main.js بيبعت دالة بترجّع FOVBASE − ١٠، أو قيمة combat.adsFov لو موجودة).
+  // كده تغيير الـFOV من الإعدادات بيمشي مع الزوم بدل ما يتقاس على ٦٠ الثابتة.
+  if (S.baseFovFn) { const v = +S.baseFovFn(); if (v > 5 && v < 170) S.baseFov = v; }
   if (id) setOptic(id);
   else if (!S.optic) setOptic('4x');
   if (!S.open && S.camera) S.savedFov = S.camera.fov;
@@ -279,7 +323,8 @@ export function init(ctx) {
   S.camera = ctx.camera || null;
   S.weapon = ctx.weapon || null;
   if (ctx.opticBase) S.base = String(ctx.opticBase).replace(/\/*$/, '/');
-  if (+ctx.baseFov > 0) S.baseFov = +ctx.baseFov;
+  if (typeof ctx.baseFov === 'function') S.baseFovFn = ctx.baseFov;
+  else if (+ctx.baseFov > 0) S.baseFov = +ctx.baseFov;
   if (ctx.mask != null) S.mask = clamp(+ctx.mask, 0, 1);
   build();
   if (S.el) S.el.style.setProperty('--mask', S.mask);
@@ -306,3 +351,15 @@ export function update(dt) {
 }
 
 export default { init, update, setZoom, open, close, toggle, zeroing };
+
+// جدول التحقق: لكل عدسة، التكبير وزاوية المجال اللي الكاميرا المفروض تاخدها.
+export function fovTable(baseFov) {
+  const b = +baseFov > 0 ? +baseFov : S.baseFov;
+  const rows = [];
+  for (const id in OPTICS) {
+    const o = OPTICS[id];
+    rows.push({ id, zoom: o.z, zmin: o.zmin, zmax: o.zmax,
+      zoomable: ZOOMABLE.indexOf(id) >= 0, fov: +fovFor(o.z).toFixed(3) });
+  }
+  return { baseFov: b, rows };
+}

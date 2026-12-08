@@ -7,7 +7,11 @@ import java.io.OutputStream;
 import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.NetworkInterface;
+import java.net.DatagramPacket;
+import java.net.DatagramSocket;
+import java.net.InetSocketAddress;
 import java.net.ServerSocket;
+import java.net.SocketTimeoutException;
 import java.net.Socket;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -44,6 +48,17 @@ public class NetPump {
   private Socket solo;               // وضع العميل: سوكت واحدة للسيرفر
   private volatile boolean running = false;
   private int nextId = 1;
+
+  /* ---- الاكتشاف التلقائي على الشبكة المحلية (UDP broadcast) ---- */
+  private static final int DISC_PORT = 47821;
+  private static final String DISC_Q = "MAYDAN?";
+  private static final String DISC_A = "MAYDAN!";
+  private DatagramSocket discSock;          // المضيف: بيسمع الأسئلة
+  private DatagramSocket scanSock;          // العميل: بيسأل
+  private volatile boolean announcing = false;
+  private volatile boolean scanning = false;
+  private volatile String foundIp = "";
+  private volatile int foundPort = 0;
 
   /* ------------------------------------------------------------------ */
   private final class Conn {
@@ -219,7 +234,97 @@ public class NetPump {
     return b.toString();
   }
 
+  /* ---------------- الاكتشاف التلقائي ---------------- */
+
+  /** المضيف: بيرد على أي حد بيسأل «مين فيه غرفة؟» بعنوانه وبورت اللعبة. */
+  public synchronized void announce(final int gamePort) {
+    stopAnnounce();
+    announcing = true;
+    Thread t = new Thread(new Runnable() {
+      public void run() {
+        try {
+          DatagramSocket s = new DatagramSocket(null);
+          s.setReuseAddress(true);
+          s.bind(new InetSocketAddress(DISC_PORT));
+          discSock = s;
+          s.setSoTimeout(600);
+          byte[] buf = new byte[64];
+          while (announcing) {
+            try {
+              DatagramPacket p = new DatagramPacket(buf, buf.length);
+              s.receive(p);
+              String msg = new String(p.getData(), 0, p.getLength(), "UTF-8").trim();
+              if (!DISC_Q.equals(msg)) continue;
+              byte[] out = (DISC_A + gamePort).getBytes("UTF-8");
+              s.send(new DatagramPacket(out, out.length, p.getAddress(), p.getPort()));
+            } catch (SocketTimeoutException te) { /* عادي: بنلف تاني */ }
+            catch (Throwable e) { if (!announcing) break; }
+          }
+        } catch (Throwable e) { }
+      }
+    });
+    t.setDaemon(true); t.start();
+  }
+
+  public synchronized void stopAnnounce() {
+    announcing = false;
+    try { if (discSock != null) discSock.close(); } catch (Throwable t) { }
+    discSock = null;
+  }
+
+  /** العميل: بيسأل على الشبكة وبيحفظ أول غرفة ترد. */
+  public synchronized void discover() {
+    stopDiscover();
+    scanning = true;
+    foundIp = ""; foundPort = 0;
+    Thread t = new Thread(new Runnable() {
+      public void run() {
+        DatagramSocket s = null;
+        try {
+          s = new DatagramSocket();
+          scanSock = s;
+          s.setBroadcast(true);
+          s.setSoTimeout(400);
+          byte[] q = DISC_Q.getBytes("UTF-8");
+          byte[] buf = new byte[64];
+          long until = System.currentTimeMillis() + 15000;   // ١٥ ثانية وبس
+          while (scanning && System.currentTimeMillis() < until) {
+            try {
+              s.send(new DatagramPacket(q, q.length, InetAddress.getByName("255.255.255.255"), DISC_PORT));
+              DatagramPacket p = new DatagramPacket(buf, buf.length);
+              s.receive(p);
+              String msg = new String(p.getData(), 0, p.getLength(), "UTF-8").trim();
+              if (!msg.startsWith(DISC_A)) continue;
+              int port = 0;
+              try { port = Integer.parseInt(msg.substring(DISC_A.length()).trim()); } catch (Throwable e2) { }
+              foundIp = p.getAddress().getHostAddress();
+              foundPort = port;
+              break;
+            } catch (SocketTimeoutException te) { /* بنعيد السؤال */ }
+            catch (Throwable e) { if (!scanning) break; }
+          }
+        } catch (Throwable e) { }
+        finally { try { if (s != null) s.close(); } catch (Throwable t2) { } }
+        scanning = false;
+      }
+    });
+    t.setDaemon(true); t.start();
+  }
+
+  public synchronized void stopDiscover() {
+    scanning = false;
+    try { if (scanSock != null) scanSock.close(); } catch (Throwable t) { }
+    scanSock = null;
+  }
+
+  /** آخر غرفة اتلقت: "ip|port" أو "" لو لسه. */
+  public String found() {
+    if (foundIp == null || foundIp.length() == 0) return "";
+    return foundIp + "|" + foundPort;
+  }
+
   public synchronized void stop() {
+    stopAnnounce(); stopDiscover();
     running = false;
     for (Conn c : new ArrayList<Conn>(conns.values())) c.close();
     conns.clear();

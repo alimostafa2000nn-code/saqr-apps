@@ -132,10 +132,13 @@ ok(ATT.effects('m416').suppressed === false, 'M416 مش مكتومة');
 // السكوبات الجديدة
 ATT.set('m416', 'optic', 'scope_15x');
 ATT.set('kar98k', 'optic', 'scope_15x');
-ok(ATT.effects('kar98k').engineOptic === '15x', 'منظار ١٥× بيتوصل بمحرك السكوب');
-ATT.set('kar98k', 'optic', 'scope_4x_thermal');
-ok(ATT.effects('kar98k').engineOptic === '4x_thermal', 'المنظار الحراري بيتوصل بمحرك السكوب');
-ATT.set('m416', 'optic', null); ATT.set('kar98k', 'optic', null);
+ATT.set('awm', 'optic', 'scope_15x');
+ok(ATT.effects('awm').engineOptic === '15x', 'منظار ١٥× بيتوصل بمحرك السكوب على الأوم');
+const _awmFits = WS.fitsFor(SPEC.awm || {}, WEAPONS.awm);
+const _k98Fits = WS.fitsFor(SPEC.kar98k || {}, WEAPONS.kar98k);
+ok(_awmFits.includes('scope_15x') && !_k98Fits.includes('scope_15x'), '١٥× للأوم بس مش للكار٩٨');
+ok(ATT.set('awm', 'optic', 'scope_4x_thermal') === false || ATT.effects('kar98k').optic !== 'scope_4x_thermal', 'المنظار الحراري اتشال من اللعبة');
+ATT.set('m416', 'optic', null); ATT.set('kar98k', 'optic', null); ATT.set('awm', 'optic', null);
 
 /* ---------- ٧) التوافق ---------- */
 const famasFits = WS.fitsFor(SPEC.famas || {}, WEAPONS.famas);
@@ -145,8 +148,8 @@ const shotFits = WS.fitsFor(SPEC.s12k || {}, WEAPONS.s12k);
 ok(shotFits.includes('choke') && shotFits.includes('duckbill') && !shotFits.includes('scope_4x'),
   'الشوزن بياخد شوك ومفرودة ومش بياخد منظار ٤×');
 const mosinFits = WS.fitsFor(SPEC.mosin || {}, WEAPONS.mosin);
-ok(mosinFits.includes('scope_15x') && mosinFits.includes('cheek_pad') && mosinFits.includes('bullet_loops'),
-  'الموسين بياخد ١٥× ووسادة خد وحلقات رصاص');
+ok(!mosinFits.includes('scope_15x') && mosinFits.includes('cheek_pad') && mosinFits.includes('bullet_loops'),
+  'الموسين بياخد وسادة خد وحلقات رصاص ومش بياخد ١٥×');
 
 /* ---------- ٨) تعديل الارتداد بعد الطلقة (بدون لمس main.js) ---------- */
 W.slots = ['m416', null]; W.slot = 0; W.id = 'm416'; W.def = { ...WEAPONS.m416 }; W.mag = 30;
@@ -184,28 +187,20 @@ W.mag = 29; ATT.update(0.016, 1003);
 ok(matDisposed >= 1, 'material الوميض القديم اتعمله dispose عند تغيير السلاح (' + matDisposed + ')');
 THREE.SpriteMaterial.prototype.dispose = _smatDispose;
 
-/* ---------- ٢٨٦: المرفقات بتتفتح بمستوى السلاح ---------- */
+/* ---------- ٢٠:٠٢: صفر أقفال — كل الأسلحة والمرفقات مفتوحة من الأول ---------- */
 const ATTmod = await import('../src/modules/attach.js');
-ok(ATTmod.slotReq('optic') === 1 && ATTmod.slotReq('mag') === 3 && ATTmod.slotReq('laser') === 6,
-  'ترتيب الفتح: عدسة ١ / مخزن ٣ / ليزر ٦');
-ok(ATTmod.isLocked('m416', 'mag') === false, 'من غير اقتصاد: كل حاجة مفتوحة (fallback)');
+const SL = ['optic', 'muzzle', 'mag', 'grip', 'stock', 'laser', 'light'];
+ok(SL.every(sl => ATTmod.slotReq(sl) === 1), 'كل الخانات محتاجة مستوى ١ (مفيش أقفال)');
 globalThis.__ECO = { weaponLevel: () => 1 };
-ok(ATTmod.isLocked('m416', 'optic') === false, 'مستوى ١: العدسة مفتوحة');
-ok(ATTmod.isLocked('m416', 'mag') === true, 'مستوى ١: المخزن مقفول');
-ok(ATTmod.killsLeft('m416', 'mag') === 20, 'المخزن محتاج ٢٠ قتلة من مستوى ١: ' + ATTmod.killsLeft('m416', 'mag'));
-globalThis.__ECO = { weaponLevel: () => 3 };
-ok(ATTmod.isLocked('m416', 'mag') === false && ATTmod.isLocked('m416', 'grip') === true,
-  'مستوى ٣: المخزن اتفتح والمقبض لسه مقفول');
-ok(ATTmod.killsLeft('m416', 'grip') === 10, 'المقبض محتاج ١٠ قتلات من مستوى ٣');
-ok(ATT.set('m416', 'grip', 'grip_vertical') === false, 'set بيرفض ملحق مقفول');
-globalThis.__ECO = { weaponLevel: () => 4 };
-ok(ATT.set('m416', 'grip', 'grip_vertical') === true, 'بعد المستوى ٤: set بيقبل المقبض');
+ok(SL.every(sl => ATTmod.isLocked('m416', sl) === false), 'حتى على مستوى ١: مفيش أي خانة مقفولة');
+ok(SL.every(sl => ATTmod.killsLeft('m416', sl) === 0), 'مفيش قتلات مطلوبة لأي خانة');
+ok(ATT.set('m416', 'grip', 'grip_vertical') === true, 'set بيقبل المقبض على مستوى ١');
 ATT.set('m416', 'grip', null);
-globalThis.__ECO = { weaponLevel: () => 1 };
-ATT.set('m416', 'mag', 'mag_ext');
-ok(ATT.get('m416').mag === null, 'ملحق مقفول مايتطبقش على السلاح');
+ok(ATT.set('m416', 'mag', 'ext_mag') === true, 'set بيقبل المخزن على مستوى ١');
+ok(ATT.get('m416').mag === 'ext_mag', 'المخزن اتطبق على السلاح');
+ATT.set('m416', 'mag', null);
 delete globalThis.__ECO;
-ok(ATTmod.isLocked('m416', 'laser') === false, 'بعد شيل الاقتصاد: رجع مفتوح');
+ok(ATTmod.isLocked('m416', 'laser') === false, 'بعد شيل الاقتصاد: لسه مفتوح');
 
 /* ---------- الكشاف: SpotLight واحد بس ---------- */
 {

@@ -14,8 +14,8 @@ import * as THREE from 'three';
 import { register, on, EV, game } from '../shared.js';
 
 export const MAX = 64;                       // سقف الجزيئات كلها (غبار + شرر) — رقم علي طلبه
-const DUST = 3, SPARK = 3;            // عدد الجزيئات لكل طلقة
-const LIFE = { dust: 0.55, spark: 0.26 };
+// عدد الجزيئات بقى لكل سطح في PROF تحت (الخرسانة ٣ غبار + ٤ شرر، المعدن شرر بس، الرمل غبار بس)
+const LIFE = { dust: 0.55, spark: 0.18 };   // الشرارة من فيديو ببجي: أقل من ٠.٢ ثانية
 
 const COL = {                          // لون الغبار حسب السطح
   sand: 0xd8c79f, dirt_road: 0xc9b48c, wood: 0x9b7a52, metal: 0xb3b9c0,
@@ -25,6 +25,35 @@ const COL = {                          // لون الغبار حسب السطح
 export function surfaceColor(kind) {
   const k = String(kind || '').toLowerCase();
   return COL[k] || COL.concrete;
+}
+
+/* بروفايل كل سطح — الشكل اللي بيطلع من نقطة الاصطدام (طلب علي ١٠:٢٣):
+   concrete/stone: غبار رمادي + شرر خفيف | metal: شرر برتقالي من غير غبار
+   wood: شظايا خشب صغيرة | sand: غبار بنّي بيطلع لفوق
+   consumed by: burst() تحت */
+const PROF = {
+  /* من فريم ببجي الحقيقي (ماين ١٠:٣٦): الشرارة البيضا هي الأساس على كل سطح،
+     مفيش تراب ومفيش سحابة غبار خالص، وعمرها أقل من ٠.٢ ثانية.
+     dust: 0 مقصود — لو رجعنا الغبار يوم، الرقم بيتغيّر من هنا وبس. */
+  concrete:  { dust: 0, spark: 3, sparkCol: 0xffffff, haloCol: 0xcfe4ff },
+  stone:     { dust: 0, spark: 3, sparkCol: 0xffffff, haloCol: 0xcfe4ff },
+  rock:      { dust: 0, spark: 3, sparkCol: 0xffffff, haloCol: 0xcfe4ff },
+  paving:    { dust: 0, spark: 3, sparkCol: 0xffffff, haloCol: 0xcfe4ff },
+  mud_brick: { dust: 0, spark: 3, sparkCol: 0xffffff, haloCol: 0xd6e6ff },
+  metal:     { dust: 0, spark: 4, sparkCol: 0xfff6c8, haloCol: 0xffe9a8, sparkSpeed: 1.7 },
+  wood:      { dust: 0, splinter: 3, splinterCol: 0x6b4a2a, spark: 3, sparkCol: 0xffffff, haloCol: 0xcfe4ff },
+  sand:      { dust: 0, spark: 3, sparkCol: 0xffffff, haloCol: 0xd9d2c2 },
+  dirt_road: { dust: 0, spark: 3, sparkCol: 0xffffff, haloCol: 0xd9d2c2 },
+  glass:     { dust: 0, spark: 4, sparkCol: 0xffffff, haloCol: 0xcfe8ff, sparkSpeed: 1.6 },
+};
+export function profileOf(kind) {
+  const k = String(kind || '').toLowerCase();
+  return PROF[k] || PROF.concrete;
+}
+export function particleCount(kind) {
+  const q = profileOf(kind);
+  // كل شرارة = قلب أبيض + هالة (٢ جزيئات)
+  return (q.dust || 0) + (q.spark || 0) * 2 + (q.splinter || 0);
 }
 
 let scene = null, tex = null, ready = false, cursor = 0;
@@ -80,47 +109,98 @@ function take() {                       // ring buffer: أقدم واحد بيت
   return p;
 }
 
-function emitOne(p, x, y, z, color, spark) {
+/* نوع الجزيء: 'dust' غبار | 'spark' شرارة | 'splinter' شظية خشب
+   consumed by: burst() */
+function emitOne(p, x, y, z, color, kind, opt) {
+  opt = opt || {};
+  const spark = kind === 'spark';
+  const halo = kind === 'halo';
   p.on = true; p.t = 0;
-  p.life = spark ? LIFE.spark : LIFE.dust;
+  p.kind = kind;
+  p.life = opt.life || (spark ? LIFE.spark : LIFE.dust);
   p.spark = spark;
   p.sp.visible = true;
   p.sp.position.set(x, y, z);
   p.sp.material.color.setHex(color);
-  p.sp.material.blending = spark ? THREE.AdditiveBlending : THREE.NormalBlending;
+  p.sp.material.blending = (spark || halo) ? THREE.AdditiveBlending : THREE.NormalBlending;
   p.sp.material.needsUpdate = true;
-  const sp = spark ? 1.9 : 0.75;                       // سرعة الطيران
+  const sp = opt.speed || (spark ? 1.9 : (halo ? 0.5 : (kind === 'splinter' ? 2.2 : 0.75)));
   p.vx = (Math.random() - .5) * sp;
-  p.vy = (Math.random() * 0.9 + 0.35) * (spark ? 1.6 : 0.9);
+  // الغبار على الرمل بيطلع لفوق، والباقي بيتقّل مع الجاذبية
+  const up = opt.rise != null ? opt.rise : (spark ? 1.6 : (halo ? 0.2 : 0.9));
+  p.vy = (Math.random() * 0.9 + 0.35) * up;
   p.vz = (Math.random() - .5) * sp;
-  p.s0 = spark ? 0.035 : 0.10 + Math.random() * 0.06;
-  p.s1 = spark ? 0.012 : 0.34 + Math.random() * 0.16;
-  p.a0 = spark ? 0.95 : 0.55;
+  p.g = opt.gravity != null ? opt.gravity : (spark ? 9.5 : (halo ? 0 : 1.4));
+  /* مقاس الشرارة من الفيديو: القلب ~٣٪ من عرض الشاشة عند مسافة قريبة (٠.١ م على ٢ م) */
+  if (opt.size) {
+    p.s0 = opt.size; p.s1 = opt.size * (spark ? 0.42 : 0.55);
+  } else {
+    p.s0 = spark ? 0.10 : (halo ? 0.17 : (kind === 'splinter' ? 0.03 + Math.random() * 0.02 : 0.10 + Math.random() * 0.06));
+    p.s1 = spark ? 0.04 : (halo ? 0.09 : (kind === 'splinter' ? 0.02 : 0.34 + Math.random() * 0.16));
+  }
+  p.a0 = spark ? 1 : (halo ? 0.38 : (kind === 'splinter' ? 0.9 : 0.55));
   p.sp.scale.setScalar(p.s0);
   p.sp.material.opacity = p.a0;
 }
 
 // نقطة اصطدام + اتجاه السطح (مش لازم متطبع) + نوع السطح
-export function burst(point, normal, kind) {
+export function burst(point, normal, kind, dist) {
   if (!point) return 0;
   if (!ensure()) return 0;
   stats.hits++;
+  const q = profileOf(kind);
   const n = normal && (normal.x || normal.y || normal.z) ? normal : { x: 0, y: 1, z: 0 };
   const L = Math.hypot(n.x, n.y, n.z) || 1;
   const nx = n.x / L, ny = n.y / L, nz = n.z / L;
-  const col = surfaceColor(kind);
+  const dustCol = q.dustCol != null ? q.dustCol : surfaceColor(kind);
   let made = 0;
-  for (let i = 0; i < DUST; i++) {
+  for (let i = 0; i < (q.dust || 0); i++) {
     const p = take();
-    emitOne(p, point.x + nx * 0.04, point.y + ny * 0.04, point.z + nz * 0.04, col, false);
+    emitOne(p, point.x + nx * 0.04, point.y + ny * 0.04, point.z + nz * 0.04, dustCol, 'dust', { rise: q.rise });
     made++;
   }
-  for (let i = 0; i < SPARK; i++) {
+  for (let i = 0; i < (q.splinter || 0); i++) {
     const p = take();
-    emitOne(p, point.x + nx * 0.03, point.y + ny * 0.03, point.z + nz * 0.03, 0xffd07a, true);
+    emitOne(p, point.x + nx * 0.03, point.y + ny * 0.03, point.z + nz * 0.03, q.splinterCol || 0x6b4a2a, 'splinter', { life: 0.35, gravity: 7 });
+    made++;
+  }
+  /* مقاس الشرارة بالمتر من البُعد: ٢٢–٤٠px على شاشة ٩٢٠px (من الفيديو) */
+  const d = (dist > 0.5 && dist < 200) ? dist : 3;
+  const coreS = Math.max(0.03, Math.min(0.22, 0.030 * d));
+  for (let i = 0; i < (q.spark || 0); i++) {
+    /* قلب أبيض + هالة حواليه — دي اللي بتدي إحساس الإصابة في ببجي */
+    const core = take();
+    emitOne(core, point.x + nx * 0.03, point.y + ny * 0.03, point.z + nz * 0.03, q.sparkCol || 0xffffff, 'spark', { speed: q.sparkSpeed, size: coreS });
+    made++;
+    const halo = take();
+    emitOne(halo, point.x + nx * 0.03, point.y + ny * 0.03, point.z + nz * 0.03, q.haloCol || 0xcfe4ff, 'halo', { speed: q.sparkSpeed, size: coreS * 1.7 });
     made++;
   }
   stats.spawns += made;
+  return made;
+}
+
+/* سحابة دم على الجسم (من الفيديو): دايرة حمرا غامقة ~٧٠px على شاشة ١٢٨٠
+   (٥.٥٪ من العرض) بتظهر لحظة الإصابة وبتتلاشى في ~٠.٣٥ ثانية.
+   consumed by: combat.js (bloodBurst) */
+export function bloodCloud(point, opts) {
+  if (!point) return 0;
+  if (!ensure()) return 0;
+  opts = opts || {};
+  const d = (opts.dist > 0.5 && opts.dist < 200) ? opts.dist : 4;
+  /* ٧٠px من ١٢٨٠ = ٥.٥٪ → على شاشة ٩٢٠ ≈ ٠.٠٥٩*d متر */
+  const size = Math.max(0.18, Math.min(1.4, 0.059 * d));
+  const col = opts.color || 0x8e1410;
+  let made = 0;
+  for (let i = 0; i < 3; i++) {
+    const p = take();
+    const jx = (Math.random() - .5) * size * 0.5, jy = (Math.random() - .5) * size * 0.5, jz = (Math.random() - .5) * size * 0.5;
+    emitOne(p, point.x + jx, point.y + jy, point.z + jz, col, 'dust',
+      { life: 0.35, speed: 0.35, rise: 0.15, gravity: 0, size: size * (0.7 + Math.random() * 0.5) });
+    p.a0 = 0.62;
+    p.sp.material.opacity = p.a0;
+    made++;
+  }
   return made;
 }
 
@@ -148,7 +228,9 @@ register('impactfx', {
       } catch (e) { nrm = null; }
       if (!nrm && d.dir) nrm = new THREE.Vector3(-d.dir.x, -d.dir.y, -d.dir.z);
       const kind = (h.object && h.object.userData && h.object.userData.kind) || 'concrete';
-      burst(h.point, nrm, kind);
+      let dist = h.distance;
+      if (!(dist > 0) && d && d.origin) { try { dist = h.point.distanceTo(d.origin); } catch (e) {} }
+      burst(h.point, nrm, kind, dist);
     });
   },
   update(dt) {
@@ -160,7 +242,7 @@ register('impactfx', {
       p.t += d;
       const k = p.t / p.life;
       if (k >= 1) { p.on = false; p.sp.visible = false; p.sp.material.opacity = 0; continue; }
-      p.vy -= (p.spark ? 9.5 : 1.4) * d;
+      p.vy -= (p.g != null ? p.g : (p.spark ? 9.5 : 1.4)) * d;
       p.sp.position.x += p.vx * d;
       p.sp.position.y += p.vy * d;
       p.sp.position.z += p.vz * d;
@@ -173,7 +255,7 @@ register('impactfx', {
 });
 
 if (typeof window !== 'undefined') {
-  window.__IMPACTFX = { count, clear, burst, stats, surfaceColor, MAX };
+  window.__IMPACTFX = { count, clear, burst, bloodCloud, stats, surfaceColor, profileOf, particleCount, MAX };
 }
 
-export default { burst, clear, count };
+export default { burst, bloodCloud, clear, count };

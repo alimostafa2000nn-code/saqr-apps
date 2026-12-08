@@ -41,7 +41,9 @@ import './modules/interiors.js';
 import './modules/scopemap.js';
 import * as sm from './modules/scopemap.js';
 import './modules/surfacesfx.js';
-import './modules/decals.js';
+// ٧٦٠ (قرار علي): الديكال الأسود بيخرّب أثر الطلق — بقعة سودة شكلها حبر مرمي على الحيطة.
+// الأثر بقى من impactfx.js كفاية. الملف سايب زي ما هو، بس مش مستدعى.
+// import './modules/decals.js';
 import './modules/impactfx.js';
 import './modules/audiofx.js';   // ٥٨٠: الوحيد اللي بينادي warmAll — من غيره READY فاضية = صمت تام
 import './modules/gfxlook.js';   // ٥٨٠: التدرّج اللوني والحافة الحمراء وظل العربيات وآثار الرمل والجبال
@@ -49,6 +51,7 @@ import './modules/loadout.js';
 import './modules/grenades.js';
 import './modules/weaponsscreen.js';
 import { laserOn as laserOnFor, setLaserOn } from './modules/attach.js';
+import './modules/gungame.js';
 import './modules/scoreboard.js';
 import './modules/lootinv.js';
 import './modules/combat.js';
@@ -124,7 +127,7 @@ let gtao=null;
 try{
   gtao=new GTAOPass(scene,cam,innerWidth,innerHeight);
   try{gtao.output=GTAOPass.OUTPUT.Default}catch(e){}
-  try{gtao.updateGtaoMaterial({radius:0.35,distanceExponent:1.0,thickness:1.0,scale:1.0,samples:12})}catch(e){}
+  try{gtao.updateGtaoMaterial({radius:1.4,distanceExponent:1.0,thickness:1.5,scale:1.2,samples:16})}catch(e){}
   composer.addPass(gtao);
 }catch(e){console.warn('[gtao]',e&&e.message||e);gtao=null}
 const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0.10,0.30,5.00);
@@ -175,16 +178,29 @@ const prim=new THREE.Group();while(gun.children.length)prim.add(gun.children[0])
 gun.add(prim);W.prim=prim;
 let REAR=new THREE.Vector3(0,.075,.1),FRONT=new THREE.Vector3(0,.075,-.7);
 let dir=new THREE.Vector3(),q=new THREE.Quaternion(),eA=new THREE.Euler(),pA=new THREE.Vector3();
-const sH=1,sA=1;                           // ٨٩٩/٩٠٠: الـviewmodel سكيل ١.٠ — الميش متطبَّع بالمتر، والحجم النهائي من kA (معامل الـaspect) مش من السكيل
+const sH=1,sA=1;                           // ٨٩٩: الـviewmodel سكيل ١.٠ — الميش متطبَّع بالمتر، فالحجم على الشاشة من المسافة والـFOV مش من السكيل (كان ٠.٣٦/٠.٤٦ = ضرب مزدوج)
 const pH=new THREE.Vector3(.22,-.17,-.80);
 let eH=new THREE.Euler(.45,.46,-.18);
 setupPlayer({hud:updateHUD,toast,deathMsg:'متّ'});
 setupWeapons({setModel:setWeapon,hud:updateHUD,toast,sfx,
   dropWeapon:(id)=>{try{addLoot('weapon',id,P.x,P.z,'common')}catch(e){}}});
-function aim(){   /* ٢٠:٢٤: وضع التصويب ثابت على محور الكاميرا — مشتق من نقط المنظار
-                     البدائي كان بيخلي السلاح مايل في ADS بعد ما الموديلات اتغيّرت. */
-  eA.set(0,0,0);
-  pA.set(0.05,-0.072,-0.62);
+function aim(){   /* ٢٢:٠٣: الـADS القديم كان eA=(0,0,0) — دوران صفر تمامًا على محور الكاميرا،
+                     والموديل كان بيختفي من الفريم بالكامل (مقيس: نفس الموديل بيرجع يترسم
+                     أول ما الدوران يبقى غير صفر). القيم دي اتظبطت بالقياس: الشعيرة الخلفية
+                     (rear_sight_point من المانيفست) بتسقط على (206,457) = نص الشاشة بالظبط. */
+  eA.set(0.20,0.30,0.08);
+  pA.set(0.085,-0.107,-0.154);
+}
+
+
+/* ٢١:١٨: العدسة المركّبة فعلاً على السلاح (بصيغة scopemap) أو null.
+   دي الحقيقة الوحيدة اللي فتح السكوب وإخفاء الموديل بيعتمدوا عليها. */
+/* ٢٣:١٥: red dot / holo مش سكوب مكبّر — في ببجي السلاح بيفضل ظاهر معاهم.
+   قبل كده كان أي عدسة بتخفي الموديل وتفتح طبقة سكوب، فالكادر كان بيطلع فاضي. */
+function opticMagnified(id){return !!id&&id!=='red_dot'&&id!=='holo'}
+function fittedOptic(id){
+  try{const a=(typeof get==='function')?get('attach'):null;const g=a&&a.get?a.get(id):null;const o=g&&g.optic;
+    if(!o)return null;const i=String(o).replace(/^scope_/,'');return (sm.has?sm.has(id,i):true)?i:null}catch(e){return null}
 }
 
 
@@ -196,6 +212,23 @@ pH.set(0.185,-0.150,-0.48);
 eH=new THREE.Euler(0.10,0.19,-0.08);
 const WC={wpn_grip_rubber:0x2e2e2e,wpn_gunmetal:0x6b6f73,wpn_polymer_black:0x3d4045,
  wpn_steel_blued:0x4a5a6e,wpn_steel_polished:0x9aa0a6,wpn_wood_light_worn:0xa9824f,wpn_wood_walnut_dark:0x5a3a22};
+// خشونة المعدن للسلاح (موديلات السلاح مفيهاش تكستشر) — من باندل الشخصيات e08d3e0
+let gunRoughTex=null;
+function gunRough(){
+  if(!gunRoughTex){
+    gunRoughTex=new THREE.TextureLoader().load('assets/chars/humanoid/tex/metal_rough.png');
+    gunRoughTex.wrapS=gunRoughTex.wrapT=THREE.RepeatWrapping;
+    gunRoughTex.colorSpace=THREE.NoColorSpace;
+    gunRoughTex.anisotropy=4;
+  }
+  return gunRoughTex;
+}
+// gunmetal #2A2A2A · metalness ٠٫٨٥ · roughness ٠٫٤٢ — وغير المعدن بوليمر مطفي
+function wpnMat(n){
+  const k=n.indexOf('wpn_')===0?n:'wpn_'+n;
+  const m=/gunmetal|steel|metal/.test(k);
+  return new THREE.MeshStandardMaterial({ color:m?0x2a2a2a:(WC[k]||0x33363a), metalness:m?0.85:0.20, roughness:m?0.42:0.80, roughnessMap:m?gunRough():null, envMapIntensity:1.0 });
+}
 let MAN=null;const gl=new GLTFLoader();
 async function setWeapon(id){
   if(!MAN)MAN=await (await fetch('assets/wpn/manifest.json')).json();
@@ -319,14 +352,25 @@ async function startMatch(cfg){
   cfg = cfg || {};
   /* اختيار الخريطة من المنيو: variant بيوصّل نفس رقم نسخة الخريطة عند وكيل الخرايط.
      لو مش محدد، سيب applyMapScale تقرا ?variant= من الرابط (الافتراضي ١). */
-  { const _v=(cfg.variant|0);
+  { const VAR_MAP = { map_valley: 3, map_coast: 4 };
+    if (VAR_MAP[cfg.map]) cfg = Object.assign({}, cfg, { variant: VAR_MAP[cfg.map] });
+    const _v=(cfg.variant|0);
     /* الافتراضي بقى الوادي ٢٠٠×٢٠٠ (٣). الساحة/التدريب بس هي اللي بترجع للمقاس الصغير. */
     const _isSmall = /arena|training|warehouse|yard/.test(String(cfg.map||''));
-    NEXT_VARIANT = _v>0 ? _v : (_isSmall ? 0 : 3);
+    /* ٧٩٢: الافتراضي بقى الساحة (١) — الوادي مستخبي من شاشة الاختيار، ومفيش مسار بيبعت ٣. */
+    NEXT_VARIANT = _v>0 ? _v : 1;
     try{ if(NEXT_VARIANT) window.__MAP_VARIANT=NEXT_VARIANT; else delete window.__MAP_VARIANT; }catch(e){} }
   /* تغيير الجودة بيتطبق هنا — أول الماتش. مفيش تبديل باسات وسط اللعب. */
   if (GFX_NEXT) { const q = GFX_NEXT; GFX_NEXT = null; try { applyGfx(q); } catch (e) {} }
-  const id = cfg.map || 'map_classic_falcon';
+  /* شاشة الاختيار بتبعت map_valley / map_coast — مفيش ملفات بالاسم ده؛ بيتبنوا من نفس الأساس بـvariant (٣ وادي · ٤ ساحل). */
+  const id = ({ map_valley: 'map_classic_falcon', map_coast: 'map_classic_falcon' })[cfg.map] || cfg.map || 'map_classic_falcon';
+  /* ٨٧٩: النسخة بتتحدد من الـid اللي اتحل فعلاً، مش من cfg.map.
+     «العب» من غير كارت بيحل لـmap_classic_falcon وكان بياخد variant ١ → بيتبني ملف الخريطة
+     الأساسي بـscaleSmall بدل بلدة الساحل (buildCoastMap). دلوقتي بياخد ٤ = نفس اللي كارت «واو» بيديه. */
+  { const VBY_ID = { map_classic_falcon: 4 };
+    const _vv = VBY_ID[id];
+    /* شرط `!cfg.variant` مهم: كارت «واو» و«الوادي» بيحددوا نسختهم فوق في VAR_MAP، منسيبهمش ناكلهم. */
+    if (_vv && !(cfg.variant > 0)) { cfg = Object.assign({}, cfg, { variant: _vv }); NEXT_VARIANT = _vv; try { window.__MAP_VARIANT = _vv; } catch (e) {} } }
   const j = await loadMap(id);
   const mid = MENU_MODE[cfg.mode || ''] || mapMode(id);
   /* باج قديم: كان بيتبعت كائن ملخّص التحميل ({b,w,c,...}) بدل JSON الخريطة نفسه،
@@ -365,6 +409,11 @@ function applyMapScale(players){ try {
   const s = rescaleMap(MAPCTX, players);
   if(MAPCTX.BND) BND = MAPCTX.BND;
   if(MAPCTX.groundMat) GROUND_MAT = MAPCTX.groundMat;
+  /* ٨٧٥: إعادة بناء الغرف والبروبس بعد أي rebuild. قبل كده الچيومتري بيتغيّر والبروبس
+     بتفضل على خريطة تانية (worldart بيقرا __SCALED_MAP مرة واحدة عند init) → حتت
+     طايرة في الهوا وحيطان مش بتاعة البيوت. */
+  try { const im = get('interiors'); if (im && im.init) im.init(game); } catch(e){ logErr(e,'rescale:interiors'); }
+  try { const wa = get('worldart'); if (wa && wa.init) wa.init(game); } catch(e){ logErr(e,'rescale:worldart'); }
   return s;
 } catch(e){ logErr(e,'map_scale'); return null; } }
 on('map_scale', d => { if(d && d.players) applyMapScale(d.players); });
@@ -614,6 +663,12 @@ function makeBot(i,team){
   return {m,team,hp:d.hp,max:d.hp,name:BOT_NAMES[(i+DIFF_LEVEL*3)%BOT_NAMES.length],d,
     nextThink:0,nextShot:0,burst:0,restUntil:0,lastSeen:0,seenX:0,seenZ:0,strafe:Math.random()<.5?1:-1,strafeUntil:0};
 }
+// ٧٩١: حدود الخريطة بمحورين — الساحة ٤٥×٧٨ مش مربّعة، فقصّ ±BND كان بيحبس البوتات في ±٢١٫٥
+// على المحور الطويل ومكانوش بيوصلوا القاعدتين. world.buildMapGeometry بيحط __MAP_BOUNDS.
+function mapHXZ(){
+  const mb = (typeof window !== 'undefined' && window.__MAP_BOUNDS) || null;
+  return mb ? { hx: mb.hx, hz: mb.hz } : { hx: BND, hz: BND };
+}
 function spawnBots(n,level,enemyShare=.7){
   for(const b of bots)scene.remove(b.m);
   bots.length=0;DIFF_LEVEL=Math.max(0,Math.min(4,level|0));
@@ -632,7 +687,8 @@ function placeBots(){
     for(let t=0;t<90&&!ok;t++){
       const a=(i*2.399+t*0.7), r=minP+4+((t*3.7+i*5)%24);
       x=P.x+Math.sin(a)*r; z=P.z-Math.cos(a)*r;
-      if(Math.abs(x)<BND-6&&Math.abs(z)<BND-6&&far(x,z,minP,minB))ok=true;
+      const {hx,hz}=mapHXZ();
+      if(Math.abs(x)<hx-6&&Math.abs(z)<hz-6&&far(x,z,minP,minB))ok=true;
     }
     b.m.position.set(x,1,z);b.m.visible=true;b.hp=b.max;
     b.grace=performance.now()+3000;placed.push([x,z]);
@@ -649,9 +705,9 @@ function botCanSee(b,tx,tz){
 function moveBot(b,dx,dz,dt){
   const len=Math.hypot(dx,dz)||1;const sp=b.d.spd*dt;
   const nx=b.m.position.x+dx/len*sp,nz=b.m.position.z+dz/len*sp;
-  const blocked=(x,z)=>Math.abs(x)>BND-1||Math.abs(z)>BND-1||boxes.some(bb=>{
+  const blocked=(x,z)=>{ const {hx,hz}=mapHXZ(); return Math.abs(x)>hx-1||Math.abs(z)>hz-1||boxes.some(bb=>{
     const ddx=x-bb.x,ddz=z-bb.z,c=Math.cos(bb.r),s2=Math.sin(bb.r);
-    const lx=ddx*c-ddz*s2,lz=ddx*s2+ddz*c;return Math.abs(lx)<bb.w/2+.4&&Math.abs(lz)<bb.d/2+.4});
+    const lx=ddx*c-ddz*s2,lz=ddx*s2+ddz*c;return Math.abs(lx)<bb.w/2+.4&&Math.abs(lz)<bb.d/2+.4});};
   if(!blocked(nx,b.m.position.z))b.m.position.x=nx;
   if(!blocked(b.m.position.x,nz))b.m.position.z=nz;
 }
@@ -997,7 +1053,7 @@ function putGunInHand(pm) {
       g.traverse(o => { if (o.isMesh) {
         o.castShadow = true; o.frustumCulled = false;
         const n = (o.material && o.material.name) || '';
-        o.material = new THREE.MeshStandardMaterial({ color: WC[n.indexOf('wpn_')===0?n:'wpn_'+n] || 0x6b6f73, metalness: 0.75, roughness: 0.42 });
+        o.material = wpnMat(n);
       } });
       const bb = new THREE.Box3().setFromObject(g);
       const sz = new THREE.Vector3(); bb.getSize(sz);
@@ -1041,7 +1097,7 @@ function putGunInHandModel(pm, src) {
     g.traverse(o => { if (o.isMesh) {
       o.castShadow = true; o.frustumCulled = false;
       const n = (o.material && o.material.name) || '';
-      o.material = new THREE.MeshStandardMaterial({ color: WC[n.indexOf('wpn_')===0?n:'wpn_'+n] || 0x6b6f73, metalness: 0.75, roughness: 0.42 });
+      o.material = wpnMat(n);
     } });
     const bb = new THREE.Box3().setFromObject(g);
     const sz = new THREE.Vector3(); bb.getSize(sz);
@@ -1199,8 +1255,11 @@ function step(dt){
   // جدًا فالسلاح كان بياخد نص الشاشة. k بيصغّر السكيل والانزياح مع العرض.
   const _asp=cam.aspect||1.78;
   const kA=0.40;   // قياس: fracH بيتناسب مع السكيل ومستقل عن الـaspect — 0.56 = ~26% ارتفاع
+  /* ٢٣:٠٥: انزياح الأفقي بيتناسب مع النسبة — نفس الموضع على الشاشة في البورتريه (٠٫٤٥)
+     وفي ١٦:٩ (١٫٧٨) و٢٫٢٢. من غير كده السلاح بيقرب من النص في الكادر العريض. */
+  const kAx=Math.min(3.0,Math.max(1,_asp/0.45));
   gun.position.lerpVectors(pH,pA,t);
-  gun.position.x*=kA; gun.position.y*=kA;
+  gun.position.x*=kA*(1+(kAx-1)*(1-t)); gun.position.y*=kA;
   gun.rotation.set(eH.x+(eA.x-eH.x)*t,eH.y+(eA.y-eH.y)*t,eH.z+(eA.z-eH.z)*t);
   gun.scale.setScalar((sH+(sA-sH)*t)*kA);
   try{
@@ -1229,8 +1288,10 @@ function step(dt){
   }catch(e){}
   if(W.reloading){const k=1-Math.max(0,(W.reloadEnd-now)/(W.reloadDur*1000||1));
     gun.position.y-=.09*Math.sin(k*Math.PI);gun.rotation.z+=.35*Math.sin(k*Math.PI)}
+  const _opt=fittedOptic(W.id), _mag=opticMagnified(_opt);
   const _sc=scopes.isOpen();
-  if(gun)gun.visible=!_sc && !(VIEW==='tps' && !P.ads && !P.dead);
+  if(_sc&&!_mag)scopes.close();              // مفيش عدسة مكبّرة ⇒ مفيش سكوب، مهما اللي فتحه
+  if(gun)gun.visible=!(_sc&&_mag) && !(VIEW==='tps' && !P.ads && !P.dead);
   if(!_sc){let _fv=FOVBASE-t*10;try{const CB=CBAPI();if(CB&&CB.adsFov)_fv=CB.adsFov(FOVBASE,t)}catch(e){}cam.fov=_fv;cam.updateProjectionMatrix();}
   // ---- كاميرا الشخص الثالث (زي ببجي): الكاميرا ورا اللاعب، والتصويب بيرجّعها أول شخص ----
   const tpsOn = VIEW === 'tps' && !P.ads && !(function(){try{return scopes.isOpen()}catch(e){return false}})() && !P.dead;
@@ -1255,7 +1316,8 @@ function step(dt){
         // واقفة T-Pose وهي ثابتة — وده أول حاجة بتتشاف في اللعبة.
         if (want === 'idle' && rig.actions.aim && !P.dead && P.ads) want = 'aim';
         if (rig.actions[want] && rig.cur !== want) { try { pm.userData.play(want, 0.15); } catch (e) {} }
-        try { rig.mixer.update(dt); } catch (e) {}
+        // الميكسر بيتحدّث في chars.update بس — التحديث التاني هنا كان بيخلي كل
+        // أنيميشن في المنظور التالت يمشي بضعف السرعة.
       }
     }
     // البوتات: وقفة حمل السلاح لما يقفوا، ومشي/جري عادي لما يتحركوا
@@ -1295,7 +1357,9 @@ function step(dt){
   if(_mv>0&&!P.dead){stepAcc+=_mv;const _run=!!(keys.ShiftLeft||keys.ShiftRight);
     if(stepAcc>(_run?2.1:1.7)){stepAcc=0;try{const _ss=(typeof get==='function')?get('surfacesfx'):null;if(_ss&&_ss.step)_ss.step();else{sfx.step(surfaceAt(P.x,P.z),_run);af.footstep()}}catch(e){}}}
   if((P.ads?1:0)!==prevAds){prevAds=P.ads?1:0;sfx.ads(W.id,!!P.ads);
-    if(P.ads){const _sc2=sm.adsScope(W.id);if(_sc2)scopes.open(_sc2);else scopes.close()}else scopes.close()}
+    /* ٢١:١٠: السكوب يفتح بس لما يكون فيه عدسة مركّبة فعلاً. قبل كده كان بيفتح على طول
+       (adsScope بيرجّع أول عدسة بيدعمها السلاح) وده كان بيخفي الموديل حتى من غير عدسة. */
+    if(P.ads){const _fit=fittedOptic(W.id);if(_fit&&opticMagnified(_fit))scopes.open(_fit);else scopes.close()}else scopes.close()}
 }
 
 // ---------------- input ----------------
@@ -1367,6 +1431,8 @@ window.__GUNDIR=(i)=>{
   return { botF:[+f.x.toFixed(2),+f.z.toFixed(2)], gunF:[+gf.x.toFixed(2),+gf.z.toFixed(2)],
            d:[+(gw.x-bw.x).toFixed(2),+(gw.y-bw.y).toFixed(2),+(gw.z-bw.z).toFixed(2)], cur:b._ch.userData.rig?b._ch.userData.rig.cur:null };
 };
+/* تشخيص للبوابة: مقاس الخريطة المحمّل فعلاً (سبانات + نص العرض) — قراءة بس */
+window.__MAPINFO=()=>{try{const j=MAPJSON;if(!j)return null;return{variant:MAPCTX&&MAPCTX.mapVariant||0,scale:MAPCTX&&MAPCTX.mapScale,spawnsA:(j.spawns&&j.spawns.team_a||[]).length,spawnsB:(j.spawns&&j.spawns.team_b||[]).length,half:j.bounds&&j.bounds.max?+j.bounds.max[0]:null};}catch(e){return null}};
 window.__CALLS=()=>({calls:R.info.render.calls,tris:R.info.render.triangles,meshes:scene.children.length,tex:R.info.memory.textures,geo:R.info.memory.geometries});
 // ١٠٦٣: تقسيم المشهد ثابت/متحرك — عشان نعرف الـInstancedMesh هيفرق كام
 window.__CALLSPLIT=()=>{try{
@@ -1420,7 +1486,8 @@ addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeo
 initTouch(P,keys,shoot,reload,switchSlot);
 
 let last=performance.now();
-register('scopes',{init(ctx){scopes.init({camera:ctx.camera,weapon:ctx.W,opticBase:'assets/'})},update(dt){scopes.update(dt)}});
+register('scopes',{init(ctx){scopes.init({camera:ctx.camera,weapon:ctx.W,opticBase:'assets/',
+    baseFov:()=>{let f=FOVBASE-10;try{const CB=CBAPI();if(CB&&CB.adsFov)f=CB.adsFov(FOVBASE,1)}catch(e){}return f}})},update(dt){scopes.update(dt)}});
 Object.assign(game,{scene,camera:cam,renderer:R,sun,sky,P,W,keys,boxes,worldMeshes,bots,loot,ray,audio:null,strings:null});
 /* ctx.grenadeAt للوحدات: no-op لحد ما grenades.js يصدّر throwAt */
 try{game.grenadeAt=(x,z,team)=>{const g=get('grenades');return !!(g&&typeof g.throwAt==='function'&&g.throwAt(x,z,team));}}catch(e){}
@@ -1450,7 +1517,7 @@ try{initPhud({onSlot:(i)=>switchSlot(i), onCrouch:()=>toggleCrouch(), onProne:()
 try{localStorage.setItem('maydan_view',VIEW)}catch(e){}
 try{window.dispatchEvent(new CustomEvent('saqr:view',{detail:{mode:VIEW}}))}catch(e){}
 /* ضوء محيط خفيف: يمنع الظل إنه يبقى أسود تقريباً (كان بيخلي أرضية الحوش تبان زيتي غامق) */
-const FILL_AMBIENT=new THREE.AmbientLight(0xd9c8b0,0.32);scene.add(FILL_AMBIENT);
+const FILL_AMBIENT=new THREE.AmbientLight(0xd9c8b0,0.08);scene.add(FILL_AMBIENT);   /* ٨٦٨: ٠٫٣٢ ← ٠٫٠٨ — أرضية الحوش الزيتي كانت ألابيدو الرمل القديم (vis-57/58)، فمش محتاجين ٠٫٣٢؛ سقب صغير بس عشان مفيش حاجة تبقى أسود مطلق */
 /* عدادات الجهاز (266/571/574/578): وقت الجلسة + البطارية + ذاكرة الجهاز */
 const SESSION_START=(typeof performance!=='undefined'?performance.now():Date.now());
 const BATT={level:null,charging:null};
@@ -1651,7 +1718,9 @@ function updateLaser(force){
   const ml=W.model&&W.model.userData&&W.model.userData.muzzleLocal;
   if(ml){ _lmz.copy(ml).applyMatrix4(W.model.matrixWorld); }
   else _lmz.fromArray(md.muzzle_point||[0,0,-0.6]).applyMatrix4(gun.matrixWorld);
-  cam.getWorldDirection(_ldir);
+  /* ٢٣:٠٥: الشعاع كان بياخد اتجاه الكاميرا — فكان بيطلع لفوق-شمال بدل ما يتبع الماسورة.
+     دلوقتي اتجاهه من محور الماسورة نفسه (سالب Z في إطار الموديل). */
+  _ldir.set(0,0,-1).transformDirection((W.model&&W.model.matrixWorld)||gun.matrixWorld).normalize();
   if(force||(_ltick++%3)===0){
     let best=LASER_MAX;
     try{_lray.set(_lmz,_ldir);_lray.far=LASER_MAX;
@@ -1705,7 +1774,7 @@ function loop(n){
 const BOOT={map:null,wpn:null,err:null};
 (async()=>{try{
   giveAmmo('5.56',90);giveAmmo('7.62',60);giveAmmo('9mm',60);giveAmmo('45',30);giveAmmo('12g',12);
-  try{ NEXT_VARIANT=NEXT_VARIANT||3; }catch(e){}
+  try{ NEXT_VARIANT=NEXT_VARIANT||1; }catch(e){}   // ٧٩٢: كان ٣ (وادي) — بقى ١ (الساحة/المستودع)
   BOOT.map=await loadMap('map_classic_falcon');
   try{af.setBasePath('assets/free/audio/');af.preload()}catch(e){}
   /* موديلات الشخصيات لازم تكون جاهزة قبل ما اللعبة تقول ready —

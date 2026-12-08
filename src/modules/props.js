@@ -240,6 +240,24 @@ function put(name, m4, color) {
   b.m.push(m4);
   b.c.push(color || null);
 }
+// ٨٠٠: ارتفاع الأرض تحت نقطة — raycast لتحت وبيرجع أول سطح أفقي (normal.y > 0.7).
+const _gyRay = new THREE.Raycaster();
+const _gyDown = new THREE.Vector3(0, -1, 0);
+const _gyFrom = new THREE.Vector3();
+function groundYAt(scene, x, z) {
+  if (!scene) return 0;
+  _gyFrom.set(x, 80, z);
+  _gyRay.set(_gyFrom, _gyDown);
+  _gyRay.far = 200;
+  let hits = [];
+  try { hits = _gyRay.intersectObjects(scene.children, true); } catch (e) { return 0; }
+  for (const h of hits) {
+    if (!h.face) continue;
+    const n = h.face.normal;
+    if (n && n.y > 0.7 && h.point.y < 40) return h.point.y;
+  }
+  return 0;
+}
 function local(parent, lx, ly, lz, ry, sx, sy, sz) {
   const m = new THREE.Matrix4().compose(
     new THREE.Vector3(lx, ly, lz),
@@ -457,7 +475,7 @@ function makeField(boxes, loot, doors, px, pz) {
 
 /* ---------- ديكور أرضي + تفاصيل أرضية + حدود ---------- */
 function buildDecor(cfg) {
-  const { boxes, loot, doors, half, groundY, px, pz, seed, area, blds } = cfg;
+  const { boxes, loot, doors, half, groundY, px, pz, seed, area, blds, scene } = cfg;
   const rnd = (() => { let s = seed >>> 0 || 7; return () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }; })();
   const ok = makeField(boxes, loot, doors, px, pz);
   const placed = [];
@@ -557,8 +575,9 @@ function buildDecor(cfg) {
   // شجيرات جافة
   const nbu = place('bush', Math.round(34 * scale), (x, z) => {
     const s = sc(.45, .82);
-    put('bush', local(null, x, 0.16 * s, z, yaw(), s * 0.95, s * 0.72, s * 0.95), rnd() > .5 ? col.dry : col.dry2);
-    if (rnd() > .55) put('bush', local(null, x + sc(-.6, .6), 0.12 * s, z + sc(-.6, .6), yaw(), s * .6, s * .45, s * .6), col.dry2);
+    const gy = scene ? groundYAt(scene, x, z) : groundY;
+    put('bush', local(null, x, gy + 0.16 * s, z, yaw(), s * 0.95, s * 0.72, s * 0.95), rnd() > .5 ? col.dry : col.dry2);
+    if (rnd() > .55) { const bx = x + sc(-.6, .6), bz = z + sc(-.6, .6); put('bush', local(null, bx, (scene ? groundYAt(scene, bx, bz) : groundY) + 0.12 * s, bz, yaw(), s * .6, s * .45, s * .6), col.dry2); }
   }, 1.5, 0.5, 16);
 
   // أعمدة كهربا
@@ -768,7 +787,37 @@ function palmMaterial() {
 }
 
 // بيحوّل نخيل main.js (اسطوانة + كورة) لنخيل حقيقي في نفس المكان
+// ٧٩٨: النخل بيتحط من داتا الخريطة (maps-arena7 فيها trees:0). النخل الإجرائي ده
+// كان بيدفن جذوع الخريطة ويحط سعف billboard شكله مخروط — علي رفضه. اتقفل.
+const PALMS_PROCGEN = false;
 function buildPalms(ctx, root) {
+  if (!PALMS_PROCGEN) {
+    // ٨٠١: مفيش نخل إجرائي، بس مينفعش نسيب عمود بني واقف من غير تاج.
+    // ٨٢٤: بنمشي على المشهد كله (مش worldMeshes بس) — شجر worldart اتعمل InstancedMesh برّاه
+    let hidden = 0;
+    const sps = [];
+    try {
+      const mj = ctx.mapJsonRaw || ctx.mapJson || {};
+      for (const team of Object.values(mj.spawns || {})) for (const s2 of (team || [])) {
+        const pp = s2 && (s2.position || s2);
+        if (pp && pp.length >= 2) sps.push([pp[0] || 0, pp[2] || 0]);
+      }
+    } catch (e) {}
+    const nearSpawn = (x, z) => sps.some(s3 => Math.hypot(x - s3[0], z - s3[1]) < 16);
+    const visit = (o) => {
+      if (!o || !o.isMesh || !o.userData || o.userData.kind !== 'wood') return;
+      const g = o.geometry;
+      const isCyl = g && /Cylinder/.test(g.type || '');
+      let x = o.position.x, z = o.position.z;
+      try { if (o.parent) { const e = o.matrixWorld.elements; x = e[12]; z = e[14]; } } catch (err) {}
+      if (isCyl && (!o.userData.hasCrown || (o.isInstancedMesh && nearSpawn(x, z)))) { o.visible = false; hidden++; }
+    };
+    for (const m of (ctx.worldMeshes || [])) visit(m);
+    try { if (ctx.scene) ctx.scene.traverse(visit); } catch (e) {}
+    console.log('[props] palms hidden:', hidden, 'spawnPts:', sps.length);
+    return 0;
+  }
+  if (!PALMS_PROCGEN) return 0;
   const cyl = [], sph = [];
   for (const m of ctx.worldMeshes) {
     if (!m.isMesh || !m.userData || m.userData.kind !== 'wood') continue;
@@ -913,7 +962,7 @@ function build(ctx, groundMesh) {
   const windows = buildFacades(blds, ctx.boxes, doors);
   buildWallCaps(walls.concat(covers.filter(c => Math.min(c.w, c.d) <= 1.9 && c.h <= 3.2)));
   const decor = buildDecor({
-    boxes: ctx.boxes, loot: ctx.loot || [], doors, half, groundY, blds,
+    boxes: ctx.boxes, loot: ctx.loot || [], doors, half, groundY, blds, scene: ctx.scene,
     px: (ctx.P && ctx.P.x) || 0, pz: (ctx.P && ctx.P.z) || 0,
     seed: (Math.round(half) * 7919 + blds.length * 131 + walls.length * 17) >>> 0,
     area: half * half * 4,

@@ -6,7 +6,7 @@ import { build as buildWpnMesh, setAliases as setWpnAliases, preload as preloadW
  export const meshFor = buildWpnMesh;
 
 import { WEAPONS, SPEC, LOOT_T } from '../data.js';
-import STR from '../../www/assets/i18n/strings_weapons.json';
+import STR from '../../www/assets/i18n/strings_weapons.json' with { type: 'json' };
 import { t } from '../strings.js';
 
 export const W = {

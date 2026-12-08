@@ -158,7 +158,7 @@ const DEF_CFG = {
   nameTags: true,
   cover: true,
   loot: true,
-  vehicles: true,
+  vehicles: false,   // قرار علي ٩:٠١: مفيش عربيات ولا مركبات في اللعبة — التوليد مقفول، الكود زي ما هو
   ownVehicles: true,    // لو مفيش ctx.vehicles: الوحدة بتعمل عربيات من الخريطة
   hear: true,
   ffa: false,           // كل بوت ضد الكل
@@ -1428,6 +1428,8 @@ function hurtPlayer(dmg, from) {
   const P = S.player;
   if (!P || P.dead) return;
   if (from && sameTeam(from, { team: PLAYER_TEAM })) return;   // ٧٦٠: بوت من فريقي مش بيأذيني
+  // ٧٦٠: مكان الضارب — hud.js بيقراه لقوس اتجاه الإصابة (main.js بيسقّط الوسيط التاني)
+  try { if (from) { const fp = from.m && from.m.position; const fx = from.x != null ? from.x : (fp ? fp.x : null); const fz = from.z != null ? from.z : (fp ? fp.z : null); if (fx != null && fz != null) window.__PHHITFROM = { x: fx, z: fz }; } } catch (e) {}
   if (typeof S.ctx.hurt === 'function') { try { S.ctx.hurt(dmg, from); return; } catch (e) { /* ignore */ } }
   if (typeof S.ctx.onPlayerHit === 'function') { try { S.ctx.onPlayerHit(dmg, from); return; } catch (e) { /* ignore */ } }
   P.hp = (P.hp || 0) - dmg;

@@ -2,8 +2,9 @@
 // عشرات الأمتار، وتموّجات (ريبل) في النرمال. الوحدة مستقلة تماماً: بتحمّل صورها بنفسها
 // من assets/env/ground/ وبترجّع مادة MeshStandardMaterial جاهزة، مفيش أي اعتماد على موديول تاني.
 //
-// الحيلة اللي بتقتل التكرار: نفس التكستشر بتتقرا بمقاسين (٣م و٢١م) وبتتخلط — التكرار
-// بيبان في مقاس واحد، لكن خلط مقاسين + ماكرو ٢٤٠م بيكسر الشبكة. التفاصيل الصغيرة
+// الحيلة اللي بتقتل التكرار: نفس التكستشر بتتقرا بمقاسين (٤م و٢٦٫٤٧م) وبتتخلط — التكرار
+// بيبان في مقاس واحد، لكن خلط مقاسين + ماكرو ٢٤٠م بيكسر الشبكة. النسبة بينهم ٦٫٦١٨ (الذهبية)
+// مش عدد صحيح: لو كانت ٦٫٥ (٤ و٢٦) الطبقتين بيتطابقوا كل ٥٢ متر والخلط ميكسرش حاجة هناك. التفاصيل الصغيرة
 // بتخف بالمسافة (smoothstep) عشان مفيش شيمر في الأفق.
 //
 // الاستخدام: sandGround({ sizeM }) — sizeM = طول ضلع المستوى بالمتر (بيحدد عدد التكرارات).
@@ -54,6 +55,12 @@ load(BASE + 'ground_macro.jpg', THREE.NoColorSpace, (t) => { macroTex = t; });
 const HEAD = [
   'uniform sampler2D uMacroMap;',
   'uniform float uNear, uFar, uMacro, uFade0, uFade1, uShadeLo, uShadeHi;',
+  // ٨٥٧: تشبّع + تلوين للخريطة. صورة الرمل (ground_sand_color.jpg) متوسطها (172,151,107)
+  // أي B−R −65: بنّي مشبع، فأي لون باهت بيتحط على المادة بيتضرب فيها ويطلع بنّي تاني.
+  // uSat=0 بيحوّل الخريطة للومينانس بس، وuTint بيرجّعها للهدف الفاتح — التفاصيل (الحبيبات)
+  // بتفضل، التشبّع البني بيروح.
+  'uniform vec3 uTint;',
+  'uniform float uSat;',
   'varying float vGD;',
   '',
 ].join('\n');
@@ -63,10 +70,14 @@ const MAP_CHUNK = [
   '  vec3 gNear = texture2D( map, vMapUv * uNear ).rgb;',
   '  vec3 gFar = texture2D( map, vMapUv * uFar ).rgb;',
   '  float gFade = smoothstep( uFade0, uFade1, vGD );',
-  '  vec3 gCol = mix( gNear, mix( gNear, gFar, 0.55 ), gFade );',
+  // ٨٧٢: البعيد بياخد ١٠٠٪ من الوزن عند gFade=1. الصيغة القديمة كانت mix(gNear, mix(gNear,gFar,0.55), gFade)
+  // أي الـ٤م كان بيفضل شايل ٤٥٪ من الوزن على ١٧٠م — طبقة تفاصيل قريبة مش المفروض تفضل للآخر.
+  '  vec3 gCol = mix( gNear, gFar, gFade );',
   '  float gMacro = texture2D( uMacroMap, vMapUv * uMacro ).r;',
   '  gCol *= mix( uShadeLo, uShadeHi, gMacro );',
   '  gCol.r *= mix( 1.03, 0.96, gMacro );',
+  '  float gL = dot( gCol, vec3( 0.2126, 0.7152, 0.0722 ) );',
+  '  gCol = mix( vec3( gL ), gCol, uSat ) * uTint;',
   '  diffuseColor.rgb *= gCol;',
   '#else',
   '  #include <map_fragment>',
@@ -84,20 +95,23 @@ const NORMAL_CHUNK = [
   '#endif',
 ].join('\n');
 
-// مادة أرضية رملية. opts: { sizeM, nearTile=3, farTile=21, macroTile=240, fade0=45, fade1=170,
-//   color, roughness, normalScale, shadeLo, shadeHi }
+// مادة أرضية رملية. opts: { sizeM, nearTile=4, farTile=26.47, macroTile=240, fade0=45, fade1=170,
+//   color, roughness, normalScale, shadeLo, shadeHi, sat, tint:[r,g,b] }
 export function sandGround(opts) {
   const o = opts || {};
   const sizeM = Math.max(4, o.sizeM || 100);
   const uni = {
-    uNear: { value: sizeM / (o.nearTile || 3.0) },
-    uFar: { value: sizeM / (o.farTile || 21.0) },
+    uNear: { value: sizeM / (o.nearTile || 4.0) },
+    uFar: { value: sizeM / (o.farTile || 26.47) },
     uMacro: { value: sizeM / (o.macroTile || 240.0) },
     uFade0: { value: o.fade0 === undefined ? 45 : o.fade0 },
     uFade1: { value: o.fade1 === undefined ? 170 : o.fade1 },
     uShadeLo: { value: o.shadeLo === undefined ? 0.80 : o.shadeLo },
     uShadeHi: { value: o.shadeHi === undefined ? 1.16 : o.shadeHi },
     uMacroMap: { value: macroTex || PH_MACRO },
+    uSat: { value: o.sat === undefined ? 1.0 : o.sat },
+    uTint: { value: new THREE.Vector3(
+      o.tint ? o.tint[0] : 1, o.tint ? o.tint[1] : 1, o.tint ? o.tint[2] : 1) },
   };
   const mat = new THREE.MeshStandardMaterial({
     color: o.color === undefined ? 0xffffff : o.color,
@@ -118,6 +132,8 @@ export function sandGround(opts) {
     sh.uniforms.uShadeLo = uni.uShadeLo;
     sh.uniforms.uShadeHi = uni.uShadeHi;
     sh.uniforms.uMacroMap = uni.uMacroMap;
+    sh.uniforms.uSat = uni.uSat;
+    sh.uniforms.uTint = uni.uTint;
     sh.vertexShader = 'varying float vGD;\n' + sh.vertexShader.replace(
       '#include <project_vertex>',
       '#include <project_vertex>\n\tvGD = - mvPosition.z;');
@@ -126,7 +142,7 @@ export function sandGround(opts) {
       .replace('#include <normal_fragment_maps>', NORMAL_CHUNK);
     mat.userData.gdShader = sh;
   };
-  mat.customProgramCacheKey = () => 'grounddetail-v1';
+  mat.customProgramCacheKey = () => 'grounddetail-v2';
   made.push(mat);
   return mat;
 }

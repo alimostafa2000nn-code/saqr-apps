@@ -2,7 +2,7 @@
 // شغّله: node --test tests/net-room.test.mjs
 import test, { after } from 'node:test';
 import assert from 'node:assert';
-import { createHost, createClient } from '../src/net/room.js';
+import { createHost, createClient, codeFromIp, ipFromCode } from '../src/net/room.js';
 import { tcpHost, tcpClient } from './helpers/tcp-bridge.mjs';
 import { encode, makeDecoder, packState, unpackState, cleanName, b64enc, b64dec } from '../src/net/wire.js';
 import { encodeFrame, decodeFrame, rms, FRAME_BYTES, FRAME_SAMPLES, downsample } from '../src/net/adpcm.js';
@@ -462,4 +462,164 @@ test('تقليل المعدل من ٤٨ كيلو لـ٨ كيلو', () => {
 test('base64 بيرجع نفس البايتات', () => {
   const b = new Uint8Array([0, 1, 127, 128, 255, 42]);
   assert.deepEqual([...b64dec(b64enc(b))], [...b]);
+});
+
+/* ------------------------------------------------------------------ */
+/* رمز الغرفة                                                          */
+/* ------------------------------------------------------------------ */
+test('رمز الغرفة: آخر أوكتيتين من عنوان المضيف', () => {
+  assert.equal(codeFromIp('192.168.43.1'), '4301');
+  assert.equal(codeFromIp('10.0.5.12'), '0512');
+  assert.equal(codeFromIp(''), '');
+  assert.equal(codeFromIp('192.168.43'), '');
+  assert.equal(codeFromIp('999.1.1.1'), '');
+});
+
+test('رمز الغرفة: العميل بيبني العنوان من رمزه + أول أوكتيتين من عنوانه', () => {
+  assert.equal(ipFromCode('4301', '192.168.43.7'), '192.168.43.1');
+  assert.equal(ipFromCode('0512', '10.0.7.9'), '10.0.5.12');
+  assert.equal(ipFromCode('4301', ''), '');
+  assert.equal(ipFromCode('43', '192.168.43.7'), '');
+  assert.equal(ipFromCode('99999', '192.168.43.7'), '');
+  assert.equal(ipFromCode('9999', '192.168.43.7'), '192.168.99.99');   // ٩٩ و٩٩ أوكتيتات صح
+  /* المضيف والعميل على نفس الشبكة = نفس أول أوكتيتين */
+  const hostIp = '192.168.43.1';
+  const code = codeFromIp(hostIp);
+  assert.equal(ipFromCode(code, '192.168.43.55'), hostIp);
+});
+
+test('غرفة ٤ لاعبين: رمز + فريق + شخصية + خريطة + وقت بيوصلوا للكل', async () => {
+  const hb = tcpHost();
+  const seen = { host: [], clients: [[], [], []] };
+  const host = createHost({
+    bridge: hb, max: 10, name: 'المضيف', team: 1, char: 3,
+    room: 'r4', map: 'map_classic_falcon', time: 30,
+    onEvent: ev => seen.host.push(ev),
+  });
+  const port = await freePort(); await host.start(port);
+  const code = codeFromIp('192.168.43.1');
+  assert.equal(code, '4301');
+
+  const clients = [], bridges = [];
+  const teams = [0, 1, 0], chars = [5, 7, 9];
+  for (let i = 0; i < 3; i++) {
+    const b = tcpClient(); bridges.push(b);
+    const c = createClient({ bridge: b, onEvent: ev => seen.clients[i].push(ev) });
+    /* العميل بيدخل بالرمز: بيحوّله لعنوان بنفسه زي ما الواجهة بتعمل */
+    const ip = ipFromCode(code, '192.168.43.' + (10 + i));
+    assert.equal(ip, '192.168.43.1');
+    await c.connect(ip === '192.168.43.1' ? '127.0.0.1' : ip, port, { name: 'لاعب' + (i + 1), char: chars[i], team: teams[i] });
+    clients.push(c);
+  }
+  await pump([host, ...clients], 500);
+  assert.equal(host.count(), 4, '٤ لاعبين في الغرفة');
+  const ps = host.players();
+  assert.equal(ps.length, 4);
+  assert.deepEqual(ps.map(p => p.char).sort((a, b) => a - b), [3, 5, 7, 9], 'شخصيات اللاعبين وصلت للمضيف');
+  assert.deepEqual(ps.map(p => p.team).sort((a, b) => a - b), [0, 0, 1, 1], 'الفرق وصلت');
+  for (const c of clients) {
+    const w = seen.clients[clients.indexOf(c)].find(e => e.type === 'welcome');
+    assert.ok(w, 'العميل استقبل welcome');
+    assert.equal(w.map, 'map_classic_falcon', 'الخريطة وصلت');
+    assert.equal(w.time, 30, 'الوقت الافتراضي ٣٠');
+  }
+  /* المضيف يغيّر الوقت → الكل يعرف */
+  host.setTime(45);
+  await pump([host, ...clients], 400);
+  for (let i = 0; i < clients.length; i++) {
+    assert.ok(seen.clients[i].some(e => e.type === 'time' && e.time === 45), 'الوقت الجديد وصل للعميل ' + (i + 1));
+  }
+  /* وغرفة ١٠ لاعبين: السقف بيسمح */
+  assert.equal(host.max, 10);
+  for (const b of bridges) b.close();
+  hb.close(); host.close();
+  for (const c of clients) c.close();
+});
+
+test('قنوات الصوت: مصفوفة ٣×٣ — مين بيسمع مين في كل وضع', async () => {
+  /* ٣ لاعبين: المضيف (فريق ٠) + ب (فريق ٠) + ج (فريق ١) */
+  const hb = tcpHost();
+  const heard = { host: {}, b: {}, c: {} };     // مين استقبل كام باكدج من مين
+  const host = createHost({ bridge: hb, max: 10, name: 'المضيف', team: 0, char: 0, onEvent: ev => {
+    if (ev.type === 'voice') heard.host[ev.id] = (heard.host[ev.id] || 0) + 1;
+  } });
+  const port = await freePort(); await host.start(port);
+  const bridges = [], clients = [];
+  const who = ['b', 'c'];
+  const teamOf = [0, 1];
+  for (let i = 0; i < 2; i++) {
+    const br = tcpClient(); bridges.push(br);
+    const c = createClient({ bridge: br, onEvent: ev => {
+      if (ev.type === 'voice') heard[who[i]][ev.id] = (heard[who[i]][ev.id] || 0) + 1;
+    } });
+    await c.connect('127.0.0.1', port, { name: who[i], char: i, team: teamOf[i] });
+    clients.push(c);
+  }
+  await pump([host, ...clients], 400);
+  const ids = {};
+  for (const p of host.players()) { if (p.name === 'b') ids.b = p.id; if (p.name === 'c') ids.c = p.id; if (p.id === 0) ids.host = 0; }
+
+  /* كل واحد يبعت باكدج صوت وهو في وضع معيّن، ونشوف مين وصله */
+  const sendVoice = async (fromIdx, mode, picks) => {
+    const senders = [host, clients[0], clients[1]];
+    const sender = senders[fromIdx];
+    const nm = ['host', 'b', 'c'][fromIdx];
+    for (const k of Object.keys(heard)) heard[k] = {};
+    if (fromIdx === 0) host.setMode(mode, picks);
+    else clients[fromIdx - 1].setMode(mode, picks);
+    await pump([host, ...clients], 200);
+    for (let i = 0; i < 3; i++) sender.sendVoice(new Uint8Array([1, 2, 3, i]));   // ٣ باكدجات
+    await pump([host, ...clients], 350);
+    const res = {};
+    for (const k of ['host', 'b', 'c']) res[k] = (heard[k][fromIdx === 0 ? 0 : (fromIdx === 1 ? ids.b : ids.c)] || 0) > 0;
+    return res;
+  };
+
+  const rows = [];
+  for (const [idx, nm] of [[0, 'المضيف(فريق أ)'], [1, 'ب(فريق أ)'], [2, 'ج(فريق ب)']]) {
+    const r = {};
+    for (const mode of ['team', 'all', 'enemy', 'pick']) {
+      const picks = mode === 'pick' ? [ids.c] : undefined;   // مختار = ج (الخصم)
+      r[mode] = await sendVoice(idx, mode, picks);
+    }
+    rows.push([nm, r]);
+  }
+  /* الشكل المتوقع: كل صف = المتكلم، والأعمدة = المضيف/ب/ج */
+  const expect = {
+    team: { host: [false, true, false], b: [true, false, false], c: [false, false, false] },
+    all: { host: [false, true, true], b: [true, false, true], c: [true, true, false] },
+    enemy: { host: [false, false, true], b: [false, false, true], c: [true, true, false] },
+    pick: { host: [false, false, true], b: [false, false, true], c: [true, true, false] },
+  };
+  const keyOf = { 0: 'host', 1: 'b', 2: 'c' };
+  for (const [idx, nm] of [[0, 'المضيف(فريق أ)'], [1, 'ب(فريق أ)'], [2, 'ج(فريق ب)']]) {
+    const row = rows[idx - 0] ? rows[[0,1,2].indexOf(idx)] : null;
+  }
+  let line = 'المتكلم → | فريق | الكل | الخصم | مختار\n';
+  for (let i = 0; i < 3; i++) {
+    const nm = ['المضيف', 'ب', 'ج'][i];
+    const r = rows[i][1];
+    const fmt = m => ['host', 'b', 'c'].map(k => (k === keyOf[i] ? '-' : (r[m][k] ? '✔' : '✘'))).join(' ');
+    line += nm + ' | ' + fmt('team') + ' | ' + fmt('all') + ' | ' + fmt('enemy') + ' | ' + fmt('pick') + '\n';
+  }
+  console.log(line);
+  /* التحقق: فريق = نفس الفريق بس؛ الكل = الجميع؛ الخصم = الفريق التاني بس */
+  assert.deepEqual(rows[0][1].team, { host: false, b: true, c: false }, 'المضيف على «فريق» بيوصل لب بس');
+  assert.deepEqual(rows[0][1].all, { host: false, b: true, c: true }, 'المضيف على «الكل» بيوصل للكل');
+  assert.deepEqual(rows[0][1].enemy, { host: false, b: false, c: true }, 'المضيف على «الخصم» بيوصل لج بس');
+  assert.deepEqual(rows[2][1].enemy, { host: true, b: true, c: false }, 'ج على «الخصم» بيوصل للمضيف وب');
+  assert.deepEqual(rows[2][1].team, { host: false, b: false, c: false }, 'ج على «فريق» مفيش حد في فريقه');
+  assert.deepEqual(rows[1][1].pick, { host: false, b: false, c: true }, 'ب على «مختار» (ج) بيوصل لج');
+  for (const br of bridges) br.close();
+  hb.close(); host.close(); for (const c of clients) c.close();
+});
+
+test('الاكتشاف التلقائي: الناقل بيعرض announce/discover/found (وبيرجّع فاضي في المتصفح)', async () => {
+  const { autoBridge } = await import('../src/net/bridge.js');
+  const b = autoBridge('client', { room: 'disc' });
+  assert.equal(typeof b.announce, 'function', 'announce موجود');
+  assert.equal(typeof b.discover, 'function', 'discover موجود');
+  assert.equal(typeof b.found, 'function', 'found موجود');
+  assert.equal(b.found(), '', 'مفيش نتيجة في وضع المتصفح');
+  b.close();
 });

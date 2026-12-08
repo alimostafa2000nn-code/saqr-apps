@@ -22,7 +22,7 @@ export function toast(s, ms = 1400) {
 export function updateHUD(P, W) {
   if (!hl || !am || !P || !W) return;
   const d = W.def;
-  hl.textContent = '\u202D' + AD(Math.max(0, Math.round(P.hp))) + '\u202C ❤';
+  hl.textContent = '\u202D' + AD(Math.max(0, Math.round(P.hp))) + '\u202C';
   if (!d) { am.textContent = ''; if (wn) wn.textContent = ''; return; }
   const res = d.ammo ? (W.reserve[d.ammo] || 0) : 0;
   am.textContent = '\u202D' + AD(W.mag) + ' / ' + AD(res) + '\u202C';

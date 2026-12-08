@@ -778,7 +778,8 @@ E.endMatchEconomy(false);
     ok4(A.isLocked('m416', 'muzzle') === false, 'with NO_SHOP on, the muzzle is open at match one');
     ok4(A.isLocked('m416', 'laser') === false && A.killsLeft('m416', 'laser') === 0, 'no kill requirement left on the laser');
     E.setNoShop(false);
-    ok4(A.isLocked('m416', 'muzzle') === true, 'with the shop back, the muzzle locks again at weapon level 1');
+    // vm16 (بإعلان من وكيل الأسلحة): نظام أقفال المرفقات اتشال نهائيًا — ecoLevel=99 وisLocked=false دايمًا.
+    ok4(A.isLocked('m416', 'muzzle') === false, 'vm16: everything stays open even with the shop back (locks removed)');
     E.setNoShop(true);
   } catch (e) { ok4(false, 'attach.js isLocked: ' + String(e).slice(0, 80)); }
 

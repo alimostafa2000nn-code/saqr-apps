@@ -5,9 +5,9 @@
    - WebRTC محتاج signaling وسيرفر، وإحنا على هوت سبوت بدون نت.
    - مفيش مكتبات صوت في التطبيق، والـAPK لازم يفضل أوفلاين.
    - ADPCM بيتفك ويتعمله encode بكود عادي (مفيش WASM)، ٤ بت لكل عيّنة:
-     ٨٠٠٠ عيّنة/ث × ٤ بت = ٤ كيلوبايت/ث لكل لاعب (٣٢ كيلوبت/ث).
+     ١٦٠٠٠ عيّنة/ث × ٤ بت = ٨ كيلوبايت/ث لكل لاعب (٦٤ كيلوبت/ث).
 
-   كل باكدج = ٢٠ مللي ثانية (١٦٠ عيّنة) وبيبدأ بـ٤ بايت حالة
+   كل باكدج = ٢٠ مللي ثانية (٣٢٠ عيّنة) وبيبدأ بـ٤ بايت حالة
    [seq, pred(2), idx] عشان لو باكدج ضاع، اللي بعده يفك لوحده من غير ما الصوت يبوظ.
    ============================================================================= */
 
@@ -22,9 +22,9 @@ const STEP = [
 ];
 const INDEX = [-1, -1, -1, -1, 2, 4, 6, 8, -1, -1, -1, -1, 2, 4, 6, 8];
 
-export const RATE = 8000;            // عيّنة/ثانية
-export const FRAME_SAMPLES = 160;    // ٢٠ مللي ثانية
-export const FRAME_BYTES = 4 + FRAME_SAMPLES / 2;   // ٨٤ بايت
+export const RATE = 16000;           // عيّنة/ثانية (كان ٨٠٠٠ — الصوت بقى أوضح)
+export const FRAME_SAMPLES = 320;    // ٢٠ مللي ثانية
+export const FRAME_BYTES = 4 + FRAME_SAMPLES / 2;   // ١٦٤ بايت
 
 export function newState(pred = 0, idx = 0) { return { pred, idx }; }
 
@@ -78,7 +78,7 @@ export function encodeFrame(pcm, seq, state) {
   return out;
 }
 
-/* ٨٤ بايت → ١٦٠ عيّنة Int16 + الحالة اللي بعدها */
+/* ١٦٤ بايت → ٣٢٠ عيّنة Int16 + الحالة اللي بعدها */
 export function decodeFrame(bytes) {
   const pcm = new Int16Array(FRAME_SAMPLES);
   if (!bytes || bytes.length < FRAME_BYTES) return { pcm, seq: -1, state: newState() };
@@ -93,7 +93,7 @@ export function decodeFrame(bytes) {
 }
 
 /* ---------- تحويل المعدل ----------
-   ٤٨٠٠٠/٤٤١٠٠ → ٨٠٠٠: متوسط بسيط كل خطوة (low-pass بسيط) وبعده أخذ عيّنة.
+   ٤٨٠٠٠/٤٤١٠٠ → ١٦٠٠٠: متوسط بسيط كل خطوة (low-pass بسيط) وبعده أخذ عيّنة.
    مش مثالي، بس بيشيل الـaliasing اللي بيخلّي الصوت يبقى حديد. */
 export function downsample(input, fromRate, toRate, outLen) {
   const ratio = fromRate / toRate;

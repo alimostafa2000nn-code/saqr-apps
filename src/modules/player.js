@@ -83,7 +83,11 @@ const hud = () => D.hud && D.hud();
 const say = (m, ms) => D.toast && D.toast(m, ms);
 
 function blocked(boxes, BND, x, z) {
-  if (Math.abs(x) > BND - 1 || Math.abs(z) > BND - 1) return true;
+  // قص بمحورين: الخرايط مش مربّعة (الساحة ٤٥×٧٨). world.js بينشر __MAP_BOUNDS عند بناء الخريطة،
+  // ولو مش موجود بنرجع للمربّع القديم زي ما كان.
+  const MB = (typeof window !== 'undefined' && window.__MAP_BOUNDS) || null;
+  const hx = (MB && MB.hx > 0) ? MB.hx : BND, hz = (MB && MB.hz > 0) ? MB.hz : BND;
+  if (Math.abs(x) > hx - 1 || Math.abs(z) > hz - 1) return true;
   const cand = pointBoxes(boxes, x, z);
   for (let i = 0; i < cand.length; i++) {
     const b = cand[i];

@@ -349,8 +349,15 @@ function silenceTutorial() {
     const j = JSON.parse(localStorage.getItem(LS_TUT) || '{}');
     localStorage.setItem(LS_TUT, JSON.stringify({ done: true, at: j.at || 0 }));
   } catch (e) { }
+  /* القفل الحقيقي في الذاكرة مش في الـlocalStorage بس: قبل كده كنا بنستخدم
+     start(true)+close()، ولو كروت tutorial.json لسه بتتحمّل start بترجع false
+     وclose مبتعملش حاجة، فالدليل يفتح لوحده عند match_start ويتراكب مع تلميح
+     أول خطوة. __TUT.silence() بيقفل من غير ما يفتح، وtutorial.js نفسه بقى
+     بيستنى __FR يخلص قبل أي فتح تلقائي. */
+  const T = (typeof window !== 'undefined') ? window.__TUT : null;
   try {
-    if (window.__TUT) { window.__TUT.start(true); window.__TUT.close(); }
+    if (T && T.silence) { T.silence(); return; }
+    if (T && T.start) { T.start(true); T.close(); }
   } catch (e) { }
 }
 

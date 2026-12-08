@@ -57,7 +57,7 @@ const COLORS = ['#d8b45a', '#3fae6b', '#3d8ee0', '#d94040', '#9b59d0', '#e08b2c'
 const NAMES = ['فهد', 'صقر', 'نمر', 'ذئب', 'أسد', 'سيف', 'خالد', 'عمر', 'رمزي', 'جبل',
   'حر', 'شاهين', 'باز', 'ضرغام', 'طارق', 'زياد', 'منصور', 'يوسف', 'أنس', 'رفعت'];
 
-const DEF_CFG = { map: 'map_classic_falcon', bots: 0, level: 2, relation: 'against', team: 'green', weapon: 'm416' };
+const DEF_CFG = { map: 'map_classic_falcon', bots: 8, level: 2, relation: 'against', team: 'green', weapon: 'm416', mic: 'on', micTo: 'team', micName: '' };
 const DEF_PLAYER = { name: '', glyph: 'emblem', color: '#d8b45a' };
 
 // ---------- نصوص ----------
@@ -161,7 +161,7 @@ function readCfg() {
   // ترقية: أي حد متخزّن عنده الخريطة الصغيرة القديمة يتنقل للكبيرة الافتراضية
   if (c && c.map === 'map_arena_yard') c.map = DEF_CFG.map;
   if (MAPS.some(m => m.id === c.map)) d.map = c.map;
-  if (typeof c.bots === 'number') d.bots = clamp(Math.round(c.bots), 0, 20);
+  if (typeof c.bots === 'number') d.bots = clamp(Math.round(c.bots), 2, 20);
   if (typeof c.level === 'number') d.level = clamp(Math.round(c.level), 0, 4);
   if (['with', 'against', 'both'].indexOf(c.relation) >= 0) d.relation = c.relation;
   if (c.team === 'green' || c.team === 'red') d.team = c.team;
@@ -203,7 +203,7 @@ const CSS = `
  box-sizing:border-box;padding:calc(12px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom));overflow-y:auto}
 #mm .top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none;min-height:46px}
 #mm .brand{display:flex;align-items:center;gap:9px}
-#mm .wmtext{font:800 26px/1 'Teko','Oswald',system-ui;color:#e8c14a;letter-spacing:1px;text-shadow:0 2px 0 #000000aa,0 0 10px #00000066}
+#mm .wmtext{font:800 26px/1 'Teko','Almarai',system-ui;color:#e8c14a;letter-spacing:1px;text-shadow:0 2px 0 #000000aa,0 0 10px #00000066}
 #mm .wmimg{height:30px;width:auto;max-width:44vw;object-fit:contain;filter:drop-shadow(0 2px 6px #000a)}
 #mm .logo{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;
  background:linear-gradient(160deg,#2b313b,#12151a);border:1px solid #d8b45a66;font-size:22px;flex:none;overflow:hidden}
@@ -631,50 +631,32 @@ SCREENS.bots = () => {
   mc.appendChild(maps);
   box.appendChild(mc);
 
-  // عدد البوتات
-  const bc = h('div', 'card');
-  bc.appendChild(h('div', 'lbl', tr('setup_bot_count')));
-  const cnt = h('div', 'cnt');
-  const minus = h('div', 'pm', '−');
-  const val = h('div', 'v', AD(S.cfg.bots));
-  const plus = h('div', 'pm', '+');
-  const setBots = d => {
-    S.cfg.bots = clamp(S.cfg.bots + d, 2, 20);
-    saveCfg(); val.textContent = AD(S.cfg.bots);
-  };
-  minus.addEventListener('click', () => setBots(-1));
-  plus.addEventListener('click', () => setBots(1));
-  cnt.appendChild(minus); cnt.appendChild(val); cnt.appendChild(plus);
-  bc.appendChild(cnt);
-  box.appendChild(bc);
-
-  // المستوى
-  const lc = h('div', 'card');
-  lc.appendChild(h('div', 'lbl', tr('setup_difficulty')));
-  for (let i = 0; i < 5; i++) {
-    const row = h('div', 'lv' + (i === S.cfg.level ? ' on' : ''));
-    row.appendChild(h('div', 'n', AD(i + 1)));
-    const d = h('div', 'd');
-    d.appendChild(h('b', null, levelName(i)));
-    d.appendChild(h('span', null, tr('bot_level_' + (i + 1) + '_desc')));
-    row.appendChild(d);
-    row.addEventListener('click', () => {
-      S.cfg.level = i; saveCfg();
-      el.body.innerHTML = ''; el.body.appendChild(SCREENS.bots());
-    });
-    lc.appendChild(row);
-  }
-  box.appendChild(lc);
-
-  // معاك ولا ضدك
-  const rc = h('div', 'card');
-  rc.appendChild(h('div', 'lbl', tr('setup_relation')));
-  rc.appendChild(chips([['with', tr('relation_with')], ['against', tr('relation_against')], ['both', tr('relation_both')]],
-    S.cfg.relation, v => {
-      S.cfg.relation = v; saveCfg();
+  // قرار ٨:٤٦ — شاشة البوتات اتشالت من الواجهة (عدد/مستوى/معاك-ضدك). الكود فضل زي ما هو.
+  // اختيار المايك جنب الخريطة
+  const micC = h('div', 'card');
+  micC.appendChild(h('div', 'lbl', 'المايك'));
+  micC.appendChild(chips([['on', 'شغال'], ['off', 'مقفول']], S.cfg.mic || 'on', v => {
+    S.cfg.mic = v; saveCfg();
+    el.body.innerHTML = ''; el.body.appendChild(SCREENS.bots());
+  }));
+  // مين يسمعك — الفريق / الكل / الخصم / واحد بالاسم
+  micC.appendChild(h('div', 'lbl', 'مين يسمعك'));
+  micC.appendChild(chips([['team', 'الفريق كله'], ['all', 'الكل'], ['enemy', 'الخصم بس'], ['one', 'واحد بالاسم']],
+    S.cfg.micTo || 'team', v => {
+      S.cfg.micTo = v; saveCfg();
       el.body.innerHTML = ''; el.body.appendChild(SCREENS.bots());
     }));
-  box.appendChild(rc);
+  if ((S.cfg.micTo || 'team') === 'one') {
+    let names = [];
+    try { const r = roster(); names = r.mine.concat(r.theirs); } catch (e) {}
+    if (!names.length) names = [S.player.name || 'أنت'];
+    micC.appendChild(h('div', 'lbl', 'الاسم'));
+    micC.appendChild(chips(names.map(nm => [nm, nm]), S.cfg.micName || names[0], v => {
+      S.cfg.micName = v; saveCfg();
+      el.body.innerHTML = ''; el.body.appendChild(SCREENS.bots());
+    }));
+  }
+  box.appendChild(micC);
 
   box.appendChild(btn(tr('setup_start'), 'p', () => go('lobby')));
   el.body.appendChild(box);
@@ -883,45 +865,52 @@ SCREENS.results = () => {
   // ===== ترتيب الفرق + جدول اللاعبين (زي ببجي) =====
   ensureResCss();
   const R = (() => { try { const st2 = window.__MODES && window.__MODES.state && window.__MODES.state(); return (st2 && st2.result) || null; } catch (e) { return null; } })();
-  const rows = (R && Array.isArray(R.scoreboard)) ? R.scoreboard.slice(0, 8) : [];
+  // عقد وكيل القتال: result.counters [{id,name,team,kills,deaths}] · result.mvp · result.winner · result.draw
+  let rows = (R && Array.isArray(R.counters) && R.counters.length) ? R.counters.slice()
+    : ((R && Array.isArray(R.scoreboard)) ? R.scoreboard.slice() : []);
+  rows = rows.map(x => ({ id: x.id, name: x.name, team: x.team | 0, kills: num(x.kills), deaths: num(x.deaths), human: !!x.human, damage: num(x.damage) }));
+  rows.sort((a, b2) => b2.kills - a.kills || a.deaths - b2.deaths);
+  const mvpId = (R && R.mvp && R.mvp.id != null) ? R.mvp.id : (rows[0] && rows[0].id);
+  if (R && (R.draw === true || R.winner != null)) {
+    const myTeam = (rows.find(x => x.human) || {}).team;
+    const draw = R.draw === true || R.winner == null;
+    out.className = 'out ' + (draw ? '' : (R.winner === myTeam ? 'win' : 'lose'));
+    out.textContent = draw ? 'تعادل' : (R.winner === myTeam ? 'فوز' : 'خسارة');
+  }
   if (rows.length) {
     const myTeam = (rows.find(x => x.human) || {}).team;
-    const agg = {};
-    for (const x of rows) {
-      const k = x.team | 0;
-      agg[k] = agg[k] || { k: k, kills: 0 };
-      agg[k].kills += num(x.kills);
-    }
-    const teams = Object.keys(agg).map(k => agg[k]).sort((a, b2) => b2.kills - a.kills);
-    if (teams.length > 1) {
-      const stand = h('div', ''); stand.id = 'res-stand';
-      teams.forEach((t, i) => {
-        const line = h('div', 'sl');
-        line.appendChild(h('span', 'r', AD(i + 1)));
-        const dot = h('span', 'dot', '');
-        dot.style.background = t.k === 0 ? '#41d97a' : '#ff4136';
-        line.appendChild(dot);
-        line.appendChild(h('span', 'nm', (t.k === 0 ? 'الفريق الأخضر' : 'الفريق الأحمر') + (t.k === myTeam ? ' · فريقك' : '')));
-        line.appendChild(h('b', 'kv', AD(t.kills) + ' قتلة'));
-        stand.appendChild(line);
-      });
-      box.appendChild(stand);
-    }
     const tb = h('div', ''); tb.id = 'res-tbl';
+    tb.style.cssText = 'background:rgba(8,12,18,.62);border-radius:10px;padding:5px 8px;backdrop-filter:blur(2px);box-shadow:0 6px 18px #0006';
     const hd = h('div', 'tr hd');
-    ['#', 'اللاعب', 'قتلات', 'ضرر'].forEach((t, i) => hd.appendChild(h('span', 'c' + i, t)));
+    ['#', 'اللاعب', 'قتلات', 'موت'].forEach((t, i) => hd.appendChild(h('span', 'c' + i, t)));
     tb.appendChild(hd);
-    rows.forEach((x, i) => {
+    rows.slice(0, 10).forEach((x, i) => {
+      const isMvp = x.id === mvpId;
       const r2 = h('div', 'tr' + (x.human ? ' me' : ''));
+      if (isMvp) {
+        r2.style.background = 'linear-gradient(90deg,#d8b45a33,#d8b45a11)';
+        r2.style.boxShadow = 'inset 0 0 0 1px #d8b45a99';
+        r2.style.borderRadius = '6px';
+      }
       r2.appendChild(h('span', 'c0', AD(i + 1)));
       const nm = h('span', 'c1', x.human ? (S.player.name || 'أنت') : (x.name || 'بوت'));
-      nm.style.color = (x.team | 0) === 0 ? '#8ff0b0' : '#ff8b82';
+      nm.style.color = (x.team === 0) ? '#8ff0b0' : '#ff8b82';
+      if (isMvp) nm.style.fontWeight = '800';
       r2.appendChild(nm);
-      r2.appendChild(h('span', 'c2', AD(num(x.kills))));
-      r2.appendChild(h('span', 'c3', num(x.damage) ? AD(Math.round(num(x.damage))) : '—'));
+      const k = h('span', 'c2', AD(x.kills)); if (isMvp) k.style.color = '#d8b45a';
+      r2.appendChild(k);
+      r2.appendChild(h('span', 'c3', AD(x.deaths)));
       tb.appendChild(r2);
     });
     box.appendChild(tb);
+    if (mvpId != null) {
+      const mvp = rows.find(x => x.id === mvpId);
+      if (mvp) {
+        const tag = h('div', 'sub', 'أعلى قتلات: ' + (mvp.human ? (S.player.name || 'أنت') : mvp.name) + ' · ' + AD(mvp.kills));
+        tag.style.cssText = 'color:#d8b45a;font-size:12px;font-weight:800;display:block;margin:2px 0 4px;text-align:center;direction:rtl';
+        box.appendChild(tag);
+      }
+    }
   }
 
   // قرار ٥:٤٩: سطر أرقام واحد بدل ٦ مربعات + سطر الرقم القياسي — الشاشة تبقى زي ببجي مش مزحومة
@@ -939,13 +928,8 @@ SCREENS.results = () => {
   clearInterval(_autoIv); _autoIv = null;
   auto.textContent = '';
   const row = h('div', 'row');
-  row.appendChild(btn('العودة لللوبي', 'p', () => { clearInterval(_autoIv); _autoIv = null; go('main'); }));
-  // «مشاهدة» كانت بتوعد بكاميرا متابعة مش موجودة — الاسم بقى «النتيجة الحيّة»
-  row.appendChild(btn('النتيجة الحيّة', 'gh', () => {
-    clearInterval(_autoIv); _autoIv = null;
-    try { close(); } catch (e) {}
-    try { if (window.__SB && window.__SB.show) window.__SB.show(20000); } catch (e) {}
-  }));
+  row.appendChild(btn('العب تاني', 'p', () => { clearInterval(_autoIv); _autoIv = null; try { close(); } catch (e) {} try { startMatch({}); } catch (e) {} }));
+  row.appendChild(btn('خروج', 'gh', () => { clearInterval(_autoIv); _autoIv = null; go('main'); }));
   box.appendChild(row);
   el.body.appendChild(box);
   return box;
@@ -1107,7 +1091,7 @@ export function showResults(stats) {
   // الشيت بيفضل مفتوح فوق الشاشة أحياناً — بنقفله من الـDOM مباشرة
   try { const be = document.getElementById('eco-buy'); if (be) { be.classList.remove('on'); be.style.display = 'none'; } } catch (e) {}
   // خلفية معتمة للنتيجة (كانت شفافة فكانت اللعبة والـHUD بيبانوا من وراها)
-  try { if (el.root) el.root.style.background = 'radial-gradient(120% 90% at 50% 0%,#131a24 0%,#0a0e14 62%,#07090d 100%)'; } catch (e) {}
+  try { if (el.root) { el.root.style.background = 'linear-gradient(180deg,rgba(6,10,16,.42),rgba(6,10,16,.72))'; el.root.style.backdropFilter = 'blur(2px)'; el.root.style.webkitBackdropFilter = 'blur(2px)'; } } catch (e) {}
   try { if (typeof screen !== 'undefined' && screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
   const st = stats || {};
   const win = st.win != null ? !!st.win : (st.victory != null ? !!st.victory : null);

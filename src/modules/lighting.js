@@ -1,4 +1,4 @@
-// src/modules/lighting.js — إضاءة وجو حرب صقر: سماء حقيقية، شمس وظلال، ضباب،
+// src/modules/lighting.js — إضاءة وجو ميدان صقر: سماء حقيقية، شمس وظلال، ضباب،
 // تكستشرات أرض إجرائية بـ normal map، درجة ألوان ACES، و٣ مستويات جودة.
 //
 // العقد: register('lighting', { init(ctx), update(dt, now) })
@@ -18,15 +18,28 @@ import { register, clamp, lerp, on, EV } from '../shared.js';
 import { sandGround } from './grounddetail.js';
 
 // معامل التعريض: main.js بيحطه لما سماء HDRI تشتغل (بيئة HDRI بتحسب إضاءة زيادة)
+// ٨٦٩: التعريض بقى من مصدر واحد. كان فيه رقمين مختلفين لنفس الحاجة: ١٫٠٦ عند إنشاء الريندرer
+// و٠٫٨٥ عند كل تحديث — يعني أول فريم كان أفتح ٢٥٪ من باقي الفريمات، والـ١٫٠٦ كان كود ميت.
+// ٠٫٨٥ ← ١٫٠٠: الشمس نزلت لـ٢٥° والمحيط اتقلّم في vis-65/68، فالمشهد محتاج التعريض اللي كان
+// بيتغطى بالضوء الزيادة. (٠٫٨٤٢ ← ~٠٫٩٩ مقاس)
+const EXPO_K = 1.00;
 function expoK() {
-  try { return (typeof window !== 'undefined' && window.__EXPO_K) ? window.__EXPO_K : 1; } catch (e) { return 1; }
+  // ٧٨٥: main.js بيحط __EXPO_K=0.72 لما HDRI السما يتحمل — يعني المشهد أغمق ٢٨٪.
+  // مع الظل والهيمي الهادي كان بيطلع زي المغرب. أرضية ٠٫٨٨ بدل ما نلمس main.js.
+  try {
+    const k = (typeof window !== 'undefined' && window.__EXPO_K) ? window.__EXPO_K : 1;
+    return Math.max(0.88, k);
+  } catch (e) { return 1; }
 }
 
 // ---------- ١. مستويات الجودة ----------
 // الموبايل الهدف ٣٠ إطار: 'mid' هو الافتراضي.
 const PRESETS = {
-  low:  { shadow: 0, shadowSize: 512,  tex: 256,  aniso: 1, pbr: false, dust: 0,   exposure: 1.00, nScale: 0.0, cloud: 0.0 },
-  mid:  { shadow: 1, shadowSize: 1024, tex: 512,  aniso: 2, pbr: false, dust: 180, exposure: 1.05, nScale: 1.0, cloud: 0.90 },
+  // ٧٨٠: الظل اتقفل على low — وperf بينزّل low لوحده لما الـfps يقل، فالظل كان بيختفي في اللعب
+  // الحقيقي بعد ثواني (ده اللي علي بيشوفه). الظل أهم من أي حاجة تانية، فبقى شغال على low بـ512.
+  // ٧٨٤: low كان أغمق وأضباب أكتر من mid — المشهد بيبان زي المغرب. نفس تعريض mid وضباب أقل.
+  low:  { shadow: 1, shadowSize: 1024,  tex: 256,  aniso: 1, pbr: false, dust: 120, exposure: 1.05, nScale: 0.0, cloud: 0.0 },
+  mid:  { shadow: 1, shadowSize: 2048, tex: 512,  aniso: 2, pbr: false, dust: 180, exposure: 1.05, nScale: 1.0, cloud: 0.90 },
   high: { shadow: 1, shadowSize: 2048, tex: 1024, aniso: 4, pbr: true,  dust: 420, exposure: 1.10, nScale: 1.0, cloud: 0.95 },
 };
 
@@ -36,9 +49,11 @@ const PRESETS = {
 const TOD = [
   { h: 4.4,  sun: 0x1a2a48, sunI: 0.00, zen: 0x060a12, hor: 0x101a2a, gnd: 0x080a0e, hemiSky: 0x1a2540, hemiGnd: 0x0b0d12, fog: 0.0038, hemiI: 0.30, exp: 0.85 },
   { h: 6.0,  sun: 0xffb070, sunI: 1.30, zen: 0x2a4877, hor: 0xe6a678, gnd: 0x2a2018, hemiSky: 0x6a86b0, hemiGnd: 0x4a3a2a, fog: 0.0034, hemiI: 0.75, exp: 1.00 },
-  { h: 8.0,  sun: 0xffe0b4, sunI: 2.25, zen: 0x3d6ea8, hor: 0xd6c9b0, gnd: 0x3a2e22, hemiSky: 0xa8c8ec, hemiGnd: 0x8a6a48, fog: 0.0026, hemiI: 1.30, exp: 0.98 },
-  { h: 12.0, sun: 0xffd9a0, sunI: 2.20, zen: 0x336cb4, hor: 0xe4d2b2, gnd: 0x3a2e22, hemiSky: 0xd8e4f0, hemiGnd: 0x8a6a44, fog: 0.0018, hemiI: 1.25, exp: 0.96 },
-  { h: 16.6, sun: 0xffc07a, sunI: 2.45, zen: 0x3c72bb, hor: 0xf2d9ac, gnd: 0x3a2c1e, hemiSky: 0xb2c6dc, hemiGnd: 0x9a7448, fog: 0.0022, hemiI: 1.32, exp: 1.01 },
+  // ٧٩٥: لوحة علي من فيديو ببجي — سماء رمادي وردي باهت #8E8282، فوقها #A8ACB8، هيز، تشبّع قليل
+  { h: 8.0,  sun: 0xfff3e6, sunI: 1.44, zen: 0x0A3F8F, hor: 0x9FDCFA, gnd: 0x6f6a66, hemiSky: 0x9FB0C6, hemiGnd: 0x9C7F5E, fog: 0.0042, hemiI: 1.15, exp: 0.95 },
+  { h: 12.0, sun: 0xfff6ea, sunI: 1.52, zen: 0x0E4394, hor: 0x9FDCFA, gnd: 0x6f6a66, hemiSky: 0xA2B4CA, hemiGnd: 0x9E8160, fog: 0.0038, hemiI: 1.10, exp: 0.94 },
+  // ٧٧٢: الشمس كانت برتقالي فاقع (#ffc07a) فكل حاجة بتبان صفرا. أبيض دافي، وسماء وأرض محايدين.
+  { h: 16.6, sun: 0xfff2e4, sunI: 1.56, zen: 0x14488E, hor: 0x9FDCFA, gnd: 0x6b6660, hemiSky: 0x9EAFC4, hemiGnd: 0x977C5C, fog: 0.0038, hemiI: 1.15, exp: 0.95 },
   { h: 18.3, sun: 0xff9c52, sunI: 1.85, zen: 0x2f5890, hor: 0xf0a862, gnd: 0x342418, hemiSky: 0x8aa4cc, hemiGnd: 0x8a5c34, fog: 0.0028, hemiI: 0.92, exp: 0.98 },
   { h: 19.4, sun: 0xff6a3a, sunI: 0.55, zen: 0x1c2c4c, hor: 0x9a5c44, gnd: 0x1e1610, hemiSky: 0x44567a, hemiGnd: 0x34281e, fog: 0.0034, hemiI: 0.55, exp: 1.00 },
   { h: 20.6, sun: 0x22304a, sunI: 0.05, zen: 0x080d16, hor: 0x141c2a, gnd: 0x0a0c10, hemiSky: 0x1c2842, hemiGnd: 0x0c0e14, fog: 0.0038, hemiI: 0.35, exp: 0.90 },
@@ -374,13 +389,15 @@ const skyUniforms = {
 const S = {
   ready: false, scene: null, renderer: null, cam: null, sun: null, sky: null, hemi: null, fill: null, P: null,
   preset: PRESETS.mid, quality: 'mid',
-  hour: 10.5, cycleMin: 0, hour0: 10.5, hdriSign: 1,
+  // ٨٦٥: كانت ١٠٫٥ = الشمس على ٥٧٫٣° (ضهر). دلوقتي ١٦٫٤ = ٢٥٫٢° (عصر) — ظل أطول ٣٫٣×
+  // وفرق أوضح بين النور والضل. القوس نفسه (sunDir) متغيّرش.
+  hour: 16.4, cycleMin: 0, hour0: 16.4, hdriSign: 1,
   sunDir: new THREE.Vector3(0, 1, 0),
   queue: [], processed: new WeakSet(),
   meshes: 0, texCount: 0,
-  floor: null, dunes: null, dust: null, dustGeo: null, stars: null, starsGeo: null, rim: null, rimI: 1.2,
+  floor: null, dunes: null, dust: null, dustGeo: null, stars: null, starsGeo: null, rim: null, rimI: 0.35,   // ٨٦٨: ١٫٢ ← ٠٫٣٥ — كان ٣٧٪ من الشمس بلا ظل على الوش المظلوم = بيمسح الكونتراست
   fps: 0, frames: 0, acc: 0, lastSync: 0, frame: 0,
-  shadowExt: 64, canvThisFrame: 0, lastWorldLen: -1,
+  shadowExt: 90, canvThisFrame: 0, lastWorldLen: -1,
   // عدّادات الأداء: كل ماتيريال/تكستشر جديد بيتولد وقت اللعب = خطر تجميد، فبنعدّهم
   live: false, frameMs: 0, deferred: [], idlePending: false,
   newMats: 0, matReuse: 0, upgradesLive: 0, prewarmMs: 0, prewarmMeshes: 0,
@@ -545,11 +562,18 @@ function upgradeMesh(m) {
 // ---------- ٧. أرض الصحرا الممتدة + حلقة الكثبان ----------
 function buildFloor() {
   if (S.floor || !S.scene) return;
-  // أرضية الصحرا: مادة تفاصيل من grounddetail (حبيبات ٣م + تباين لوني ٢٤٠م + ريبل في النرمال).
+  // أرضية الصحرا: مادة تفاصيل من grounddetail (حبيبات ٤م + تباين لوني ٢٤٠م + ريبل في النرمال).
   // الكانفس القديم (sand بـrepeat ٦٠٠ على ٢٤٠٠م = بلاطة ٤م بمقاس ٥١٢) كان بيطلع لون واحد
   // مفلطح من قريب؛ ده بديله. البعد بيتحسب من مقاس المستوى نفسه (٢٤٠٠م).
-  const mat = sandGround({ sizeM: 2400, nearTile: 4.0, farTile: 26.0, macroTile: 240.0,
-    fade0: 45, fade1: 170, normalScale: 1.0, roughness: 0.97 });
+  // ٨٥٧: لون الرمل النهائي كان جاي من صورة ground_sand_color.jpg نفسها (متوسطها 172,151,107
+  // أي B−R −65) مش من أي لون في الكود — والمادة لونها أبيض. عشان كده vis-53/54 (اللي غيّروا
+  // لون lighting_dunes) ما غيّروش الأرضية خالص، والبكسل فضل #996c39.
+  // الحل: الخريطة تتقرا لومينانس (sat) وتتلوّن بهدف باهت (tint) — التفاصيل بتفضل، التشبّع البني بيروح.
+  // الأرقام محسوبة في الفضاء الخطّي: L(الخريطة) ≈ 0.320، الهدف (0.76,0.73,0.66) sRGB = (0.538,0.484,0.393)
+  // → tint = الهدف/اللومينانس = (1.68, 1.51, 1.23). أي تغيير هنا لازم يتقاس بالبكسل.
+  const mat = sandGround({ sizeM: 2400, nearTile: 4.0, farTile: 26.47, macroTile: 240.0,
+    fade0: 45, fade1: 170, normalScale: 1.0, roughness: 0.97,
+    sat: 0.15, tint: [1.68, 1.51, 1.23] });
   const m = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400, 16, 16), mat);
   m.rotation.x = -Math.PI / 2;
   m.position.y = -0.45;
@@ -605,10 +629,23 @@ function buildDunes() {
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  // ٨٥٤: تدرّج قاعدة — الرمل عند الأرض أغمق (تلامس) وبيفتح مع الارتفاع، عشان السطح مايبقاش لوح مسطح
+  {
+    const shade = [0.70, 0.84, 0.93, 1.0], col = [];
+    for (let r = 0; r < rows.length; r++) for (let i = 0; i < AN; i++) {
+      const j = 0.97 + 0.06 * Math.sin(i * 1.7 + r * 2.3);
+      const v = shade[r] * j;
+      col.push(v, v, v * 0.996);
+    }
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  }
   geo.setIndex(idx);
   geo.computeVertexNormals();
   const mat = new THREE.MeshStandardMaterial({
-    color: 0xd8bd90, roughness: 1.0, metalness: 0, map: texFor('sand', S.preset.tex, 'a', 64, S.preset.aniso),
+    // ٨٥٣: الرمل كان 0xd8bd90 (B−R −72) وبيقرا برتقالي زي صندوق لعبة. بقى باهت ممحي (B−R ≈ −22)
+    // ٨٥٧: الخريطة الإجرائية (212,182,138 → B−R −74) كانت بتضرب في اللون الباهت فترجّعه بنّي.
+    // الكثبان بعيدة (٥٤٠م+) وتفاصيلها مش بتتشاف؛ اللون + تدرّج الرؤوس هو اللي بيوصل للعين.
+    color: 0xc2b9a8, roughness: 1.0, metalness: 0, vertexColors: true,
   });
   const m = new THREE.Mesh(geo, mat);
   m.name = 'lighting_dunes';
@@ -730,7 +767,7 @@ function applyQuality(q) {
   const R = S.renderer, sun = S.sun, scene = S.scene;
   if (R) {
     R.toneMapping = THREE.ACESFilmicToneMapping;
-    R.toneMappingExposure = S.preset.exposure * (S.tod ? S.tod.exp : 1) * 1.30 * expoK();
+    R.toneMappingExposure = S.preset.exposure * (S.tod ? S.tod.exp : 1) * EXPO_K * expoK();   // ٨٦٩
     R.shadowMap.enabled = !!S.preset.shadow;
     R.shadowMap.type = THREE.PCFSoftShadowMap;
   }
@@ -744,7 +781,7 @@ function applyQuality(q) {
     sun.shadow.camera.top = S.shadowExt; sun.shadow.camera.bottom = -S.shadowExt;
     sun.shadow.camera.near = 1; sun.shadow.camera.far = 400;
     sun.shadow.bias = -0.00035;
-    sun.shadow.radius = q === 'low' ? 1 : 4;   // الظل بقى ناعم الحافة (PCF بقطر أكبر) — زي ظل الشمس الحقيقي
+    sun.shadow.radius = q === 'low' ? 2 : 6;   // الظل بقى ناعم الحافة (PCF بقطر أكبر) — زي ظل الشمس الحقيقي
     sun.shadow.normalBias = q === 'low' ? 0.02 : 0.035;
     sun.shadow.camera.updateProjectionMatrix();
     sun.shadow.needsUpdate = true;
@@ -779,7 +816,7 @@ function applyQuality(q) {
 
 // كثافة الضباب بتيجي من جدول وقت اليوم (مش من قيمة ثابتة). الجودة الواطية بتزوّد شوية
 // عشان تخفي ظهور الأجسام البعيد.
-function fogQ() { return (S.quality === 'low' ? 1.15 : 1) * 3.9; }   // ٧٦٠: عمق أعمق — البعيد ياخد لون الأفق   // ٧٤٢: عمق جوي أقوى — الساحة ١٠٤م محتاجة ضباب يقرّب البعيد
+function fogQ() { return 1.0; }   // ٧٩٥: الهيز بقى من لون السماء مش من كثافة الضباب   // ٧٨٤: low مكانش ياخد ضباب أكتر من mid   // ٧٧٩: الضباب كان تقيل (0.0071) فبياكل تفاصيل البعيد   // ٧٦٠: عمق أعمق — البعيد ياخد لون الأفق   // ٧٤٢: عمق جوي أقوى — الساحة ١٠٤م محتاجة ضباب يقرّب البعيد
 
 // ---------- ١١. وقت اليوم ----------
 function applyTOD(h) {
@@ -792,32 +829,41 @@ function applyTOD(h) {
   skyUniforms.uGnd.value.copy(p.gnd);
   skyUniforms.uSunCol.value.copy(p.sun);
   skyUniforms.uHazeCol.value.copy(p.hor).lerp(p.sun, 0.45);
-  skyUniforms.uHaze.value = 0.35 + clamp(1 - Math.abs(p.sunI) * 0.28, 0, 1) * 0.35;
+  skyUniforms.uHaze.value = 0.20 + clamp(1 - Math.abs(p.sunI) * 0.28, 0, 1) * 0.18;   // ٨٢٧: أقل عشان التدرّج يبان
   skyUniforms.uSunDir.value.copy(S.sunDir);
   if (S.sun) {
-    S.sun.color.copy(p.sun);
+    // ٨٦٥: الشمس أدفأ ١٦٪ ناحية #ffd2a0 — كانت أبيض تقريباً (#fff5e9) فكل حاجة نفس القيمة
+    S.sun.color.copy(p.sun).lerp(_cA.setHex(0xffd2a0), 0.16);
     // جدول الأوقات كان مكتوب والساعة متثبّتة على ١٠.٥، فصفوف بعد ١٨:٠٠ كانت لسه بتنوّر
     // الأرض بقوة والشمس تحت الأفق أصلاً (الأرض نهار والسما ليل). الضوء دلوقتي بيتبع القوس:
     // منحدر ناعم بين ٧° تحت الأفق و٣° فوقه، وصفر لما الشمس تغرب فعلاً.
     const f = clamp((S.sunDir.y + 0.12) / 0.18, 0, 1);
     const sunF = f * f * (3 - 2 * f);
-    S.sun.intensity = p.sunI * 1.96 * sunF;   // ٧٤٢: +٢٥٪ — الشمس كانت مسطحة والفرق مع الـhemi قليل
+    S.sun.intensity = p.sunI * 2.10 * sunF;   // ٨٦٥: ١٫٧٠ ← ٢٫١٠ — مفتاح أقوى = ضل أغمق
     S.sun.castShadow = !!S.preset.shadow && p.sunI * sunF > 0.25;
   }
   // ٧٤٢: نص الـambient — ده كان سبب «الإضاءة المسطحة»
-  if (S.hemi) { S.hemi.color.copy(p.hemiSky); S.hemi.groundColor.copy(p.hemiGnd); S.hemi.intensity = p.hemiI * 0.165; }   // ٧٦٠: ظل أغمق = كونتراست
+  if (!S.amb && S.scene) { S.amb = new THREE.AmbientLight(0x9fb2c6, 0.0); S.scene.add(S.amb); }
+  // ٨٤٢: تشبّع ٠٫٦٥ على ألوان الإضاءة (كان فلتر على الكانفس بيغسل السما كمان)
+  try { desat(p.hemiSky, 0.35); desat(p.hemiGnd, 0.35); desat(p.sun, 0.65); desat(p.gnd, 0.65); } catch (e) {}
+  if (S.amb) { S.amb.color.setHex(0x8A7E6C); S.amb.intensity = 0.15 * (p.hemiI || 1); }   // ٨٦٥: ٠٫٢٢ ← ٠٫١٥   // ٨٤٦: كان ٠٫٥٩ × hemiI بلون بارد  // ٧٩٦: الظل يبقى رمادي مزرق مش أسود
+  if (S.hemi) { S.hemi.color.copy(p.hemiSky); S.hemi.groundColor.copy(p.hemiGnd); S.hemi.intensity = p.hemiI * 0.20; }   // ٨٦٥: ٠٫٣٠ ← ٠٫٢٠   // ٨٤٦: ٠٫٤٨ ← ٠٫٣٠   // ٧٦٠: ظل أغمق = كونتراست
   // أرضية للوش المظلوم: ضوء مالئ بارد من ناحية عكس الشمس، عشان الحيطة اللي في الضل تفضل حيطة مش فاضي
-  if (S.fill) { S.fill.intensity = 0.18 + p.hemiI * 0.12; try { S.fill.color.setHex(0x8fb0d8); } catch (e) {} }
+  if (S.fill) { S.fill.intensity = 0.06 + p.hemiI * 0.05; try { S.fill.color.setHex(0xC8CFD8); } catch (e) {} }   // ٨٤٦: كان 0x8fb0d8 بقوة ٠٫٣١
   if (S.scene) {
-    if (!S.scene.fog || !S.scene.fog.isFogExp2) S.scene.fog = new THREE.FogExp2(p.hor.clone(), p.fog * fogQ());
-    else S.scene.fog.color.copy(p.hor);
-    S.scene.fog.density = p.fog * fogQ();
+    // ٨٧٦: الضباب بقى ملك hazeLock وحده (FogExp2 + كثافة ٠٫٠٠٣٢ + لون أفق السما).
+    // السطرين اللي كانوا هنا بيعملوا Fog خطي (40, 520) كل فريم، وhazeLock بعدهم كان بيرجّع
+    // FogExp2 — يعني كل فريم كان بيتبني كائن ضباب جديد، وكانت التلات أنظمة بتتناوب.
     if (S.scene.background && S.scene.background.isTexture) { /* سماء HDRI هي المسؤولة */ }
     else if (S.scene.background && S.scene.background.isColor) S.scene.background.copy(p.hor);
     else S.scene.background = p.hor.clone();
   }
-  if (S.renderer) S.renderer.toneMappingExposure = S.preset.exposure * p.exp * 1.24 * expoK();
+  if (S.renderer) S.renderer.toneMappingExposure = S.preset.exposure * p.exp * EXPO_K * expoK();   // ٨٦٩
+  // ٧٩٦: تشبّع المشهد −٣٥٪ (ببجي باهتة) — فلتر على الكانفس، الـHUD مش متأثر
+  // ٨٤٢: الفلتر كان بيمسح لون السما والأفق كمان. التشبّع بقى على ألوان الإضاءة بس
+  try { const cv = S.renderer && S.renderer.domElement; if (cv && cv.style.filter) cv.style.filter = ''; } catch (e) {}
   try { applyAtmos(p); } catch (e) { console.warn('[lighting] atmos', e && e.message || e); }
+  hazeLock();
 }
 
 
@@ -842,7 +888,7 @@ void main(){
   float ag = clamp(uGlowA * (0.16 * pow(sd, 12.0) + 0.22 * pow(sd, 160.0)), 0.0, 0.85);
   // تدرّج رأسي: قريب من الأبيض عند الأفق ← أزرق مفكوك عند الزنيت (بيبان بس لما uBaseA > 0)
   // الأزرق بيمسك لحد ٢٠° فوق الأفق، والغسيل بيبدأ في آخر ٢٠° بس
-  vec3 base = mix(uBase, uBaseZen, smoothstep(0.0, 0.52, e));
+  vec3 base = mix(uBase, uBaseZen, smoothstep(0.0, 0.95, e));   // ٨٦٧: ٠٫٥٢ ← ٠٫٩٥ — الأزرق الغامق يوصل الزنيت مش ٣١°
   float ab = uBaseA * (1.0 - 0.5 * sd);
   float a = 1.0 - (1.0 - ab) * (1.0 - ah) * (1.0 - at) * (1.0 - ag);
   vec3 c = (base * ab + uHaze * ah * (1.0 - ab) + uWarm * at * (1.0 - ah) * (1.0 - ab) + uGlow * ag * (1.0 - ah) * (1.0 - at) * (1.0 - ab)) / max(a, 1e-4);
@@ -941,6 +987,31 @@ function stripStars(tex) {
   tex.needsUpdate = true;
   if (n) console.log('[lighting] stars stripped from HDRI:', n, 'px');
 }
+// ٧٩٥: قفل الهيز — لون الضباب والسماء رمادي وردي باهت #8E8282 زي لوحة علي
+function hazeLock() {
+  if (!S.scene) return;
+  // ٨٦٦: الضباب كان لون ثابت #93A6B5 (رمادي) ومدى ٤٠–٣٢٠م — والأرضية ٢٤٠٠م والكاميرا بتقص
+  // عند ٦٠٠م، فكل حاجة بعد ٣٢٠م كانت بتتشبع بالرمادي بدل لون السما، والأرض كانت بتخلص في
+  // خط حاد عند ٦٠٠. دلوقتي: لون الضباب = **نفس لون السما عند الأفق** اللي الشيدر بيرسمه
+  // (atmU.uBase) — فالضباب والأفق بيمشوا سوا بالتعريف مش بالعين. والمدى ٦٠–٦٢٠م: أطول من
+  // cam.far (٦٠٠) بشوية، فالأرض بتختفي في لون السما بدل ما تتقطع.
+  const haze = new THREE.Color();
+  try { haze.copy(atmU.uBase.value); } catch (e) { haze.setHex(0xA6D6F6); }
+  // ٨٧١: ٦٢٠ ← ٥٦٠. عند حد القص ٦٠٠م كان الضباب بيغطي ٩٦٫٤٪ بس ((600−60)/(620−60))
+  // فـ٣٫٦٪ من لون الأرض كان لسه باين = الحرف المستقيم عند الأفق. بـ٥٦٠ التغطية ١٠٨٪ (بتتقصّ عند ١٠٠٪).
+  // ٨٧٦: الضباب كان ليه نظامين في نفس الملف: FogExp2 بكثافة ٠٫٠٠٢٥ في سطر ٧٩٠،
+  // وFog خطي هنا — وأي واحد بيشتغل بيوقف على مين اتنفّذ آخر مرة. دلوقتي واحد بس:
+  // FogExp2 بكثافة واحدة، والكثافة هي الرافعة الوحيدة.
+  // حلقات الجبال على ٢٨٠/٣١٠/٣٤٠م (camera.far ٦٠٠ × farMul) — الأرقام اللي وصلتني ٥٦٠/٦٢٠/٦٨٠
+  // دي القطر مش نصف القطر. عند ٠٫٠٠٣٢: ضباب ٥٥٪ / ٦٢٪ / ٦٩٪ على التلات حلقات.
+  const FOG_D = 0.0032;
+  try {
+    if (!S.scene.fog || !S.scene.fog.isFogExp2) S.scene.fog = new THREE.FogExp2(haze.getHex(), FOG_D);
+    S.scene.fog.color.copy(haze);
+    S.scene.fog.density = FOG_D;
+  } catch (e) {}
+  if (S.scene.background && S.scene.background.isColor) S.scene.background.copy(haze);
+}
 function applyAtmos(p) {
   buildAtmos();
   const sd = S.sunDir;
@@ -957,14 +1028,18 @@ function applyAtmos(p) {
   // شمس عالية = خلفية الـHDRI (سما ليل + نجوم) مش مناسبة للنهار. الدوم بيغطيها بلون السما
   // النهاري لما الشمس تعدي ٢٠°، وصفر عند golden hour فالشكل المعتمد مش بيتغير.
   const dayK = clamp((sd.y - 0.35) / 0.35, 0, 1);
-  atmU.uBaseA.value = dayK * 0.96;
+  // ٨٢٩: كان ٠٫٩٦ = طبقة شبه معتمة بتغطي تدرّج السما بالكامل (عشان كده السما كانت لون واحد)
+  atmU.uBaseA.value = dayK * 0.92;   // ٨٦٧: ٠٫٥٥ ← ٠٫٩٢ — كان ٤٥٪ من الـHDRI المسطح بيبان من تحت التدرّج
   if (dayK > 0.001) {
     // نهار: أفق شبه أبيض دافي ← أزرق مفكوك في الزنيت، وضباب عريض من غير حرف ظاهر
-    atmU.uBase.value.copy(_cA.setHex(0xe9e3d4));
-    atmU.uBaseZen.value.copy(_cB.setHex(0x4f86c0));
-    atmU.uHazeK.value = 24 - 17.5 * dayK;
-    atmU.uHazeA.value = 0.88 - 0.18 * dayK;
-    atmU.uWarm.value.copy(p.hor).lerp(_cWh.setHex(0xfff2e0), 0.6);
+    // ٨٢٨: الأفق والسما كانوا رماديين ثابتين (0x9aa3a8 / 0x6e7f8c) — ده اللي كان بيمسح
+    // تدرّج الـpreset خالص. دلوقتي بيمشوا مع p.hor / p.zen
+    // ٨٣٤: شريط الأفق كان (110,126,143) والهدف ~(105,145,170) — رحنا ناحية السيان
+    atmU.uBase.value.setHex(0xA6D6F6);      // ٨٣٤: أزرق فاتح واضح — الفلتر saturate(.65) بياكل التشبّع
+    atmU.uBaseZen.value.setHex(0x0A3F8F);   // ٨٣٤: زنيت غامق جدًا عشان يعدّي الفلتر
+    atmU.uHazeK.value = 26 - 8.0 * dayK;   // ٨٣٠: نطاق أضيق — كان بيمسح نص السما
+    atmU.uHazeA.value = 0.40 - 0.12 * dayK;  // ٨٣٠: كان ٠٫٧٠ = طبقة معتمة فوق التدرّج
+    atmU.uWarm.value.copy(p.hor).lerp(_cWh.setHex(0xfff2e0), 0.0);   // ٨٤٥: وقفنا سحب الأفق ناحية أبيض الشمس — كان بياكل السيان
   }
   // لون الضباب = لون السما عند الأفق بالظبط، عشان مفيش خط فاصل بين الأرض والسما
   if (S.scene && S.scene.fog) {
@@ -1086,9 +1161,11 @@ function prewarm() {
 // pass الظل بيكلّف لوحده ~٢٠٣٣ draw call و٢.٥٨ مليون مثلث عند ١٦ بوت (قياس حي)،
 // لأن كل ميش في المشهد بيترسم مرتين. مش كل حاجة محتاجة ترمي ظل:
 // اللاعبين والبوتات والعربيات والمباني الكبيرة بس. النخل والحشيش واللوت والديكالز لأ.
-const NO_CAST = /palm|tree|bush|grass|shrub|foliage|leaf|decal|loot|pebble|cloth|flag|wire|fence|sign|dust|smoke|particle|billboard|sprite|glow|light_/i;
+// ٧٧٩: النخل والشجر كانوا مستثنيين من الظل — ده سبب «مفيش ظل تحت النخل». الظل هو أكبر فرق
+// بصري في ببجي، فالنخل والبروبس بقت بتعمل ظل. المستثنى بس: الديكال واللوت والجزيئات.
+const NO_CAST = /decal|loot|pebble|dust|smoke|particle|billboard|sprite|glow|light_|wire|flag/i;
 const YES_CAST = /bot|player|char|body|head|torso|arm|leg|veh|car|truck|wheel|hull|chassis|building|wall|house|tower|hut|door/i;
-const CAST_MIN_H = 3.2;      // متر — أي ميش أقصر من كده مش بيعمل ظل
+const CAST_MIN_H = 0.35;      // ٧٧٩: كان ٣٫٢ فحوائط الكوفر القصيرة مكنتش بتعمل ظل
 function shouldCast(o) {
   if (!o || !o.isMesh) return false;
   if (o.userData && o.userData.noShadow) return false;
@@ -1117,9 +1194,32 @@ function trimCasters() {
   return S.casters;
 }
 
+// ٧٩٠: معدن مصقول = أسود في لعبة موبايل. أي ماتيريال metalness>0.45 بيتحوّل «معدن مصبوغ»:
+// metalness 0.30 و roughness 0.70 على الأقل. بيشتغل على المشهد كله (مش ماتيريالاتي بس).
+export function clampMetals() {
+  if (!S.scene) return 0;
+  let n = 0; const seen = S._clamped || (S._clamped = new Set());
+  S.scene.traverse(o => {
+    if (!o.isMesh && !o.isInstancedMesh) return;
+    const ms = Array.isArray(o.material) ? o.material : [o.material];
+    for (const m of ms) {
+      if (!m || seen.has(m) || m.metalness == null) continue;
+      if (m.metalness > 0.45) {
+        m.metalness = 0.30;
+        m.roughness = Math.max(m.roughness == null ? 0.5 : m.roughness, 0.70);
+        m.needsUpdate = true; n++;
+      }
+      seen.add(m);
+    }
+  });
+  S.metalClamped = (S.metalClamped || 0) + n;
+  return n;
+}
+
 function init(ctx) {
   if (!ctx || !ctx.scene || !ctx.renderer) { console.warn('[lighting] ctx ناقص — الوحدة واقفة'); return; }
   S.ctx = ctx; S.scene = ctx.scene; S.renderer = ctx.renderer; S.cam = ctx.camera || null;
+  try { if (S.cam) window.__CAMOBJ = S.cam; if (S.renderer) window.__REN = S.renderer; } catch (e) {}
   S.sun = ctx.sun || null; S.sky = ctx.sky || null; S.P = ctx.P || null;
   S.tod = todAt(S.hour);
   // إضاءة محيطة: نلاقي الـhemisphere والـfill اللي main عملهم
@@ -1127,6 +1227,30 @@ function init(ctx) {
     if (o.isHemisphereLight) S.hemi = o;
     else if (o.isDirectionalLight && o !== S.sun) S.fill = o;
   });
+  // ٧٨٩: environment بسيط — أي MeshStandard بـmetalness>0 من غير env map بيطلع أسود
+  // (ده سبب السقوف السودا). PMREM من سماء+أرض بسيطة مرة واحدة، شدة هادية ٠٫٤٥.
+  try {
+    if (!S.scene.environment && THREE.PMREMGenerator) {
+      const pm = new THREE.PMREMGenerator(S.renderer);
+      const g = new THREE.Scene();
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(60, 12, 8),
+        new THREE.MeshBasicMaterial({ color: 0x8fb4d8, side: THREE.BackSide, fog: false }));
+      g.add(dome);
+      const floor = new THREE.Mesh(new THREE.CircleGeometry(58, 20),
+        new THREE.MeshBasicMaterial({ color: 0xb59d78, fog: false }));
+      floor.rotation.x = -Math.PI / 2; floor.position.y = -6; g.add(floor);
+      S.scene.environment = pm.fromScene(g, 0.06).texture;
+      S.envMade = true;
+      if ('environmentIntensity' in S.scene) S.scene.environmentIntensity = 0.45;
+      dome.geometry.dispose(); floor.geometry.dispose(); pm.dispose();
+    }
+  } catch (e) { try { console.warn('[lighting] env map فشل:', e && e.message); } catch (e2) {} }
+
+  // كل ما المشهد يكبر، نمرة على المعادن المصقولة
+  clampMetals();
+  // المشهد بيكبر بعد الـinit (بروبس وميشات بتتعمل متأخر) — نمرة كل ١٫٥ث لمدة ٣٠ث
+  try { let _n = 0; const _t = setInterval(() => { clampMetals(); if (++_n > 20) clearInterval(_t); }, 1500); } catch (e) {}
+
   // سماء
   if (S.sky) {
     S.sky.material = new THREE.ShaderMaterial({
@@ -1151,14 +1275,16 @@ function init(ctx) {
       setCycle: (m) => { S.cycleMin = Math.max(0, +m || 0); S.hour0 = S.hour; return S.cycleMin; },
       setQuality: (q) => { applyQuality(q); return S.quality; },
       trimShadows: () => trimCasters(),
+      clampMetals: () => clampMetals(),
+      metalClamped: () => S.metalClamped || 0,
       setRim: (i) => { S.rimI = +i || 0; if (S.rim) S.rim.intensity = S.rimI; return S.rimI; },
       stats: () => ({
         ready: S.ready, quality: S.quality, hour: +S.hour.toFixed(2),
         sunEl: +(Math.asin(clamp(S.sunDir.y, -1, 1)) * 180 / Math.PI).toFixed(1),
         fps: +S.fps.toFixed(1), meshes: S.meshes, textures: S.texCount,
         shadow: !!S.preset.shadow, shadowSize: S.preset.shadowSize, tex: S.preset.tex,
-        casters: S.casters || null,
-        fog: S.scene && S.scene.fog ? +S.scene.fog.density.toFixed(4) : null, dust: S.preset.dust, queued: S.queue.length,
+        occ: (_occHidden.length + _occFaded.length), casters: S.casters || null,
+        fog: S.scene && S.scene.fog ? +(((S.scene.fog.density == null ? 0 : S.scene.fog.density)).toFixed(4)) : null, dust: S.preset.dust, queued: S.queue.length,
         live: S.live, frameMs: +S.frameMs.toFixed(1), newMats: S.newMats, matReuse: S.matReuse,
         upgradesLive: S.upgradesLive, deferred: S.deferred.length,
         prewarmMeshes: S.prewarmMeshes, prewarmMs: S.prewarmMs, upd: S.upd || 0, pumpCalls: S.pumpCalls || 0, lastErr: S.lastErr || null,
@@ -1181,8 +1307,74 @@ function init(ctx) {
   }
 }
 
+// ٨١٢: أي حاجة بين الكاميرا واللاعب بتتشال من الكادر (instanced: المثيل نفسه)
+const _occRay = new THREE.Raycaster();
+const _occHidden = [], _occFaded = [];
+let _occT = 0;
+function occlusionPass(dt) {
+  _occT += (dt || 0.016);
+  if (_occT < 0.12) return;
+  _occT = 0;
+  const W = (typeof window !== 'undefined') ? window : null;
+  const P = W && W.__PLAYER && W.__PLAYER.P;
+  const cam = (S && S.camera && S.camera.isCamera) ? S.camera : ((S.cam && S.cam.isCamera) ? S.cam : (W && W.__CAMOBJ)), scene = S.scene;
+  if (!P || !cam || !scene) return;
+  for (const h of _occHidden) { try { h.im.setMatrixAt(h.id, h.mat); h.im.instanceMatrix.needsUpdate = true; } catch (e) {} }
+  _occHidden.length = 0;
+  for (const m of _occFaded) { try { m.opacity = 1; m.transparent = !!m.__t0; m.__occ = 0; } catch (e) {} }
+  _occFaded.length = 0;
+  // ٨١٩: camera collision — من راس اللاعب ناحية الكاميرا، ولو فيه عائق نقصّر مسافة الكاميرا
+  const head = new THREE.Vector3(P.x, (P.y || 0) + 1.55, P.z);
+  const dir = cam.position.clone().sub(head);
+  const dist = dir.length();
+  if (dist < 0.4) return;
+  dir.normalize();
+  _occRay.set(head, dir);
+  _occRay.far = dist;
+  const _skip = /wa_ground_overlay|wa_dirt_paths|wa_mtn|wa_mountains|lighting_|wa_sky/;
+  let cand = [];
+  try {
+    scene.traverse(o => {
+      if (!(o.isMesh || o.isInstancedMesh)) return;
+      if (!o.geometry || !o.material || !o.visible) return;
+      if (_skip.test(o.name || '')) return;
+      cand.push(o);
+    });
+  } catch (e) { return; }
+  let hits = [];
+  try { hits = _occRay.intersectObjects(cand, false); } catch (e) { try { W && W.__OCCDBG && (W.__OCCDBG.err = String(e).slice(0, 160)); } catch (_) {} return; }
+  try {
+    const h0 = hits[0];
+    let chain = [];
+    if (h0) { let o = h0.object; for (let k = 0; k < 4 && o; k++) { chain.push((o.name || o.type || '?') + (o.isInstancedMesh ? '[inst]' : '')); o = o.parent; } }
+    W && (W.__OCCDBG = { camIs: !!cam.isCamera, dist: +dist.toFixed(2), hits: hits.length,
+      first: h0 ? { chain: chain.join('<'), d: +h0.distance.toFixed(2), geo: h0.object.geometry && h0.object.geometry.type,
+        params: h0.object.geometry && h0.object.geometry.parameters ? JSON.stringify(h0.object.geometry.parameters).slice(0, 120) : null,
+        mat: h0.object.material && h0.object.material.type } : null });
+  } catch (e) {}
+  // العائق الأول قدام الكاميرا: نقرّبها منه بدل ما نشفّف الشجر
+  // ٨٢٢: نطنّش الإصابات القريبة جدًا (جسم اللاعب) — والحد الأدنى ١٫٤م عشان اللاعب يفضل باين
+  const hFar = hits.filter(h => h.distance > 1.5 && !(h.object && h.object.isSkinnedMesh));
+  if (hFar.length) {
+    const h0 = hFar[0];
+    const d = Math.max(1.4, h0.distance - 0.25);
+    if (d < dist - 0.05) {
+      cam.position.copy(head).addScaledVector(dir, d);
+      try { W && W.__OCCDBG && (W.__OCCDBG.pulled = +d.toFixed(2), W.__OCCDBG.by = h0.object.name || '?'); } catch (e) {}
+    }
+  }
+}
+
+// ٨٤٢: تنزيل تشبّع لون (٠٫٦٥ = زي فلتر الكانفس القديم) — على الإضاءة بس، مش على السما
+function desat(c, k) {
+  const l = 0.299 * c.r + 0.587 * c.g + 0.114 * c.b;
+  c.r = l + (c.r - l) * k; c.g = l + (c.g - l) * k; c.b = l + (c.b - l) * k;
+  return c;
+}
+
 function update(dt, now) {
   if (!S.ready) return;
+  try { occlusionPass(dt); } catch (e) {}
   S.frame++;
   const ms = (dt || 0) * 1000;
   S.frameMs = S.frameMs ? S.frameMs * 0.9 + ms * 0.1 : ms;

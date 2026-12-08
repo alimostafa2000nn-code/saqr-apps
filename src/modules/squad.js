@@ -25,7 +25,7 @@ import * as THREE from 'three';
 import { register, get, EV, on, emit, registry } from '../shared.js';
 // أرقام لاتينية في الـHUD (قرار ٥:١٢) — AD بتاعة shared.js لسه عربية لباقي الموديولات
 const AD = n => String(n);
-import STR from '../../www/assets/i18n/strings_squad.json';
+import STR from '../../www/assets/i18n/strings_squad.json' with { type: 'json' };
 
 /* ------------------------------ نصوص ------------------------------ */
 const FALLBACK = {
@@ -51,7 +51,7 @@ const FALLBACK = {
   sq_follow_off: '{name} وقف مكانه',
   sq_balloon: 'نداء الإخلاء',
   sq_balloon_go: 'الطيارة جاية بعد {n} ث — اتحركوا',
-  sq_balloon_bad: 'مينفعش تفتح البالون جوه مبنى أو وإنت في عربية',
+  sq_balloon_bad: 'مينفعش تفتح البالون جوه مبنى',
   sq_balloon_done: 'الفريق اتنقل لنص الدايرة',
   sq_comeback: 'ماتش الرجوع',
   sq_comeback_go: 'اقتل الخصم في {n} ث وترجع',
@@ -333,7 +333,8 @@ function buildButtons() {
   mkBtn('follow', 'أمر', () => orderFollow(), { hidden: true });
   mkBtn('self', T('sq_self'), () => selfRevive(), { hidden: true });
   mkBtn('tower', 'برج', () => useTower(), { hidden: true });
-  const _bl = mkBtn('balloon', 'ماركر', () => callBalloon(), { hidden: true });
+  // قرار ١٠:١٨ — زرار «ماركر» (البالون) اتشال من الـHUD نهائيًا: مش في تخطيط ببجي وبيقع فوق خانات السلاح
+  const _bl = null;
   if (_bl) markerStyle(_bl);
   mkBtn('comeback', T('sq_comeback'), () => startComeback(), { hidden: true });
   mkBtn('ability', 'نجمة', () => useAbility(), { hidden: true });
@@ -341,7 +342,7 @@ function buildButtons() {
 // زرار «ماركر» (نداء البالون) — دايرة صغيرة تحت يمين جنب القنابل، بعلم مش نص
 function markerStyle(b) {
   b.textContent = '';
-  b.style.cssText = 'position:fixed;right:25.8vmin;bottom:6vmin;width:10vmin;height:10vmin;border-radius:50%;'
+  b.style.cssText = 'position:fixed;left:24vw;right:auto;bottom:6vmin;width:10vmin;height:10vmin;border-radius:50%;'
     + 'background:#0000008c;border:1px solid #ffffff4d;display:none;pointer-events:auto;z-index:7;'
     + 'padding:0;overflow:visible;text-align:center;line-height:0';
   const pole = document.createElement('i');

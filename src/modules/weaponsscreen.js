@@ -32,7 +32,7 @@ const FALLBACK = {
   attach_grip_vertical: 'مقبض عمودي', attach_grip_angled: 'مقبض مائل', attach_stock: 'مسند كتف',
   attach_laser: 'ليزر جانبي',
   attach_scope_3x: 'منظار ٣×', attach_scope_6x: 'منظار ٦×', attach_scope_15x: 'منظار ١٥×',
-  attach_scope_4x_thermal: 'منظار حراري ٤×', attach_choke: 'خانق الشوزن', attach_duckbill: 'فوهة مفرودة',
+ attach_choke: 'خانق الشوزن', attach_duckbill: 'فوهة مفرودة',
   attach_quick_ext_mag: 'مخزن موسّع سريع', attach_grip_thumb: 'مقبض الإبهام',
   attach_grip_half: 'نص المقبض', attach_grip_light: 'مقبض خفيف',
   attach_cheek_pad: 'وسادة الخد', attach_bullet_loops: 'حلقات رصاص',
@@ -60,7 +60,7 @@ const TXT = {
 
 // ---------- التوافق (المكان الوحيد) ----------
 // mount_rail من wpn_specs.json: picatinny / ak_side / bolt_scope / integrated / none
-const OPTIC_ALL = ['red_dot', 'scope_2x', 'scope_3x', 'scope_4x', 'scope_6x', 'scope_8x', 'scope_4x_thermal'];
+const OPTIC_ALL = ['red_dot', 'scope_2x', 'scope_3x', 'scope_4x', 'scope_6x', 'scope_8x'];
 const MUZZLE = ['suppressor', 'compensator', 'flash_hider'];
 const MAG = ['ext_mag', 'quick_mag', 'quick_ext_mag'];
 const GRIP = ['grip_vertical', 'grip_angled', 'grip_thumb', 'grip_half', 'grip_light'];
@@ -69,7 +69,7 @@ const GRIP = ['grip_vertical', 'grip_angled', 'grip_thumb', 'grip_half', 'grip_l
 export const SLOT_OF = {
   flashlight: 'light',
   red_dot: 'optic', scope_2x: 'optic', scope_3x: 'optic', scope_4x: 'optic',
-  scope_6x: 'optic', scope_8x: 'optic', scope_15x: 'optic', scope_4x_thermal: 'optic',
+  scope_6x: 'optic', scope_8x: 'optic', scope_15x: 'optic',
   suppressor: 'muzzle', compensator: 'muzzle', flash_hider: 'muzzle', choke: 'muzzle', duckbill: 'muzzle',
   ext_mag: 'mag', quick_mag: 'mag', quick_ext_mag: 'mag',
   grip_vertical: 'grip', grip_angled: 'grip', grip_thumb: 'grip', grip_half: 'grip', grip_light: 'grip',
@@ -85,7 +85,10 @@ export function fitsFor(spec, w) {
   const out = [];
   if (rail === 'picatinny') out.push(...OPTIC_ALL);
   else if (rail === 'ak_side') out.push('red_dot', 'scope_3x', 'scope_4x');
-  else if (rail === 'bolt_scope') out.push('scope_4x', 'scope_6x', 'scope_8x', 'scope_15x');
+  else if (rail === 'bolt_scope') {
+    out.push('scope_4x', 'scope_6x', 'scope_8x');
+    if ((w.id || spec.id) === 'awm') out.push('scope_15x');   // ١٥× للأوم بس
+  }
   else out.push('red_dot');
   if (cat === 'ar' || cat === 'smg' || cat === 'lmg') {
     out.push(...MUZZLE, ...MAG, ...GRIP, 'stock', 'laser');

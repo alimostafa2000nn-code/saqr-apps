@@ -14,6 +14,8 @@ import { clone as skeletonClone } from 'three/examples/jsm/utils/SkeletonUtils.j
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as chargear from './chargear.js';
 import * as emoteLib from './emotes.js';
+import * as poseLib from './poses.js';
+import * as modelmap from './modelmap.js';
 import { emit, on, register } from '../shared.js';
 
 const DIR = 'assets/chars/';
@@ -60,7 +62,15 @@ export function paintVariant(sc, v, skinId) {
     const mats = Array.isArray(o.material) ? o.material : [o.material];
     const out = mats.map(m => {
       const key = (m.name || '').toLowerCase();
-      if (key === 'mil_team') { const c = m.clone(); c.color = new THREE.Color(v.team_color || '#1F6FE0'); c.needsUpdate = true; return c; }
+      if (key === 'mil_team') {
+        // بقعة لون الفريق: العدو أحمر (قاعدة علي)؛ اللاعب والزميل من غير بقعة على الصدر
+        const c = m.clone();
+        const tb = sk.tint && sk.tint.mil_body;
+        const isEnemy = Array.isArray(tb) && tb[0] > 1 && tb[1] < 0.5;
+        if (isEnemy) c.color = new THREE.Color('#C0271D');
+        else { c.transparent = true; c.opacity = 0; c.depthWrite = false; }
+        c.needsUpdate = true; return c;
+      }
       if (key === 'skin' || key === 'face') return m;
       if (key.startsWith('mil_')) {                 // albedo lives in the texture; tint carries the skin factor
         const t = tintAll[key];
@@ -142,6 +152,50 @@ function hideBrokenDecals(scene) {
   return n;
 }
 
+// ---------- تصحيح نورمالز الشخصية ----------
+// المشكلة المقاسة: نورمالز الميشات الأصلية مخزّنة غلط. الوسيط بين نورمال الفيرتكس
+// ونورمال الوش الحقيقي = ١١٩°، وفي mil_body ٣٦٥٠ فيرتكس من ٣٦٧٤ فوق ٧٥°.
+// النتيجة: وشوش سودا حادة ونتوءات على الكتف والدراع — إضاءة على نورمالز غلط،
+// مش أوزان ومش جيومتري (مفيش مثلث بيتطوّل أكتر من ٢٫٥×).
+// الحل: نقيس الوسيط على عيّنة، ولو فوق ٢٥° نعيد حساب النورمالز من الجيومتري نفسه.
+export const NORMAL_FIX = { meshes: 0, fixed: 0, worstBefore: 0 };
+// مفيش علامة تخطّي مخزّنة: نسخ الجيومتري بتورّث نفس كائن userData، فالعلامة كانت
+// بتتسرّب للنسخ اللي نورمالزها لسه مكسورة. الفحص نفسه رخيص (عيّنة ٤٠٠ مثلث).
+function fixBrokenNormals(root) {
+  if (!root) return NORMAL_FIX;
+  const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
+  const n = new THREE.Vector3(), u = new THREE.Vector3(), v = new THREE.Vector3(), vn = new THREE.Vector3();
+  root.traverse(o => {
+    const g = o && o.geometry;
+    if (!g || !g.index || !g.attributes || !g.attributes.position || !g.attributes.normal) return;
+    NORMAL_FIX.meshes++;
+    const pos = g.attributes.position, nrm = g.attributes.normal, ix = g.index.array;
+    const tris = ix.length / 3;
+    const step = Math.max(1, Math.floor(tris / 400));
+    const devs = [];
+    for (let t = 0; t < tris; t += step) {
+      const a = ix[t * 3], b = ix[t * 3 + 1], c = ix[t * 3 + 2];
+      A.fromBufferAttribute(pos, a); B.fromBufferAttribute(pos, b); C.fromBufferAttribute(pos, c);
+      u.subVectors(B, A); v.subVectors(C, A); n.crossVectors(u, v);
+      if (n.lengthSq() < 1e-16) continue;
+      n.normalize();
+      vn.fromBufferAttribute(nrm, a);
+      devs.push(Math.acos(Math.min(1, Math.max(-1, n.dot(vn)))) * 180 / Math.PI);
+    }
+    if (!devs.length) return;
+    devs.sort((x, y) => x - y);
+    const med = devs[Math.floor(devs.length / 2)];
+    if (med > 25) {
+      NORMAL_FIX.worstBefore = Math.max(NORMAL_FIX.worstBefore, +med.toFixed(1));
+      g.computeVertexNormals();
+      g.attributes.normal.needsUpdate = true;
+      NORMAL_FIX.fixed++;
+    }
+  });
+  try { window.__NRMFIX = NORMAL_FIX; } catch (e) {}
+  return NORMAL_FIX;
+}
+
 export function preload() {
   if (loading) return loading;
   const gl = new GLTFLoader();
@@ -158,7 +212,18 @@ export function preload() {
     fetch(DIR + 'variants.json').then(r => r.json()).catch(() => ({ variants: [] })),
   ]).then(([gltf, anims, json]) => {
     base = gltf.scene || gltf.scenes[0];
+    // نورمالز الميشات الأصلية مكسورة — تتصلّح قبل أي نسخ أو دمج
+    try { fixBrokenNormals(base); } catch (e) { console.warn('[character] normals', e); }
     clips = (anims && anims.animations) || gltf.animations || [];
+    // أي موديل جاي من برّه: نطبّع أسماء العظام والكليبات مرة واحدة هنا (no-op على
+    // الموديل الحالي لأن أسماءه هي أسماء اللعبة). التقرير على window.__MODELMAP
+    // بيقول إيه اللي اتطابق وإيه اللي ناقص، فاستبدال الموديل يبقى دقايق مش ساعات.
+    try {
+      const rep = modelmap.adapt(base, clips, {});
+      window.__MODELMAP = rep;
+      if (rep.missingBones && rep.missingBones.length) console.warn('[modelmap] عظام ناقصة:', rep.missingBones);
+      if (rep.missingClips && rep.missingClips.length) console.warn('[modelmap] كليبات ناقصة:', rep.missingClips);
+    } catch (e) { console.warn('[modelmap]', e); }
     // الرقصات: كليبات إجرائية على نفس الريج — بتتضاف لنفس قائمة الكليبات فالـmixer
     // بيشوفها زي أي كليب تاني. لازم ناخد وضعية الرست قبل أي أنيميشن يلعب.
     try {
@@ -167,10 +232,30 @@ export function preload() {
       const ex = emoteLib.buildClips(rest);
       if (ex.length) clips = clips.concat(ex);
       window.__EMOTECLIPS = ex.map(c => c.name);
+      // وضعيات اللعب (idle...) بتتألف إجرائيًا وبتستبدل كليب الملف بنفس الاسم —
+      // كليب الملف للـidle كان بيطبق الإيدين على الصدر. الفلترة قبل الـconcat
+      // عشان ميبقاش في كليبين بنفس الاسم في الميكسر.
+      const pz = poseLib.buildClips(rest);
+      if (pz.length) {
+        const mine = new Set(pz.map(c => c.name));
+        clips = clips.filter(c => !mine.has(c.name)).concat(pz);
+      }
+      // walk/aim: الأرجل من كليب الملف، الإيدين من عندنا
+      for (const n of ['walk', 'aim']) {
+        const i = clips.findIndex(c => c.name === n);
+        if (i >= 0) { try { clips[i] = poseLib.patchArms(clips[i], rest, n); } catch (e) { console.warn('[character] patch', n, e); } }
+      }
+      window.__POSECLIPS = pz.map(c => c.name);
     } catch (e) { console.warn('[character] emote clips', e); }
     // ملف الأنيميشن بناخد منه الكليبات بس — ميشه وتكستشراته بتترمي (الكليبات بتتربط بالاسم مش بالكائن)
     if (anims && anims.scene && anims.scene !== base) disposeScene(anims.scene);
     try { upgradeBodyMaterials(base); } catch (e) { console.warn('[character] upgrade mats', e); }
+    // ضغط الكم شعاعيًا على الجيومتري الأصلي (الكلونات بتشارك نفس الجيومتري)
+    try {
+      const sw0 = slimSleeves(base, SLEEVE_SLIM);
+      window.__SLEEVE = sw0;
+      console.log('[character] sleeve', JSON.stringify(sw0));
+    } catch (e) { console.warn('[character] sleeve slim', e); }
     baseHeight = measure(base);
     // البوت نفسه (الكابسولة) هي اللي بترمي الظل، فالجلد ما يرميش ظل تاني (توفير draw calls)
     base.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
@@ -240,7 +325,9 @@ function familyOf(v) {
 function familyTexture(dir, file) {
   const key = dir + file;
   if (famTex.has(key)) return famTex.get(key);
-  const t = texLoader.load(TEX_DIR + key);
+  // لو التكستشر مش موجود على القرص لازم نعرف — كان الفشل بيتبلع والجسم بيطلع أبيض
+  const t = texLoader.load(TEX_DIR + key, undefined, undefined,
+    () => console.warn('[character] تكستشر مش موجود:', TEX_DIR + key));
   t.colorSpace = THREE.SRGBColorSpace;
   t.flipY = false;                       // glTF UVs
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -272,13 +359,14 @@ function applyCleanHead(sc) {
 function swapFamilyTextures(sc, v, skinId) {
   const dir = FAM_DIR[skinOf(v, skinId).family];
   if (dir === undefined) return sc;
-  if (!dir) return sc;                   // desert = تكستشرات الميش نفسه
+  // desert كانت بترجع بدري وبتعتمد على تكستشر الـGLB — لو الـGLB من غير تكستشرات
+  // الجسم بيطلع أبيض. بقت بتحمّل من TEX_DIR زي باقي العائلات.
   sc.traverse(o => {
     if (!o.isMesh || !o.material) return;
     const mats = Array.isArray(o.material) ? o.material : [o.material];
     const out = mats.map(m => {
       const file = m && FAM_SLOT[(m.name || '').toLowerCase()];
-      if (!file || !m.map) return m;
+      if (!file) return m;                 // مفيش تكستشر للعائلة دي (knife/mask/goggles/team)
       const c = m.clone();
       c.map = familyTexture(dir, file);
       c.needsUpdate = true;
@@ -341,15 +429,15 @@ const NRM = { mil_body: 'mil_body_n.png', mil_head: 'mil_head_n.png',
   mil_helmet: 'mil_helmet_n.png', mil_equip: 'mil_equip_n.png' };
 const PBR = {
   mil_body:    { roughness: 0.95, metalness: 0.02 },   // قماش
-  mil_head:    { roughness: 0.68, metalness: 0.00 },   // بشرة
-  mil_helmet:  { roughness: 0.45, metalness: 0.35 },   // معدن مطلي
-  mil_equip:   { roughness: 0.72, metalness: 0.12 },   // أحزمة/جير
+  mil_head:    { roughness: 0.80, metalness: 0.00 },   // بشرة (كانت بتلمع زي البلاستيك)
+  mil_helmet:  { roughness: 0.75, metalness: 0.12 },   // خوذة مطفية (كانت كروم لامع)
+  mil_equip:   { roughness: 0.88, metalness: 0.04 },   // أحزمة/جير — كان لامع فبيبان شريط ملزوق
   mil_knife:   { roughness: 0.28, metalness: 0.85 },   // صلب
   mil_goggles: { roughness: 0.12, metalness: 0.55 },   // زجاج/بوليكربونات
   mil_mask:    { roughness: 0.96, metalness: 0.00 },
 };
-const RIM_POW = 2.6, RIM_STR = 0.42;
-const RIM_COL = [0.62, 0.76, 1.0];   // بارد من ورا — يفصل الكتف والراس عن الرمل
+const RIM_POW = 2.6, RIM_STR = 0.15;
+const RIM_COL = [1.0, 0.92, 0.78];   // دافي زي الشمس — يفصل الكتف والراس عن الرمل
 
 const nrmCache = new Map();
 // تكستشرات التفاصيل اللي بتدي القماش/المعدن نسيج بدل اللون الواحد
@@ -396,7 +484,14 @@ function addRim(m) {
 }
 
 // بتتنادى مرة واحدة على base قبل ما التنويعة تتنسخ — فكل النسخ بتورث النورمال والـPBR
-function upgradeBodyMaterials(root) {
+// لون المادة بيتضرب في الخريطة، فلازم نقسم على اللون المرجعي للبدلة الرملية
+// عشان اللون النهائي يبقى هو اللي في الخريطة بدل لونه × لون الخريطة.
+const REF_BODY = new THREE.Color('#9a8a63');
+function deTexColor(c) {
+  c.setRGB(Math.min(1, c.r / REF_BODY.r), Math.min(1, c.g / REF_BODY.g), Math.min(1, c.b / REF_BODY.b));
+}
+
+export function upgradeBodyMaterials(root) {   // ٨٥١: اتصدّرت عشان الاختبار
   if (!root) return 0;
   let n = 0;
   root.traverse(o => {
@@ -410,7 +505,18 @@ function upgradeBodyMaterials(root) {
       const c = m.clone();
       c.userData.__up = true;
       if (p) { c.roughness = p.roughness; c.metalness = p.metalness; }
-      if (key === 'mil_helmet') { c.roughnessMap = detailTex('metal_rough.png', 2, false); c.roughness = 0.9; c.metalness = 0.5; }
+      // ٨٥١: القماش مطفي — من غير انعكاس بيئة خالص. المشهد فيه PMREM environment
+      // (lighting.js:1204) وكل StandardMaterial بيلمعه، فالدراعات والرِجل كانت بتقرأ كروم.
+      if (key === 'mil_body' || key === 'mil_equip' || key === 'mil_mask' || key === 'mil_head') {
+        c.metalness = 0; c.roughness = Math.max(0.9, c.roughness || 0.9); c.envMapIntensity = 0;
+      }
+      if (key === 'mil_helmet') {
+        // علي: «الخوذة كروم لامع، ببجي مطفي زيتوني». خشونة عالية ومعدن قليل + تغميق.
+        c.roughnessMap = detailTex('metal_rough.png', 2, false);
+        c.roughness = 0.62; c.metalness = 0.12; c.envMapIntensity = 0.45;   // ٨٥١: نصف مطفي
+        // لون الخوذة زيتوني بغض النظر عن السكن (كانت بتاخد صبغة السكن فتطلع كحلي/كروم).
+        if (c.color) { c.color.lerp(new THREE.Color('#4A4A32'), 0.72); c.color.multiplyScalar(0.95); }
+      }
       if (key === 'mil_goggles') { c.transparent = true; c.opacity = 0.5; c.depthWrite = false; c.roughness = 0.06; c.metalness = 0.2; }
       if (nf && !c.normalMap) { c.normalMap = nrmTex(nf); c.normalScale = new THREE.Vector2(1.25, 1.25); }
       if (key === 'mil_body') {
@@ -418,7 +524,12 @@ function upgradeBodyMaterials(root) {
         // خريطة التفاصيل هنا بتضرب في الخشونة بس، فلازم نعوّض الضلمة اللي بتنتج عنها.
         c.roughnessMap = detailTex('cloth_detail.png', 6, false);
         c.roughness = 1.0;
-        if (c.color) c.color.multiplyScalar(1.26);
+        // كان ١٫٢٦ تفتيح عشان يعوّض خريطة الخشونة — علي شاف الجسم «ذهبي ولامع».
+        // بنشيل التفتيح ونغمّق شوية بدل ما نفتّح.
+        if (c.color) c.color.multiplyScalar(0.92);
+        // نورمال القماش كان ١٫٢٥ فبيخلق بقع غامقة حادة على البنطلون (بتبان تمويه عالي التباين).
+        // ٠٫٤٥ بيسيب تجاعيد القماش من غير البقع.
+        if (c.normalMap) c.normalScale = new THREE.Vector2(0.45, 0.45);
       }
       c.needsUpdate = true;
       n++;
@@ -449,9 +560,11 @@ function applyRim(sc) {
 export const TEAM_ORDER = ['green', 'red', 'blue', 'yellow'];
 export const TEAM_PALETTE = {
   red: {
-    hex: '#C0392B', head: 'beret', gear: 'chestrig',
-    colors: { cloth: '#8E2B27', cloth2: '#6E211E', web: '#4A1A17', leather: '#2E1512', dark: '#2A1210' },
-    tint: { mil_body: [1.10, 0.44, 0.42], mil_helmet: [1.04, 0.42, 0.40], mil_equip: [0.98, 0.48, 0.44] },
+    // العدو: أحمر مشبع يبان من ٣٠ متر في نور النهار وميتلخبطش مع الحيطة الطوب
+    // (الحيط في الخريطة لونه طوبي/بني — فالأحمر هنا أدفى وأصفى وأغمق في نفس الوقت).
+    hex: '#C0271D', head: 'beret', gear: 'chestrig',
+    colors: { cloth: '#B02419', cloth2: '#8C1B13', web: '#6E1710', leather: '#3A1512', dark: '#2A100E' },
+    tint: { mil_body: [1.12, 0.34, 0.32], mil_helmet: [1.02, 0.30, 0.28], mil_equip: [0.95, 0.32, 0.30] },
   },
   green: {
     hex: '#2E7D32', head: 'helmet', gear: 'pack',
@@ -495,7 +608,11 @@ function teamVariant(v, key) {
   const skinId = v.default_skin || 'desert';
   const base = (v.skins && (v.skins[skinId] || v.skins.desert)) || { family: v.family, tint: v.tint, colors: v.colors };
   const tint = Object.assign({}, base.tint || {});
-  for (const k in T.tint) tint[k] = T.tint[k];
+  // لون الفريق مش بيوصل للجسم ولا العتاد ولا الخوذة (قرار علي: كل الشخصيات — لاعب
+  // وزميل وعدو — بنفس الطقم الرملي/الكامو، والتمييز من العلامة اللي فوق الراس بس).
+  // المفاتيح دي بتفضل على صبغة السكن المحايدة، وtoneBody بيثبّتها على MIL_BASE.
+  const BODY_KEYS = { mil_body: 1, mil_equip: 1, mil_helmet: 1 };
+  for (const k in T.tint) { if (BODY_KEYS[k]) continue; tint[k] = T.tint[k]; }
   const d = Object.assign({}, v, {
     id, __base: v.id, head: T.head, gear: T.gear, team_color: T.hex,
     default_skin: skinId,
@@ -580,6 +697,7 @@ function mergeSkinned(root) {
   sk.bindMode = parts[0].bindMode || 'attached';
   parent.add(sk);
   try { sk.bind(skel, parts[0].bindMatrix); } catch (e) {}
+  try { fixBrokenNormals(sk); } catch (e) {}
   sk.frustumCulled = false; sk.castShadow = true; sk.receiveShadow = true;
   for (const p of parts) { if (p.parent) p.parent.remove(p); }
   root.userData.merged = true;
@@ -595,6 +713,22 @@ function findRig(root) {
 // ---------- الإيموت: رقصة على نفس الريج ----------
 // بترجع اسم الكليب لو اشتغلت. المدة الافتراضية = طول الكليب، والتكرار بيتشال
 // أول ما اللاعب يتحرك أو يضرب (زي ببجي).
+// السلاح اللي في الإيد بيتحط في userData.heldGun (main.js). وقت الإيموت بيختفي
+// ويرجع لحالته اللي كان عليها بالظبط — من غير لمس الريج ولا weapons.js.
+function heldGunOf(rig) {
+  const r = rig && rig.root;
+  return (r && r.userData && r.userData.heldGun) || null;
+}
+function hideHeldGun(rig) {
+  const g = heldGunOf(rig); if (!g) return;
+  if (g.userData.__emoteWas === undefined) g.userData.__emoteWas = g.visible ? 1 : 0;
+  g.visible = false;
+}
+function showHeldGun(rig) {
+  const g = heldGunOf(rig); if (!g) return;
+  if (g.userData.__emoteWas !== undefined) { g.visible = g.userData.__emoteWas === 1; delete g.userData.__emoteWas; }
+}
+
 export function playEmote(obj, name, loops) {
   const rig = findRig(obj);
   if (!rig || !rig.actions[name]) return null;
@@ -608,21 +742,32 @@ export function playEmote(obj, name, loops) {
   const prev = rig.actions[rig.cur];
   if (prev && prev !== a) { try { prev.crossFadeTo(a, 0.15, false); } catch (e) {} }
   rig.cur = name;
+  try { hideHeldGun(rig); } catch (e) {}
   return name;
 }
 export function stopEmote(obj) {
   const rig = findRig(obj);
   if (!rig || !rig.emote) return false;
   rig.emote = null; rig.emoteT = 0;
+  try { showHeldGun(rig); } catch (e) {}
   playRig(rig, 'idle', 0.2);
   return true;
 }
 export function emotes() { return emoteLib.emoteIds(); }
 export function emoteLabel(id) { return emoteLib.emoteLabel(id); }
 
+// الحالات اللي بتقطع الإيموت غصب عنه: الموت، الضربة، النار، إعادة التذخير.
+// أي حالة تانية (idle/walk/run/aim/crouch) بتستنى الرقصة تخلص أو اللاعب يتحرك.
+export const EMOTE_PREEMPT = ['death', 'hit', 'fire', 'reload'];
+
 export function play(obj, name, fade) {
   const rig = findRig(obj);
   if (!rig) return null;
+  // إيموت شغال؟ الحالة العادية (idle/walk/run/aim/crouch) مبتلغيهوش. من غير
+  // الشرط ده main.js:1303 بينادي play('idle') كل فريم في المنظور التالت فبيقطع
+  // الرقصة في أول فريم. اللي مسموح له يقطع الإيموت هو اللي في EMOTE_PREEMPT
+  // بس — مكتوب بالاسم عشان اللي بعدي يشوف القرار مش يستنتجه.
+  if (rig.emote && EMOTE_PREEMPT.indexOf(name) < 0) return null;
   return playRig(rig, name, fade);
 }
 
@@ -645,6 +790,8 @@ function playRig(rig, name, fade) {
 
 // GLB normalizes stored as UNSIGNED_BYTE: WebGL maps them to [0..1] not [-1..1],
 // so every normal points one way and the body shades black. Convert to float here.
+// وكمان: بعد التحويل لسه فيه ميشات نورمالزها مش مطابقة للجيومتري (وسيط الفرق ١٠٠-١٢٠°)،
+// فالفحص والإعادة حساب بيتمّوا هنا عشان يمشوا على كل مسار بيبني شخصية.
 function fixNormals(root) {
   root.traverse(o => {
     if (!o.isMesh || !o.geometry) return;
@@ -655,6 +802,7 @@ function fixNormals(root) {
     g.setAttribute('normal', new THREE.BufferAttribute(f, 3));
     g.attributes.normal.needsUpdate = true;
   });
+  try { fixBrokenNormals(root); } catch (e) {}
   return root;
 }
 
@@ -727,7 +875,7 @@ function applyHeadFlags(sc, v) {
 // كـSkinnedMesh واحد بأوزان صلبة (كل رأس ليه عظمة واحدة بوزن ١). الأنيميشن بيمشي
 // على العتاد زي الجسم بالحرف، من غير أي إعادة تارجت، والدرا كول +٢ للشخصية.
 const gearCache = new Map();
-const gearMat = new THREE.MeshStandardMaterial({ vertexColors: true, color: 0xffffff, roughness: 0.72, metalness: 0.12 });
+const gearMat = new THREE.MeshStandardMaterial({ vertexColors: true, color: 0xffffff, roughness: 0.88, metalness: 0.02, envMapIntensity: 0.2 });
 
 // نسخة العتاد اللي عليها نسيج القماش: خريطة تفاصيل رمادية بتتضرب في لون القطعة
 // (vertexColors) فبتدي نسيج وخياطة واهتراء من غير ما تغيّر لون الزي.
@@ -899,6 +1047,11 @@ export function attachGearVisual(root, gear) {
 // ليه دي موجودة: التلوين في paintVariant بيتم على مشهد التنويعة قبل أي كلون،
 // ولما التنويعة بتبقى طقم فريق (teamVariant) بتتولد من غير تدرجات، فالجسم
 // كان بيرجع أبيض ويفضل غامق جدًا مهما اتغيّر في variants.json.
+// لون عسكري ثابت لأي ميش بييجي من الـGLB بـbaseColorFactor قريب من الأبيض.
+// اللاعب (سكن desert) مكانش بياخد صبغة فريق، فكان color بتاعه #efecdf/#ffffdd
+// والتكستشر بيطلع مغسول وأبيض. البوتات بتاخد صبغة فريق فمكانتش بتتأثر.
+const MIL_BASE = { mil_body: 0x9a8a63, mil_equip: 0x8a8a72, mil_helmet: 0x8a7c5c };
+
 function toneBody(root, v, skinId) {
   if (!root) return 0;
   const sk = skinOf(v, skinId);
@@ -913,7 +1066,21 @@ function toneBody(root, v, skinId) {
       const tt = t[k];
       if (!Array.isArray(tt) || !m.color) return m;
       const c = m.clone();
-      c.color = new THREE.Color(tt[0], tt[1], tt[2]);
+      // صبغة محايدة (كل المكوّنات ≈ ١) = مفيش لون فريق → لون عسكري ثابت
+      const neutral = (Math.max(tt[0], tt[1], tt[2]) - Math.min(tt[0], tt[1], tt[2]) < 0.18)
+        && Math.max(tt[0], tt[1], tt[2]) > 0.75;
+      const forced = (k === 'mil_body' || k === 'mil_equip' || k === 'mil_helmet');
+      if ((neutral || forced) && MIL_BASE[k] !== undefined) c.color = new THREE.Color(MIL_BASE[k]);
+      else c.color = new THREE.Color(tt[0], tt[1], tt[2]);
+      // الخوذة زيتونية مطفية دايمًا مهما كان السكن (علي: «ببجي level 2 زيتوني مطفي،
+      // مش كروم»). صبغة السكن بتتطبق بعد upgradeBodyMaterials فبتغلب لونه، فبنعيد
+      // الزيتوني هنا كمان.
+      // الخوذة: زيتوني غامق للبوتات، ورملي فاتح للاعب (سكن محايد) زي البودي
+      // التكستشر بيتضرب في اللون: خريطة الجسم متوسّطها #877658، فاللون الرملي
+      // فوقها بيطلع #513F22 (بنّي غامق). بنقسم على المرجع الرملي فيطلع الجسم
+      // بلون الخريطة، وأي صبغة فريق/عدو بتتقسم على نفس المرجع فبتفضل شغالة.
+      if (k === 'mil_body') deTexColor(c.color);
+      if (k === 'mil_helmet') { deTexColor(c.color); c.color.multiplyScalar(0.72); }   // الخوذة أغمق من البدلة
       // الكلون بيفقد onBeforeCompile بتاع الريم (الـuserData بيتنسخ فالحراسة بتمنعه)
       if (c.userData) c.userData.__rim = false;
       try { addRim(c); } catch (e) {}
@@ -926,29 +1093,14 @@ function toneBody(root, v, skinId) {
   return n;
 }
 
-export function setEnemy(root, on, strength) {
+export function setEnemy(root, on) {
+  // ملغي (قرار علي): العدو مش بيتلوّن أحمر — ده اصطلاح أركيد. كل الشخصيات — لاعب
+  // وزميل وعدو — بنفس الطقم الرملي/الكامو، والتمييز من العلامة اللي فوق الراس بس.
+  // الدالة فاضلة في الـAPI بترجع false من غير ما تلمس أي مادة، عشان أي كود قديم
+  // بينادي عليها ميتكسرش. العلم userData.enemy بيفضل بيتسجّل لو حد بيقراه.
   if (!root) return false;
-  const k = strength === undefined ? 0.14 : strength;
-  root.traverse(o => {
-    if (!o.isMesh || !o.material) return;
-    const mats = Array.isArray(o.material) ? o.material : [o.material];
-    const out = mats.map(m => {
-      if (!m) return m;
-      if (/team/i.test(m.name || '')) return m;
-      if (on ? m.userData.__enemy === k : !m.userData.__enemy) return m;
-      const c = m.clone();
-      c.userData.__enemy = on ? k : 0;
-      if (on) { c.emissive = new THREE.Color(0x9a2a22); c.emissiveIntensity = k; }
-      else { c.emissive = new THREE.Color(0x000000); c.emissiveIntensity = 1; }
-      if (c.userData) c.userData.__rim = false;
-      try { addRim(c); } catch (e) {}
-      c.needsUpdate = true;
-      return c;
-    });
-    o.material = Array.isArray(o.material) ? out : out[0];
-  });
   root.userData.enemy = !!on;
-  return true;
+  return false;
 }
 
 export function setTeam(root, hex) {
@@ -1010,7 +1162,7 @@ function addFaceShell(sc, v) {
   pos.needsUpdate = true;
   if (cfg.y < 2) keepBelow(g, cfg.y);
   if (!g.index || g.index.count === 0) { g.dispose(); return; }
-  const m = new THREE.MeshLambertMaterial({ color: new THREE.Color(0x1a1e23) });
+  const m = new THREE.MeshLambertMaterial({ color: new THREE.Color(0x464a42) });   // قماش، مش فتحة سودة
   m.name = 'mil_faceshell';
   const mesh = new THREE.SkinnedMesh(g, m);
   try { mesh.bind(head.skeleton, head.bindMatrix); } catch (e) {}
@@ -1035,11 +1187,220 @@ function paintedScene(v, skinId) {
       swapFamilyTextures(sc, v, skinId);
       applyCleanHead(sc);
       addFaceShell(sc, v);
+      seatVisor(sc);
       applyRim(sc);
+      fixNormals(sc);
     } catch (e) { sc = null; console.warn('[character] paintedScene', e); }
   }
   paintedCache.set(key, sc);
   return sc;
+}
+
+/* ---------- باد الكتف التكتيكي ---------- */
+/* ---------- ضغط الكم شعاعيًا ---------- */
+// ليه دي موجودة: الكم مبني واسع على شكل مخروط مفتوح حوالين عظمة العضد، فلما
+// الدراع بيلف للأمام بنشوفه من الحرف فيبان "لوح" مسطّح. مفيش أوزان هتصلّح ده —
+// التشخيص أثبت إن الفيرتكس كلها upperarm أصلًا. الحل: نقرّب جدار الكم من محور
+// العظمة (ضغط عمودي على المحور بس) — الطول على المحور زي ما هو عشان الكم يفضل
+// بنفس الطوله وميفصلش عند الكوع.
+// k = نسبة الضغط (٠٫٣ = ٣٠٪). التدرّج: كامل عند وزن ٠٫٧٥+، بيخفّ لحد صفر عند ٠٫٥
+// عشان ميبقاش في درجة (step) عند الكوع.
+export const SLEEVE_SLIM = 0.60;
+export const SLEEVE_STATS = { before: 0, after: 0, verts: 0, meshes: 0, k: 0 };
+const SLEEVE_DONE = new WeakSet();
+
+export function slimSleeves(root, k) {
+  const F = (k === undefined || k === null) ? SLEEVE_SLIM : k;
+  const st = { before: 0, after: 0, verts: 0, meshes: 0, k: F };
+  if (!root) return st;
+  try {
+    root.updateMatrixWorld(true);
+    const bones = {};
+    root.traverse(o => { if (o.isBone && o.name) bones[o.name] = o; });
+    const axes = {};
+    const wpos = n => bones[n] ? new THREE.Vector3().setFromMatrixPosition(bones[n].matrixWorld) : null;
+    for (const side of ['l', 'r']) {
+      const pu = wpos('upperarm_' + side), pf = wpos('forearm_' + side), ph = wpos('hand_' + side);
+      if (!pu) continue;
+      let d = pf ? pf.clone().sub(pu) : null;
+      if (!d || d.lengthSq() < 1e-9) d = new THREE.Vector3(side === 'l' ? 1 : -1, 0, 0);
+      const Larm = (pf ? pu.distanceTo(pf) : 0) + ((pf && ph) ? pf.distanceTo(ph) : 0);
+      axes['upperarm_' + side] = { a: pu, d: d.normalize(), L: Larm || 0.3 };
+    }
+    if (!axes.upperarm_l && !axes.upperarm_r) return st;
+    const tmp = new THREE.Vector3();
+    const ss = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+    root.traverse(o => {
+      if (!o.isSkinnedMesh || !o.geometry || !o.skeleton) return;
+      const g = o.geometry;
+      const pos = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+      if (!pos || !si || !sw) return;
+      if (SLEEVE_DONE.has(g)) return;
+      const names = o.skeleton.bones.map(b => (b && b.name) || '');
+      let touched = 0;
+      for (let i = 0; i < pos.count; i++) {
+        // وزن السلسلة كلها (عضد + ساعد + ترقوة) لكل ناحية — مش العضد لوحده.
+        // الكم مش كله على عظمة واحدة: أوسع فيرتكس فيه وزن عضد ٠٫٥-٠٫٧ والباقي على
+        // الترقوة، فلما ضغطنا العضد لوحده الفيرتكس التانية فضلت مكانها وطلعت
+        // شرائح مدبّبة. المجموع ده بيتغيّر بسلاسة على الميش فمفيش خطوة.
+        let side = null, wt = 0;
+        const acc = { l: 0, r: 0 };
+        for (let c = 0; c < 4; c++) {
+          const wv = sw.getComponent(i, c);
+          if (!(wv > 0)) continue;
+          const bn = names[si.getComponent(i, c)] || '';
+          const m = /^(upperarm|forearm|shoulder)_([lr])$/i.exec(bn);
+          if (!m) continue;
+          acc[m[2].toLowerCase()] += wv;
+        }
+        if (acc.l >= acc.r) { side = 'l'; wt = acc.l; } else { side = 'r'; wt = acc.r; }
+        if (wt <= 0.10) continue;
+        const ax = axes['upperarm_' + side];
+        if (!ax) continue;
+        tmp.fromBufferAttribute(pos, i);
+        o.localToWorld(tmp);                 // الموديل في الرست، فمفيش تشوه سكينينج
+        const rel = tmp.clone().sub(ax.a);
+        const axial = rel.dot(ax.d);
+        const perp = rel.clone().addScaledVector(ax.d, -axial);
+        const r = perp.length();
+        const t = ax.L > 1e-6 ? axial / ax.L : 0;
+        // الضغط بيتحكم فيه المكان على طول الدراع، مش مقدار الوزن: البوابة على الوزن
+        // بتشبع بسرعة (٠٫١→٠٫٤٥) والمنحدر على المحور ناعم (٠→٠٫٢٢ و٠٫٧٢→١).
+        // الاعتماد على الوزن لوحده كان بيعمل خطوة بين فيرتكس ٠٫٥ و٠٫٤٩ فنفس الحلقة.
+        const gate = ss(0.05, 0.55, wt);
+        // أول ١٢٪ من طول الدراع بضغط أقل عشان قمة الكم تفضل مغطّية مفصل الكتف
+        const ramp = (1 - ss(0.72, 1.02, t)) * (1 - 0.45 * (1 - ss(0.00, 0.12, t)));
+        const f = F * gate * ramp;
+        if (f <= 0.002) continue;
+        // القياس على مقطع الكم نفسه (وزن > ٠٫٥ والنص الأوسط من العضد)
+        if (wt > 0.5 && t > 0.2 && t < 0.7) {
+          if (r > st.before) st.before = r;
+          const ra = r * (1 - f);
+          if (ra > st.after) st.after = ra;
+        }
+        perp.multiplyScalar(1 - f);
+        tmp.copy(ax.a).addScaledVector(ax.d, axial).add(perp);
+        o.worldToLocal(tmp);
+        pos.setXYZ(i, tmp.x, tmp.y, tmp.z);
+        touched++;
+      }
+      if (touched) {
+        pos.needsUpdate = true;
+        SLEEVE_DONE.add(g);
+        st.verts += touched; st.meshes++;
+        if (g.boundingSphere) g.computeBoundingSphere();
+      }
+    });
+    // العرض المقطعي = القطر (٢ × أقصى بعد عن المحور)
+    st.before = +(st.before * 2).toFixed(4);
+    st.after = +(st.after * 2).toFixed(4);
+    SLEEVE_STATS.before = st.before; SLEEVE_STATS.after = st.after;
+    SLEEVE_STATS.verts = st.verts; SLEEVE_STATS.meshes = st.meshes; SLEEVE_STATS.k = F;
+  } catch (e) { console.warn('[character] slimSleeves', e); }
+  return st;
+}
+
+/* ================= صوابع ونعال من هندسة الميش نفسه =================
+   الإضافة بتحصل في فضاء العالم على الفيرتكس، والفيرتكس بتتحسب بمعادلة السكينينج
+   الحقيقية: world = meshWorld · bindMatrixInverse · boneMatrix · v.
+   من غير bindMatrixInverse الأماكن بتطلع بعيدة عن الجوانتي بحوالي ١٠ سم (ده اللي
+   كان بيخلي الصوابع تطفو جانب الإيد)، وده اتقاس بالفريم قبل وبعد.
+   القطع بتتعلّق بالعظمة بـattach فبتتبع الأنيميشن. */
+export const EXTRA_STATS = { models: 0, fingers: 0, boots: 0 };
+const FINGER_MAT = new THREE.MeshLambertMaterial({ color: 0x4a4234, roughness: 1, metalness: 0 });
+const SOLE_MAT = new THREE.MeshLambertMaterial({ color: 0x241e18, roughness: 0.95, metalness: 0 });
+
+export function upgradeBodyExtras(root) {
+  if (!root || (root.userData && root.userData.__extras)) return 0;
+  let body = null;
+  root.traverse(o => { if (!body && o.isSkinnedMesh && o.material && (o.material.name || '').toLowerCase() === 'mil_body') body = o; });
+  if (!body || !body.geometry || !body.geometry.attributes.skinIndex) return 0;
+  if (root.userData) root.userData.__extras = true;
+  try { root.updateMatrixWorld(true); if (body.skeleton && body.skeleton.update) body.skeleton.update(); } catch (e) {}
+  const geo = body.geometry, pos = geo.attributes.position, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight;
+  const bones = body.skeleton.bones, bm = body.skeleton.boneMatrices;
+  const mw = body.matrixWorld.clone(), binv = body.bindMatrixInverse.clone();
+  const boneIdx = n => bones.findIndex(b => b && b.name === n);
+  const vertsOf = (name, thr) => {
+    const bi = boneIdx(name); const out = [];
+    if (bi < 0) return out;
+    const M = new THREE.Matrix4().fromArray(Array.from(bm.subarray(bi * 16, bi * 16 + 16)));
+    const full = mw.clone().multiply(binv).multiply(M);
+    const v = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i++) {
+      let w = 0;
+      for (let k = 0; k < 4; k++) if (si.getComponent(i, k) === bi) w += sw.getComponent(i, k);
+      if (w < thr) continue;
+      v.set(pos.getX(i), pos.getY(i), pos.getZ(i)).applyMatrix4(full);
+      out.push([v.x, v.y, v.z]);
+    }
+    return out;
+  };
+  const bbox = list => {
+    const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+    for (const p of list) for (let k = 0; k < 3; k++) { if (p[k] < mn[k]) mn[k] = p[k]; if (p[k] > mx[k]) mx[k] = p[k]; }
+    return { mn, mx };
+  };
+  const put = (boneName, mesh, p) => {
+    const bn = bones.find(b => b && b.name === boneName);
+    if (!bn) return false;
+    mesh.position.set(p[0], p[1], p[2]);
+    mesh.updateMatrixWorld(true);
+    bn.attach(mesh);
+    return true;
+  };
+  let n = 0;
+  for (const side of ['l', 'r']) {
+    const hv = vertsOf('hand_' + side, 0.5);
+    if (hv.length > 8) {
+      const { mn, mx } = bbox(hv);
+      const cx = (mn[0] + mx[0]) / 2, cz = (mn[2] + mx[2]) / 2;
+      const spread = Math.min(0.024, Math.max(0.016, (mx[0] - mn[0]) * 0.19));
+      for (let i = 0; i < 4; i++) {
+        const box = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.05, 0.018), FINGER_MAT);
+        if (put('hand_' + side, box, [cx + (i - 1.5) * spread, mn[1] + 0.022, cz])) { n++; EXTRA_STATS.fingers++; }
+      }
+      const th = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.042, 0.02), FINGER_MAT);
+      if (put('hand_' + side, th, [cx + (side === 'l' ? -0.045 : 0.045), mn[1] + 0.048, cz])) { n++; EXTRA_STATS.fingers++; }
+    }
+    const fv = vertsOf('foot_' + side, 0.5).concat(vertsOf('toe_' + side, 0.5));
+    if (fv.length > 8) {
+      const { mn, mx } = bbox(fv);
+      const w = mx[0] - mn[0], d = mx[2] - mn[2];
+      const cx = (mn[0] + mx[0]) / 2, cz = (mn[2] + mx[2]) / 2;
+      // اتجاه القدم من عظمة القدم لعظمة الصوابع — النعل بيتلف معاه عشان ما يطلعش
+      // حواف بره الجزمة لما القدم تكون مفتوحة للخارج.
+      const bf = bones.find(b => b && b.name === 'foot_' + side), bt = bones.find(b => b && b.name === 'toe_' + side);
+      const fq = new THREE.Quaternion();
+      if (bf && bt) {
+        const a = new THREE.Vector3(), b2 = new THREE.Vector3();
+        bf.getWorldPosition(a); bt.getWorldPosition(b2);
+        const dir = b2.sub(a); dir.y = 0;
+        if (dir.lengthSq() > 1e-6) fq.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir.normalize());
+      }
+      const sole = new THREE.Mesh(new THREE.BoxGeometry(w * 0.82, 0.016, d * 0.86), SOLE_MAT);
+      sole.quaternion.copy(fq);
+      if (put('foot_' + side, sole, [cx, mn[1] + 0.008, cz - d * 0.02])) { n++; EXTRA_STATS.boots++; }
+      const heel = new THREE.Mesh(new THREE.BoxGeometry(w * 0.78, 0.024, d * 0.2), SOLE_MAT);
+      heel.quaternion.copy(fq);
+      if (put('foot_' + side, heel, [cx, mn[1] + 0.012, mn[2] + d * 0.14])) { n++; EXTRA_STATS.boots++; }
+    }
+  }
+  EXTRA_STATS.models++;
+  return n;
+}
+
+/* النظارة كانت طايرة فوق حرف الخوذة بفاصل — بتنزل ٢٦ مم وتتقدم ٤ مم عشان تقعد
+   على الحرف. الجيومتري بتتنسخ قبل التعديل عشان ما تتغيرش النسخة الأصلية. */
+export function seatVisor(sc) {
+  let g = null;
+  if (sc) sc.traverse(o => { if (!g && o.isMesh && o.material && (o.material.name || '').toLowerCase() === 'mil_goggles') g = o; });
+  if (!g || !g.geometry) return 0;
+  const geo = g.geometry.clone();
+  geo.translate(0, -0.026, 0.004);
+  geo.computeBoundingSphere();
+  g.geometry = geo;
+  return 1;
 }
 
 export function make(index, opts) {
@@ -1104,6 +1465,7 @@ export function make(index, opts) {
   try { chargear.setSleeveColor(sleeveColorOf(root), sleeveColorOf(root, LEG_GAIN)); } catch (e) {}
   setTimeout(() => { try { hideBrokenDecals(root); } catch (e) {} }, 2500);
   try { attachGear(root, v, skinId); } catch (e) { console.warn('[character] gear', e); }
+  // قبل setEnemy عشان الباد ياخد صبغة العدو زي باقي الزي
   if (o.enemy) { try { setEnemy(root, true, o.enemyStrength); } catch (e) {} }
   // دمج الـ11 مادة اتجرب وطلع بيكسر الـskinning (البوت بيظهر كابسولة) — مرجوع لحد ما نلاقي طريقة آمنة
   // الدمج اتجرب: بينزل 88 skinned mesh لـ8 وdraw calls 297→206، بس التشوه بيطلع blob من قريب. متوقف لحد ما يتظبط
@@ -1121,9 +1483,13 @@ export function make(index, opts) {
     // (إيدين مفرودة) لأول فريم. فريم واحد صغير هنا بيحل الموضوع.
     try { rig.mixer.update(1 / 60); } catch (e) {}
   }
+  // صوابع ونعال بعد ما الوضعية اتطبّقت (الفيرتكس بتتحسب في وضع الوقوف)
+  try { upgradeBodyExtras(root); } catch (e) { console.warn('[character] extras', e); }
   root.userData.rig = rig;
   root.userData.play = (name, fade) => playRig(rig, name, fade);
   addBlob(root, s);
+  // آخر نقطة قبل ما الشخصية تتستخدم: نورمالز كل ميش لازم تطابق الجيومتري هنا
+  try { fixNormals(root); } catch (e) {}
   registerModel(root, index, v, skinId);
   return root;
 }
@@ -1167,8 +1533,17 @@ export function update(dt) {
     // إيموت شغال؟ سيب اللعب يكمّل، بس أول حركة بتلغيه
     if (rig.emote) {
       rig.emoteT += step;
-      if (spd > 0.3 || rig.emoteT > rig.emoteDur * rig.emoteLoops) { rig.emote = null; rig.emoteT = 0; }
-      else { rig.mixer.update(step); continue; }
+      if (spd > 0.3 || rig.emoteT > rig.emoteDur * rig.emoteLoops) { rig.emote = null; rig.emoteT = 0; rig.__mt = undefined; try { showHeldGun(rig); } catch (e) {} }
+      else {
+        try { hideHeldGun(rig); } catch (e) {}
+        const ea = rig.actions[rig.emote];
+        if (ea && ea.isRunning() && rig.emoteT > 0.2 && ea.getEffectiveWeight() < 0.99) ea.setEffectiveWeight(1);
+        // في المنظور التالت main.js بيحدّث نفس الميكسر كمان — لو حد تقدّمه
+        // من برّه في الفريم ده منقدّمُهوش تاني عشان الرقصة متبقاش بضعف السرعة.
+        if (rig.__mt === undefined || rig.mixer.time === rig.__mt) rig.mixer.update(step);
+        rig.__mt = rig.mixer.time;
+        continue;
+      }
     }
     const want = spd > 3.4 ? 'run' : spd > 0.3 ? 'walk' : 'idle';
     if (rig.actions[want] && rig.cur !== want) playRig(rig, want, 0.16);

@@ -41,7 +41,7 @@ function makeRow() {
 
   const btn = document.createElement('button');
   btn.type = 'button';
-  btn.textContent = '🔊 اختبار الصوت';
+  btn.textContent = 'اختبار الصوت';
   btn.style.cssText = 'width:100%;padding:10px;border-radius:10px;border:1px solid rgba(216,180,90,.5);background:rgba(216,180,90,.16);color:#f3e3b6;font-family:inherit;font-size:15px;font-weight:700';
   btn.addEventListener('click', () => {
     const r = testTone();

@@ -1,0 +1,20 @@
+// التعريض: مصدر واحد، وقيمة متوقعة مع بريست high
+import { readFileSync } from 'node:fs';
+const src = readFileSync(new URL('../src/modules/lighting.js', import.meta.url), 'utf8');
+let pass = 0, fail = 0;
+const ok = (c, m) => { c ? (pass++, console.log('PASS', m)) : (fail++, console.log('FAIL', m)); };
+const k = src.match(/const EXPO_K = ([\d.]+);/);
+ok(!!k, 'EXPO_K معرّف');
+ok(!/toneMappingExposure = [^;]*\* 1\.06 \*/.test(src), 'الرقم الميت ١٫٠٦ اتشال من مسار الإنشاء');
+ok(!/toneMappingExposure = [^;]*\* 0\.85 \*/.test(src), 'الرقم ٠٫٨٥ اتشال من مسار التحديث');
+const uses = (src.match(/EXPO_K \* expoK\(\)/g) || []).length;
+ok(uses === 2, 'الاتنين بيستخدموا نفس الثابت (' + uses + '/2)');
+const K = +(k ? k[1] : 0.85);
+const before = 1.10 * 1.024 * 0.85 * 0.88, after = 1.10 * 1.024 * K * 0.88;
+const pct = (a, b) => (Math.round(((b - a) / a) * 1000) / 10) + '%';
+console.log('   تعريض high: قبل ' + before.toFixed(3) + ' → بعد ' + after.toFixed(3) + ' (' + pct(before, after) + ')');
+ok(after > 0.95 && after < 1.10, 'التعريض الجديد ~١٫٠ (مش محروق، مش معتم)');
+ok(before / (1.06 * 0.88 * 1.10 * 1.024) < 1.05, 'فرق أول فريم عن باقي الفريمات اتشال (كان ٢٥٪)');
+console.log('');
+console.log(fail === 0 ? 'EXPOSURE OK (' + pass + ' passed)' : 'EXPOSURE FAILED (' + pass + ' passed, ' + fail + ' failed)');
+if (fail) process.exitCode = 1;

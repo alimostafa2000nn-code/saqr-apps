@@ -62,7 +62,7 @@ export const LOOT = {
 export const ammoFor = id => (WEAPONS[id] && WEAPONS[id].ammo) || null;
 
 // ---- wpn_specs.json (فرع mod-wpnspecs) — الأرقام الواقعية لكل سلاح ----
-import SPECS from '../www/assets/data/wpn_specs.json';
+import SPECS from '../www/assets/data/wpn_specs.json' with { type: 'json' };
 const _S = {};
 for (const w of (SPECS && SPECS.weapons) || []) _S[w.id] = w;
 for (const id in WEAPONS) {
@@ -82,7 +82,7 @@ for (const id in WEAPONS) {
 export const SPEC = _S;
 
 // ---- loot_tables.json (فرع mod-loot) — الندرة ونقاط اللوت ----
-import TABLES from '../www/assets/data/loot_tables.json';
+import TABLES from '../www/assets/data/loot_tables.json' with { type: 'json' };
 export const TABLES_DATA = TABLES;
 const _RAR = (TABLES && TABLES.rarity && TABLES.rarity.weapons) || {};
 const _byRar = { common: [], rare: [], epic: [] };

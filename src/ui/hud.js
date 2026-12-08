@@ -24,7 +24,9 @@ let lastP = null;
 let viewMode = 'fps';
 try { const _v = localStorage.getItem('maydan_view'); if (_v === 'tps' || _v === 'fps') viewMode = _v; } catch (_) {}
 
-const CSS = `
+const CSS = `@font-face{font-family:'Teko';src:url('assets/fonts/Teko-500.woff2') format('woff2');font-weight:400 700;font-display:swap}
+@font-face{font-family:'Almarai';src:url('assets/fonts/Almarai-700.woff2') format('woff2');font-weight:700;font-display:swap}
+
 #modehud{top:8.6vmin !important}
 #ph{position:fixed;inset:0;pointer-events:none;z-index:6;font-family:'Cairo',system-ui,-apple-system,'Segoe UI',sans-serif;direction:rtl}
 #ph .pn{position:absolute;background:#00000066;border:1px solid #ffffff2e;border-radius:10px;backdrop-filter:blur(2px)}
@@ -33,7 +35,7 @@ const CSS = `
 #ph-comp{left:50%;top:1.4vmin;transform:translateX(-50%);width:48vmin;height:6.2vmin;overflow:hidden;background:linear-gradient(90deg,#0000,#00000059 18%,#00000059 82%,#0000);border-color:#ffffff1f}
 #ph-comp canvas{display:block;width:100%;height:100%}
 #ph-hp{left:3vmin;bottom:34vmin;width:28vmin;height:3.2vmin;border-radius:6px;overflow:hidden;background:#00000077}
-#ph-hpfill{position:absolute;inset:0;width:100%;background:#f2f2f2cc;transition:width .12s linear}
+#ph-hpfill{position:absolute;inset:0;width:100%;background:#7CC24A;transition:width .12s linear}
 #ph-hptx{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 2vmin/1 'Cairo',system-ui;color:#111;text-shadow:0 1px 0 #fff8}
 #ph-ammo{right:3vmin;bottom:4vmin;min-width:19vmin;padding:.7vmin 1.1vmin 3vmin;text-align:center}
 #ph-mag{font:800 4.2vmin/1 'Cairo',system-ui;color:#fff;text-shadow:0 2px 4px #0009;direction:ltr;unicode-bidi:isolate;white-space:nowrap}
@@ -43,8 +45,8 @@ const CSS = `
 #ph .hud-icon{width:3.2vmin;height:3.2vmin;stroke:currentColor;fill:none;flex:none;opacity:.92;vertical-align:-.4vmin}
 #ph-ammo{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5vmin}
 #ph-hpicon{position:absolute;left:.8vmin;top:50%;transform:translateY(-50%);width:2.2vmin;height:2.2vmin;stroke:#111;fill:none;opacity:.9}
-#ph-kf{position:absolute;right:41vmin;top:2.4vmin;display:flex;flex-direction:column;gap:.5vmin;max-width:34vmin;align-items:flex-end}
-#ph-kf .row{background:#0a0a0ac4;border:1px solid #ffffff26;border-radius:6px;padding:.55vmin 1vmin;font:700 2.1vmin/1.15 'Cairo',system-ui;color:#fff;display:flex;align-items:center;gap:.7vmin;direction:ltr;white-space:nowrap;transition:opacity .3s linear}
+#ph-kf{position:absolute;left:39%;top:68%;width:22%;min-width:34vmin;display:flex;flex-direction:column;gap:.4vmin;align-items:stretch}
+#ph-kf .row{background:#000000b3;border:0;border-radius:4px;padding:.5vmin 1vmin;font:600 13px/1.2 'Cairo',system-ui;color:#fff;display:flex;align-items:center;gap:.6vmin;direction:ltr;white-space:nowrap;transition:opacity .3s linear;justify-content:center}
 #ph-kf .row.old{opacity:.45}
 #ph-kf .row b,#ph-kf .row .v{font-weight:800;max-width:14vmin;overflow:hidden;text-overflow:ellipsis}
 #ph-kf .row .a{color:#41d97a}
@@ -147,35 +149,54 @@ html.lefty #ph-fl{right:33vmin;left:auto}
 /* ===== تخطيط HUD ببجي v2 — قرار ٨:٢٦ (أفقي، نسب من الشاشة) ===== */
 #modehud,#eco-chip,#sb-btn,#xh,#tip,#gren_chip,#ph-eye{display:none!important}
 /* ميني-ماب فوق شمال */
-#ph #ph-map{left:0!important;right:auto!important;top:0!important;width:14.2vw!important;height:14.2vw!important;border-radius:0 0 6px 0!important}
+#ph #ph-map{left:auto!important;right:0.6vw!important;top:0.6vw!important;width:14.2vw!important;height:14.2vw!important;border-radius:6px!important;border:1px solid #ffffff2e!important;box-shadow:0 0 0 1px #00000055!important;overflow:hidden!important}
 /* بوصلة ووقت فوق نص */
 #ph #ph-comp{top:.6vh!important;left:50%!important;width:34vw!important;height:4.4vh!important}
 #ph #ph-time{right:auto!important;left:50%!important;transform:translateX(-50%)!important;top:5.6vh!important;font-size:2.4vh!important}
 /* ذخيرة تحت يمين */
 #ph #ph-ammo{right:3.4vw!important;bottom:4.4vh!important;min-width:0!important;padding:0!important;text-align:right!important;align-items:flex-end!important;background:none!important;border:0!important;gap:0!important}
 #ph #ph-ammo svg,#ph #ph-ammo img{display:none!important}
-#ph #ph-mag{font:800 5.2vh/1 'Teko','Oswald',system-ui!important;color:#fff!important;text-shadow:0 2px 0 #000,0 0 8px #000b!important}
-#ph #ph-wn{font:700 1.7vh/1 'Teko','Oswald',system-ui!important;color:#fff!important;text-shadow:0 1px 0 #000!important;margin-top:.3vh!important;opacity:.95!important}
-#ph #ph-w2{font:700 1.5vh/1 'Teko','Oswald',system-ui!important;color:#ffffffb0!important}
+#ph #ph-mag{font:800 5.2vh/1 'Teko','Almarai',system-ui!important;color:#fff!important;text-shadow:0 2px 0 #000,0 0 8px #000b!important}
+#ph #ph-wn{font:700 1.7vh/1 'Teko','Almarai',system-ui!important;color:#fff!important;text-shadow:0 1px 0 #000!important;margin-top:.3vh!important;opacity:.95!important}
+#ph #ph-w2{font:700 1.5vh/1 'Teko','Almarai',system-ui!important;color:#ffffffb0!important}
 /* خانتين سلاح أفقيين تحت يمين جنب الذخيرة */
 #ph #ph-slots{left:auto!important;right:14vw!important;bottom:1.4vh!important;top:auto!important;flex-direction:row!important;gap:1.4vw!important}
-#ph #ph-slots .sl{width:6.4vw!important;height:6.4vw!important;border-radius:5px!important;font:800 2.2vh/1 'Teko','Oswald',system-ui!important;background:#00000059!important;border:1px solid #ffffff2e!important}
+#ph #ph-slots .sl{width:7.6vw!important;height:7.6vw!important;border-radius:6px!important;font:800 2.6vh/1 'Teko','Almarai',system-ui!important;background:#00000059!important;border:1px solid #ffffff2e!important}
+#ph #ph-slots .sl{position:relative!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:0!important}
+#ph #ph-slots .sl .sico{display:block;width:86%;height:2.6vh;line-height:0}
+#ph #ph-slots .sl .sico svg{width:100%;height:100%;display:block}
+#ph #ph-slots .sl .sam{font:800 2.1vh/1 'Teko','Almarai',system-ui!important;color:#fff!important;text-decoration:none!important;opacity:.98}
 #ph #ph-sl2{display:none!important}
 /* قوس الأكشن على شمال النار */
 #ph #ph-move{position:absolute!important;left:auto!important;right:0!important;top:0!important;width:0!important;height:0!important}
 #ph #ph-a-jump,#ph #ph-a-throw,#ph #ph-a-use,#ph #ph-a-crouch{position:fixed!important;width:6.2vw!important;height:6.2vw!important;border-radius:50%!important;background:#00000066!important;border:1px solid #ffffff33!important;display:flex!important;align-items:center!important;justify-content:center!important}
-#ph #ph-a-jump{right:22.9vw!important;top:51vh!important}
-#ph #ph-a-crouch{right:26.2vw!important;top:69.2vh!important}
-#ph #ph-a-use{right:22.9vw!important;top:87.4vh!important}
-#ph #ph-a-throw{right:18vw!important;top:38.8vh!important}
+#ph #ph-a-jump{right:auto!important;left:62.5vw!important;top:45.3vh!important}
+#ph #ph-a-crouch{right:auto!important;left:62.5vw!important;top:63.5vh!important}
+#ph #ph-a-use{right:auto!important;left:62.5vw!important;top:80.5vh!important}
+#ph #ph-a-throw{right:19.5vw!important;top:50vh!important}
 /* شنطة/دوا/قنبلة: عمود على الحرف اليمين بعيد عن النص */
-#ph #ph-aux{right:1.6vw!important;top:34vh!important;gap:1.6vh!important}
-#ph #ph-aux .ab{width:5.2vw!important;height:5.2vw!important}
-#sq-root #sq-squad{left:0!important;top:15.5vh!important;width:16vw!important}
-#sq-root #sq-hp{position:fixed!important;transform:none!important;left:32.8vw!important;bottom:3.2vh!important;top:auto!important;width:35vw!important;height:3.4vh!important;border-radius:3px!important;background:#00000077!important;border:1px solid #00000099!important;margin:0!important;padding:0!important}
+/* قرار ٨:٣١: الشنطة تحت شمال جنب العصا، والدوا/القنبلة شمال النار جنب الأكشن */
+#ph #ph-aux{position:fixed!important;left:0!important;top:0!important;width:0!important;height:0!important;display:block!important;gap:0!important}
+#ph #ph-a-inventory{position:fixed!important;left:38vw!important;right:auto!important;bottom:14vh!important;width:6vw!important;height:6vw!important}
+#ph #ph-a-med{position:fixed!important;right:auto!important;left:56.5vw!important;top:36vh!important;width:5vw!important;height:5vw!important}
+#ph #ph-a-grenade{position:fixed!important;right:auto!important;left:56.5vw!important;top:52vh!important;width:5vw!important;height:5vw!important}
+#sq-root #sq-squad{left:auto!important;right:0.8vw!important;top:15.6vw!important;bottom:auto!important;width:auto!important;max-height:none!important;overflow:visible!important;background:none!important;display:flex!important;flex-direction:row!important;gap:0!important}
+#sq-root #sq-rows{flex-direction:row!important;gap:0.5vw!important;align-items:center!important;max-height:none!important;overflow:visible!important}
+#sq-root #sq-rows>div{font-size:1.6vh!important;line-height:1.6vh!important;height:2.4vh!important;min-width:4.6vw!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:0.3vw!important;padding:0 0.4vw!important;border-radius:4px!important;white-space:nowrap!important;overflow:hidden!important}
+#sq-root #sq-hp{position:fixed!important;transform:none!important;left:8vw!important;bottom:3.6vh!important;top:auto!important;width:30vw!important;height:1.6vh!important;border-radius:3px!important;background:#00000077!important;border:1px solid #00000099!important;margin:0!important;padding:0!important}
 #sq-root #ph-hp{position:static!important;height:100%!important;width:100%!important;background:none!important;margin:0!important;padding:0!important}
 #sq-root #ph-hpfill{height:100%!important;width:100%!important;background:#57d75a!important;border-radius:3px!important}
 #sq-root #ph-hptx{display:none!important}
+#ph-hpname{position:fixed;left:8vw;bottom:5.5vh;font:700 2.4vh/1 'Teko','Almarai',system-ui;color:#fff;text-shadow:0 1px 2px #000;opacity:.95;letter-spacing:.3px;pointer-events:none;z-index:45;white-space:nowrap}
+/* ---- قسم damage feedback: الشاشة الحمرا + قوس اتجاه الإصابة + عدّاد القتلات ---- */
+#ph-dmg{position:fixed;inset:0;pointer-events:none;z-index:7;opacity:0;
+ background:radial-gradient(ellipse at center,#0000 65%,#6E1B1B5c 85%,#6E1B1B8a 100%)}
+#ph-arc{position:fixed;left:50%;top:50%;width:0;height:0;pointer-events:none;z-index:7;opacity:0;transition:opacity .18s linear}
+#ph-arc .a{position:absolute;left:-45px;top:-90px;width:90px;height:90px;box-sizing:border-box;
+ border-radius:90px 90px 0 0;border-top:4px solid #c8342c;border-left:2px solid #c8342c88;border-right:2px solid #c8342c88;
+ filter:drop-shadow(0 0 6px #6E1B1Bcc)}
+#ph-kfcnt{position:absolute;left:61%;top:68%;margin-left:1.2vmin;font:800 26px/1 'Cairo',system-ui;color:#E0662A;
+ text-shadow:0 2px 6px #000a;pointer-events:none}
 `;
 
 function mk(tag, id, css) {
@@ -185,8 +206,10 @@ function mk(tag, id, css) {
   return d;
 }
 
+import * as ICO from './icons.js';
 import * as af from '../modules/audio_free.js';
-import { on, get } from '../shared.js';
+import { WEAPONS } from '../data.js';
+import { on, get, EV } from '../shared.js';
 import * as mm from '../modules/minimap.js';
 
 let _el = null;
@@ -200,7 +223,7 @@ export function setProneButton(on) {
   if (!_el) return null;
   if (on && !_el._proneBtn) {
     const b = _el.registerAction('prone', 'انبطاح', () => { try { if (_el._hooks && _el._hooks.onProne) _el._hooks.onProne(); } catch (e) {} });
-    if (b) { b.style.top = '38.8vmin'; _el._proneBtn = b; }
+    if (b) { b.style.top = '-9.7vmin'; _el._proneBtn = b; }   // ١٠:٣٢ — كان ٣٨٫٨vmin فكان بيتحسب تحت الشاشة (y≈435 على 412)
     return b;
   }
   if (!on && _el._proneBtn) { _el.removeAction('prone'); _el._proneBtn = null; }
@@ -218,6 +241,21 @@ export function initHud(opts) {
   document.body.appendChild(root);
   el.root = root;
 
+  // قرار ٨:٣٦: اسم اللاعب الصغير فوق شريط الصحة
+  const hpName = mk('div'); hpName.id = 'ph-hpname';
+  try { const pl = (window.__MENU && window.__MENU.player && window.__MENU.player()) || {}; hpName.textContent = pl.name || ''; } catch (e) {}
+  document.body.appendChild(hpName);
+  // damage feedback: نسمع EV.PLAYER_HIT مرة واحدة + نكشف دالة للتجربة/الرن
+  try {
+    if (!window.__PHHURT_BOUND) {
+      window.__PHHURT_BOUND = 1;
+      on(EV.PLAYER_HIT, d => { try { hudHurt(d && d.damage, d && d.from); } catch (e) {} });
+    }
+    window.__PHHURT = (n, from) => { hudHurt(n, from); return { total: HURT.total, lvl: HURT.lvl }; };
+    window.__PHHURTSTATS = () => ({ total: HURT.total, lvl: HURT.lvl, last: HURT.last, arcDeg: HURT.arcDeg,
+      vigOpacity: el.dmg ? (+el.dmg.style.opacity || 0) : 0, arcOpacity: el.arc ? (+el.arc.style.opacity || 0) : 0 });
+  } catch (e) {}
+
   // قرار ٨:١٦: بانل الأهداف/الترتيب بيتشال من الـDOM نهائيًا (مش CSS بس)
   const killModeHud = () => { try { const m = document.getElementById('modehud'); if (m) m.remove(); } catch (e) {} };
   killModeHud();
@@ -229,14 +267,32 @@ export function initHud(opts) {
       const n = window.__NET && window.__NET.micNode ? window.__NET.micNode() : null;
       if (!n) return;
       n.style.position = 'fixed';
-      n.style.right = '3.2vw'; n.style.top = '1.5vh';
-      n.style.left = 'auto'; n.style.bottom = 'auto';
+      // قرار ٨:٤٦ — المايك بعيد عن أي نص: شمال تحت الميني-ماب فوق عصا الحركة
+      n.style.left = '1.2vw'; n.style.top = '38vh';
+      n.style.right = 'auto'; n.style.bottom = 'auto';
+      n.style.width = '46px'; n.style.height = '46px';
       n.style.zIndex = '40';
       n.setAttribute('data-hud-id', 'mic');
       if (n.parentNode !== document.body) document.body.appendChild(n);
     } catch (e) {}
   };
   placeMic(); setTimeout(placeMic, 1500); setInterval(placeMic, 4000);
+
+  // قرار ٨:٣٦ — اسم اللاعب الصغير فوق شريط الصحة، ومن غير كلمة «الفريق» في القايمة
+  const syncName = () => {
+    try {
+      const pl = (window.__MENU && window.__MENU.player && window.__MENU.player()) || {};
+      const nm = (pl.name || '').trim();
+      if (nm && hpName.textContent !== nm) hpName.textContent = nm;
+      const rows = document.getElementById('sq-rows');
+      if (rows) for (const c of rows.children) {
+        const t = (c.textContent || '').trim();
+        const head = t.indexOf('الفريق') === 0 || t.indexOf('Team') === 0;
+        if (head && c.style.display !== 'none') c.style.display = 'none';
+      }
+    } catch (e) {}
+  };
+  syncName(); setTimeout(syncName, 800); setInterval(syncName, 1500);
 
   // خريطة صغيرة
   const mapBox = mk('div', 'ph-map', 'position:absolute');
@@ -309,9 +365,14 @@ export function initHud(opts) {
   root.appendChild(kf);
   el.kf = kf;
 
+  // قسم damage feedback — ملكي: الشاشة الحمرا + قوس الاتجاه + عدّاد القتلات
+  const dmgEl = mk('div', 'ph-dmg'); root.appendChild(dmgEl); el.dmg = dmgEl;
+  const arcEl = mk('div', 'ph-arc'); arcEl.innerHTML = '<i class="a"></i>'; root.appendChild(arcEl); el.arc = arcEl;
+  const kfc = mk('div'); kfc.id = 'ph-kfcnt'; kfc.textContent = ''; root.appendChild(kfc); el.kfcnt = kfc;
+
   // أعمدة الأزرار
   const slots = mk('div', 'ph-slots');
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 2; i++) {   // قرار ١٠:١٠ — خانتين سلاح بس زي ببجي
     const b = mk('div', 'ph-sl' + i);
     b.className = 'sl';
     b.textContent = ad(i + 1);
@@ -1013,6 +1074,68 @@ export function wireHudEvents() {
   if (typeof window !== 'undefined') window.__NOTE = notify; // للاختبار البصري
 }
 
+
+// ---- damage feedback: الشاشة الحمرا + قوس اتجاه الإصابة --------------------
+// المواصفات: vignette من عيلة #6E1B1B، شفافية بتزيد مع قرب الدم، بتختفي بعد
+// ~٢ث من آخر إصابة، وومضة أقوى أول ٠.١٤ث. القوس ~٩٠px من مركز الشاشة وبيتلاشى في ~١.٥ث.
+const VIG_FADE = 2000, ARC_FADE = 1500, ARC_R = 90;
+const HURT = { last: 0, lvl: 0, arcT: 0, arcDeg: 0, total: 0 };
+export const HURT_SPEC = { fadeMs: VIG_FADE, arcFadeMs: ARC_FADE, radiusPx: ARC_R, color: '#6E1B1B', arcColor: '#c8342c' };
+
+// زاوية اللي ضربك بالنسبة لاتجاه نظرك: ٠ = قدامك، +٩٠ = على يمينك، ١٨٠ = وراك.
+export function hudArcAngle(from, P, yaw) {
+  if (!from || !P) return null;
+  const dx = (+from.x || 0) - (+P.x || 0), dz = (+from.z || 0) - (+P.z || 0);
+  if (!isFinite(dx) || !isFinite(dz) || (dx === 0 && dz === 0)) return null;
+  const y = +yaw || 0;
+  const fx = -Math.sin(y), fz = -Math.cos(y);   // قدام الكاميرا
+  const rx = Math.cos(y), rz = -Math.sin(y);    // يمين الكاميرا
+  return Math.atan2(dx * rx + dz * rz, dx * fx + dz * fz) * 180 / Math.PI;
+}
+
+function camYaw() {
+  try { const c = window.__CAM; if (c && c.rotation) return c.rotation.y; } catch (e) {}
+  try { const P = (window.__PLAYER && window.__PLAYER.P) || lastP; if (P && P.yaw != null) return P.yaw; } catch (e) {}
+  return 0;
+}
+
+// بيتنادى من EV.PLAYER_HIT ومن أي حاجة عندها رقم ضرر (window.__PHHURT)
+export function hudHurt(damage, from) {
+  const n = Math.max(0, +damage || 0);
+  if (!n) return;
+  const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  HURT.last = now; HURT.total += n;
+  HURT.lvl = Math.max(0.30, Math.min(1, n / 30));
+  const src = from || (typeof window !== 'undefined' ? window.__PHHITFROM : null);
+  const P = (typeof window !== 'undefined' && window.__PLAYER && window.__PLAYER.P) || lastP;
+  const a = hudArcAngle(src, P, camYaw());
+  if (a != null) { HURT.arcT = now; HURT.arcDeg = a; }
+  tickHurt(now);
+}
+
+function tickHurt(now) {
+  if (el.dmg) {
+    const t = now - HURT.last;
+    let op = 0;
+    if (HURT.last && t < VIG_FADE) {
+      op = HURT.lvl * (1 - t / VIG_FADE) * (t < 140 ? 1.45 : 1);
+      if (op > 1) op = 1;
+    }
+    el.dmg.style.opacity = op.toFixed(3);
+  }
+  if (el.arc) {
+    const ta = now - HURT.arcT;
+    if (HURT.arcT && ta < ARC_FADE) {
+      el.arc.style.opacity = (0.9 * (1 - ta / ARC_FADE)).toFixed(3);
+      el.arc.style.transform = 'rotate(' + HURT.arcDeg.toFixed(1) + 'deg)';
+    } else if (el.arc.style.opacity !== '0') el.arc.style.opacity = '0';
+  }
+  if (el.kfcnt) {
+    const n = String(myKills);
+    if (el.kfcnt.textContent !== n) el.kfcnt.textContent = n;
+  }
+}
+
 export function updateHud(s) {
   if (!s || !el.hpFill) return;
   if (s.P) lastP = s.P;
@@ -1021,10 +1144,11 @@ export function updateHud(s) {
   let _scoped = false;
   try { _scoped = !!(window.__SC && window.__SC.isOpen && window.__SC.isOpen()); } catch (e) {}
   if (document.body && document.body.classList.contains('scoped') !== _scoped) document.body.classList.toggle('scoped', _scoped);
+  try { tickHurt(performance.now()); } catch (e) {}
   const hp = Math.max(0, Math.round(s.P.hp));
   el.hpFill.style.width = Math.min(100, hp) + '%';
   el.hpTx.textContent = ad(hp);
-  el.hpFill.style.background = hp > 60 ? '#f2f2f2cc' : hp > 25 ? '#e7c06acc' : '#d9583fdd';
+  el.hpFill.style.background = hp > 60 ? '#7CC24A' : hp > 25 ? '#d9a93f' : '#d9583fdd';
 
   const d = s.W && s.W.def;
   if (d) {
@@ -1086,6 +1210,18 @@ export function updateHud(s) {
     const has = s.W && s.W.slots && s.W.slots[i];
     b.style.opacity = has ? '1' : '.38';
     b.classList.toggle('on', !!(s.W && s.W.slot === i));
+    // قرار ١٠:١٠ — الخانة لازم تبان فيها حاجة: أيقونة السلاح + رقم الخانة + الذخيرة
+    const wd = has ? (WEAPONS && WEAPONS[has]) : null;
+    if (has && wd) {
+      const ico = wd.auto ? ICO.rifle : ICO.pistol;
+      const magTxt = (s.W.slot === i && s.W.mag != null) ? ad(s.W.mag) : (wd.mag ? ad(wd.mag) : '');
+      const html = '<i class="six">' + ad(i + 1) + '</i><b class="sico">' + ico + '</b>'
+        + '<s class="sam">' + magTxt + '</s>';
+      if (b.innerHTML !== html) b.innerHTML = html;
+    } else if (b.innerHTML) {
+      b.innerHTML = '';
+      b.textContent = ad(i + 1);
+    }
   }
   updateAim(s);
   try { tickNotes(); } catch (e) {}
@@ -1105,7 +1241,8 @@ try { if (typeof document !== 'undefined') wireHudEvents(); } catch (e) { consol
 try {
   if (typeof localStorage !== 'undefined') {
     const raw = localStorage.getItem('maydan_settings_v1');
-    if (raw) { const j = JSON.parse(raw); if (j && j.prone === true) setTimeout(() => setProneButton(true), 900); }
+    const j = raw ? JSON.parse(raw) : {};
+    if (!j || j.prone !== false) setTimeout(() => setProneButton(true), 900);
   }
 } catch (e) {}
 try { on('settings_change', d => { if (d && d.key === 'prone') setProneButton(!!d.val); }); } catch (e) {}

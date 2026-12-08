@@ -65,6 +65,11 @@ export function nativeBridge() {
     send(str) { try { A.netSend(String(str)); } catch (e) {} },
     sendTo(id, str) { try { A.netSendTo(id | 0, String(str)); } catch (e) {} },
     close() { closed = true; try { A.netStop(); } catch (e) {} },
+    /* الاكتشاف التلقائي (UDP) — على الموبايل بس */
+    announce(port) { try { A.netAnnounce(port | 0); } catch (e) {} },
+    stopAnnounce() { try { A.netStopAnnounce(); } catch (e) {} },
+    discover() { try { A.netDiscover(); } catch (e) {} },
+    found() { try { return String(A.netFound() || ''); } catch (e) { return ''; } },
   };
 }
 
@@ -106,6 +111,7 @@ export function loopBridge(role, roomName) {
         for (const [c, i] of ids) if (i === id) ch.postMessage({ k: 'h2c', cid: c, d: str });
       },
       close() { closed = true; try { ch.close(); } catch (e) {} },
+      announce() {}, stopAnnounce() {}, discover() {}, found() { return ''; },
     };
   }
 
@@ -130,6 +136,7 @@ export function loopBridge(role, roomName) {
     send(str) { if (!closed) ch.postMessage({ k: 'c2h', cid, d: str }); },
     sendTo() {},
     close() { closed = true; try { ch.postMessage({ k: 'bye', cid }); ch.close(); } catch (e) {} },
+    announce() {}, stopAnnounce() {}, discover() {}, found() { return ''; },
   };
 }
 

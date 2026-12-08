@@ -13,6 +13,7 @@
 //
 // مش بتلمس أي ملف تاني: كل حاجة جوه الموديول ده، وواجهتها بتبني الـDOM بنفسها.
 // الاختبارات: node tests/lootinv.test.mjs (منطق الشنطة والضرر والعلاج من غير متصفح)
+import * as ICO from '../ui/icons.js';
 import * as THREE from 'three';
 import { register, get, on, EV, AD, clamp } from '../shared.js';
 import { WEAPONS, AMMO } from '../data.js';
@@ -508,9 +509,19 @@ const COLOR = {
   vest: 0x607d8b, backpack: 0x795548, ghillie: 0x4c6b3c, pan: 0x9e9e9e, ballistic: 0x546e7a,
   weapon: 0x9a9a9a, bag: 0x2f2f2f, drop: 0xd32f2f,
 };
+// ٨٥٢: التشبّع نزل ٤٠٪ والتدرج ناحية معدني باهت — التصنيف (٣ ذهبي / ٢ بنفسجي / ١ رمادي / بوست سماوي)
+// زي ما هو، بس البقعة النيون اللي كانت في الكادر بقت لون باهت يتقرا من بعيد.
+export function mute(c) {
+  const k = c | 0, r = (k >> 16) & 255, g = (k >> 8) & 255, bl = k & 255;
+  const m = (r + g + bl) / 3, K = 0.60, LIFT = 22;
+  const nr = Math.min(255, Math.round(m + (r - m) * K + LIFT));
+  const ng = Math.min(255, Math.round(m + (g - m) * K + LIFT));
+  const nb = Math.min(255, Math.round(m + (bl - m) * K + LIFT));
+  return (nr << 16) | (ng << 8) | nb;
+}
 function mat(color) {
   const k = color | 0;
-  if (!S.mats[k]) S.mats[k] = new THREE.MeshLambertMaterial({ color: k });
+  if (!S.mats[k]) S.mats[k] = new THREE.MeshLambertMaterial({ color: mute(k) });
   return S.mats[k];
 }
 
@@ -522,16 +533,17 @@ const G_BAG = new THREE.BoxGeometry(0.62, 0.34, 0.46);                      // �
 const BAG_KINDS = { bag: 1, drop: 1, box: 1 };
 
 function labelTex(text, color) {
-  const c = document.createElement('canvas'); c.width = 256; c.height = 68;
+  // ٧٩١: اللافتة كانت شيب أسود صغير عايم — علي شافها «صندوق أسود». في ببجي النص
+  // بيبقى على الأرض جنب الحاجة من غير خلفية. فشلنا الخلفية خلاص: نص أبيض + حد غامق.
+  const c = document.createElement('canvas'); c.width = 512; c.height = 80;
   const x = c.getContext('2d');
-  x.clearRect(0, 0, 256, 68);
-  x.fillStyle = 'rgba(8,10,14,.72)'; x.beginPath();
-  if (x.roundRect) x.roundRect(4, 6, 248, 56, 14); else x.rect(4, 6, 248, 56);
-  x.fill();
-  x.strokeStyle = '#' + (color | 0).toString(16).padStart(6, '0'); x.lineWidth = 3; x.stroke();
-  x.fillStyle = '#fff'; x.font = '600 30px system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.clearRect(0, 0, 512, 80);
+  x.font = '700 40px system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
   x.direction = 'rtl';
-  x.fillText(text, 128, 36, 232);
+  x.lineWidth = 4; x.strokeStyle = 'rgba(6,8,12,.9)'; x.lineJoin = 'round';
+  x.strokeText(text, 256, 41, 492);
+  x.fillStyle = '#' + (color | 0).toString(16).padStart(6, '0');
+  x.fillText(text, 256, 41, 492);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
@@ -600,9 +612,9 @@ export function addWorld(kind, id, x, z, opts) {
     if (armor) {
       // لافتة بتلف على الكاميرا (Sprite) عشان تبان من أي زاوية
       label = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
-      label.scale.set(1.5, 0.4, 1);
+      label.scale.set(1.7, 0.27, 1);
       // ارتفاع متبادل عشان لافتات العتاد اللي جنب بعض ما تتراكبش من بعيد
-      label.position.set(0, (S.loot || []).length % 2 ? 1.18 : 0.72, 0);
+      label.position.set(0, (S.loot || []).length % 2 ? 0.72 : 0.5, 0);
       g.add(label);
       // عمود ضوء رفيع فوق العتاد — أسهل حاجة تتشاف من بعيد
       const beam = new THREE.Mesh(G_BEAM,
@@ -611,12 +623,12 @@ export function addWorld(kind, id, x, z, opts) {
       g.add(beam);
     } else if (isBag) {
       label = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
-      label.scale.set(1.5, 0.4, 1);
-      label.position.set(0, 0.78, 0);
+      label.scale.set(1.7, 0.27, 1);
+      label.position.set(0, 0.52, 0);
       g.add(label);
     } else {
       label = new THREE.Mesh(G_LABEL, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
-      label.position.set(0, 0.52, 0); label.rotation.x = -0.55; g.add(label);
+      label.position.set(0, 0.34, 0); label.rotation.x = -0.55; g.add(label);
     }
   } catch (e) {}
   const y = opts.y || 0;
@@ -1030,10 +1042,21 @@ export function pickupNearby() {
   return n;
 }
 
+/* محتوى أي حاوية: صندوق الخريطة بيحط عناصره في items، والشنطة والإنزال في bagItems/bag.
+   كنا بنقرا التانيين بس، فصندوق الخريطة كان بيفتح فاضي ومفيش حاجة بتتسحب منه
+   (اتقاس في تشغيل حقيقي: الصندوق فيه ٣ عناصر، takeBagItem رجّع ٠ والعدد ما نقصش). */
+function bagList(it) {
+  if (!it) return [];
+  if (Array.isArray(it.items) && it.items.length) return it.items;
+  if (Array.isArray(it.bagItems)) return it.bagItems;
+  if (Array.isArray(it.bag)) return it.bag;
+  return [];
+}
+
 /* ---- فتح الصندوق/الشنطة: قايمة بالاسم، وتاخد اللي محتاجه (138، 766) ---- */
 export function openBag(it) {
   if (!it) return '';
-  const list = it.bagItems || it.bag || [];
+  const list = bagList(it);
   if (!list.length) return '';
   it.open = true;
   UI.bag = it;
@@ -1052,7 +1075,7 @@ export function openDrop(it) {
 }
 export function takeAllBag() {
   const it = UI.bag; if (!it) return 0;
-  const list = it.bagItems || it.bag || [];
+  const list = bagList(it);
   let n = 0;
   // «خد الكل» مابيمسحش حاجة ما دخلتش: السعة/الوزن بيمنعوا، والباقي يفضل في الشنطة
   for (const r of list.slice()) {
@@ -1078,7 +1101,7 @@ export function takeAllBag() {
 }
 export function takeBagItem(idx) {
   const it = UI.bag; if (!it) return 0;
-  const list = it.bagItems || it.bag || [];
+  const list = bagList(it);
   const r = list[idx]; if (!r) return 0;
   const want = r.n || 1;
   if (r.kind === 'weapon') {
@@ -1348,7 +1371,7 @@ function buildUI() {
   UI.near = el('div', '', root); UI.near.id = 'li-near';
 
   const btn = el('button', '', root); btn.id = 'li-btn'; btn.type = 'button';
-  btn.innerHTML = '🎒<span class="cap"></span>';
+  btn.innerHTML = ICO.bag + '<span class="cap"></span>';
   btn.addEventListener('click', e => { e.preventDefault(); toggleInv(); });
   UI.btn = btn;          // ٧٦٠: محتاجينه عشان نقلبه على عمود hud.js ونخفيه
 
@@ -1727,7 +1750,7 @@ function renderNear() {
   for (const { it, d } of top) {
     const row = el('div', 'row', UI.near);
     const l = el('div', 'l', row);
-    const dot = el('div', 'dot', l); dot.style.background = '#' + (COLOR[it.kind] || 0x9a9a9a).toString(16).padStart(6, '0');
+    const dot = el('div', 'dot', l); dot.style.background = '#' + mute(COLOR[it.kind] || 0x9a9a9a).toString(16).padStart(6, '0');
     const sp = el('span', '', l);
     const np = itemParts(it);
     sp.textContent = np.name;
@@ -1749,6 +1772,12 @@ export function openBox(it) {
   it.open = true;
   INV.stats.boxes++;
   for (const sub of it.items) { if (!sub.taken) sub.highlight = true; }
+  /* اللوحة لازم تتعلّق بالصندوق نفسه: كان بيفتح برسالة «الصندوق اتفتح» بس
+     والـUI.bag فاضل، فمفيش قايمة تظهر ومفيش حاجة تتسحب
+     (اتقاس في تشغيل حقيقي: الصندوق فيه ٣ عناصر، السحب رجّع ٠). */
+  UI.bag = it;
+  try { hideWorldLabel(it); } catch (e) {}
+  try { renderBag(); } catch (e) {}
   toast('الصندوق اتفتح');
   return it.items.length;
 }
@@ -1786,11 +1815,11 @@ export function renderBag() {
   if (!UI.bagEl) return;
   const it = UI.bag;
   if (!it) { UI.bagEl.style.display = 'none'; UI.bagEl.innerHTML = ''; restoreWorldLabels(); return; }
-  const list = it.bagItems || it.bag || [];
+  const list = bagList(it);
   UI.bagEl.style.display = 'block';
   UI.bagEl.innerHTML = '';
   const h = el('h5', '', UI.bagEl);
-  h.textContent = it.kind === 'drop' ? 'صندوق الرعاية' : 'شنطة';
+  h.textContent = it.kind === 'drop' ? 'صندوق الرعاية' : (it.kind === 'box' ? 'الصندوق' : 'شنطة');
   // 425: سطر بيقولك فريقك محتاج إيه قبل ما تاخد لنفسك
   const needs = teamNeeds();
   if (needs.hurt > 0) {

@@ -28,11 +28,28 @@ const mod = registry.get('impactfx');
 ok(!!mod, 'وحدة الشرر مسجلة');
 mod.init({ scene });
 
-/* ---------- طلقة واحدة = ٦ جزيئات (٣ غبار + ٣ شرر) ---------- */
+/* ---------- طلقة واحدة على الخرسانة = ٣ غبار + ٤ شرر ---------- */
 const made = F.burst({ x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }, 'concrete');
-ok(made === 6, 'الطلقة بتعمل ٦ جزيئات: ' + made);
+ok(made === 6, 'الطلقة على الخرسانة = ٣ شرر (قلب + هالة) ومفيش غبار = ٦: ' + made);
 ok(F.count() === 6, 'عدد الجزيئات الحية ٦: ' + F.count());
 ok(scene.children.filter(o => o.isSprite).length >= 6, 'الـsprites اتضافت للمشهد');
+
+/* ---------- بروفايل كل سطح (طلب علي ١٠:٢٣) ---------- */
+const P = F.profileOf;
+ok(P('concrete').dust === 0, 'خرسانة: مفيش غبار خالص (زي الفيديو)');
+ok(P('concrete').spark >= 3, 'خرسانة: ٣ شرر على الأقل');
+ok(P('concrete').sparkCol === 0xffffff, 'خرسانة: قلب الشرارة أبيض #FFFFFF');
+ok(!!P('concrete').haloCol, 'خرسانة: للشرارة هالة مزرقة');
+ok(P('metal').dust === 0, 'معدن: مفيش غبار خالص');
+ok(P('metal').spark >= 3 && P('metal').spark <= 5, 'معدن: ٣–٥ شرر (' + P('metal').spark + ')');
+ok(P('metal').sparkCol === 0xfff6c8, 'معدن: شرر أبيض-أصفر');
+ok(P('wood').splinter >= 3, 'خشب: شظايا خشب (' + P('wood').splinter + ')');
+ok(P('wood').dust === 0, 'خشب: مفيش سحابة غبار (زي الفيديو)');
+
+ok(P('sand').dust === 0, 'رمل: مفيش غبار خالص (زي الفيديو)');
+ok(P('sand').spark >= 3, 'رمل: شرارة بيضا');
+ok(P('sand').sparkCol === 0xffffff, 'رمل: الشرارة بيضا');
+ok(P('unknown').spark === 3 && P('unknown').dust === 0, 'سطح مجهول = بروفايل الخرسانة');
 
 /* ---------- السقف: مهما ضربت مفيش تراكم ---------- */
 for (let i = 0; i < 40; i++) F.burst({ x: i, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }, 'sand');
@@ -50,7 +67,8 @@ obj.userData.kind = 'wood';
 const dir = new THREE.Vector3(0, 0, -1);
 const hit = { point: new THREE.Vector3(0, 1, -2), face: { normal: new THREE.Vector3(0, 0, 1) }, object: obj };
 emit(EV.SHOT, { origin: new THREE.Vector3(0, 1, 0), dir, weapon: 'm416', hit });
-ok(F.count() === before + 6, 'EV.SHOT بيعمل الغبار على الحيطة: ' + F.count());
+ok(F.count() === before + F.particleCount('wood'), 'EV.SHOT بيعمل الجزيئات على حيطة خشب: ' + F.count() + ' (+' + F.particleCount('wood') + ')');
+ok(F.particleCount('wood') === 3 + 3 * 2, 'خشب = ٣ شظايا + ٣ شرر (قلب+هالة): ' + F.particleCount('wood'));
 
 /* ---------- طلقة في الهوا مابتكسرش حاجة ---------- */
 emit(EV.SHOT, { origin: new THREE.Vector3(0, 1, 0), dir, weapon: 'm416', hit: null });
@@ -60,6 +78,21 @@ ok(F.stats.skipped > 0, 'الطلقة اللي ماضربتش حاجة بتتس�
 ok(F.surfaceColor('sand') !== F.surfaceColor('metal'), 'لون الرمل مختلف عن المعدن');
 ok(F.surfaceColor('unknown-kind') === F.surfaceColor('concrete'), 'السطح المجهول = خرسانة');
 
+/* ---------- مقاس الشرارة حسب البُعد (٢٢–٤٠px) ---------- */
+F.clear();
+F.burst({ x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }, 'concrete', 2);
+const near = scene.children.filter(o => o.isSprite && o.visible).map(o => +o.scale.x.toFixed(3)).sort((a, b) => b - a)[0];
+F.clear();
+F.burst({ x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }, 'concrete', 12);
+const far = scene.children.filter(o => o.isSprite && o.visible).map(o => +o.scale.x.toFixed(3)).sort((a, b) => b - a)[0];
+ok(far > near * 3, 'الشرارة بتكبر مع البُعد (٢م: ' + near + ' → ١٢م: ' + far + ')');
+
+/* ---------- سحابة الدم على الجسم ---------- */
+F.clear();
+const cloud = F.bloodCloud({ x: 0, y: 1.2, z: 0 }, { dist: 5 });
+ok(cloud === 3, 'سحابة الدم = ٣ جزيئات كبيرة: ' + cloud);
+const big = scene.children.filter(o => o.isSprite && o.visible).map(o => +o.scale.x.toFixed(3)).sort((a, b) => b - a)[0];
+ok(big >= 0.2, 'حجم سحابة الدم كبير (' + big + ' م)');
 F.clear();
 ok(F.count() === 0, 'clear بيفضّي كل حاجة');
 

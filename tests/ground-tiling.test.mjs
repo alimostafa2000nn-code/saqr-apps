@@ -1,0 +1,25 @@
+// كسر تكرار البلاطة: التشويه والمقياس الأكبر، والتأكد إن نقط الربط موجودة فعلاً
+import { readFileSync } from 'node:fs';
+const src = readFileSync(new URL('../src/modules/worldart.js', import.meta.url), 'utf8');
+const phy = readFileSync(new URL('../node_modules/three/src/renderers/shaders/ShaderLib/meshphysical.glsl.js', import.meta.url), 'utf8');
+let pass = 0, fail = 0;
+const ok = (c, m) => { c ? (pass++, console.log('PASS', m)) : (fail++, console.log('FAIL', m)); };
+ok(/function breakTiling\(mat, o\)/.test(src), 'breakTiling موجودة');
+ok(/breakTiling\(mat, \{ seed: 3 \}\)/.test(src), 'متركّبة على مادة wa_ground_overlay');
+ok(/ov_userData = \{ pbr: _green \? 'grass' : 'ground', rep: _grep, bt: true/.test(src), 'الطبقة مسجّلة إنها مكسورة التكرار');
+const warp = src.match(/o\.warp === undefined \? ([\d.]+) : o\.warp/);
+const lum = src.match(/o\.lum === undefined \? ([\d.]+) : o\.lum/);
+const cell = src.match(/o\.cell === undefined \? 1 \/ ([\d.]+) : o\.cell/);
+ok(!!warp && +warp[1] >= 0.15, 'مقدار تشويه الـUV = ' + (warp && warp[1]) + ' بلاطة ≈ ' + (warp ? Math.round(+warp[1] * 8 * 100) / 100 : '?') + 'م على بلاطة ٨م');
+ok(!!lum && +lum[1] >= 0.15, 'تعديل اللمعان = ±' + (lum && Math.round(+lum[1] * 100)) + '٪');
+ok(!!cell && +cell[1] >= 40, 'خلية اللمعان = ' + (cell && cell[1]) + 'م (أكبر ٧× من البلاطة)');
+ok(/vec2 btuv = vMapUv \+/.test(src), 'الـUV بيتشوّه قبل سحب التكستشر');
+ok(/texture2D\( map, btuv \)/.test(src), 'التكستشر بيتسحب بالإحداثي المشوّه');
+ok(/diffuseColor\.rgb \*= 1\.0 \+ \(btF/.test(src), 'تعديل لمعان على مقياس أكبر');
+ok(/vBTw = \(modelMatrix \* vec4\(position, 1\.0\)\)\.xz/.test(src), 'الإحداثي من موضع العالم (مش من الـUV)');
+ok(phy.includes('#include <map_fragment>'), 'نقطة الربط <map_fragment> موجودة في three ٠٫١٨٧');
+ok(phy.includes('#include <begin_vertex>'), 'نقطة الربط <begin_vertex> موجودة في three ٠٫١٨٧');
+ok(!/noise\(x, z\) \* 0\.10/.test(src), 'تفاوت الفيرتكس اتزود من ٠٫١٠ لـ٠٫١٦');
+console.log('');
+console.log(fail === 0 ? 'GROUND TILING OK (' + pass + ' passed)' : 'GROUND TILING FAILED (' + pass + ' passed, ' + fail + ' failed)');
+if (fail) process.exitCode = 1;

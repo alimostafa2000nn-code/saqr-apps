@@ -15,7 +15,7 @@ import { register, on, emit, AD, get } from '../shared.js';
 import { t } from '../strings.js';
 import { setMuted, sfx } from '../audio.js';
 // نصوص الواجهة الخاصة بالوحدة (بند ١١٤: نصوص كل فريق في ملفه، مش في strings_ar.json)
-import UX from '../../www/assets/i18n/strings_uiux.json';
+import UX from '../../www/assets/i18n/strings_uiux.json' with { type: 'json' };
 
 const LS = 'maydan_settings_v1';
 const LS_GFX = 'maydan_gfx';
@@ -24,7 +24,7 @@ const LS_LANG = 'maydan_lang';
 const DEF = { gfx: 'mid', fps: false, crosshair: true,
   sound: { on: true, fx: true, steps: true, ambient: true, volume: .85 }, lang: 'ar',
   vib: { on: true, fire: true, strength: 2 }, fov: 70,
-  sens: { g: 1, s: 1 }, lefty: false, hud: true, prone: false };
+  sens: { g: 1, s: 1 }, lefty: false, hud: true, prone: true };   // قرار ١٠:٢٩ — زرار الانبطاح ظاهر افتراضيًا زي ببجي
 
 // نصوص إنجليزي للشاشة. ملف النصوص في الريبو عربي بس، فلحد ما strings_en.json يوصل
 // الشاشة دي بتترجم نفسها.

@@ -396,17 +396,18 @@ const WSTYLE = {
   wpn_grip_rubber:     [0x232529, 0.05, 0.90],
   wpn_polymer_black:   [0x2a2d31, 0.08, 0.70],
   wpn_gunmetal:        [0x5b6268, 0.92, 0.34],
-  wpn_steel_polished:  [0x8b939b, 0.96, 0.20],
-  wpn_steel_blued:     [0x3d4856, 0.90, 0.32],
+  wpn_steel_polished:  [0x9aa2aa, 0.70, 0.22],
+  wpn_steel_blued:     [0x51606f, 0.60, 0.32],
   wpn_wood_light_worn: [0x8a6437, 0.05, 0.62],
   wpn_wood_walnut_dark:[0x4a2f1c, 0.05, 0.58],
   grip_rubber:         [0x232529, 0.05, 0.90],
   polymer_black:       [0x2a2d31, 0.08, 0.70],
-  steel_blued:         [0x3d4856, 0.90, 0.32],
+  steel_blued:         [0x51606f, 0.60, 0.32],
   wood_walnut_dark:    [0x4a2f1c, 0.05, 0.58],
   wood_light_worn:     [0x8a6437, 0.05, 0.62],
-  wpn_skin:            [0xa9795a, 0.02, 0.78],
-  wpn_sleeve:          [0x39412f, 0.05, 0.90],
+  wpn_skin:            [0x9c6b4e, 0.02, 0.78],
+  wpn_glove:           [0x24262a, 0.10, 0.86],
+  wpn_sleeve:          [0x4a5238, 0.05, 0.90],
 };
 let _ENV = null, _ENV_TRIED = false;
 // بيئة بسيطة مولّدة (سما/أرض) بدل أي أصل خارجي أو موديول examples — عشان الملف يفضل شغال في نود
@@ -445,6 +446,59 @@ export function gunEnv(renderer) {
   } catch (e) { _ENV = null; }
   return _ENV;
 }
+/* ٢٢:٤٥: تكستشرات إجرائية بالكانفس — حبيبات بوليمر، خدوش معدن، عروق خشب.
+   مفيش ملفات جديدة ولا مكتبات: بتتولّد مرة واحدة وبتتكاش. الـmap فاتح عشان لون
+   الماتيريال يفضل الأساس، والتفاصيل تبان في اللمعة (roughnessMap) والنقش (bumpMap). */
+const _STEX = {};
+function _surfTex(kind, mode) {
+  const key = kind + '|' + mode;
+  if (_STEX[key] !== undefined) return _STEX[key];
+  let tex = null;
+  try {
+    const S = 128, cv = document.createElement('canvas'); cv.width = cv.height = S;
+    const g = cv.getContext('2d');
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    g.fillStyle = mode === 'rough' ? '#9a9a9a' : '#f2f2f2'; g.fillRect(0, 0, S, S);
+    if (kind === 'metal') {
+      for (let i = 0; i < 900; i++) {
+        const x = rnd(0, S), y = rnd(0, S), l = rnd(2, 16), a = rnd(-0.3, 0.3);
+        g.strokeStyle = 'rgba(120,120,120,' + rnd(0.05, 0.22) + ')'; g.lineWidth = rnd(0.4, 1.2);
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke();
+      }
+      for (let i = 0; i < 40; i++) {
+        g.fillStyle = 'rgba(90,90,90,' + rnd(0.05, 0.16) + ')';
+        g.beginPath(); g.ellipse(rnd(0, S), rnd(0, S), rnd(2, 9), rnd(1, 5), rnd(0, 3.1), 0, 6.3); g.fill();
+      }
+    } else if (kind === 'poly') {
+      for (let i = 0; i < 2600; i++) { g.fillStyle = 'rgba(110,110,110,' + rnd(0.05, 0.2) + ')'; g.fillRect(rnd(0, S), rnd(0, S), 1, 1); }
+    } else if (kind === 'wood') {
+      for (let i = 0; i < 70; i++) {
+        const y = rnd(0, S);
+        g.strokeStyle = 'rgba(105,80,55,' + rnd(0.10, 0.30) + ')'; g.lineWidth = rnd(0.6, 2.6);
+        g.beginPath(); g.moveTo(0, y);
+        for (let x = 0; x <= S; x += 8) g.lineTo(x, y + Math.sin(x * 0.09 + i) * rnd(1, 4));
+        g.stroke();
+      }
+    } else if (kind === 'rubber') {
+      for (let i = 0; i < 3200; i++) { g.fillStyle = 'rgba(120,120,120,' + rnd(0.05, 0.18) + ')'; g.fillRect(rnd(0, S), rnd(0, S), 1, 1); }
+    }
+    tex = new THREE.CanvasTexture(cv);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    const rep = kind === 'wood' ? 1.2 : 3;
+    tex.repeat.set(rep, rep);
+    if (mode !== 'rough') tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+  } catch (e) { tex = null; }
+  return (_STEX[key] = tex);
+}
+function _kindOf(name) {
+  const n = String(name || '').toLowerCase();
+  if (n.indexOf('wood') >= 0) return 'wood';
+  if (n.indexOf('rubber') >= 0) return 'rubber';
+  if (n.indexOf('poly') >= 0) return 'poly';
+  if (n.indexOf('skin') >= 0 || n.indexOf('sleeve') >= 0 || n.indexOf('glove') >= 0) return 'smooth';
+  return 'metal';
+}
 export function styleGun(root, renderer) {
   if (!root || typeof root.traverse !== 'function') return 0;
   const env = gunEnv(renderer);
@@ -455,14 +509,18 @@ export function styleGun(root, renderer) {
     const out = src.map(m => {
       const name = String((m && m.name) || '').toLowerCase();
       const st = WSTYLE[name] || WSTYLE[name.replace(/^wpn_/, '')] || null;
+      const kind = _kindOf(name);
       const mat = new THREE.MeshStandardMaterial({
         color: st ? st[0] : (m && m.color ? m.color.getHex() : 0x4e545a),
         metalness: st ? st[1] : 0.75,
         roughness: st ? st[2] : 0.42,
-        map: (m && m.map) || null,
+        map: (m && m.map) || _surfTex(kind, 'col'),
         normalMap: (m && m.normalMap) || null,
+        roughnessMap: _surfTex(kind, 'rough'),
+        bumpMap: _surfTex(kind, 'rough'),
+        bumpScale: kind === 'wood' ? 0.0025 : 0.0012,
         envMap: env || null,
-        envMapIntensity: env ? 0.6 : 1,
+        envMapIntensity: env ? 1.0 : 1,
       });
       mat.name = name;
       return mat;
@@ -479,8 +537,8 @@ export function styleGun(root, renderer) {
    هنا بنبني نفس الأسلحة هندسيًا بحواف مشطوفة، ماسورة أسطوانية، حاضن مثقّب،
    مخزن منحني بقطاعات، أخمص أنبوبي، قبضة بزاوية، رِيل بفتحات، ومنظار حديدي.
    كل جزء بياخد اسم خامة (معدن/بوليمر/خشب/مطاط) وstyleGun بيلوّنه ويلمّعه. */
-const MATN = { metal: 'wpn_gunmetal', poly: 'wpn_polymer_black', wood: 'wpn_wood_walnut_dark', rubber: 'wpn_grip_rubber', steel: 'wpn_steel_polished', skin: 'wpn_skin', sleeve: 'wpn_sleeve' };
-const MATC = { wpn_gunmetal: 0x4e545a, wpn_polymer_black: 0x2a2d31, wpn_wood_walnut_dark: 0x4a2f1c, wpn_grip_rubber: 0x232529, wpn_steel_polished: 0x8b939b, wpn_skin: 0xa9795a, wpn_sleeve: 0x39412f };
+const MATN = { metal: 'wpn_gunmetal', poly: 'wpn_polymer_black', wood: 'wpn_wood_walnut_dark', rubber: 'wpn_grip_rubber', steel: 'wpn_steel_polished', skin: 'wpn_skin', sleeve: 'wpn_sleeve', glove: 'wpn_glove' };
+const MATC = { wpn_gunmetal: 0x4e545a, wpn_polymer_black: 0x2a2d31, wpn_wood_walnut_dark: 0x4a2f1c, wpn_grip_rubber: 0x232529, wpn_steel_polished: 0x8b939b, wpn_skin: 0x9c6b4e, wpn_sleeve: 0x4a5238, wpn_glove: 0x24262a };
 function _rr(w, h, r) {
   const s = new THREE.Shape(), x = -w / 2, y = -h / 2;
   r = Math.min(r, w * 0.45, h * 0.45);
@@ -576,16 +634,35 @@ export function buildAR(id, o = {}) {
   // ===== ٢٠:١٧: إيدين — يمين على المقبض، شمال على الحاضن، بأكمام =====
   // (بلوكات بسيطة: كف + إبهام + ساعد؛ بتتحرك مع السلاح لأنها جواه)
   const handR = new THREE.Group();
-  handR.position.set(0.008, -0.072, 0.036); handR.rotation.x = -0.30;
-  const fistR = new THREE.Mesh(bev(0.052, 0.075, 0.062, 0.012), mtl('skin')); handR.add(fistR);
-  const thumbR = new THREE.Mesh(bev(0.018, 0.05, 0.02, 0.008), mtl('skin')); thumbR.position.set(-0.03, 0.012, -0.012); handR.add(thumbR);
-  const armR = new THREE.Mesh(_cyl(0.026, 0.024, 0.24, 10), mtl('sleeve')); armR.rotation.x = 0.62; armR.position.set(0.012, -0.048, 0.125); handR.add(armR);
+  handR.position.set(0.006, -0.048, 0.042); handR.rotation.x = -0.20;
+  const fistR = new THREE.Mesh(bev(0.070, 0.100, 0.086, 0.016), mtl('glove')); handR.add(fistR);
+  const backR = new THREE.Mesh(bev(0.056, 0.062, 0.020, 0.008), mtl('rubber')); backR.position.set(0.010, 0.006, 0.048); handR.add(backR);
+  for (let i = 0; i < 4; i++) {
+    const y = 0.030 - i * 0.026;
+    const a = new THREE.Mesh(bev(0.048, 0.019, 0.030, 0.007), mtl('glove'));
+    a.position.set(-0.010, y, -0.040); a.rotation.x = -0.35; handR.add(a);
+    const b = new THREE.Mesh(bev(0.046, 0.019, 0.026, 0.007), mtl('glove'));
+    b.position.set(-0.022, y - 0.008, -0.012); b.rotation.x = 1.15; handR.add(b);
+  }
+  const thumbR = new THREE.Mesh(bev(0.026, 0.062, 0.030, 0.012), mtl('glove')); thumbR.position.set(-0.040, 0.014, -0.020); thumbR.rotation.z = 0.35; handR.add(thumbR);
+  const thumbR2 = new THREE.Mesh(bev(0.024, 0.026, 0.042, 0.010), mtl('glove')); thumbR2.position.set(-0.020, 0.020, 0.006); thumbR2.rotation.z = -0.6; handR.add(thumbR2);
+  const armR = new THREE.Mesh(_cyl(0.030, 0.037, 0.22, 12), mtl('sleeve')); armR.rotation.x = 2.60; armR.position.set(0.020, -0.124, 0.085); handR.add(armR);
+  const cuffR = new THREE.Mesh(_cyl(0.041, 0.041, 0.055, 12), mtl('sleeve')); cuffR.rotation.x = 2.60; cuffR.position.set(0.010, -0.058, 0.046); handR.add(cuffR);
   g.add(handR);
   const handL = new THREE.Group();
-  handL.position.set(-0.004, -0.022, hgZ - 0.02);
-  const fistL = new THREE.Mesh(bev(0.05, 0.062, 0.10, 0.012), mtl('skin')); handL.add(fistL);
-  const thumbL = new THREE.Mesh(bev(0.016, 0.045, 0.05, 0.008), mtl('skin')); thumbL.position.set(0.028, 0.022, 0.0); handL.add(thumbL);
-  const armL = new THREE.Mesh(_cyl(0.024, 0.022, 0.26, 10), mtl('sleeve')); armL.rotation.x = -0.95; armL.rotation.z = 0.22; armL.position.set(-0.052, -0.032, 0.135); handL.add(armL);
+  handL.position.set(-0.004, -0.004, hgZ - 0.02);
+  const fistL = new THREE.Mesh(bev(0.064, 0.080, 0.120, 0.016), mtl('glove')); handL.add(fistL);
+  const backL = new THREE.Mesh(bev(0.020, 0.058, 0.086, 0.008), mtl('rubber')); backL.position.set(0.046, 0.006, 0); handL.add(backL);
+  for (let i = 0; i < 4; i++) {
+    const y = 0.030 - i * 0.022;
+    const a = new THREE.Mesh(bev(0.026, 0.019, 0.098, 0.007), mtl('glove'));
+    a.position.set(0.030, y, 0); a.rotation.z = 0.18; handL.add(a);
+    const b = new THREE.Mesh(bev(0.024, 0.017, 0.090, 0.007), mtl('glove'));
+    b.position.set(-0.004, y - 0.012, 0); b.rotation.z = -0.55; handL.add(b);
+  }
+  const thumbL = new THREE.Mesh(bev(0.022, 0.058, 0.062, 0.012), mtl('glove')); thumbL.position.set(0.034, 0.028, 0.010); handL.add(thumbL);
+  const armL = new THREE.Mesh(_cyl(0.028, 0.035, 0.22, 12), mtl('sleeve')); armL.rotation.x = 2.57; armL.rotation.z = 0.25; armL.position.set(-0.032, -0.098, 0.060); handL.add(armL);
+  const cuffL = new THREE.Mesh(_cyl(0.038, 0.038, 0.052, 12), mtl('sleeve')); cuffL.rotation.x = 2.57; cuffL.rotation.z = 0.25; cuffL.position.set(-0.014, -0.048, 0.036); handL.add(cuffL);
   g.add(handL);
   // نقطة الفوهة في إطار الموديل (قبل التطبيع) — الليزر بيرمي منها بالظبط
   g.userData.muzzleLocal = new THREE.Vector3(0, 0.006, zBar1 - 0.03);

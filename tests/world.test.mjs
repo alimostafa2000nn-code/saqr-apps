@@ -86,6 +86,55 @@ const ctx3 = { maxPlayers: 8 };
 W.applyMapScale(ctx3);
 ok(ctx3.mapScale === W.mapScaleFor(8), 'ctx.mapScale مطابق للدالة');
 
+/* ---------- مفاتيح خامات PBR المتفق عليها ---------- */
+for (const k of ['concrete_floor','brick_wall','metal','container_blue','plaster_orange','wood','dirt','sand'])
+  ok(typeof W.MAT[k] === 'number', 'MAT فيه مفتاح ' + k);
+/* ٨١٣: الخامات بقت www/textures/pbr/<file>_color.jpg + tile بالمتر */
+ok(W.pbrEnabled() === false && W.pbrMaterial('brick_wall') === null, 'من غير manifest الماتيريال مابيتغيّرش');
+ok(W.mcol('brick_wall') === W.MAT.brick_wall && W.mcol('nope') === W.MAT.default, 'mcol بيرجع لون المفتاح أو الافتراضي');
+
+/* ---------- خامات PBR: كل مفتاح ليه ملفات على القرص ---------- */
+import { existsSync } from 'node:fs';
+const KEYS12 = ['sand','concrete','metal','wood','tile_grey','rock','mud_brick','block_beige','dirt_road','paint_blue','paint_orange','foliage'];
+for (const k of KEYS12) ok(!!W.PBR_FOR[k], 'PBR_FOR فيه ' + k);
+for (const k of KEYS12) {
+  const f = W.PBR_FOR[k].file;
+  ok(existsSync('www/textures/pbr/' + f + '_color.jpg'), 'صورة اللون موجودة: ' + k);
+  ok(existsSync('www/textures/pbr/' + f + '_normal.jpg'), 'النورمال موجود: ' + k);
+  ok(existsSync('www/textures/pbr/' + f + '_rough.jpg'), 'الخشونة موجودة: ' + k);
+  ok(W.PBR_FOR[k].tile > 0, 'حجم البلاطة بالمتر متسجل: ' + k);
+}
+ok(W.PBR_FOR.foliage.file === 'grass' && W.PBR_FOR.foliage.tile === 8, 'العشب: بلاطة ٨م');
+ok(W.PBR_FOR.concrete.tile === 4, 'الخرسانة: بلاطة ٤م');
+ok(W.PBR_FOR.wood.tile === 2, 'الخشب: بلاطة ٢م');
+ok(W.PBR_FOR.metal.metalMap === true && W.PBR_FOR.metal.metal === 1, 'المعدن: metalnessMap + metalness ١');
+ok(typeof W.MAT.brick_wall === 'number' && typeof W.MAT.tile_grey === 'number', 'MAT فيه مفاتيح الخرايط');
+ok(W.pbrEnabled() === false, 'قبل الـprobe الخامات مش شغالة');
+ok(W.pbrMaterial('concrete') === null, 'من غير probe مفيش ماتيريال');
+ok(W.mcol('nope') === W.MAT.default, 'mcol بيرجع الافتراضي لمفتاح مش موجود');
+
+/* ---------- ٨٥٠: مبنى متدفّن جوّه مبنى أطول ما بيتجهّزش (بارابيت عايم) ---------- */
+{
+  const j = {
+    bounds: { min: [-100, -100], max: [100, 100] },
+    walls: [], cover: [], catwalk: [],
+    buildings: [
+      { id: 'big', position: [0, 0, 0], size: [12, 7, 10], rotation_y: 0, material: 'concrete' },
+      { id: 'inner', position: [0, 0, 0], size: [8, 3.4, 8.4], rotation_y: 0, material: 'concrete' },
+      { id: 'alone', position: [40, 0, 40], size: [10, 5, 8], rotation_y: 0, material: 'concrete' }
+    ]
+  };
+  W.dressBuildings(j);
+  const near = (x, z) => j.walls.filter(w => Math.abs(w.position[0] - x) < 12 && Math.abs(w.position[2] - z) < 12);
+  const base = (w) => w.position[1] - w.size[1] / 2;
+  const at0 = near(0, 0);
+  ok(!at0.some(w => Math.abs(base(w) - 3.4) < 0.05), 'المبنى المتدفّن (٣٫٤م) ماعملش بارابيت عايم');
+  ok(at0.some(w => Math.abs(base(w) - 7) < 0.05), 'المبنى الأطول (٧م) ليه بارابيت على السطح');
+  ok(near(40, 40).length > 0, 'المبنى المنفرد بيتجهّز عادي');
+  const paras = at0.filter(w => Math.abs(w.size[1] - 0.85) < 0.05 && Math.min(w.size[0], w.size[2]) <= 0.3);
+  ok(paras.length === 4 && paras.every(w => Math.abs(base(w) - 7) < 0.05), '٤ حواجز سطح بالظبط، كلها قاعدة على ٧م');
+}
+
 console.log('');
 console.log(fail === 0 ? 'ALL WORLD TESTS PASSED (' + pass + ' passed)' : 'WORLD TESTS FAILED (' + pass + ' passed, ' + fail + ' failed)');
 if (fail) process.exitCode = 1;

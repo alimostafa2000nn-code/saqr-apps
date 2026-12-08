@@ -1,3 +1,4 @@
+import * as ICO from '../ui/icons.js';
 /* =============================================================================
    حرب صقر — modes.js | وحدة أوضاع اللعب
    -----------------------------------------------------------------------------
@@ -42,7 +43,8 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import * as character from './character.js';   // الجندي الحقيقي للوبي (char_01.glb + idle)
+import * as character from './character.js';
+import * as charselect from './charselect.js';   // شاشة الشخصية الموجودة (١٢ شخصية)   // الجندي الحقيقي للوبي (char_01.glb + idle)
 import { game as SQ_GAME, on as busOn, emit as busEmit, EV as BUS_EV } from '../shared.js';
 import * as squad from './squad.js';
 import * as descent from './descent.js';
@@ -386,7 +388,7 @@ const MODES = {
     teamBased: false, teams: 1, teamsAllowed: [1],
     times: [10], time: 10, respawn: 'infinite', tickets: 0,
     zone: false, zoneDps: 0, scoreLimit: 0, win: 'ladder', record: false,
-    ladder: 8
+    ladder: 12   // ٢١:٠٤ — بطلب من علي: التدرّج ١٢ سلاح (تعديل في ملف مش بتاعي، معلن)
   },
   /* تحدي ٣ دقايق */
   challenge: {
@@ -1215,9 +1217,14 @@ function create(ctx) {
         }
       }
     }
+    /* كل قتلة بتبلّغ نظام الأسلحة: في سباق الأسلحة الدرجة بتزيد والسلاح بيتغيّر فوراً
+       consumed by: weapons.js (setWeapon داخل applyLadderWeapon) + netplay.js (يغيّر سلاح اللاعب البعيد) */
     if (k && !teamkill && S.ladder) ladderAdvance();
     if (teamkill) emit('teamkill', { killer: k.id, victim: v.id });
-    emit('kill', { killer: k ? k.id : null, victim: v.id, team: v.team, wave: !!v.wave, head: !!info.head });
+    /* العدّادات بتطلع مع الحدث — netplay.js بيبعتها للشبكة والـHUD بيرسمها
+       consumed by: netplay.js + hud.js */
+    emit('kill', { killer: k ? k.id : null, victim: v.id, team: v.team, wave: !!v.wave, head: !!info.head,
+      kills: k ? k.kills : 0, deaths: v.deaths });
 
     creditKillDamage(k, v.id, info);
     if (v.human && ctx.audio && typeof ctx.audio.sfx === 'function') { try { ctx.audio.sfx.kill && ctx.audio.sfx.kill(); } catch (e) {} }
@@ -1301,6 +1308,42 @@ function create(ctx) {
     return rows;
   }
 
+  /* ---- الفايز بالقتلات ----
+     طلب علي: «آخر الوقت: اللي عنده أكتر قتلات هو الفايز، وفريقه هو الفريق اللي كسب».
+     consumed by: checkEnd (قرار الفايز) + endMatch (mvp في شاشة النتيجة) */
+  function topKiller() {
+    const rows = S.players.filter(p => !p.wave);
+    if (!rows.length) return null;
+    let best = rows[0];
+    for (const p of rows) {
+      if (p.kills > best.kills || (p.kills === best.kills && p.deaths < best.deaths)) best = p;
+    }
+    const tied = rows.filter(p => p.kills === best.kills && p.kills > 0);
+    return { id: best.id, name: best.name, team: best.team, kills: best.kills, deaths: best.deaths,
+      tie: tied.length > 1 };
+  }
+
+  /* ---- عدّادات اللاعبين البعيدين في اللعب الجماعي ----
+     netplay.js بيقرا عدّاد كل جهاز ويبعته للغرفة، وبيقوله هنا عشان يظهر
+     في الـscoreboard وشاشة النتيجة زي أي لاعب تاني.
+     consumed by: netplay.js (رسالة 'ks' من src/net/room.js) */
+  function netStats(id, st) {
+    if (id == null) return null;
+    st = st || {};
+    let p = player(id);
+    if (!p) {
+      p = { id, team: st.team === 1 ? 1 : 0, name: String(st.name || 'لاعب').slice(0, 16), human: true,
+        kills: 0, deaths: 0, score: 0, teamkills: 0, alive: true, respawnAt: 0, x: 0, z: 0, net: true };
+      S.players.push(p);
+      if (Array.isArray(S.order)) S.order.push(id);
+    }
+    p.kills = Math.max(0, st.kills | 0);
+    p.deaths = Math.max(0, st.deaths | 0);
+    if (st.name) p.name = String(st.name).slice(0, 16);
+    if (st.team === 0 || st.team === 1) p.team = st.team;
+    return { id: p.id, kills: p.kills, deaths: p.deaths };
+  }
+
   function recordOf(modeId) {
     const r = S.records[modeId];
     return (r && typeof r === 'object') ? r : { bestKills: 0, bestScore: 0, matches: 0 };
@@ -1314,6 +1357,7 @@ function create(ctx) {
     const wt = draw ? null : team(winnerTeam);
     const board = scoreboard();
     const me = player(S.humanId);
+    const tk = topKiller();
     const textMap = {
       time: tr('time_up'), score: 'الوصول لنهاية النقاط', tickets: 'خلصت نقاط الإحياء',
       elimination: 'آخر واحد في الميدان', waves: 'كل الموجات اتخلصت', point_lost: 'النقطة وقعت',
@@ -1334,7 +1378,12 @@ function create(ctx) {
       headshots: S.stats.headshots,
       accuracy: S.stats.shots ? Math.round(S.stats.hits / S.stats.shots * 100) : 0,
       score: me ? me.score : 0,
-      mode: S.mode
+      mode: S.mode,
+      /* «جاب كام / مات كام» لكل لاعب — شاشة النتيجة بتقراها من هنا
+         consumed by: main.js (شاشة النتيجة) + hud/scoreboard */
+      mvp: tk ? { id: tk.id, name: tk.name, team: tk.team, kills: tk.kills, deaths: tk.deaths } : null,
+      topKills: tk ? tk.kills : 0,
+      counters: board.map(r => ({ id: r.id, name: r.name, team: r.team, kills: r.kills, deaths: r.deaths }))
     };
     // الأرقام القياسية (سولو / تحدي)
     if (S.cfg.record) {
@@ -1374,16 +1423,12 @@ function create(ctx) {
         return endMatch(l.tie ? -1 : l.team.id, 'time');
       }
       if (mode === 'defend') return endMatch(-1, 'time');
-      const l = leaderByScore();
-      if (mode === 'solo' || mode === 'challenge') {
-        // FFA: الأعلى قتل
-        const board = scoreboard();
-        if (!board.length) return endMatch(-1, 'time');
-        const top = board[0];
-        const tied = board.filter(r => r.kills === top.kills);
-        return endMatch(tied.length > 1 ? -1 : top.team, 'time');
-      }
-      return endMatch(l.tie ? -1 : l.team.id, 'time');
+      /* آخر الوقت: القتلات هي الحكم — اللي عنده أكتر قتلات فريقه يكسب (طلب علي).
+         consumed by: endMatch (winnerTeam) */
+      const tk = topKiller();
+      if (!tk) return endMatch(-1, 'time');
+      if (tk.tie) return endMatch(-1, 'time');
+      return endMatch(tk.team, 'time');
     }
 
     if (mode === 'classic') {
@@ -1957,7 +2002,7 @@ function create(ctx) {
     } catch (e) {}
     return 0;
   }
-  const FLOW = { open: false, step: 1, mode: 'classic', faction: 'green', mapId: 'map_valley', count: 2, time: 30, mic: true, started: false, last: null, bots: botsFromSettings(), botsSide: 'both' };
+  const FLOW = { open: false, step: 1, mode: 'classic', faction: 'green', mapId: 'map_arena_yard', count: 2, time: 30, mic: true, character: 0, teams: null, respawn: null, tickets: 3, started: false, last: null, bots: botsFromSettings(), botsSide: 'both' };
   /* ترجمة مفاتيح القوانين — الشاشة كانت بتعرض rules_mode بالحرف */
   const RULE_LABELS = {
     rules_mode: 'الوضع', rules_time: 'الوقت', rules_rounds: 'الجولات', rules_revive: 'الإحياء',
@@ -1970,9 +2015,16 @@ function create(ctx) {
   /* طلب علي ٨:٠٢: ٣ خرايط تختار منها قبل الماتش — الكارت بيرسم نفسه من ملف الخريطة نفسه
      (مباني + نخل + نقاط فريق أ/ب)، مش صورة ثابتة. الأساسية روم المستودع. */
   /* علي ٨:٣٨: خريطتين — وادي وساحل — بمصغرة حقيقية ٢٩٢×٢٩٢ مقصوصة (من وكيل الخرايط). */
+  /* علي ٨:٥٣: خريطتين بس في الشاشة — «الساحة» (٦٥×٦٥ مسوّرة) و«واو» (٢٠٠×٢٠٠، كانت اسمها ساحل). */
   const MAP_CHOICES = [
-    { id: 'map_valley', name: 'وادي',  img: 'assets/maps/minimap-valley.png' },
-    { id: 'map_coast',  name: 'ساحل',  img: 'assets/maps/minimap-coast.png' },
+    { id: 'map_arena_yard', name: 'الساحة', img: 'assets/maps/minimap-arena.png', variant: 1 },
+    { id: 'map_classic_falcon', name: 'واو', img: 'assets/maps/minimap-waw.png', variant: 4 },
+  ];
+  /* الخريطة التالتة (وادي) — الكود موجود ومستخبي، مش بيتعرض في الشاشة */
+  /* المصغرة بتتقرا بالاسم من www/assets/maps/ — تبديل صورة = تبديل ملف، مفيش كود */
+  function mapThumb(mc) { return mc.img || ('assets/maps/minimap-' + String(mc.id).replace(/^map_/, '') + '.png'); }
+  const MAP_HIDDEN = [
+    { id: 'map_valley', name: 'وادي', img: 'assets/maps/minimap-valley.png', variant: 3 },
   ];
   /* حجم الفريق (١ / ٢ / ٤ لكل ناحية) — أيقونات نقط */
   const TEAM_SIZES = [
@@ -2009,21 +2061,68 @@ function create(ctx) {
     return card;
   }
 
-  /* فريق أ / فريق ب — دروع أيقونات بدل كلام عربي (طلب علي ٨:٠٢) */
+  /* فريق أ / فريق ب — دروع أيقونات + عدّاد لكل فريق + / − (علي ٩:٤٩: كل لاعب يختار فريقه، و٢ ضد ٣ مسموح) */
+  function teamSplit() {
+    const total = clamp(num(FLOW.count, 2), 1, 10);
+    let g = FLOW.teams && FLOW.teams.green, r = FLOW.teams && FLOW.teams.red;
+    if (g == null || r == null || g + r !== total) {
+      /* fallback أوتوماتيك: نص/نص والفرد للفريق اللي أنا فيه */
+      const half = Math.floor(total / 2);
+      g = half; r = total - half;
+      if (FLOW.faction === 'red') { const t = g; g = r; r = t; }
+      if (total <= 1) { g = FLOW.faction === 'green' ? 1 : 0; r = total - g; }
+    }
+    return { green: Math.max(0, g), red: Math.max(0, r), total };
+  }
+  function setSplit(g, r) {
+    const total = clamp(num(FLOW.count, 2), 1, 10);
+    g = clamp(g, 0, total); r = clamp(r, 0, total);
+    if (g + r !== total) r = total - g;
+    if (r < 0) { r = 0; g = total; }
+    FLOW.teams = { green: g, red: r };
+  }
   function teamIcons(onPick) {
     const row = document.createElement('div');
     row.style.cssText = 'display:flex;gap:8px';
+    const sp = teamSplit();
     for (const f of FACTIONS) {
       const on = FLOW.faction === f.id;
       const b = document.createElement('div');
       b.setAttribute('data-team', f.id);
-      b.style.cssText = 'flex:1;display:flex;align-items:center;justify-content:center;padding:5px;border-radius:12px;border:1px solid ' +
+      b.style.cssText = 'flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:4px 6px;border-radius:12px;border:1px solid ' +
         (on ? '#ffd93d' : '#ffffff2a') + ';background:' + (on ? '#ffffff1f' : '#ffffff0d');
       const col = f.id === 'green' ? '#2f6b3a' : '#6b2f2f';
       const letter = f.id === 'green' ? 'A' : 'B';
-      b.innerHTML = '<svg width="30" height="34" viewBox="0 0 34 38" aria-hidden="true">' +
+      const shield = document.createElement('div');
+      shield.innerHTML = '<svg width="26" height="30" viewBox="0 0 34 38" aria-hidden="true">' +
         '<path d="M17 2 31 7v13c0 9-6 14-14 17C9 34 3 29 3 20V7z" fill="' + col + '" stroke="' + (on ? '#ffd93d' : '#00000066') + '" stroke-width="2"/>' +
         '<text x="17" y="25" text-anchor="middle" font-family="Cairo,sans-serif" font-size="16" font-weight="800" fill="#ffffff">' + letter + '</text></svg>';
+      shield.style.cssText = 'display:flex;line-height:0';
+      const numEl = document.createElement('div');
+      numEl.setAttribute('data-team-count', f.id);
+      numEl.textContent = AD(f.id === 'green' ? sp.green : sp.red);
+      /* العدّاد جوه دايرة (badge) — يتقرأ في لمحة (علي ٩:٥٥) */
+      numEl.style.cssText = 'width:30px;height:30px;line-height:30px;text-align:center;border-radius:50%;font:800 17px Cairo,sans-serif;' +
+        'color:' + (on ? '#111' : '#ffffff') + ';background:' + (on ? '#ffd93d' : '#00000077') + ';border:1px solid ' + (on ? '#ffd93d' : '#ffffff44');
+      const mk = (t, d) => {
+        const e = document.createElement('div');
+        e.setAttribute('data-team-step', f.id + d);
+        e.textContent = t;
+        e.style.cssText = 'width:24px;height:24px;line-height:24px;text-align:center;border-radius:7px;background:#ffffff1f;border:1px solid #ffffff33;font:800 14px Cairo,sans-serif';
+        e.addEventListener('pointerdown', (ev) => {
+          ev.stopPropagation();
+          const c = teamSplit();
+          const cur = f.id === 'green' ? c.green : c.red;
+          const nv = cur + d;
+          if (nv < 0) return;
+          /* ممنوع فريق يفضل صفر ولسه فيه لاعبين تانيين (وإلا التقسيم بيرجع أوتوماتيك من غير ما اللاعب يحس) */
+          if (c.total > 1 && (f.id === 'green' ? c.total - nv : c.total - nv) < 1) return;
+          if (f.id === 'green') setSplit(nv, c.total - nv); else setSplit(c.total - nv, nv);
+          if (typeof onPick === 'function') onPick();
+        });
+        return e;
+      };
+      b.appendChild(shield); b.appendChild(numEl); b.appendChild(mk('−', -1)); b.appendChild(mk('+', 1));
       b.addEventListener('pointerdown', () => { FLOW.faction = f.id; if (typeof onPick === 'function') onPick(); });
       row.appendChild(b);
     }
@@ -2035,6 +2134,7 @@ function create(ctx) {
     try { roster = SQUAD_API ? SQUAD_API.squad() : []; } catch (e) { roster = []; }
     return {
       open: FLOW.open, step: FLOW.step, mode: FLOW.mode, faction: FLOW.faction,
+      teams: teamSplit(), respawn: FLOW.respawn || (FLOW.mode === 'classic' ? 'none' : 'infinite'), tickets: clamp(num(FLOW.tickets, 3), 1, 10),
       bots: num(FLOW.bots, 0), botsSide: FLOW.botsSide, mapSize: FLOW.mapSize || 'auto', botsPlan: botPlan({ botCount: FLOW.bots, botSide: FLOW.botsSide, playerCount: Math.max(1, (FLOW.roster || []).length || 1) }),
       started: FLOW.started, last: FLOW.last, modes: MODE_ORDER.slice(), roster
     };
@@ -2162,23 +2262,42 @@ function create(ctx) {
   }
 
   function flowStart() {
-    const mapId = FLOW.mapId || MAP_CHOICES[0].id;
+    /* «تدريب» = الساحة بوضع حر (علي ٨:٥٣) — الخريطة بتتفرض، الاختيار بيتحفظ لغيره */
+    const trainMode = FLOW.mode === 'training';
+    const mapId = trainMode ? MAP_CHOICES[0].id : (FLOW.mapId || MAP_CHOICES[0].id);
+    const mcSel = MAP_CHOICES.concat(MAP_HIDDEN).filter(m => m.id === mapId)[0] || MAP_CHOICES[0];
+    const variantN = mcSel.variant || 1;
+    let charN = 0;
+    try { charN = charselect.selectedIndex() | 0; } catch (e) { charN = 0; }
     /* عدد اللاعبين ١–١٠ (٨:٤٨) + الوقت ١٥/٣٠/٤٥ */
     const total = clamp(num(FLOW.count, 2), 1, 10);
-    const counts = total <= 1 ? [1] : [Math.ceil(total / 2), Math.floor(total / 2)];
+    /* الفريقين: اللي اللاعب ظبطه بنفسه (٢ ضد ٣ مسموح)، ولو صفر في ناحية → رجوع للأوتوماتيك */
+    const sp = teamSplit();
+    const counts = (total <= 1) ? [1]
+      : (sp.green > 0 && sp.red > 0) ? [sp.green, sp.red]
+      : [Math.ceil(total / 2), Math.floor(total / 2)];
+    /* الإحياء: مفيش / ٣ أرواح (= tickets) / بلا نهاية */
+    const rspSel = FLOW.respawn || (FLOW.mode === 'classic' ? 'none' : 'infinite');
+    const respawnCfg = rspSel === 'lives3' ? 'tickets' : rspSel;
+    const ticketsN = clamp(num(FLOW.tickets, 3), 1, 10);
     const limit = total <= 2 ? 10 : total <= 4 ? 15 : 25;
     const mins = clamp(num(FLOW.time, 30), 5, 60);
     const rosterN = (flowState().roster || []).length || 0;
     /* البوتات اتلغت (علي ٨:٣٨): الماتش بيبدأ من غير ولا بوت */
     const cfg = { mode: FLOW.mode, playerCount: total, teamCounts: counts, scoreLimit: limit, timeMinutes: mins,
       countdown: 3, faction: FLOW.faction, spawnSwap: false,
-      botCount: 0, botSide: 'vs', mapSize: FLOW.mapSize || 'auto', map: mapId };
+      botCount: 0, botSide: 'vs', mapSize: trainMode ? 'small' : (FLOW.mapSize || 'auto'), map: mapId,
+      variant: variantN, character: charN,
+      respawn: respawnCfg, tickets: respawnCfg === 'tickets' ? ticketsN : 0 };
     let st = null;
     try { st = start(cfg); } catch (e) { st = null; }
     /* الخريطة المختارة لازم تتحمّل في العالم فعلاً — main.js بيسمع menu_start وبيعمل loadMap(id).
        // consumed by: src/main.js on('menu_start') → startMatch → loadMap + modes.setMap */
     const MENU_MODE_ID = { classic: 'mode_classic', arena: 'mode_arena', training: 'mode_training' };
-    try { emit('menu_start', { map: mapId, mode: MENU_MODE_ID[FLOW.mode] || 'mode_classic', bots: 0, botSide: 'vs', relation: 'vs', players: total }); } catch (e) {}
+    /* variant: رقم نسخة الخريطة عند وكيل الخرايط (١ = الساحة · ٣ = وادي · ٤ = واو/ساحل)
+       // consumed by: src/main.js startMatch → NEXT_VARIANT → window.__MAP_VARIANT → applyMapScale
+       character: رقم الشخصية من charselect — // consumed by: src/main.js selectedIndex() */
+    try { emit('menu_start', { map: mapId, mode: MENU_MODE_ID[FLOW.mode] || 'mode_classic', bots: 0, botSide: 'vs', relation: 'vs', players: total, variant: variantN, character: charN }); } catch (e) {}
     /* main.js بعد ما يحمّل الخريطة بيندا modes.start بإعداداته هو (بلا teamCounts/scoreLimit)،
        فبنرجّع إعدادات الفريق بعد التحميل — بس لو إعداداتنا اتلغت فعلاً ولسه في اللوبي. */
     try {
@@ -2508,8 +2627,14 @@ function create(ctx) {
           card.style.cssText = 'flex:0 0 auto;position:relative;border-radius:11px;border:2px solid ' + (on ? '#ffd93d' : '#ffffff26') +
             ';overflow:hidden;background:#111';
           const im = document.createElement('img');
-          im.src = mc.img; im.alt = ''; im.draggable = false;
+          im.src = mapThumb(mc); im.alt = ''; im.draggable = false;
           im.style.cssText = 'width:118px;height:118px;object-fit:cover;display:block';
+          /* مصغرة الساحة لسه عند وكيل الخرايط: بنشيل الصورة المكسورة ونسيب الاسم واضح */
+          im.addEventListener('error', () => {
+            im.style.display = 'none';
+            card.style.height = '118px';
+            card.style.background = '#12161d';
+          });
           card.appendChild(im);
           const nl = document.createElement('div');
           nl.textContent = mc.name;
@@ -2524,21 +2649,27 @@ function create(ctx) {
         const mids = document.createElement('div');
         mids.style.cssText = 'flex:1;display:flex;flex-direction:column;gap:' + (SHORT ? '6px' : '8px') + ';min-width:0;min-height:0';
         /* حجم الفريق: ١ / ٢ / ٤ لكل ناحية — أيقونات نقط مش كلام */
-        /* عدد اللاعبين ١–١٠ (١ = تدريب لوحده) */
-        const cntRow = document.createElement('div');
-        cntRow.style.cssText = 'display:flex;gap:4px';
+        /* عدد اللاعبين ١–١٠ — ٥ في سطرين عشان «١٠» ما تتقصّش */
+        const cntWrap = document.createElement('div');
+        cntWrap.style.cssText = 'display:flex;flex-direction:column;gap:4px';
         const curCount = clamp(num(FLOW.count, 2), 1, 10);
+        let cntRow = null;
         for (let n = 1; n <= 10; n++) {
+          if (n === 1 || n === 6) {
+            cntRow = document.createElement('div');
+            cntRow.style.cssText = 'display:flex;gap:4px';
+            cntWrap.appendChild(cntRow);
+          }
           const on = curCount === n;
           const chip = document.createElement('div');
           chip.setAttribute('data-count', String(n));
           chip.textContent = AD(n);
-          chip.style.cssText = 'flex:1;text-align:center;min-height:40px;line-height:40px;border-radius:9px;box-sizing:border-box;font:800 14px Cairo,sans-serif;border:1px solid ' +
+          chip.style.cssText = 'flex:1 1 0;min-width:0;text-align:center;min-height:30px;line-height:30px;border-radius:8px;box-sizing:border-box;font:800 13px Cairo,sans-serif;border:1px solid ' +
             (on ? '#ffd93d' : '#ffffff26') + ';background:' + (on ? '#ffd93d' : '#ffffff0d') + ';color:' + (on ? '#111' : '#e6e6e6');
           chip.addEventListener('pointerdown', () => { FLOW.count = n; paint(); });
           cntRow.appendChild(chip);
         }
-        mids.appendChild(cntRow);
+        mids.appendChild(cntWrap);
 
         /* الوقت: ١٥ / ٣٠ / ٤٥ — الافتراضي ٣٠ */
         const tRow = document.createElement('div');
@@ -2579,6 +2710,46 @@ function create(ctx) {
         }
         mids.appendChild(modeRow);
 
+        /* الإحياء (علي ٩:٤٩): مفيش · ٣ أرواح · بلا نهاية — الافتراضي: كلاسيك «مفيش»، غيره «بلا نهاية» */
+        const rspCur = FLOW.respawn || (FLOW.mode === 'classic' ? 'none' : 'infinite');
+        const respRow = document.createElement('div');
+        respRow.style.cssText = 'display:flex;gap:6px;align-items:center';
+        const respLbl = document.createElement('div');
+        respLbl.textContent = 'الإحياء';
+        respLbl.style.cssText = 'font:800 12px Cairo,sans-serif;color:#ffd93d;flex:0 0 auto';
+        respRow.appendChild(respLbl);
+        for (const [rid, rlabel] of [['none', 'مفيش'], ['lives3', '٣ أرواح'], ['infinite', 'بلا نهاية']]) {
+          const on = rspCur === rid;
+          const chip = document.createElement('div');
+          chip.setAttribute('data-respawn', rid);
+          chip.textContent = rlabel;
+          chip.style.cssText = 'flex:1 1 0;min-width:0;text-align:center;min-height:30px;line-height:30px;border-radius:8px;box-sizing:border-box;font:700 12px Cairo,sans-serif;border:1px solid ' +
+            (on ? '#ffd93d' : '#ffffff26') + ';background:' + (on ? '#ffffff1f' : '#ffffff0d') + ';color:' + (on ? '#ffd93d' : '#d8d8d8');
+          chip.addEventListener('pointerdown', () => { FLOW.respawn = rid; paint(); });
+          respRow.appendChild(chip);
+        }
+        if (rspCur === 'lives3') {
+          /* حقل tickets بيبان بس مع «٣ أرواح» */
+          const tk = document.createElement('div');
+          tk.style.cssText = 'display:flex;align-items:center;gap:4px;flex:0 0 auto';
+          const dec = document.createElement('div');
+          dec.setAttribute('data-tickets', 'dec');
+          dec.textContent = '−';
+          const inc = document.createElement('div');
+          inc.setAttribute('data-tickets', 'inc');
+          inc.textContent = '+';
+          for (const e of [dec, inc]) e.style.cssText = 'width:26px;height:30px;line-height:30px;text-align:center;border-radius:8px;background:#ffffff1f;border:1px solid #ffffff33;font:800 14px Cairo,sans-serif';
+          const val = document.createElement('div');
+          val.setAttribute('data-tickets', 'val');
+          val.textContent = AD(clamp(num(FLOW.tickets, 3), 1, 10));
+          val.style.cssText = 'min-width:22px;text-align:center;font:800 13px Cairo,sans-serif;color:#ffd93d';
+          dec.addEventListener('pointerdown', () => { FLOW.tickets = clamp(num(FLOW.tickets, 3) - 1, 1, 10); paint(); });
+          inc.addEventListener('pointerdown', () => { FLOW.tickets = clamp(num(FLOW.tickets, 3) + 1, 1, 10); paint(); });
+          tk.appendChild(dec); tk.appendChild(val); tk.appendChild(inc);
+          respRow.appendChild(tk);
+        }
+        mids.appendChild(respRow);
+
         /* المايك: تشغيل / إطفاء */
         const micOn = FLOW.mic !== false;
         const mic = document.createElement('div');
@@ -2600,7 +2771,32 @@ function create(ctx) {
           try { emit('mic_toggle', { on: FLOW.mic }); } catch (e) {}
           paint();
         });
-        mids.appendChild(mic);
+        /* المايك + الشخصية في سطر واحد (مساحة) */
+
+        /* الشخصية: شاشة charselect الموجودة — الاختيار محفوظ ومستهلك في main.js */
+        const charRow = document.createElement('div');
+        charRow.style.cssText = 'display:flex;align-items:center;gap:8px;flex:1;min-width:0;padding:6px 10px;border-radius:10px;min-height:44px;box-sizing:border-box;border:1px solid #ffffff26;background:#ffffff0d';
+        const charLbl = document.createElement('div');
+        charLbl.textContent = 'الشخصية';
+        charLbl.style.cssText = 'font:800 12px Cairo,sans-serif;color:#ffd93d';
+        const charName = document.createElement('div');
+        let cnm = 'الجندي';
+        try { const cs = charselect.selected(); if (cs && cs.name) cnm = cs.name; } catch (e) {}
+        charName.textContent = cnm;
+        charName.setAttribute('data-char-name', '1');
+        charName.style.cssText = 'font:700 12px Cairo,sans-serif;margin-inline-end:auto;color:#e6e6e6';
+        const charBtn = document.createElement('div');
+        charBtn.setAttribute('data-char-open', '1');
+        charBtn.textContent = 'تغيير';
+        charBtn.style.cssText = 'padding:5px 14px;border-radius:9px;background:#d8b45a;color:#111;font:800 12px Cairo,sans-serif';
+        /* consumed by: charselect.openCharSelect() → main.js selectedIndex() + 'charselect_change' */
+        charBtn.addEventListener('pointerdown', () => { try { charselect.openCharSelect(); } catch (e) {} });
+        charRow.appendChild(charLbl); charRow.appendChild(charName); charRow.appendChild(charBtn);
+        const botRow = document.createElement('div');
+        botRow.style.cssText = 'display:flex;gap:6px;align-items:stretch';
+        mic.style.flex = '0 0 auto';
+        botRow.appendChild(mic); botRow.appendChild(charRow);
+        mids.appendChild(botRow);
 
         /* إعدادات متقدمة — مقفولة افتراضي زي ما الشاشة تفضل بسيطة */
         const advBtn = document.createElement('div');
@@ -2688,7 +2884,7 @@ function create(ctx) {
     if (typeof document === 'undefined' || document.getElementById('modes-pickbtn')) return;
     const b = document.createElement('div');
     b.id = 'modes-pickbtn';
-    b.textContent = '⚔';
+    b.innerHTML = ICO.swords;
     b.style.cssText = 'position:fixed;left:10px;top:140px;width:36px;height:36px;border-radius:50%;' +
       'background:#000000a8;border:1px solid #ffffff45;color:#fff;display:flex;align-items:center;' +
       'justify-content:center;font-size:18px;z-index:8';
@@ -2699,7 +2895,6 @@ function create(ctx) {
   /* ---- علامة الفريق: مثيل واحد (InstancedMesh) لكل العلامات ----
      الأعداء مفيش عليهم علامة خالص. العلامة بتختفي لو الزميل بعيد أو ورا حيطة. */
   const MARKS = { mesh: null, max: 24, labels: [], next: 0, team: 0 };
-  const TEAM_COLOR = 0x35d05a;
   const MARK_RANGE = 90;
 
   /* 537: قوانين مخصصة تتشارك بكود نصي */
@@ -2790,9 +2985,10 @@ function create(ctx) {
     if (!sc) return null;
     // قرار ٥:٤٩ (تصريح من المالك): علامة الفريق زي ببجي — أكبر، لون يبان على الرمل،
     // وdepthTest شغال عشان ما تبقاش مطبوعة على موديل اللاعب.
-    const geo = new THREE.ConeGeometry(0.5, 1.15, 4);
+    /* علي ٣:٤٣: علامة صغيرة فوق الراس (~٠٫١٥م) — مش لوح على الضهر */
+    const geo = new THREE.ConeGeometry(0.075, 0.15, 4);
     geo.rotateX(Math.PI);
-    const mat = new THREE.MeshBasicMaterial({ color: 0xeaf4ff, transparent: true, opacity: 0.95, depthWrite: false, depthTest: true });
+    const mat = new THREE.MeshBasicMaterial({ color: 0xeaf4ff, transparent: true, opacity: 0.85, depthWrite: false, depthTest: true });
     const im = new THREE.InstancedMesh(geo, mat, MARKS.max);
     im.frustumCulled = false;
     im.renderOrder = 900;
@@ -2982,14 +3178,15 @@ function create(ctx) {
       MARKS.last.sameTeam++;
       if (e.alive === false) continue;
       const dx = e.x - (me ? me.x : 0), dz = e.z - (me ? me.z : 0);
-      if (Math.hypot(dx, dz) > MARK_RANGE) continue;          // بعيد أوي
+      const dist = Math.hypot(dx, dz);
+      if (dist > MARK_RANGE) continue;                        // بعيد أوي
+      if (dist < 6) continue;                                 // قريب جدًا: العلامة مش لازمة
+      /* ADS: modes.js مش شايف حالة التصويب — بنقراها من window.__ADS لو حد حطها (main.js) */
+      if (typeof window !== 'undefined' && window.__ADS) continue;
       MARKS.last.inRange++;
       if (recount && blockedFor(e.x, e.z, boxes)) { MARKS.last.blocked++; continue; }   // ورا حيطة
-      // مرفوعة فوق الراس (3.15 بدل 2.75) ومقدّمة للأمام 0.9 في اتجاه نظر الزميل
-      const myaw = (typeof e.yaw === 'number' && isFinite(e.yaw)) ? e.yaw : null;
-      const fx = myaw == null ? 0 : Math.sin(myaw) * 0.9;
-      const fz = myaw == null ? 0 : Math.cos(myaw) * 0.9;
-      m.makeTranslation(e.x + fx, 3.15, e.z + fz);
+      /* فوق الراس بالظبط ٢٫٢م — من غير إزاحة للأمام */
+      m.makeTranslation(e.x, 2.2, e.z);
       try { MARKS.mesh.setMatrixAt(n, m); } catch (err) { break; }
       if (names.length < 8) {
         const cn = botCustomAt('mate' + mateSlot, MATE_NAMES[mateSlot % MATE_NAMES.length]);
@@ -3118,9 +3315,16 @@ function create(ctx) {
   function applyLadderWeapon() {
     const st = ladderState();
     if (!st) return null;
+    /* السلاح لازم يوصل لنظام الأسلحة نفسه مش للاعب بس.
+       consumed by: weapons.js (setWeapon → takeWeapon). الترتيب: ctx.player → registry → window.__T (main.js) */
     try {
       const c = S.ctx || {};
       if (c.player && typeof c.player.setWeapon === 'function') c.player.setWeapon(st.weapon);
+    } catch (e) {}
+    try {
+      const R = (typeof window !== 'undefined') ? window.__REG : null;
+      const W = R && typeof R.get === 'function' ? R.get('weapons') : null;
+      if (W && typeof W.setWeapon === 'function') W.setWeapon(st.weapon);
     } catch (e) {}
     try {
       const T = (typeof window !== 'undefined') ? window.__T : null;
@@ -3679,7 +3883,7 @@ function create(ctx) {
     version: '1.0',
     MODES, PRESETS, TIMES, TICKET_MAX,
     start, stop, rematch, finish, update,
-    state, settings, preview, menu, hudText, scoreboard, recordOf, roster,
+    state, settings, preview, menu, hudText, scoreboard, recordOf, roster, topKiller, netStats,
     reportKill, reportDeath, reportRespawn, reportShot, reportHit, creditKillDamage,
     setEntities: applyEntities, setMap, setConfig, setTime, setPlayerCount, setTeams,
     spawnPoint, canRespawn, outside, zone: () => S.zone, rulesLines,
@@ -3749,6 +3953,8 @@ export function roster() { return INST ? INST.roster() : []; }
 export function settings() { return INST ? INST.settings() : null; }
 export function preview(cfg) { return INST ? INST.preview(cfg) : null; }
 export function scoreboard() { return INST ? INST.scoreboard() : []; }
+export function topKiller() { return INST ? INST.topKiller() : null; }
+export function netStats(id, st) { return INST ? INST.netStats(id, st) : null; }
 export function reportKill(a, b, i) { return INST ? INST.reportKill(a, b, i) : null; }
 export function reportDeath(v, i) { return INST ? INST.reportDeath(v, i) : null; }
 export function reportRespawn(id) { return INST ? INST.reportRespawn(id) : false; }
@@ -3767,6 +3973,6 @@ export { MODES, PRESETS, TIMES };
 
 export default {
   init, update, start, stop, state, hudText, menu, settings, preview, scoreboard, roster,
-  reportKill, reportDeath, reportRespawn, reportShot, setEntities, setMap, setConfig,
+  reportKill, reportDeath, reportRespawn, reportShot, setEntities, setMap, setConfig, topKiller, netStats,
   setTime, spawnPoint, canRespawn, on, off, zone, MODES, PRESETS, TIMES
 };

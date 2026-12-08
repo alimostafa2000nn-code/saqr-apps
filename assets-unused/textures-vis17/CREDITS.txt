@@ -1,0 +1,16 @@
+Textures: ambientCG (https://ambientcg.com) - CC0 1.0 Universal (public domain).
+Downloaded 2026-12-07, resized to 512x512 JPEG q72.
+
+key           -> ambientCG asset
+sand          -> Ground054
+concrete      -> Concrete034
+metal         -> Metal032
+wood          -> Wood066
+tile_grey     -> Tiles074
+rock          -> Rock030
+mud_brick     -> Bricks113A
+block_beige   -> Concrete048
+dirt_road     -> Ground037
+paint_blue    -> Metal032 (tinted in engine)
+paint_orange  -> Metal032 (tinted in engine)
+foliage       -> Grass004
