@@ -30,6 +30,13 @@ const CSS = `
 #ds-panel .big{font-size:32px;font-weight:800;letter-spacing:.5px;color:#ff5a4d;margin-bottom:8px}
 #ds-panel .by{font-size:14px;opacity:.9;margin-bottom:10px}
 #ds-panel .by b{color:#f0d68c}
+#ds-panel .info{display:none;align-items:center;justify-content:center;gap:8px;font-size:13px;opacity:.95;
+ margin:-4px 0 10px;color:#dfe6ee;flex-wrap:wrap}
+#ds-panel .info .w{color:#f0d68c;font-weight:800;letter-spacing:.4px}
+#ds-panel .info .sep{width:3px;height:3px;border-radius:50%;background:#ffffff55;display:inline-block}
+#ds-panel .info i.hs{width:11px;height:11px;border-radius:50%;border:2px solid #ff6a4a;display:inline-block;position:relative}
+#ds-panel .info i.hs::before{content:"";position:absolute;inset:2px;border-radius:50%;background:#ff6a4a}
+#ds-panel .info .hst{color:#ff8a76;font-weight:700}
 #ds-panel .cd{font-size:17px;font-weight:700;color:#8ee6ff;margin-bottom:6px;min-height:24px}
 #ds-panel .cd b{color:#fff;font-size:24px}
 #ds-panel .bar{height:6px;border-radius:4px;background:#ffffff1f;overflow:hidden;margin:0 0 12px}
@@ -65,6 +72,7 @@ function build() {
   const panel = document.createElement('div'); panel.id = 'ds-panel'; root.appendChild(panel);
   const big = document.createElement('div'); big.className = 'big'; big.textContent = 'اتقتلت'; panel.appendChild(big);
   const by = document.createElement('div'); by.className = 'by'; panel.appendChild(by);
+  const info = document.createElement('div'); info.className = 'info'; panel.appendChild(info);
   const cd = document.createElement('div'); cd.className = 'cd'; panel.appendChild(cd);
   const bar = document.createElement('div'); bar.className = 'bar';
   const barI = document.createElement('i'); bar.appendChild(barI); panel.appendChild(bar);
@@ -83,7 +91,7 @@ function build() {
   root.appendChild(hint);
 
   S.root = root; S.lock = lock; S.panel = panel; S.hint = hint; S.bar = barI; S.barBox = bar;
-  S.elBy = by; S.elCd = cd; S.watchBtn = watch; S.menuBtn = menu;
+  S.elBy = by; S.elInfo = info; S.elCd = cd; S.watchBtn = watch; S.menuBtn = menu;
   return root;
 }
 
@@ -108,13 +116,19 @@ function toMenu() {
 }
 
 // اسم ومكان اللي قتلك — bots.js بينده عليها لحظة الإصابة القاتلة
-export function noteKiller(name, x, z) {
-  S.killer = { name: name || null, x: (typeof x === 'number' ? x : null), z: (typeof z === 'number' ? z : null) };
+export function noteKiller(name, x, z, info) {
+  const inf = info && typeof info === 'object' ? info : null;
+  S.killer = { name: name || null, x: (typeof x === 'number' ? x : null), z: (typeof z === 'number' ? z : null),
+    weapon: inf && inf.weapon ? String(inf.weapon) : null,
+    dmg: inf && inf.dmg != null && isFinite(+inf.dmg) ? Math.round(+inf.dmg) : null,
+    dist: inf && inf.dist != null && isFinite(+inf.dist) ? Math.round(+inf.dist) : null,
+    head: !!(inf && inf.head) };
   if (typeof window !== 'undefined') {
     window.__KILLCAM = (S.killer.x != null && S.killer.z != null) ? { x: S.killer.x, z: S.killer.z } : null;
   }
   return S.killer;
 }
+try { if (typeof window !== 'undefined') window.__DS = { noteKiller, deathInfo, isOpen, watching, state: () => S }; } catch (e) {}
 
 // عدّاد الإحياء: بيرجع {mode:'respawn', left} أو {mode:'none'}
 export function deathInfo(now, P) {
@@ -141,6 +155,17 @@ function show() {
   if (S.elBy) {
     const k = S.killer && S.killer.name;
     S.elBy.innerHTML = k ? ('قتلك <b>' + String(k).replace(/[<>&]/g, '') + '</b>') : 'قتلك عدو';
+  }
+  // ٧٦٠: السلاح + الضرر + المسافة + الهيدشوت (زي ببجي) — بتيجي من bots.js عبر noteKiller
+  if (S.elInfo) {
+    const K = S.killer || {};
+    const bits = [];
+    if (K.weapon) bits.push('<b class="w">' + String(K.weapon).replace(/[<>&]/g, '') + '</b>');
+    if (K.dmg != null) bits.push('<span>' + AD(K.dmg) + ' ضرر</span>');
+    if (K.dist != null) bits.push('<span>' + AD(K.dist) + ' م</span>');
+    if (K.head) bits.push('<i class="hs"></i><span class="hst">هيدشوت</span>');
+    S.elInfo.innerHTML = bits.join('<i class="sep"></i>');
+    S.elInfo.style.display = bits.length ? 'flex' : 'none';
   }
   updateCounter();
 }
@@ -197,7 +222,7 @@ register('deathscreen', {
     S.ctx = ctx || null;
     try { on(EV.PLAYER_DEATH, () => { if (!S.dead) show(); }); } catch (e) { /* ignore */ }
     try { build(); } catch (e) { /* ignore */ }
-    if (typeof window !== 'undefined') window.__DS = { noteKiller, deathInfo, isOpen, watching, show, hide };
+    if (typeof window !== 'undefined') window.__DS = { noteKiller, deathInfo, isOpen, watching, show, hide, state: () => S };
   },
   update() { try { tick(); } catch (e) { /* ignore */ } },
 });

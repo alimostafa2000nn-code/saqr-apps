@@ -961,6 +961,8 @@ function shoot(){
   if(!W.def)return;
   // ٥٥٤: قاعدة السلاح جوّه العربية — السواق بمسدس بس، الراكب بأي سلاح. بدون السطرين ده القاعدة موجودة ومحدش بيسألها.
   try{const fr=window.__VEH&&window.__VEH.fireRule&&window.__VEH.fireRule(W.id);if(fr&&!fr.ok)return}catch(e){}
+  // ٧٦٠: ممنوع تضرب وانت بتتعالج (combat.canFire ← lootinv.healing)
+  try{const cf=window.__CANFIRE&&window.__CANFIRE();if(cf&&!cf.ok)return}catch(e){}
   if(W.reloading)return;
   if(W.mag<=0){sfx.dryFire();reload();return}
   if(now<W.next)return;

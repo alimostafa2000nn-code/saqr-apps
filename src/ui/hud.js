@@ -231,6 +231,14 @@ html.lefty #ph-fl{right:33vmin;left:auto}
 #ph-arc .a{position:absolute;left:-45px;top:-90px;width:90px;height:90px;box-sizing:border-box;
  border-radius:90px 90px 0 0;border-top:4px solid #c8342c;border-left:2px solid #c8342c88;border-right:2px solid #c8342c88;
  filter:drop-shadow(0 0 6px #6E1B1Bcc)}
+/* ٧٦٠: لحظة كسر الخوذة/السترة — ومضة على الحواف + لافتة صغيرة */
+#ph-armflash{position:fixed;inset:0;pointer-events:none;z-index:8;opacity:0;
+ background:radial-gradient(ellipse at center,#0000 50%,#cfd6dd66 88%,#eef2f5aa 100%)}
+#ph-armflash.on{animation:phArmFlash .4s ease-out 1}
+@keyframes phArmFlash{0%{opacity:.95}60%{opacity:.45}100%{opacity:0}}
+#ph-armtx{position:absolute;left:3vmin;bottom:39vmin;font:700 13px/1 'Cairo',system-ui;color:#fff;
+ background:#000000b3;border:1px solid #ffffff2e;border-radius:5px;padding:.5vmin 1vmin;opacity:0;transition:opacity .18s linear}
+#ph-armtx.on{opacity:1}
 #ph-kfcnt{position:absolute;left:61%;top:68%;margin-left:1.2vmin;font:800 26px/1 'Cairo',system-ui;color:#E0662A;
  text-shadow:0 2px 6px #000a;pointer-events:none}
 `;
@@ -432,6 +440,22 @@ export function initHud(opts) {
   const dmgEl = mk('div', 'ph-dmg'); root.appendChild(dmgEl); el.dmg = dmgEl;
   const arcEl = mk('div', 'ph-arc'); arcEl.innerHTML = '<i class="a"></i>'; root.appendChild(arcEl); el.arc = arcEl;
   const kfc = mk('div'); kfc.id = 'ph-kfcnt'; kfc.textContent = ''; root.appendChild(kfc); el.kfcnt = kfc;
+  // كسر الدرع/الخوذة: ومضة + لافتة (بتتنادى من lootinv.absorb)
+  const armF = mk('div'); armF.id = 'ph-armflash'; root.appendChild(armF); el.armFlash = armF;
+  const armT = mk('div'); armT.id = 'ph-armtx'; armT.textContent = ''; root.appendChild(armT); el.armTx = armT;
+  let armTxT = 0;
+  try {
+    window.__PHARMORBREAK = (kind, lvl) => {
+      if (el.armFlash) { el.armFlash.classList.remove('on'); void el.armFlash.offsetWidth; el.armFlash.classList.add('on'); }
+      if (el.armTx) {
+        el.armTx.textContent = (kind === 'helmet' ? 'الخوذة اتكسرت' : 'السترة اتكسرت') + (lvl ? ' — مستوى ' + ad(lvl) : '');
+        el.armTx.classList.add('on');
+        clearTimeout(armTxT);
+        armTxT = setTimeout(() => { try { el.armTx.classList.remove('on'); } catch (e) {} }, 1600);
+      }
+      return true;
+    };
+  } catch (e) {}
 
   // أعمدة الأزرار
   const slots = mk('div', 'ph-slots');

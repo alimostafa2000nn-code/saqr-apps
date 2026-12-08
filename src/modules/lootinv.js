@@ -360,7 +360,10 @@ export function absorb(zone, dmg, opts) {
     red = Math.max(red, r);
     out.armor = kind;
     item.dur = Math.max(0, item.dur - Math.max(1, dmg * 0.5));
-    if (item.dur <= 0) { item.broken = true; out.broke = true; }
+    if (item.dur <= 0) {
+      item.broken = true; out.broke = true;
+      armorBreakFx(kind, item.lvl);      // ٧٦٠: صوت الكسر + ومضة الشاشة
+    }
   }
   const raw = dmg * (ZONE_MULT[zone] != null ? 1 : 1);  // مضاعف المنطقة بيتحسب قبل كده في combat
   out.reduced = Math.round(raw * red);
@@ -384,6 +387,41 @@ export function repairArmor(kind) {
 
 // حماية الخوذة من الهايلايت (424) — الضربة من فوق بتروح للخوذة
 // 217: شريط الدرع منفصل عن شريط الصحة — نسبة السترة اللي فاضلة
+// ٧٦٠: لحظة كسر الخوذة/السترة — صوت قصف + ومضة. الأصوات من audio_free (مفيش عيّنة كسر
+// مخصّصة، فبنلفّ طبقتين: هيتة غليظة + كليك). الاستيراد ديناميكي عشان التستات ماتحمّلش صوت.
+export const ARMOR_BREAK_FADE_MS = 400;
+function armorBreakFx(kind, lvl) {
+  try {
+    import('./audio_free.js').then(af => {
+      try { af.hit({ rate: 0.55, volume: 1 }); } catch (e) {}
+      try { af.ui('toggle', { rate: 0.72, volume: 0.9 }); } catch (e) {}
+    }).catch(() => {});
+  } catch (e) {}
+  try { if (typeof window !== 'undefined' && window.__PHARMORBREAK) window.__PHARMORBREAK(kind, lvl); } catch (e) {}
+}
+
+// ٧٦٠: بوابة «ممنوع تضرب وانت بتتعالج» — combat.js بيرجّع للـmain.js إن الضرب مقفول
+export function healing() { return !!INV.heal; }
+export function healTaskLeft() {
+  const h = INV.heal;
+  return h ? Math.max(0, +(h.dur - h.t).toFixed(2)) : 0;
+}
+
+// ٧٦٠ (طلب الواجهة): حالة الخوذة والسترة للـHUD — {lvl, dur} زي ما وكيل الواجهة محتاج.
+// dur = المتاح حاليًا، max = الأصل، pct = نسبة الباقي، broken = خلص أو اتكسر.
+export function armorState() {
+  const one = k => {
+    const a = INV.equip[k];
+    if (!a || !(a.lvl > 0)) return null;
+    const max = +(a.max || 0);
+    const dur = Math.max(0, +(a.dur || 0));
+    return { lvl: a.lvl | 0, dur: Math.round(dur), max: Math.round(max),
+             pct: max > 0 ? +(Math.max(0, Math.min(1, dur / max))).toFixed(3) : 0,
+             broken: !!a.broken || !(dur > 0) };
+  };
+  return { helmet: one('helmet'), vest: one('vest') };
+}
+
 export function armorPct() {
   const v = INV.equip.vest;
   if (!v || v.broken || !(v.max > 0)) return 0;
@@ -1129,7 +1167,9 @@ const CSS = `
 /* قائمة الغنيمة القريبة: جنب شمال فوق شريط الصحة — مش في النص.
    كانت left:50% + translateX(-50%) فوق جسم اللاعب مباشرة وبتحجب الرؤية في وضع التصويب.
    العرض ≤42vw/170px عشان مركزها يفضل بعيد عن مركز الشاشة >25% من العرض. */
-#li-near{position:absolute;left:3vmin;bottom:9vmin;transform:none;width:min(52vw,200px);display:none}
+#li-near{position:absolute;left:calc(4vmin + 22vw);bottom:9vmin;transform:none;width:min(52vw,200px);display:none}
+/* ٧٦٠ (استعجال علي): القايمة كانت على العصا تحت شمال وبتغطيها. العصا دايرة ١٩.٧vw
+   على 4vmin من الشمال، فبنقعد القايمة على يمينها (نفس الصف بس بره الدايرة) — مش فوقها. */
 #li-near .row{display:flex;align-items:center;justify-content:space-between;gap:8px;
   background:#0b0b0bd9;border:1px solid #ffffff33;border-radius:12px;padding:8px 12px;margin-bottom:5px;font-size:14px;
   pointer-events:auto}
@@ -2084,7 +2124,7 @@ export function tick(dt, now) {
 export const api = {
   ITEMS, INV, CFG, AUTO, AUTO_USED_AMMO_ONLY,
   capacity, used, free, addItem, removeItem, count, setBackpack, equipArmor, absorb, repairArmor,
-  kgOf, weightUsed, weightCap, overweight, wouldOverflow, overflowTag, splitStack, armorPct, armorText, toggleAuto, autoList, renderArmor, tickEquip, levelColor, tickLabels, syncGearVisual, teamNeeds,
+  kgOf, weightUsed, weightCap, overweight, wouldOverflow, overflowTag, splitStack, armorPct, armorText, armorState, healing, healTaskLeft, toggleAuto, autoList, renderArmor, tickEquip, levelColor, tickLabels, syncGearVisual, teamNeeds,
   callDrop, flareAt, medDropDue, makeMedDropContents, makeArmorDropContents,
   useItem, tickHeal, boostSpeed, canUse, itemLabel, buildingKind, rollItem,
   spawnMapLoot, addWorld, removeWorld, deathBag, airdropAt, dropSpot, makeDropContents,

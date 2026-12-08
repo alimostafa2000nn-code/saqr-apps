@@ -221,5 +221,15 @@ ok(Math.abs(ar2.red - 0.40) < 1e-9, 'درع مستوى ٢ في الصدر: red =
 ok(Math.abs(ar2head.red - 0.30) < 1e-9, 'درع مستوى ٢ على الراس: red = 0.30 (خوذة مستوى ١)');
 ok(ar2leg.red === 0, 'الرجل مش متغطية: red = 0');
 
+/* ٧٦٠: بوابة «ممنوع تضرب وانت بتتعالج» */
+ok(CB.canFire().ok === true, 'من غير lootinv: الضرب مفتوح');
+const shared = await import('../src/shared.js');
+shared.register('lootinv', { healing: () => true, healTaskLeft: () => 2.4 });
+const cf = CB.canFire();
+ok(cf.ok === false && cf.why === 'healing', 'وانت بتتعالج: الضرب مقفول (' + JSON.stringify(cf) + ')');
+ok(Math.abs(cf.left - 2.4) < 0.01, 'باقي العلاج ٢.٤ث');
+shared.register('lootinv', { healing: () => false, healTaskLeft: () => 0 });
+ok(CB.canFire().ok === true, 'بعد ما خلص: الضرب رجع');
+
 console.log('\n' + (fail ? 'FAILED ' + fail + ' / ' : 'ALL COMBAT TESTS PASSED (') + (pass + fail) + (fail ? '' : ' passed)'));
 process.exit(fail ? 1 : 0);

@@ -1411,15 +1411,22 @@ function applyHit(b, target, kind, dist) {
   const falloff = dist > 40 ? 0.85 : 1;
   const dmg = Math.round(wpnDmg(b) * falloff);
   b.dmgDone += dmg;
-  if (kind === 'player') { noteKiller(b); hurtPlayer(dmg, b); }
+  if (kind === 'player') { noteKiller(b, { dmg, dist, head: false }); hurtPlayer(dmg, b); }
   else hurtBot(target, dmg, b);
 }
 
 // اسم ومكان اللي قتلك — شاشة الموت بتقراه (deathscreen.js)
-function noteKiller(b) {
+function noteKiller(b, info) {
   try {
     const ds = get('deathscreen');
-    if (ds && ds.noteKiller) ds.noteKiller(b && b.name, b && b.x, b && b.z);
+    if (!ds || !ds.noteKiller) return;
+    const wp = b && b.wpn ? (b.wpn.ar || b.wpn.id || b.wpn.name || '') : '';
+    ds.noteKiller(b && b.name, b && b.x, b && b.z, {
+      weapon: String(wp || ''),
+      dmg: info && info.dmg != null ? Math.round(info.dmg) : null,
+      dist: info && info.dist != null ? Math.round(info.dist) : null,
+      head: !!(info && info.head),
+    });
   } catch (e) { /* ignore */ }
 }
 
