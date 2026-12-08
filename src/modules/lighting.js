@@ -13,7 +13,7 @@
 //   window.__LIGHT.setQuality('low'|'mid'|'high')
 //   window.__LIGHT.stats()                {quality, hour, sunEl, fps, meshes, textures}
 
-import { fogMixFor, SAND_HAZE } from './mapterrain.js';
+import { fogMixFor, SAND_HAZE, mapIdFromGlobals } from './mapterrain.js';
 import * as THREE from 'three';
 import { register, clamp, lerp, on, EV } from '../shared.js';
 import { sandGround } from './grounddetail.js';
@@ -1099,7 +1099,7 @@ function hazeLock() {
     S.scene.fog.color.copy(haze);
     /* ٩٣٧: في الساحة الضباب بيتحوّل لهوا ترابي دافي — الأزرق (0x749bc6) كان بيصبغ كل
        البعيد موف. البلدة زي ما هي بالظبط. اللون ده على الضباب بس، والسما بتفضل زي ما هي. */
-    const _mid = (() => { try { const m = window.__SCALED_MAP; return (m && m.meta && m.meta.map_id) || ''; } catch (e) { return ''; } })();
+    const _mid = mapIdFromGlobals(window);
     const _mix = fogMixFor(_mid);
     if (_mix > 0) S.scene.fog.color.lerp(_sandHaze, _mix);
     S.scene.fog.density = FOG_D;

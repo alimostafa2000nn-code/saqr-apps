@@ -85,6 +85,16 @@ function put(s, x, y, z, ry, sx, sy, sz, col, rx) {
   s.items.push({ x, y, z, ry: ry || 0, rx: rx || 0, sx: ax, sy: ay, sz: az, col: col == null ? 0xffffff : col });
 }
 
+// ٩٣٩: كل شجرة بلون وميل مختلفين — نفس الميل للجذع والتاج عشان ميبقوش مايلين في اتجاهين.
+const TREE_COLS = [0x6f8f4a, 0x5d7c3e, 0x7d9a55, 0x4f6b36];
+function treeLook(x, z) {
+  // ٩٣٩: من موضع الشجرة مش من R المشترك — عشان ما نزحلقش سلسلة العشوائية بتاعة كل البروبس
+  // (ده كان هيغيّر توزيع البلدة كلها).
+  const h = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1;
+  const h2 = Math.abs(Math.sin(x * 39.3467 + z * 11.135) * 24634.6345) % 1;
+  return { col: TREE_COLS[(h * TREE_COLS.length) | 0], lean: (h2 - 0.5) * 0.14 };
+}
+
 /* ٩١٢: خطة واجهة البيت كدالة نقية — تتختبر من غير مشهد ولا كانفس.
    العناصر اللي في SHELL_OWNS (شبابيك، باب، أعمدة أركان، والسقف/الجمالون) interiors بيبنيها
    على نفس المستطيل وبنفس الارتفاع، فباس الواجهة مايعيدهاش. النتيجة على بيت بلدة: خطة فاضية.
@@ -193,13 +203,18 @@ function leafTexture() {
   return t;
 }
 function acaciaCrownGeo() {
-  const parts = [];
-  for (let i = 0; i < 4; i++) {
-    const g = new THREE.PlaneGeometry(2, 2, 1, 1);
-    g.translate(0, 1, 0);
-    g.rotateY(i * Math.PI / 4);
-    parts.push(g);
-  }
+  /* ٩٣٩: التاج كان ٤ مستويات PlaneGeometry(2,2) متقاطعة — في الفريم بتقرا كروت خضرا مسطحة.
+     بقى ٦ كتل icosahedron متداخلة بأحجام وإزاحات غير متماثلة، بنفس ملمس الورق (leaf:true)
+     فبيبان كثيف ومبقع ومتطبّق مش شريحة. التكلفة: ٦ × ٢٠ = ١٢٠ مثلث للشجرة (كان ٨). */
+  const parts = [
+    blobGeo(0.60, 0.00, 0.14, 0.00, 0.95),
+    blobGeo(0.50, 0.34, 0.34, -0.14, 0.90),
+    blobGeo(0.45, -0.30, 0.28, 0.18, 0.90),
+    blobGeo(0.40, 0.06, 0.56, -0.30, 0.85),
+    blobGeo(0.34, -0.16, 0.74, 0.22, 0.85),
+    blobGeo(0.29, 0.30, 0.82, 0.10, 0.85),
+  ];
+  parts.forEach((g, i) => { g.rotateY(i * 0.7); g.rotateZ((i % 2 ? 1 : -1) * 0.05); });
   return mergeParts(parts, 'acaciaCrown');
 }
 function acaciaCrownGeoOld() {
@@ -656,15 +671,17 @@ function build() {
         if (roll < 0.16) {
           if (!treeFar(x, zz)) continue;
           const hgt = rr(4.0, 6.8), ry3 = rr(0, 6.28);
-          put(S.sets.acaciaTrunk, x, hgt / 2, zz, ry3, .95, hgt, .95);
-          put(S.sets.acaciaCrown, x, hgt * 0.92, zz, ry3, rr(2.2, 3.2), rr(.8, 1.15), rr(2.2, 3.2));
+          const _tl = treeLook(x, zz);
+          put(S.sets.acaciaTrunk, x, hgt / 2, zz, ry3, .95, hgt, .95, 0xffffff, _tl.lean);
+          put(S.sets.acaciaCrown, x, hgt * 0.92, zz, ry3, rr(2.2, 3.2), rr(.8, 1.15), rr(2.2, 3.2), _tl.col, _tl.lean);
         } else if (roll < 0.30) put(S.sets.bush, x, 0.34, zz, rr(0, 6.28), rr(.7, 1.2), rr(.5, .9), rr(.7, 1.2));
         else if (roll < 0.40) put(S.sets.grassTuft, x, 0.3, zz, rr(0, 6.28), rr(.9, 1.6), rr(.8, 1.4), rr(.9, 1.6));
         else if (roll < 0.48) {
           if (!treeFar(x, zz)) continue;
           const hgt = rr(3.2, 4.8), ry2 = rr(0, 6.28);
-          put(S.sets.acaciaTrunk, x, hgt / 2, zz, ry2, .9, hgt, .9);
-          put(S.sets.acaciaCrown, x, hgt * 0.92, zz, ry2, rr(1.8, 2.6), rr(.7, 1.0), rr(1.8, 2.6));
+          const _tl = treeLook(x, zz);
+          put(S.sets.acaciaTrunk, x, hgt / 2, zz, ry2, .9, hgt, .9, 0xffffff, _tl.lean);
+          put(S.sets.acaciaCrown, x, hgt * 0.92, zz, ry2, rr(1.8, 2.6), rr(.7, 1.0), rr(1.8, 2.6), _tl.col, _tl.lean);
         }
         else if (roll < 0.58) put(S.sets.crate, x, 0.5, zz, rr(0, 6.28), rr(.8, 1.25), rr(.7, 1.1), rr(.8, 1.25));
         else if (roll < 0.68) put(S.sets.barrel, x, 0.48, zz, rr(0, 6.28));
@@ -730,8 +747,9 @@ function build() {
         else if (roll < 0.82) put(S.sets.grassTuft, x, 0.3, zz, rr(0, 6.28), rr(.9, 1.7), rr(.8, 1.5), rr(.9, 1.7));
         else {
           const hgt = rr(3.0, 4.6), ry2 = rr(0, 6.28);
-          put(S.sets.acaciaTrunk, x, hgt / 2, zz, ry2, .85, hgt, .85);
-          put(S.sets.acaciaCrown, x, hgt * 0.92, zz, ry2, rr(1.7, 2.5), rr(.7, 1.0), rr(1.7, 2.5));
+          const _tl = treeLook(x, zz);
+          put(S.sets.acaciaTrunk, x, hgt / 2, zz, ry2, .85, hgt, .85, 0xffffff, _tl.lean);
+          put(S.sets.acaciaCrown, x, hgt * 0.92, zz, ry2, rr(1.7, 2.5), rr(.7, 1.0), rr(1.7, 2.5), _tl.col, _tl.lean);
         }
       }
     }
@@ -847,8 +865,9 @@ function build() {
         else if (roll < 0.72) put(S.sets.bush, x, 0.34, zz, rr(0, 6.28), rr(.6, 1.1), rr(.45, .8), rr(.6, 1.1));
         else if (roll < 0.88) {
           const hgt = rr(3.4, 5.2), ry2 = rr(0, 6.28);
-          put(S.sets.acaciaTrunk, x, hgt / 2, zz, ry2, 1, hgt, 1);
-          put(S.sets.acaciaCrown, x, hgt * 0.92, zz, ry2, rr(2.0, 2.9), rr(.75, 1.05), rr(2.0, 2.9));
+          const _tl = treeLook(x, zz);
+          put(S.sets.acaciaTrunk, x, hgt / 2, zz, ry2, 1, hgt, 1, 0xffffff, _tl.lean);
+          put(S.sets.acaciaCrown, x, hgt * 0.92, zz, ry2, rr(2.0, 2.9), rr(.75, 1.05), rr(2.0, 2.9), _tl.col, _tl.lean);
           put(S.sets.acaciaCrown, x + rr(-.3, .3), hgt * 1.12, zz + rr(-.3, .3), ry2 + 0.7, rr(1.1, 1.7), rr(.5, .8), rr(1.1, 1.7));
         } else put(S.sets.dryShrub, x, 0.3, zz, rr(0, 6.28), rr(.8, 1.3), rr(.6, 1), rr(.8, 1.3));
       } else if (roll < 0.30) {
