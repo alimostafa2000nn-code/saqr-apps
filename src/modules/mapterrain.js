@@ -40,7 +40,10 @@ export function groundMeshMatches(gp, g, pos) {
 }
 
 let GROUND_OVERRIDE = null;   // من meta.ground_look في الماب
-export function setGroundLook(v) { GROUND_OVERRIDE = (v === 'grass' || v === 'sand' || v === 'dirt') ? v : null; }
+/* ٩٥٠: 'paving' — أرض حجر/طوب أحمر-بني للساحة (مرجع علي: أرضية حجر حمرا مش رمل).
+   نفس حبيبات الرمل الإجرائية بس بتلوينة حمرا-بنية وsat واطي، عشان الماب بس. */
+export const PAVING_LOOK = { sat: 0.22, tint: [1.02, 0.60, 0.44] };
+export function setGroundLook(v) { GROUND_OVERRIDE = (v === 'grass' || v === 'sand' || v === 'dirt' || v === 'paving') ? v : null; }
 
 export function groundLook(mapId, kind, id) {
   /* ٩٤٣: arena_floor هي البلاطة اللي arenaRing بيحطها فوق ground_main (world.js:742، نوعها
@@ -48,6 +51,7 @@ export function groundLook(mapId, kind, id) {
      ده اللي كان بيمنع الأرض الخضرا من الظهور في الكادر. بقت أرضية أساسية برضه. */
   const main = id === 'ground_main' || id === 'arena_floor';
   // لو الماب حدد شكل الأرض (meta.ground_look) — نستخدمه بدل قاعدة الساحة. ماب تاني = زي الأصل.
+  if (GROUND_OVERRIDE === 'paving') return { look: 'sand', sat: PAVING_LOOK.sat, tint: PAVING_LOOK.tint.slice() };
   if (GROUND_OVERRIDE) return { look: GROUND_OVERRIDE, sat: GROUND_OVERRIDE === 'grass' ? GRASS_LOOK.sat : SAND_LOOK.sat, tint: (GROUND_OVERRIDE === 'grass' ? GRASS_LOOK.tint : SAND_LOOK.tint).slice() };
   const grass = isSahaMap(mapId) && (kind === 'sand' || kind === 'default' || main);
   return grass ? { look: 'grass', sat: GRASS_LOOK.sat, tint: GRASS_LOOK.tint.slice() }

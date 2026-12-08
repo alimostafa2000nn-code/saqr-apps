@@ -18,10 +18,10 @@
     ],
     "tint_wall": 0.8,
     "wall_tex": {
-      "wood_dark": "tex_plank_dark.jpg",
+      "wood_dark": "wood_planks_dirt_color.jpg",
       "metal_blue": "tex_corrugated.jpg"
     },
-    "ground_look": "sand"
+    "ground_look": "paving"
   },
   "bounds": {
     "size_m": [
@@ -54,7 +54,7 @@
       ],
       "rotation_y": 0,
       "type": "ground",
-      "material": "concrete"
+      "material": "cracked_red"
     }
   ],
   "areas": [
@@ -115,7 +115,7 @@
         12
       ],
       "rotation_y": 0,
-      "material": "metal_blue",
+      "material": "wood_dark",
       "dress_material": true,
       "type": "workshop",
       "note": "الورشة مبنى واحد 18x12 (قرار الوالد: 26x18 كبير على ساحة 64x64). interiors بتبني الحيطة والسقف والأرضية والباب."
@@ -166,134 +166,6 @@
   "walls": [],
   "cover": [
     {
-      "id": "ring_block_0",
-      "type": "block",
-      "position": [
-        18.48,
-        0,
-        7.65
-      ],
-      "size": [
-        2.4,
-        1.2,
-        1.2
-      ],
-      "rotation_y": 22.5,
-      "material": "concrete"
-    },
-    {
-      "id": "ring_block_1",
-      "type": "block",
-      "position": [
-        7.65,
-        0,
-        18.48
-      ],
-      "size": [
-        2.4,
-        1.2,
-        1.2
-      ],
-      "rotation_y": 67.5,
-      "material": "concrete"
-    },
-    {
-      "id": "ring_block_2",
-      "type": "block",
-      "position": [
-        -7.65,
-        0,
-        18.48
-      ],
-      "size": [
-        2.4,
-        1.2,
-        1.2
-      ],
-      "rotation_y": 112.5,
-      "material": "concrete"
-    },
-    {
-      "id": "ring_block_3",
-      "type": "block",
-      "position": [
-        -18.48,
-        0,
-        7.65
-      ],
-      "size": [
-        2.4,
-        1.2,
-        1.2
-      ],
-      "rotation_y": 157.5,
-      "material": "concrete"
-    },
-    {
-      "id": "ring_block_4",
-      "type": "block",
-      "position": [
-        -18.48,
-        0,
-        -7.65
-      ],
-      "size": [
-        2.4,
-        1.2,
-        1.2
-      ],
-      "rotation_y": 22.5,
-      "material": "concrete"
-    },
-    {
-      "id": "ring_block_5",
-      "type": "block",
-      "position": [
-        -7.65,
-        0,
-        -18.48
-      ],
-      "size": [
-        2.4,
-        1.2,
-        1.2
-      ],
-      "rotation_y": 67.5,
-      "material": "concrete"
-    },
-    {
-      "id": "ring_block_6",
-      "type": "block",
-      "position": [
-        7.65,
-        0,
-        -18.48
-      ],
-      "size": [
-        2.4,
-        1.2,
-        1.2
-      ],
-      "rotation_y": 112.5,
-      "material": "concrete"
-    },
-    {
-      "id": "ring_block_7",
-      "type": "block",
-      "position": [
-        18.48,
-        0,
-        -7.65
-      ],
-      "size": [
-        2.4,
-        1.2,
-        1.2
-      ],
-      "rotation_y": 157.5,
-      "material": "concrete"
-    },
-    {
       "id": "ring_container_0",
       "type": "container",
       "position": [
@@ -307,7 +179,7 @@
         2.5
       ],
       "rotation_y": 45,
-      "material": "wood_dark"
+      "material": "container_beige"
     },
     {
       "id": "ring_container_1",
@@ -323,7 +195,7 @@
         2.5
       ],
       "rotation_y": 135,
-      "material": "metal_blue"
+      "material": "container_navy"
     },
     {
       "id": "ring_container_2",
@@ -339,7 +211,7 @@
         2.5
       ],
       "rotation_y": 45,
-      "material": "wood_dark"
+      "material": "container_beige"
     },
     {
       "id": "ring_container_3",
@@ -355,199 +227,167 @@
         2.5
       ],
       "rotation_y": 135,
-      "material": "metal_blue"
+      "material": "container_navy"
     },
     {
-      "id": "ring_jersey_0",
-      "type": "jersey",
+      "id": "lane_0",
       "position": [
-        -11,
+        -14.0,
         0,
-        -12
+        11.5
       ],
       "size": [
-        4,
-        1.0,
-        0.6
+        6.06,
+        2.59,
+        2.44
       ],
       "rotation_y": 0,
-      "material": "concrete"
+      "type": "container",
+      "material": "container_green"
     },
     {
-      "id": "ring_jersey_1",
-      "type": "jersey",
+      "id": "lane_1",
       "position": [
-        11,
+        -6.5,
         0,
-        -12
+        11.5
       ],
       "size": [
-        4,
-        1.0,
-        0.6
+        6.06,
+        2.59,
+        2.44
       ],
       "rotation_y": 0,
-      "material": "concrete"
+      "type": "container",
+      "material": "container_beige"
     },
     {
-      "id": "ring_jersey_2",
-      "type": "jersey",
+      "id": "lane_2",
       "position": [
-        -11,
+        6.5,
         0,
-        12
+        11.5
       ],
       "size": [
-        4,
-        1.0,
-        0.6
+        6.06,
+        2.59,
+        2.44
       ],
       "rotation_y": 0,
-      "material": "concrete"
+      "type": "container",
+      "material": "container_green"
     },
     {
-      "id": "ring_jersey_3",
-      "type": "jersey",
+      "id": "lane_3",
       "position": [
-        11,
+        14.0,
         0,
-        12
+        11.5
       ],
       "size": [
-        4,
-        1.0,
-        0.6
+        6.06,
+        2.59,
+        2.44
       ],
       "rotation_y": 0,
-      "material": "concrete"
+      "type": "container",
+      "material": "container_navy"
     },
     {
-      "id": "lane_wall_0",
-      "type": "wall",
+      "id": "lane_4",
       "position": [
-        -16,
+        -14.0,
         0,
-        0
+        -11.5
       ],
       "size": [
-        5,
-        1.9,
-        0.45
-      ],
-      "rotation_y": 90,
-      "material": "mud_brick"
-    },
-    {
-      "id": "lane_wall_1",
-      "type": "wall",
-      "position": [
-        16,
-        0,
-        0
-      ],
-      "size": [
-        5,
-        1.9,
-        0.45
-      ],
-      "rotation_y": 90,
-      "material": "mud_brick"
-    },
-    {
-      "id": "sandbag_0",
-      "type": "sandbag",
-      "position": [
-        0,
-        0,
-        -13
-      ],
-      "size": [
-        3,
-        1.1,
-        1.0
+        6.06,
+        2.59,
+        2.44
       ],
       "rotation_y": 0,
-      "material": "sand"
+      "type": "container",
+      "material": "container_green"
     },
     {
-      "id": "sandbag_1",
-      "type": "sandbag",
+      "id": "lane_5",
       "position": [
+        -6.5,
         0,
-        0,
-        13
+        -11.5
       ],
       "size": [
-        3,
-        1.1,
-        1.0
+        6.06,
+        2.59,
+        2.44
       ],
       "rotation_y": 0,
-      "material": "sand"
+      "type": "container",
+      "material": "container_beige"
     },
     {
-      "id": "crates_0",
-      "type": "crates",
+      "id": "lane_6",
       "position": [
-        -6,
+        6.5,
         0,
-        -20
+        -11.5
       ],
       "size": [
-        1.6,
-        1.4,
-        1.6
+        6.06,
+        2.59,
+        2.44
       ],
       "rotation_y": 0,
-      "material": "wood"
+      "type": "container",
+      "material": "container_navy"
     },
     {
-      "id": "crates_1",
-      "type": "crates",
+      "id": "lane_7",
       "position": [
-        6,
+        14.0,
         0,
-        -20
+        -11.5
       ],
       "size": [
-        1.6,
-        1.4,
-        1.6
+        6.06,
+        2.59,
+        2.44
       ],
-      "rotation_y": 30,
-      "material": "wood"
+      "rotation_y": 0,
+      "type": "container",
+      "material": "container_green"
     },
     {
-      "id": "crates_2",
-      "type": "crates",
+      "id": "lane_8",
       "position": [
-        -6,
+        -9.0,
         0,
-        20
+        16.5
       ],
       "size": [
-        1.6,
-        1.4,
-        1.6
+        6.06,
+        2.59,
+        2.44
       ],
-      "rotation_y": 60,
-      "material": "wood"
+      "rotation_y": 0,
+      "type": "container",
+      "material": "container_green"
     },
     {
-      "id": "crates_3",
-      "type": "crates",
+      "id": "lane_9",
       "position": [
-        6,
+        9.0,
         0,
-        20
+        16.5
       ],
       "size": [
-        1.6,
-        1.4,
-        1.6
+        6.06,
+        2.59,
+        2.44
       ],
-      "rotation_y": 90,
-      "material": "wood"
+      "rotation_y": 0,
+      "type": "container",
+      "material": "container_beige"
     }
   ],
   "trees": [],
@@ -851,5 +691,6 @@
     "اللودر بيرمي أي مبنى فوق حد معيّن على المسار الصغير (١٢ مبني نزلوا ٥)، فالهيكل ٤ مباني بس عشان مايتكسّرش.",
     "الغطا كله بأنواع المحرك: container, jersey, block, wall, sandbag, crates. الكونتينرات هي الغطا الأساسي زي الفيديوهات.",
     "سبان أ في الجنوب (z = -26) وسبان ب في الشمال (z = +26)، الفريقين متقابلين ومفصولين ٥٢ متر."
-  ]
+  ],
+  "catwalk": []
 }

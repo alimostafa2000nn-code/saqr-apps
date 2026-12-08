@@ -145,7 +145,8 @@ export const MAT = {
   // ٩٤٦: مواد الساحة — كانت مضافة في MAT المعلّق تحت (سطر ~٣٠١) ومش موجودة في الـMAT الحقيقي،
   // فـkeepMat() كانت بترجع false وdressBuildings بتستبدل مادة كل مبنى بجص.
   wood_dark: 0x6b4a2f, metal_blue: 0x3f5c73,
-  container_red: 0x8a3a2e, container_green: 0x3f5a3a, container_grey: 0x7d8288,
+  container_red: 0x8a3a2e, container_green: 0x5d6b3e, container_grey: 0x7d8288,
+  container_beige: 0xb8a888, container_navy: 0x2f3a52,
 };
 
 // ٨١٣: خامات PBR مصوّرة (ambientCG, CC0) — www/textures/pbr/<set>_<slot>.jpg
@@ -169,8 +170,16 @@ export const PBR_FOR = {
   concrete_floor: { file: 'concrete', tile: 4, tint: 0xffffff, rough: 1.0, metal: 0.00 },
   brick_wall:     { file: 'concrete', tile: 4, tint: 0xd8cdbd, rough: 1.0, metal: 0.00 },
   container_blue: { file: 'metal',    tile: 2, tint: 0x2f6fa8, rough: 1.0, metal: 1.00, metalMap: true },
+  container_green: { dir: 'assets/env/tex/', file: 'rusty_corrugated_iron', rep: 2, tile: 2, tint: 0x7d8f52, rough: 1.0, metal: 0.85 },
+  container_beige: { dir: 'assets/env/tex/', file: 'rusty_corrugated_iron', rep: 2, tile: 2, tint: 0xd8c8a8, rough: 1.0, metal: 0.85 },
+  container_navy:  { dir: 'assets/env/tex/', file: 'rusty_corrugated_iron', rep: 2, tile: 2, tint: 0x4a5878, rough: 1.0, metal: 0.85 },
   plaster_orange: { file: 'metal',    tile: 2, tint: 0xc98a4a, rough: 1.0, metal: 1.00, metalMap: true },
   dirt:           { file: 'ground',   tile: 6, tint: 0xffffff, rough: 1.0, metal: 0.00 },
+  cracked_red:    { dir: 'assets/env/tex/', file: 'cracked_red_ground', rep: 6, tile: 6, tint: 0xffffff, rough: 1.0, metal: 0.00 },
+  sand_fine:      { dir: 'assets/env/tex/', file: 'sand_01',            rep: 8, tile: 6, tint: 0xffffff, rough: 1.0, metal: 0.00 },
+  wall_concrete:  { dir: 'assets/env/tex/', file: 'concrete_wall_006',  rep: 2, tile: 4, tint: 0xffffff, rough: 1.0, metal: 0.00 },
+  brick_pavers:   { dir: 'assets/env/tex/', file: 'red_brick_pavers',   rep: 4, tile: 4, tint: 0xffffff, rough: 1.0, metal: 0.00 },
+
 };
 // ٨٧٦: خشب مبيّض. wood_color.jpg متوسطه (89,51,19) ولمعانه ٥٧ — جوزي غامق، والـtint الأبيض
 // هو أقصى حاجة ممكنة (الـtint بيضرب فمستحيل يفتّح). فبنعيد رسم الصورة على كانفس بمنحنى رفع
@@ -196,7 +205,9 @@ function bleachCanvas(img) {
 }
 const ASSET_PBR = 'textures/pbr/';
 const PBR_CACHE = {};
-function pbrFile(kind, slot) { const c = PBR_FOR[kind]; return ASSET_PBR + ((c && c.file) || kind) + '_' + slot + '.jpg'; }
+/* ٩٥٢: مسار التكستشر لكل مادة. الافتراضي textures/pbr/، وأي مادة تحدد `dir` بتاخد ملفاتها
+   من مكان تاني (باندل الأصول الجديد في assets/env/tex/ بنفس تسمية <file>_color/_normal/_rough). */
+function pbrFile(kind, slot) { const c = PBR_FOR[kind]; const base = (c && c.dir) ? c.dir : ASSET_PBR; return base + ((c && c.file) || kind) + '_' + slot + '.jpg'; }
 function pbrTextures(kind) {
   const cfg = PBR_FOR[kind]; if (!cfg) return null;
   if (PBR_CACHE[kind]) return PBR_CACHE[kind];
@@ -2830,9 +2841,28 @@ export function buildMapGeometry(ctx, j) {
   // قاعدة A كانت من غير غطا ولا كوليجن، وقاعدة B فيها الغطا. اتشال، والقاعدة دلوقتي
   // إن مفيش غطا جوّه ٣م من أي سبان — ومقيسة على الـ٨ سبانات (spawnClear).
   for (const o of j.cover) {
-
+    const _kind = o.material || 'default';
+    const _col = o.material ? mcol(o.material) : 0x8a7a5a;
+    /* ٩٥١: الكوفر المابي من نوع container كان بيتحول صندوق أملس واحد. دلوقتي بيتبني بجيومتري
+       الحاوية — ٥ أجزاء (جسم، كاب سقف بارز، عمودين طرف، وش باب غاطس) — نفس فكرة CAT.container
+       في cover.js. التصادم بيفضل صندوق واحد بنفس البصمة، فمفيش تغيير في اللعب. */
+    if (o.type === 'container' && o.size) {
+      const w = o.size[0], h = o.size[1], d = o.size[2];
+      const ry = (o.rotation_y || 0) * Math.PI / 180, cs = Math.cos(ry), sn = Math.sin(ry);
+      const X = o.position[0], Y = o.position[1], Z = o.position[2];
+      const put = (lx, ly, lz, sw, sh, sd) => addBox(ctx, batch,
+        { position: [X + lx * cs + lz * sn, Y + ly, Z - lx * sn + lz * cs], size: [sw, sh, sd], rotation_y: o.rotation_y || 0 },
+        _col, false, _kind);
+      put(0, 0, 0, w * 0.97, h - 0.18, d * 0.92);                   // الجسم
+      put(0, h - 0.14, 0, w, 0.14, d);                              // كاب السقف (بروز ٣سم)
+      put(w / 2 - 0.11, 0.02, 0, 0.22, h - 0.12, d * 0.99);         // عمود طرف يمين
+      put(-(w / 2 - 0.11), 0.02, 0, 0.22, h - 0.12, d * 0.99);      // عمود طرف شمال
+      put(0, 0.06, d / 2 - 0.04, w * 0.93, h * 0.86, 0.08);         // وش الباب غاطس
+      ctx.boxes.push({ x: X, z: Z, w, d, r: ry, h, k: _kind });
+      continue;
+    }
     // لون الغطا: لو العنصر له مادة بنستخدمها، وإلا اللون القديم — عشان الصندوق يبان مختلف عن البرميل
-    addBox(ctx, batch, o, o.material ? mcol(o.material) : 0x8a7a5a, true, o.material || 'default');
+    addBox(ctx, batch, o, _col, true, _kind);
   }
   // دمج كل صناديق النوع الواحد في ميش واحد
   // ٨٥٧: مجسمات الصخور الكبيرة — ميش واحد لكل الخريطة، الشكل صخرة والتصادم فضل بوكس فوق

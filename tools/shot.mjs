@@ -67,7 +67,7 @@ if (has('help') || has('h') || (!A.length)) {
   --keep     يسيب البراوزر مفتوح (تشخيص)`);
   process.exit(0);
 }
-const SETTLE0 = +arg('settle', 8) * 1000, SETTLE1 = 2500;
+const SETTLE0 = +arg('settle', 6) * 1000, SETTLE1 = 2500;
 const STAMP = arg('stamp', '');
 const PORT = 11000 + Math.floor(Math.random() * 400);
 const T0 = Date.now(); const log = (m, o) => console.log('T+' + ((Date.now() - T0) / 1000).toFixed(1) + ' ' + m + (o ? ' ' + JSON.stringify(o) : ''));
@@ -92,7 +92,15 @@ try {
     localStorage.setItem('maydan_view', 'tps');
   } catch (e) {} });
   await p.goto('http://127.0.0.1:' + PORT + '/index.html', { waitUntil: 'domcontentloaded', timeout: 60000 }); log('goto');
-  await p.waitForFunction('window.__START_MATCH', { timeout: 60000, polling: 250 }); log('api');
+  /* استقصاء بدل waitForFunction: الصفحة بتعمل reload بعد ما الأصول تكبر، والـreload
+     بيفصل الـframe فـwaitForFunction بترجع «frame got detached». الاستقصاء بيمسك نفسه. */
+  let apiOk = false;
+  for (let i = 0; i < 90 && !apiOk; i++) {
+    try { apiOk = await p.evaluate(() => typeof window.__START_MATCH === 'function'); } catch (e) {}
+    if (!apiOk) await sleep(1000);
+  }
+  if (!apiOk) throw new Error('__START_MATCH مش موجود بعد ٩٠ ثانية');
+  log('api');
   const st = await p.evaluate(async (m) => { try { await window.__START_MATCH(m, { players: 1, bots: 2 }); return 'ok'; } catch (e) { return 'err ' + ((e && e.message) || e); } }, MAP);
   log('start', { st });
   await sleep(SETTLE0); log('settled');
