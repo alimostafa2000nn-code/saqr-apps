@@ -268,8 +268,11 @@ function updateHUD(){
   hudUpdate(P,W);
   try{
     const md=modes.state()||{};
+    // نمط النار بيتقرأ من موديول weapons (اللي بيملك الحالة) وبيتبعت للـHUD عشان يرسم الزرار
+    let _fm=null,_fms=null;
+    try{const _w=window.__WPN;if(_w){_fm=_w.mode?_w.mode():null;_fms=_w.modes?_w.modes(W.id):null}}catch(e){}
     updatePhud({P,W,bots,boxes,bounds:BND,zone:md.zone||null,points:md.points||[],mapJson:MAPJSON,loot,
-      crouchOk:true,grounded:!!P.grounded});
+      crouchOk:true,grounded:!!P.grounded,fireMode:_fm,fireModes:_fms});
   }catch(e){}
 }
 ['hp','ammo','wname'].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display='none'});

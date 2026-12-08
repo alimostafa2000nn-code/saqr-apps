@@ -259,6 +259,11 @@ ok(ATTmod.isLocked('m416', 'laser') === false, 'بعد شيل الاقتصاد: 
   ok(modesOf('sks') === null, 'SKS فردي أصلاً → مفيش تشيب أنماط');
   ok(modesOf('famas').join() === 'auto,burst3', 'FAMAS محتفظ بأنماطه المكتوبة (رشقة ٣)');
   ok(modesOf('mk47').join() === 'burst2,single', 'Mk47 محتفظ بأنماطه (رشقة ٢)');
+  ok(modesOf('m16a4').join() === 'burst3,single', 'M16A4 زي ببجي: رشقة ٣ + فردي');
+  ok(modesOf('m249').join() === 'auto', 'M249 آلي بس، مفيش تبديل نمط');
+  ok(modesOf('dp28').join() === 'auto', 'DP-28 آلي بس');
+  ok(modesOf('awm') === null, 'AWM فردي → مفيش زرار نمط');
+  ok(modesOf('m416').join() === 'auto,single', 'M416 آلي/فردي');
 }
 
 /* ---------- ٦٣: وقت التلقيم (فاضي أطول من نص) ---------- */
