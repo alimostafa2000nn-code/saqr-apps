@@ -1382,6 +1382,9 @@ export function slimSleeves(root, k) {
    كان بيخلي الصوابع تطفو جانب الإيد)، وده اتقاس بالفريم قبل وبعد.
    القطع بتتعلّق بالعظمة بـattach فبتتبع الأنيميشن. */
 export const EXTRA_STATS = { models: 0, fingers: 0, boots: 0 };
+// فلاج: صناديق الصوابع (٣٠×١٤ مم) مش بتتعمل خالص — الجوانتي في الموديل فيه صوابع.
+// true ترجّعها. النعل مش مشمول، سايبه بقصد.
+const FINGER_BOXES = false;
 const FINGER_MAT = new THREE.MeshLambertMaterial({ color: 0x7d6d4d, roughness: 1, metalness: 0 });
 const SOLE_MAT = new THREE.MeshLambertMaterial({ color: 0x4a4034, roughness: 0.95, metalness: 0 });
 
@@ -1450,7 +1453,7 @@ export function upgradeBodyExtras(root) {
       const b = (a + 1) % 3, c = (a + 2) % 3;
       const spread = Math.min(0.021, Math.max(0.013, ext[b] * 0.26));
       const len = 0.030, th = 0.014;
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < 4 && FINGER_BOXES; i++) {
         const dims = [th, th, th]; dims[a] = len;
         const mesh = new THREE.Mesh(new THREE.BoxGeometry(dims[0], dims[1], dims[2]), FINGER_MAT);
         const p = [0, 0, 0];
