@@ -58,15 +58,26 @@ const horizon = (sd, dayK, warmW) => {
   const ab = 0.92 * dayK * (1 - 0.5 * sd);
   return uHor.map((v, i) => v * ab + hz[i] * (1 - ab));
 };
-const expDay = presetExp * midExp * EXPO_K;
+// ٩٠٠: التعريض الحقيقي مش الـpreset العالي. الافتراضي المخزّن mid (1.05) — والمقاس على
+// الصفحة الحقيقية 0.997، يعني mid × tod 0.95 × EXPO_K 1.00 من غير HDRI (__EXPO_K).
+const midPresetExp = +(src.match(/mid:  \{[^}]*exposure: ([\d.]+)/) || [])[1];
+const expReal = midPresetExp * midExp * EXPO_K;
+const expDay = expReal;
 const warmMid = +warm[1] + +warm[2] * Math.max(0, Math.min(1, 1 - 0.90 * 2.6));   // k عند sd=0.90 = 0
 const mid = chain(horizon(0.90, 1.0, warmMid), expDay);
+const midHigh = chain(horizon(0.90, 1.0, warmMid), presetExp * midExp * EXPO_K);
 const fogCol = rgbOf(uBase).map((v, i) => Math.round(srgb(uHor[i])));
 const ring = [94, 136, 174];   // الحلقة البعيدة بعد ضباب ٦٩٪ + ACES + grade (محسوبة في vis-895)
 console.log('   الضباب: ' + JSON.stringify(fogCol) + ' L=' + lum(fogCol));
-console.log('   أفق الظهر: ' + JSON.stringify(mid) + ' L=' + lum(mid) + '  (كان 182)');
+console.log('   التعريض الحقيقي: mid ' + midPresetExp + ' × tod ' + midExp + ' × ' + EXPO_K + ' = ' + expReal.toFixed(3));
+console.log('   أفق الظهر على التعريض الحقيقي: ' + JSON.stringify(mid) + ' L=' + lum(mid) + '  (كان 182)');
+console.log('   ونفس الأفق على preset عالي (' + (presetExp * midExp * EXPO_K).toFixed(3) + '): ' + JSON.stringify(midHigh) + ' L=' + lum(midHigh));
+// الصفحة الحقيقية قاست 0.997؛ الجدول عند h=12.0 بالظبط بيدّي 1.05×0.94 = 0.987، والفرق ١٪
+// هو تداخل tod عند ساعة الشمس الفعلية مش قيمة في الجدول. الهامش ٢٪.
+ok(Math.abs(expReal - 0.997) < 0.02, 'التعريض المحسوب قريب من 0.997 المقاس على الصفحة: ' + expReal.toFixed(3));
 console.log('   الحلقة المضبّبة: ' + JSON.stringify(ring) + ' L=' + lum(ring));
-ok(lum(mid) < 150, 'أفق الظهر أقل من ١٥٠: L=' + lum(mid));
+ok(lum(mid) < 150, 'أفق الظهر أقل من ١٥٠ على التعريض الحقيقي: L=' + lum(mid));
+ok(lum(midHigh) < 150, 'وكمان على preset عالي: L=' + lum(midHigh));
 ok(Math.abs(lum(mid) - lum(ring)) <= 15, 'وقريب من الحلقة اللي قدامه (±١٥): فرق ' + Math.abs(lum(mid) - lum(ring)));
 ok(mid[2] > mid[0], 'الأفق أزرق مش كريمي (B ' + mid[2] + ' > R ' + mid[0] + ')');
 

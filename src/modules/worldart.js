@@ -58,6 +58,14 @@ function winTint(seq) {
   c.setRGB(cl(0.88 + u * 0.12), cl(0.92 + u * 0.08), cl(0.96 - u * 0.10));
   return c;
 }
+/* ٨٩٩: لوح سور واحد بمحور عشوائي كان بيقف لوحده في نص الشارع. الصف القصير (٢–٣ ألواح) بيلزق
+   على الأرض بنفس حساب ٨٩٦: قاعدة اللوح = 0.475×sy − 0.05، والتباعد 2.2×0.96 = 2.112م. */
+function fenceRun(x, z, ry, n) {
+  const len = n || 2;
+  for (let k = 0; k < len; k++) {
+    put(S.sets.fence, x + Math.cos(ry) * k * 2.112, 0.475 - 0.05, z + Math.sin(ry) * k * 2.112, ry);
+  }
+}
 function put(s, x, y, z, ry, sx, sy, sz, col, rx) {
   let ax = sx == null ? 1 : sx, ay = sy == null ? 1 : sy, az = sz == null ? 1 : sz;
   // ٧٥٣: تاج الشجر كان بيتسحق من الاستدعاء نفسه — sx ١.٨–٣.٢ وsy ٠.٧–١.١٥،
@@ -574,9 +582,9 @@ function build() {
           }
         }
         else if (roll < 0.88) put(S.sets.rock, x, 0.2, zz, rr(0, 6.28), rr(.4, .9), rr(.35, .7), rr(.4, .9));
-        else put(S.sets.fence, x, 0.48, zz, rr(0, 3.14));
+        else fenceRun(x, zz, rr(0, 3.14), 2 + Math.floor(R.r() * 2));   // ٨٩٩: صف بدل لوح
       } else if (z.id === 'farm') {
-        if (roll < 0.30) put(S.sets.fence, x, 0.48, zz, R.r() < 0.5 ? 0 : Math.PI / 2);
+        if (roll < 0.30) fenceRun(x, zz, R.r() < 0.5 ? 0 : Math.PI / 2, 2 + Math.floor(R.r() * 2));   // ٨٩٩: نفس السطر التاني
         else if (roll < 0.46) put(S.sets.barrel, x, 0.48, zz, rr(0, 6.28), 1.3, 1.3, 1.3, 0xd8c07a);
         else if (roll < 0.62) {
           const hgt = rr(4.2, 6.4);
