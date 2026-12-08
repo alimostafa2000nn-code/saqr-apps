@@ -15,7 +15,7 @@ ok(fars.every(f => f > 0.3 && f < 1), 'كل الطبقات جوه الـ far pla
 ok(Math.round(600*fars[0]) === 280 && Math.round(600*fars[1]) === 310 && Math.round(600*fars[2]) === 340, 'المسافات ٢٨٠/٣١٠/٣٤٠م جوه مدى الضباب');
 ok(/transparent: true, opacity: 1/.test(src), 'الماتيريال شفاف عشان يترسم بعد lighting_atmos');
 ok(/wa_mountains/.test(src) && /wa_mtn/.test(src), 'الأسماء اتسجلت في المشهد');
-ok(/fog: false/.test(src), 'الجبال مش متأثرة بالضباب');
+ok(/color: lay\.col, fog: true/.test(src) && !/color: lay\.col, fog: false/.test(src), 'الجبال بتاخد ضباب (vis-66: كان fog:false واتشال)');
 console.log('');
 console.log(fail === 0 ? 'ALL HORIZON TESTS PASSED (' + pass + ')' : 'HORIZON FAILED (' + pass + ' ok, ' + fail + ' fail)');
 if (fail) process.exitCode = 1;
