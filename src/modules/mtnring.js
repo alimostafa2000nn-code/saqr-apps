@@ -4,7 +4,7 @@
 // بدل ما يخلص في خط حاد. الشفافية مجانية لأن مادة الجبال transparent أصلاً.
 import * as THREE from 'three';
 
-export const MTN_FADE = 0.12;
+export const MTN_FADE = 0.15;
 export const MTN_BASE_Y = -80;
 
 export function mtnRing(lay, rnd) {

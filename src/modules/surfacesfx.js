@@ -2,6 +2,7 @@
 // الصوت متولّد بـWebAudio جوه الوحدة، فمفيش اعتماد على ملفات خطوات ناقصة.
 import { register, game, clamp } from '../shared.js';
 import { surfaceAt } from './world.js';
+import { isRunning } from './runstate.js';
 import { getCtx } from '../audio.js';
 
 // بصمة كل سطح: نوع الفلتر، التردد، Q، مدة الضربة، نغمة جسم اختيارية.
@@ -118,7 +119,7 @@ register('surfacesfx', {
     lastX = P.x; lastZ = P.z;
     if (d <= 0 || d > 5) return;                  // وقف أو انتقال مفاجئ (تيليبورت): ما نعدّش خطوات
     acc += d;
-    const run = !!(game.keys && (game.keys.ShiftLeft || game.keys.ShiftRight));
+    const run = isRunning(P, game.keys);   // ٩٣٨: sprint/السرعة، مش Shift
     const stride = run ? 2.1 : 1.7;               // نفس طول الخطوة اللي في main.js
     if (acc >= stride) { acc = 0; step(currentSurface(P.x, P.z), run, 1, floorAt(P)); }
   },

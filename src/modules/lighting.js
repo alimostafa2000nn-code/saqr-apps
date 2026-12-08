@@ -13,11 +13,13 @@
 //   window.__LIGHT.setQuality('low'|'mid'|'high')
 //   window.__LIGHT.stats()                {quality, hour, sunEl, fps, meshes, textures}
 
+import { fogMixFor, SAND_HAZE } from './mapterrain.js';
 import * as THREE from 'three';
 import { register, clamp, lerp, on, EV } from '../shared.js';
 import { sandGround } from './grounddetail.js';
 // ٩٠٨: نفس تعريف world.js بالظبط — الـpassين (PBR وlighting) لازم يتفقوا على مين بيملك أي نوع.
 import { FLAT_KINDS, pbrOwnsMesh, geomHasColors } from './world.js';
+const _sandHazeC = new THREE.Color(SAND_HAZE);   // ٩٣٧: هوا الصحرا في الساحة
 
 // معامل التعريض: main.js بيحطه لما سماء HDRI تشتغل (بيئة HDRI بتحسب إضاءة زيادة)
 // ٨٦٩: التعريض بقى من مصدر واحد. كان فيه رقمين مختلفين لنفس الحاجة: ١٫٠٦ عند إنشاء الريندرer
@@ -1091,9 +1093,15 @@ function hazeLock() {
   // حلقات الجبال على ٢٨٠/٣١٠/٣٤٠م (camera.far ٦٠٠ × farMul) — الأرقام اللي وصلتني ٥٦٠/٦٢٠/٦٨٠
   // دي القطر مش نصف القطر. عند ٠٫٠٠٣٢: ضباب ٥٥٪ / ٦٢٪ / ٦٩٪ على التلات حلقات.
   const FOG_D = 0.0032;
+  const _sandHaze = _sandHazeC;
   try {
     if (!S.scene.fog || !S.scene.fog.isFogExp2) S.scene.fog = new THREE.FogExp2(haze.getHex(), FOG_D);
     S.scene.fog.color.copy(haze);
+    /* ٩٣٧: في الساحة الضباب بيتحوّل لهوا ترابي دافي — الأزرق (0x749bc6) كان بيصبغ كل
+       البعيد موف. البلدة زي ما هي بالظبط. اللون ده على الضباب بس، والسما بتفضل زي ما هي. */
+    const _mid = (() => { try { const m = window.__SCALED_MAP; return (m && m.meta && m.meta.map_id) || ''; } catch (e) { return ''; } })();
+    const _mix = fogMixFor(_mid);
+    if (_mix > 0) S.scene.fog.color.lerp(_sandHaze, _mix);
     S.scene.fog.density = FOG_D;
   } catch (e) {}
   if (S.scene.background && S.scene.background.isColor) S.scene.background.copy(haze);

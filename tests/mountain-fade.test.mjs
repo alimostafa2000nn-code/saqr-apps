@@ -10,11 +10,11 @@ ok(MTN_FADE >= 0.10 && MTN_FADE <= 0.15, 'نسبة الذوبان في المد�
 ok(MTN_BASE_Y === -80, 'قاعدة الحلقة −٨٠م زي الأصل');
 
 // نفس أرقام الطبقات الحقيقية
-const LAYERS = [
-  { key: 'near', r: 280, hMin: 55, hMax: 115, seg: 84, seed: 4411 },
-  { key: 'mid', r: 310, hMin: 80, hMax: 150, seg: 64, seed: 8821 },
-  { key: 'far', r: 340, hMin: 105, hMax: 190, seg: 48, seed: 1237 },
-];
+/* ٩٣٧: الأرقام كانت مكتوبة هنا وبقت قديمة لما الارتفاعات اتظبطت في worldart.js.
+   بقيت بتتقري من السورس نفسه عشان الحارس ميبقاش بيحرس رقم قديم. */
+const LAYERS = [...W.matchAll(/\{ key: '(\w+)',\s*rMul: ([\d.]+),\s*farMul: ([\d.]+),\s*col: (0x[0-9A-Fa-f]{6}),\s*hMin: (\d+),\s*hMax: (\d+),\s*seg: (\d+),\s*seed: (\d+)\s*\}/g)]
+  .map(m => ({ key: m[1], r: Math.round(600 * +m[3]), hMin: +m[5], hMax: +m[6], seg: +m[7], seed: +m[8] }));
+ok(LAYERS.length === 3, 'الطبقات الثلاثة اتقرت من worldart.js: ' + LAYERS.map(l => l.key + ' ' + l.hMin + '-' + l.hMax + 'm').join(' / '));
 for (const lay of LAYERS) {
   const g = mtnRing(lay, rngOf(lay.seed));
   const P = g.attributes.position, C = g.attributes.color;

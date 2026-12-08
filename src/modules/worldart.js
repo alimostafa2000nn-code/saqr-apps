@@ -9,6 +9,7 @@
 // اللي بيستخدمها من بره: window.__WORLDART.stats() / rebuild() / setEnabled(bool)
 import * as THREE from 'three';
 import { mtnRing } from './mtnring.js';
+import { groundLook } from './mapterrain.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { register, registry } from '../shared.js';
 import { mapFor, SHELL_OWNS, shellOwns, dressLateMeshes } from './world.js';
@@ -1213,6 +1214,11 @@ function applyGroundTextures(j) {
     // الكانفس الناعم القديم (smoothSand) كان بيطلع لون واحد من غير أي حبيبات — ده بديله.
     if (kind === 'sand' || kind === 'dirt_road' || kind === 'default') {
       const sizeM = Math.max(g.size[0], g.size[2]);
+      /* ٩٣٧: الساحة بس بتاخد نجيلة — نفس مادة التفاصيل (حبيبات ٤م + ماكرو ٢٤٠م)
+         بهدف أخضر بدل الرمل. البلدة (map_classic_falcon) أرضيتها وألوانها زي ما هي. */
+      /* ٩٣٧: الخريطة بتتبني قبل ما S.mapId يتكتب، فبناخد الـid من JSON الخريطة نفسه
+         (وإلا اللوك بيرجع رمل على كل الخرايط). */
+      const _gl = groundLook((j && (j.id || (j.meta && j.meta.map_id))) || S.mapId, kind);
       m.material = sandGround({
         sizeM: sizeM, nearTile: 4.0, farTile: 26.47, macroTile: 240.0,
         fade0: 45, fade1: 170, normalScale: 1.0, roughness: 0.97,
@@ -1221,7 +1227,7 @@ function applyGroundTextures(j) {
         // دلوقتي الخريطة بتتقري لومينانس وبتتلوّن بهدف الرمل الباهت (نفس أرقام lighting_desert_floor)،
         // والـcolor بقى محايد — الطريق الترابي أغمق شوية بمعامل رمادي بس مش برتقالي.
         color: kind === 'dirt_road' ? 0xd9d2c4 : 0xffffff,
-        sat: 0.15, tint: [1.68, 1.51, 1.23],
+        sat: _gl.sat, tint: _gl.tint,
       });
     } else if (kind === 'water') {
       m.material = waterMat(g.size && g.size[0], g.size && g.size[2]);   // ٨٧١: بمقاس الصندوق
@@ -1484,7 +1490,7 @@ export const MTN_LAYERS = [
   // الهوا: القريب أغمق وأدفأ، والبعيد أفتح وأبهت. R−B = +٥٢ / +٥١ / +٥٢.
   { key: 'near', rMul: 0.92, farMul: 0.4667, col: 0x9E8A6A, hMin: 55,  hMax: 115, seg: 84, seed: 4411 },
   { key: 'mid',  rMul: 1.02, farMul: 0.5167, col: 0xB4A181, hMin: 80,  hMax: 150, seg: 64, seed: 8821 },
-  { key: 'far',  rMul: 1.14, farMul: 0.5667, col: 0xC9B695, hMin: 105, hMax: 190, seg: 48, seed: 1237 },
+  { key: 'far',  rMul: 1.14, farMul: 0.5667, col: 0xC9B695, hMin: 105, hMax: 150, seg: 48, seed: 1237 },
 ];
 // جبال الأفق: ٣ طبقات silhouette باهتة (مرجع علي) — من غير ضباب عشان تفضل واضحة
 function horizonMountains(size) {
