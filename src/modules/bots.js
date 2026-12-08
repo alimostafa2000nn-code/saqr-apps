@@ -535,8 +535,9 @@ function makeTag(name, team) {
   c.width = 256; c.height = 72;
   const g2 = c.getContext('2d');
   const tex = new THREE.CanvasTexture(c);
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
-  sp.scale.set(2.2, 0.62, 1);
+  /* ببجي: علامة صغيرة وشبه شفافة (كانت 2.2×0.62 وصلبة) */
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0.72 }));
+  sp.scale.set(1.0, 0.28, 1);
   const tag = { canvas: c, g: g2, tex, sprite: sp, pct: -1, name, team };
   drawTag(tag, 1);
   if (S.tagRoot) S.tagRoot.add(sp); else if (S.scene) S.scene.add(sp);
@@ -547,6 +548,7 @@ function drawTag(tag, pct) {
   if (!tag) return;
   const x = tag.g;
   x.clearRect(0, 0, 256, 72);
+  x.globalAlpha = 0.85;
   x.direction = 'rtl';
   x.textAlign = 'center';
   x.textBaseline = 'alphabetic';
@@ -560,6 +562,7 @@ function drawTag(tag, pct) {
   x.fillRect(38, 46, 180, 12);
   x.fillStyle = '#' + teamAccent(tag.team).toString(16).padStart(6, '0');
   x.fillRect(38, 46, Math.max(0, Math.min(1, pct)) * 180, 12);
+  x.globalAlpha = 1;
   tag.pct = pct;
   tag.tex.needsUpdate = true;
 }
@@ -1776,12 +1779,15 @@ function actVehicle(b, dt, now) {
 // ---------------------------------------------------------------------------
 function updateTags() {
   if (!S) return;
+  const P = S.player;
   for (const b of S.bots) {
     const tag = b.tag;
     if (!tag || !tag.sprite) continue;
-    tag.sprite.visible = b.alive && S.cfg.nameTags;
+    /* ببجي: العلامة على العدو القريب بس — ١٠ متر أو أقل */
+    const _d2 = P ? ((b.x - P.x) * (b.x - P.x) + (b.z - P.z) * (b.z - P.z)) : 1e9;
+    tag.sprite.visible = b.alive && S.cfg.nameTags && _d2 <= 100;
     if (!tag.sprite.visible) continue;
-    tag.sprite.position.set(b.x, b.crouch ? 1.9 : 2.45, b.z);
+    tag.sprite.position.set(b.x, b.crouch ? 1.75 : 2.15, b.z);   /* نزّلناها مع تصغير العلامة (طلب مين) */
     const pct = Math.max(0, Math.min(1, b.hp / b.max));
     if (Math.abs(pct - tag.pct) > 0.04) drawTag(tag, pct);
   }

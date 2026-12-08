@@ -3062,6 +3062,13 @@ function create(ctx) {
       return { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h, on: Math.abs(v.x) <= 1.05 && Math.abs(v.y) <= 1.05 };
     } catch (e) { return null; }
   }
+  /* العدو اللي في وسط الشاشة وقت التصويب (نفس قاعدة الإطار في hud.js) */
+  function foeAimedAt(e, cam, w, h) {
+    if (!e || !cam) return false;
+    const p = projectName({ x: e.x, y: 1.2, z: e.z }, cam, w, h);
+    if (!p || !p.on) return false;
+    return Math.abs(p.x - w / 2) <= w * 0.10 && Math.abs(p.y - h / 2) <= h * 0.20;
+  }
   function nameBox() {
     if (NAMES.box || typeof document === 'undefined') return NAMES.box;
     const d = document.createElement('div');
@@ -3080,12 +3087,12 @@ function create(ctx) {
     const w = (typeof window !== 'undefined' ? window.innerWidth : 900), h = (typeof window !== 'undefined' ? window.innerHeight : 560);
     let i = 0;
     for (const it of list) {
-      const p = projectName({ x: it.x, y: 3.15, z: it.z }, cam, w, h);
+      const p = projectName({ x: it.x, y: 2.05, z: it.z }, cam, w, h);
       if (!p || !p.on) continue;
       let el = NAMES.pool[i];
       if (!el) {
         el = document.createElement('div');
-        el.style.cssText = 'position:absolute;transform:translate(-50%,-100%);font:600 12px Cairo,sans-serif;color:#eafff0;text-shadow:0 1px 3px #000;white-space:nowrap';
+        el.style.cssText = 'position:absolute;transform:translate(-50%,-100%);font:600 10px Cairo,sans-serif;color:#eafff0;text-shadow:0 1px 3px #000;white-space:nowrap;opacity:.8';
         box.appendChild(el);
         NAMES.pool.push(el);
       }
@@ -3186,8 +3193,13 @@ function create(ctx) {
       if (e.team !== myTeam) {
         /* لوحات الأسماء: «الفريق والعدو» → اسم العدو بلون أحمر، من غير علامة فوقه */
         if (NAMETAGS.mode === 'all' && e.alive !== false && names.length < 8) {
-          const ex = e.x - (me ? me.x : 0), ez = e.z - (me ? me.z : 0);
-          if (Math.hypot(ex, ez) <= MARK_RANGE) {
+          const _ref = (typeof window !== 'undefined' && window.__PLAYER && window.__PLAYER.P) || me || null;
+          const ex = e.x - (_ref ? _ref.x : 0), ez = e.z - (_ref ? _ref.z : 0);
+          const _fd = Math.hypot(ex, ez);
+          /* ببجي: اسم العدو يظهر قريب (١٠م) أو وقت التصويب عليه بس */
+          const _ads = !!(typeof window !== 'undefined' && window.__PLAYER && window.__PLAYER.P && (window.__PLAYER.P.ads || window.__PLAYER.P.scoped));
+          const _show = _fd <= 10 || (_ads && _fd <= 60 && foeAimedAt(e, camOf(), (typeof window !== 'undefined' ? window.innerWidth : 900), (typeof window !== 'undefined' ? window.innerHeight : 560)));
+          if (_show) {
             const cn = botCustomAt('foe' + foeSlot);
             foeSlot++;
             names.push({ x: e.x, z: e.z, name: cn.name || botName(e.id), color: NAMETAG_FOE });

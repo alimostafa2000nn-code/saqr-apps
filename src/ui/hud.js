@@ -212,6 +212,10 @@ html.lefty #ph-fl{right:33vmin;left:auto}
 #sq-root #ph-hpfill{height:100%!important;width:100%!important;background:#57d75a!important;border-radius:3px!important}
 #sq-root #ph-hptx{display:none!important}
 #ph-hpname{position:fixed;left:50%!important;transform:translateX(-50%)!important;bottom:5.6vh!important;font:700 2.2vh/1 'Teko','Almarai',system-ui;color:#fff;text-shadow:0 1px 2px #000;opacity:.95;letter-spacing:.3px;pointer-events:none;z-index:45;white-space:nowrap}
+/* ===== تعريف العدو وقت التصويب (ببجي): إطار أحمر على الجسم + الاسم + شريط الدم ===== */
+#ph-enemy{position:fixed;left:0;top:0;width:0;height:0;display:none;pointer-events:none;z-index:44;direction:rtl}
+#ph-enemy.on{display:block}
+#ph-enemy .ol{position:absolute;border:2px solid #ff3b30;border-radius:7px;box-shadow:0 0 9px #ff3b3080,0 0 0 1px #ff3b3033 inset}
 /* ===== خوذة ودستة شمال شريط الصحة + شريط البوست فوقه (ببجي) ===== */
 #ph-gear{position:fixed;left:50%;margin-left:-20.9vw;bottom:1.8vh;display:flex;flex-direction:row;align-items:flex-end;gap:.6vw;direction:ltr;pointer-events:none;z-index:45}
 #ph-gear .gi{position:relative;width:4.6vh;height:4.6vh;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 1px 2px #0009);transition:opacity .12s linear}
@@ -400,6 +404,10 @@ export function initHud(opts) {
   arEl.addEventListener('touchstart', arFire, { passive: false });
   arEl.addEventListener('click', arFire);
   root.appendChild(arEl); el.autorun = arEl;
+  // تعريف العدو وقت التصويب: إطار + اسم + شريط دم
+  const enEl = mk('div'); enEl.id = 'ph-enemy';
+  enEl.innerHTML = '<div class="ol"></div>';
+  root.appendChild(enEl); el.enemy = enEl;
 
   // رصاص
   const ammo = mk('div', 'ph-ammo');
@@ -1053,6 +1061,80 @@ function updateAim(s) {
 }
 
 
+// ---------- تعريف العدو وقت التصويب ----------
+// ببجي: وانت مصوّب على عدو، جسمه بياخد إطار أحمر واسمه ودمه فوقه، وكله بيختفي أول ما تشيل التصويب.
+// الموضع محسوب بإسقاط بكاميرا اللعبة: fov الحقيقي من __CAMFOV (بيتغير مع التصويب) وموضع الكاميرا من __CAM.
+function updateEnemy(s) {
+  const box = el.enemy;
+  if (!box) return;
+  const P = (s && s.P) || (window.__PLAYER && window.__PLAYER.P);
+  const hide = () => { if (box.classList.contains('on')) box.classList.remove('on'); };
+  if (!P || P.dead) { hide(); return; }
+  if (!(P.ads || P.scoped)) { hide(); return; }
+  // مصدر البيانات: __T.bots فيه crouch و max وارتفاع الموديل الحقيقي. لو مش موجود، botsState كاحتياطي.
+  const STAND_Y = 0.85, BODY_H = 1.7, HALF_W = 0.42;
+  let list = null;
+  try {
+    const T = window.__T;
+    if (T && Array.isArray(T.bots)) {
+      list = T.bots.map(b => {
+        const m = b && b.m;
+        return { team: b.team, hp: b.hp, max: b.max, alive: b.alive !== false,
+          vis: !!(m && m.visible), crouch: !!b.crouch,
+          x: m ? m.position.x : b.x, y: m ? m.position.y : STAND_Y, z: m ? m.position.z : b.z };
+      });
+    } else if (T && T.botsState) {
+      list = T.botsState().map(b => ({ team: b.team, hp: b.hp, max: null, alive: true,
+        vis: b.vis !== false, crouch: false, x: b.pos[0], y: STAND_Y, z: b.pos[1] }));
+    }
+  } catch (e) { list = null; }
+  if (!list || !list.length) { hide(); return; }
+  const W = innerWidth || 1, H = innerHeight || 1;
+  let fov = 70;
+  try { if (window.__CAMFOV) fov = +window.__CAMFOV() || 70; } catch (e) {}
+  const tanV = Math.tan(fov * Math.PI / 360), tanH = tanV * (W / H);
+  let ex = P.x, ey = P.y, ez = P.z;
+  try { const c = window.__CAM && window.__CAM(); if (c && isFinite(c.x)) { ex = c.x; ey = c.y; ez = c.z; } } catch (e) {}
+  const cy = Math.cos(P.yaw), sy2 = Math.sin(P.yaw), cp = Math.cos(P.pitch), sp = Math.sin(P.pitch);
+  const fx = -sy2 * cp, fy = sp, fz = -cy * cp;             // قدام
+  const rx = cy, ry = 0, rz = -sy2;                          // يمين
+  const ux = ry * fz - rz * fy, uy = rz * fx - rx * fz, uz = rx * fy - ry * fx;   // فوق
+  const pTeam = (typeof P.team === 'number') ? P.team : null;
+  const proj = (px, py, pz) => {
+    const vx = px - ex, vy = py - ey, vz = pz - ez;
+    const zc = vx * fx + vy * fy + vz * fz;
+    if (zc <= 0.3) return null;
+    const xc = vx * rx + vy * ry + vz * rz, yc = vx * ux + vy * uy + vz * uz;
+    return { x: W / 2 * (1 + (xc / zc) / tanH), y: H / 2 * (1 - (yc / zc) / tanV), d: zc };
+  };
+  let best = null;
+  for (const b of list) {
+    if (!b || !b.alive || b.vis === false) continue;
+    if (pTeam !== null && (b.team | 0) === pTeam) continue;   // الزمايل لأ
+    const sy = b.crouch ? 0.72 : 1;
+    const gy = b.y - STAND_Y * sy;          // رجلين البوت على الأرض
+    const chest = proj(b.x, gy + 0.85 * sy, b.z);
+    if (!chest) continue;
+    if (Math.abs(chest.x - W / 2) > W * 0.10) continue;   // لازم يكون تحت النص
+    if (Math.abs(chest.y - H / 2) > H * 0.20) continue;
+    if (!best || chest.d < best.chest.d) best = { b, chest, gy, sy };
+  }
+  if (!best) { hide(); return; }
+  const b = best.b, gy = best.gy, sy = best.sy;
+  const head = proj(b.x, gy + BODY_H * sy, b.z);
+  const feet = proj(b.x, gy + 0.02, b.z);
+  const side = proj(b.x + rx * HALF_W * sy, gy + 0.85 * sy, b.z + rz * HALF_W * sy);
+  if (!head || !feet || !side) { hide(); return; }
+  const top = Math.min(head.y, feet.y), bot2 = Math.max(head.y, feet.y);
+  const halfW = Math.max(6, Math.abs(side.x - best.chest.x));
+  const ol = box.querySelector('.ol');
+  ol.style.left = (best.chest.x - halfW).toFixed(1) + 'px';
+  ol.style.top = top.toFixed(1) + 'px';
+  ol.style.width = (halfW * 2).toFixed(1) + 'px';
+  ol.style.height = Math.max(14, bot2 - top).toFixed(1) + 'px';
+  if (!box.classList.contains('on')) box.classList.add('on');
+}
+
 // ---------- إشعارات اللعب ----------
 // الـHUD كان فيه صفر مستمع للأحداث، فكل إعلان في اللعبة (الدايرة بتصغّر، أردروب،
 // زميل واقع، XP) كان بيضيع. هنا مستمع واحد لكل حدث + طابور إشعارات: واحد ظاهر في
@@ -1393,6 +1475,7 @@ export function updateHud(s) {
     }
   }
   updateAim(s);
+  try { updateEnemy(s); } catch (e) {}
   try { tickNotes(); } catch (e) {}
   if (el.acrouch) el.acrouch.style.opacity = '1';
   if (el.ajump) el.ajump.style.opacity = (s.grounded === false) ? '.45' : '1';
