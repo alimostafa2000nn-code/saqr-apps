@@ -60,6 +60,8 @@ const HEAD = [
   // uSat=0 بيحوّل الخريطة للومينانس بس، وuTint بيرجّعها للهدف الفاتح — التفاصيل (الحبيبات)
   // بتفضل، التشبّع البني بيروح.
   'uniform vec3 uTint;',
+  'uniform float uGrass;',
+  'uniform vec3 uGreenLo, uGreenHi;',
   'uniform float uSat;',
   'varying float vGD;',
   '',
@@ -78,6 +80,8 @@ const MAP_CHUNK = [
   '  gCol.r *= mix( 1.03, 0.96, gMacro );',
   '  float gL = dot( gCol, vec3( 0.2126, 0.7152, 0.0722 ) );',
   '  gCol = mix( vec3( gL ), gCol, uSat ) * uTint;',
+  '  vec3 gGrass = mix( uGreenLo, uGreenHi, clamp( gL * 1.7, 0.0, 1.0 ) );',
+  '  gCol = mix( gCol, gGrass, uGrass );',
   '  diffuseColor.rgb *= gCol;',
   '#else',
   '  #include <map_fragment>',
@@ -110,6 +114,11 @@ export function sandGround(opts) {
     uShadeHi: { value: o.shadeHi === undefined ? 1.16 : o.shadeHi },
     uMacroMap: { value: macroTex || PH_MACRO },
     uSat: { value: o.sat === undefined ? 1.0 : o.sat },
+    /* ٩٤٠: نجيلة = قناع لومينانس + تدرّج أخضر. ضرب الخريطة الرملية في tint بيدّي زيتي
+       (الأصفر في الرمل بيقفل الأخضر)، فبنقرا luminance بس ونركّب الأخضر منه. */
+    uGrass: { value: o.grass ? 1 : 0 },
+    uGreenLo: { value: new THREE.Color(0x16260b) },
+    uGreenHi: { value: new THREE.Color(0x4d7024) },
     uTint: { value: new THREE.Vector3(
       o.tint ? o.tint[0] : 1, o.tint ? o.tint[1] : 1, o.tint ? o.tint[2] : 1) },
   };
@@ -133,6 +142,9 @@ export function sandGround(opts) {
     sh.uniforms.uShadeHi = uni.uShadeHi;
     sh.uniforms.uMacroMap = uni.uMacroMap;
     sh.uniforms.uSat = uni.uSat;
+    sh.uniforms.uGrass = uni.uGrass;
+    sh.uniforms.uGreenLo = uni.uGreenLo;
+    sh.uniforms.uGreenHi = uni.uGreenHi;
     sh.uniforms.uTint = uni.uTint;
     sh.vertexShader = 'varying float vGD;\n' + sh.vertexShader.replace(
       '#include <project_vertex>',

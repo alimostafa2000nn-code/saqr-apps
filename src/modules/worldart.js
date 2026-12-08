@@ -1246,7 +1246,7 @@ function applyGroundTextures(j) {
         // دلوقتي الخريطة بتتقري لومينانس وبتتلوّن بهدف الرمل الباهت (نفس أرقام lighting_desert_floor)،
         // والـcolor بقى محايد — الطريق الترابي أغمق شوية بمعامل رمادي بس مش برتقالي.
         color: kind === 'dirt_road' ? 0xd9d2c4 : 0xffffff,
-        sat: _gl.sat, tint: _gl.tint,
+        sat: _gl.sat, tint: _gl.tint, grass: _gl.look === 'grass',
       });
     } else if (kind === 'water') {
       m.material = waterMat(g.size && g.size[0], g.size && g.size[2]);   // ٨٧١: بمقاس الصندوق
