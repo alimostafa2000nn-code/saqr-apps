@@ -254,6 +254,19 @@ function palmFrondGeo() {
   return mergeParts(parts, 'palmFrond');
 }
 
+// ٨٤٩: خصلة حشيش من ٣ مخاريط رفيعة بدل مخروط واحد سميك
+function tuftGeo() {
+  const parts = [];
+  const spec = [[0, 0, 0.62, 0.16, 0], [-0.17, 0.10, 0.44, 0.12, 0.34], [0.16, -0.09, 0.36, 0.11, -0.40]];
+  for (const [dx, dz, h, r, tilt] of spec) {
+    const g = new THREE.ConeGeometry(r, h, 5);
+    g.translate(dx, h / 2, dz);
+    if (tilt) g.rotateZ(tilt);
+    parts.push(g);
+  }
+  return mergeParts(parts, 'tuft');
+}
+
 function buildSets() {
   S.sets = {};
   // مفردات البير (POI): حجر الطوق + خشب القوائم + سقف قماش
@@ -264,7 +277,7 @@ function buildSets() {
   newSet('barrel', new THREE.CylinderGeometry(0.34, 0.34, 0.95, 8), 0x7a5c3a, { kind: 'metal' });
   newSet('sandbag', new THREE.BoxGeometry(1.0, 0.34, 0.5), 0xb8a074, { kind: 'default', cast: false });
   newSet('rock', new THREE.IcosahedronGeometry(1, 0), 0x9c9184, { kind: 'stone' });
-  newSet('bush', bushGeo(), 0x6d7f42, { kind: 'foliage' });
+  newSet('bush', bushGeo(), 0x4A5A38, { kind: 'foliage' });   // ٨٤٩: أخضر باهت غامق زي ببجي
   // ٨١٩: جذع نخلة حقيقي ٣٠–٤٠سم (كان ٣٤–٥٢سم وشكله ٢م في الكادر)
   newSet('palmTrunk', new THREE.CylinderGeometry(0.07, 0.11, 1, 12), 0x8a6844, { kind: 'wood' });
   newSet('palmFrond', palmFrondGeo(), 0x5d7f3c, { kind: 'foliage' });
@@ -286,8 +299,8 @@ function buildSets() {
   newSet('doorWood', new THREE.PlaneGeometry(1, 1), 0x5a3f28, { kind: 'wood', flat: true });
   newSet('trimMetal', new THREE.BoxGeometry(1, 0.16, 0.16), 0x5a6168, { kind: 'metal' });
   newSet('floorPatch', new THREE.PlaneGeometry(1, 1), 0x8b8683, { kind: 'concrete', flat: true });
-  newSet('grassTuft', new THREE.ConeGeometry(0.36, 0.62, 4), 0x8a9a5e, { kind: 'foliage', cast: false });
-  newSet('dryShrub', new THREE.IcosahedronGeometry(0.7, 0), 0x9a8a5a, { kind: 'foliage', cast: false });
+  newSet('grassTuft', tuftGeo(), 0x5E6B42, { kind: 'foliage', cast: false });   // ٨٤٩: كان مخروط فسفوري
+  newSet('dryShrub', new THREE.IcosahedronGeometry(0.7, 0), 0x8A7D52, { kind: 'foliage', cast: false });
   // حاجات السطوح — من فوق بيدّي شكل البلد الحقيقي
   newSet('waterTank', new THREE.CylinderGeometry(0.55, 0.55, 0.95, 8), 0xd9d5c8, { kind: 'metal' });
   newSet('roofAC', new THREE.BoxGeometry(0.95, 0.62, 0.62), 0xb6b6ae, { kind: 'metal' });
@@ -1136,6 +1149,8 @@ function buildGroundOverlay(j, B) {
     // بقع رمل أغمق (رطوبة/منخفضات)
     if (noise(x * 0.4 + 11, z * 0.4 - 5) < -0.55) lum -= 0.07;
     lum = Math.max(0.55, Math.min(1.25, lum));
+    // ٨٤٩: العشب كان أخضر مشبع غامق (61,73,30) — بنسحب اللون ناحية الزيتوني ونرفع الإضاءة
+    { const m = (r + g + bl) / 3; r = m * 1.06 + (r - m) * 0.35; g = m * 1.00 + (g - m) * 0.30; bl = m * 0.92 + (bl - m) * 0.30; }
     c.setRGB(r * lum, g * lum, bl * lum);
     colArr[i * 3] = c.r; colArr[i * 3 + 1] = c.g; colArr[i * 3 + 2] = c.b;
   }
@@ -1157,6 +1172,8 @@ function buildGroundOverlay(j, B) {
     // ٨١٤: من غير roughnessMap — خريطة الخشونة بتاعة العشب بتعمل لمعة بيضا قوية
     // على زاوية النظر القريبة (٤٤٪ من بكسلات الكادر تحت كانت أبيض ٢٤٦+)
     roughness: 0.97, metalness: 0.0,
+    // ٨٤٩: رفعة زيتونية بسيطة عشان العشب ما يفضلش غامق (الـmap بيضرب في اللون فمش ينفع نفتّح بالـcolor)
+    emissive: new THREE.Color(0x6A6656), emissiveIntensity: 0.45,
     vertexColors: true, transparent: true, opacity: 0.96, color: 0xffffff,
     depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
   });
@@ -1229,10 +1246,11 @@ function dirtPaths(size, geo, roads) {
 // ٨٣٢: ألوان الجبال كانت (126,147,166)/(147,166,181)/(168,184,196) — يعني نفس لون
 // السما بالظبط، فكانت موجودة ومرسومة وبرضه مش باينة في أي لقطة. غمّقناها ٣ درجات
 // تحت السما الحالية (160,169,171) والهدف الجديد (110,150,175) عشان تبان silhouette.
+// ٨٤٩: أرقام علي من فريم ببجي — الجبال البعيدة أفتح وأزرق (هوا)، والقريبة أغمق
 export const MTN_LAYERS = [
-  { key: 'near', rMul: 0.92, farMul: 0.4667, col: 0x55697D, hMin: 55,  hMax: 115, seg: 84, seed: 4411 },
-  { key: 'mid',  rMul: 1.02, farMul: 0.5167, col: 0x64798C, hMin: 80,  hMax: 150, seg: 64, seed: 8821 },
-  { key: 'far',  rMul: 1.14, farMul: 0.5667, col: 0x74889A, hMin: 105, hMax: 190, seg: 48, seed: 1237 },
+  { key: 'near', rMul: 0.92, farMul: 0.4667, col: 0x5D859A, hMin: 55,  hMax: 115, seg: 84, seed: 4411 },
+  { key: 'mid',  rMul: 1.02, farMul: 0.5167, col: 0x6E91A0, hMin: 80,  hMax: 150, seg: 64, seed: 8821 },
+  { key: 'far',  rMul: 1.14, farMul: 0.5667, col: 0x7F9EA9, hMin: 105, hMax: 190, seg: 48, seed: 1237 },
 ];
 // جبال الأفق: ٣ طبقات silhouette باهتة (مرجع علي) — من غير ضباب عشان تفضل واضحة
 function horizonMountains(size) {
@@ -1250,7 +1268,10 @@ function horizonMountains(size) {
     const idx = [];
     for (let i = 0; i <= n; i++) {
       const a = (i / n) * Math.PI * 2;
-      const h = mid + amp * (Math.sin(a * 3 + ph[0]) * 0.55 + Math.sin(a * 5 + ph[1]) * 0.30 + Math.sin(a * 11 + ph[2]) * 0.15);
+      // ٨٤٩: كانت ٣ جيوب جيبية بس → كل قمة مثلث متساوي. ضفنا قمم ثانوية حادة + عشوائية
+      const jag = (rnd() - 0.5) * 0.30;
+      const sharp = Math.pow(Math.abs(Math.sin(a * 7 + ph[1] * 1.7)), 3) * 0.28;
+      const h = mid + amp * (Math.sin(a * 3 + ph[0]) * 0.42 + Math.sin(a * 5 + ph[1]) * 0.24 + Math.sin(a * 11 + ph[2]) * 0.10 + sharp + jag);
       const x = Math.cos(a) * lay.r, z = Math.sin(a) * lay.r;
       verts[i * 6 + 0] = x; verts[i * 6 + 1] = -80; verts[i * 6 + 2] = z;
       verts[i * 6 + 3] = x; verts[i * 6 + 4] = h;   verts[i * 6 + 5] = z;
