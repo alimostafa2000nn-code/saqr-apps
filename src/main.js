@@ -66,7 +66,7 @@ import './modules/loadingscreen.js';
 import {setProgress as loadProgress} from './modules/loadingscreen.js';   // شريط التحميل: مراحل البناء
 // botselect: الملف عمره ما وصل الفرع (كان بيوقف الـbuild). شاشة البوتات موجودة أصلاً في menu.js (العدد 2-20 + 5 مستويات)
 // import './modules/botselect.js';
-import {initHud as initPhud, updateHud as updatePhud, pushKill} from './ui/hud.js';
+import {initHud as initPhud, updateHud as updatePhud, pushKill, setScore as hudSetScore, setTimer as hudSetTimer} from './ui/hud.js';
 import {P, setup as setupPlayer, move as playerMove, tickRespawn, damage as damagePlayer, toggleCrouch, toggleProne, jump, holdAction} from './modules/player.js';
 import {W, setup as setupWeapons, equip, switchSlot, reload as wReload, giveAmmo, takeWeapon} from './modules/weapons.js';
 function reload(){ try{af.reload(W.id)}catch(e){} return wReload(); }
@@ -1554,7 +1554,7 @@ initAll(game);
 modes.init({
   register:(n,m)=>register(n,m), t,
   player:{damage:(n)=>damagePlayer(n)},
-  hud:{setTimer(){},setScore(){},toast:(m)=>toast(m)},
+  hud:{setTimer:hudSetTimer,setScore:hudSetScore,toast:(m)=>toast(m)},   // ٩٣٨: الوصلة الحقيقية بدل الفاضيين
   entities:()=>[{id:'player',team:0,x:P.x,z:P.z,alive:!P.dead}].concat(
     bots.map((b,i)=>({id:'bot'+i,team:b.team,x:b.m.position.x,z:b.m.position.z,alive:!!b.m.visible}))),
 });

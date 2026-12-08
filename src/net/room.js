@@ -88,6 +88,7 @@ export function createHost(opts) {
   const max = Math.max(2, Math.min(20, o.max | 0 || 10));
   let time = Math.max(1, Math.min(120, o.time | 0 || 30));   // دقايق الماتش (٣٠ افتراضي)
   const map = String(o.map || 'map_classic_falcon');
+  const gameMode = String(o.mode || 'classic');   // ٩٣٨: وضع اللعب (arena/classic) بيتبعت مع الغرفة زي الخريطة
   const onEvent = o.onEvent || noop;
   const players = new Map();          // id -> player
   const rx = Object.create(null);     // عدّاد الرسائل الواردة بنوعها (تشخيص)
@@ -112,7 +113,7 @@ export function createHost(opts) {
 
   function sendWelcome(id) {
     bridge.sendTo(id, encode({
-      t: 'welcome', id, room: String(o.room || ''), max, map, time, srv: SERVER_VERSION,
+      t: 'welcome', id, room: String(o.room || ''), max, map, mode: gameMode, time, srv: SERVER_VERSION,
       pl: wirePlayers(),
     }));
   }
@@ -263,6 +264,7 @@ export function createHost(opts) {
   return {
     role: 'host',
     max,
+    get gameMode() { return gameMode; },
     get time() { return time; },
     setTime(m) {
       time = Math.max(1, Math.min(120, m | 0 || 30));
@@ -353,6 +355,7 @@ export function createClient(opts) {
   const dec = makeDecoder();
   let myId = -1, tState = 0, joined = false, local = null, seq = 0, helloT = 0, hellos = 0, profile = null;
   let myTeam = 0, myMode = 'team', myPicks = [];
+  let hostGameMode = 'classic';   // ٩٣٨: وضع اللعب اللي الهوست بعته في welcome
 
   bridge.onEvent(ev => {
     if (!ev) return;
@@ -380,7 +383,8 @@ export function createClient(opts) {
         players.clear();
         for (const p of (m.pl || [])) players.set(p.id | 0, { id: p.id | 0, name: cleanName(p.n), char: p.c | 0, team: p.tm | 0, mode: normMode(p.v), x: 0, y: 0, z: 0, yaw: 0, pitch: 0, anim: 'idle', hp: 100, dead: false });
         { const me = players.get(myId); myTeam = me ? me.team : 0; if (me) myMode = me.mode || myMode; }
-        onEvent({ type: 'welcome', id: myId, max: m.max | 0, map: m.map, room: m.room, time: m.time | 0 || 30, count: players.size });
+        hostGameMode = String(m.mode || 'classic');
+        onEvent({ type: 'welcome', id: myId, max: m.max | 0, map: m.map, mode: hostGameMode, room: m.room, time: m.time | 0 || 30, count: players.size });
         break;
       }
       case 'time': {                       // المضيف غيّر وقت الماتش
@@ -433,6 +437,7 @@ export function createClient(opts) {
   return {
     role: 'client',
     get id() { return myId; },
+    get gameMode() { return hostGameMode; },
     get team() { return myTeam; },
     mode() { return myMode; },
     picks() { return myPicks.slice(); },

@@ -674,7 +674,7 @@ async function hostRoom(opts) {
   if (!bridge) { setStatus('مفيش ناقل اتصال على الجهاز ده', true); return { err: 'no-bridge' }; }
   const room = createHost({
     bridge, max: Math.min(MAX_HARD, cfg().max | 0 || 10), name: myName(), team: S.teamPick,
-    char: charIndex(), room: o.room || S.roomName, map: o.map || currentMap(),
+    char: charIndex(), room: o.room || S.roomName, map: o.map || currentMap(), mode: currentMode(),
     time: S.time | 0 || 30, onEvent: onRoomEvent,
   });
   const r = await room.start(o.port || cfg().port || DEF_PORT);
@@ -827,14 +827,27 @@ function enterMatch() {
   if (S.ui.ptt) S.ui.ptt.style.display = 'flex';
   if (S.ui.panel) S.ui.panel.style.display = 'none';
   updateBadge(); renderList();
-  // مزامنة الخريطة: العميل ياخد خريطة الهوست
+  // مزامنة الخريطة والوضع: العميل ياخد خريطة الهوست ووضعه (٩٣٨)
   try {
     const map = S.room && S.room.map;
     if (map && window.__T && window.__T.loadMap && map !== currentMap()) {
       window.__T.loadMap(map).then(() => {}).catch(() => {});
     }
   } catch (e) {}
+  try {
+    const gm = S.room && S.room.gameMode;
+    const M = window.__MODES || get('modes');
+    if (gm && M && typeof M.setConfig === 'function') {
+      const st = M.state && M.state();
+      if (!st || st.mode !== gm) M.setConfig({ mode: gm });
+    }
+  } catch (e) {}
   ensureMicLazy();
+}
+
+function currentMode() {
+  try { const m = get('modes'); const st = m && m.state && m.state(); return (st && st.mode) || 'classic'; }
+  catch (e) { return 'classic'; }
 }
 
 function currentMap() {
