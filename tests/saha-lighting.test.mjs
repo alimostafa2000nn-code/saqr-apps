@@ -147,12 +147,34 @@ ok(threw === null, 'applyTOD بتشتغل على البلدة من غير است
   ok(/atmU\.uGndCol\.value\.copy\(S\.scene\.fog\.color\)/.test(src), 'قبة ما تحت الأفق بتاخد نفس لون الضباب بعد الخلط');
 }
 
-/* 964: suqaf/hitat el-dakhel fel saha mesh aswad */
+/* 964: suqaf/hitat el-dakhel fel saha mesh aswad
+   البوابة بقت بتتقيس بمعرّف الماب كمان مش بـ wallTex لوحده: البوابة القديمة كانت
+   بتفلت على الساحة لما wallTex يبقى فاضي. الاختبار بيقرا شرط البوابة واللون من
+   الملف، وبعدين **بينفّذ** تعبير البوابة في sandbox على حالات مختلفة — مش نص بس. */
 {
   const ins = readFileSync(new URL("../src/modules/interiors.js", import.meta.url), "utf8");
-  ok(ins.indexOf("const _sahaInt = !!(S.ctx && S.ctx.wallTex)") >= 0, "gate el saha fe interiors.js men wall_tex");
-  const n = ins.split("emissive: _sahaInt ? 0x2a2520").length - 1;
+  ok(ins.indexOf("const _sahaInt = !!((S.ctx && S.ctx.wallTex) || /saha/.test(_mid))") >= 0, "gate el saha fe interiors.js: wallTex aw mapId feh saha");
+  const n = ins.split("emissive: _sahaInt ? 0x5f5749").length - 1;
   ok(n >= 9, "9 mawad dakheleya 3ala el a2al wakhda emissive lel saha bas: " + n);
+  ok(!/emissive: _sahaInt \? 0x2a2520/.test(ins), 'اللون القديم 0x2a2520 اتشال من كل المواضع');
+  const gate = ins.match(/const _mid = String\(\(S && S\.mapId\)[\s\S]{0,300}?const _sahaInt = [^\n]*\n/);
+  ok(!!gate, 'لقيت تعبير البوابة (_mid + _sahaInt) في interiors.js');
+  if (gate) {
+    const evalGate = (S) => new Function('S', gate[0] + '\nreturn _sahaInt;')(S);
+    const cases = [
+      [{ mapId: 'map_arena_saha' }, true, 'الساحة بمعرّف الماب'],
+      [{ mapId: 'map_classic_falcon' }, false, 'البلدة بمعرّف الماب'],
+      [{ mapId: 'map_desert_night' }, false, 'ماب تاني مش ساحة'],
+      [{}, false, 'من غير معرّف خريطة ولا wallTex'],
+      [{ mapId: 'map_classic_falcon', ctx: { wallTex: {} } }, true, 'wallTex موجود = داخلي حتى على البلدة'],
+      [{ ctx: { json: { meta: { map_id: 'map_arena_saha' } } } }, true, 'المعرّف جاي من ctx.json.meta.map_id'],
+    ];
+    for (const [S, want, label] of cases) {
+      let got, err = null;
+      try { got = evalGate(S); } catch (e) { err = String(e && e.message || e); }
+      ok(err === null && got === want, 'بوابة الساحة سلوكياً: ' + label + ' → ' + (err ? 'رمى ' + err : got));
+    }
+  }
 }
 if (saha && town) {
   console.log('  saha', JSON.stringify(saha), 'town', JSON.stringify(town));
