@@ -1097,12 +1097,12 @@ function applyGroundTextures(j) {
     if (kind === 'water') S.waterHit = (S.waterHit || 0) + 1;
     const tile = g.id === 'ground_main' ? 14 : 9;
     const rep = Math.max(2, Math.round(Math.max(g.size[0], g.size[2]) / tile));
-    // الرمل والطريق: مادة تفاصيل من grounddetail (حبيبات ٣م + ماكرو ٢٤٠م + ريبل).
+    // الرمل والطريق: مادة تفاصيل من grounddetail (حبيبات ٤م + ماكرو ٢٤٠م + ريبل).
     // الكانفس الناعم القديم (smoothSand) كان بيطلع لون واحد من غير أي حبيبات — ده بديله.
     if (kind === 'sand' || kind === 'dirt_road' || kind === 'default') {
       const sizeM = Math.max(g.size[0], g.size[2]);
       m.material = sandGround({
-        sizeM: sizeM, nearTile: 4.0, farTile: 26.0, macroTile: 240.0,
+        sizeM: sizeM, nearTile: 4.0, farTile: 26.47, macroTile: 240.0,
         fade0: 45, fade1: 170, normalScale: 1.0, roughness: 0.97,
         // ٨٥٨: كان color دافي (0xc2a878) فوق صورة بنّية (متوسطها 172,151,107 = B−R −65) → تلوين
         // مرتين، والألابيدو الخطّي كان (0.223, 0.121, 0.027) أي R−B −0.196: بنّي غامق تقيل.

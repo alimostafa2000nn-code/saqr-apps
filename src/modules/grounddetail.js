@@ -2,8 +2,9 @@
 // عشرات الأمتار، وتموّجات (ريبل) في النرمال. الوحدة مستقلة تماماً: بتحمّل صورها بنفسها
 // من assets/env/ground/ وبترجّع مادة MeshStandardMaterial جاهزة، مفيش أي اعتماد على موديول تاني.
 //
-// الحيلة اللي بتقتل التكرار: نفس التكستشر بتتقرا بمقاسين (٣م و٢١م) وبتتخلط — التكرار
-// بيبان في مقاس واحد، لكن خلط مقاسين + ماكرو ٢٤٠م بيكسر الشبكة. التفاصيل الصغيرة
+// الحيلة اللي بتقتل التكرار: نفس التكستشر بتتقرا بمقاسين (٤م و٢٦٫٤٧م) وبتتخلط — التكرار
+// بيبان في مقاس واحد، لكن خلط مقاسين + ماكرو ٢٤٠م بيكسر الشبكة. النسبة بينهم ٦٫٦١٨ (الذهبية)
+// مش عدد صحيح: لو كانت ٦٫٥ (٤ و٢٦) الطبقتين بيتطابقوا كل ٥٢ متر والخلط ميكسرش حاجة هناك. التفاصيل الصغيرة
 // بتخف بالمسافة (smoothstep) عشان مفيش شيمر في الأفق.
 //
 // الاستخدام: sandGround({ sizeM }) — sizeM = طول ضلع المستوى بالمتر (بيحدد عدد التكرارات).
@@ -69,7 +70,9 @@ const MAP_CHUNK = [
   '  vec3 gNear = texture2D( map, vMapUv * uNear ).rgb;',
   '  vec3 gFar = texture2D( map, vMapUv * uFar ).rgb;',
   '  float gFade = smoothstep( uFade0, uFade1, vGD );',
-  '  vec3 gCol = mix( gNear, mix( gNear, gFar, 0.55 ), gFade );',
+  // ٨٧٢: البعيد بياخد ١٠٠٪ من الوزن عند gFade=1. الصيغة القديمة كانت mix(gNear, mix(gNear,gFar,0.55), gFade)
+  // أي الـ٤م كان بيفضل شايل ٤٥٪ من الوزن على ١٧٠م — طبقة تفاصيل قريبة مش المفروض تفضل للآخر.
+  '  vec3 gCol = mix( gNear, gFar, gFade );',
   '  float gMacro = texture2D( uMacroMap, vMapUv * uMacro ).r;',
   '  gCol *= mix( uShadeLo, uShadeHi, gMacro );',
   '  gCol.r *= mix( 1.03, 0.96, gMacro );',
@@ -92,14 +95,14 @@ const NORMAL_CHUNK = [
   '#endif',
 ].join('\n');
 
-// مادة أرضية رملية. opts: { sizeM, nearTile=3, farTile=21, macroTile=240, fade0=45, fade1=170,
+// مادة أرضية رملية. opts: { sizeM, nearTile=4, farTile=26.47, macroTile=240, fade0=45, fade1=170,
 //   color, roughness, normalScale, shadeLo, shadeHi, sat, tint:[r,g,b] }
 export function sandGround(opts) {
   const o = opts || {};
   const sizeM = Math.max(4, o.sizeM || 100);
   const uni = {
-    uNear: { value: sizeM / (o.nearTile || 3.0) },
-    uFar: { value: sizeM / (o.farTile || 21.0) },
+    uNear: { value: sizeM / (o.nearTile || 4.0) },
+    uFar: { value: sizeM / (o.farTile || 26.47) },
     uMacro: { value: sizeM / (o.macroTile || 240.0) },
     uFade0: { value: o.fade0 === undefined ? 45 : o.fade0 },
     uFade1: { value: o.fade1 === undefined ? 170 : o.fade1 },
