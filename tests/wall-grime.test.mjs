@@ -35,7 +35,8 @@ ok(mult(2.5, 0) === 1, 'فوق ١٫٢م مفيش لمسة');
 ok(!!lam && lam.f.includes('smoothstep(0.00, 1.20, vGrimeY)') && lam.f.includes('mix(0.72, 1.0, gk)'), 'الأرقام في الـGLSL مولّدة من GRIME');
 
 // ٥) التوصيل: الميش المدمج (Lambert) ونسخة PBR الاتنين بيتنده عليهم، والأنواع محدودة
-ok(/const lam = new THREE\.MeshLambertMaterial\(\{ vertexColors: true, map: mapFor\(kind, 1\) \}\);\s*\n\s*if \(GRIME_KINDS\[kind\]\) grimeHook\(lam\);/.test(src), 'ماتيريال الميش المدمج بياخد الهوك');
+ok(/if \(GRIME_KINDS\[kind\]\) grimeHook\(lam\);/.test(src), 'ماتيريال الميش المدمج بياخد الهوك');
+ok(/FLAT_KINDS\[kind\] != null\s*\n\s*\? new THREE\.MeshLambertMaterial/.test(src) && !/GRIME_KINDS\[kind\][^\n]*glass/.test(src), 'الفتحات (glass/door_wood) مش من GRIME_KINDS — الوسخ على الحيطة بس');
 ok(/if \(GRIME_KINDS\[k\] && !\(m\.userData && m\.userData\.ground\)\) grimeHook\(bm\);/.test(src), 'نسخة PBR بتاخد الهوك، والأرض مستثناة');
 ok(mod.GRIME_KINDS.mud_brick && mod.GRIME_KINDS.concrete && mod.GRIME_KINDS.stone && !mod.GRIME_KINDS.sand && !mod.GRIME_KINDS.paving, 'الأنواع: جص/خرسانة/حجر بس — مش رمل ولا بلاط');
 

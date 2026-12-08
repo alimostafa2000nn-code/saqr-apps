@@ -244,6 +244,14 @@ export function pbrProbe() {
 }
 export const mcol = m => MAT[m] || MAT.default;
 
+// ٨٩٥: فتحات الشبابيك والباب كان لونها = لون الحيطة × ٠٫١٨ (شباك) أو × ٠٫١٠ (باب).
+// على حيطة جص فاتحة ده كان بيطلع (٦٩,٦٥,٥٩) sRGB، وعلى حيطة حجر غامقة (٢٢,٢١,١٦) — يعني
+// الفتحة لونها كان بيتغير مع المبنى، والغمقان بعد كده كان بيحوّلها لثقب أسود (٢,١,٢) في الفريم.
+// دلوقتي للفتحات مادة مسطّحة بلونها هي، فالألابيدو = اللون × المعامل ومش تابع لنوع الحيطة:
+//   شباك: 0x6E7F92 × 0.18 → (٤٨,٥٦,٦٤) sRGB — رمادي غامق مايل للأزرق
+//   باب:  0xA78860 × 0.10 → (٥٦,٤٢,٢٨) sRGB — بني غامق دافي
+export const FLAT_KINDS = { glass: 0x6E7F92, door_wood: 0xA78860 };
+
 /* ===========================================================================
 export const MAT = {sand:0xc2a878,paving:0xb9b0a0,stone:0xc9b48a,mud_brick:0xb5936a,concrete:0xbfbcb4,
  dirt_road:0xc0a878,metal:0x8f9498,wood:0x9a6f43,rock:0xa89a86,water:0x3d7d99,default:0xb8a27a};
@@ -1971,16 +1979,16 @@ export function dressBuildings(j) {
       for (const yy of rows) {
         for (let i = 0; i < nw; i++) {
           const xx = -w / 2 + (w / (nw + 1)) * (i + 1);
-          put(xx, yy, d / 2 - 0.01, W(0.85), W(0.95), W(0.04), b.material, wsh, 1);
-          put(xx, yy, -(d / 2 - 0.01), W(0.85), W(0.95), W(0.04), b.material, wsh, 1);
+          put(xx, yy, d / 2 - 0.01, W(0.85), W(0.95), W(0.04), 'glass', wsh, 1);
+          put(xx, yy, -(d / 2 - 0.01), W(0.85), W(0.95), W(0.04), 'glass', wsh, 1);
         }
         for (let i = 0; i < nd; i++) {
           const zz = -d / 2 + (d / (nd + 1)) * (i + 1);
-          put(w / 2 - 0.01, yy, zz, W(0.04), W(0.95), W(0.85), b.material, wsh, 1);
-          put(-(w / 2 - 0.01), yy, zz, W(0.04), W(0.95), W(0.85), b.material, wsh, 1);
+          put(w / 2 - 0.01, yy, zz, W(0.04), W(0.95), W(0.85), 'glass', wsh, 1);
+          put(-(w / 2 - 0.01), yy, zz, W(0.04), W(0.95), W(0.85), 'glass', wsh, 1);
         }
       }
-      put(0, 1.03, d / 2 - 0.01, W(0.95), W(2.05), W(0.04), b.material, 0.10, 1);
+      put(0, 1.03, d / 2 - 0.01, W(0.95), W(2.05), W(0.04), 'door_wood', 0.10, 1);
     }
     /* ٨٨٤: تفاصيل الواجهة — بتكسر «حيطة = مستوى واحد» من غير draw call زيادة: كلها بتتدمج
        في نفس مادة المبنى، والغمق بيجي من الـvertex colour (0.78) مش من مادة تانية.
@@ -2629,7 +2637,10 @@ export function buildMapGeometry(ctx, j) {
     if (!geos.length) continue;
     const merged = geos.length === 1 ? geos[0] : mergeGeometries(geos, false);
     if (!merged) continue;
-    const lam = new THREE.MeshLambertMaterial({ vertexColors: true, map: mapFor(kind, 1) });
+    // ٨٩٥: الفتحات مادة مسطّحة من غير تكستشر — ألابيدوها محسوب بالظبط، مش مضروب في متوسط خامة الحيطة
+    const lam = FLAT_KINDS[kind] != null
+      ? new THREE.MeshLambertMaterial({ vertexColors: true, color: FLAT_KINDS[kind] })
+      : new THREE.MeshLambertMaterial({ vertexColors: true, map: mapFor(kind, 1) });
     if (GRIME_KINDS[kind]) grimeHook(lam);   // ٨٩٤: الحيطة بس، والأرض/الطرق معدّية النورمال فمش بتاخد حاجة
     const mesh = new THREE.Mesh(merged, lam);
     mesh.castShadow = true; mesh.receiveShadow = true; mesh.userData.kind = kind; mesh.userData.batched = true;
@@ -2643,7 +2654,7 @@ export function buildMapGeometry(ctx, j) {
     let n = 0;
     for (const m of ctx.worldMeshes) {
       const k = m && m.userData && m.userData.kind;
-      if (!k || !PBR_FOR[k]) continue;
+      if (!k || !PBR_FOR[k] || FLAT_KINDS[k] != null) continue;   // ٨٩٥: الفتحات مادة مسطّحة مقصودة
       const nm = pbrMaterial(k);
       // ٨٨٠: نسخة للميش المدمج بس، مفعّل عليها vertexColors عشان تظليل التلامس يعدّي.
       // اللون في الفيرتكس أبيض × المعامل، والـtint بيفضل في المادة زي ما هو — فاللون النهائي

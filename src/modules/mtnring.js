@@ -1,0 +1,44 @@
+// ٨٩٥: حلقة جبال الأفق — هندسة بحتة (من غير DOM) عشان تتست في node.
+// الحلقة ٣ صفوف رأسية: قاعدة (−٨٠م) ← كتف عند (١ − MTN_FADE) من الارتفاع ← القمة.
+// ألفا الصفوف ١ / ١ / ٠: الحدّ العلوي بيدوب في السما على آخر ١٢٪ من ارتفاع الحلقة
+// بدل ما يخلص في خط حاد. الشفافية مجانية لأن مادة الجبال transparent أصلاً.
+import * as THREE from 'three';
+
+export const MTN_FADE = 0.12;
+export const MTN_BASE_Y = -80;
+
+export function mtnRing(lay, rnd) {
+  const ph = [rnd() * 6.28, rnd() * 6.28, rnd() * 6.28];
+  const amp = (lay.hMax - lay.hMin) * 0.5, mid = (lay.hMax + lay.hMin) * 0.5;
+  const n = lay.seg, rows = 3;
+  const verts = new Float32Array((n + 1) * rows * 3);
+  const cols = new Float32Array((n + 1) * rows * 4);
+  const idx = [];
+  for (let i = 0; i <= n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    // ٨٤٩: كانت ٣ جيوب جيبية بس → كل قمة مثلث متساوي. ضفنا قمم ثانوية حادة + عشوائية
+    const jag = (rnd() - 0.5) * 0.30;
+    const sharp = Math.pow(Math.abs(Math.sin(a * 7 + ph[1] * 1.7)), 3) * 0.28;
+    const h = mid + amp * (Math.sin(a * 3 + ph[0]) * 0.42 + Math.sin(a * 5 + ph[1]) * 0.24 + Math.sin(a * 11 + ph[2]) * 0.10 + sharp + jag);
+    const x = Math.cos(a) * lay.r, z = Math.sin(a) * lay.r;
+    const y0 = MTN_BASE_Y, y2 = h, y1 = y2 - MTN_FADE * (y2 - y0);
+    const ys = [y0, y1, y2], as = [1, 1, 0];
+    for (let r = 0; r < rows; r++) {
+      const vi = i * rows + r;
+      verts[vi * 3] = x; verts[vi * 3 + 1] = ys[r]; verts[vi * 3 + 2] = z;
+      cols[vi * 4] = 1; cols[vi * 4 + 1] = 1; cols[vi * 4 + 2] = 1; cols[vi * 4 + 3] = as[r];
+    }
+  }
+  for (let i = 0; i < n; i++) {
+    for (let r = 0; r < rows - 1; r++) {
+      const a0 = i * rows + r, a1 = (i + 1) * rows + r;
+      const b0 = i * rows + r + 1, b1 = (i + 1) * rows + r + 1;
+      idx.push(a0, a1, b1, a0, b1, b0);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(cols, 4));   // itemSize ٤ = USE_COLOR_ALPHA
+  g.setIndex(idx);
+  return g;
+}
