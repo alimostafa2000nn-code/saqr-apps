@@ -57,7 +57,7 @@ const MIXPUMP = +arg('mixerpump', 0) || 0;   /* ٩٩٦: خطوات ٣٣ms نقد
 let CAMLOOK = arg('camlook', null);  /* "x,y,z" — نقطة النظر عبر __POSE.look */
 const HOLD = arg('hold', null);
 const VARIANT = +arg('variant', 0) || 0;   /* ٩٩٧: variant مفروض — main.js:433 VBY_ID بيفرض ٤ على falcon، فمن غيره الأداة بتبني الساحل */
-const ADS = has('ads');                         // تصويب: P.ads = 1 قبل الفريم                // ثواني إمساك W في وضعية الجري قبل التصوير          // متر: يتزاد على 3.4 — سالب = أقرب (السلاح يبان أكبر)
+const ADS = has('ads');   /* --fast: يقصّر استقصاء الجاهزية لـ٢٫٥ث بدل ٦٠ — الخريطة بتاخد ~١١٥ث فمفيش وقت نضيّعه بعد الـpose */                         // تصويب: P.ads = 1 قبل الفريم                // ثواني إمساك W في وضعية الجري قبل التصوير          // متر: يتزاد على 3.4 — سالب = أقرب (السلاح يبان أكبر)
 let PX_ = null, PZ_ = null, LK_ = null;
 const LK = LOOKAT ? LOOKAT.split(',').map(Number) : null;
 if (has('help') || has('h') || (!A.length)) {
@@ -478,14 +478,14 @@ return { n: hits.length, hits: hits.slice(0, 6) };
   await sleep(POSE === 'run' ? (+(HOLD || 7) * 1000) : 800);
   await sleep(1200);
   /* ٩٩٠: استنى لحد ما الكانفس يطلع صورة حقيقية بدل ما ننام مدة ثابتة ونصوّر سواد */
-  const ready = await p.evaluate(async () => {
+  const ready = await p.evaluate(async (WAITMAX) => {
     const R = window.__REN; if (!R || !R.domElement) return { err: 'no renderer' };
     const t0 = performance.now();
     const cv = document.createElement('canvas'); cv.width = 160; cv.height = 90;
     const g = cv.getContext('2d', { willReadFrequently: true });
     const frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
     let last = 0;
-    while (performance.now() - t0 < 60000) {
+    while (performance.now() - t0 < WAITMAX) {
       try { g.drawImage(R.domElement, 0, 0, 160, 90);
         const d = g.getImageData(0, 0, 160, 90).data; let mn = 255, mx = 0;
         for (let i = 0; i < d.length; i += 4) { const l = d[i] * 0.3 + d[i + 1] * 0.6 + d[i + 2] * 0.1; if (l < mn) mn = l; if (l > mx) mx = l; }
@@ -495,7 +495,7 @@ return { n: hits.length, hits: hits.slice(0, 6) };
       await frame();
     }
     return { ok: false, ms: Math.round(performance.now() - t0), range: last };
-  });
+  }, has('fast') ? 2500 : 60000);
   log('ready', ready);
   let shot = null;
   for (let attempt = 1; attempt <= 3; attempt++) {
