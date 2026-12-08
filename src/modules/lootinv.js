@@ -1537,7 +1537,7 @@ function el(tag, cls, parent) {
 }
 
 /* ===== ٧٦٠: الزراير على عمود hud.js الرسمي (registerAction) بدل إحداثيات خاصة بنا ===== */
-const ICON_BAG = '<svg class="hud-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h14v11H5z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg>';
+const ICON_BAG = '<svg class="hud-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.7 7.4V5.6a1.9 1.9 0 0 1 1.9-1.9h2.8a1.9 1.9 0 0 1 1.9 1.9v1.8"/><path d="M6.7 7.4h10.6a1.9 1.9 0 0 1 1.9 1.9v9a1.9 1.9 0 0 1-1.9 1.9H6.7a1.9 1.9 0 0 1-1.9-1.9v-9a1.9 1.9 0 0 1 1.9-1.9z"/><path d="M8.7 7.4v2.2M15.3 7.4v2.2"/><path d="M7.6 12.4h8.8"/><path d="M8.2 15.2h7.6v3.4H8.2z"/></svg>';
 const ICON_MED = '<svg class="hud-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M10.4 5h3.2v5.4H19v3.2h-5.4V19h-3.2v-5.4H5v-3.2h5.4z"/></svg>';
 
 // بيرجّع true لو الزراير اتنقلت لعمود الـHUD. أي بيلد مفيهوش registerAction بيفضل على الـCSS بتاعنا.

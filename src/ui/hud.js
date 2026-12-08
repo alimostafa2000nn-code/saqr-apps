@@ -202,6 +202,8 @@ html.lefty #ph-fl{right:33vmin;left:auto}
 #ph #ph-a-crouch{left:${L.stance.crouch}%!important;right:auto!important;top:${L.stance.y}%!important;width:${L.stance.d}vw!important;height:${L.stance.d}vw!important;transform:translate(-50%,-50%)!important}
 /* الأيقونة÷الدايرة من شيت المرجع: إنفنتوري ٦٤٫٩٪ */
 #ph #ph-a-inventory svg{width:64.9%!important;height:64.9%!important}
+#ph #ph-a-inventory{overflow:visible!important}
+#ph #ph-a-inventory .cap2,#ph #ph-a-inventory .cap,#ph #ph-a-inventory #li-cap{position:absolute!important;left:50%!important;right:auto!important;bottom:5%!important;top:auto!important;transform:translateX(-50%)!important;text-align:center!important;font-size:1.9vmin!important;line-height:1!important;opacity:.95!important;border:0!important;background:transparent!important;padding:0!important;text-shadow:0 1px 2px #000}
 #ph #ph-a-prone{left:${L.stance.prone}%!important;right:auto!important;top:${L.stance.y}%!important;width:${L.stance.d}vw!important;height:${L.stance.d}vw!important;transform:translate(-50%,-50%)!important}
 #ph #ph-a-jump.on,#ph #ph-a-crouch.on,#ph #ph-a-prone.on,#ph-autorun.run{border-color:#d8b45a!important;background:#d8b45a30!important;color:#ffd76a!important;box-shadow:0 0 0 1px #d8b45a66 inset,0 0 8px #d8b45a44!important}
 /* زرار الجري التلقائي جنب العصا (ببجي): بيدوس عليه فيشتغل/يقف، وبيتلوّن لما شغال */
@@ -317,10 +319,9 @@ function iconFix(html, pct) {
   if (!m) return html;
   const size = pct ? (Math.round(pct * 1000) / 10) + '%' : ICON_PCT;
   const attrs = m[1].replace(/\s(width|height)="[^"]*"/g, '');
-  const inner = m[2].replace(/stroke-width="[0-9.]+"/g, 'stroke-width="' + ICON_STROKE + '"')
-    .replace(/#fff/gi, ICON_WHITE)
-    .replace(/#cdd4d4|#c8c6b8/gi, ICON_WHITE);
-  const blk = inner.replace(/#cdd4d4|#c8c6b8/gi, '#000')
+  const base = m[2].replace(/stroke-width="[0-9.]+"/g, 'stroke-width="' + ICON_STROKE + '"');
+  const inner = base.replace(/#fff|#cdd4d4|#c8c6b8|currentColor/gi, ICON_WHITE);
+  const blk = base.replace(/#fff|#cdd4d4|#c8c6b8|currentColor/gi, '#000')
     .replace(/stroke-width="[0-9.]+"/g, 'stroke-width="' + (ICON_STROKE + ICON_OUTLINE).toFixed(1) + '"')
     .replace(/fill="#000"/g, 'fill="#000" stroke="#000" stroke-width="1.6"');
   return '<svg' + attrs + ' width="' + size + '" height="' + size + '">' +

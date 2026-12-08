@@ -194,7 +194,7 @@ const CSS = `
 #mm{position:fixed;inset:0;z-index:40;display:none;color:#f2eee2;font-family:'Cairo',system-ui,sans-serif;
  background:linear-gradient(#05070a66,#05070acc),url(assets/brand/bg-menu-1920x1080.jpg) center/cover no-repeat,#0a0c10;overflow:hidden}
 #mm.on{display:block}
-#mm .wm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+#mm .wm{display:none!important;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
  opacity:.05;pointer-events:none;user-select:none}
 #mm .wm .ic{width:78vmin;height:78vmin;color:#d8b45a}
 #mm .ic{display:inline-flex;align-items:center;justify-content:center;width:100%;height:100%;color:inherit}
@@ -220,6 +220,9 @@ const CSS = `
 #mm .ttl{font-size:22px;font-weight:800;text-align:center;letter-spacing:.2px}
 #mm .sub{font-size:13px;text-align:center;opacity:.62;margin-top:-4px}
 #mm .b .bic{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;margin-inline-end:7px;flex:0 0 auto}
+#mm .b.hasic{flex-direction:column;gap:5px;min-height:62px;padding:8px 6px}
+#mm .b.hasic .bic{margin-inline-end:0;width:24px;height:24px}
+#mm .b .bcap{font:600 11.5px/1 'Cairo',system-ui,sans-serif;opacity:.9;letter-spacing:0;white-space:nowrap}
 #mm .b{display:flex;align-items:center;justify-content:center;gap:2px}
 #mm .b{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:12px 16px;
  border-radius:16px;font-size:18px;font-weight:700;background:#ffffff12;border:1px solid #ffffff26;
@@ -336,6 +339,7 @@ function avatarEl(p, cls) {
 function header(withAvatar) {
   const top = el.top;
   top.innerHTML = '';
+  try { top.style.justifyContent = 'flex-start'; top.style.gap = '8px'; } catch (e) {}
   const brand = h('div', 'brand');
   const lg = h('div', 'logo');
   const eimg = document.createElement('img');
@@ -356,6 +360,19 @@ function header(withAvatar) {
     xb.addEventListener('click', back);
     top.appendChild(xb);
   }
+  // شريط علوي يمين: إعدادات + بريد (زي ببجي). مفيش عملات — مفيش أرقام مخترعة.
+  const tb = h('div', 'topbtns');
+  tb.style.cssText = 'display:flex;gap:6px;align-items:center;margin-inline-start:8px;margin-inline-end:0';
+  const tbBtn = (label, svg, fn) => {
+    const b = h('div', 'tb');
+    b.style.cssText = 'width:30px;height:30px;border-radius:50%;background:#00000066;border:2px solid #000000e6;display:grid;place-items:center;cursor:pointer;color:#fff';
+    b.innerHTML = svg; b.setAttribute('aria-label', label); b.title = label;
+    b.addEventListener('click', e => { e.stopPropagation(); try { sfxClick(); } catch (er) {} fn(); });
+    return b;
+  };
+  tb.appendChild(tbBtn(tr('menu_settings'), '<svg viewBox="0 0 24 24" width="17" height="17"><circle cx="12" cy="12" r="3.1" stroke="#fff" stroke-width="2" fill="none"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>', () => { if (get('settings')) emit('settings_open'); else go('settings_missing'); }));
+  tb.appendChild(tbBtn(tr('contact_gmail'), '<svg viewBox="0 0 24 24" width="17" height="17"><rect x="3.6" y="6" width="16.8" height="12" rx="2.2" stroke="#fff" stroke-width="2" fill="none"/><path d="M4.6 7.4 12 13l7.4-5.6" stroke="#fff" stroke-width="2" fill="none" stroke-linejoin="round"/></svg>', () => openContact('gmail')));
+  top.appendChild(tb);
   if (withAvatar) {
     const a = avatarEl(S.player);
     a.addEventListener('click', () => go('player'));
@@ -363,9 +380,10 @@ function header(withAvatar) {
   }
 }
 
-function btn(label, cls, fn, icon) {
+function btn(label, cls, fn, icon, cap) {
   const b = h('div', 'b ' + (cls || ''));
-  if (icon) { const sp = h('span', 'bic'); sp.innerHTML = icon; sp.title = label; b.appendChild(sp); b.setAttribute('aria-label', label); }
+  if (icon) { const sp = h('span', 'bic'); sp.innerHTML = icon; sp.title = label; b.appendChild(sp); b.setAttribute('aria-label', label);
+    if (cap) { b.classList.add('hasic'); const c = h('span', 'bcap', label); b.appendChild(c); } }
   else b.appendChild(document.createTextNode(label));
   b.addEventListener('click', e => { e.stopPropagation(); try { sfxClick(); } catch (er) {} fn(); });
   return b;
@@ -457,22 +475,22 @@ SCREENS.main = () => {
   /* «الجديد في النسخة» (بند ٥٨٩) — «دخول سريع» اتشال: علي رفضه.
      كان بيدخل اللاعب على طول من غير ما يختار وضع/فريق. المسار الصح: العب → الإعدادات → ابدأ. */
   const rQuick = h('div', 'row');
-  rQuick.appendChild(btn(tr('menu_news'), 'gh', () => go('news'), '<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M12 3.2l2.1 5.2 5.5 1.9-5.5 1.9L12 17.4l-2.1-5.2L4.4 10.3l5.5-1.9z" fill="#fff"/></svg>'));
+  rQuick.appendChild(btn(tr('menu_news'), 'gh', () => go('news'), '<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M12 3.2l2.1 5.2 5.5 1.9-5.5 1.9L12 17.4l-2.1-5.2L4.4 10.3l5.5-1.9z" fill="#fff"/></svg>'), true);
   box.appendChild(rQuick);
 
   const rTop = h('div', 'row');
-  rTop.appendChild(btn(tr('menu_last_match'), '', () => go('results'), '<svg viewBox="0 0 24 24" width="100%" height="100%"><circle cx="12" cy="12" r="8.2" stroke="#fff" stroke-width="2" fill="none"/><path d="M12 7.4V12l3.2 2" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"/></svg>'));
-  rTop.appendChild(btn(tr('menu_share'), 'gh', () => shareApp(), '<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M12 15.5V4.6" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M8 8.4 12 4.4l4 4" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M5 14.5v5h14v-5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>'));
+  rTop.appendChild(btn(tr('menu_last_match'), '', () => go('results'), '<svg viewBox="0 0 24 24" width="100%" height="100%"><circle cx="12" cy="12" r="8.2" stroke="#fff" stroke-width="2" fill="none"/><path d="M12 7.4V12l3.2 2" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"/></svg>', true));
+  rTop.appendChild(btn(tr('menu_share'), 'gh', () => shareApp(), '<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M12 15.5V4.6" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M8 8.4 12 4.4l4 4" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M5 14.5v5h14v-5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>', true));
   box.appendChild(rTop);
 
   const rMid = h('div', 'row');
-  rMid.appendChild(btn(tr('menu_settings'), 'gh', () => { if (get('settings')) emit('settings_open'); else go('settings_missing'); }, '<svg viewBox="0 0 24 24" width="100%" height="100%"><circle cx="12" cy="12" r="3.1" stroke="#fff" stroke-width="2" fill="none"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>'));
-  rMid.appendChild(btn('الشخصيات', 'gh', () => emit('charselect_open'), '<svg viewBox="0 0 24 24" width="100%" height="100%"><circle cx="12" cy="8" r="3.4" stroke="#fff" stroke-width="2" fill="none"/><path d="M5.4 19.2c1.3-3.7 4-5.3 6.6-5.3s5.3 1.6 6.6 5.3" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>'));
+  rMid.appendChild(btn(tr('menu_settings'), 'gh', () => { if (get('settings')) emit('settings_open'); else go('settings_missing'); }, '<svg viewBox="0 0 24 24" width="100%" height="100%"><circle cx="12" cy="12" r="3.1" stroke="#fff" stroke-width="2" fill="none"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>', true));
+  rMid.appendChild(btn('الشخصيات', 'gh', () => emit('charselect_open'), '<svg viewBox="0 0 24 24" width="100%" height="100%"><circle cx="12" cy="8" r="3.4" stroke="#fff" stroke-width="2" fill="none"/><path d="M5.4 19.2c1.3-3.7 4-5.3 6.6-5.3s5.3 1.6 6.6 5.3" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>', true));
   box.appendChild(rMid);
 
   const ct = h('div', 'row ct');
-  ct.appendChild(btn(tr('contact_whatsapp'), 'gh', () => openContact('whatsapp'), '<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M4.2 19.8l1.6-4.1A8 8 0 1 1 12 20H4.2z" fill="#fff"/></svg>'));
-  ct.appendChild(btn(tr('contact_gmail'), 'gh', () => openContact('gmail'), '<svg viewBox="0 0 24 24" width="100%" height="100%"><rect x="3.6" y="6" width="16.8" height="12" rx="2.2" stroke="#fff" stroke-width="2" fill="none"/><path d="M4.6 7.4 12 13l7.4-5.6" stroke="#fff" stroke-width="2" fill="none" stroke-linejoin="round"/></svg>'));
+  ct.appendChild(btn(tr('contact_whatsapp'), 'gh', () => openContact('whatsapp'), '<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M4.2 19.8l1.6-4.1A8 8 0 1 1 12 20H4.2z" fill="#fff"/></svg>', true));
+  ct.appendChild(btn(tr('contact_gmail'), 'gh', () => openContact('gmail'), '<svg viewBox="0 0 24 24" width="100%" height="100%"><rect x="3.6" y="6" width="16.8" height="12" rx="2.2" stroke="#fff" stroke-width="2" fill="none"/><path d="M4.6 7.4 12 13l7.4-5.6" stroke="#fff" stroke-width="2" fill="none" stroke-linejoin="round"/></svg>', true));
   box.appendChild(ct);
   el.body.appendChild(box);
   return box;

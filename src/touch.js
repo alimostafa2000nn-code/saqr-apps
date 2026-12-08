@@ -31,10 +31,9 @@ function iconFix(html, pct) {
   if (!m) return html;
   const size = pct ? (Math.round(pct * 1000) / 10) + '%' : ICON_PCT;
   const attrs = m[1].replace(/\s(width|height)="[^"]*"/g, '');
-  const inner = m[2].replace(/stroke-width="[0-9.]+"/g, 'stroke-width="' + ICON_STROKE + '"')
-    .replace(/#fff/gi, ICON_WHITE)
-    .replace(/#cdd4d4|#c8c6b8/gi, ICON_WHITE);
-  const blk = inner.replace(/#cdd4d4|#c8c6b8/gi, '#000')
+  const base = m[2].replace(/stroke-width="[0-9.]+"/g, 'stroke-width="' + ICON_STROKE + '"');
+  const inner = base.replace(/#fff|#cdd4d4|#c8c6b8|currentColor/gi, ICON_WHITE);
+  const blk = base.replace(/#fff|#cdd4d4|#c8c6b8|currentColor/gi, '#000')
     .replace(/stroke-width="[0-9.]+"/g, 'stroke-width="' + (ICON_STROKE + ICON_OUTLINE).toFixed(1) + '"')
     .replace(/fill="#000"/g, 'fill="#000" stroke="#000" stroke-width="1.6"');
   return '<svg' + attrs + ' width="' + size + '" height="' + size + '">' +
@@ -313,6 +312,20 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
   };
   let mid=null,lid=null,mo,lp,fid=null,drag=null,cid=null,cp=null,lastStickTap=0;
   const inStick=t=>{const r=base.getBoundingClientRect();return t.clientX>=r.left&&t.clientX<=r.right&&t.clientY>=r.top&&t.clientY<=r.bottom};
+  /* الزحلقة: الزرار بتاع player.js هو الوحيد (مفيش زرار تاني)، وإحنا بنمنع النداء
+     إلا لو اللاعب جاري (سرعة فوق الحد الأدنى) وواقف مش قاعد ولا منبطح. */
+  const slideBlock = e => {
+    try {
+      const b = e.target && e.target.closest && e.target.closest('[data-act="slide"], #pl-aux .ab');
+      if (!b) return;
+      const running = (P && (P.v > .3 || P.sprint || P.autoRun));
+      const standing = P && !P.crouch && !P.prone && P.grounded && !P.dead;
+      if (!running || !standing) { e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation(); }
+    } catch (er) {}
+  };
+  window.addEventListener('pointerdown', slideBlock, true);
+  window.addEventListener('touchstart', slideBlock, { capture: true, passive: false });
+  window.addEventListener('click', slideBlock, true);
   root.addEventListener('touchstart',e=>{e.preventDefault();
     for(const t of e.changedTouches){
       if(editing){
