@@ -56,13 +56,13 @@ export const EMOTES = {
     ar: 'فلوس', dur: 4.0, loop: true,
     keys: [
       K(0, { upperarm_l: [0, 0, -55], forearm_l: [0, 0, -30], upperarm_r: [0, 0, 20], forearm_r: [0, 0, 55], hips: [0, 22, 0], spine: [0, 12, 0], spine1: [0, 8, 0], chest: [0, 6, 0], head: [0, -14, 0], thigh_l: [-10, 0, 0], shin_l: [16, 0, 0], thigh_r: [6, 0, 0] }),
-      K(1, { upperarm_l: [0, 0, 30], forearm_l: [0, 0, -50], upperarm_r: [0, 0, -55], forearm_r: [0, 0, 30], hips: [0, -22, 0], spine: [0, -12, 0], spine1: [0, -8, 0], chest: [0, -6, 0], head: [0, 14, 0], thigh_l: [6, 0, 0], thigh_r: [-10, 0, 0], shin_r: [16, 0, 0] }),
+      K(1, { upperarm_l: [0, 0, -55], forearm_l: [0, 0, -85], upperarm_r: [0, 0, 55], forearm_r: [0, 0, 85], hips: [0, -22, 0], spine: [0, -12, 0], spine1: [0, -8, 0], chest: [0, -6, 0], head: [0, 14, 0], thigh_l: [6, 0, 0], thigh_r: [-10, 0, 0], shin_r: [16, 0, 0] }),
       K(2, { upperarm_l: [0, 0, -55], forearm_l: [0, 0, -30], upperarm_r: [0, 0, 20], forearm_r: [0, 0, 55], hips: [0, 22, 0], spine: [0, 12, 0], spine1: [0, 8, 0], chest: [0, 6, 0], head: [0, -14, 0], thigh_l: [-10, 0, 0], shin_l: [16, 0, 0], thigh_r: [6, 0, 0] }),
-      K(3, { upperarm_l: [0, 0, 30], forearm_l: [0, 0, -50], upperarm_r: [0, 0, -55], forearm_r: [0, 0, 30], hips: [0, -22, 0], spine: [0, -12, 0], spine1: [0, -8, 0], chest: [0, -6, 0], head: [0, 14, 0], thigh_l: [6, 0, 0], thigh_r: [-10, 0, 0], shin_r: [16, 0, 0] }),
+      K(3, { upperarm_l: [0, 0, -55], forearm_l: [0, 0, -85], upperarm_r: [0, 0, 55], forearm_r: [0, 0, 85], hips: [0, -22, 0], spine: [0, -12, 0], spine1: [0, -8, 0], chest: [0, -6, 0], head: [0, 14, 0], thigh_l: [6, 0, 0], thigh_r: [-10, 0, 0], shin_r: [16, 0, 0] }),
       K(4, { upperarm_l: [0, 0, -55], forearm_l: [0, 0, -30], upperarm_r: [0, 0, 20], forearm_r: [0, 0, 55], hips: [0, 22, 0], spine: [0, 12, 0], spine1: [0, 8, 0], chest: [0, 6, 0], head: [0, -14, 0], thigh_l: [-10, 0, 0], shin_l: [16, 0, 0], thigh_r: [6, 0, 0] }),
-      K(5, { upperarm_l: [0, 0, 30], forearm_l: [0, 0, -50], upperarm_r: [0, 0, -55], forearm_r: [0, 0, 30], hips: [0, -22, 0], spine: [0, -12, 0], spine1: [0, -8, 0], chest: [0, -6, 0], head: [0, 14, 0], thigh_l: [6, 0, 0], thigh_r: [-10, 0, 0], shin_r: [16, 0, 0] }),
+      K(5, { upperarm_l: [0, 0, -55], forearm_l: [0, 0, -85], upperarm_r: [0, 0, 55], forearm_r: [0, 0, 85], hips: [0, -22, 0], spine: [0, -12, 0], spine1: [0, -8, 0], chest: [0, -6, 0], head: [0, 14, 0], thigh_l: [6, 0, 0], thigh_r: [-10, 0, 0], shin_r: [16, 0, 0] }),
       K(6, { upperarm_l: [0, 0, -55], forearm_l: [0, 0, -30], upperarm_r: [0, 0, 20], forearm_r: [0, 0, 55], hips: [0, 22, 0], spine: [0, 12, 0], spine1: [0, 8, 0], chest: [0, 6, 0], head: [0, -14, 0], thigh_l: [-10, 0, 0], shin_l: [16, 0, 0], thigh_r: [6, 0, 0] }),
-      K(7, { upperarm_l: [0, 0, 30], forearm_l: [0, 0, -50], upperarm_r: [0, 0, -55], forearm_r: [0, 0, 30], hips: [0, -22, 0], spine: [0, -12, 0], spine1: [0, -8, 0], chest: [0, -6, 0], head: [0, 14, 0], thigh_l: [6, 0, 0], thigh_r: [-10, 0, 0], shin_r: [16, 0, 0] }),
+      K(7, { upperarm_l: [0, 0, -55], forearm_l: [0, 0, -85], upperarm_r: [0, 0, 55], forearm_r: [0, 0, 85], hips: [0, -22, 0], spine: [0, -12, 0], spine1: [0, -8, 0], chest: [0, -6, 0], head: [0, 14, 0], thigh_l: [6, 0, 0], thigh_r: [-10, 0, 0], shin_r: [16, 0, 0] }),
     ],
   },
   // تصفيق: إيدين بتتقابل قدام الصدر ٤ مرات والجسم بيتمايل
