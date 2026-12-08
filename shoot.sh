@@ -12,7 +12,9 @@ FULL=$(git rev-parse HEAD)
 sh build.sh
 INFO=$(cat www/bundle.info)
 BSRC=$(echo "$INFO" | cut -d' ' -f1); BHEAD=$(echo "$INFO" | cut -d' ' -f2)
-echo "SHOOT commit=$FULL bundle_head=$BHEAD bundle_src=$BSRC"
+FRESH=$(find src -name '*.js' -type f | sort | xargs cat | sha256sum | cut -d' ' -f1)
+[ "$FRESH" = "$BSRC" ] || { echo "REFUSED: bundle stale (src=$FRESH info=$BSRC)"; exit 3; }
+echo "SHOOT commit=$FULL bundle_head=$BHEAD bundle_src=$BSRC FRESH_OK"
 STAMP="HEAD ${FULL} | bundle_head ${BHEAD}" STAMP_ENV=1 node probe-frames.mjs "$MODE" "$OUT" "$OPTS"
 [ "$PREV" != "HEAD" ] && git checkout -q "$PREV"
 echo "FRAME $OUT"
