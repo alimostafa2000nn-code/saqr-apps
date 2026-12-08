@@ -879,7 +879,14 @@ function dressFacade(ctx, out, b) {
     x: b.x + lx * c + lz * s, y: ly, z: b.z - lx * s + lz * c,
     w: ww, h: hh, d: dd, r: ry, c: col, solid: false, mat: mat || 'trim', walk: 0
   });
-  const trim = 0xb9a98f, trimL = 0xd8cbb0, wood = 0x6f4a2c;
+  const trim = 0xb9a98f, trimL = 0xd8cbb0, wood = 0x6f4a2c, dark = 0x2a2622;
+  // بذرة ثابتة لكل مبنى: نفس البيت بيطلع بنفس الشكل في كل تحميل، بس مش زي جاره
+  let sd = (Math.round(b.x * 31.7 + b.z * 57.3) & 0x7fffffff) || 12345;
+  const rnd = () => { sd = (sd * 1103515245 + 12345) & 0x7fffffff; return sd / 0x7fffffff; };
+  const style = Math.floor(rnd() * 3);            // ٠ مربع · ١ طويل بشيش · ٢ عريض
+  const jitter = rnd() * 0.6 - 0.3;               // إزاحة بسيطة في منسوب الشبابيك
+
+  /* ---- قاعدة وحواف ---- */
   push(0, 0.24, d / 2 + 0.05, w + 0.1, 0.48, 0.12, trim);
   push(0, 0.24, -d / 2 - 0.05, w + 0.1, 0.48, 0.12, trim);
   push(w / 2 + 0.05, 0.24, 0, 0.12, 0.48, d + 0.1, trim);
@@ -888,32 +895,78 @@ function dressFacade(ctx, out, b) {
   push(0, h - 0.14, -d / 2 - 0.09, w + 0.2, 0.24, 0.2, trimL);
   push(w / 2 + 0.09, h - 0.14, 0, 0.2, 0.24, d + 0.2, trimL);
   push(-w / 2 - 0.09, h - 0.14, 0, 0.2, 0.24, d + 0.2, trimL);
-  push(0, h + 0.16, d / 2, w, 0.32, 0.2, trimL);
-  push(0, h + 0.16, -d / 2, w, 0.32, 0.2, trimL);
-  push(w / 2, h + 0.16, 0, 0.2, 0.32, d, trimL);
-  push(-w / 2, h + 0.16, 0, 0.2, 0.32, d, trimL);
-  const ly = h > 4.2 ? 2.6 : Math.min(1.9, Math.max(1.3, h * 0.55));
-  const nWin = Math.max(1, Math.min(3, Math.floor(w / 4.5)));
-  const nWinX = Math.max(1, Math.min(2, Math.floor(d / 5)));
-  for (let i = 0; i < nWin; i++) {
-    const lx = -w / 2 + (w / (nWin + 1)) * (i + 1);
-    for (const sz of [1, -1]) {
-      push(lx, ly, sz * (d / 2 + 0.03), 1.0, 1.0, 0.06, 0xffffff, 'gwin');
-      push(lx, ly - 0.56, sz * (d / 2 + 0.05), 1.26, 0.1, 0.14, trimL);
-      push(lx, ly + 0.56, sz * (d / 2 + 0.05), 1.26, 0.12, 0.14, trimL);
-      push(lx - 0.56, ly, sz * (d / 2 + 0.05), 0.12, 1.12, 0.14, trim);
-      push(lx + 0.56, ly, sz * (d / 2 + 0.05), 0.12, 1.12, 0.14, trim);
+  // إفريز في النص — بيكسر استقامة الوش الواحد الطويل
+  if (h > 4.0) {
+    const my = +(h * 0.52).toFixed(2);
+    push(0, my, d / 2 + 0.07, w + 0.16, 0.18, 0.14, trimL);
+    push(0, my, -d / 2 - 0.07, w + 0.16, 0.18, 0.14, trimL);
+    push(w / 2 + 0.07, my, 0, 0.14, 0.18, d + 0.16, trimL);
+    push(-w / 2 - 0.07, my, 0, 0.14, 0.18, d + 0.16, trimL);
+  }
+
+  /* ---- شبابيك على الأربع وُشوش: زجاج غاطس + حلق بارز + حافة ---- */
+  const ly0 = h > 4.2 ? 2.55 : Math.min(1.9, Math.max(1.3, h * 0.55));
+  const ly = +(ly0 + jitter).toFixed(2);
+  const winAt = (face, a, y) => {
+    const along = face < 2;                       // ٠ +z · ١ -z · ٢ +x · ٣ -x
+    const sgn = (face === 0 || face === 2) ? 1 : -1;
+    const half = along ? d / 2 : w / 2;
+    const box = (aa, yy, o, l1, hh, th, col, mat) => {
+      const off = sgn * (half + o);
+      if (along) push(aa, yy, off, l1, hh, th, col, mat);
+      else push(off, yy, aa, th, hh, l1, col, mat);
+    };
+    if (style === 0) {                             // مربع
+      box(a, y, 0.02, 1.0, 1.0, 0.04, 0xffffff, 'gwin');
+      box(a, y + 0.56, 0.08, 1.34, 0.14, 0.18, trimL, 'trim');
+      box(a, y - 0.58, 0.09, 1.34, 0.12, 0.20, trimL, 'trim');
+      box(a - 0.63, y, 0.08, 0.12, 1.20, 0.18, trim, 'trim');
+      box(a + 0.63, y, 0.08, 0.12, 1.20, 0.18, trim, 'trim');
+    } else if (style === 1) {                      // طويل بشيش خشب
+      box(a, y, 0.02, 0.9, 1.35, 0.04, 0xffffff, 'gwin');
+      box(a, y + 0.74, 0.08, 1.24, 0.14, 0.18, trimL, 'trim');
+      box(a, y - 0.75, 0.09, 1.24, 0.12, 0.20, trimL, 'trim');
+      box(a - 0.64, y, 0.10, 0.42, 1.30, 0.07, wood, 'wood');
+      box(a + 0.64, y, 0.10, 0.42, 1.30, 0.07, wood, 'wood');
+      box(a, y - 0.05, 0.10, 0.10, 1.30, 0.07, wood, 'wood');
+    } else {                                       // عريض بفاصل
+      box(a, y, 0.02, 1.5, 0.9, 0.04, 0xffffff, 'gwin');
+      box(a, y + 0.50, 0.08, 1.80, 0.14, 0.18, trimL, 'trim');
+      box(a, y - 0.51, 0.09, 1.80, 0.12, 0.20, trimL, 'trim');
+      box(a, y, 0.09, 0.09, 0.92, 0.14, trim, 'trim');
+    }
+  };
+  for (let f = 0; f < 4; f++) {
+    const len = f < 2 ? w : d;
+    const n = Math.max(1, Math.min(4, Math.floor(len / 3.4)));
+    const step = len / (n + 1);
+    const skip = rnd() < 0.18;                     // بعض الوُشوش من غير شبابيك (حيطة مصمتة)
+    for (let i = 0; i < n; i++) {
+      if (skip && i === 0) continue;
+      const a = -len / 2 + step * (i + 1);
+      winAt(f, a, ly);
+      if (h > 5.4) winAt(f, a, +(ly + 2.0).toFixed(2));   // دور تاني
     }
   }
-  for (let i = 0; i < nWinX; i++) {
-    const lz = -d / 2 + (d / (nWinX + 1)) * (i + 1);
-    for (const sx of [1, -1]) {
-      push(sx * (w / 2 + 0.03), ly, lz, 0.06, 1.0, 1.0, 0xffffff, 'gwin');
-      push(sx * (w / 2 + 0.05), ly - 0.56, lz, 0.14, 0.1, 1.26, trimL);
-      push(sx * (w / 2 + 0.05), ly + 0.56, lz, 0.14, 0.12, 1.26, trimL);
-    }
+
+  /* ---- بلكونة على وش واحد لبعض البيوت ---- */
+  if (h > 3.6 && rnd() < 0.45) {
+    const f = Math.floor(rnd() * 4), along = f < 2, sgn = (f === 0 || f === 2) ? 1 : -1;
+    const len = along ? w : d, half = (along ? d : w) / 2;
+    const by = +(ly + 1.05).toFixed(2), bw = Math.min(2.6, len * 0.55);
+    const box = (aa, yy, o, l1, hh, th, col, mat) => {
+      const off = sgn * (half + o);
+      if (along) push(aa, yy, off, l1, hh, th, col, mat);
+      else push(off, yy, aa, th, hh, l1, col, mat);
+    };
+    box(0, by, 0.45, bw, 0.14, 0.9, trimL, 'trim');                 // بلاطة
+    box(0, by + 0.45, 0.88, bw, 0.08, 0.08, dark, 'trim');          // درابزين
+    box(-bw / 2, by + 0.45, 0.88, 0.07, 0.9, 0.07, dark, 'trim');
+    box(bw / 2, by + 0.45, 0.88, 0.07, 0.9, 0.07, dark, 'trim');
+    box(0, by + 0.45, 0.45, bw, 0.5, 0.06, dark, 'trim');           // سدّة أسفل الدرابزين
   }
-  // الباب على الوش اللي قدامه أوسع مساحة
+
+  /* ---- الباب على الوش اللي قدامه أوسع مساحة ---- */
   const faces = [['+z', s, c, d / 2], ['-z', -s, -c, d / 2], ['+x', c, -s, w / 2], ['-x', -c, s, w / 2]];
   let face = '+z', bestD = -1;
   for (const f of faces) {
@@ -933,6 +986,24 @@ function dressFacade(ctx, out, b) {
   put(0.65, 1.2, off, 0.14, 2.4, 0.18, trim);
   put(0, 2.42, off, 1.46, 0.16, 0.18, trim);
   put(0, 0.11, (face === '+z' || face === '+x' ? 1 : -1) * (half + 0.4), 1.9, 0.22, 0.8, trimL);
+  // مظلة صغيرة فوق الباب
+  put(0, 2.78, (face === '+z' || face === '+x' ? 1 : -1) * (half + 0.45), 2.0, 0.12, 1.0, trimL);
+
+  /* ---- سطح: سور + خزان + تكييف + هوائي ---- */
+  if (h >= 2.6) {
+    const pt = 0.16, ph = 0.5, ix = w / 2 - pt / 2, iz = d / 2 - pt / 2;
+    push(0, h + ph / 2, iz, w, ph, pt, trimL);
+    push(0, h + ph / 2, -iz, w, ph, pt, trimL);
+    push(ix, h + ph / 2, 0, pt, ph, d, trimL);
+    push(-ix, h + ph / 2, 0, pt, ph, d, trimL);
+    const k = 1 + Math.floor(rnd() * 2);
+    for (let i = 0; i < k; i++) {
+      const lx = (rnd() - 0.5) * (w * 0.55), lz = (rnd() - 0.5) * (d * 0.55), pick = rnd();
+      if (pick < 0.42) { push(lx, h + 0.62, lz, 1.1, 1.05, 1.1, 0xd8d4c8, 'trim'); push(lx, h + 1.2, lz, 1.16, 0.12, 1.16, 0x9aa0a4, 'metal'); }
+      else if (pick < 0.72) { push(lx, h + 0.32, lz, 0.95, 0.62, 0.66, 0xb6b6ae, 'metal'); }
+      else { push(lx, h + 0.9, lz, 0.07, 1.6, 0.07, 0x6b6b66, 'metal'); push(lx, h + 1.5, lz, 0.5, 0.05, 0.05, 0x6b6b66, 'metal'); }
+    }
+  }
   return 1;
 }
 
@@ -1377,7 +1448,7 @@ register('interiors', {
 
 // بوابة تشخيص للاختبار
 window.__INTER = {
-  info: () => S.info,
+  info: () => Object.assign({}, S.info, { facades: S.facades, townSpots: (S.townSpots || []).length }),
   spots: () => S.spots.map(b => ({ id: b.id, x: b.x, z: b.z, ry: b.ry })),
   roofStairs: () => (S.roofStairTops || []).slice(),
   roofStairsInfo: () => (S.roofStairInfo || []).slice(),
