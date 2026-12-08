@@ -157,8 +157,10 @@ function classify(renderer) {
     d.dpr = (typeof devicePixelRatio !== 'undefined' ? devicePixelRatio : 1) || 1;
   } catch (e) { /* ignore */ }
   const g = d.gpu.toLowerCase();
-  // كروت الموبايل الضعيفة المعروفة (Mali-G5x وأقدم، Adreno 5xx، PowerVR)
-  if (/mali-?g[0-5][0-9]|mali-t|adreno.*[0-5][0-9][0-9]|powervr|videocore/.test(g)) { d.weak = true; d.why.push('gpu'); }
+  /* ٨٩٩: مفيش حكم من اسم الكرت على Mali-G5x. Mali-G52 وG57 هما كروت أشهر موبايلات ٢٠٢٠–٢٠٢٢،
+     والحكم عليهم من رقم الموديل كان بيقفل البوست — والـgrade جوّاه — للجلسة كلها قبل ما يتقاس
+     فريم واحد. اللي فضل: Mali-T وPowerVR وVideoCore (قديمة فعلاً) وAdreno ٥٠٠–٥٩٩. */
+  if (/mali-t|adreno.*[0-5][0-9][0-9]|powervr|videocore/.test(g)) { d.weak = true; d.why.push('gpu'); }
   if (d.cores && d.cores <= 4) { d.weak = true; d.why.push('cores'); }
   if (d.mem && d.mem <= 4) { d.weak = true; d.why.push('mem'); }
   if (d.mobile && d.dpr >= 2.5) { d.weak = true; d.why.push('dpr'); }
@@ -225,7 +227,8 @@ function applyManual() {
 function stepDown() {
   if (S.stage >= 4) { S.heatHint = true; return false; }   // آخر مستوى: مننزلش تاني
   S.stage++;
-  if (S.stage === 1) { setPost(false); S.scale = 0.85; }
+  // ٨٩٩: نفس حارس المرحلة ٢ — اللاعب اللي مثبّت الجودة مش بيتشال منه البوست (والـgrade جوّاه) بالسكوت
+  if (S.stage === 1) { if (!S.forced && !manualGfx()) setPost(false); S.scale = 0.85; }
   // ٧٥٠: لو اللاعب مثبّت الجودة، مننزلهاش لـlow — بس نصغّر الرزوليوشن
   else if (S.stage === 2) { if (!S.forced && !manualGfx()) applyQ('low'); S.scale = 0.75; }
   else if (S.stage === 3) { S.scale = 0.65; }
@@ -237,6 +240,8 @@ function stepUp() {
   if (S.stage <= 0) return false;
   const was = S.stage;
   S.stage--;
+  // ٨٩٩: سلم بينزل بس هو سقّاطة مش سلم — لو الفريمات رجعت، البوست يرجع معاها
+  if (was >= 1 && S.stage < 1 && !S.forced && !manualGfx()) setPost(true);
   // ٧٥٠: باج قديم — لما كان بينزل low مكنش بيرجع mid تاني لما الـfps يتحسن،
   // فالظلال والسحاب كانوا بيختفوا للأبد. دلوقتي بيرجع.
   if (was >= 2 && S.stage < 2 && !S.forced) applyQ('mid');
@@ -289,7 +294,8 @@ register('perf', {
     S.device = classify(ctx && ctx.renderer);
     // جهاز ضعيف: منقفل البوست بروسيسنج من الأول (GTAO/SMAA أثقل حاجة في الفريم) بدل ما
     // نستنى ٤٥ فريم ونكتشف إن اللعبة سلايد شو.
-    if (S.device && S.device.weak) { S.stage = 1; setPost(false); S.scale = 0.85; }
+    // ٨٩٩: حتى التصنيف الضعيف مش بيقفل البوست لو اللاعب مثبّت الجودة بنفسه (manualGfx بتقرا الإعدادات)
+    if (S.device && S.device.weak) { S.stage = 1; if (!manualGfx()) setPost(false); S.scale = 0.85; }
     // جودة اللاعب اليدوية: تتطبّق عند التشغيل، وأي تغيير في الإعدادات بيتطبّق فورًا
     applyManual();
     try { on('gfx_change', q => { if (q) setQuality(q); }); } catch (e) {}
@@ -312,7 +318,7 @@ register('perf', {
     sample(dt, now);
   // القرار بيتأكد كل ثانية: main.js بيعيد تفعيل البوست بعد الإقلاع في بعض المسارات
   S.frameNo = (S.frameNo || 0) + 1;
-  if (S.stage >= 1 && S.frameNo % 60 === 0) {
+  if (S.stage >= 1 && !S.forced && !manualGfx() && S.frameNo % 60 === 0) {
     try { const f = typeof window.__FT === 'function' ? window.__FT() : null; if (f && f.post) setPost(false); } catch (e) {}
   }
     if (!S.built) {

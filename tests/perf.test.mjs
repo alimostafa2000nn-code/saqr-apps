@@ -23,10 +23,18 @@ ok('worst' in st && Array.isArray(st.worst), 'state فيها أسوأ الفري
 ok(st.scale === 1, 'المقياس الافتراضي ١');
 ok(st.post === true, 'البوست الافتراضي مفتوح');
 
-// تصنيف الجهاز: الموبايلات الضعيفة
-const mali = P.probe({ getContext: () => ({ getExtension: () => ({}), getParameter: () => 'Mali-G52 MC2' }) });
-ok(mali && mali.weak === true, 'Mali-G52 بيتصنّف ضعيف');
-ok(mali.why.indexOf('gpu') >= 0, 'سبب الضعف مكتوب: gpu');
+// تصنيف الجهاز: الحكم من اسم الكرت
+const gpu = (s) => P.probe({ getContext: () => ({ getExtension: () => ({}), getParameter: () => s }) });
+/* ٨٩٩: Mali-G52/G57 كانوا بيتصنّفوا ضعيف من رقم الموديل، وكان ده بيقفل البوست (والـgrade جوّاه)
+   للجلسة كلها قبل ما يتقاس فريم. القرار: الحكم من الاسم يتشال، والقياس (frame time) يحكم. */
+const mali = gpu('Mali-G52 MC2');
+ok(mali.why.indexOf('gpu') < 0, 'Mali-G52 مابقاش بيتصنّف ضعيف من اسم الكرت');
+ok(gpu('Mali-G57 MC2').why.indexOf('gpu') < 0, 'Mali-G57 كذلك');
+ok(gpu('Mali-T760').why.indexOf('gpu') >= 0, 'Mali-T (جيل أقدم) لسه بيتصنّف ضعيف');
+ok(gpu('PowerVR SGX 544').why.indexOf('gpu') >= 0, 'PowerVR لسه بيتصنّف ضعيف');
+ok(gpu('VideoCore IV').why.indexOf('gpu') >= 0, 'VideoCore لسه بيتصنّف ضعيف');
+ok(gpu('Adreno (TM) 505').why.indexOf('gpu') >= 0, 'Adreno 505 لسه بيتصنّف ضعيف');
+ok(gpu('Adreno (TM) 640').why.indexOf('gpu') < 0, 'Adreno 640 مش ضعيف من اسم الكرت');
 const adreno = P.probe({ getContext: () => ({ getExtension: () => ({}), getParameter: () => 'Adreno (TM) 505' }) });
 ok(adreno && adreno.weak === true, 'Adreno 505 بيتصنّف ضعيف');
 const desk = P.probe({ getContext: () => ({ getExtension: () => ({}), getParameter: () => 'NVIDIA GeForce RTX 3060' }) });
@@ -71,6 +79,22 @@ ok(qcalls.indexOf('low') >= 0, 'بدون تثبيت السلم بينزل لـlo
 qcalls.length = 0;
 P.stepUp();
 ok(qcalls.indexOf('mid') >= 0, 'لما الـfps يتحسن الجودة بترجع mid (مش بتفضل low للأبد)');
+
+/* ٨٩٩: السلم مابقاش سقّاطة. تلات خواص: البوست بيرجع مع الطلوع، ومرحلة ١ بتحترم تثبيت اللاعب،
+   ومفيش إعادة إطفاء صامتة للبوست كل ٦٠ فريم لو اللاعب مثبّت. */
+ok(P.state().stage === 1 && P.state().post === false, 'على مرحلة ١ من غير تثبيت: البوست مقفول');
+while (P.stepUp()) { /* طلوع */ }
+ok(P.state().stage === 0 && P.state().post === true, 'لما الفريمات ترجع لصفر البوست بيرجع يفتح (مش سقّاطة)');
+P.quality('high');
+ok(P.state().post === true, 'جودة مثبّتة high: البوست مفتوح');
+P.stepDown();
+ok(P.state().stage === 1 && P.state().post === true, 'مرحلة ١ بتحترم تثبيت اللاعب: البوست فضل مفتوح (والـgrade فضل شغال)');
+while (P.stepUp()) { /* رجّع */ }
+P.quality('auto');
+P.stepDown();
+ok(P.state().stage === 1 && P.state().post === false, 'بدون تثبيت مرحلة ١ لسه بتقفل البوست');
+while (P.stepUp()) { /* رجّع */ }
+ok(P.state().stage === 0 && P.state().post === true, 'الرجوع لصفر بينضّف الحالة للاختبارات اللي بعده');
 
 // ٧٦٤: تقرير سطر واحد قصير + console.log
 let logged = 0;
