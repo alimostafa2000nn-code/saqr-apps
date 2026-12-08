@@ -1582,7 +1582,8 @@ export function buildCoastMap(j, s) {
     return o;
   };
   const cover = (x, z, w, h, d, type, r) => j.cover.push({ id: 'cc_' + j.cover.length, position: [X(x), 0, X(z)], size: [SZ(w), SZ(h), SZ(d)], rotation_y: r || 0, type: type || 'crate' });
-  const palm = (x, z) => j.trees.push({ id: 'ct_' + j.trees.length, type: 'palm', position: [X(x), 0, X(z)], height_m: 7.5, canopy_m: 4.2, trunk_m: 0.6 });
+  /* ٨٨٠: النخل كان ٧٫٥م والتاج ٤٫٢ — التاج فوق مجال النظر فالشجرة بتقرا عمود. ٥٫٤م/٣٫٦ */
+  const palm = (x, z) => j.trees.push({ id: 'ct_' + j.trees.length, type: 'palm', position: [X(x), 0, X(z)], height_m: 5.4, canopy_m: 3.6, trunk_m: 0.6 });
   const dryTree = (x, z) => j.trees.push({ id: 'ct_' + j.trees.length, type: 'dry', position: [X(x), 0, X(z)], height_m: 4.5, canopy_m: 3, trunk_m: 0.4 });
   const rockCluster = (x, z, w, h, d, r) => {
     const hh = ((Math.abs(x) * 13 + Math.abs(z) * 7) % 100);
@@ -1613,17 +1614,17 @@ export function buildCoastMap(j, s) {
   ];
 
   // ---------- حدود: صخور شمال وغرب، والبحر جنوب ----------
-  for (let x = -100; x <= 100; x += 15) {
+  for (let x = -100; x <= 100; x += 30) {
     const jx = ((Math.abs(x) * 7) % 9) / 9;
     rockCluster(x + jx * 3, -80 - jx * 6, 14 + jx * 5, 7 + jx * 5, 15 + jx * 6, (x * 11) % 23);
   }
-  for (let z = -78; z <= 60; z += 14) {
+  for (let z = -78; z <= 60; z += 28) {
     const jz = ((Math.abs(z) * 5) % 11) / 11;
     rockCluster(-92 - jz * 4, z, 16 + jz * 6, 8 + jz * 6, 15 + jz * 5, (z * 13) % 19);
     rockCluster(92 + jz * 4, z, 16 + jz * 6, 8 + jz * 6, 15 + jz * 5, (z * 17) % 29);
   }
   // صخور الشط
-  for (let i = 0; i < 10; i++) rockCluster(-70 + i * 16, 44 + (i % 3) * 2, 4 + (i % 3), 2.2 + (i % 2), 3.4, (i * 29) % 180);
+  for (let i = 0; i < 5; i++) rockCluster(-70 + i * 32, 44 + (i % 3) * 2, 4 + (i % 3), 2.2 + (i % 2), 3.4, (i * 29) % 180);
 
   // ---------- الميناء: رصيف خشب بدعامات ودرابزين ----------
   // كان الرصيف ٤×٣٠ على ارتفاع متر ومفيش تحته غير ٦ قوائم — بيقرا كترابيزة خشب
@@ -1737,15 +1738,25 @@ export function buildCoastMap(j, s) {
   wall(0, -48.4, 7.4, 1.1, 0.3, 'metal', 0); wall(0, -55.6, 7.4, 1.1, 0.3, 'metal', 0);
   wall(-3.6, -52, 0.3, 1.1, 7.4, 'metal', 0); wall(3.6, -52, 0.3, 1.1, 7.4, 'metal', 0);
   stair(6, -45, 24, 0.375, 0.62, -1);
-  // صخور التل
-  for (let i = 0; i < 8; i++) wall(-46 + i * 13, -40 - (i % 3) * 4, 3.4 + (i % 3), 2.2 + (i % 2), 3, 'rock', (i * 41) % 180);
+  /* ٨٨٠: صخور التل كانت ٨ كتل ٣٫٤–٥٫٤م على خط z=-40..-48 — جوه الميدان (z -30..-74)
+     نفسه، يعني ٨ حجارة واقفة في نص الشارع. اتشالت. */
 
   // ---------- غطا: شبكة كل ١٢م + غطا معنوي ----------
+  /* ٨٨٠: الغطا كان شبكة كل ١٢م على البلدة كلها (تخطي ٢٤٪ بس) — ~١٢٠ صندوق،
+     منها اللي واقف في نص الحارة والميدان فبيقرا الشارع مخزن. دلوقتي: تخطي ٦٢٪
+     + ممنوع على الطريق/الميدان/الحارات/الميناء (نفس مستطيلات j.ground تحت). */
+  const onLane = (x, z) => (
+    (Math.abs(x) <= 7.5 && z >= -70 && z <= 50) ||   // ground_coast_road
+    (Math.abs(x) <= 35 && z >= -74 && z <= -30) ||   // ground_coast_plaza
+    (z >= -11 && z <= 23) ||                          // lane_* بين المجمعات
+    (z >= 28 && z <= 44)                              // الميناء
+  );
   for (let gz = -76; gz <= 24; gz += 12) {
     for (let gx = -60; gx <= 60; gx += 12) {
       const h = ((gx * 7 + gz * 13) % 100 + 100) % 100;
-      if (h < 24) continue;
+      if (h < 62) continue;
       const px = gx + (h % 7) - 3, pz = gz + ((h / 7) % 7) - 3;
+      if (onLane(px, pz)) continue;
       const kind = h % 3 === 0 ? 'barrel' : (h % 3 === 1 ? 'crate' : 'concrete');
       cover(px, pz, kind === 'barrel' ? 0.9 : (kind === 'crate' ? 1.3 : 2.2), kind === 'barrel' ? 1.0 : 1.3, kind === 'barrel' ? 0.9 : 1.0, kind, (h * 3) % 180);
     }
@@ -1753,8 +1764,20 @@ export function buildCoastMap(j, s) {
   // شبك صيد ممدود (بصري) وحواجز على الشط
   for (let i = 0; i < 6; i++) cover(-40 + i * 16, 38, 3.4, 1.5, 0.8, 'concrete', (i * 17) % 90);
   // عربيات قديمة
-  const carSpots = [[-20, -20], [12, -14], [-34, 12], [26, 14], [-2, -30], [40, -24]];
-  for (let i = 0; i < carSpots.length; i++) wall(carSpots[i][0], carSpots[i][1], 2.0, 1.5, 4.4, 'metal', 15 + i * 31);
+  /* ٨٨٠: الستة «عربيات قديمة» كانوا صناديق ٢×١٫٥×٤٫٤ بمادة metal — والميتال في الخامات
+     غامق جداً (metal_color.jpg) فكانوا بيقراوا مسلات سودا واقفة في نص الميدان.
+     ده اللي كان «الصندوق الأسود» في ST-3. دلوقتي: جسم + كابينة + ٤ عجلات بارتفاع عربية. */
+  const carSpots = [[-20, -20, 15], [12, -14, 46], [-34, 12, 77], [26, 14, 108], [-2, -30, 139], [40, -24, 170]];
+  for (const [cx, cz, rot] of carSpots) {
+    const a = rot * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
+    const cp = (ox, oz, w, h, d, mat, y) => {
+      const px = cx + ox * ca - oz * sa, pz = cz + ox * sa + oz * ca;
+      j.walls.push({ id: 'cw_' + j.walls.length, position: [X(px), SZ(y), X(pz)], size: [SZ(w), SZ(h), SZ(d)], rotation_y: rot, material: mat });
+    };
+    cp(0, 0, 1.85, 0.62, 4.3, 'mud_brick', 0.32);
+    cp(0, -0.25, 1.66, 0.55, 2.0, 'metal', 0.95);
+    for (const [wx, wz] of [[-0.95, 1.35], [0.95, 1.35], [-0.95, -1.35], [0.95, -1.35]]) cp(wx, wz, 0.24, 0.5, 0.5, 'metal', 0);
+  }
   // نخيل: صف على الشط + خصلات على الأطراف (جوّه البلدة قليل)
   for (let i = 0; i < 11; i++) palm(-56 + i * 11, 62);
   for (let i = 0; i < 8; i++) palm(-88 + (i % 2) * 176, -60 + i * 16);
@@ -1785,7 +1808,10 @@ export function buildCoastMap(j, s) {
   }
   j.__mapScale = s; j.__mapVariant = 4;
   j.__townR = half * 0.9;
-  j.__clusters = [{ x: X(0), z: X(8), n: 10 }, { x: X(0), z: X(34), n: 3 }, { x: X(0), z: X(-62), n: 6 }];
+  /* ٨٨٠: ترتيب الكلاسترز = ترتيب المناطق. worldart بيحط الصوامع على أول منطقة «farm»
+     (worldart.js:852-856: farm.x+8, farm.z-6) — وكانت أول واحدة مركز الحارة (0,8)،
+     فالصومعة ٩م واقفة في نص الشارع. الميناء (0,34) بقى أول واحد: الصومعة جنب المخازن. */
+  j.__clusters = [{ x: X(0), z: X(34), n: 3 }, { x: X(0), z: X(8), n: 10 }, { x: X(0), z: X(-62), n: 6 }];
   placeSpawnsNearBuildings(j);   // الساحل: ٩–١١م من وش مبنى
   dressBuildings(j);
   if (typeof window !== 'undefined') window.__SCALED_MAP = j;
@@ -2475,7 +2501,12 @@ export function buildMapGeometry(ctx, j) {
     if ((ctx.townHouses || []).some(t => t.x === o.position[0] && t.z === o.position[2])) continue;
     addBox(ctx, batch, o, mcol(o.material), true, o.material || 'default', o.shade);
   }
-  if (typeof window !== 'undefined') { window.__BOXES = ctx.boxes; window.__WS = ctx.scene; window.__MAT = MAT; window.__PBRFOR = PBR_FOR; }
+  if (typeof window !== 'undefined') {
+    window.__BOXES = ctx.boxes; window.__WS = ctx.scene; window.__MAT = MAT; window.__PBRFOR = PBR_FOR;
+    /* ٨٨٠: هوكس الريندرر/الكاميرا كمان من هنا لو الـctx جاي بيهم — مش معتمدين على موديول واحد. */
+    if (ctx.renderer) window.__REN = ctx.renderer;
+    if (ctx.camera) window.__CAMOBJ = ctx.camera;
+  }
   // الحيطان: الصلب بس اللي بيتحسب كوليجن — الحلق/البروزات/الأسطح (solid:false) ما تعملش حيطة غير مرئية
   // ٨٥٧: الصخور الكبيرة (≥٢م) بتترسم مجسم صخرة تحت — هنا بنسجّل التصادم بس
   const isBoulder = (o) => o && o.size && /rock|stone/i.test(o.material || '')

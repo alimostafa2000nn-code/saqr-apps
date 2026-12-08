@@ -449,6 +449,7 @@ function applyMapScale(players){ try {
      طايرة في الهوا وحيطان مش بتاعة البيوت. */
   try { const im = get('interiors'); if (im && im.init) im.init(game); } catch(e){ logErr(e,'rescale:interiors'); }
   try { const wa = get('worldart'); if (wa && wa.init) wa.init(game); } catch(e){ logErr(e,'rescale:worldart'); }
+  try { window.__CAMOBJ = game.camera || cam; window.__REN = game.renderer || R; window.__WS = game.scene || scene; } catch(e) {}
   return s;
 } catch(e){ logErr(e,'map_scale'); return null; } }
 on('map_scale', d => { if(d && d.players) applyMapScale(d.players); });
@@ -1530,6 +1531,10 @@ let last=performance.now();
 register('scopes',{init(ctx){scopes.init({camera:ctx.camera,weapon:ctx.W,opticBase:'assets/',
     baseFov:()=>{let f=FOVBASE-10;try{const CB=CBAPI();if(CB&&CB.adsFov)f=CB.adsFov(FOVBASE,1)}catch(e){}return f}})},update(dt){scopes.update(dt)}});
 Object.assign(game,{scene,camera:cam,renderer:R,sun,sky,P,W,keys,boxes,worldMeshes,bots,loot,ray,audio:null,strings:null});
+/* ٨٨٠: هوكس التحكم للجيتكيبر (__CAMOBJ / __REN / __WS). كانت بتتحدد جوّه lighting.init
+   وbuildMap بس، وأي دمج بيشيل السطر ده بيكسر كل تشغيل فريم. بتتحدد هنا من الكائن الحقيقي
+   بعد التجميع، فمش معتمدة على ترتيب init ولا على موديول واحد. */
+try { window.__CAMOBJ = cam; window.__REN = R; window.__WS = scene; } catch (e) {}
 /* ctx.grenadeAt للوحدات: no-op لحد ما grenades.js يصدّر throwAt */
 try{game.grenadeAt=(x,z,team)=>{const g=get('grenades');return !!(g&&typeof g.throwAt==='function'&&g.throwAt(x,z,team));}}catch(e){}
 initAll(game);
