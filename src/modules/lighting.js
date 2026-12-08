@@ -875,13 +875,17 @@ const ATM_VERT = `varying vec3 vDir; void main(){ vDir = normalize(position); ve
 const ATM_FRAG = `
 precision highp float;
 varying vec3 vDir;
-uniform vec3 uSunDir, uHaze, uWarm, uGlow, uBase, uBaseZen;
+uniform vec3 uSunDir, uHaze, uWarm, uGlow, uBase, uBaseZen, uGndCol;
 uniform float uBaseA, uHazeA, uHazeK, uTint, uGlowA;
 void main(){
   vec3 d = normalize(vDir);
   float e = d.y;
   float sd = max(dot(d, normalize(uSunDir)), 0.0);
   float ah = e < 0.0 ? 1.0 : uHazeA * exp(-e * uHazeK);
+  // ٨٩١: تحت خط الأفق ah = ١ بالظبط، فالدوم كان بيرسم لون واحد ثابت على نصف الكرة السفلي
+  // (شريط كريمي ١٠٠+ بكسل بحرف حاد في كل لقطة). الضباب بقى بيتحوّل للون الضباب الجوي
+  // كل ما ننزل تحت الخط: الهالة تفضل عند اللحام، والفرشة المسطحة تبقى تدرّج.
+  vec3 hz = mix(uHaze, uGndCol, clamp(-e * 6.0, 0.0, 1.0));
   float at = uTint * pow(sd, 6.0) * (1.0 - smoothstep(0.0, 0.5, e));
   // من غير قرص حاد عند الشمس: الـHDRI هو اللي بيرسم قرص الشمس، والدوم كان بيرسم دايرة
   // برتقالي فوقه/جنبه (الشبح) — بنسيب هالة واسعة بس، وأقصى ألفا ٠.٨٥ عشان تفضل شفافة.
@@ -891,13 +895,13 @@ void main(){
   vec3 base = mix(uBase, uBaseZen, smoothstep(0.0, 0.95, e));   // ٨٦٧: ٠٫٥٢ ← ٠٫٩٥ — الأزرق الغامق يوصل الزنيت مش ٣١°
   float ab = uBaseA * (1.0 - 0.5 * sd);
   float a = 1.0 - (1.0 - ab) * (1.0 - ah) * (1.0 - at) * (1.0 - ag);
-  vec3 c = (base * ab + uHaze * ah * (1.0 - ab) + uWarm * at * (1.0 - ah) * (1.0 - ab) + uGlow * ag * (1.0 - ah) * (1.0 - at) * (1.0 - ab)) / max(a, 1e-4);
+  vec3 c = (base * ab + hz * ah * (1.0 - ab) + uWarm * at * (1.0 - ah) * (1.0 - ab) + uGlow * ag * (1.0 - ah) * (1.0 - at) * (1.0 - ab)) / max(a, 1e-4);
   gl_FragColor = vec4(c, a);
 }`;
 const atmU = {
   uSunDir: { value: new THREE.Vector3(0, 1, 0) },
   uHaze: { value: new THREE.Color(0xe0b985) }, uWarm: { value: new THREE.Color(0xff9a4a) }, uGlow: { value: new THREE.Color(0xffc27a) },
-  uBase: { value: new THREE.Color(0x4a8fe6) }, uBaseZen: { value: new THREE.Color(0x6f9ac8) }, uBaseA: { value: 0.0 },
+  uBase: { value: new THREE.Color(0x4a8fe6) }, uBaseZen: { value: new THREE.Color(0x6f9ac8) }, uGndCol: { value: new THREE.Color(0x5e95d6) }, uBaseA: { value: 0.0 },
   uHazeA: { value: 0.92 }, uHazeK: { value: 7.5 }, uTint: { value: 0.30 }, uGlowA: { value: 0.75 },
 };
 function buildAtmos() {
@@ -1035,6 +1039,8 @@ function applyAtmos(p) {
   const dayK = clamp((sd.y - 0.35) / 0.35, 0, 1);
   // ٨٢٩: كان ٠٫٩٦ = طبقة شبه معتمة بتغطي تدرّج السما بالكامل (عشان كده السما كانت لون واحد)
   atmU.uBaseA.value = dayK * 0.92;   // ٨٦٧: ٠٫٥٥ ← ٠٫٩٢ — كان ٤٥٪ من الـHDRI المسطح بيبان من تحت التدرّج
+  // ٨٩١: سما تحت الأفق بتاخد لون الضباب الحقيقي (نفس لون S.scene.fog) بدل ما تفضل لون واحد
+  try { atmU.uGndCol.value.copy(S.scene.fog && S.scene.fog.color ? S.scene.fog.color : _cWh.setHex(0x5e95d6)); } catch (e) {}
   if (dayK > 0.001) {
     // نهار: أفق شبه أبيض دافي ← أزرق مفكوك في الزنيت، وضباب عريض من غير حرف ظاهر
     // ٨٢٨: الأفق والسما كانوا رماديين ثابتين (0x9aa3a8 / 0x6e7f8c) — ده اللي كان بيمسح
