@@ -232,7 +232,17 @@ register('tutorial', {
       if (!n) return;
       // أول تشغيل: يظهر لوحده بعد ما المباراة تبدأ (أو بعد ٥ ثواني لو مفيش حدث)
       if (!S.done) {
-        const go = () => { if (!S.open && !S.done) start(false); };
+        /* أول تشغيل (firstrun.js) بيعرض كروته بنفسه — الدليل ميفتحش لوحده طول ما
+           firstrun لسه شغّال. ده فحص حالة مش توقيت: أول ما __FR يقول done، الدليل
+           يقدر يفتح لوحده تاني زي الأول. */
+        const firstrunBusy = () => {
+          try {
+            const fr = (typeof window !== 'undefined') ? window.__FR : null;
+            const st = (fr && fr.state) ? fr.state() : null;
+            return !!(st && st.done === false);
+          } catch (e) { return false; }
+        };
+        const go = () => { if (!S.open && !S.done && !firstrunBusy()) start(false); };
         on('match_start', go);
         on('menu_match_started', go);
         S.autoTimer = setTimeout(go, 5000);
@@ -241,6 +251,9 @@ register('tutorial', {
     if (typeof window !== 'undefined') {
       window.__TUT = {
         start, next, prev, skip, close, isDone,
+        /* يقفل الدليل نهائي من غير ما يفتحه — firstrun.js بيستخدمه عشان
+           يمنع التراكب بين كروت الدليل وتلميحات أول مباراة. */
+        silence: () => { S.done = true; save(); hide(); return true; },
         open: () => start(true),
         step: () => S.i, count: () => S.steps.length,
         state: () => ({ open: S.open, done: S.done, i: S.i, steps: S.steps.length,
