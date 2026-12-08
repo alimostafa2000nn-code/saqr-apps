@@ -940,6 +940,18 @@ function dressTown(ctx, out) {
     : (ctx.boxes || []).filter(b => (b.h || 0) >= 2.6 && (b.w || 0) >= 6 && (b.d || 0) >= 6)
         .sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z)).slice(0, 5);
   S.townSpots = list;
+  // ٨٤٨: تشخيص التكدّس — كام بيت بيقع على مسافة أقل من نص عرضه من بيت تاني
+  try {
+    const dup = [];
+    for (let i = 0; i < list.length; i++) for (let k = i + 1; k < list.length; k++) {
+      const a = list[i], b = list[k];
+      const d = Math.hypot(a.x - b.x, a.z - b.z);
+      const lim = Math.min(Math.min(a.w || 6, a.d || 6), Math.min(b.w || 6, b.d || 6)) * 0.5;
+      if (d < lim) dup.push({ d: +d.toFixed(2), lim: +lim.toFixed(2), at: [+a.x.toFixed(1), +a.z.toFixed(1)] });
+    }
+    S.townDup = dup;
+    if (dup.length) console.log('[interiors] town houses stacked:', dup.length, 'worst', JSON.stringify(dup.slice(0, 3)));
+  } catch (e) {}
   const done = new Set(list.map(b => b.x + '|' + b.z));
   let facades = 0;
   const targets = (ctx.townFacades && ctx.townFacades.length)
@@ -1089,16 +1101,16 @@ function build(ctx) {
   if (!all.length) { S.info = { buildings: 0, townDressed }; return; }
 
   const geo = new THREE.BoxGeometry(1, 1, 1);
-  const wallMat = new THREE.MeshLambertMaterial({ map: tex(wallCanvas(), 6, 3), emissive: 0x6a5c4a, emissiveIntensity: 1.15 });
-  const slabMat = new THREE.MeshLambertMaterial({ map: tex(slabCanvas(), 4, 4), emissive: 0x504a40, emissiveIntensity: 1 });
+  const wallMat = new THREE.MeshLambertMaterial({ map: tex(wallCanvas(), 6, 3), emissive: 0x000000, emissiveIntensity: 0 });
+  const slabMat = new THREE.MeshLambertMaterial({ map: tex(slabCanvas(), 4, 4), emissive: 0x000000, emissiveIntensity: 0 });
   const lampMat = new THREE.MeshBasicMaterial({ color: 0xffe6b0 });
-  const doorMat = new THREE.MeshLambertMaterial({ color: 0x8a5f36, emissive: 0x2a1a0c, emissiveIntensity: 1 });
-  const crateMat = new THREE.MeshLambertMaterial({ color: 0xa4783f, emissive: 0x2b1d0c, emissiveIntensity: 1 });
-  const glassMat = new THREE.MeshLambertMaterial({ color: 0xbfe2ee, transparent: true, opacity: 0.32, emissive: 0x203038, emissiveIntensity: 1 });
-  const trimMat = new THREE.MeshLambertMaterial({ map: tex(slabCanvas(), 3, 3), emissive: 0x4e4a44, emissiveIntensity: 1 });
-  const tileMat = new THREE.MeshLambertMaterial({ map: tex(tileCanvas(), 6, 4), emissive: 0x6e6a62, emissiveIntensity: 1.2 });
-  const woodMat = new THREE.MeshLambertMaterial({ color: 0x6f4a2c, emissive: 0x241708, emissiveIntensity: 1 });
-  const gwinMat = new THREE.MeshLambertMaterial({ color: 0x39434f, emissive: 0x232b34, emissiveIntensity: 1 });
+  const doorMat = new THREE.MeshLambertMaterial({ color: 0x8a5f36, emissive: 0x000000, emissiveIntensity: 0 });
+  const crateMat = new THREE.MeshLambertMaterial({ color: 0xa4783f, emissive: 0x000000, emissiveIntensity: 0 });
+  const glassMat = new THREE.MeshLambertMaterial({ color: 0xbfe2ee, transparent: true, opacity: 0.32, emissive: 0x000000, emissiveIntensity: 0 });
+  const trimMat = new THREE.MeshLambertMaterial({ map: tex(slabCanvas(), 3, 3), emissive: 0x000000, emissiveIntensity: 0 });
+  const tileMat = new THREE.MeshLambertMaterial({ map: tex(tileCanvas(), 6, 4), emissive: 0x000000, emissiveIntensity: 0 });
+  const woodMat = new THREE.MeshLambertMaterial({ color: 0x6f4a2c, emissive: 0x000000, emissiveIntensity: 0 });
+  const gwinMat = new THREE.MeshLambertMaterial({ color: 0x39434f, emissive: 0x000000, emissiveIntensity: 0 });
   const ld = new THREE.TextureLoader();
   const swap = (mat, url, rx, ry) => { try { ld.load(url, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace; mat.map = t; mat.needsUpdate = true; }, undefined, () => { }); } catch (e) { } };
   swap(wallMat, 'assets/env/tex/tex_brick.jpg', 6, 3);
@@ -1117,9 +1129,11 @@ function build(ctx) {
   const cratesArr = all.filter(p => p.mat === 'crate');
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), sc = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0);
-  const make = (arr, material) => {
+  // ٨٤٨: كل ميش بقى له اسم — التشخيص بقى ثانية واحدة بدل لقطات
+  const make = (arr, material, tag) => {
     if (!arr.length) return null;
     const im = new THREE.InstancedMesh(geo, material, arr.length);
+    im.name = 'in_' + (tag || 'x');
     // ٧٦٢: الحيطة والفرايم والصناديق بتـcast ظل — كانت مقفولة فالظلال كانت ناقصة
     im.castShadow = (arr === wallsArr || arr === trimArr || arr === woodArr || arr === cratesArr);
     im.receiveShadow = true;
@@ -1137,15 +1151,15 @@ function build(ctx) {
     if (typeof im.computeBoundingSphere === 'function') { try { im.computeBoundingSphere(); } catch (e) { } }
     return im;
   };
-  const imW = make(wallsArr, wallMat);
-  const imS = make(slabsArr, slabMat);
-  const imL = make(lampsArr, lampMat);
-  const imC = make(cratesArr, crateMat);
+  const imW = make(wallsArr, wallMat, 'wall');
+  const imS = make(slabsArr, slabMat, 'slab');
+  const imL = make(lampsArr, lampMat, 'lamp');
+  const imC = make(cratesArr, crateMat, 'crate');
   if (imC) imC.userData.kind = 'wood';
-  const imT = make(trimArr, trimMat);
-  const imTi = make(tileArr, tileMat);
-  const imWd = make(woodArr, woodMat);
-  const imGw = make(gwinArr, gwinMat);
+  const imT = make(trimArr, trimMat, 'trim');
+  const imTi = make(tileArr, tileMat, 'tile');
+  const imWd = make(woodArr, woodMat, 'wood');
+  const imGw = make(gwinArr, gwinMat, 'gwin');
 
   // زجاج الشبابيك: ميش واحد لكل الشبابيك، بيتكسر بالرصاص
   const glassParts = [];
@@ -1161,10 +1175,11 @@ function build(ctx) {
   }
   // زجاج شبابيك بيوت البلدة (فتحات حقيقية) — نفس الميش، بيتكسر برضه
   if (S.townGlass && S.townGlass.length) for (const g of S.townGlass) glassParts.push(g);
-  const imG = make(glassParts, glassMat);
+  const imG = make(glassParts, glassMat, 'glass');
   if (imG) { imG.userData.kind = 'glass'; }
 
   const root = new THREE.Group();
+  root.name = 'interiors';   // ٨٤٨: كان من غير اسم فمفيش حد عارف مين مالك الميشات
   for (const im of [imW, imS, imL, imC, imG, imT, imTi, imWd, imGw]) if (im) { root.add(im); if (ctx.worldMeshes) ctx.worldMeshes.push(im); }
   ctx.scene.add(root);
   S.root = root;
