@@ -89,7 +89,7 @@ export function fitsFor(spec, w) {
     out.push('scope_4x', 'scope_6x', 'scope_8x');
     if ((w.id || spec.id) === 'awm') out.push('scope_15x');   // ١٥× للأوم بس
   }
-  else out.push('red_dot');
+  else if (!(cat === 'sniper' && rail === 'none')) out.push('red_dot');   // ليفر (Win94): مفيش عدسة
   if (cat === 'ar' || cat === 'smg' || cat === 'lmg') {
     out.push(...MUZZLE, ...MAG, ...GRIP, 'stock', 'laser');
   } else if (cat === 'sniper') {
