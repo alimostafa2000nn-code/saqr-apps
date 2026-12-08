@@ -118,10 +118,13 @@ export function glbLoaded(id) { const k = glbKeyFor(id); return !!(k && GLB.has(
 export async function preload(o = {}) {
   if (typeof fetch !== 'function') return 0;
   const base = o.base !== undefined ? o.base : BASE;
+  /* ٨ ديسمبر: كان بيحمّل كل مفاتيح SPEC — ١٣ ملف / ~٣٫٢ ميجا بتنزل وسط الماتش
+     واللاعب شايل سلاح واحد. دلوقتي بيحمّل المطلوب بس (o.ids)، والافتراضي سلاح
+     واحد + الاحتياطي، والباقي عند أول build() عبر ensureGlb(). */
+  const want = (o.ids && o.ids.length) ? o.ids.slice() : [o.defaultId || PRELOAD_DEFAULT];
   let MAN;
-  try { MAN = await (await fetch(base + 'manifest.json')).json(); } catch (e) { return 0; }
+  try { MAN = MANC || await (await fetch(base + 'manifest.json')).json(); MANC = MAN; } catch (e) { return 0; }
   const keys = new Set();
-  const want = Object.keys(SPEC).concat(o.ids || []);
   for (const id of want) {
     const k = glbKeyFor(id);
     if (k && MAN[k] && !GLB.has(k)) keys.add(k);
@@ -158,6 +161,17 @@ export async function preload(o = {}) {
 }
 
 const CACHE = new Map();
+let MANC = null;                        // مانيفست محفوظ: مش محتاجين نجيبه كل مرة
+const PEND = new Set();                 // ملفات بتتحمّل دلوقتي — منع التكرار
+const PRELOAD_DEFAULT = 'akm';          // الافتراضي لو محدش حدّد (أخف ملف: lod ٣٤٩ كيلو)
+
+/** تحميل ميش سلاح واحد عند الطلب — بيتنادى من build() أول ما السلاح يظهر. */
+export function ensureGlb(id) {
+  const k = glbKeyFor(id);
+  if (!k || GLB.has(k) || PEND.has(k) || typeof fetch !== 'function') return Promise.resolve(false);
+  PEND.add(k);
+  return preload({ ids: [id] }).then(n => { PEND.delete(k); return n > 0; }, () => { PEND.delete(k); return false; });
+}
 
 // ٨٩٨: تطبيع مقياس الـGLB — كل ملف GLB متصدّر بوحدات مختلفة (AKM ٠.٥٩م · M416 ٠.١٢م محليًا)،
 // فميش واحد بيطلع عملاق والتاني قزم على نفس الكاميرا. بنسجّل معامل لكل (ملف + هدف) أول استخدام،
@@ -201,6 +215,8 @@ export function build(id, o = {}) {
     /* البوتات لازم تفضل إجرائية دايمًا: لو الكاش فيه GLB للسلاح، البوت كان
        بياخد نسخة منه (٣٨–٤٩ ألف تراينجل لكل بوت). العلم ده بيقفل الباب نهائيًا. */
     const gk = o && o.proceduralOnly ? null : glbKeyFor(key);
+    /* مش في الكاش؟ حمّله في الخلفية مرة واحدة — الميش الإجرائي بيغطي لحد ما يوصل. */
+    if (gk && !GLB.has(gk)) { try { ensureGlb(key); } catch (e) {} }
     const proto = gk && GLB.get(gk);
     if (proto) {                                 // ميش حقيقي: geometry/material مشتركة
       const g = proto.clone(true);
@@ -1211,6 +1227,22 @@ export function attachHands(parent, md, opts) {
   return out;
 }
 
+/* ٨ ديسمبر: اختبار عزل — بنحط الميش المطبوخ في الكاميرا مباشرة (من غير السلاح ولا أي
+   أب) عند نقطة معروفة، عشان نفصل: مشكلة ميش/خامة ولا مشكلة تركيب. */
+export function fpArmsTest(cam) {
+  if (!FPARMS || !FPARMS.scene) return 'no-arms';
+  const r = FPARMS.scene;
+  if (r.parent) r.parent.remove(r);
+  r.position.set(0.10, -0.18, -0.45);
+  r.rotation.set(0, 0, 0);
+  r.scale.set(1, 1, 1);
+  r.traverse(o => { o.visible = true; if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => { if (m) { m.side = THREE.DoubleSide; m.needsUpdate = true; } }); } } });
+  cam.add(r);
+  cam.updateMatrixWorld(true);
+  let n = 0, mats = [];
+  r.traverse(o => { if (o.isMesh) { n++; const m = o.material; mats.push((m && (m.name || m.type)) + ':' + (m && m.visible ? 'vis' : 'hid') + ':' + (m && m.transparent ? 'tr' : 'op') + ':' + (m && m.opacity)); } });
+  return 'ok meshes=' + n + ' ' + mats.join(' | ');
+}
 export function buildAR(id, o = {}) {
   const S = ARSPEC[id] || ARSPEC.m416;
   const g = new THREE.Group();

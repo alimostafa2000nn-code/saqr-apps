@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
-import {styleGun, buildAR, ARSPEC, attachHands, preloadFPHand, preloadFPArms, attachFPArms, mountOptic} from './modules/wpnmesh.js';
+import {styleGun, buildAR, ARSPEC, attachHands, preloadFPHand, preloadFPArms, attachFPArms, mountOptic, fpArmsTest} from './modules/wpnmesh.js';
 try{preloadFPHand();}catch(e){}
 try{preloadFPArms();}catch(e){}
 import {RGBELoader} from 'three/examples/jsm/loaders/RGBELoader.js';
@@ -1420,6 +1420,8 @@ function step(dt){
   /* تشخيص: بروفايل من الجنب — لف مجموعة السلاح حول نفسها بعد ما اللعبة تظبط زاويتها */
   if(typeof window!=='undefined'&&window.__GUNROT){const GR=window.__GUNROT;gun.rotation.set(+GR[0]||0,+GR[1]||0,+GR[2]||0);}
   if(typeof window!=='undefined'&&window.__HIDEGUN&&W.model)W.model.visible=false;   // تشخيص: جسم السلاح بس مخفي (الأذرع child للـgun فمينفعش نخفي الـgun كله)
+  if(typeof window!=='undefined'&&!window.__ARMSTEST_NOW)window.__ARMSTEST_NOW=()=>{window.__ARMSTEST_MODE=true;try{return fpArmsTest(cam);}catch(e){return 'err '+((e&&e.message)||e);}};
+  if(typeof window!=='undefined'&&window.__ARMSTEST_MODE){try{fpArmsTest(cam);}catch(e){}}   // تشخيص: كل فريم، عشان أي إعادة تركيب متلغي الاختبار
   gun.scale.setScalar((sH+(sA-sH)*t)*kA);
   try{
     const bb=gun.userData&&gun.userData.bbLocal;
