@@ -186,8 +186,8 @@ function aim(){   /* ٢٢:٠٣: الـADS القديم كان eA=(0,0,0) — د�
                      والموديل كان بيختفي من الفريم بالكامل (مقيس: نفس الموديل بيرجع يترسم
                      أول ما الدوران يبقى غير صفر). القيم دي اتظبطت بالقياس: الشعيرة الخلفية
                      (rear_sight_point من المانيفست) بتسقط على (206,457) = نص الشاشة بالظبط. */
-  eA.set(0.05,-0.02,0.02);
-  pA.set(0.003,-0.054,-0.62);
+  eA.set(0.24,0.30,0.06);
+  pA.set(-0.002,-0.054,-0.55);
 }
 
 
@@ -1188,8 +1188,11 @@ function step(dt){
   // جدًا فالسلاح كان بياخد نص الشاشة. k بيصغّر السكيل والانزياح مع العرض.
   const _asp=cam.aspect||1.78;
   const kA=0.40;   // قياس: fracH بيتناسب مع السكيل ومستقل عن الـaspect — 0.56 = ~26% ارتفاع
+  /* ٢٣:٠٥: انزياح الأفقي بيتناسب مع النسبة — نفس الموضع على الشاشة في البورتريه (٠٫٤٥)
+     وفي ١٦:٩ (١٫٧٨) و٢٫٢٢. من غير كده السلاح بيقرب من النص في الكادر العريض. */
+  const kAx=Math.min(3.0,Math.max(1,_asp/0.45));
   gun.position.lerpVectors(pH,pA,t);
-  gun.position.x*=kA; gun.position.y*=kA;
+  gun.position.x*=kA*kAx; gun.position.y*=kA;
   gun.rotation.set(eH.x+(eA.x-eH.x)*t,eH.y+(eA.y-eH.y)*t,eH.z+(eA.z-eH.z)*t);
   gun.scale.setScalar((sH+(sA-sH)*t)*kA);
   try{
@@ -1645,7 +1648,9 @@ function updateLaser(force){
   const ml=W.model&&W.model.userData&&W.model.userData.muzzleLocal;
   if(ml){ _lmz.copy(ml).applyMatrix4(W.model.matrixWorld); }
   else _lmz.fromArray(md.muzzle_point||[0,0,-0.6]).applyMatrix4(gun.matrixWorld);
-  cam.getWorldDirection(_ldir);
+  /* ٢٣:٠٥: الشعاع كان بياخد اتجاه الكاميرا — فكان بيطلع لفوق-شمال بدل ما يتبع الماسورة.
+     دلوقتي اتجاهه من محور الماسورة نفسه (سالب Z في إطار الموديل). */
+  _ldir.set(0,0,-1).transformDirection((W.model&&W.model.matrixWorld)||gun.matrixWorld).normalize();
   if(force||(_ltick++%3)===0){
     let best=LASER_MAX;
     try{_lray.set(_lmz,_ldir);_lray.far=LASER_MAX;

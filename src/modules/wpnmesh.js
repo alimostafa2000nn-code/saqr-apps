@@ -396,13 +396,13 @@ const WSTYLE = {
   wpn_grip_rubber:     [0x232529, 0.05, 0.90],
   wpn_polymer_black:   [0x2a2d31, 0.08, 0.70],
   wpn_gunmetal:        [0x5b6268, 0.92, 0.34],
-  wpn_steel_polished:  [0x8b939b, 0.96, 0.20],
-  wpn_steel_blued:     [0x3d4856, 0.90, 0.32],
+  wpn_steel_polished:  [0x9aa2aa, 0.70, 0.22],
+  wpn_steel_blued:     [0x51606f, 0.60, 0.32],
   wpn_wood_light_worn: [0x8a6437, 0.05, 0.62],
   wpn_wood_walnut_dark:[0x4a2f1c, 0.05, 0.58],
   grip_rubber:         [0x232529, 0.05, 0.90],
   polymer_black:       [0x2a2d31, 0.08, 0.70],
-  steel_blued:         [0x3d4856, 0.90, 0.32],
+  steel_blued:         [0x51606f, 0.60, 0.32],
   wood_walnut_dark:    [0x4a2f1c, 0.05, 0.58],
   wood_light_worn:     [0x8a6437, 0.05, 0.62],
   wpn_skin:            [0xa9795a, 0.02, 0.78],
@@ -445,6 +445,59 @@ export function gunEnv(renderer) {
   } catch (e) { _ENV = null; }
   return _ENV;
 }
+/* ٢٢:٤٥: تكستشرات إجرائية بالكانفس — حبيبات بوليمر، خدوش معدن، عروق خشب.
+   مفيش ملفات جديدة ولا مكتبات: بتتولّد مرة واحدة وبتتكاش. الـmap فاتح عشان لون
+   الماتيريال يفضل الأساس، والتفاصيل تبان في اللمعة (roughnessMap) والنقش (bumpMap). */
+const _STEX = {};
+function _surfTex(kind, mode) {
+  const key = kind + '|' + mode;
+  if (_STEX[key] !== undefined) return _STEX[key];
+  let tex = null;
+  try {
+    const S = 128, cv = document.createElement('canvas'); cv.width = cv.height = S;
+    const g = cv.getContext('2d');
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    g.fillStyle = mode === 'rough' ? '#9a9a9a' : '#f2f2f2'; g.fillRect(0, 0, S, S);
+    if (kind === 'metal') {
+      for (let i = 0; i < 900; i++) {
+        const x = rnd(0, S), y = rnd(0, S), l = rnd(2, 16), a = rnd(-0.3, 0.3);
+        g.strokeStyle = 'rgba(120,120,120,' + rnd(0.05, 0.22) + ')'; g.lineWidth = rnd(0.4, 1.2);
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke();
+      }
+      for (let i = 0; i < 40; i++) {
+        g.fillStyle = 'rgba(90,90,90,' + rnd(0.05, 0.16) + ')';
+        g.beginPath(); g.ellipse(rnd(0, S), rnd(0, S), rnd(2, 9), rnd(1, 5), rnd(0, 3.1), 0, 6.3); g.fill();
+      }
+    } else if (kind === 'poly') {
+      for (let i = 0; i < 2600; i++) { g.fillStyle = 'rgba(110,110,110,' + rnd(0.05, 0.2) + ')'; g.fillRect(rnd(0, S), rnd(0, S), 1, 1); }
+    } else if (kind === 'wood') {
+      for (let i = 0; i < 70; i++) {
+        const y = rnd(0, S);
+        g.strokeStyle = 'rgba(105,80,55,' + rnd(0.10, 0.30) + ')'; g.lineWidth = rnd(0.6, 2.6);
+        g.beginPath(); g.moveTo(0, y);
+        for (let x = 0; x <= S; x += 8) g.lineTo(x, y + Math.sin(x * 0.09 + i) * rnd(1, 4));
+        g.stroke();
+      }
+    } else if (kind === 'rubber') {
+      for (let i = 0; i < 3200; i++) { g.fillStyle = 'rgba(120,120,120,' + rnd(0.05, 0.18) + ')'; g.fillRect(rnd(0, S), rnd(0, S), 1, 1); }
+    }
+    tex = new THREE.CanvasTexture(cv);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    const rep = kind === 'wood' ? 1.2 : 3;
+    tex.repeat.set(rep, rep);
+    if (mode !== 'rough') tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+  } catch (e) { tex = null; }
+  return (_STEX[key] = tex);
+}
+function _kindOf(name) {
+  const n = String(name || '').toLowerCase();
+  if (n.indexOf('wood') >= 0) return 'wood';
+  if (n.indexOf('rubber') >= 0) return 'rubber';
+  if (n.indexOf('poly') >= 0) return 'poly';
+  if (n.indexOf('skin') >= 0 || n.indexOf('sleeve') >= 0) return 'smooth';
+  return 'metal';
+}
 export function styleGun(root, renderer) {
   if (!root || typeof root.traverse !== 'function') return 0;
   const env = gunEnv(renderer);
@@ -455,14 +508,18 @@ export function styleGun(root, renderer) {
     const out = src.map(m => {
       const name = String((m && m.name) || '').toLowerCase();
       const st = WSTYLE[name] || WSTYLE[name.replace(/^wpn_/, '')] || null;
+      const kind = _kindOf(name);
       const mat = new THREE.MeshStandardMaterial({
         color: st ? st[0] : (m && m.color ? m.color.getHex() : 0x4e545a),
         metalness: st ? st[1] : 0.75,
         roughness: st ? st[2] : 0.42,
-        map: (m && m.map) || null,
+        map: (m && m.map) || _surfTex(kind, 'col'),
         normalMap: (m && m.normalMap) || null,
+        roughnessMap: _surfTex(kind, 'rough'),
+        bumpMap: _surfTex(kind, 'rough'),
+        bumpScale: kind === 'wood' ? 0.0025 : 0.0012,
         envMap: env || null,
-        envMapIntensity: env ? 0.6 : 1,
+        envMapIntensity: env ? 1.0 : 1,
       });
       mat.name = name;
       return mat;
@@ -576,15 +633,17 @@ export function buildAR(id, o = {}) {
   // ===== ٢٠:١٧: إيدين — يمين على المقبض، شمال على الحاضن، بأكمام =====
   // (بلوكات بسيطة: كف + إبهام + ساعد؛ بتتحرك مع السلاح لأنها جواه)
   const handR = new THREE.Group();
-  handR.position.set(0.008, -0.072, 0.036); handR.rotation.x = -0.30;
-  const fistR = new THREE.Mesh(bev(0.052, 0.075, 0.062, 0.012), mtl('skin')); handR.add(fistR);
-  const thumbR = new THREE.Mesh(bev(0.018, 0.05, 0.02, 0.008), mtl('skin')); thumbR.position.set(-0.03, 0.012, -0.012); handR.add(thumbR);
+  /* ٢٣:٠٥: الإيدين كانت تحت محور الماسورة فبتطلع برّه الكادر في الـADS — اترفعت ٢سم
+     والكف اتكبّر ١٫٢× عشان يبان ماسك. */
+  handR.position.set(0.008, -0.052, 0.040); handR.rotation.x = -0.24;
+  const fistR = new THREE.Mesh(bev(0.062, 0.090, 0.074, 0.014), mtl('skin')); handR.add(fistR);
+  const thumbR = new THREE.Mesh(bev(0.022, 0.06, 0.024, 0.010), mtl('skin')); thumbR.position.set(-0.036, 0.014, -0.014); handR.add(thumbR);
   const armR = new THREE.Mesh(_cyl(0.026, 0.024, 0.24, 10), mtl('sleeve')); armR.rotation.x = 0.62; armR.position.set(0.012, -0.048, 0.125); handR.add(armR);
   g.add(handR);
   const handL = new THREE.Group();
-  handL.position.set(-0.004, -0.022, hgZ - 0.02);
-  const fistL = new THREE.Mesh(bev(0.05, 0.062, 0.10, 0.012), mtl('skin')); handL.add(fistL);
-  const thumbL = new THREE.Mesh(bev(0.016, 0.045, 0.05, 0.008), mtl('skin')); thumbL.position.set(0.028, 0.022, 0.0); handL.add(thumbL);
+  handL.position.set(-0.004, -0.008, hgZ - 0.02);
+  const fistL = new THREE.Mesh(bev(0.058, 0.072, 0.115, 0.014), mtl('skin')); handL.add(fistL);
+  const thumbL = new THREE.Mesh(bev(0.019, 0.052, 0.058, 0.010), mtl('skin')); thumbL.position.set(0.032, 0.026, 0.0); handL.add(thumbL);
   const armL = new THREE.Mesh(_cyl(0.024, 0.022, 0.26, 10), mtl('sleeve')); armL.rotation.x = -0.95; armL.rotation.z = 0.22; armL.position.set(-0.052, -0.032, 0.135); handL.add(armL);
   g.add(handL);
   // نقطة الفوهة في إطار الموديل (قبل التطبيع) — الليزر بيرمي منها بالظبط
