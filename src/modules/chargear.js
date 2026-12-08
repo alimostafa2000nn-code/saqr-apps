@@ -272,6 +272,8 @@ function curvedPlate(hx, hz, h, halfAngle, y, thick, hex, segs, back) {
   return out;
 }
 
+// جسم شنطة الضهر (الصندوق البني) متشال من مكانه في الكود — راجع bodyGear/case 'pack'
+const PACK_BACK_OFF = true;
 const CHEST_Y = 1.235;   // كان ١٫٣٠ — الدرع والحمالة كانوا طالعين على الرقبة (علي ٥:٣٠)
 const HIP_Y = 1.03;
 
@@ -305,11 +307,17 @@ function bodyGear(kind, p, out) {
   switch (kind) {
     case 'pack': {
       // شنطة ضهر كبيرة + حمالات رقيقة على الصدر
-      out.rest.push(box(0.29, 0.33, 0.13, 0, CHEST_Y + 0.02, -0.245, cloth2));
-      out.rest.push(sph(0.145, 0, CHEST_Y + 0.10, -0.245, cloth2, 1.0, 0.85, 0.45, 14, 10));
-      out.rest.push(box(0.25, 0.075, 0.09, 0, CHEST_Y + 0.20, -0.238, cloth));
-      out.rest.push(cyl(0.052, 0.052, 0.25, 0, CHEST_Y + 0.275, -0.238, cloth, 10, 0, 0, Math.PI / 2));
-      out.rest.push(box(0.09, 0.11, 0.055, 0.085, CHEST_Y - 0.11, -0.31, web));
+      // (علي ٨:٠٩ م) الصندوق البني اللي على الضهر = جسم الشنطة ده بالظبط: بوكس
+      // ٢٩×٣٣×١٣ سم على z=−٠٫٢٤٥ بلون cloth2. اتشال من مكانه في الكود (مش
+      // بحذف فيرتكسات): جسم الشنطة + الكرة + اللفافة + الجيب الجانبي. الحمالات
+      // على الصدر فضلت، فالفريق الأخضر لسه مختلف في السيلويت.
+      if (!PACK_BACK_OFF) {
+        out.rest.push(box(0.29, 0.33, 0.13, 0, CHEST_Y + 0.02, -0.245, cloth2));
+        out.rest.push(sph(0.145, 0, CHEST_Y + 0.10, -0.245, cloth2, 1.0, 0.85, 0.45, 14, 10));
+        out.rest.push(box(0.25, 0.075, 0.09, 0, CHEST_Y + 0.20, -0.238, cloth));
+        out.rest.push(cyl(0.052, 0.052, 0.25, 0, CHEST_Y + 0.275, -0.238, cloth, 10, 0, 0, Math.PI / 2));
+        out.rest.push(box(0.09, 0.11, 0.055, 0.085, CHEST_Y - 0.11, -0.31, web));
+      }
       out.rest.push(box(0.032, 0.23, 0.010, 0.108, CHEST_Y + 0.04, 0.140, web));
       out.rest.push(box(0.032, 0.23, 0.010, -0.108, CHEST_Y + 0.04, 0.140, web));
       out.rest.push(box(0.032, 0.045, 0.10, 0.108, CHEST_Y + 0.135, 0.105, web));
