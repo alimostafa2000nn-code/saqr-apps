@@ -16,7 +16,7 @@
 import * as ICO from '../ui/icons.js';
 import * as THREE from 'three';
 import { register, get, on, EV, AD, clamp } from '../shared.js';
-import { WEAPONS, AMMO } from '../data.js';
+import { WEAPONS, AMMO, SPEC } from '../data.js';
 // ٧٦٠: الخريطة بتتصغّر بعد توليد اللوت (main: applyMapScale(1+bots)) — من غير نفس
 // التحويل اللوت بيفضل على إحداثيات JSON والبيوت بتتقرب ناحية المركز، فكل اللوت
 // يطلع في الصحرا والبيوت تبقى فاضية (اتقاس حي: لوت RMS ٢٩٦ مقابل بيوت ١٥١).
@@ -63,6 +63,8 @@ export const ITEMS = {
 // الذخيرة: كل نوع في AMMO بيتسجل كعنصر. من غير ده addItem بترفض أي ذخيرة
 // (كانت الباجات اللي بتنزل من البوتات مش بتتاخد من الأرض خالص).
 // w = 0.05 يعني ٢٠ طلقة بتاخد خانة واحدة.
+// عيار 5.7 (P90): مش في data.js (patches/ammo-57.patch بيضيفه هناك). نسجّله هنا لو ناقص عشان P90 ميطلعش من غير ذخيرة.
+if (!AMMO['57']) AMMO['57'] = { ar: '5.7', color: 0xc9a227, stack: 100 };
 for (const k in AMMO) {
   if (!ITEMS[k]) ITEMS[k] = { ar: (AMMO[k] && AMMO[k].ar) || k, w: 0.05, n: (AMMO[k] && AMMO[k].stack) || 180, kind: 'ammo' };
 }
@@ -832,7 +834,10 @@ function rollItem(kind, tier, rnd) {
     return { kind: 'weapon', id, n: 1, tier };
   }
   if (pick[0] === 'ammo') {
-    const wl = tier === 'epic' ? ['awm', 'm249', 'mk14'] : tier === 'rare' ? ['m416', 'sks', 'm762', 'kar98k'] : ['m416', 'p92', 'uzi'];
+    // كل العيارات بتطلع (5.56 / 7.62 / 9mm / 12g / .45 / .300 / 5.7) — كان 12g و.45 و.300 مش بيطلعوا أبداً
+    const wl = tier === 'epic' ? ['awm', 'm249', 'mk14', 'lynx', 'p90', 'o12']
+      : tier === 'rare' ? ['m416', 'sks', 'm762', 'kar98k', 's12k', 'ump45', 'tommy', 'deagle']
+      : ['m416', 'p92', 'uzi', 's686', 'p1911', 'sawed_off'];
     const wid = wl[Math.floor(rnd() * wl.length)];
     const am = (WEAPONS[wid] || {}).ammo || '5.56';
     return { kind: 'ammo', id: am, n: tier === 'epic' ? 60 : tier === 'rare' ? 45 : 30, tier };
@@ -907,6 +912,92 @@ export function respawnMapLoot() {
   return j2 ? spawnMapLoot(j2, null, { derived: true }) : 0;
 }
 
+
+/* ============ ٨:٣٠ تغطية الأسلحة: كل فئة في كل ماتش، وكل سلاح على مدى الماتشات ============
+   طلب علي: «ساحة ببجي بالضبط وفيها كل الأسلحة». قبل كده KIND_TABLE كان فيه ٢٠ سلاح بالاسم،
+   والساحة كانت بتطلّع ٤ بس (P92 وP1911 وUZI وS686). الحل: «كوتش» دوّار لكل فئة —
+   كل ماتش بياخد الدور الجاي من كل فئة (مفيش تكرار قبل ما الفئة تخلص)، فكل سلاح بيظهر.
+   كل سلاح بيتحط جنبه ذخيرته الصحيحة. القوالب العامة (rifle/smg/...) والقنبلة بره التوزيع. */
+const WEAPON_TEMPLATES = { rifle: 1, smg: 1, shotgun: 1, sniper: 1, pistol: 1, lmg: 1, grenade: 1 };
+export const COVER_PER_MATCH = { pistol: 2, smg: 2, ar: 3, shotgun: 2, sniper: 3, lmg: 1, melee: 1 };
+export function lootableWeapons() {
+  const by = {};
+  for (const id of Object.keys(WEAPONS)) {
+    if (WEAPON_TEMPLATES[id]) continue;
+    const w = WEAPONS[id];
+    const cat = w.cat || (SPEC && SPEC[id] && SPEC[id].category_en) || (id === 'knife' ? 'melee' : null);
+    if (!cat || cat === 'throwable') continue;
+    (by[cat] = by[cat] || []).push(id);
+  }
+  return by;
+}
+const DECK = {};   // cat -> { q: [ids] } دوّار بين الماتشات
+function drawWeapons(rnd) {
+  const by = lootableWeapons(), out = [];
+  for (const cat of Object.keys(COVER_PER_MATCH)) {
+    const all = by[cat] || [];
+    if (!all.length) continue;
+    const d = DECK[cat] || (DECK[cat] = { q: [] });
+    for (let i = 0; i < COVER_PER_MATCH[cat]; i++) {
+      if (!d.q.length) {                      // لفّة جديدة: كل السلاح تاني مخلوط
+        d.q = all.slice();
+        for (let k = d.q.length - 1; k > 0; k--) { const j2 = Math.floor(rnd() * (k + 1)); const t = d.q[k]; d.q[k] = d.q[j2]; d.q[j2] = t; }
+      }
+      out.push(d.q.pop());
+    }
+  }
+  return out;
+}
+export function resetWeaponDeck() { for (const k of Object.keys(DECK)) delete DECK[k]; }
+export function ammoStackFor(id) {
+  const w = WEAPONS[id] || {};
+  if (!w.ammo) return null;
+  const st = (AMMO[w.ammo] && AMMO[w.ammo].stack) || 60;
+  return { id: w.ammo, n: Math.max(10, Math.min(st, Math.round((w.mag || 10) * 3))) };
+}
+// عنصر + ذخيرته جنبه. بيرجّع عدد العناصر اللي اتحطت.
+function dropWithAmmo(kind, id, x, z, opts) {
+  let made = 0;
+  const it = addWorld(kind, id, x, z, opts);
+  if (it) made++;
+  if (kind === 'weapon') {
+    const am = ammoStackFor(id);
+    if (am) { const a2 = addWorld('ammo', am.id, x + 0.45, z + 0.2, { tier: (opts && opts.tier) || 'common', n: am.n, y: opts && opts.y }); if (a2) { a2.companion = true; made++; } }
+  }
+  return made;
+}
+// نقط إضافية محسوبة: حلقة حوالين كل مبنى + حلقة حوالين كل نقطة لوت (من غير ما نلمس الـJSON)
+function coverSpots(j, count, rnd) {
+  const spots = [];
+  const blds = (j.buildings || []).filter(b => b && b.position);
+  for (const b of blds) {
+    const hw = (b.size ? b.size[0] : 6) / 2, hd = (b.size ? b.size[2] : 6) / 2;
+    const rr = Math.max(hw, hd) + 2.2, n = 5;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + rnd() * 0.6;
+      spots.push([b.position[0] + Math.cos(a) * rr, b.position[2] + Math.sin(a) * rr]);
+    }
+  }
+  for (const lp of j.loot_points || []) {
+    if (!lp || !lp.position) continue;
+    const a = rnd() * Math.PI * 2;
+    spots.push([lp.position[0] + Math.cos(a) * 3.2, lp.position[2] + Math.sin(a) * 3.2]);
+  }
+  for (let k = spots.length - 1; k > 0; k--) { const j2 = Math.floor(rnd() * (k + 1)); const t = spots[k]; spots[k] = spots[j2]; spots[j2] = t; }
+  return spots.slice(0, count);
+}
+function coveragePass(j, rnd) {
+  const picks = drawWeapons(rnd);
+  const loot0 = S.loot || (S.ctx && S.ctx.loot), n0 = loot0 ? loot0.length : 0;
+  const spots = coverSpots(j, picks.length, rnd);
+  let made = 0;
+  for (let i = 0; i < picks.length && i < spots.length; i++) {
+    made += dropWithAmmo('weapon', picks[i], spots[i][0], spots[i][1], { tier: 'rare' });
+  }
+  if (loot0) for (let q = n0; q < loot0.length; q++) loot0[q].cover = true;   // علامة: لوت التغطية مش جزء من ميزانية البيوت
+  return { made, picks, placed: Math.min(picks.length, spots.length) };
+}
+
 export function spawnMapLoot(j, rnd, opt) {
   rnd = rnd || Math.random;
   if (j && !(opt && opt.derived)) S.lastMap = j;   // بنحفظ الأصل مش النسخة المصغّرة
@@ -932,11 +1023,11 @@ export function spawnMapLoot(j, rnd, opt) {
         const it = addWorld(r.kind, r.id, x + ox, z + oz, { tier, n: r.n, box: bx });
         if (it && bx) bx.items.push(it);
         made++;
+        if (r.kind === 'weapon') { const am = ammoStackFor(r.id); const a2 = am && addWorld('ammo', am.id, x + ox + 0.4, z + oz + 0.15, { tier, n: am.n }); if (a2) { a2.companion = true; made++; } }
       }
     } else {
       const r = rollWithCap(bk, tier, rnd, used);
-      addWorld(r.kind, r.id, x, z, { tier, n: r.n });
-      made++;
+      made += dropWithAmmo(r.kind, r.id, x, z, { tier, n: r.n });
     }
   }
   /* ٧٦٠ (طلب علي): البيوت كانت فاضية — ٩١ من ٩٨ نقطة لوت في falcon برة المباني.
@@ -970,9 +1061,10 @@ export function spawnMapLoot(j, rnd, opt) {
         const x2 = f.x + lx * cr - lz * sr;
         const z2 = f.z + lx * sr + lz * cr;
         const r2 = rollWithCap('house', 'common', rnd, used);
-        const it2 = addWorld(r2.kind, r2.id, x2, z2, { tier: 'common', n: r2.n, y: (f.y || 0) + 0.02 });
-        if (it2) it2.indoor = true;
-        made++; inside++;
+        const n0 = loot.length;
+        made += dropWithAmmo(r2.kind, r2.id, x2, z2, { tier: 'common', n: r2.n, y: (f.y || 0) + 0.02 });
+        for (let q = n0; q < loot.length; q++) loot[q].indoor = true;
+        inside++;
       }
     }
   }
@@ -996,11 +1088,13 @@ export function spawnMapLoot(j, rnd, opt) {
       const x2 = bd.position[0] + lx * cr - lz * sr;
       const z2 = bd.position[2] + lx * sr + lz * cr;
       const r2 = rollWithCap(bk2, 'common', rnd, used);
-      const it2 = addWorld(r2.kind, r2.id, x2, z2, { tier: 'common', n: r2.n, y: (bd.position[1] || 0) + 0.02 });
-      if (it2) it2.indoor = true;
-      made++; inside++;
+      const n0 = loot.length;
+      made += dropWithAmmo(r2.kind, r2.id, x2, z2, { tier: 'common', n: r2.n, y: (bd.position[1] || 0) + 0.02 });
+      for (let q = n0; q < loot.length; q++) loot[q].indoor = true;
+      inside++;
     }
   }
+  try { const cv = coveragePass(j, rnd); made += cv.made; S.cover = cv.picks; } catch (e) { S.coverErr = String(e && e.stack || e); }
   return made;
 }
 
@@ -2277,6 +2371,7 @@ register('lootinv', {
 
 /* ٧٦٠: هوك تست — يوصّل سياق وهمي (مشهد + لوت) من غير init الكامل */
 export const __test = {
+  cover: () => ({ err: S.coverErr, picks: S.cover }),
   setCtx(ctx) { S.ctx = ctx; S.scene = ctx.scene; S.loot = ctx.loot; return true; },
   state() { return S; }
 };

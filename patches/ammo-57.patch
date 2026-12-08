@@ -1,0 +1,12 @@
+diff --git a/src/data.js b/src/data.js
+index 4068928..9a65e74 100644
+--- a/src/data.js
++++ b/src/data.js
+@@ -7,6 +7,7 @@ export const AMMO = {
+   '45'  : {ar:'.٤٥',  color:0xa8892f, stack:120},
+   '12g' : {ar:'١٢',    color:0xb4462a, stack:40},
+   '300' : {ar:'.٣٠٠', color:0x6f8fa8, stack:30},
++  '57'  : {ar:'5.7',  color:0xc9a227, stack:100},   // P90
+ };
+ // ar = Arabic display name, dmg = per pellet body damage, rpm = rounds/min,
+ // mag = magazine, reload = seconds, auto = full-auto, pellets = shots per trigger pull

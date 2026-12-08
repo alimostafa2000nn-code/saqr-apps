@@ -454,7 +454,9 @@ const bmap = { loot_points: [], buildings: [
   { id: 'tiny', position: [70, 0, 70], size: [1.2, 2, 1.2], rotation_y: 0, material: 'mud_brick', floors: 1 },
 ] };
 const made = LI.spawnMapLoot(bmap, mul(9));
+// ٨:٣٠: لوت التغطية (cover) والذخيرة المرافقة (companion) مش من ميزانية البيوت
 const insideOf = (bd) => lootArr.filter((it) => {
+  if (it.cover || it.companion) return false;
   const dx = it.m.position.x - bd.position[0], dz = it.m.position.z - bd.position[2];
   const rot = (bd.rotation_y || 0) * Math.PI / 180, c = Math.cos(rot), sn = Math.sin(rot);
   const lx = dx * c + dz * sn, lz = -dx * sn + dz * c;   // عكس دوران البيت
@@ -464,9 +466,9 @@ const realB = bmap.buildings.filter((b) => b.id !== 'tiny');
 const counts = realB.map((b) => insideOf(b).length);
 ok(counts.every((c) => c >= 2 && c <= 4), '٧٦٠: كل بيت فيه ٢-٤ عناصر (' + counts.join(',') + ')');
 ok(insideOf(bmap.buildings[4]).length === 0, '٧٦٠: البيت الصغير أوي (١.٢م) بيتخطى');
-ok(made === lootArr.length && made === counts.reduce((a, b) => a + b, 0),
+ok(made === lootArr.length && lootArr.filter((it) => !it.cover && !it.companion).length === counts.reduce((a, b) => a + b, 0),
   '٧٦٠: العدد اللي رجع = العناصر اللي في المشهد (' + made + ')');
-ok(lootArr.every((it) => it.indoor === true), '٧٦٠: عناصر البيوت متعلّمة indoor');
+ok(lootArr.every((it) => it.indoor === true || it.cover === true), '٧٦٠: عناصر البيوت متعلّمة indoor (ما عدا لوت التغطية بره)');
 // ٥:٣٥: الشكل بقى شايل ارتفاعه في الجيومتري نفسه (مش offset على الميش)، فالقياس بقى على الـbounding box
 const notBuried = (it) => {
   const g = it && it.m && it.m.children[0] && it.m.children[0].geometry;
@@ -491,7 +493,7 @@ const n1 = lootArr.length;
 LI.spawnMapLoot(mapJson, mul(77));
 ok(lootArr.length === n1, '٧٦٠: إعادة spawnMapLoot على نفس الخريطة مش بتضاعف اللوت (' + lootArr.length + ' = ' + n1 + ')');
 ok(lootArr.filter((it) => it.indoor).length > 0, '٧٦٠: وبعد الإعادة لسه فيه لوت في البيوت');
-const falconIndoor = lootArr.filter((it) => it.indoor).length;
+const falconIndoor = lootArr.filter((it) => it.indoor && !it.companion).length;
 ok(falconIndoor <= CFG.interiorMax, '٧٦٠: عناصر البيوت في السقف (' + falconIndoor + ' ≤ ' + CFG.interiorMax + ')');
 ok(falconInside === lootArr.length, '٧٦٠: إجمالي لوت falcon ' + falconInside + ' (بيوت ' + falconIndoor + ' + برة ' + (falconInside - falconIndoor) + ')');
 
@@ -659,6 +661,44 @@ ok(LI.ARMOR_BREAK_FADE_MS === 400, 'زمن ومضة الكسر ٠.٤ث');
   const plainItem = addWorld('gear', 'battery', 9, 9, {});
   const beam = (it) => ((it && it.m && it.m.children) || []).filter(k => k.isMesh && k.material && k.material.blending === THREE.AdditiveBlending).length;
   ok(beam(vItem) === 1 && beam(plainItem) === 0, 'عمود الضوء على العتاد بس: ' + beam(vItem) + '/' + beam(plainItem));
+  LI.resetMatch();
+}
+
+
+/* ---- ٨:٣٠: تغطية الأسلحة — كل فئة في كل ماتش، وكل سلاح على مدى الماتشات، وذخيرته جنبه (طلب علي) ---- */
+{
+  const fsx = await import('node:fs');
+  const mapSaha = JSON.parse(fsx.readFileSync(new URL('../www/assets/maps/map_arena_saha.json', import.meta.url), 'utf8'));
+  await import('../src/modules/weapons.js');
+  const D2 = await import('../src/data.js');
+  const real = Object.keys(D2.WEAPONS).filter(i => !{ rifle: 1, smg: 1, shotgun: 1, sniper: 1, pistol: 1, lmg: 1, grenade: 1 }[i]);
+  const cl = []; const sc = { add() {}, remove() {} };
+  LI.__test.setCtx({ scene: sc, loot: cl, boxes: [], P: { x: 0, z: 0 }, map: {} });
+  let sd = 11; const rr = () => { sd |= 0; sd = sd + 0x6D2B79F5 | 0; let t = Math.imul(sd ^ sd >>> 15, 1 | sd); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  LI.resetWeaponDeck();
+  const seen = new Set(); let missAmmo = 0, wn = 0, catsAll = true; const calib = new Set();
+  const NEED = Object.keys(LI.COVER_PER_MATCH);
+  for (let m = 0; m < 12; m++) {
+    LI.spawnMapLoot(mapSaha, rr);
+    const cs = new Set();
+    for (const it of cl) {
+      if (it.kind === 'ammo') calib.add(it.id);
+      if (it.kind !== 'weapon') continue;
+      seen.add(it.id); cs.add(D2.WEAPONS[it.id].cat || (D2.SPEC[it.id] && D2.SPEC[it.id].category_en) || (it.id === 'knife' ? 'melee' : '?'));
+      const am = D2.WEAPONS[it.id].ammo;
+      if (am) { wn++; if (!cl.some(o => o.kind === 'ammo' && o.id === am && Math.hypot(o.m.position.x - it.m.position.x, o.m.position.z - it.m.position.z) < 1.2)) missAmmo++; }
+    }
+    if (!NEED.every(c => cs.has(c))) catsAll = false;
+  }
+  ok(catsAll, 'كل ماتش: كل الفئات موجودة (' + NEED.join('/') + ')');
+  ok(real.every(i => seen.has(i)), 'كل الأسلحة الحقيقية طلعت على ١٢ ماتش: ' + seen.size + '/' + real.length + ' ناقص: ' + real.filter(i => !seen.has(i)).join(','));
+  ok(missAmmo === 0, 'كل سلاح جنبه ذخيرته: ناقص ' + missAmmo + '/' + wn);
+  for (const c of ['5.56', '7.62', '9mm', '12g', '45', '300', '57']) ok(calib.has(c), 'العيار ' + c + ' بيطلع في اللوت');
+  ok(!seen.has('rifle') && !seen.has('smg') && !seen.has('pistol') && !seen.has('grenade'), 'القوالب العامة والقنبلة بره التوزيع');
+  ok(!!D2.AMMO['57'] && !!LI.ITEMS['57'], 'عيار 5.7 (P90) متسجّل');
+  ok(D2.WEAPONS.vss.ammo === '9mm', 'VSS على 9mm');
+  ok(LI.ammoStackFor('s686').id === '12g' && LI.ammoStackFor('s686').n >= 10, 'ذخيرة S686: ' + JSON.stringify(LI.ammoStackFor('s686')));
+  ok(LI.ammoStackFor('knife') === null, 'السكينة من غير ذخيرة');
   LI.resetMatch();
 }
 
