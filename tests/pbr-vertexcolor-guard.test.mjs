@@ -49,7 +49,12 @@ ok(LNew / Math.max(LOld, 1e-6) > 100, 'الفرق مش نسبة صغيرة: من
 
 /* ---- ٤) الربط في الكود: الجارد مستخدم، مش موجود كلام ---- */
 ok(/bm\.vertexColors\s*=\s*geomHasColors\(m\.geometry\)/.test(src), 'السطر بقى bm.vertexColors = geomHasColors(m.geometry)');
-ok(!/bm\.vertexColors\s*=\s*true/.test(src), 'مفيش bm.vertexColors = true على العمى في الملف');
+/* ٩٠٢ب (البوّابة): الحارس على مقطع pass الـPBR مش على الملف كله — تعليق بيقتبس السطر القديم
+   (`bm.vertexColors = true`) مكانش المفروض يفشّل الحارس. */
+const passStart = src.indexOf('pbrProbe().then'), passEnd = src.indexOf('if (bm.normalScale)');
+const passSrc = (passStart >= 0 && passEnd > passStart) ? src.slice(passStart, passEnd) : '';
+ok(passSrc.length > 0, 'مقطع pass الـPBR اتقرأ (' + passSrc.length + ' حرف)');
+ok(!/bm\.vertexColors\s*=\s*true/.test(passSrc), 'جوه pass الـPBR مفيش bm.vertexColors = true على العمى (المقطع مش الملف)');
 ok((src.match(/geomHasColors/g) || []).length >= 2, 'geomHasColors معرّفة ومستخدمة في world.js');
 
 /* ---- ٥) نفس الفئة: ميشات مفردة تانية بتتبعت لـworldMeshes بنوع PBR ---- */
