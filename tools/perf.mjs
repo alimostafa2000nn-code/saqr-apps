@@ -45,6 +45,8 @@ const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', hea
     '--window-size=' + W + ',' + H, '--js-flags=--max-old-space-size=1024', '--disable-background-timer-throttling',
     '--disable-renderer-backgrounding', '--disable-features=CalculateNativeWinOcclusion', '--mute-audio', '--hide-scrollbars'] });
 const out = { map: MAP, throttle: THROTTLE, size: W + 'x' + H };
+let bytes = 0, reqs = 0, navs = 0, loads = 0; const navUrls = [];
+const reqLog = [], meta = {}, memSamples = [];   /* جرد الطلبات + ذاكرة الـrenderer */
 try {
   const p = await b.newPage();
   await p.setViewport({ width: W, height: H, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
@@ -61,9 +63,11 @@ try {
     await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 170,
       downloadThroughput: 9 * 1024 * 1024 / 8, uploadThroughput: 1.5 * 1024 * 1024 / 8, connectionType: 'cellular4g' });
   }
-  let bytes = 0, reqs = 0, navs = 0, loads = 0; const navUrls = [];
+  bytes = 0; reqs = 0; navs = 0; loads = 0;
+  cdp.on('Network.responseReceived', e => { try { meta[e.requestId] = { url: e.response.url, type: e.type, mime: e.response.mimeType, status: e.response.status }; } catch (x) {} });
   try { await cdp.send('Page.enable'); cdp.on('Page.loadEventFired', () => { loads++; }); } catch (e) {}
-  cdp.on('Network.loadingFinished', e => { bytes += (e.encodedDataLength || 0); reqs++; });
+  cdp.on('Network.loadingFinished', e => { const n = e.encodedDataLength || 0; bytes += n; reqs++;
+    const m = meta[e.requestId] || {}; reqLog.push({ url: m.url || '?', type: m.type || '?', mime: m.mime || '', status: m.status || 0, bytes: n, t: ms() }); });
   p.on('framenavigated', f => { if (f === p.mainFrame()) { navs++; navUrls.push(f.url().slice(0, 90)); } });
   p.on('pageerror', e => { out.pageerror = String(e).slice(0, 200); });
 
@@ -82,14 +86,20 @@ try {
 
   /* جاهزية الـAPI */
   let apiOk = false, lastP = 0;
-  const prog = (ph) => { if (ms() - lastP >= 5000) { lastP = ms(); console.log('  [' + (ms() / 1000).toFixed(0) + 's] ' + ph + ' · ' + (bytes / 1048576).toFixed(1) + 'MB · ' + reqs + ' طلب · ' + navs + ' reload'); } };
+  let memOn = false; try { await cdp.send('Performance.enable'); memOn = true; } catch (e) {}
+  const sampleMem = async (tag) => { if (!memOn) return; try {
+    const m = await cdp.send('Performance.getMetrics');
+    const g = k => { const f = m.metrics.find(x => x.name === k); return f ? f.value : null; };
+    memSamples.push({ t: ms(), tag, heap: g('JSHeapUsedSize'), nodes: g('Nodes'), docs: g('Documents') });
+  } catch (e) {} };
+  const prog = async (ph) => { if (ms() - lastP >= 5000) { lastP = ms(); console.log('  [' + (ms() / 1000).toFixed(0) + 's] ' + ph + ' · ' + (bytes / 1048576).toFixed(1) + 'MB · ' + reqs + ' طلب · ' + navs + ' reload'); await sampleMem(ph); } };
   while (ms() < CAP * 1000 && !apiOk) {
-    prog('انتظار API');
+    await prog('انتظار API');
     try { apiOk = await p.evaluate(() => typeof window.__START_MATCH === 'function'); } catch (x) {}
     if (!apiOk) await sleep(500);
   }
   out.t_api_ready_ms = apiOk ? ms() : null;
-  out.bytes_at_api = bytes;
+  out.bytes_at_api = bytes; await sampleMem('api');
   out.navigations_at_api = navs;
   if (!apiOk) throw new Error('__START_MATCH مش موجود بعد ' + CAP + ' ث');
 
@@ -97,7 +107,7 @@ try {
   await p.evaluate(async (m) => { try { await window.__START_MATCH(m, { players: 1, bots: 2 }); } catch (e) {} }, MAP);
   let playable = null;
   while (ms() < CAP * 1000 && !playable) {
-    prog('تحميل الماتش');
+    await prog('تحميل الماتش');
     try {
       playable = await p.evaluate((m) => {
         const g = window.__MAPLOADED || {};
@@ -149,6 +159,7 @@ if (out.t_domcontentloaded_ms != null) console.log('DOMContentLoaded      ' + (o
 if (out.t_first_paint_ms != null) console.log('أول رسم               ' + (out.t_first_paint_ms / 1000).toFixed(1) + ' ث');
 if (out.t_api_ready_ms != null) console.log('API جاهز              ' + (out.t_api_ready_ms / 1000).toFixed(1) + ' ث   (' + mb(out.bytes_at_api) + ' · ' + out.navigations_at_api + ' reload)');
 if (out.t_playable_ms != null) console.log('الماتش قابل للعب      ' + (out.t_playable_ms / 1000).toFixed(1) + ' ث   ← الرقم اللي يهم علي');
+if (out.mem_max) console.log('أقصى heap للـrenderer  ' + (out.mem_max / 1048576).toFixed(0) + 'MB · عيّنات: ' + JSON.stringify(out.mem.map(m => (m.tag || '') + '@' + (m.t / 1000).toFixed(0) + 's ' + (m.heap / 1048576).toFixed(0) + 'MB')));
 console.log('تحميلات مستند حقيقية  ' + (out.doc_loads != null ? out.doc_loads : '?') + ' · نوع آخر تحميل: ' + (out.nav_type || '?') + ' · navigations: ' + (out.navigations || 0));
 if (out.nav_urls) console.log('عناوين التنقل         ' + JSON.stringify(out.nav_urls));
 console.log('المنقول كله           ' + mb(out.bytes_total || 0) + ' في ' + (out.requests || 0) + ' طلب · reload: ' + (out.navigations || 0));
