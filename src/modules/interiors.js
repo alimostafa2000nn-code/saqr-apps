@@ -421,7 +421,9 @@ function townShell(ctx, out, b, idx) {
   };
   const PALKEYS = ['mud_brick', 'sand', 'white', 'stone', 'concrete', 'brick'];
   const pal = MATPAL[b.mat] || MATPAL[PALKEYS[idx % PALKEYS.length]];
-  const wallCol = pal.wall, roofCol = pal.roof, trim = 0xb9a98f, trimL = 0xd8cbb0, wood = 0x6f4a2c, floorCol = 0x9c8f78;
+  // ٨٥٦: تفاوت ±١٠٪ لكل مبنى — مبنى جنب مبنى مايبقوش نفس الدرجة بالظبط (كسر إحساس الكرتون)
+  const bTint = 0.90 + 0.20 * (((Math.sin((b.x || 0) * 12.9898 + (b.z || 0) * 78.233) * 43758.5453) % 1) + 1) % 1;
+  const wallCol = shade(pal.wall, bTint), roofCol = shade(pal.roof, bTint), trim = 0xb9a98f, trimL = 0xd8cbb0, wood = 0x6f4a2c, floorCol = 0x9c8f78;
   const sgn = (face === '+z' || face === '+x') ? 1 : -1;
   const along = (face === '+z' || face === '-z');   // وش الباب على z؟ (الحيطة بتتقاس على x)
   const halfD = along ? d / 2 : w / 2;              // نص العمق في اتجاه وش الباب
@@ -1101,8 +1103,15 @@ function build(ctx) {
   if (!all.length) { S.info = { buildings: 0, townDressed }; return; }
 
   const geo = new THREE.BoxGeometry(1, 1, 1);
+  // ٨٥٦: تدرّج على الحيطة — الرأس تحت أغمق (تلامس) واللي فوق أفتح، عشان الوش مايبقاش لوح مسطح
+  const wallGeo = geo.clone();
+  {
+    const pp = wallGeo.attributes.position, nv = pp.count, ca = [];
+    for (let i = 0; i < nv; i++) { const v = 0.86 + (pp.getY(i) + 0.5) * 0.20; ca.push(v, v, v); }
+    wallGeo.setAttribute('color', new THREE.Float32BufferAttribute(ca, 3));
+  }
 // ٨٥٣: ٦×٣ على حيطة ١٠م كان بيصغّر الحبيبات لحد ما الوش يبان مسطح — بقى ٢×١
-  const wallMat = new THREE.MeshLambertMaterial({ map: tex(wallCanvas(), 2, 1), emissive: 0x000000, emissiveIntensity: 0 });
+  const wallMat = new THREE.MeshLambertMaterial({ map: tex(wallCanvas(), 2, 1), emissive: 0x000000, emissiveIntensity: 0, vertexColors: true });
   const slabMat = new THREE.MeshLambertMaterial({ map: tex(slabCanvas(), 4, 4), emissive: 0x000000, emissiveIntensity: 0 });
   const lampMat = new THREE.MeshBasicMaterial({ color: 0xffe6b0 });
   const doorMat = new THREE.MeshLambertMaterial({ color: 0x8a5f36, emissive: 0x000000, emissiveIntensity: 0 });
@@ -1131,9 +1140,9 @@ function build(ctx) {
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), sc = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0);
   // ٨٤٨: كل ميش بقى له اسم — التشخيص بقى ثانية واحدة بدل لقطات
-  const make = (arr, material, tag) => {
+  const make = (arr, material, tag, g0) => {
     if (!arr.length) return null;
-    const im = new THREE.InstancedMesh(geo, material, arr.length);
+    const im = new THREE.InstancedMesh(g0 || geo, material, arr.length);
     im.name = 'in_' + (tag || 'x');
     // ٧٦٢: الحيطة والفرايم والصناديق بتـcast ظل — كانت مقفولة فالظلال كانت ناقصة
     im.castShadow = (arr === wallsArr || arr === trimArr || arr === woodArr || arr === cratesArr);
@@ -1152,7 +1161,7 @@ function build(ctx) {
     if (typeof im.computeBoundingSphere === 'function') { try { im.computeBoundingSphere(); } catch (e) { } }
     return im;
   };
-  const imW = make(wallsArr, wallMat, 'wall');
+  const imW = make(wallsArr, wallMat, 'wall', wallGeo);
   const imS = make(slabsArr, slabMat, 'slab');
   const imL = make(lampsArr, lampMat, 'lamp');
   const imC = make(cratesArr, crateMat, 'crate');

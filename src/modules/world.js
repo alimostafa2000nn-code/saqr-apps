@@ -216,6 +216,19 @@ function boxBatch() {
   return { map, push };
 }
 
+// ٨٥٧: صخرة حقيقية بدل بوكس — icosahedron بتشويه ±٢٥٪ (نفس التشويه للرأس المكرر عشان السطح مايتفتحش)
+function boulderGeo() {
+  const g = new THREE.IcosahedronGeometry(1, 1);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const h = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453;
+    const f = 0.78 + 0.44 * (h - Math.floor(h));
+    p.setXYZ(i, x * f, y * f * 0.92, z * f);
+  }
+  g.computeVertexNormals();
+  return g;
+}
 function addBox(ctx, batch, o, col, solid = true, kind = 'default') {
   const [w, h, d] = o.size;
   const k = kind || 'default';
@@ -2187,7 +2200,16 @@ export function buildMapGeometry(ctx, j) {
   }
   if (typeof window !== 'undefined') { window.__BOXES = ctx.boxes; window.__WS = ctx.scene; window.__MAT = MAT; window.__PBRFOR = PBR_FOR; }
   // الحيطان: الصلب بس اللي بيتحسب كوليجن — الحلق/البروزات/الأسطح (solid:false) ما تعملش حيطة غير مرئية
-  for (const o of j.walls) addBox(ctx, batch, o, mcol(o.material), o.solid !== false, o.material || 'stone');
+  // ٨٥٧: الصخور الكبيرة (≥٢م) بتترسم مجسم صخرة تحت — هنا بنسجّل التصادم بس
+  const isBoulder = (o) => o && o.size && /rock|stone/i.test(o.material || '')
+    && Math.max(o.size[0], o.size[1], o.size[2]) >= 2;
+  for (const o of j.walls) {
+    if (isBoulder(o)) {
+      if (o.solid !== false) ctx.boxes.push({ x: o.position[0], z: o.position[2], w: o.size[0], d: o.size[2], r: (o.rotation_y || 0) * Math.PI / 180, h: o.size[1], k: 'rock' });
+      continue;
+    }
+    addBox(ctx, batch, o, mcol(o.material), o.solid !== false, o.material || 'stone');
+  }
   for (const o of (j.catwalk || [])) addBox(ctx, batch, o, mcol(o.material), o.solid !== false, o.material || 'wood');
 
   // كان هنا استثناء بيشيل أي غطا جوّه ١٤م من سبان team_a الأول — يعني من ناحية واحدة بس:
@@ -2199,6 +2221,35 @@ export function buildMapGeometry(ctx, j) {
     addBox(ctx, batch, o, o.material ? mcol(o.material) : 0x8a7a5a, true, o.material || 'default');
   }
   // دمج كل صناديق النوع الواحد في ميش واحد
+  // ٨٥٧: مجسمات الصخور الكبيرة — ميش واحد لكل الخريطة، الشكل صخرة والتصادم فضل بوكس فوق
+  {
+    const rocks = (j.walls || []).filter(o => o && o.size && /rock|stone/i.test(o.material || '')
+      && Math.max(o.size[0], o.size[1], o.size[2]) >= 2);
+    if (rocks.length) {
+      try {
+        const rg = boulderGeo();
+        const rm = new THREE.MeshStandardMaterial({ color: 0xbdb6a8, roughness: 0.95, metalness: 0.0, map: mapFor('stone', 3) });
+        const im = new THREE.InstancedMesh(rg, rm, rocks.length);
+        im.name = 'map_boulders'; im.castShadow = true; im.receiveShadow = true;
+        const m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), vv = new THREE.Vector3(), ss = new THREE.Vector3();
+        const upv = new THREE.Vector3(0, 1, 0);
+        rocks.forEach((o, i) => {
+          qq.setFromAxisAngle(upv, (o.rotation_y || 0) * Math.PI / 180);
+          vv.set(o.position[0], o.position[1] + o.size[1] * 0.38, o.position[2]);
+          ss.set(o.size[0] * 0.48, o.size[1] * 0.48, o.size[2] * 0.48);
+          m4.compose(vv, qq, ss);
+          im.setMatrixAt(i, m4);
+        });
+        im.instanceMatrix.needsUpdate = true;
+        if (typeof im.computeBoundingSphere === 'function') { try { im.computeBoundingSphere(); } catch (e4) { } }
+        ctx.scene.add(im);
+        // ٨٥٨: مش في worldMeshes — pass خامات الأرض في worldart بيلقط أي ميش في القايمة
+        // وبيحطّ عليه Lambert أبيض (ده اللي كان بيلغي مادة الصخرة). قايمة مستقلة وبتتنضف معاها.
+        (ctx.boulderMeshes = ctx.boulderMeshes || []).push(im);
+        try { console.log('[world] boulders', rocks.length); } catch (e3) { }
+      } catch (e) { try { console.warn('[world] boulders failed', e && e.message); } catch (e2) { } }
+    }
+  }
   for (const [kind, geos] of batch.map) {
     if (!geos.length) continue;
     const merged = geos.length === 1 ? geos[0] : mergeGeometries(geos, false);
@@ -2265,7 +2316,8 @@ export async function loadMapInto(ctx, id) {
 
 export function clearMapGeometry(ctx) {
   for (const m of ctx.worldMeshes) { ctx.scene.remove(m); if (m.geometry) m.geometry.dispose(); }
-  ctx.worldMeshes.length = 0; ctx.boxes.length = 0;
+  for (const m of (ctx.boulderMeshes || [])) { ctx.scene.remove(m); if (m.geometry) m.geometry.dispose(); }
+  ctx.worldMeshes.length = 0; ctx.boxes.length = 0; if (ctx.boulderMeshes) ctx.boulderMeshes.length = 0;
 }
 
 // مادة السطح تحت نقطة معيّنة (لأصوات الخطوات وأثر الرصاص)
