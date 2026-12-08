@@ -2882,6 +2882,17 @@ export function buildMapGeometry(ctx, j) {
   // دمج كل صناديق النوع الواحد في ميش واحد
   // ٨٥٧: مجسمات الصخور الكبيرة — ميش واحد لكل الخريطة، الشكل صخرة والتصادم فضل بوكس فوق
   {
+    /* ٩٦٢: مش صخور saqr الطايرة — دي صخور خريطة تانية قاعدة في المشهد.
+       القياس: المشهد فيه InstancedMesh اسمه map_boulders ×٨٣ نسخة على إحداثيات
+       لحد ±١٦٠م (مش saqr، حدوده ±٧٦)، وواحدة تانية ×٢٠ على صخور saqr نفسها.
+       الإخفاء التجريبي للاسم ده شال كل الكتل البيضا من الكادر. يعني ميش قديم
+       ما اتشالش لما الخريطة اتغيّرت (clearMapGeometry بينضّف ctx الجديد مش القديم). */
+    try {
+      const stale = [];
+      ctx.scene.traverse(o => { if (o.name === 'map_boulders') stale.push(o); });
+      for (const o of stale) { ctx.scene.remove(o); if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }
+      if (stale.length) { try { console.log('[world] boulders stale removed', stale.length); } catch (e0) {} }
+    } catch (e1) {}
     const rocks = (j.walls || []).filter(o => o && o.size && /rock|stone/i.test(o.material || '')
       && Math.max(o.size[0], o.size[1], o.size[2]) >= 2);
     if (rocks.length) {
