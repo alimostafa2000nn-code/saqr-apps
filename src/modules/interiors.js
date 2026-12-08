@@ -1448,7 +1448,7 @@ register('interiors', {
 
 // بوابة تشخيص للاختبار
 window.__INTER = {
-  info: () => S.info,
+  info: () => Object.assign({}, S.info, { facades: S.facades, townSpots: (S.townSpots || []).length }),
   spots: () => S.spots.map(b => ({ id: b.id, x: b.x, z: b.z, ry: b.ry })),
   roofStairs: () => (S.roofStairTops || []).slice(),
   roofStairsInfo: () => (S.roofStairInfo || []).slice(),
