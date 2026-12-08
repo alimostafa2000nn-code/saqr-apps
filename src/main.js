@@ -1420,10 +1420,22 @@ function step(dt){
   if (tpsOn) {
     const feet = P.y - 1.7;
     const _cd = (window.__CAMDBG || {}), _yo = _cd.yaw || 0;
-    const dist = 3.4 + (_cd.dist || 0), headY = feet + 1.55;
-    let cx = P.x + Math.sin(P.yaw + _yo) * dist * Math.cos(P.pitch);
-    let cz = P.z + Math.cos(P.yaw + _yo) * dist * Math.cos(P.pitch);
-    let cy = headY + 0.28 - Math.sin(P.pitch) * dist;
+    /* كاميرا كتف (أرقام مقيسة من فريمات ببجي، طلب علي):
+       - مسافة ٢٫٦م بدل ٣٫٤م → الشخصية ٤٢–٤٩٪ من ارتفاع الشاشة.
+       - ارتفاع الكاميرا feet+1.95 (مقيس): عند 1.45 الراس بتطلع ٤٣٫٩٪ من فوق — أعلى من
+         الهدف ٥١–٥٨٪؛ عند 1.95 الراس بتقع ~٥٤٪ والرجلين تخرج من الكادر (زي ببجي).
+       - إزاحة ٠٫٤٥م يمين الكاميرا → اللاعب على ٤٢–٤٤٪ من العرض ونص الشاشة يفضل فاضي.
+       - التصويب على نقطة بعيدة ٢٠م على محور اللاعب → اتجاه الكاميرا موازي لاتجاه التصويب
+         (مش نقطة قريبة مزحزحة كانت بتلف الكاميرا ~١٠°). */
+    const dist = 2.6 + (_cd.dist || 0), headY = feet + 1.55;
+    // وقت الـADS/السكوب اللاعب يرجع للنص (شرط علي): الإزاحة بتتلاشى بـlerp مع نفس
+    // معامل mix بتاع الـADS (مش قفزة) — في الـADS الكاميرا أول شخص أصلاً (tpsOn بيقفل)،
+    // فالـlerp ده بيمسك لحظة الخروج من التصويب والرجوع للكاميرا الخلفية.
+    const SIDE = 0.45 * (1 - Math.max(0, Math.min(1, mix || 0))) + (_cd.side || 0);
+    const _sy = Math.sin(P.yaw + _yo), _cw = Math.cos(P.yaw + _yo);
+    let cx = P.x + _sy * dist * Math.cos(P.pitch) + _cw * SIDE;
+    let cz = P.z + _cw * dist * Math.cos(P.pitch) - _sy * SIDE;
+    let cy = feet + 1.95 + (_cd.up || 0) - Math.sin(P.pitch) * dist;
     try {
       const hitD = camOccRay(P.x, headY, P.z, cx, cy, cz);
       if (hitD >= 0 && hitD < dist) {
@@ -1438,7 +1450,7 @@ function step(dt){
       cx = P.x + (cx - P.x) * 0.6; cz = P.z + (cz - P.z) * 0.6; cy = headY + (cy - headY) * 0.6;
     }
     cam.position.set(cx, cy, cz);
-    cam.lookAt(P.x, feet + 1.30, P.z);
+    cam.lookAt(P.x - _sy * Math.cos(P.pitch) * 20, feet + 1.90 + Math.sin(P.pitch) * 20, P.z - _cw * Math.cos(P.pitch) * 20);
     /* لزقت في اللاعب (حيطة وراه) ⇒ نخفي الموديل ونرجّع السلاح بدل ما الراس تغطي الشاشة */
     const _camD = Math.hypot(cx - P.x, cz - P.z);
     if (pm && _camD < 1.15) { pm.visible = false; if (gun && !_sc) gun.visible = true; }
