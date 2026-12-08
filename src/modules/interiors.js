@@ -17,6 +17,8 @@
 // الرسم: InstancedMesh للحيطان + بلاطات + لمبات + زجاج + صناديق + أثاث، وميش
 // لكل باب (١٢ باب) عشان الباب بيتحرك ويتكسر لوحده.
 import * as THREE from 'three';
+import { clayRoof } from './roofclay.js';
+import { blendFor } from './tintweights.js';
 import { register, EV, on } from '../shared.js';
 
 const S = { ctx: null, root: null, built: false, baseBoxes: 0, info: null, spots: [], doors: [], breaks: [], hit: 0 };
@@ -444,6 +446,8 @@ function townShell(ctx, out, b, idx) {
   b.face = face;
   // تنوّع الواجهات: كل بيت بلون حيطة مختلف من بالِت رملي (مش البلدة كلها لون واحد)
   // لون البيت من مادته: طوب أحمر / طوب رملي / أبيض مطلي / حجر رمادي / خرسانة
+  // ٩٢٥: roof هنا مابقاش مستخدم — السقف بياخد من عيلة الطين في roofclay.js
+  // (قرار المستخدم: البلدة كلها طين متفاوت، مش سقف بلون المادة)
   const MATPAL = {
     brick: { wall: 0x9c5b45, roof: 0x7d4636 },
     mud_brick: { wall: 0xc9a97e, roof: 0xa8825c },
@@ -459,7 +463,7 @@ function townShell(ctx, out, b, idx) {
   const pal = MATPAL[b.mat] || MATPAL[PALKEYS[idx % PALKEYS.length]];
   // ٨٥٦: تفاوت ±١٠٪ لكل مبنى — مبنى جنب مبنى مايبقوش نفس الدرجة بالظبط (كسر إحساس الكرتون)
   const bTint = 0.90 + 0.20 * (((Math.sin((b.x || 0) * 12.9898 + (b.z || 0) * 78.233) * 43758.5453) % 1) + 1) % 1;
-  const wallCol = shade(pal.wall, bTint), roofCol = shade(pal.roof, bTint), trim = 0xb9a98f, trimL = 0xd8cbb0, wood = 0x6f4a2c, floorCol = 0x9c8f78;
+  const wallCol = shade(pal.wall, bTint), roofCol = clayRoof(b.x || 0, b.z || 0), trim = 0xb9a98f, trimL = 0xd8cbb0, wood = 0x6f4a2c, floorCol = 0x9c8f78;
   const sgn = (face === '+z' || face === '+x') ? 1 : -1;
   const along = (face === '+z' || face === '-z');   // وش الباب على z؟ (الحيطة بتتقاس على x)
   const halfD = along ? d / 2 : w / 2;              // نص العمق في اتجاه وش الباب
@@ -1291,7 +1295,7 @@ function build(ctx) {
       // وتمويه ±٦٪ من موضع القطعة (نفس فكرة الماكرو في الرمل) عشان مفيش وشين متطابقين.
       if (im.setColorAt) {
         const _j = 0.94 + 0.12 * (Math.abs(Math.sin((p.x * 12.9898 + p.z * 78.233) + p.y * 3.7)) % 1);
-        im.setColorAt(i, new THREE.Color(0xd6d0c4).lerp(new THREE.Color(p.c), 0.30).multiplyScalar(_j));
+        im.setColorAt(i, new THREE.Color(0xd6d0c4).lerp(new THREE.Color(p.c), blendFor(tag)).multiplyScalar(_j));   // 924: weight per role - wall 0.30, roof 0.85
       }
     });
     im.instanceMatrix.needsUpdate = true;
