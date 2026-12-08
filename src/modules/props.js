@@ -550,7 +550,7 @@ function buildDecor(cfg) {
   // صناديق خشب
   const nc = place('crate', Math.round(30 * scale), (x, z) => {
     const s = sc(.8, 1.1);
-    const r0 = yaw(), onPal = rnd() > 0.5, py = onPal ? 0.14 : 0;
+    const r0 = yaw(), onPal = rnd() > 0.5, py = onPal ? 0.132 : 0;
     if (onPal) put('pallet', local(null, x, 0, z, r0, 1.0 * s, 1, 0.9 * s), new THREE.Color(1, 1, 1));
     put('crate', local(null, x, py + 0.31 * s, z, r0, 0.62 * s, 0.62 * s, 0.62 * s), new THREE.Color(1, 1, 1));
     if (rnd() > 0.65) put('crate', local(null, x + sc(-.05, .05), py + 0.62 * s + 0.25 * s, z + sc(-.05, .05), r0 + sc(-.4, .4), 0.5 * s, 0.5 * s, 0.5 * s), new THREE.Color(.9, .9, .9));
