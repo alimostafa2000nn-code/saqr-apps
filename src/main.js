@@ -184,10 +184,20 @@ let eH=new THREE.Euler(.45,.46,-.18);
 setupPlayer({hud:updateHUD,toast,deathMsg:'متّ'});
 setupWeapons({setModel:setWeapon,hud:updateHUD,toast,sfx,
   dropWeapon:(id)=>{try{addLoot('weapon',id,P.x,P.z,'common')}catch(e){}}});
-function aim(){   /* ٢٠:٢٤: وضع التصويب ثابت على محور الكاميرا — مشتق من نقط المنظار
-                     البدائي كان بيخلي السلاح مايل في ADS بعد ما الموديلات اتغيّرت. */
-  eA.set(0,0,0);
-  pA.set(0.05,-0.072,-0.62);
+function aim(){   /* ٢٢:٠٣: الـADS القديم كان eA=(0,0,0) — دوران صفر تمامًا على محور الكاميرا،
+                     والموديل كان بيختفي من الفريم بالكامل (مقيس: نفس الموديل بيرجع يترسم
+                     أول ما الدوران يبقى غير صفر). القيم دي اتظبطت بالقياس: الشعيرة الخلفية
+                     (rear_sight_point من المانيفست) بتسقط على (206,457) = نص الشاشة بالظبط. */
+  eA.set(0.24,0.30,0.06);
+  pA.set(-0.002,-0.054,-0.55);
+}
+
+
+/* ٢١:١٨: العدسة المركّبة فعلاً على السلاح (بصيغة scopemap) أو null.
+   دي الحقيقة الوحيدة اللي فتح السكوب وإخفاء الموديل بيعتمدوا عليها. */
+function fittedOptic(id){
+  try{const a=(typeof get==='function')?get('attach'):null;const g=a&&a.get?a.get(id):null;const o=g&&g.optic;
+    if(!o)return null;const i=String(o).replace(/^scope_/,'');return (sm.has?sm.has(id,i):true)?i:null}catch(e){return null}
 }
 
 
@@ -1230,8 +1240,11 @@ function step(dt){
   // جدًا فالسلاح كان بياخد نص الشاشة. k بيصغّر السكيل والانزياح مع العرض.
   const _asp=cam.aspect||1.78;
   const kA=0.40;   // قياس: fracH بيتناسب مع السكيل ومستقل عن الـaspect — 0.56 = ~26% ارتفاع
+  /* ٢٣:٠٥: انزياح الأفقي بيتناسب مع النسبة — نفس الموضع على الشاشة في البورتريه (٠٫٤٥)
+     وفي ١٦:٩ (١٫٧٨) و٢٫٢٢. من غير كده السلاح بيقرب من النص في الكادر العريض. */
+  const kAx=Math.min(3.0,Math.max(1,_asp/0.45));
   gun.position.lerpVectors(pH,pA,t);
-  gun.position.x*=kA; gun.position.y*=kA;
+  gun.position.x*=kA*kAx; gun.position.y*=kA;
   gun.rotation.set(eH.x+(eA.x-eH.x)*t,eH.y+(eA.y-eH.y)*t,eH.z+(eA.z-eH.z)*t);
   gun.scale.setScalar((sH+(sA-sH)*t)*kA);
   try{
@@ -1260,8 +1273,10 @@ function step(dt){
   }catch(e){}
   if(W.reloading){const k=1-Math.max(0,(W.reloadEnd-now)/(W.reloadDur*1000||1));
     gun.position.y-=.09*Math.sin(k*Math.PI);gun.rotation.z+=.35*Math.sin(k*Math.PI)}
+  const _opt=fittedOptic(W.id);
   const _sc=scopes.isOpen();
-  if(gun)gun.visible=!_sc && !(VIEW==='tps' && !P.ads && !P.dead);
+  if(_sc&&!_opt)scopes.close();              // مفيش عدسة ⇒ مفيش سكوب، مهما اللي فتحه
+  if(gun)gun.visible=!(_sc&&!!_opt) && !(VIEW==='tps' && !P.ads && !P.dead);
   if(!_sc){let _fv=FOVBASE-t*10;try{const CB=CBAPI();if(CB&&CB.adsFov)_fv=CB.adsFov(FOVBASE,t)}catch(e){}cam.fov=_fv;cam.updateProjectionMatrix();}
   // ---- كاميرا الشخص الثالث (زي ببجي): الكاميرا ورا اللاعب، والتصويب بيرجّعها أول شخص ----
   const tpsOn = VIEW === 'tps' && !P.ads && !(function(){try{return scopes.isOpen()}catch(e){return false}})() && !P.dead;
@@ -1328,9 +1343,7 @@ function step(dt){
   if((P.ads?1:0)!==prevAds){prevAds=P.ads?1:0;sfx.ads(W.id,!!P.ads);
     /* ٢١:١٠: السكوب يفتح بس لما يكون فيه عدسة مركّبة فعلاً. قبل كده كان بيفتح على طول
        (adsScope بيرجّع أول عدسة بيدعمها السلاح) وده كان بيخفي الموديل حتى من غير عدسة. */
-    if(P.ads){let _fit=null;try{const _a=(typeof get==='function')?get('attach'):null;const _g=_a&&_a.get?_a.get(W.id):null;
-      const _o=_g&&_g.optic;if(_o){const _id=String(_o).replace(/^scope_/,'');_fit=(sm.has?sm.has(W.id,_id):true)?_id:null}}catch(e){}
-      if(_fit)scopes.open(_fit);else scopes.close()}else scopes.close()}
+    if(P.ads){const _fit=fittedOptic(W.id);if(_fit)scopes.open(_fit);else scopes.close()}else scopes.close()}
 }
 
 // ---------------- input ----------------
@@ -1688,7 +1701,9 @@ function updateLaser(force){
   const ml=W.model&&W.model.userData&&W.model.userData.muzzleLocal;
   if(ml){ _lmz.copy(ml).applyMatrix4(W.model.matrixWorld); }
   else _lmz.fromArray(md.muzzle_point||[0,0,-0.6]).applyMatrix4(gun.matrixWorld);
-  cam.getWorldDirection(_ldir);
+  /* ٢٣:٠٥: الشعاع كان بياخد اتجاه الكاميرا — فكان بيطلع لفوق-شمال بدل ما يتبع الماسورة.
+     دلوقتي اتجاهه من محور الماسورة نفسه (سالب Z في إطار الموديل). */
+  _ldir.set(0,0,-1).transformDirection((W.model&&W.model.matrixWorld)||gun.matrixWorld).normalize();
   if(force||(_ltick++%3)===0){
     let best=LASER_MAX;
     try{_lray.set(_lmz,_ldir);_lray.far=LASER_MAX;
