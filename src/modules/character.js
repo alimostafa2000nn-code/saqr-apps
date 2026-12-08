@@ -259,6 +259,8 @@ export function preload() {
       window.__SLEEVE = sw0;
       console.log('[character] sleeve', JSON.stringify(sw0));
     } catch (e) { console.warn('[character] sleeve slim', e); }
+    // شنطة أصغر + جوانتي جلد (شكوى علي على فريم الساحة)
+    try { window.__SHAPE = fixShape(base); console.log('[character] shape', JSON.stringify(window.__SHAPE)); } catch (e) { console.warn('[character] shape', e); }
     baseHeight = measure(base);
     // البوت نفسه (الكابسولة) هي اللي بترمي الظل، فالجلد ما يرميش ظل تاني (توفير draw calls)
     base.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
@@ -574,7 +576,9 @@ export const TEAM_PALETTE = {
   green: {
     hex: '#2E7D32', head: 'helmet', gear: 'pack',
     colors: { cloth: '#3F5A2E', cloth2: '#32471F', web: '#2A3A1C', leather: '#2B2417', dark: '#1E2616' },
-    tint: { mil_body: [0.70, 0.94, 0.54], mil_helmet: [0.64, 0.86, 0.48], mil_equip: [0.80, 0.96, 0.60] },
+    // زيتوني مطفأ مش أخضر فاقع: الأخضر الفاقع كان بيخلي الشنطة والجوانتي
+    // يبانوا زي بلوك بلاستيك (شكوى علي على فريم الساحة)
+    tint: { mil_body: [0.86, 0.94, 0.80], mil_helmet: [0.84, 0.90, 0.78], mil_equip: [0.90, 0.88, 0.72] },
   },
   blue: {
     hex: '#1565C0', head: 'cap', gear: 'satchel',
@@ -1217,6 +1221,73 @@ export const SLEEVE_SLIM = 0.60;
 export const SLEEVE_STATS = { before: 0, after: 0, verts: 0, meshes: 0, k: 0 };
 const SLEEVE_DONE = new WeakSet();
 
+// ---- إصلاحات شكل علي طلبها على فريم الساحة ----
+// (١) شنطة الظهر: كانت بلوك أخضر كبير ورا الضهر — بنضغط فيرتكس mil_equip اللي
+//     ورا مستوى الضهر في العمق والعرض. (٢) الجوانتي: كانت بتاخد صبغة الزي
+//     فبتطلع خضرا — بنلوّن فيرتكس الكفين جلد بني غامق بـvertex colors.
+const SHAPE_DONE = new Set();
+const GLOVE_RGB = [0.34, 0.26, 0.20];
+const PACK_Z = -0.10;          // كل حاجة ورا المستوى ده = الشنطة
+const PACK_SQ = 0.45;          // ضغط العمق
+const PACK_W = 0.86, PACK_H = 0.88, PACK_CY = 1.28;
+
+export function fixShape(root) {
+  const st = { pack: 0, gloves: 0 };
+  if (!root) return st;
+  try {
+    root.updateMatrixWorld(true);
+    const tmp = new THREE.Vector3();
+    root.traverse(o => {
+      if (!o.isSkinnedMesh || !o.geometry || !o.skeleton) return;
+      const g = o.geometry, pos = g.attributes.position;
+      const si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+      if (!pos || !si || !sw) return;
+      const mat = (o.material && o.material.name) || '';
+      const key = mat + '|' + (g.uuid || '');
+      if (SHAPE_DONE.has(key)) return;
+      const names = o.skeleton.bones.map(b => (b && b.name) || '');
+      // (١) الشنطة
+      if (mat === 'mil_equip') {
+        let touched = 0;
+        for (let i = 0; i < pos.count; i++) {
+          tmp.fromBufferAttribute(pos, i); o.localToWorld(tmp); root.worldToLocal(tmp);
+          if (tmp.z >= PACK_Z || tmp.y < 0.90 || tmp.y > 1.62) continue;
+          tmp.set(tmp.x * PACK_W, PACK_CY + (tmp.y - PACK_CY) * PACK_H, PACK_Z + (tmp.z - PACK_Z) * PACK_SQ);
+          root.localToWorld(tmp); o.worldToLocal(tmp);
+          pos.setXYZ(i, tmp.x, tmp.y, tmp.z);
+          touched++;
+        }
+        if (touched) { pos.needsUpdate = true; g.computeBoundingSphere(); st.pack = touched; }
+      }
+      // (٢) الجوانتي
+      if (mat === 'mil_body') {
+        let col = g.attributes.color;
+        let touched = 0;
+        for (let i = 0; i < pos.count; i++) {
+          let bw = 0, bi = -1;
+          for (let c = 0; c < 4; c++) { const w = sw.getComponent(i, c); if (w > bw) { bw = w; bi = si.getComponent(i, c); } }
+          if (bw < 0.5 || bi < 0) continue;
+          if (!/^hand_[lr]$/i.test(names[bi] || '')) continue;
+          if (!col) {
+            col = new THREE.BufferAttribute(new Float32Array(pos.count * 3).fill(1), 3);
+            g.setAttribute('color', col);
+          }
+          col.setXYZ(i, GLOVE_RGB[0], GLOVE_RGB[1], GLOVE_RGB[2]);
+          touched++;
+        }
+        if (touched) {
+          col.needsUpdate = true;
+          const ms = Array.isArray(o.material) ? o.material : [o.material];
+          for (const m of ms) if (m) { m.vertexColors = true; m.needsUpdate = true; }
+          st.gloves = touched;
+        }
+      }
+      SHAPE_DONE.add(key);
+    });
+  } catch (e) { console.warn('[character] fixShape', e); }
+  return st;
+}
+
 export function slimSleeves(root, k) {
   const F = (k === undefined || k === null) ? SLEEVE_SLIM : k;
   const st = { before: 0, after: 0, verts: 0, meshes: 0, k: F };
@@ -1457,7 +1528,8 @@ export function make(index, opts) {
   // الطول = المطلوب × فرق طول الشخصية (hscale)، والعرض لوحده (wscale) = بنية الجسم.
   // الاتنين في variants.json، فالفرق بين شخصية وتانية بيتشاف واقفين جانب بعض.
   const s = ((o.height || 1.75) / h0) * ((v && v.hscale) || 1);
-  const w = (v && v.wscale) || 1;
+  // العرض بيتقصّ عند 1.06: 1.14 كانت بتخلي الجسم عريض شبه درع مش جندي
+  const w = Math.min((v && v.wscale) || 1, 1.06);
   root.scale.set(s * w, s, s * w);
   if (!vScene) applyVariant(root, v);
   try { toneBody(root, v, skinId); } catch (e) { console.warn('[character] tone', e); }
@@ -1469,7 +1541,7 @@ export function make(index, opts) {
   // عظمة الفخذ بيطوّل الرجل كلها، وطول عضد الدراع بيطوّل الدراع كلها.
   try {
     const hb = root.getObjectByName('head');
-    if (hb) hb.scale.setScalar(0.90);
+    if (hb) hb.scale.setScalar(0.84);
     const cb = root.getObjectByName('chest');
     if (cb) cb.scale.set(1.14, 1.0, 1.05);          // كتفين أعرض
     for (const n of ['upperarm_l', 'upperarm_r']) {
@@ -1478,11 +1550,30 @@ export function make(index, opts) {
     for (const n of ['forearm_l', 'forearm_r']) {
       const b = root.getObjectByName(n); if (b) b.scale.set(1.07, 1.10, 1.10);
     }
+    // الرجلين كانت متطوّلة 1.09/1.07 فالبطل بيبان رجليه أطول من جذعه (شكوى علي).
+    // قصّرناها والطول راح للجذع بدل الرجلين.
+    // الرجلين كانت رفيعة أوي (شكوى علي: «الرجلين رفيعين والرجل صغيرة»)
     for (const n of ['thigh_l', 'thigh_r']) {
-      const b = root.getObjectByName(n); if (b) b.scale.set(1, 1.09, 1);
+      const b = root.getObjectByName(n); if (b) b.scale.set(1.13, 1.02, 1.13);
     }
     for (const n of ['shin_l', 'shin_r']) {
-      const b = root.getObjectByName(n); if (b) b.scale.set(1, 1.07, 1);
+      const b = root.getObjectByName(n); if (b) b.scale.set(1.11, 1.01, 1.11);
+    }
+    for (const n of ['foot_l', 'foot_r']) {
+      const b = root.getObjectByName(n); if (b) b.scale.set(1.14, 1.10, 1.16);
+    }
+    for (const n of ['spine', 'spine1']) {
+      const b = root.getObjectByName(n); if (b) b.scale.set(1, 1.06, 1);
+    }
+    // تقصير الرجلين بيرفع القدم عن الأرض؛ بننزّل الحوض بنفس الفرق عشان القدم
+    // ترجع لنفس ارتفاعها الأصلي (-0.031) والموديل مايبقاش طاير.
+    root.updateMatrixWorld(true);
+    const _fy = Math.min(
+      (root.getObjectByName('foot_l') || root).getWorldPosition(new THREE.Vector3()).y,
+      (root.getObjectByName('foot_r') || root).getWorldPosition(new THREE.Vector3()).y);
+    const _hipsB = root.getObjectByName('hips');
+    if (_hipsB && isFinite(_fy) && Math.abs(_fy + 0.031) > 0.004) {
+      _hipsB.position.y += (-0.031 - _fy) / (root.scale.y || 1);
     }
     // الطول اللي زاد من تطويل الرجلين والدراعات بيترجع لطوله المطلوب، عشان
     // الشخصية تفضل ١٫٧٥ مش ١٫٩. القدمان عند y≈0 فالسكيل حوالين الأصل مش بيرفعها.

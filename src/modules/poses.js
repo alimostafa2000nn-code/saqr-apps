@@ -13,11 +13,13 @@ import * as THREE from 'three';
 
 const D = Math.PI / 180;
 
-// الوضعية الأساسية للوقوف: الدراعين جانب الجسم (٧٠° تحت الأفق)، كوع بسيط،
-// الجسم مفرود. البندقية في اليد اليمين فالكوع اليمين بيتني أكتر شوية.
+// الوضعية الأساسية: البندقية ممسوكة بالإيدين — الكف اليمين على القبضة والكف
+// الشمال على الحاضن (النقطة الأمامية)، والكوعين لتحت وورا مش مفرودين على الجنب.
+// الأرقام متحسوبة بالـIK على الريج نفسه (المرفق والكف لكل دراع)، مش تخمين:
+//   كف يمين (-0.07، 0.78، 0.20) · كف شمال (-0.11، 0.82، 0.50) · المسافة 0.34م
 const IDLE_BASE = {
-  upperarm_l: [-6, 0, -70], forearm_l: [24, 0, 0], hand_l: [0, 0, 6],
-  upperarm_r: [-6, 0, 70], forearm_r: [40, 0, 0], hand_r: [0, 0, -6],
+  upperarm_l: [-20, 24.1, -98.1], forearm_l: [64.4, -38.8, 0], hand_l: [0, 0, 0],
+  upperarm_r: [45, 59.7, 70], forearm_r: [70.3, -79.7, -72.2], hand_r: [0, 0, 0],
   chest: [0, 0, 0], head: [0, 0, 0],
 };
 
@@ -25,11 +27,11 @@ const IDLE_BASE = {
 function breathe(base, k) {
   const o = {};
   for (const b in base) o[b] = base[b].slice();
-  o.chest = [base.chest[0] - 1.2 * k, 0, 0];
-  o.upperarm_l = [base.upperarm_l[0], 0, base.upperarm_l[2] - 1.2 * k];
-  o.upperarm_r = [base.upperarm_r[0], 0, base.upperarm_r[2] + 1.2 * k];
-  o.forearm_l = [base.forearm_l[0] + 2.5 * k, 0, 0];
-  o.forearm_r = [base.forearm_r[0] + 2.5 * k, 0, 0];
+  // الإيدين ماسكة السلاح — التنفّس في الصدر والراس بس. أي دوران في الكتف
+  // بيحرّك الكف عن السلاح، فالدراعات بتتحرك ٠٫٨° بالكتير.
+  o.chest = [base.chest[0] - 0.8 * k, 0, 0];
+  o.upperarm_l = [base.upperarm_l[0], base.upperarm_l[1], base.upperarm_l[2] - 0.6 * k];
+  o.upperarm_r = [base.upperarm_r[0], base.upperarm_r[1], base.upperarm_r[2] + 0.6 * k];
   o.head = [0, 1.2 * k, 0];
   return o;
 }
