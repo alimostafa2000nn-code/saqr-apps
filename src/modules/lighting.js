@@ -18,6 +18,11 @@ import { register, clamp, lerp, on, EV } from '../shared.js';
 import { sandGround } from './grounddetail.js';
 
 // معامل التعريض: main.js بيحطه لما سماء HDRI تشتغل (بيئة HDRI بتحسب إضاءة زيادة)
+// ٨٦٩: التعريض بقى من مصدر واحد. كان فيه رقمين مختلفين لنفس الحاجة: ١٫٠٦ عند إنشاء الريندرer
+// و٠٫٨٥ عند كل تحديث — يعني أول فريم كان أفتح ٢٥٪ من باقي الفريمات، والـ١٫٠٦ كان كود ميت.
+// ٠٫٨٥ ← ١٫٠٠: الشمس نزلت لـ٢٥° والمحيط اتقلّم في vis-65/68، فالمشهد محتاج التعريض اللي كان
+// بيتغطى بالضوء الزيادة. (٠٫٨٤٢ ← ~٠٫٩٩ مقاس)
+const EXPO_K = 1.00;
 function expoK() {
   // ٧٨٥: main.js بيحط __EXPO_K=0.72 لما HDRI السما يتحمل — يعني المشهد أغمق ٢٨٪.
   // مع الظل والهيمي الهادي كان بيطلع زي المغرب. أرضية ٠٫٨٨ بدل ما نلمس main.js.
@@ -762,7 +767,7 @@ function applyQuality(q) {
   const R = S.renderer, sun = S.sun, scene = S.scene;
   if (R) {
     R.toneMapping = THREE.ACESFilmicToneMapping;
-    R.toneMappingExposure = S.preset.exposure * (S.tod ? S.tod.exp : 1) * 1.06 * expoK();
+    R.toneMappingExposure = S.preset.exposure * (S.tod ? S.tod.exp : 1) * EXPO_K * expoK();   // ٨٦٩
     R.shadowMap.enabled = !!S.preset.shadow;
     R.shadowMap.type = THREE.PCFSoftShadowMap;
   }
@@ -854,7 +859,7 @@ function applyTOD(h) {
     else if (S.scene.background && S.scene.background.isColor) S.scene.background.copy(p.hor);
     else S.scene.background = p.hor.clone();
   }
-  if (S.renderer) S.renderer.toneMappingExposure = S.preset.exposure * p.exp * 0.85 * expoK();
+  if (S.renderer) S.renderer.toneMappingExposure = S.preset.exposure * p.exp * EXPO_K * expoK();   // ٨٦٩
   // ٧٩٦: تشبّع المشهد −٣٥٪ (ببجي باهتة) — فلتر على الكانفس، الـHUD مش متأثر
   // ٨٤٢: الفلتر كان بيمسح لون السما والأفق كمان. التشبّع بقى على ألوان الإضاءة بس
   try { const cv = S.renderer && S.renderer.domElement; if (cv && cv.style.filter) cv.style.filter = ''; } catch (e) {}
