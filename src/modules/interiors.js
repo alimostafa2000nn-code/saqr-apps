@@ -1266,12 +1266,16 @@ S.buildN = (S.buildN || 0) + 1;   // ٩٣٠: رقم البناء — بيربط 
 // ٨٥٣: ٦×٣ على حيطة ١٠م كان بيصغّر الحبيبات لحد ما الوش يبان مسطح — بقى ٢×١
   /* ٩٦٤: سقف وحيطة الداخل كانوا emissive=0، فجوه الورشة بيقرا أسود خالص (البكسل المقاس 5,4,2
      ومادته efece6). الساحة بس — البلدة ما تتلمسش. الإشارة: ماب الساحة وحده بيعرّف wall_tex. */
-  const _sahaInt = !!(S.ctx && S.ctx.wallTex);
-  const wallMat = new THREE.MeshLambertMaterial({ map: tex(wallCanvas(), 1, 1), emissive: _sahaInt ? 0x2a2520 : 0x000000, emissiveIntensity: _sahaInt ? 1 : 0, vertexColors: true });
+  /* ٩٨٢: البوابة كانت بتتشرط على ctx.wallTex اللي مش بيتحقق على الساحة أصلًا،
+     فالإضاءة الذاتية كانت بتفضل صفر والحيطان الداخلية بتقرا سودا. الشرط بقى بيتحقق
+     كمان من معرّف الماب، فالساحة بتاخد الإضاءة والخرايط التانية زي ما هي. */
+  const _mid = String((S && S.mapId) || (S.ctx && (S.ctx.mapId || (S.ctx.json && S.ctx.json.meta && S.ctx.json.meta.map_id))) || '');
+  const _sahaInt = !!((S.ctx && S.ctx.wallTex) || /saha/.test(_mid));
+  const wallMat = new THREE.MeshLambertMaterial({ map: tex(wallCanvas(), 1, 1), emissive: _sahaInt ? 0x5f5749 : 0x000000, emissiveIntensity: _sahaInt ? 1 : 0, vertexColors: true });
   // ٨٦٤: بلاطة الأساس كانت بتستخدم trimMat (tex_pavement، تباين ١١٢ وحواف ٢٥٫٤) بلون trimD=0.62
   // → ألابيدو ٠٫٣٣ بتباين عالي = الشريطة السودة اللي تحت كل حيطة. بقت مادة لوحدها بستوكو.
-  const plinthMat = new THREE.MeshLambertMaterial({ map: tex(wallCanvas(), 1, 1), emissive: _sahaInt ? 0x2a2520 : 0x000000, emissiveIntensity: _sahaInt ? 1 : 0, vertexColors: true });
-  const slabMat = new THREE.MeshLambertMaterial({ map: tex(slabCanvas(), 4, 4), emissive: _sahaInt ? 0x2a2520 : 0x000000, emissiveIntensity: _sahaInt ? 1 : 0 });
+  const plinthMat = new THREE.MeshLambertMaterial({ map: tex(wallCanvas(), 1, 1), emissive: _sahaInt ? 0x5f5749 : 0x000000, emissiveIntensity: _sahaInt ? 1 : 0, vertexColors: true });
+  const slabMat = new THREE.MeshLambertMaterial({ map: tex(slabCanvas(), 4, 4), emissive: _sahaInt ? 0x5f5749 : 0x000000, emissiveIntensity: 1 });
   /* ٩٢٠: مادة السقف/الأرضية/السور — القطع دي كانت بتتولد بـmat 'concrete' ومفيش مصفوفة بتفلتره،
      فكانت بتترمي. بيت البلدة كان حيطة وشباك وباب بس: من فوق حيطة مفتوحة، ومن جوه من غير أرضية. */
   /* ٩٢٦: السقف كان بياخد wallGeo — نفس جيومتري الحيطة، ومعاها تدرّج ألوان الرؤوس بتاعها
@@ -1279,17 +1283,17 @@ S.buildN = (S.buildN || 0) + 1;   // ٩٣٠: رقم البناء — بيربط 
      ضربات، والنتيجة على الشاشة ٢٠٨/١٩٢/١٧٦ بدل ١٥٣/١٠٨/٨٠ اللي الحساب وعد بيهم.
      دلوقتي السقف بياخد البوكس العريان (من غير color attribute) وvertexColors مقفولة،
      فلونه = instanceColor × كانفس البلاطة بس. */
-  const roofMat = new THREE.MeshLambertMaterial({ map: tex(slabCanvas(), 3, 3), emissive: _sahaInt ? 0x2a2520 : 0x000000, emissiveIntensity: _sahaInt ? 1 : 0, vertexColors: true });
+  const roofMat = new THREE.MeshLambertMaterial({ map: tex(slabCanvas(), 3, 3), emissive: _sahaInt ? 0x5f5749 : 0x000000, emissiveIntensity: _sahaInt ? 1 : 0, vertexColors: true });
   const lampMat = new THREE.MeshBasicMaterial({ color: 0xffe6b0 });
-  const doorMat = new THREE.MeshLambertMaterial({ color: 0x8a5f36, emissive: _sahaInt ? 0x2a2520 : 0x000000, emissiveIntensity: _sahaInt ? 1 : 0 });
-  const crateMat = new THREE.MeshLambertMaterial({ color: 0xa4783f, emissive: _sahaInt ? 0x2a2520 : 0x000000, emissiveIntensity: _sahaInt ? 1 : 0 });
+  const doorMat = new THREE.MeshLambertMaterial({ color: 0x8a5f36, emissive: _sahaInt ? 0x5f5749 : 0x000000, emissiveIntensity: 1 });
+  const crateMat = new THREE.MeshLambertMaterial({ color: 0xa4783f, emissive: _sahaInt ? 0x5f5749 : 0x000000, emissiveIntensity: 1 });
   // ٨٧٣: نفس زجاج worldart.js بالظبط (GLASS) — قبل كده كان 0xbfe2ee بـ٠٫٣٢ = بقعة أزرق مسطح
   const G = { base: 0x8FA9B8, opacity: 0.55, emissive: 0x22303A, emissiveI: 0.35 };
   const glassMat = new THREE.MeshLambertMaterial({ color: G.base, transparent: true, opacity: G.opacity,
     emissive: new THREE.Color(G.emissive), emissiveIntensity: G.emissiveI, side: THREE.DoubleSide, depthWrite: false });
-  const trimMat = new THREE.MeshLambertMaterial({ map: tex(slabCanvas(), 3, 3), emissive: _sahaInt ? 0x2a2520 : 0x000000, emissiveIntensity: _sahaInt ? 1 : 0 });
-  const tileMat = new THREE.MeshLambertMaterial({ map: tex(tileCanvas(), 6, 4), emissive: _sahaInt ? 0x2a2520 : 0x000000, emissiveIntensity: _sahaInt ? 1 : 0 });
-  const woodMat = new THREE.MeshLambertMaterial({ color: 0x6f4a2c, emissive: _sahaInt ? 0x2a2520 : 0x000000, emissiveIntensity: _sahaInt ? 1 : 0 });
+  const trimMat = new THREE.MeshLambertMaterial({ map: tex(slabCanvas(), 3, 3), emissive: _sahaInt ? 0x5f5749 : 0x000000, emissiveIntensity: 1 });
+  const tileMat = new THREE.MeshLambertMaterial({ map: tex(tileCanvas(), 6, 4), emissive: _sahaInt ? 0x5f5749 : 0x000000, emissiveIntensity: 1 });
+  const woodMat = new THREE.MeshLambertMaterial({ color: 0x6f4a2c, emissive: _sahaInt ? 0x5f5749 : 0x000000, emissiveIntensity: 1 });
   const gwinMat = glassMat;   // ٨٧٣: كان 0x39434f معتم = تالت شكل للزجاج في نفس اللعبة
   const ld = new THREE.TextureLoader();
   const swap = (mat, url, rx, ry) => { try { ld.load(url, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace; mat.map = t; mat.needsUpdate = true; }, undefined, () => { }); } catch (e) { } };
