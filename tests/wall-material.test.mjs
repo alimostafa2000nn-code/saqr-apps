@@ -17,8 +17,12 @@ ok(/false, 'plinth'\)/.test(src), 'بلاطة الأساس بتروح مجموع
 const pd = src.match(/const plinthD = shade\(color, ([\d.]+)\)/);
 ok(!!pd, 'لون الأساس محسوب');
 if (pd) ok(+pd[1] >= 0.78, 'الأساس مش غامق زيادة: shade = ' + pd[1] + ' (كان 0.62)');
-const ic = src.match(/new THREE\.Color\((0x[0-9a-f]{6})\)\.lerp\(new THREE\.Color\(p\.c\), ([\d.]+)\)/);
+// ٩٢٥: الوزن مابقاش رقم حرفي — بقى blendFor(tag) عشان السقف ياخد ٠٫٨٥ والحيطة تفضل ٠٫٣٠.
+// الحارس القديم كان بيدوّر على الرقم في السورس، فبقى أحمر لما القاعدة اتحسنت (مش عطل).
+// اللي بيتحرّس عليه دلوقتي: القاعدة لسه فاتحة ومحايدة، والوزن بييجي من الدالة.
+const ic = src.match(/new THREE\.Color\((0x[0-9a-f]{6})\)\.lerp\(new THREE\.Color\(p\.c\), ([^)]+(?:\)[^)]*)?)\)\.multiplyScalar/);
 ok(!!ic, 'لون المثيل موجود');
+ok(/blendFor\(tag\)/.test(src), 'وزن المزج لكل دور (blendFor) مش رقم واحد للكل');
 if (ic) {
   const c = parseInt(ic[1].slice(2), 16), R = (c >> 16) & 255, B = c & 255;
   ok(R - B <= 20, 'لون المثيل محايد مش برتقالي: R−B = ' + (R - B) + ' (كان 0xc08150 → 112)');
