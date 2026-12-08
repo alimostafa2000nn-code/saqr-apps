@@ -133,11 +133,13 @@ function botShot(b, i, L) {
   if (!S.fxOn) return;
   const sp = spatial(b.m.position.x, b.m.position.z, L.x, L.z, L.yaw);
   if (sp.dist > 140) return;
+  /* ٩٠٤: الـgain كان بيتحسب وبيترمي — نيران البوتات ما كانتش بتنقص بالمسافة خالص،
+     بوت على ١٣٠ متر كان زيه زي بوت على ٥ متر (بس مكتّم شوية بالـlow-pass). */
   const gain = gainFor(sp.dist, { ref: 5, max: 140 });
   const open = openness(game.boxes, b.m.position.x, b.m.position.z);
   A.sfx.fire(botWeapon(b, i), false, null, {
     pan: sp.pan * 0.9, lp: lpFor(sp.dist, sp.front), delay: delayFor(sp.dist),
-    echo: open * 0.55, bus: 'fx',
+    echo: open * 0.55, bus: 'fx', vol: gain,
   });
   S.stats.botShots++;
   // ٢٣٦: لو البوت بيضرب عليك، الرصاصة بتعدي جنبك — صفير + تأخير وصول الصوت
