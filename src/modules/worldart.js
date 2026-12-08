@@ -1208,6 +1208,27 @@ export function ownMaterial(m) {
    تحت رجل اللاعب)، بقع ٧٫٥م، ماكرو ٣٤م (دورتين على عرض الساحة)، وتدرّج ظل/نور أوسع
    (٠٫٧٢–١٫٢٤) عشان الـgL يحرّك تدرّج الأخضر. الرمل زي ما هو بالظبط. */
 const GRASS_TILES = { nearTile: 2.2, farTile: 7.5, macroTile: 34.0, fade0: 18, fade1: 70, shadeLo: 0.72, shadeHi: 1.24 };
+/* ٩٥٣: أرض حجر أحمر متشقق — PBR كامل (color + normal + rough) من باندل الأصول.
+   لوك 'paving' في ميتا الماب بياخدها بدل الرمل الإجرائي. مادة واحدة متخزنة لكل مقاس. */
+const ASSET_ENVTEX = 'assets/env/tex/';
+const _pavCache = {};
+function pavingGround(sizeM, repIn) {
+  const key = Math.round(sizeM) + '@' + (repIn || 0);
+  if (_pavCache[key]) return _pavCache[key];
+  const rep = repIn || Math.max(4, Math.round(sizeM / 7));
+  const L = new THREE.TextureLoader();
+  const mk = (slot, srgb) => {
+    const t = L.load(ASSET_ENVTEX + 'cracked_red_ground_' + slot + '.jpg');
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.anisotropy = 8;
+    if (srgb && THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  };
+  const m = new THREE.MeshStandardMaterial({ map: mk('color', true), normalMap: mk('normal', false),
+    roughnessMap: mk('rough', false), color: 0xffffff, roughness: 1.0, metalness: 0.0 });
+  m.normalScale = new THREE.Vector2(1.0, 1.0);
+  m.userData.pavKind = 'cracked_red';
+  _pavCache[key] = m; return m;
+}
 function grassOpts(sizeM, sat, tint) {
   return Object.assign({ sizeM, normalScale: 1.0, roughness: 0.97, color: 0xffffff, sat, tint, grass: true }, GRASS_TILES);
 }
@@ -1257,7 +1278,27 @@ function applyGroundTextures(j) {
       /* ٩٣٧: الخريطة بتتبني قبل ما S.mapId يتكتب، فبناخد الـid من JSON الخريطة نفسه
          (وإلا اللوك بيرجع رمل على كل الخرايط). */
       const _gl = groundLook(_gid, kind, g.id);
-      m.material = _gl.look === 'grass' ? sandGround(grassOpts(sizeM, _gl.sat, _gl.tint)) : sandGround({
+      /* ٩٥٥: لوحة `lighting_dunes` بتاعة lighting بتقعد على y=0، وأرضية الماب على y=-0.22،
+         فكانت بتغطي الحجر الأحمر وتفضل هي اللي في الكادر. بننزّلها تحت الأرضية في ماب الرصف بس. */
+      if (_gl.look === 'paving') { try { const _dn = S.scene && S.scene.getObjectByName('lighting_dunes'); if (_dn) _dn.position.y = -0.85; } catch (e) { } }
+      /* ٩٥٧: ميش الأرضية بتاع الماب بيتبدّل عليه اللون/الخريطة بعدين (قاس 256×256 مش تكستشر
+         الحجر 1024). فبدل ملاحقة الـUVs: بلين جديد ٦٤×٦٤ بـUV مظبوطة من three، بمادة الحجر
+         بتكرار ١٦×١٦، والأرضية القديمة بتختفي. ماب الرصف بس. */
+      if (_gl.look === 'paving') {
+        try {
+          if (!S.pavMesh) {
+            const _g = new THREE.PlaneGeometry(sizeM, sizeM, 1, 1); _g.rotateX(-Math.PI / 2);
+            const _mm = new THREE.Mesh(_g, pavingGround(sizeM, 16));
+            _mm.position.set(g.position[0], 0.02, g.position[2]);
+            _mm.receiveShadow = true; _mm.name = 'wa_paving_floor';
+            _mm.material.userData.pavKind = 'cracked_red';
+            S.scene.add(_mm); S.pavMesh = _mm;
+            m.visible = false;
+          } else if (m.visible) m.visible = false;
+          if (S.pavMesh && m.visible) m.visible = false;
+        } catch (e) { }
+      }
+      m.material = _gl.look === 'paving' ? pavingGround(sizeM) : _gl.look === 'grass' ? sandGround(grassOpts(sizeM, _gl.sat, _gl.tint)) : sandGround({
         sizeM: sizeM, nearTile: 4.0, farTile: 26.47, macroTile: 240.0,
         fade0: 45, fade1: 170, normalScale: 1.0, roughness: 0.97,
         // ٨٥٨: كان color دافي (0xc2a878) فوق صورة بنّية (متوسطها 172,151,107 = B−R −65) → تلوين
@@ -1378,6 +1419,11 @@ function smoothGrass(base, rep) {
 // طبقة تدرّج واحدة (draw call واحد) بvertex colors: طرق، زلط حوالين المباني، بقع أغمق
 function buildGroundOverlay(j, B) {
   if (S.overlay) { S.scene.remove(S.overlay); S.overlay.geometry.dispose(); S.overlay.material.dispose(); S.overlay = null; }
+  /* ٩٥٤: ماب طالب أرض حجر/رصف (meta.ground_look = paving) — الـoverlay الترابي بيتشال خالص.
+     كان بيترسم فوق الحجر بطبقة رمل فاتحة ٤٠٪ عتامة، فالقياس طلع (233,209,165) بدل الحجر. */
+  /* ٩٥٨: من غير نداء groundLook تالت — بنقرا المفتاح من ميتا الماب مباشرة (الحارسة بترفض
+     أي نداء مكرر لنفس المفتاح). */
+  if (j && j.meta && j.meta.ground_look === 'paving') return null;
   const size = B * 2.04;
   const seg = 72;
   const geo = new THREE.PlaneGeometry(size, size, seg, seg);

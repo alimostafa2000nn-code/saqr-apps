@@ -54,7 +54,7 @@
       ],
       "rotation_y": 0,
       "type": "ground",
-      "material": "cracked_red"
+      "material": "sand"
     }
   ],
   "areas": [
@@ -163,7 +163,424 @@
       "dress_material": true
     }
   ],
-  "walls": [],
+  "walls": [
+    {
+      "id": "belt_0",
+      "position": [
+        0,
+        0,
+        31.6
+      ],
+      "size": [
+        64,
+        3.6,
+        0.6
+      ],
+      "rotation_y": 0,
+      "material": "container_beige",
+      "solid": true
+    },
+    {
+      "id": "belt_1",
+      "position": [
+        0,
+        0,
+        -31.6
+      ],
+      "size": [
+        64,
+        3.6,
+        0.6
+      ],
+      "rotation_y": 0,
+      "material": "container_beige",
+      "solid": true
+    },
+    {
+      "id": "belt_2",
+      "position": [
+        31.6,
+        0,
+        0
+      ],
+      "size": [
+        0.6,
+        3.6,
+        64
+      ],
+      "rotation_y": 0,
+      "material": "container_beige",
+      "solid": true
+    },
+    {
+      "id": "belt_3",
+      "position": [
+        -31.6,
+        0,
+        0
+      ],
+      "size": [
+        0.6,
+        3.6,
+        64
+      ],
+      "rotation_y": 0,
+      "material": "container_beige",
+      "solid": true
+    },
+    {
+      "id": "belt_4",
+      "position": [
+        35.5,
+        0,
+        0.0
+      ],
+      "size": [
+        7.0,
+        7.0,
+        6
+      ],
+      "rotation_y": 0,
+      "material": "container_beige",
+      "solid": true
+    },
+    {
+      "id": "belt_5",
+      "position": [
+        28.72,
+        0,
+        20.87
+      ],
+      "size": [
+        9.5,
+        8.2,
+        8
+      ],
+      "rotation_y": 37,
+      "material": "wall_concrete",
+      "solid": true
+    },
+    {
+      "id": "belt_6",
+      "position": [
+        10.97,
+        0,
+        33.76
+      ],
+      "size": [
+        12.0,
+        9.4,
+        6
+      ],
+      "rotation_y": 74,
+      "material": "container_grey",
+      "solid": true
+    },
+    {
+      "id": "belt_7",
+      "position": [
+        -10.97,
+        0,
+        33.76
+      ],
+      "size": [
+        7.0,
+        10.6,
+        8
+      ],
+      "rotation_y": 21,
+      "material": "container_beige",
+      "solid": true
+    },
+    {
+      "id": "belt_8",
+      "position": [
+        -28.72,
+        0,
+        20.87
+      ],
+      "size": [
+        9.5,
+        7.0,
+        6
+      ],
+      "rotation_y": 58,
+      "material": "wall_concrete",
+      "solid": true
+    },
+    {
+      "id": "belt_9",
+      "position": [
+        -35.5,
+        0,
+        -0.0
+      ],
+      "size": [
+        12.0,
+        8.2,
+        8
+      ],
+      "rotation_y": 5,
+      "material": "container_grey",
+      "solid": true
+    },
+    {
+      "id": "belt_10",
+      "position": [
+        -28.72,
+        0,
+        -20.87
+      ],
+      "size": [
+        7.0,
+        9.4,
+        6
+      ],
+      "rotation_y": 42,
+      "material": "container_beige",
+      "solid": true
+    },
+    {
+      "id": "belt_11",
+      "position": [
+        -10.97,
+        0,
+        -33.76
+      ],
+      "size": [
+        9.5,
+        10.6,
+        8
+      ],
+      "rotation_y": 79,
+      "material": "wall_concrete",
+      "solid": true
+    },
+    {
+      "id": "belt_12",
+      "position": [
+        10.97,
+        0,
+        -33.76
+      ],
+      "size": [
+        12.0,
+        7.0,
+        6
+      ],
+      "rotation_y": 26,
+      "material": "container_grey",
+      "solid": true
+    },
+    {
+      "id": "belt_13",
+      "position": [
+        28.72,
+        0,
+        -20.87
+      ],
+      "size": [
+        7.0,
+        8.2,
+        8
+      ],
+      "rotation_y": 63,
+      "material": "container_beige",
+      "solid": true
+    },
+    {
+      "id": "belt_14",
+      "position": [
+        40.0,
+        0,
+        12.81
+      ],
+      "size": [
+        7.0,
+        9.0,
+        6
+      ],
+      "rotation_y": 0,
+      "material": "container_beige",
+      "solid": true
+    },
+    {
+      "id": "belt_15",
+      "position": [
+        28.23,
+        0,
+        31.09
+      ],
+      "size": [
+        9.5,
+        10.2,
+        8
+      ],
+      "rotation_y": 37,
+      "material": "wall_concrete",
+      "solid": true
+    },
+    {
+      "id": "belt_16",
+      "position": [
+        8.9,
+        0,
+        41.05
+      ],
+      "size": [
+        12.0,
+        11.4,
+        6
+      ],
+      "rotation_y": 74,
+      "material": "container_grey",
+      "solid": true
+    },
+    {
+      "id": "belt_17",
+      "position": [
+        -12.81,
+        0,
+        40.0
+      ],
+      "size": [
+        7.0,
+        12.6,
+        8
+      ],
+      "rotation_y": 21,
+      "material": "container_beige",
+      "solid": true
+    },
+    {
+      "id": "belt_18",
+      "position": [
+        -31.1,
+        0,
+        28.23
+      ],
+      "size": [
+        9.5,
+        9.0,
+        6
+      ],
+      "rotation_y": 58,
+      "material": "wall_concrete",
+      "solid": true
+    },
+    {
+      "id": "belt_19",
+      "position": [
+        -41.05,
+        0,
+        8.9
+      ],
+      "size": [
+        12.0,
+        10.2,
+        8
+      ],
+      "rotation_y": 5,
+      "material": "container_grey",
+      "solid": true
+    },
+    {
+      "id": "belt_20",
+      "position": [
+        -40.0,
+        0,
+        -12.81
+      ],
+      "size": [
+        7.0,
+        11.4,
+        6
+      ],
+      "rotation_y": 42,
+      "material": "container_beige",
+      "solid": true
+    },
+    {
+      "id": "belt_21",
+      "position": [
+        -28.23,
+        0,
+        -31.1
+      ],
+      "size": [
+        9.5,
+        12.6,
+        8
+      ],
+      "rotation_y": 79,
+      "material": "wall_concrete",
+      "solid": true
+    },
+    {
+      "id": "belt_22",
+      "position": [
+        -8.9,
+        0,
+        -41.05
+      ],
+      "size": [
+        12.0,
+        9.0,
+        6
+      ],
+      "rotation_y": 26,
+      "material": "container_grey",
+      "solid": true
+    },
+    {
+      "id": "belt_23",
+      "position": [
+        12.81,
+        0,
+        -40.0
+      ],
+      "size": [
+        7.0,
+        10.2,
+        8
+      ],
+      "rotation_y": 63,
+      "material": "container_beige",
+      "solid": true
+    },
+    {
+      "id": "belt_24",
+      "position": [
+        31.1,
+        0,
+        -28.23
+      ],
+      "size": [
+        9.5,
+        11.4,
+        6
+      ],
+      "rotation_y": 10,
+      "material": "wall_concrete",
+      "solid": true
+    },
+    {
+      "id": "belt_25",
+      "position": [
+        41.05,
+        0,
+        -8.9
+      ],
+      "size": [
+        12.0,
+        12.6,
+        8
+      ],
+      "rotation_y": 47,
+      "material": "container_grey",
+      "solid": true
+    }
+  ],
   "cover": [
     {
       "id": "ring_container_0",
@@ -388,6 +805,70 @@
       "rotation_y": 0,
       "type": "container",
       "material": "container_beige"
+    },
+    {
+      "id": "lane_s0",
+      "position": [
+        -13.45,
+        2.59,
+        11.5
+      ],
+      "size": [
+        6.06,
+        2.59,
+        2.44
+      ],
+      "rotation_y": 0,
+      "type": "container",
+      "material": "container_green"
+    },
+    {
+      "id": "lane_s1",
+      "position": [
+        13.45,
+        2.59,
+        11.5
+      ],
+      "size": [
+        6.06,
+        2.59,
+        2.44
+      ],
+      "rotation_y": 0,
+      "type": "container",
+      "material": "container_navy"
+    },
+    {
+      "id": "lane_s2",
+      "position": [
+        -5.95,
+        2.59,
+        -11.5
+      ],
+      "size": [
+        6.06,
+        2.59,
+        2.44
+      ],
+      "rotation_y": 0,
+      "type": "container",
+      "material": "container_beige"
+    },
+    {
+      "id": "lane_s3",
+      "position": [
+        5.95,
+        2.59,
+        -11.5
+      ],
+      "size": [
+        6.06,
+        2.59,
+        2.44
+      ],
+      "rotation_y": 0,
+      "type": "container",
+      "material": "container_navy"
     }
   ],
   "trees": [],
@@ -692,5 +1173,518 @@
     "الغطا كله بأنواع المحرك: container, jersey, block, wall, sandbag, crates. الكونتينرات هي الغطا الأساسي زي الفيديوهات.",
     "سبان أ في الجنوب (z = -26) وسبان ب في الشمال (z = +26)، الفريقين متقابلين ومفصولين ٥٢ متر."
   ],
-  "catwalk": []
+  "catwalk": [
+    {
+      "id": "deck_lane_s0",
+      "position": [
+        -13.45,
+        5.18,
+        11.5
+      ],
+      "size": [
+        6.0,
+        0.12,
+        2.44
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": true
+    },
+    {
+      "id": "step_lane_s0_0",
+      "position": [
+        -18.3,
+        0.37,
+        14.1
+      ],
+      "size": [
+        0.95,
+        0.12,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": true
+    },
+    {
+      "id": "step_lane_s0_1",
+      "position": [
+        -19.25,
+        0.74,
+        14.1
+      ],
+      "size": [
+        0.95,
+        0.12,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": true
+    },
+    {
+      "id": "step_lane_s0_2",
+      "position": [
+        -20.2,
+        1.1099999999999999,
+        14.1
+      ],
+      "size": [
+        0.95,
+        0.12,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": true
+    },
+    {
+      "id": "step_lane_s0_3",
+      "position": [
+        -21.15,
+        1.48,
+        14.1
+      ],
+      "size": [
+        0.95,
+        0.12,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": true
+    },
+    {
+      "id": "step_lane_s0_4",
+      "position": [
+        -22.1,
+        1.85,
+        14.1
+      ],
+      "size": [
+        0.95,
+        0.12,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": true
+    },
+    {
+      "id": "step_lane_s0_5",
+      "position": [
+        -23.05,
+        2.2199999999999998,
+        14.1
+      ],
+      "size": [
+        0.95,
+        0.12,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": true
+    },
+    {
+      "id": "step_lane_s0_6",
+      "position": [
+        -24.0,
+        2.59,
+        14.1
+      ],
+      "size": [
+        0.95,
+        0.12,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": true
+    },
+    {
+      "id": "deck_lane_s1",
+      "position": [
+        13.45,
+        5.18,
+        11.5
+      ],
+      "size": [
+        6.0,
+        0.12,
+        2.44
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": true
+    },
+    {
+      "id": "step_lane_s1_0",
+      "position": [
+        9.7,
+        0.37,
+        14.1
+      ],
+      "size": [
+        0.95,
+        0.12,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": true
+    },
+    {
+      "id": "step_lane_s1_1",
+      "position": [
+        8.75,
+        0.74,
+        14.1
+      ],
+      "size": [
+        0.95,
+        0.12,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": true
+    },
+    {
+      "id": "step_lane_s1_2",
+      "position": [
+        7.799999999999999,
+        1.1099999999999999,
+        14.1
+      ],
+      "size": [
+        0.95,
+        0.12,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": true
+    },
+    {
+      "id": "step_lane_s1_3",
+      "position": [
+        6.85,
+        1.48,
+        14.1
+      ],
+      "size": [
+        0.95,
+        0.12,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": true
+    },
+    {
+      "id": "step_lane_s1_4",
+      "position": [
+        5.8999999999999995,
+        1.85,
+        14.1
+      ],
+      "size": [
+        0.95,
+        0.12,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": true
+    },
+    {
+      "id": "step_lane_s1_5",
+      "position": [
+        4.949999999999999,
+        2.2199999999999998,
+        14.1
+      ],
+      "size": [
+        0.95,
+        0.12,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": true
+    },
+    {
+      "id": "step_lane_s1_6",
+      "position": [
+        4.0,
+        2.59,
+        14.1
+      ],
+      "size": [
+        0.95,
+        0.12,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": true
+    },
+    {
+      "id": "deck_lane_s2",
+      "position": [
+        -5.95,
+        5.18,
+        -11.5
+      ],
+      "size": [
+        6.0,
+        0.12,
+        2.44
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": true
+    },
+    {
+      "id": "step_lane_s2_0",
+      "position": [
+        -10.8,
+        0.37,
+        -14.1
+      ],
+      "size": [
+        0.95,
+        0.12,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": true
+    },
+    {
+      "id": "step_lane_s2_1",
+      "position": [
+        -11.75,
+        0.74,
+        -14.1
+      ],
+      "size": [
+        0.95,
+        0.12,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": true
+    },
+    {
+      "id": "step_lane_s2_2",
+      "position": [
+        -12.700000000000001,
+        1.1099999999999999,
+        -14.1
+      ],
+      "size": [
+        0.95,
+        0.12,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": true
+    },
+    {
+      "id": "step_lane_s2_3",
+      "position": [
+        -13.65,
+        1.48,
+        -14.1
+      ],
+      "size": [
+        0.95,
+        0.12,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": true
+    },
+    {
+      "id": "step_lane_s2_4",
+      "position": [
+        -14.600000000000001,
+        1.85,
+        -14.1
+      ],
+      "size": [
+        0.95,
+        0.12,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": true
+    },
+    {
+      "id": "step_lane_s2_5",
+      "position": [
+        -15.55,
+        2.2199999999999998,
+        -14.1
+      ],
+      "size": [
+        0.95,
+        0.12,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": true
+    },
+    {
+      "id": "step_lane_s2_6",
+      "position": [
+        -16.5,
+        2.59,
+        -14.1
+      ],
+      "size": [
+        0.95,
+        0.12,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": true
+    },
+    {
+      "id": "deck_lane_s3",
+      "position": [
+        5.95,
+        5.18,
+        -11.5
+      ],
+      "size": [
+        6.0,
+        0.12,
+        2.44
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": true
+    },
+    {
+      "id": "step_lane_s3_0",
+      "position": [
+        2.2,
+        0.37,
+        -14.1
+      ],
+      "size": [
+        0.95,
+        0.12,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": true
+    },
+    {
+      "id": "step_lane_s3_1",
+      "position": [
+        1.2500000000000002,
+        0.74,
+        -14.1
+      ],
+      "size": [
+        0.95,
+        0.12,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": true
+    },
+    {
+      "id": "step_lane_s3_2",
+      "position": [
+        0.30000000000000027,
+        1.1099999999999999,
+        -14.1
+      ],
+      "size": [
+        0.95,
+        0.12,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": true
+    },
+    {
+      "id": "step_lane_s3_3",
+      "position": [
+        -0.6499999999999995,
+        1.48,
+        -14.1
+      ],
+      "size": [
+        0.95,
+        0.12,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": true
+    },
+    {
+      "id": "step_lane_s3_4",
+      "position": [
+        -1.5999999999999996,
+        1.85,
+        -14.1
+      ],
+      "size": [
+        0.95,
+        0.12,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": true
+    },
+    {
+      "id": "step_lane_s3_5",
+      "position": [
+        -2.55,
+        2.2199999999999998,
+        -14.1
+      ],
+      "size": [
+        0.95,
+        0.12,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": true
+    },
+    {
+      "id": "step_lane_s3_6",
+      "position": [
+        -3.499999999999999,
+        2.59,
+        -14.1
+      ],
+      "size": [
+        0.95,
+        0.12,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": true
+    }
+  ]
 }

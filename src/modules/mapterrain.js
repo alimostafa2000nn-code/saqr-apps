@@ -51,7 +51,7 @@ export function groundLook(mapId, kind, id) {
      ده اللي كان بيمنع الأرض الخضرا من الظهور في الكادر. بقت أرضية أساسية برضه. */
   const main = id === 'ground_main' || id === 'arena_floor';
   // لو الماب حدد شكل الأرض (meta.ground_look) — نستخدمه بدل قاعدة الساحة. ماب تاني = زي الأصل.
-  if (GROUND_OVERRIDE === 'paving') return { look: 'sand', sat: PAVING_LOOK.sat, tint: PAVING_LOOK.tint.slice() };
+  if (GROUND_OVERRIDE === 'paving') return { look: 'paving', sat: PAVING_LOOK.sat, tint: PAVING_LOOK.tint.slice() };
   if (GROUND_OVERRIDE) return { look: GROUND_OVERRIDE, sat: GROUND_OVERRIDE === 'grass' ? GRASS_LOOK.sat : SAND_LOOK.sat, tint: (GROUND_OVERRIDE === 'grass' ? GRASS_LOOK.tint : SAND_LOOK.tint).slice() };
   const grass = isSahaMap(mapId) && (kind === 'sand' || kind === 'default' || main);
   return grass ? { look: 'grass', sat: GRASS_LOOK.sat, tint: GRASS_LOOK.tint.slice() }

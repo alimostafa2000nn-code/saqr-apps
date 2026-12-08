@@ -170,9 +170,9 @@ export const PBR_FOR = {
   concrete_floor: { file: 'concrete', tile: 4, tint: 0xffffff, rough: 1.0, metal: 0.00 },
   brick_wall:     { file: 'concrete', tile: 4, tint: 0xd8cdbd, rough: 1.0, metal: 0.00 },
   container_blue: { file: 'metal',    tile: 2, tint: 0x2f6fa8, rough: 1.0, metal: 1.00, metalMap: true },
-  container_green: { dir: 'assets/env/tex/', file: 'rusty_corrugated_iron', rep: 2, tile: 2, tint: 0x7d8f52, rough: 1.0, metal: 0.85 },
-  container_beige: { dir: 'assets/env/tex/', file: 'rusty_corrugated_iron', rep: 2, tile: 2, tint: 0xd8c8a8, rough: 1.0, metal: 0.85 },
-  container_navy:  { dir: 'assets/env/tex/', file: 'rusty_corrugated_iron', rep: 2, tile: 2, tint: 0x4a5878, rough: 1.0, metal: 0.85 },
+  container_green: { dir: 'assets/env/tex/', file: 'rusty_corrugated_iron', noColor: true, rep: 2, tile: 2, tint: 0x6f7d4a, rough: 1.0, metal: 0.35 },
+  container_beige: { dir: 'assets/env/tex/', file: 'rusty_corrugated_iron', noColor: true, rep: 2, tile: 2, tint: 0xb9a882, rough: 1.0, metal: 0.35 },
+  container_navy:  { dir: 'assets/env/tex/', file: 'rusty_corrugated_iron', noColor: true, rep: 2, tile: 2, tint: 0x3d4a63, rough: 1.0, metal: 0.35 },
   plaster_orange: { file: 'metal',    tile: 2, tint: 0xc98a4a, rough: 1.0, metal: 1.00, metalMap: true },
   dirt:           { file: 'ground',   tile: 6, tint: 0xffffff, rough: 1.0, metal: 0.00 },
   cracked_red:    { dir: 'assets/env/tex/', file: 'cracked_red_ground', rep: 6, tile: 6, tint: 0xffffff, rough: 1.0, metal: 0.00 },
@@ -223,7 +223,10 @@ function pbrTextures(kind) {
     t.anisotropy = 8;
     return t;
   };
-  const o = { color: mk('color', true), normal: mk('normal', false), rough: mk('rough', false), cfg };
+  /* ٩٥٦: noColor = المادة بتاخد normal + rough من التكستشر، والألابيدو لون مسطح من tint.
+     لازم للحاويات: تكستشر الصاج متوسطه (87,41,24) غامق جداً، فأي تلوينة بتتضرب فيه بتبقى بني
+     ومفيش فرق بين الأخضر والكحلي. كده التضليع يفضل والتلوينة تبان. */
+  const o = { color: cfg.noColor ? null : mk('color', true), normal: mk('normal', false), rough: mk('rough', false), cfg };
   if (cfg.metalMap) o.metal = mk('metal', false);
   PBR_CACHE[kind] = o; return o;
 }
