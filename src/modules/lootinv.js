@@ -393,8 +393,10 @@ export const ARMOR_BREAK_FADE_MS = 400;
 function armorBreakFx(kind, lvl) {
   try {
     import('./audio_free.js').then(af => {
-      try { af.hit({ rate: 0.55, volume: 1 }); } catch (e) {}
-      try { af.ui('toggle', { rate: 0.72, volume: 0.9 }); } catch (e) {}
+      /* ٩٤٩: بقى فيه عينة كسر درع مخصّصة (sfx_armor_break.ogg، ٠٫٤٢ث) — اللفّة القديمة
+         (هيتة غليظة + كليك) كانت بديل مؤقت واتشالت. النداء جوّه فرع dur<=0 فبيحصل
+         مرة واحدة لكل كسر، مش مع كل ضربة. */
+      try { af.armorBreak({ volume: 1 }); } catch (e) {}
     }).catch(() => {});
   } catch (e) {}
   try { if (typeof window !== 'undefined' && window.__PHARMORBREAK) window.__PHARMORBREAK(kind, lvl); } catch (e) {}

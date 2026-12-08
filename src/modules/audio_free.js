@@ -54,6 +54,9 @@ const AMBIENCE_SOUNDS = {
 
 // أصوات مفردة زيادة.
 const EXTRA_SOUNDS = {
+  /* ٩٤٩: كسر الدرع — عينة مولّدة عندنا (٠٫٤٢ث: كراك معدني + رنين قصير)،
+     مش أصل خارجي فمفيش رخصة تتحط في ASSETS_LICENSE.md. */
+  armorbreak: 'sfx_armor_break.ogg',
   death: 'sfx_death_1.ogg',
   pain: 'sfx_pain_1.ogg',
   roundstart: 'sfx_round_start.ogg',
@@ -252,6 +255,9 @@ export function pain(opts = {}) { return oneShot('pain', opts); }
 
 /** تحذير بداية الجولة. */
 export function roundStart(opts = {}) { return oneShot('roundStart', opts); }
+
+/** كسر الدرع (٠٫٤٢ث). combat بينده وقت ما الدرع يخلص. */
+export function armorBreak(opts = {}) { return oneShot('armorBreak', opts); }
 
 /** باب: 'open' أو 'close'. */
 export function door(kind = 'open', opts = {}) {
