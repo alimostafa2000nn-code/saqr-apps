@@ -1,5 +1,7 @@
 // Touch controls: left stick moves, right half drags to look, editable round buttons.
 // Button positions/sizes are per-device and saved in localStorage.
+// حالة السلاح (W) عشان الأزرار تظهر وتختفي حسب اللي في إيدك — قراءة بس، مفيش أي كتابة هنا.
+import { W as WPN } from './modules/weapons.js';
 const KEY='maydan_btns_v2';
 const DEF=[
   // أرقام ببجي المقاسة على ٩١٥×٤١٢: القطر نسبة من أصغر ضلع، والمركز نسبة من العرض/الارتفاع
@@ -107,6 +109,29 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
       'background:'+(b.act==='fire'?'#ffffff1c':'#ffffff20')+';border:2px solid '+(b.act==='fire'?'#ffffff66':'#ffffff55');
     root.appendChild(el);els[b.id]=el;place(b,el);
   }
+  /* ===== هالة لمس أوسع من الشكل =====
+     الزر الصغير (تصويب/تعمير/بدّل) كان لازم يتضرب بالظبط جوه الدايرة. الهالة دايرة شفافة
+     حواليها ٢٠٪ أكبر وبتستقبل اللمس، والحدث بيطلع للزر نفسه بالبَبلَة. الشكل المرئي ما اتغيّرش. */
+  for(const id of ['ads','reload','swap']){
+    const el=els[id]; if(!el) continue;
+    const halo=document.createElement('i');
+    halo.style.cssText='position:absolute;inset:-20%;border-radius:50%;background:transparent;pointer-events:auto';
+    el.appendChild(halo);
+  }
+  /* ===== ظهور حسب السياق =====
+     التعمير ما يبانش لو مش شايل سلاح، والتبديل ما يبانش غير لما يبقى معاك سلاحين.
+     ده منطق مش مقاس: بيقرا W.slots كل ٣٠٠ms. */
+  const ctxTick=()=>{
+    try{
+      const held=!!(WPN.slots&&WPN.slots[WPN.slot]);
+      const two=!!(WPN.slots&&WPN.slots[0]&&WPN.slots[1]);
+      const r=els.reload,s2=els.swap;
+      if(r) r.style.display=held?'flex':'none';
+      if(s2) s2.style.display=two?'flex':'none';
+    }catch(e){}
+  };
+  ctxTick();
+  setInterval(ctxTick,300);
   // الزرار العايم ⚙ اتشال من فوق اللعب (كان بيزحم جنب الميني ماب) وبقى صف في الإعدادات.
   // وقت التعديل بس بيظهر زر «خلصت» في نفس الركن، وبيشتغل باللمس والكليك الاتنين.
   const done=document.createElement('div');
