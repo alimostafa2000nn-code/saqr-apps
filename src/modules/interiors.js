@@ -1235,7 +1235,12 @@ function build(ctx) {
   const slabMat = new THREE.MeshLambertMaterial({ map: tex(slabCanvas(), 4, 4), emissive: 0x000000, emissiveIntensity: 0 });
   /* ٩٢٠: مادة السقف/الأرضية/السور — القطع دي كانت بتتولد بـmat 'concrete' ومفيش مصفوفة بتفلتره،
      فكانت بتترمي. بيت البلدة كان حيطة وشباك وباب بس: من فوق حيطة مفتوحة، ومن جوه من غير أرضية. */
-  const roofMat = new THREE.MeshLambertMaterial({ map: tex(slabCanvas(), 3, 3), emissive: 0x000000, emissiveIntensity: 0, vertexColors: true });
+  /* ٩٢٦: السقف كان بياخد wallGeo — نفس جيومتري الحيطة، ومعاها تدرّج ألوان الرؤوس بتاعها
+     (٠٫٨٦ تحت → ١٫٠٦ فوق). فالسقف كان بيطلع = instanceColor × لون رأس الحيطة × مادة = تلات
+     ضربات، والنتيجة على الشاشة ٢٠٨/١٩٢/١٧٦ بدل ١٥٣/١٠٨/٨٠ اللي الحساب وعد بيهم.
+     دلوقتي السقف بياخد البوكس العريان (من غير color attribute) وvertexColors مقفولة،
+     فلونه = instanceColor × كانفس البلاطة بس. */
+  const roofMat = new THREE.MeshLambertMaterial({ map: tex(slabCanvas(), 3, 3), emissive: 0x000000, emissiveIntensity: 0 });
   const lampMat = new THREE.MeshBasicMaterial({ color: 0xffe6b0 });
   const doorMat = new THREE.MeshLambertMaterial({ color: 0x8a5f36, emissive: 0x000000, emissiveIntensity: 0 });
   const crateMat = new THREE.MeshLambertMaterial({ color: 0xa4783f, emissive: 0x000000, emissiveIntensity: 0 });
@@ -1312,7 +1317,7 @@ function build(ctx) {
      كل واحدة على spot.h - 0.15)؛ اللي كان غلط المادة. النوع بقى roof_clay: مسجّل في FLAT_KINDS
      ومش في PBR_FOR، فالـPBR وlighting بيسيبوا roofMat اللي بانيها كتبها، والاسم بيقول
      العيلة (roof_timber بعدين من غير إعادة تسمية). */
-  const imRf = make(concArr, roofMat, 'roof', wallGeo, 'roof_clay');
+  const imRf = make(concArr, roofMat, 'roof', null, 'roof_clay');   // ٩٢٦: جيومتري السقف مش جيومتري الحيطة
   const imL = make(lampsArr, lampMat, 'lamp');            // ٩٠٧: من غير نوع — MeshBasicMaterial بتاع إضاءة
   const imC = make(cratesArr, crateMat, 'crate', null, 'wood');
   const imT = make(trimArr, trimMat, 'trim');              // ٩٠٧: من غير نوع — تكستشر الرصيف

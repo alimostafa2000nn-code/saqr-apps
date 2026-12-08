@@ -118,7 +118,12 @@ const W = await import('../src/modules/world.js');
 ok(!!roofMesh && roofMesh.userData.kind === 'roof_clay', 'نوع ميش السقف roof_clay: ' + (roofMesh ? String(roofMesh.userData.kind) : 'مفيش'));
 ok(W.FLAT_KINDS.roof_clay != null && W.PBR_FOR.roof_clay == null,
   'roof_clay في FLAT_KINDS ومش في PBR_FOR: flat=' + (W.FLAT_KINDS.roof_clay != null) + ' pbr=' + (W.PBR_FOR.roof_clay != null));
-// ---- ٩٢١: السبان بيتختبر مش بيتفتكر ----
+
+/* ٩٢٦: السقف مايشاركش جيومتري الحيطة — وإلا تدرّج ألوان رؤوس الحيطة بيتضرب في لون السقف */
+ok(!!roofMesh && roofMesh.material && roofMesh.material.vertexColors === false, 'مادة السقف من غير vertexColors');
+ok(!!roofMesh && (!roofMesh.geometry || !roofMesh.geometry.attributes || roofMesh.geometry.attributes.color === undefined),
+  'جيومتري السقف من غير color attribute (مش جيومتري الحيطة)');
+ok(!!roofMesh && !!roofMesh.instanceColor, 'السقف محتفظ بلون لكل بيت (instanceColor)');// ---- ٩٢١: السبان بيتختبر مش بيتفتكر ----
 const { snapSpawnsToOpen } = await import('../src/modules/world.js');
 const room = (cx, cz, half) => ([
   { x: cx, z: cz - half, w: 2 * half + 0.8, d: 0.4, r: 0, h: 3 },
