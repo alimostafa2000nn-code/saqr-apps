@@ -27,7 +27,8 @@ ok(R - B >= 40, 'هوا الصحرا دافي: R−B = ' + (R - B) + ' (الأز
 import { readFileSync } from 'node:fs';
 const W = readFileSync(new URL('../src/modules/worldart.js', import.meta.url), 'utf8');
 const L = readFileSync(new URL('../src/modules/lighting.js', import.meta.url), 'utf8');
-ok(/groundLook\(S\.mapId, kind\)/.test(W), 'worldart بيختار لوك الأرض من mapId');
+ok(/groundLook\(/.test(W) && /j\.meta && j\.meta\.map_id/.test(W) && /\|\| S\.mapId/.test(W),
+  'ورلدارت بيختار لوك الأرض من mapId الخريطة نفسها');
 ok(/sat: _gl\.sat, tint: _gl\.tint/.test(W), 'المادة بتاخد الأرقام من اللوك مش أرقام ثابتة');
 ok(/fogMixFor\(_mid\)/.test(L) && /S\.scene\.fog\.color\.lerp\(_sandHaze, _mix\)/.test(L), 'lighting بتمزج لون الضباب حسب الخريطة');
 console.log('');
