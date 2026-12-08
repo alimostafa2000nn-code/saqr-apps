@@ -1185,6 +1185,9 @@ function buildDoors(ctx, spots, doorMat) {
 }
 
 function build(ctx) {
+  // ٩١٩: الباني بيمسح اللي بناه قبل كده بنفسه
+  S.ctx = ctx;
+  teardown();
   // مباني البلدة اللي بقيت هياكل مش صناديق: بنحسب مكان المجمعات وهي لسه صناديق
   // عشان توزيع المجمعات ما يتغيرش عن الأول بالحرف.
   const tmpTown = (ctx.townHouses || []).filter(t => !ctx.boxes.some(b => b.x === t.x && b.z === t.z));
@@ -1413,6 +1416,19 @@ function ready(ctx) {
   return !!(ctx && ctx.scene && ctx.boxes && ctx.boxes.length > 8 && ctx.worldMeshes && ctx.worldMeshes.length > 3);
 }
 
+/* ٩١٩: مالك واحد — كل اللي البلدة بتبنيه بيتشال من مكان واحد. */
+function clearTownRoots() {
+  const sc = (S.ctx && S.ctx.scene) || (S.root && S.root.parent) || null;
+  let n = 0;
+  if (sc) {
+    for (let i = sc.children.length - 1; i >= 0; i--) {
+      const c = sc.children[i];
+      if (c && c.name === 'interiors') { sc.remove(c); n++; }
+    }
+  }
+  return n;
+}
+
 function teardown() {
   // ٩١٦: البناء بيعيد تسجيل ميشاته في worldMeshes، فلازم يشيل اللي بناه هو — وإلا القايمة
   // بتكبر كل rebuild وpass المواد بيمسك ميشات متشالة من المشهد.
@@ -1423,7 +1439,7 @@ function teardown() {
       for (const d of S.doors) if (d.mesh) { const i = L.indexOf(d.mesh); if (i >= 0) L.splice(i, 1); }
     }
   }
-  if (S.root && S.root.parent) S.root.parent.remove(S.root);
+  clearTownRoots();
   for (const d of S.doors) { if (d.mesh && d.mesh.parent) d.mesh.parent.remove(d.mesh); }
   S.doors.length = 0; S.breaks.length = 0;
   S.townGlass = []; S.townDoorSpecs = []; S.roofStairInfo = [];
@@ -1548,7 +1564,8 @@ register('interiors', {
 
 // بوابة تشخيص للاختبار
 window.__INTER = {
-  info: () => Object.assign({}, S.info, { facades: S.facades, townSpots: (S.townSpots || []).length }),
+  info: () => Object.assign({}, S.info, { facades: S.facades, townSpots: (S.townSpots || []).length,
+    townGroups: ((S.ctx && S.ctx.scene) ? S.ctx.scene.children.filter(c => c && c.name === 'interiors').length : 0) }),
   spots: () => S.spots.map(b => ({ id: b.id, x: b.x, z: b.z, ry: b.ry })),
   roofStairs: () => (S.roofStairTops || []).slice(),
   roofStairsInfo: () => (S.roofStairInfo || []).slice(),

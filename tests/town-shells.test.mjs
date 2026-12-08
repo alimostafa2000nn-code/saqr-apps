@@ -91,5 +91,16 @@ ok(I.info().townSpots === 40, 'نقاط التحميل التاني ٤٠ مش ٥
 ok(art.facadePlanFor(fresh[0]).length === 0, '٩١٥: باس الواجهة شاف البيت متلبّس فما حطّش شبابيك مكرّرة (خطة فاضية): ' + art.facadePlanFor(fresh[0]).length);
 const again = mod.dressTownNow(ctx);
 ok(again === 0, 'نفس المصفوفة تاني: مفيش إعادة بناء (٠): ' + again);
+// ---- ٩١٩: مالك واحد — كل اللي البلدة بتبنيه لازم يتشال مع بعضه ----
+// العطل: init() بينادي build() من غير teardown، فكل init (rescale عند تغيّر عدد اللاعبين)
+// بيسيب مجموعة 'interiors' في المشهد. المشهد بيتراكم: تلات مجموعات، وحدة منهم بحجم بلدة
+// كاملة والتانيتين نسخة من بعض. worldMeshes مش بيمسكها كلها فمش بيبان فيها.
+const townGroups = () => scene.children.filter(c => c && c.name === 'interiors').length;
+const g0 = townGroups();
+mod.init(ctx);
+mod.init(ctx);
+const g1 = townGroups();
+ok(g1 === 1, 'بعد init مرتين: مجموعة interiors واحدة بس (كان ' + g0 + ' → ' + g1 + ')');
+ok(I.info().townGroups === 1, 'العدّاد بيقول واحدة: ' + I.info().townGroups);
 console.log(`\n${pass} pass, ${fail} fail`);
 process.exit(fail ? 1 : 0);
