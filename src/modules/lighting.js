@@ -14,6 +14,7 @@
 //   window.__LIGHT.stats()                {quality, hour, sunEl, fps, meshes, textures}
 
 import { fogMixFor, SAND_HAZE, mapIdFromGlobals } from './mapterrain.js';
+import { shadowCaster } from './shadowrule.js';
 import * as THREE from 'three';
 import { register, clamp, lerp, on, EV } from '../shared.js';
 import { sandGround } from './grounddetail.js';
@@ -1411,22 +1412,23 @@ function prewarm() {
 // اللاعبين والبوتات والعربيات والمباني الكبيرة بس. النخل والحشيش واللوت والديكالز لأ.
 // ٧٧٩: النخل والشجر كانوا مستثنيين من الظل — ده سبب «مفيش ظل تحت النخل». الظل هو أكبر فرق
 // بصري في ببجي، فالنخل والبروبس بقت بتعمل ظل. المستثنى بس: الديكال واللوت والجزيئات.
-const NO_CAST = /decal|loot|pebble|dust|smoke|particle|billboard|sprite|glow|light_|wire|flag/i;
-const YES_CAST = /bot|player|char|body|head|torso|arm|leg|veh|car|truck|wheel|hull|chassis|building|wall|house|tower|hut|door/i;
-const CAST_MIN_H = 0.35;      // ٧٧٩: كان ٣٫٢ فحوائط الكوفر القصيرة مكنتش بتعمل ظل
+/* ٩٨٧: القاعدة نفسها اتنقلت لـshadowrule.js عشان تتختبر في node — الظل للأجسام الكبيرة بس. */
 function shouldCast(o) {
   if (!o || !o.isMesh) return false;
-  if (o.userData && o.userData.noShadow) return false;
-  const n = (o.name || '') + '|' + ((o.parent && o.parent.name) || '');
-  if (NO_CAST.test(n)) return false;
-  if (YES_CAST.test(n)) return true;
   const g = o.geometry;
   if (!g) return false;
   if (!g.boundingBox && g.computeBoundingBox) g.computeBoundingBox();
   const bb = g.boundingBox;
-  if (!bb) return false;
   const sy = Math.abs((o.scale && o.scale.y) || 1) || 1;
-  return (bb.max.y - bb.min.y) * sy >= CAST_MIN_H;
+  const sx = Math.abs((o.scale && o.scale.x) || 1) || 1;
+  const sz = Math.abs((o.scale && o.scale.z) || 1) || 1;
+  const h = bb ? (bb.max.y - bb.min.y) * sy : 0;
+  const w = bb ? Math.max((bb.max.x - bb.min.x) * sx, (bb.max.z - bb.min.z) * sz) : 0;
+  return shadowCaster({
+    name: (o.name || '') + '|' + ((o.material && o.material.name) || '') + '|' + ((o.parent && o.parent.name) || ''),
+    h, w,
+    noShadow: !!(o.userData && (o.userData.noShadow || o.userData.ground)),
+  });
 }
 function trimCasters() {
   if (!S.scene) return { on: 0, off: 0 };
