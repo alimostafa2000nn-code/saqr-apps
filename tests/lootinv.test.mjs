@@ -505,7 +505,8 @@ const rmsOf = (arr) => Math.sqrt(arr.reduce((a, it) => a + it.m.position.x ** 2 
 const big = rmsOf(lootArr);
 LI.respawnMapLoot();
 const small = rmsOf(lootArr);
-ok(small < big * 0.75, '٧٦٠: بعد التصغير اللوت اتقرّب ناحية البلدة (RMS ' + big.toFixed(0) + ' → ' + small.toFixed(0) + ')');
+/* ٨/١٢: مفيش ضغط مواضع خلاص (قرار المالك) — اللوت بيفضل في مكانه المؤلف بالحرف */
+ok(Math.abs(small - big) <= big * 0.15, '٧٦٠: بعد التصغير اللوت فضل في مكانه المؤلف (RMS ' + big.toFixed(0) + ' → ' + small.toFixed(0) + ')');
 const scaled = JSON.parse(JSON.stringify(mapJson));
 const { scaleMapJson: smj } = await import('../src/modules/world.js');
 smj(scaled, scaleNow);   // نفس معامل اللوت — مش رقم مثبّت بيتقادم
@@ -516,6 +517,10 @@ const inScaled = lootArr.filter((it) => scaled.buildings.some((bd) => {
   return Math.abs(lx) <= bd.size[0] / 2 && Math.abs(lz) <= bd.size[2] / 2;
 })).length;
 ok(inScaled >= scaled.buildings.length * 2, '٧٦٠: على الخريطة المصغّرة ' + inScaled + ' عنصر جوه ' + scaled.buildings.length + ' بيت (٢ لكل بيت على الأقل)');
+/* ٨/١٢: نص الخريطة بقى من المحتوى — لازم كل اللوت يبقى جوه النص اللي اللاعب بيمشي فيه */
+const halfScaled = (scaled.bounds && scaled.bounds.max && scaled.bounds.max[0]) || 0;
+const outsideScaled = lootArr.filter((it) => Math.abs(it.m.position.x) > halfScaled + 1 || Math.abs(it.m.position.z) > halfScaled + 1).length;
+ok(halfScaled > 0 && outsideScaled === 0, '٧٦٠: كل اللوت جوه نص الخريطة ' + halfScaled.toFixed(0) + 'م (بره: ' + outsideScaled + ')');
 delete wfake.__BOTSOBJ;
 
 /* ٧٦٠: resetMatch لازم يشيل لوت الماتش القديم — كان بيسيبه في المشهد

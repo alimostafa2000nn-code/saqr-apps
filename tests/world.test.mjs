@@ -13,8 +13,10 @@ const ok = (c, m) => { c ? (pass++, console.log('PASS', m)) : (fail++, console.l
 /* ---------- ٥٣٥: mapScaleFor ---------- */
 ok(W.mapScaleFor(20) === +(200 / 900).toFixed(4), '٢٠ لاعب = ٢٠٠م (' + W.mapScaleFor(20) + ')');
 ok(W.mapScaleFor(4) === +(65 / 900).toFixed(4), '٤ لاعبين = ٦٥م ميني (' + W.mapScaleFor(4) + ')');
-ok(W.mapScaleFor(12) > W.mapScaleFor(4) && W.mapScaleFor(12) < W.mapScaleFor(20), '١٢ لاعب في النص: ' + W.mapScaleFor(12));
-ok(W.mapScaleFor(4) < W.mapScaleFor(12) && W.mapScaleFor(12) < W.mapScaleFor(20), 'الحجم بيكبر مع عدد اللاعبين');
+/* ٨/١٢: الأرضية ٢٠٠م — فوق ٦ لاعبين الخريطة مابتتصغّرش خلاص (طلب المالك: ٩ لاعبين = ٠٫٢٢٢٢ مش ٠٫١٥) */
+ok(W.mapScaleFor(12) === +(200 / 900).toFixed(4), '١٢ لاعب = ٢٠٠م (أرضية): ' + W.mapScaleFor(12));
+ok(W.mapScaleFor(7) === W.mapScaleFor(20) && W.mapScaleFor(12) === W.mapScaleFor(20), 'فوق ٦ لاعبين المقاس ثابت ٢٠٠م');
+ok(W.mapScaleFor(4) < W.mapScaleFor(7), 'الميني ٦٥م أصغر من الأرضية');
 ok(W.mapScaleFor(2) === +(65 / 900).toFixed(4), 'أقل من ٤ لاعبين = ٦٥م ميني (مايقلّش عن كده)');
 ok(W.mapScaleFor(40) === +(200 / 900).toFixed(4), 'أكتر من ٢٠ = ٢٠٠م (مايكبرش عن كده)');
 ok(W.mapScaleFor(undefined) === 1 && W.mapScaleFor(null) === 1 && W.mapScaleFor('x') === 1, 'عدد مش معروف = 1 (الافتراضي ٢٠)');
