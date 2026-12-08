@@ -120,6 +120,14 @@ ok(threw === null, 'applyTOD بتشتغل على البلدة من غير است
   ok(/if \(litKFor\(mapIdFromGlobals\(window\)\)\.saha\) \{/.test(src), 'الخلط بيحصل في applyAtmos (آخر كاتب للون الضباب) مش في applyTOD');
   ok(/atmU\.uGndCol\.value\.copy\(S\.scene\.fog\.color\)/.test(src), 'قبة ما تحت الأفق بتاخد نفس لون الضباب بعد الخلط');
 }
+
+/* 964: suqaf/hitat el-dakhel fel saha mesh aswad */
+{
+  const ins = readFileSync(new URL("../src/modules/interiors.js", import.meta.url), "utf8");
+  ok(ins.indexOf("const _sahaInt = !!(S.ctx && S.ctx.wallTex)") >= 0, "gate el saha fe interiors.js men wall_tex");
+  const n = ins.split("emissive: _sahaInt ? 0x2a2520").length - 1;
+  ok(n >= 9, "9 mawad dakheleya 3ala el a2al wakhda emissive lel saha bas: " + n);
+}
 if (saha && town) {
   console.log('  saha', JSON.stringify(saha), 'town', JSON.stringify(town));
   const near = (a, b, t = 1e-6) => Math.abs(a - b) <= t;
