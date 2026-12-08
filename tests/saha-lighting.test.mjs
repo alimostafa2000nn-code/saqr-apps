@@ -106,6 +106,20 @@ ok(threw === null, 'applyTOD بتشتغل على الساحة من غير است
 try { town = runApplyTOD('map_classic_falcon'); } catch (e) { threw = String(e && e.message || e); }
 ok(threw === null, 'applyTOD بتشتغل على البلدة من غير استثناء' + (threw ? ' — رمى: ' + threw : ''));
 
+/* ٩٥٩: ضباب/قبة تحت الأفق للساحة لازم يبقى هوا ترابي أحمر مش رملي باهت */
+{
+  const src = readFileSync(SRC_PATH, 'utf8');
+  ok(/const _sahaHazeC = new THREE\.Color\(0x9a7351\)/.test(src), 'هوا الساحة 0x9a7351 معرّف في lighting.js');
+  ok(/litKFor\(_mid\)\.saha \? _sahaHazeC : _sandHaze/.test(src), 'الضباب بيختار هوا الساحة للساحة والرملي لغيره');
+  const ch = h => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255];
+  const rb = h => { const r = ch(h)[0], b = ch(h)[2]; return r / Math.max(1e-6, b); };
+  const lum = h => { const c = ch(h); return 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]; };
+  const RED = 0x9a7351, SAND = 0xc9b08a;
+  ok(rb(RED) > 1.7 && rb(RED) > rb(SAND), 'هوا الساحة أدفأ من الرملي (R/B: ' + rb(RED).toFixed(2) + ' مقابل ' + rb(SAND).toFixed(2) + ')');
+  ok(lum(RED) < lum(SAND), 'هوا الساحة أغمق من الرملي (L: ' + lum(RED).toFixed(3) + ' مقابل ' + lum(SAND).toFixed(3) + ')');
+  ok(/if \(litKFor\(mapIdFromGlobals\(window\)\)\.saha\) \{/.test(src), 'الخلط بيحصل في applyAtmos (آخر كاتب للون الضباب) مش في applyTOD');
+  ok(/atmU\.uGndCol\.value\.copy\(S\.scene\.fog\.color\)/.test(src), 'قبة ما تحت الأفق بتاخد نفس لون الضباب بعد الخلط');
+}
 if (saha && town) {
   console.log('  saha', JSON.stringify(saha), 'town', JSON.stringify(town));
   const near = (a, b, t = 1e-6) => Math.abs(a - b) <= t;

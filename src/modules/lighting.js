@@ -20,6 +20,8 @@ import { sandGround } from './grounddetail.js';
 // ٩٠٨: نفس تعريف world.js بالظبط — الـpassين (PBR وlighting) لازم يتفقوا على مين بيملك أي نوع.
 import { FLAT_KINDS, pbrOwnsMesh, geomHasColors } from './world.js';
 const _sandHazeC = new THREE.Color(SAND_HAZE);   // ٩٣٧: هوا الصحرا في الساحة
+/* ٩٥٩: هوا الساحة الحمرا — مشتق من أرض v5 [156,108,69] ومفتوح شوية عشان الجو يبان بعيد. */
+const _sahaHazeC = new THREE.Color(0x9a7351);
 
 // معامل التعريض: main.js بيحطه لما سماء HDRI تشتغل (بيئة HDRI بتحسب إضاءة زيادة)
 // ٨٦٩: التعريض بقى من مصدر واحد. كان فيه رقمين مختلفين لنفس الحاجة: ١٫٠٦ عند إنشاء الريندرer
@@ -1122,6 +1124,7 @@ function hazeLock() {
   // دي القطر مش نصف القطر. عند ٠٫٠٠٣٢: ضباب ٥٥٪ / ٦٢٪ / ٦٩٪ على التلات حلقات.
   const FOG_D = 0.0032;
   const _sandHaze = _sandHazeC;
+  const _sahaHaze = _sahaHazeC;   // ٩٥٩: هوا ترابي أحمر للساحة بدل الرملي الباهت
   try {
     if (!S.scene.fog || !S.scene.fog.isFogExp2) S.scene.fog = new THREE.FogExp2(haze.getHex(), FOG_D);
     S.scene.fog.color.copy(haze);
@@ -1129,7 +1132,11 @@ function hazeLock() {
        البعيد موف. البلدة زي ما هي بالظبط. اللون ده على الضباب بس، والسما بتفضل زي ما هي. */
     const _mid = mapIdFromGlobals(window);
     const _mix = fogMixFor(_mid);
-    if (_mix > 0) S.scene.fog.color.lerp(_sandHaze, _mix);
+    /* ٩٥٩: الساحة أرضها حجر/تراب أحمر [156,108,69] (v5) — ضباب رملي باهت (0xc9b08a) كان بيخلّي
+       كل اللي برّه الميش (٦٤م) يقرا رمل لآخر الأفق، لأن قبة السما تحت الأفق بتاخد لون الضباب نفسه
+       (applyAtmos → uGndCol). القياس قبل: شريط الأرض (240,206,158) والسماء (124,125,96).
+       البلدة (fogMixFor = 0) زي ما هي بالحرف. */
+    if (_mix > 0) S.scene.fog.color.lerp(litKFor(_mid).saha ? _sahaHazeC : _sandHaze, _mix);
     S.scene.fog.density = FOG_D;
   } catch (e) {}
   if (S.scene.background && S.scene.background.isColor) S.scene.background.copy(haze);
@@ -1188,6 +1195,14 @@ function applyAtmos(p) {
     // فالجبل المكتمل ضباب كان بيطلع شريط لبن. دلوقتي ← uBaseZen ٠٫٤٥ (L=139).
     if (dayK > 0.001) S.scene.fog.color.copy(atmU.uBase.value).lerp(atmU.uBaseZen.value, 0.55);
     else S.scene.fog.color.copy(atmU.uHaze.value);
+    /* ٩٦٠: applyTOD بتحسب هوا الساحة الحمرا (٩٥٩) وبعدين applyAtmos بتكتب لون الضباب تاني
+       من uBase/uBaseZen — الكتابة الأخيرة هي اللي بتفوز، والهوا الأحمر مكان بيوصل للشادر
+       (قياس: S54 وS58 نفس الأرقام بالحرف). بنخلط هنا، في آخر كاتب، وقبة ما تحت الأفق
+       (uGndCol) بتاخد نفس اللون فيبقى الفاضي حوالين البلاطة تراب أحمر مش رمل. */
+    if (litKFor(mapIdFromGlobals(window)).saha) {
+      S.scene.fog.color.lerp(_sahaHazeC, 0.8);
+      try { atmU.uGndCol.value.copy(S.scene.fog.color); } catch (e) {}
+    }
   }
   // نجوم: صفر طول النهار (الشمس فوق الأفق أو لسه قريبة منه) وكاملة لما تغرق ١٧°،
   // عشان مفيش نجوم في سما نهار ولا عند الغروب.

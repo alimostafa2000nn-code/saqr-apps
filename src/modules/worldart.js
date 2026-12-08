@@ -1288,7 +1288,7 @@ function applyGroundTextures(j) {
         try {
           if (!S.pavMesh) {
             const _g = new THREE.PlaneGeometry(sizeM, sizeM, 1, 1); _g.rotateX(-Math.PI / 2);
-            const _mm = new THREE.Mesh(_g, pavingGround(sizeM, 16));
+            const _mm = new THREE.Mesh(_g, pavingGround(sizeM, Math.round(sizeM / 4)));   // ٩٦٠: تكرار البلاطة من المقاس (٤م للبلاطة) بدل ١٦ الثابت — الأرض بقت ٩٦م
             _mm.position.set(g.position[0], 0.02, g.position[2]);
             _mm.receiveShadow = true; _mm.name = 'wa_paving_floor';
             _mm.material.userData.pavKind = 'cracked_red';

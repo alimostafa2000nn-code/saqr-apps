@@ -59,7 +59,7 @@ const W = readFileSync(new URL('../src/modules/worldart.js', import.meta.url), '
 const L = readFileSync(new URL('../src/modules/lighting.js', import.meta.url), 'utf8');
 ok(/const _gid = \(j && \(j\.id \|\| \(j\.meta && j\.meta\.map_id\)\)\) \|\| S\.mapId;/.test(W) && /groundLook\(_gid, kind, g\.id\)/.test(W), 'worldart بياخد لوك الأرض من id الخريطة (مرة واحدة في _gid) ومن id الأرضية');
 ok(/sat: _gl\.sat, tint: _gl\.tint/.test(W), 'المادة بتاخد الأرقام من اللوك مش أرقام ثابتة');
-ok(/mapIdFromGlobals\(window\)/.test(L) && /fogMixFor\(_mid\)/.test(L) && /S\.scene\.fog\.color\.lerp\(_sandHaze, _mix\)/.test(L), 'lighting بتمزج لون الضباب حسب الخريطة');
+ok(/mapIdFromGlobals\(window\)/.test(L) && /fogMixFor\(_mid\)/.test(L) && /litKFor\(_mid\)\.saha \? _sahaHazeC : _sandHaze/.test(L), 'lighting بتمزج لون الضباب حسب الخريطة (الساحة: هوا أحمر مش رملي)');
 /* ٩٤٣: بلاطة arena_floor بتتبني PlaneGeometry (المقاس في width/height، مفيش depth)
    ومطابقة applyGroundTextures كانت بتقرا gp.depth بس — يعني البلاطة عمرها ما اتلبست
    خالص وفضلت مادة الخرسانة الافتراضية البيضا. الفريم أثبتها (البكسل 230,218,200). */

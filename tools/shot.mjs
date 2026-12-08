@@ -149,6 +149,48 @@ try {
       camyaw: a.camyaw == null ? 0 : +a.camyaw, camdist: a.camdist == null ? 0 : +a.camdist };
   }, { pose: POSE, px: PX, pz: PZ, yaw: YAW, pitch: PITCH, camyaw: CAMYAW, camdist: CAMDIST, ads: ADS, lx: LK ? LK[0] : null, lz: LK ? LK[1] : null });
   log('pose', pose);
+  if (has('dump')) {
+    const dump = await p.evaluate(() => {
+      let sc = window.__SCENE || (window.__REN && window.__REN.scene) || (window.__CAMOBJ && window.__CAMOBJ.parent) || null;
+      if (!sc && window.__COMPOSER && window.__COMPOSER.scene) sc = window.__COMPOSER.scene;
+      if (!sc) return { err: 'no scene', tried: Object.keys(window).filter(k => k.startsWith('__')).slice(0, 40) };
+      const big = []; let gd = 0, total = 0;
+      sc.traverse(o => {
+        if (!o.isMesh) return; total++;
+        const mat = Array.isArray(o.material) ? o.material[0] : o.material;
+        const mn = (mat && (mat.name || mat.type)) || '';
+        const ud = (mat && mat.userData) || {};
+        const gp = o.geometry && o.geometry.parameters ? o.geometry.parameters : null;
+        const g = gp ? [gp.width || 0, gp.height || 0, gp.depth || 0] : [0, 0, 0];
+        const mx = Math.max(g[0], g[2]);
+        if (ud.gdKind) gd++;
+        if (mx > 100 || ud.gdKind) {
+          const w2 = o.getWorldPosition(new o.position.constructor());
+          big.push({ name: o.name || null, x: +w2.x.toFixed(1), y: +w2.y.toFixed(2), z: +w2.z.toFixed(1), mat: mn, gdKind: ud.gdKind || null, tex: !!(mat && mat.map), size: g.map(v => +v.toFixed(1)), vis: o.visible });
+        }
+      });
+      big.sort((a, b) => Math.max(b.size[0], b.size[2]) - Math.max(a.size[0], a.size[2]));
+      /* ميشات بيضا صغيرة على الأرض (سؤال الوالد على S55) */
+      const white = [];
+      sc.traverse(o => {
+        if (!o.isMesh || !o.visible) return;
+        const mat = Array.isArray(o.material) ? o.material[0] : o.material;
+        if (!mat || !mat.color) return;
+        const c = mat.color;
+        if (!(c.r > 0.8 && c.g > 0.8 && c.b > 0.8)) return;
+        const gp = o.geometry && o.geometry.parameters ? o.geometry.parameters : null;
+        const mx = gp ? Math.max(gp.width || 0, gp.depth || 0, gp.height || 0) : 1;
+        if (mx > 4) return;
+        const w2 = o.getWorldPosition(new o.position.constructor());
+        if (Math.abs(w2.x) > 34 || Math.abs(w2.z) > 34) return;
+        white.push({ name: o.name || null, mat: mat.name || mat.type, hex: c.getHexString(), y: +w2.y.toFixed(2), x: +w2.x.toFixed(1), z: +w2.z.toFixed(1), size: mx ? +mx.toFixed(2) : null, op: mat.opacity, tr: !!mat.transparent });
+      });
+      const wsum = {};
+      for (const w of white) { const k = (w.name || '-') + '|' + w.hex + '|' + w.mat; wsum[k] = (wsum[k] || 0) + 1; }
+      return { total, gd, n: big.length, big: big.slice(0, 18), whiteN: white.length, whiteKinds: Object.entries(wsum).sort((a, b) => b[1] - a[1]).slice(0, 12), whiteSample: white.slice(0, 8) };
+    });
+    log('dump', dump);
+  }
   /* الريندر الهيدلس بطيء واللعبة بتحصر dt عند ٥٠ مللي، فالزمن الجيم بيجري أبطأ
      من الزمن الحقيقي: ٢.٥ ثانية مش كفاية إن P.v توصل سرعة الجري (٦) والكليب يتغيّر. */
   await sleep(POSE === 'run' ? (+(HOLD || 7) * 1000) : 800);
