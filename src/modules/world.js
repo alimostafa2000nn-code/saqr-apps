@@ -2136,7 +2136,54 @@ export function rescaleMap(ctx, n, size) {
   return s;
 }
 
+// ٨٥٨: بلاطة مربعة على أي أرضية مش مربعة — mapFor بيحط نفس التكرار على المحورين،
+// فبحر ٢٠٠×٥٥ كان بلاطته ٣م × ٠٫٨٢م (استطالة ٣٫٦:١) وبيبان قماش مخطط.
+function groundTex(kind, w, d) {
+  const base = mapFor(kind, Math.max(3, w / 3));
+  const ar = w > 0.01 ? d / w : 1;
+  if (Math.abs(ar - 1) < 0.08) return base;
+  const r = Math.max(3, Math.round(w / 3));
+  const t = base.clone();
+  t.needsUpdate = true;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(r, Math.max(1, r * ar));
+  return t;
+}
+
+// ٨٥٩: شجر جوّه بصمة مبنى (النخلة بتطلع من السقف) أو لازق في حيطة.
+// بنحاول نزقّه لبره البصمة؛ لو مكانه الجديد لسه مش فاضي، بيتشال.
+function clearTreesInBuildings(j) {
+  const B = j.buildings || [], T = j.trees || [];
+  if (!B.length || !T.length) return 0;
+  const hit = (x, z, pad) => B.find(b => {
+    const r = (b.rotation_y || 0) * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
+    const dx = x - b.position[0], dz = z - b.position[2];
+    const lx = Math.abs(dx * c - dz * s), lz = Math.abs(dx * s + dz * c);
+    return lx < b.size[0] / 2 + pad && lz < b.size[2] / 2 + pad;
+  });
+  const out = [];
+  let moved = 0, dropped = 0;
+  for (const t of T) {
+    const x = t.position[0], z = t.position[2];
+    const b = hit(x, z, 0.7);
+    if (!b) { out.push(t); continue; }
+    const r = (b.rotation_y || 0) * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
+    const dx = x - b.position[0], dz = z - b.position[2];
+    let lx = dx * c - dz * s, lz = dx * s + dz * c;
+    const ex = b.size[0] / 2 + 1.6, ez = b.size[2] / 2 + 1.6;
+    if (Math.abs(lx) / ex < Math.abs(lz) / ez) lz = (lz < 0 ? -1 : 1) * ez;
+    else lx = (lx < 0 ? -1 : 1) * ex;
+    const nx = b.position[0] + lx * c + lz * s, nz = b.position[2] - lx * s + lz * c;
+    if (!hit(nx, nz, 1.2)) { t.position = [nx, t.position[1] || 0, nz]; out.push(t); moved++; }
+    else dropped++;
+  }
+  j.trees = out;
+  if (typeof window !== 'undefined') window.__TREES_FIX = { moved, dropped };
+  return moved + dropped;
+}
+
 export function buildMapGeometry(ctx, j) {
+  try { clearTreesInBuildings(j); } catch (e) {}
   let groundMat = 'sand';
   const BND = j.bounds.max[0];
   // حدود الخريطة بمحورين (الساحة ٤٥×٧٨ مش مربّعة) — player.js بيقراها في blocked()
@@ -2153,7 +2200,7 @@ export function buildMapGeometry(ctx, j) {
       // الأرض الأساسية: صندوق رفيع زي ما هو
       groundMat = g.material || 'sand';
       const m0 = new THREE.Mesh(new THREE.BoxGeometry(g.size[0], g.size[1], g.size[2]),
-        new THREE.MeshLambertMaterial({ color: mcol(g.material), map: mapFor(kind, Math.max(3, g.size[0] / 3)) }));
+        new THREE.MeshLambertMaterial({ color: mcol(g.material), map: groundTex(kind, g.size[0], g.size[2]) }));
       m0.receiveShadow = true; m0.userData.kind = g.material || 'sand'; m0.userData.ground = true;
       ctx.worldMeshes.push(m0);
       m0.position.set(g.position[0], g.position[1] - g.size[1] / 2 - .02, g.position[2]);
@@ -2163,7 +2210,7 @@ export function buildMapGeometry(ctx, j) {
     // طبقات الأرض التانية (طرق/ساحات): مستوي مسطّح ملزوق بالأرض، بحافة مخففة — مش صندوق بارز
     const geo = new THREE.PlaneGeometry(g.size[0], g.size[2]);
     const mat = new THREE.MeshLambertMaterial({
-      color: mcol(g.material), map: mapFor(kind, Math.max(3, g.size[0] / 3)),
+      color: mcol(g.material), map: groundTex(kind, g.size[0], g.size[2]),
       transparent: true, opacity: 0.95, depthWrite: false,
       alphaMap: edgeFade(), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
     });
