@@ -369,7 +369,8 @@ async function startMatch(cfg){
      الأساسي بـscaleSmall بدل بلدة الساحل (buildCoastMap). دلوقتي بياخد ٤ = نفس اللي كارت «واو» بيديه. */
   { const VBY_ID = { map_classic_falcon: 4 };
     const _vv = VBY_ID[id];
-    if (_vv) { cfg = Object.assign({}, cfg, { variant: _vv }); NEXT_VARIANT = _vv; try { window.__MAP_VARIANT = _vv; } catch (e) {} } }
+    /* شرط `!cfg.variant` مهم: كارت «واو» و«الوادي» بيحددوا نسختهم فوق في VAR_MAP، منسيبهمش ناكلهم. */
+    if (_vv && !(cfg.variant > 0)) { cfg = Object.assign({}, cfg, { variant: _vv }); NEXT_VARIANT = _vv; try { window.__MAP_VARIANT = _vv; } catch (e) {} } }
   const j = await loadMap(id);
   const mid = MENU_MODE[cfg.mode || ''] || mapMode(id);
   /* باج قديم: كان بيتبعت كائن ملخّص التحميل ({b,w,c,...}) بدل JSON الخريطة نفسه،
