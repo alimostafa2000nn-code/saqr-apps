@@ -888,6 +888,12 @@ function applyQuality(q) {
 function fogQ() { return 1.0; }   // ٧٩٥: الهيز بقى من لون السماء مش من كثافة الضباب   // ٧٨٤: low مكانش ياخد ضباب أكتر من mid   // ٧٧٩: الضباب كان تقيل (0.0071) فبياكل تفاصيل البعيد   // ٧٦٠: عمق أعمق — البعيد ياخد لون الأفق   // ٧٤٢: عمق جوي أقوى — الساحة ١٠٤م محتاجة ضباب يقرّب البعيد
 
 // ---------- ١١. وقت اليوم ----------
+/* ٩٥١: معاملات الإضاءة حسب الخريطة. الساحة بس (نفس قاعدة التنت): المحيط ×٠٫١٩ والشمس ×١٫١٥،
+   وأي خريطة تانية (البلدة) ×١ بالحرف. دالة نقية عشان تتختبر من غير متصفح. */
+export function litKFor(mapId) {
+  const saha = /arena_saha/.test(String(mapId || ''));
+  return { saha, ambK: saha ? 0.19 : 1, sunK: saha ? 1.15 : 1 };
+}
 function applyTOD(h) {
   S.hour = h;
   const p = todAt(h);
@@ -900,6 +906,17 @@ function applyTOD(h) {
   skyUniforms.uHazeCol.value.copy(p.hor).lerp(p.sun, 0.45);
   skyUniforms.uHaze.value = 0.20 + clamp(1 - Math.abs(p.sunI) * 0.28, 0, 1) * 0.18;   // ٨٢٧: أقل عشان التدرّج يبان
   skyUniforms.uSunDir.value.copy(S.sunDir);
+  /* ٩٥١: الوالد قرا من الفريم إن الإضاءة مسطحة: amb 1.978 ≈ ضعف الشمس، فالظل بيختفي.
+     الساحة بس (البلدة زي ما هي — نفس قاعدة التنت): المحيط ×٠٫١٩ (١٫٣٠٨+٠٫٦٧ → ~٠٫٤٤، مع ٠٫٠٨ مالئ مش بتاعي)
+     والشمس ×١٫١٥. التعريض ما اتلمسش.
+     ٩٥٢: التعريف لازم يبقى في نطاق applyTOD نفسه — كان جوّه بلوك if (S.sun) والاستخدام تحت البلوك
+     (S.amb / S.hemi) بيرمي ReferenceError: _ambK is not defined ويوقف الإضاءة كلها. */
+  /* ٩٥٣: القرار بقى في litKFor(معرّف الخريطة). applyTOD بيتنده مرة واحدة من initAll قبل ما
+     الخريطة تتحمّل، فقراءة الخريطة هنا كانت بترجع فاضي والساحة كانت بتاخد أرقام البلدة
+     (__LIGHTS قاس 1.308 على الساحة بعد التعديل = ×١). update بيعيد النداء أول ما الـmap id يتغيّر. */
+  const _lit = litKFor(mapIdFromGlobals(typeof window !== 'undefined' ? window : null));
+  const _ambK = _lit.ambK;
+  const _sunK = _lit.sunK;
   if (S.sun) {
     // ٨٦٥: الشمس أدفأ ١٦٪ ناحية #ffd2a0 — كانت أبيض تقريباً (#fff5e9) فكل حاجة نفس القيمة
     S.sun.color.copy(p.sun).lerp(_cA.setHex(0xffd2a0), 0.16);
@@ -908,7 +925,7 @@ function applyTOD(h) {
     // منحدر ناعم بين ٧° تحت الأفق و٣° فوقه، وصفر لما الشمس تغرب فعلاً.
     const f = clamp((S.sunDir.y + 0.12) / 0.18, 0, 1);
     const sunF = f * f * (3 - 2 * f);
-    S.sun.intensity = p.sunI * 3.40 * sunF;   // ٩١٩: ٢٫١٠ ← ٢٫٦٠ (مع رفع المحيط، عشان الشمس تفضل >١٨٠)
+    S.sun.intensity = p.sunI * 3.40 * sunF * _sunK;   // ٩١٩: ٢٫١٠ ← ٢٫٦٠ (مع رفع المحيط، عشان الشمس تفضل >١٨٠)
     S.sun.castShadow = !!S.preset.shadow && p.sunI * sunF > 0.25;
   }
   // ٧٤٢: نص الـambient — ده كان سبب «الإضاءة المسطحة»
@@ -918,10 +935,10 @@ function applyTOD(h) {
   // ٩١٩: ٠٫١٥ ← ١٫١٠. الهدف مقاس على نفس البكسلات: أبيض خرساني بلا ظل ٣٨ ← ٩٠–١٢٠، وبالظل ٢١ ← >٤٠،
   // وفي الشمس >١٨٠. المقاس من فريم ١٣:٣٠ عند ٠٫٣٤: p95 = ١٢٥ (شمس) وp25 = ٣٩ (ضل) — يعني التمن
   // محتاج ~٣× في الخطي والنهار ~١.٥×، فالاتنين اتحركوا. التعريض زي ما هو ٠.٩٩٧ (ماتلمسش).
-  if (S.amb) { S.amb.color.setHex(0x8A7E6C); S.amb.intensity = 1.10 * (p.hemiI || 1); }   // ٨٦٥: ٠٫٢٢ ← ٠٫١٥   // ٨٤٦: كان ٠٫٥٩ × hemiI بلون بارد  // ٧٩٦: الظل يبقى رمادي مزرق مش أسود
+  if (S.amb) { S.amb.color.setHex(0x8A7E6C); S.amb.intensity = 1.10 * (p.hemiI || 1) * _ambK; }   // ٨٦٥: ٠٫٢٢ ← ٠٫١٥   // ٨٤٦: كان ٠٫٥٩ × hemiI بلون بارد  // ٧٩٦: الظل يبقى رمادي مزرق مش أسود
   // ٩١٩: ٠.٢٠ ← ٠.٦٠. القياس: إطفاء الظل كله حرّك الضل ١٢ نقطة بس، والمحيط اترفع ٧.٣× وحرّك الـmean ١٦٪ —
   // يعني الضل بيتغذى من الهيمي والبيئة مش من S.amb. الهدف: أبيض في الضل ٩٠–١٢٠.
-  if (S.hemi) { S.hemi.color.copy(p.hemiSky); S.hemi.groundColor.copy(p.hemiGnd); S.hemi.intensity = p.hemiI * 0.60; }
+  if (S.hemi) { S.hemi.color.copy(p.hemiSky); S.hemi.groundColor.copy(p.hemiGnd); S.hemi.intensity = p.hemiI * 0.60 * _ambK; }
   // ٩١٩و: المحيط ممكن يكون أكتر من لايت واحد (S.amb هنا + FILL_AMBIENT في main.js:1575)،
   // وأي قياس بياخد آخر واحد بيطلع رقم غلط (تقرير ٠٩:٢٢ طبع ٠.٠٨ بدل ١.٣١). الملخّص بيجمعهم.
   if (S.scene && !window.__LIGHTS) window.__LIGHTS = () => summarizeLights(S.scene);   // ٨٦٥: ٠٫٣٠ ← ٠٫٢٠   // ٨٤٦: ٠٫٤٨ ← ٠٫٣٠   // ٧٦٠: ظل أغمق = كونتراست
@@ -1498,6 +1515,12 @@ function update(dt, now) {
       S.dunes = null;
     }
     buildDunes();
+  }
+  // ٩٥٣: الإضاءة per-map — applyTOD بيتنده من initAll قبل تحميل الخريطة، فالساحة كانت بتاخد
+  // أرقام البلدة. أول ما الـmap id يتغيّر (بلدة ← ساحة) بنعيد نفس الساعة على المعاملات الصح.
+  {
+    const _mid = (typeof window !== 'undefined' ? mapIdFromGlobals(window) : '') || '';
+    if (_mid && _mid !== S.litMapId) { S.litMapId = _mid; applyTOD(S.hour); }
   }
   S.acc += dt; S.frames++;
   if (S.acc >= 0.5) { S.fps = S.frames / S.acc; S.acc = 0; S.frames = 0; }

@@ -1,0 +1,108 @@
+// ٩٥١: الساحة بس — ambient ينزل والشمس تطلع (الإضاءة كانت مسطحة: amb 1.978 ≈ ضعف الشمس)
+// ٩٥٢: الاختبار ده بينفّذ applyTOD فعلاً في sandbox، مش بس بيقرا نص الكود —
+//       النسخة القديمة كانت بتقرا regex وتعدّي، والموديول كان بيرمي
+//       ReferenceError: _ambK is not defined كل فريم (التعريف جوّه if (S.sun)، الاستخدام برّه).
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const SRC_PATH = process.argv[2] || new URL('../src/modules/lighting.js', import.meta.url).pathname;
+const L = readFileSync(SRC_PATH, 'utf8');
+let pass = 0, fail = 0;
+const ok = (c, m) => { c ? (pass++, console.log('PASS', m)) : (fail++, console.log('FAIL', m)); };
+
+/* ---------- فحص بنيوي ---------- */
+ok(/export function litKFor\(mapId\)/.test(L), 'في دالة litKFor(معرّف الخريطة) للتفريع');
+ok(/ambK: saha \? 0\.19 : 1/.test(L), 'معامل المحيط ٠٫١٩ للساحة و١ لغيرها');
+ok(/sunK: saha \? 1\.15 : 1/.test(L), 'الشمس ×١٫١٥ للساحة و١ لغيرها');
+// ٩٥٣: applyTOD بيتنده قبل تحميل الخريطة، فلازم update يعيد النداء لما الـmap id يتغيّر
+ok(/if \(_mid && _mid !== S\.litMapId\) \{ S\.litMapId = _mid; applyTOD\(S\.hour\); \}/.test(L), 'update بيعيد applyTOD أول ما الـmap id يتغيّر');
+ok(/S\.amb\.intensity = 1\.10 \* \(p\.hemiI \|\| 1\) \* _ambK;/.test(L), 'S.amb مضروب في _ambK');
+ok(/S\.hemi\.intensity = p\.hemiI \* 0\.60 \* _ambK;/.test(L), 'S.hemi مضروب في _ambK');
+ok(/S\.sun\.intensity = p\.sunI \* 3\.40 \* sunF \* _sunK;/.test(L), 'الشمس مضروبة في _sunK');
+
+/* ---------- تنفيذ applyTOD فعلياً ---------- */
+function extractFn(src, name) {
+  const i = src.indexOf('function ' + name + '(');
+  if (i < 0) throw new Error('الدالة ' + name + ' مش موجودة');
+  let depth = 0, k = src.indexOf('{', i);
+  for (; k < src.length; k++) {
+    const c = src[k];
+    if (c === '{') depth++;
+    else if (c === '}') { depth--; if (depth === 0) { k++; break; } }
+  }
+  const body = src.slice(i, k);
+  if (!body.trimEnd().endsWith('}')) throw new Error('استخراج ' + name + ' وقع في نص الدالة');
+  return body;
+}
+
+function mkColor() {
+  return { hex: 0, setHex(h) { this.hex = h; return this; }, copy() { return this; }, lerp() { return this; }, clone() { return mkColor(); } };
+}
+function mkVec(y = 0.8) {
+  return { x: 0.4, y, z: 0.3, set(x, yy, z) { this.x = x; this.y = yy; this.z = z; return this; }, copy() { return this; } };
+}
+const mkLight = () => ({ intensity: 0, color: mkColor(), groundColor: mkColor(), castShadow: false });
+
+// القيم الأساسية مقاسة من __LIGHTS() على البيلد قبل التعديل:
+//   sun 5.212 = p.sunI × 3.40  →  p.sunI = 1.53294
+//   amb 1.228 = 1.10 × hemiI   →  hemiI  = 1.11636
+//   hemi 0.67 = hemiI × 0.60
+const SUN_I = 5.212 / 3.40, HEMI_I = 0.67 / 0.60;
+const FILL = 0.08;   // FILL_AMBIENT من main.js:1575 — مش بتاعي، بيتجمع في __LIGHTS
+
+function runApplyTOD(mapId) {
+  const S = { sun: mkLight(), amb: mkLight(), hemi: mkLight(), fill: null, scene: null, renderer: null,
+    preset: { exposure: 0.997, shadow: true, shadowSize: 2048 }, sunDir: mkVec() };
+  const p = { zen: mkColor(), hor: mkColor(), gnd: mkColor(), sun: mkColor(), sunI: SUN_I, hemiI: HEMI_I,
+    hemiSky: mkColor(), hemiGnd: mkColor(), shadow: true, exp: 1 };
+  const base = {
+    S, p, todAt: () => p,
+    THREE: { Color: mkColor, Vector3: mkVec },
+    clamp: (x, a, b) => Math.min(b, Math.max(a, x)),
+    sunDir: (h, out) => out.set(0.4, 0.8, 0.3),
+    skyUniforms: { uTop: { value: mkColor() }, uHor: { value: mkColor() }, uGnd: { value: mkColor() },
+      uSunCol: { value: mkColor() }, uHazeCol: { value: mkColor() }, uHaze: { value: 0 }, uSunDir: { value: mkVec() } },
+    desat: () => {}, summarizeLights: () => ({}), applyAtmos: () => {}, hazeLock: () => {},
+    EXPO_K: 1, expoK: () => 1, _cA: mkColor(),
+    mapIdFromGlobals: () => mapId, window: {}, console: { warn() {}, log() {} },
+    Math, JSON, Number, Object, Array, String, Boolean, Error, isFinite,
+  };
+  // has() بيعترف بالمفاتيح المعروفة بس — أي معرّف مش معرّف بيرمي ReferenceError
+  // زي ما المتصفح بيعمل بالظبط (الـProxy المفتوح كان بيحوّل الغلطة لـNaN ويداريها).
+  const sandbox = new Proxy(base, {
+    has: () => true,
+    get: (t, k) => {
+      if (typeof k === 'symbol' || k === 'globalThis') return t[k];
+      if (k in t) return t[k];
+      throw new ReferenceError(k + ' is not defined');
+    },
+  });
+  vm.createContext(sandbox);
+  const src = extractFn(L, 'litKFor') + '\n' + extractFn(L, 'applyTOD') + '\n;applyTOD(10.5);';
+  vm.runInContext(src, sandbox, { timeout: 5000 });
+  return { sun: S.sun.intensity, amb: S.amb.intensity, hemi: S.hemi.intensity };
+}
+
+let saha = null, town = null, threw = null;
+try { saha = runApplyTOD('map_arena_saha'); } catch (e) { threw = String(e && e.message || e); }
+ok(threw === null, 'applyTOD بتشتغل على الساحة من غير استثناء' + (threw ? ' — رمى: ' + threw : ''));
+try { town = runApplyTOD('map_classic_falcon'); } catch (e) { threw = String(e && e.message || e); }
+ok(threw === null, 'applyTOD بتشتغل على البلدة من غير استثناء' + (threw ? ' — رمى: ' + threw : ''));
+
+if (saha && town) {
+  console.log('  saha', JSON.stringify(saha), 'town', JSON.stringify(town));
+  const near = (a, b, t = 1e-6) => Math.abs(a - b) <= t;
+  ok(Number.isFinite(saha.sun) && Number.isFinite(saha.amb) && Number.isFinite(saha.hemi), 'أرقام الساحة كلها أرقام حقيقية (مش NaN)');
+  ok(near(saha.sun, 5.212 * 1.15, 1e-6), 'شمس الساحة = ٥٫٢١٢ × ١٫١٥ = ٥٫٩٩٤ → ' + saha.sun.toFixed(4));
+  ok(near(saha.amb, 1.2283 * 0.19, 1e-3), 'محيط الساحة = ١٫٢٢٨ × ٠٫١٩ → ' + saha.amb.toFixed(4));
+  ok(near(saha.hemi, 0.67 * 0.19, 1e-6), 'هيمي الساحة = ٠٫٦٧ × ٠٫١٩ → ' + saha.hemi.toFixed(4));
+  const total = saha.amb + saha.hemi + FILL;
+  ok(total >= 0.40 && total <= 0.50, 'إجمالي محيط الساحة مع المالئ في المدى ٠٫٤٠–٠٫٥٠: ' + total.toFixed(3));
+  // البلدة: نفس أرقام ما قبل التعديل بالحرف
+  ok(near(town.sun, 5.212, 1e-6), 'شمس البلدة ما اتغيرتش: ' + town.sun.toFixed(4));
+  ok(near(town.amb, 1.2283, 1e-3), 'محيط البلدة ما اتغيرش: ' + town.amb.toFixed(4));
+  ok(near(town.hemi, 0.67, 1e-6), 'هيمي البلدة ما اتغيرش: ' + town.hemi.toFixed(4));
+  ok(near(town.amb + town.hemi + FILL, 1.9783, 1e-3), 'إجمالي محيط البلدة ١٫٩٧٨ زي ما كان');
+}
+console.log(fail ? 'FAILED ' + fail : 'ALL OK ' + pass);
+process.exit(fail ? 1 : 0);
