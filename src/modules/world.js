@@ -238,7 +238,25 @@ function boxBatch() {
     }
     const n = geo.attributes.position.count;
     const col = new Float32Array(n * 3), c = new THREE.Color(color);
-    for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+    // ٨٨٠: تظليل التلامس — من غير هندسة ولا draw call زيادة (اللون بيروح في نفس الـvertex color
+    // اللي التجميع شايله أصلاً). البوكس عنده حلقتين رأسيتين بس، فالتدرّج خطّي بينهم:
+    //   • حيطة (h ≥ ٢٫١م): قاعدة ×0.85 وسقف ×1.15 — متوسط (0.85+1.15)/2 = 1.00 بالظبط،
+    //     يعني متوسط سطوع الحيطة ما بيتغيّرش، اللي بيتغيّر هو التدرّج.
+    //   • صندوق متوسط (٠٫٥ ≤ h < ٢٫١م — صناديق وأثاث ودعامات): القاعدة ×0.78 والسقف ×1.00.
+    //   • رقيق (h < ٠٫٥م — أرضيات وأسقف): ما بيتلمسش، عشان وش السقف من جوّه بيتشاف من تحت.
+    const _H = (geo.parameters && geo.parameters.height) || 0;
+    const _fTop = _H >= 2.1 ? 1.15 : (_H >= 0.5 ? 1.00 : 1);
+    const _fBot = _H >= 2.1 ? 0.85 : (_H >= 0.5 ? 0.78 : 1);
+    for (let i = 0; i < n; i++) {
+      const _f = (_fTop === 1 && _fBot === 1) ? 1
+        : (geo.attributes.position.getY(i) > pos[1] ? _fTop : _fBot);
+      // ٨٨٠: اللون بقى عامل التظليل بس (أبيض × المعامل) — مش لون المادة. السبب: مسار PBR
+      // (اللي اللعبة بتشتغل بيه) بيحطّ tint في المادة، فلو الفيرتكس شايل لون كمان بيحصل
+      // الضرب مرتين اللي عملناه قبل كده. دلوقتي الألابيدو = تكستشر × tint × عامل — يعني
+      // متوسط اللون ما بيتغيّرش خالص، اللي بيتغيّر هو التدرّج. الكانفس (fallback) بيتلوّن
+      // من الكانفس نفسه (mapFor) اللي أصلاً ملوّن، فمش بيضيع لون.
+      col[i * 3] = _f; col[i * 3 + 1] = _f; col[i * 3 + 2] = _f;
+    }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     if (!map.has(kind)) map.set(kind, []);
     map.get(kind).push(geo);
@@ -2510,7 +2528,14 @@ export function buildMapGeometry(ctx, j) {
       const k = m && m.userData && m.userData.kind;
       if (!k || !PBR_FOR[k]) continue;
       const nm = pbrMaterial(k);
-      if (nm) { m.material = nm; m.material.needsUpdate = true; n++; }
+      // ٨٨٠: نسخة للميش المدمج بس، مفعّل عليها vertexColors عشان تظليل التلامس يعدّي.
+      // اللون في الفيرتكس أبيض × المعامل، والـtint بيفضل في المادة زي ما هو — فاللون النهائي
+      // = تكستشر × tint × معامل، ومتوسطه زي الأول بالظبط.
+      if (nm) {
+        const bm = nm.clone();
+        bm.vertexColors = true;
+        m.material = bm; m.material.needsUpdate = true; n++;
+      }
     }
     try { console.log('[world] PBR materials applied:', n); } catch (e) {}
   }).catch(() => {});

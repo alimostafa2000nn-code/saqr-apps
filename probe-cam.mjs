@@ -25,8 +25,8 @@ try{
   await p.evaluateOnNewDocument(()=>{try{localStorage.setItem('maydan_firstrun_v1',JSON.stringify({done:true,step:99}));localStorage.setItem('maydan_tutorial_v1',JSON.stringify({done:true,at:99}));localStorage.setItem('maydan_view','fps');}catch(e){}});
   await p.goto(`http://127.0.0.1:${PORT}/index.html`,{waitUntil:'domcontentloaded',timeout:50000});
   await p.waitForFunction('window.__START_MATCH',{timeout:50000,polling:300});
-  const opts=Object.assign(JSON.parse(OPTS),{variant:VARIANT});
-  await p.evaluate(async(O)=>{ try{window.__GFXSET&&window.__GFXSET('high')}catch(e){} try{await window.__START_MATCH('map_classic_falcon',O);}catch(e){} }, opts);
+  const opts=Object.assign(JSON.parse(OPTS),{variant:VARIANT,__map:process.env.MAP||'map_classic_falcon'});
+  await p.evaluate(async(O)=>{ try{window.__GFXSET&&window.__GFXSET('high')}catch(e){} try{await window.__START_MATCH(O.__map||'map_classic_falcon',O);}catch(e){} }, opts);
   await p.waitForFunction('window.__CHARS!==null',{timeout:90000,polling:400});
   await sleep(+(process.env.SETTLE||2500));
   const C=CAMS[MODE]||CAMS.D;
@@ -50,7 +50,7 @@ try{
     g.font='bold 21px monospace'; g.textBaseline='bottom';
     g.fillStyle='rgba(0,0,0,0.7)'; g.fillRect(10,662,g.measureText(S).width+18,36);
     g.fillStyle='#00ff88'; g.fillText(S,18,694);
-    const mi=(window.__MAPINFO?window.__MAPINFO():null); const nb=(window.__BOTS?window.__BOTS.length:0);
+    const mi=(window.__MAPINFO?window.__MAPINFO():null); const nb=(window.__BOTS?window.__BOTS().length:0);
       const c3=document.createElement('canvas'); c3.width=1280; c3.height=720; const g3=c3.getContext('2d'); g3.drawImage(c2,0,0);
       const real=' | var'+(mi?mi.variant:'?')+' | bots'+nb+' | scale'+(mi?mi.scale:'?');
       g3.font='bold 21px monospace'; g3.textBaseline='bottom';
