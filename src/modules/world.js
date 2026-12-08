@@ -1840,18 +1840,34 @@ export function dressBuildings(j) {
     if (i % 3 !== 2) put(w * 0.2, h + S(0.65), -d * 0.2, 1.5, 1.3, 1.5, 'metal');
     if (i % 2 === 0) put(-w * 0.25, h + S(0.4), d * 0.16, 1.1, 0.75, 0.85, 'metal');
     if (i % 4 === 1) put(-w * 0.3, h + S(0.95), -d * 0.3, 1.9, 1.9, 1.9, 'concrete');
-    // ٣) بلكونة للأدوار العليا
+    /* ٣) بلكونة على خط دور حقيقي.
+       ٨٩٠: كانت على `h * 0.52` — يعني ٥٢٪ من ارتفاع المبنى. لمبنى ١٣.٢م دي بلاطة 3.4×1×0.16
+       ملزوقة على نص حيطة فاضية، من غير باب وراها ولا أي سند تحتها → بتتقري طبق طاير، وهي
+       البلاطة اللي في كل لقطات البلدة (تتأكد من جوه اللعبة: صندوق dw_ عند y 6.86).
+       دلوقتي: على أعلى خط دور (مضاعفات ٣٫٢م) بسقف 0.12، وبكابولي (كوربل) تحتها من الناحيتين
+       وسور صاج بإيد واحد وقوايم أركان بس. */
     if (h >= 6.0) {
-      const bw = Math.min(w * 0.6, 3.4);
-      put(0, h * 0.52, d / 2 + S(0.5), bw, 0.16, 1.0, 'concrete');
-      put(0, h * 0.52 + S(0.55), d / 2 + S(0.98), bw, 0.9, 0.1, 'metal');
+      /* ٨٩١: عرض البلاطة ≤ نص الحيطة، وجسم سفلي صلب (فاشية + كوربلين) عشان من تحت
+         متتقريش لوح رفيع، وسور إيد رفيع + ٣ قوايم رفيعة بدل صاج سادة. */
+      const bw = Math.min(w * 0.45, 2.6);
+      const by = Math.max(3.2, Math.floor((h - 2.4) / 3.2) * 3.2);
+      put(0, by, d / 2 + S(0.5), bw, 0.16, 1.0, 'concrete');                                  // البلاطة
+      put(0, by - 0.16, d / 2 + S(0.98), bw, 0.24, 0.14, 'concrete');                          // فاشية الحد الخارجي
+      put(-bw / 2 + 0.22, by - 0.34, d / 2 + S(0.34), 0.34, 0.34, 0.7, 'concrete');           // كوربل
+      put(bw / 2 - 0.22, by - 0.34, d / 2 + S(0.34), 0.34, 0.34, 0.7, 'concrete');
+      for (const lx2 of [-bw / 2 + 0.04, 0, bw / 2 - 0.04])
+        put(lx2, by + 0.16, d / 2 + S(0.98), 0.045, 0.88, 0.045, 'metal');                    // قوايم رفيعة
+      put(0, by + 1.02, d / 2 + S(0.98), bw, 0.05, 0.05, 'metal');                             // إيد رفيع
     }
-    // ٤) عند الأرض: درجة مدخل + مظلة على عمودين
+    /* ٤) عند الأرض: درجة مدخل + مظلة مايلة مسنودة على الحيطة.
+       ٨٩١: كانت لوح أفقي 2.4×1.6 على قايمتين رفيعتين → بتتقري طرابيزة. القوايم اتشالت،
+       واللوح بقى ٤ شرائح نازلة بره الحيطة 0.13 كل واحدة (الصندوق محوريّ فالميل بيتعمل شرائح). */
     put(0, 0.12, d / 2 + S(0.55), 1.9, 0.24, 1.1, 'concrete');
-    put(0, S(2.5), d / 2 + S(0.75), 2.4, 0.14, 1.6, 'wood');
-    put(-1.0, S(1.25), d / 2 + S(1.45), 0.12, 2.5, 0.12, 'wood');
-    put(1.0, S(1.25), d / 2 + S(1.45), 0.12, 2.5, 0.12, 'wood');
-
+    /* ٨٩٢: الشرائح كانت متلاصقة (عمق 0.46 وخطوة 0.42) فكل واحدة بتوري حرفها = ٤ ألواح
+       بيتقروا رفوف من قريب. بقت متداخلة (عمق 0.40 وخطوة 0.28) فالوش تحت متصل وميل واحد. */
+    /* ٨٩٢: ٤ شرائح = ٤ حروف بتتقري رفوف من قريب مهما تداخلت. بقت شريحتين كبار
+       (كل واحدة 0.68 عمق، فرق 0.24) — ميل واحد بكسرة واحدة. */
+    for (let k = 0; k < 2; k++) put(0, S(2.72 - k * 0.24), d / 2 + S(0.30 + k * 0.62), 2.4, 0.09, S(0.68), 'wood');
     /* ٨٨٤: تفاصيل الواجهة — بتكسر «حيطة = مستوى واحد» من غير draw call زيادة: كلها بتتدمج
        في نفس مادة المبنى، والغمق بيجي من الـvertex colour (0.78) مش من مادة تانية.
        put() بيمرّر كل مقاس على S() (×M) والمواضع لأ، وb.size أصلاً بالمتر النهائي — فالـW()
@@ -2445,7 +2461,7 @@ export function buildMapGeometry(ctx, j) {
       if (o.solid !== false) ctx.boxes.push({ x: o.position[0], z: o.position[2], w: o.size[0], d: o.size[2], r: (o.rotation_y || 0) * Math.PI / 180, h: o.size[1], k: 'rock' });
       continue;
     }
-    addBox(ctx, batch, o, mcol(o.material), o.solid !== false, o.material || 'stone');
+    addBox(ctx, batch, o, mcol(o.material), o.solid !== false, o.material || 'stone', o.shade);
   }
   for (const o of (j.catwalk || [])) addBox(ctx, batch, o, mcol(o.material), o.solid !== false, o.material || 'wood');
 
@@ -2508,9 +2524,25 @@ export function buildMapGeometry(ctx, j) {
       // ٨٨٠: نسخة للميش المدمج بس، مفعّل عليها vertexColors عشان تظليل التلامس يعدّي.
       // اللون في الفيرتكس أبيض × المعامل، والـtint بيفضل في المادة زي ما هو — فاللون النهائي
       // = تكستشر × tint × معامل، ومتوسطه زي الأول بالظبط.
+      // ٨٨٩: والأرض/الطرق كمان بتاخد clone، عشان repeat يتبلّط كل ٥م (كان repeat=1 على أرض ٢٠٠م).
       if (nm) {
         const bm = nm.clone();
         bm.vertexColors = true;
+        if (m.userData && m.userData.ground) {
+          try {
+            const gp = m.geometry && m.geometry.parameters;
+            if (gp) {
+              const wM = gp.width || 1, dM = gp.depth || gp.height || 1, TILE_G = 5;
+              for (const slot of ['map', 'normalMap', 'roughnessMap']) {
+                if (bm[slot]) {
+                  bm[slot] = bm[slot].clone();
+                  bm[slot].repeat.set(Math.max(1, Math.round(wM / TILE_G)), Math.max(1, Math.round(dM / TILE_G)));
+                  bm[slot].needsUpdate = true;
+                }
+              }
+            }
+          } catch (e) {}
+        }
         m.material = bm; m.material.needsUpdate = true; n++;
       }
     }
