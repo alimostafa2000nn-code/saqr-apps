@@ -84,7 +84,9 @@ export function facadePlanFor(b, ownsFn) {
   if (!b || b.flatRoof) return out;
   // ٩١٣: قاعدة الملكية واحدة — shellOwns من world.js. الـownsFn للتختبر بس عشان يثبت
   // إن الكود حيّ وإن اللي بيشيل العنصر هو العقد مش حذف سطور.
-  const owns = ownsFn || shellOwns;
+  // ٩١٥: العقد مشروط بوجود الهيكل فعلاً. بيت interiors مابنتلوش هيكل (لسه، أو فشل) لازم
+  // يرجع له شبابيكه وبابه — مفيش إزالة قبل ما البديل يبقى موجود.
+  const owns = ownsFn || ((set) => !!(b.dressed && shellOwns(set)));
   const add = (set, x, y, z, ry, sx, sy, sz) => {
     if (owns(set)) return;
     out.push({ set, x, y, z, ry: ry || 0, sx, sy, sz });

@@ -42,7 +42,10 @@ ok((W.SHELL_OWNS || []).indexOf('roofGable') >= 0,
   'السقف ملك الهيكل: هو اللي بيبني البلاطة والدرابزين، فالجمالون سقف تاني لنفس البيت');
 
 // ---- ٢) البيت اللي ليه هيكل: worldart مابتحطش ولا حاجة ----
-const house = { x: 0, z: 0, w: 9, d: 7, h: 4.2, r: 0 };
+// ٩١٥: العقد بقى مشروط بوجود الهيكل فعلاً — b.dressed. بيت مالوش هيكل بيرجع له كل حاجة،
+// لأن حيطة من غير شباك وباب أسوأ من باب في المكان الغلط.
+const house = { x: 0, z: 0, w: 9, d: 7, h: 4.2, r: 0, dressed: true };
+const bare = { x: 0, z: 0, w: 9, d: 7, h: 4.2, r: 0 };
 const plan = planOf(house);
 const sets = plan.map(p => p.set);
 ok(sets.indexOf('winFrame') < 0, 'مفيش winFrame على بيت ليه هيكل');
@@ -50,6 +53,16 @@ ok(sets.indexOf('doorWood') < 0, 'مفيش doorWood على بيت ليه هيك�
 ok(sets.indexOf('post') < 0, 'مفيش post على بيت ليه هيكل');
 ok(sets.indexOf('roofGable') < 0, 'مفيش roofGable على بيت ليه هيكل');
 ok(plan.length === 0, 'الخطة فاضية تماماً — مفيش حاجة لـworldart على بيت ليه هيكل: ' + plan.length);
+
+// ---- ٢ب) بيت مالوش هيكل: كل حاجة بترجع — مفيش إزالة قبل ما البديل يبقى موجود ----
+{
+  const bp = planOf(bare);
+  const bs = bp.map(p => p.set);
+  ok(bs.filter(x => x === 'roofGable').length === 1, 'بيت بلا هيكل: الجمالون رجع (' + bs.filter(x => x === 'roofGable').length + ')');
+  ok(bs.filter(x => x === 'post').length === 4, 'بيت بلا هيكل: ٤ أعمدة أركان');
+  ok(bs.indexOf('winFrame') >= 0 && bs.indexOf('doorWood') >= 0, 'بيت بلا هيكل: شبابيك وباب رجعوا — باب في المكان الغلط أحسن من حيطة مقفولة');
+  ok(bp.length > 6, 'بيت بلا هيكل: خطة كاملة مش فاضية: ' + bp.length);
+}
 
 // ---- ٣) القاعدة هي العقد مش حذف الكود: لو الملكية اتفتحت، الجمالون بيرجع بمقاساته ----
 const raw = planOf(house, OWN_NONE);
@@ -65,17 +78,20 @@ ok(planOf({ x: 0, z: 0, w: 9, d: 7, h: 4.2, r: 0, flatRoof: true }).length === 0
   'بيت مسطّح: خطة فاضية (السلوك القديم محفوظ)');
 
 // ---- ٥) ٤٠ بيت بـ٤٠ مقاسة: صفر عنصر من worldart، وصفر جمالون ----
-let bad = 0, gables = 0, gablesOpen = 0;
+let bad = 0, gables = 0, bareGables = 0, bareEmpty = 0;
 for (let i = 0; i < 40; i++) {
   const b = { x: i * 7.3 - 140, z: i * 3.1 - 60, w: 6 + (i % 7), d: 6 + ((i * 3) % 7), h: 3.4 + (i % 5) * 0.8, r: (i % 4) * 0.7 };
-  const p = planOf(b);
+  const p = planOf({ ...b, dressed: true });
   if (p.length) bad++;
   gables += p.filter(q => q.set === 'roofGable').length;
-  gablesOpen += planOf(b, OWN_NONE).filter(q => q.set === 'roofGable').length;
+  const bp = planOf(b);
+  bareGables += bp.filter(q => q.set === 'roofGable').length;
+  if (!bp.length) bareEmpty++;
 }
-ok(bad === 0, '٤٠ بيت: ولا واحد واخد أي عنصر من worldart');
-ok(gables === 0, 'ولا واحد فيهم واخد جمالون (كان ٤٠/٤٠ قبل ٩١٣): ' + gables + '/40');
-ok(gablesOpen === 40, 'والكود لسه بيولّد جمالون لكل واحد لو العقد اتفتح: ' + gablesOpen + '/40');
+ok(bad === 0, '٤٠ بيت ليهم هياكل: ولا واحد واخد أي عنصر من worldart');
+ok(gables === 0, 'ولا واحد فيهم واخد جمالون: ' + gables + '/40');
+ok(bareGables === 40, 'والـ٤٠ اللي بلا هيكل: كلهم واخدين جمالونهم: ' + bareGables + '/40');
+ok(bareEmpty === 0, 'ولا واحد منهم رجع فاضي: ' + bareEmpty + '/40');
 
 // ---- ٦) العقد مطابق للي الهيكل بيبنيه فعلاً (التأكيد جوّه جسم townShell) ----
 const t0 = inSrc.indexOf('function townShell');
@@ -96,7 +112,7 @@ ok(/w\.det && shellIds\.has\(w\.bid\)/.test(wSrc), 'world.js بيشيل تفاص
 // ---- ٨) الربط: الباس بيقرا العقد ومابيكتبش قاعدة تانية ----
 ok(/SHELL_OWNS/.test(artSrc), 'worldart بيستورد SHELL_OWNS من world.js');
 ok(/facadePlanFor/.test(artSrc), 'الباس بيستدعي facadePlanFor');
-ok(/const owns = ownsFn \|\| shellOwns;/.test(artSrc), 'قاعدة الملكية واحدة (shellOwns) والـoverride للتختبر بس');
+ok(/const owns = ownsFn \|\| \(\(set\) => !!\(b\.dressed && shellOwns\(set\)\)\)/.test(artSrc), 'قاعدة الملكية واحدة (shellOwns) مشروطة بالهيكل، والـoverride للتختبر بس');
 
 console.log('');
 console.log(fail === 0 ? 'SHELL CONTRACT OK (' + pass + ' passed)' : 'SHELL CONTRACT FAILED (' + pass + ' passed, ' + fail + ' failed)');
