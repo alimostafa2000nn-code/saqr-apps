@@ -39,6 +39,7 @@ const CAMYAW = arg('camyaw', null);            // درجات: الكاميرا �
 const CAMDIST = arg('camdist', null);
 const HOLD = arg('hold', null);
 const ADS = has('ads');                         // تصويب: P.ads = 1 قبل الفريم                // ثواني إمساك W في وضعية الجري قبل التصوير          // متر: يتزاد على 3.4 — سالب = أقرب (السلاح يبان أكبر)
+let PX_ = null, PZ_ = null, LK_ = null;
 const LK = LOOKAT ? LOOKAT.split(',').map(Number) : null;
 if (has('help') || has('h') || (!A.length)) {
   console.log(`tools/shot.mjs — أداة التصوير الرسمية
@@ -133,6 +134,13 @@ try {
     log('weapon', { want: WEAPON, got, how });
     await sleep(SETTLE1);
   }
+  if (has('cover')) {
+    /* --cover <kind>: يقف قدام أول ساتر من النوع ده (مثلاً wood) ويبص عليه — للقطات القريبة */
+    const kind = arg('cover', 'wood'), dist = +arg('coverdist', 4.2);
+    const c = await p.evaluate((k) => { const l = (window.__COVER && window.__COVER.list()) || []; return l.filter(b => b.k === k)[+(0)] || null; }, kind);
+    log('cover', c);
+    if (c) { PX_ = c.x; PZ_ = c.z + dist; LK_ = [c.x, c.z]; }
+  }
   const pose = await p.evaluate((a) => {
     const P = window.__PLAYER.P;
     if (a.px != null) P.x = +a.px; if (a.pz != null) P.z = +a.pz;
@@ -147,7 +155,7 @@ try {
     return { pose: a.pose, x: +P.x.toFixed(2), z: +P.z.toFixed(2), yawDeg: +(P.yaw * 180 / Math.PI).toFixed(1),
       facing: a.lx != null ? ('lookat ' + a.lx + ',' + a.lz) : ('yaw ' + (a.yaw == null ? 'default' : a.yaw)),
       camyaw: a.camyaw == null ? 0 : +a.camyaw, camdist: a.camdist == null ? 0 : +a.camdist };
-  }, { pose: POSE, px: PX, pz: PZ, yaw: YAW, pitch: PITCH, camyaw: CAMYAW, camdist: CAMDIST, ads: ADS, lx: LK ? LK[0] : null, lz: LK ? LK[1] : null });
+  }, { pose: POSE, px: PX_ != null ? PX_ : PX, pz: PZ_ != null ? PZ_ : PZ, yaw: YAW, pitch: PITCH, camyaw: CAMYAW, camdist: CAMDIST, ads: ADS, lx: LK_ ? LK_[0] : (LK ? LK[0] : null), lz: LK_ ? LK_[1] : (LK ? LK[1] : null) });
   log('pose', pose);
   if (has('perf')) {
     const pf = await p.evaluate(() => {
@@ -155,6 +163,10 @@ try {
       try { out.calls = window.__CALLS ? window.__CALLS() : null; } catch (e) { out.callsErr = String(e && e.message || e); }
       try { out.perf = (window.__PERF && window.__PERF.state) ? window.__PERF.state() : null; } catch (e) { out.perfErr = String(e && e.message || e); }
       try { out.scene = (typeof window.__SCENESTATS === 'function') ? window.__SCENESTATS() : null; } catch (e) {}
+      try { const sc = window.__WS || (window.__CAMOBJ && window.__CAMOBJ.parent); const t = {};
+        sc.traverse(o => { if (!o.isMesh) return; const g = o.geometry; const n = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1);
+          let a = o, nm = ''; while (a) { if (a.name === 'cover_root' || /props/.test(a.name || '')) { nm = a.name; break; } a = a.parent; }
+          if (nm) t[nm] = (t[nm] || 0) + n; }); out.propTris = t; } catch (e) {}
       return out;
     });
     log('perf', pf);

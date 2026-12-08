@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { register } from '../shared.js';
 // ٩٤٣: قرار المخاريط بيتاخد في mapterrain (أرقام صافية ومتستة في node) مش هنا.
+import { crateGeometry, barrelGeometry, palletGeometry } from './propgeo.js';
 import { mapIdFromGlobals, peaksOnMap } from './mapterrain.js';
 
 const S = { ctx: null, root: null, built: false, groundUuid: '', info: null, last: 0 };
@@ -485,16 +486,18 @@ function buildDecor(cfg) {
 
   // --- مواد ---
   const M = {
-    barrel: new THREE.MeshLambertMaterial({ color: 0xffffff, map: tex(barrelCanvas()) }),
-    crate: new THREE.MeshLambertMaterial({ color: 0xffffff, map: tex(woodCanvas()) }),
+    barrel: new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, map: tex(barrelCanvas()) }),
+    crate: new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, map: tex(woodCanvas()) }),
     bag: new THREE.MeshLambertMaterial({ color: 0xffffff, map: tex(bagCanvas()) }),
     tire: new THREE.MeshLambertMaterial({ color: 0x1d1f22 }),
     rock: new THREE.MeshLambertMaterial({ color: 0xffffff }),
     bush: new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }),
     pole: new THREE.MeshLambertMaterial({ color: 0x8a8478 }),
   };
-  batch('barrel', GEO.cyl, M.barrel, false);
-  batch('crate', GEO.box, M.crate, false);
+  /* نماذج حقيقية (propgeo.js): ألواح وقوايم وحديد / ضلوع وحلقتين / طبلية — مش box+تكستشر */
+  batch('barrel', barrelGeometry(), M.barrel, false);
+  batch('crate', crateGeometry(), M.crate, false);
+  batch('pallet', palletGeometry(), M.crate, false);
   batch('bag', GEO.box, M.bag, false);
   batch('tire', GEO.torus, M.tire, false);
   batch('rock', GEO.rock, M.rock, false);
@@ -547,8 +550,10 @@ function buildDecor(cfg) {
   // صناديق خشب
   const nc = place('crate', Math.round(30 * scale), (x, z) => {
     const s = sc(.8, 1.1);
-    put('crate', local(null, x, 0.31 * s, z, yaw(), 0.62 * s, 0.62 * s, 0.62 * s), new THREE.Color(1, 1, 1));
-    if (rnd() > 0.65) put('crate', local(null, x + sc(-.1, .1), 0.93 * s, z + sc(-.1, .1), yaw(), 0.5 * s, 0.5 * s, 0.5 * s), new THREE.Color(.9, .9, .9));
+    const r0 = yaw(), onPal = rnd() > 0.5, py = onPal ? 0.14 : 0;
+    if (onPal) put('pallet', local(null, x, 0, z, r0, 1.0 * s, 1, 0.9 * s), new THREE.Color(1, 1, 1));
+    put('crate', local(null, x, py + 0.31 * s, z, r0, 0.62 * s, 0.62 * s, 0.62 * s), new THREE.Color(1, 1, 1));
+    if (rnd() > 0.65) put('crate', local(null, x + sc(-.05, .05), py + 0.62 * s + 0.25 * s, z + sc(-.05, .05), r0 + sc(-.4, .4), 0.5 * s, 0.5 * s, 0.5 * s), new THREE.Color(.9, .9, .9));
   }, 1.15, 0.5, 3.4);
 
   // أكياس رمل (٣ في الكومة)

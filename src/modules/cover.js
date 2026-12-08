@@ -5,6 +5,7 @@
 //   (عشان تصادم اللاعب/البوتات، خط النظر، وارتداد القنابل)، وكل الرسم في InstancedMesh واحد.
 import * as THREE from 'three';
 import { register } from '../shared.js';
+import { crateGeometry, barrelGeometry, palletGeometry } from './propgeo.js';
 
 const S = { ctx: null, root: null, built: false, baseBoxes: 0, info: null, sig: '' };
 
@@ -49,34 +50,16 @@ const CAT = {
       [2.3, 2.06, 0, 0.3, 0.12, 0.66, 0x8a6a44],
     ],
   },
-  // ٧٤٣: صندوق خشب حقيقي — قلب + ٤ قوائم + شرائح أفقية + غطا بلوحين + زوايا معدنية.
-  // ٢٣ جزء = ٢٧٦ مثلث، وكلهم في نفس الـInstancedMesh (صفر draw call زيادة).
+  // ٩٨٣: كوم مستودع بنماذج 3D حقيقية (propgeo.js): طبلية + صندوقين متكدسين + ٢ برميل بضلوع وحلقتين.
+  // الجزء الـ٨ في الصف = اسم النموذج ('pallet'|'crate'|'barrel')، وكل نوع InstancedMesh واحد.
   crates: {
-    w: 1.7, d: 1.5, h: 1.6, k: 'wood',
+    w: 2.5, d: 1.8, h: 1.9, k: 'wood',
     parts: [
-      [0, 0.55, 0, 1.62, 1.1, 1.42, 0x8a6a42],
-      [-0.82, 0.55, -0.72, 0.1, 1.14, 0.1, 0x6f5433],
-      [0.82, 0.55, -0.72, 0.1, 1.14, 0.1, 0x6f5433],
-      [-0.82, 0.55, 0.72, 0.1, 1.14, 0.1, 0x6f5433],
-      [0.82, 0.55, 0.72, 0.1, 1.14, 0.1, 0x6f5433],
-      [0, 0.14, 0.73, 1.66, 0.16, 0.06, 0x7a5c39],
-      [0, 0.98, 0.73, 1.66, 0.16, 0.06, 0x7a5c39],
-      [0, 0.14, -0.73, 1.66, 0.16, 0.06, 0x7a5c39],
-      [0, 0.98, -0.73, 1.66, 0.16, 0.06, 0x7a5c39],
-      [0.83, 0.14, 0, 0.06, 0.16, 1.46, 0x7a5c39],
-      [0.83, 0.98, 0, 0.06, 0.16, 1.46, 0x7a5c39],
-      [-0.83, 0.14, 0, 0.06, 0.16, 1.46, 0x7a5c39],
-      [-0.83, 0.98, 0, 0.06, 0.16, 1.46, 0x7a5c39],
-      [0, 1.14, -0.36, 1.66, 0.09, 0.66, 0x9a7a4e],
-      [0, 1.14, 0.36, 1.66, 0.09, 0.66, 0x9a7a4e],
-      [-0.6, 1.2, 0, 0.12, 0.06, 1.44, 0x6f5433],
-      [0.6, 1.2, 0, 0.12, 0.06, 1.44, 0x6f5433],
-      [-0.8, 1.19, -0.7, 0.14, 0.08, 0.14, 0x54544f],
-      [0.8, 1.19, -0.7, 0.14, 0.08, 0.14, 0x54544f],
-      [-0.8, 1.19, 0.7, 0.14, 0.08, 0.14, 0x54544f],
-      [0.8, 1.19, 0.7, 0.14, 0.08, 0.14, 0x54544f],
-      [0.1, 1.42, -0.05, 1.2, 0.42, 1.1, 0x7a5c39],
-      [0.1, 1.66, -0.05, 1.26, 0.07, 1.16, 0x9a7a4e],
+      [-0.55, 0, 0, 1.2, 1, 1.0, 0xffffff, 'pallet'],
+      [-0.55, 0.15 + 0.5, 0, 1.0, 1.0, 0.9, 0xffffff, 'crate'],
+      [-0.55, 0.15 + 1.0 + 0.4, 0.02, 0.8, 0.8, 0.8, 0xe8d6b4, 'crate'],
+      [0.75, 0.46, 0.35, 0.58, 0.92, 0.58, 0xb4674a, 'barrel'],
+      [0.8, 0.46, -0.45, 0.58, 0.92, 0.58, 0x5b7d94, 'barrel'],
     ],
   },
 };
@@ -182,10 +165,15 @@ function texOf(kind) {
   return t;
 }
 const MATS = {};
+const MGEO = {};
+function modelGeo(n) {
+  return MGEO[n] || (MGEO[n] = n === 'crate' ? crateGeometry() : n === 'barrel' ? barrelGeometry() : palletGeometry());
+}
 function matFor(kind) {
   if (MATS[kind]) return MATS[kind];
-  const map = texOf(kind);
-  const m = new THREE.MeshLambertMaterial({ color: 0xffffff, map: map || null });
+  const isModel = kind.startsWith('m_');
+  const map = texOf(isModel ? (kind === 'm_barrel' ? 'metal' : 'wood') : kind);
+  const m = new THREE.MeshLambertMaterial({ color: 0xffffff, map: map || null, vertexColors: isModel });
   if (map) m.needsUpdate = true;
   MATS[kind] = m;
   return m;
@@ -229,7 +217,7 @@ function build(ctx) {
         const m = new THREE.Matrix4().compose(pos, q, new THREE.Vector3(p[3], p[4], p[5]));
         mats.push(m);
         colors.push(new THREE.Color(p[6]));
-        kinds.push(C.k);
+        kinds.push(p[7] ? 'm_' + p[7] : C.k);
       }
       boxes.push({ x, z, w: C.w, d: C.d, r: rot, h: C.h, k: C.k });
       placed++; here++;
@@ -245,7 +233,7 @@ function build(ctx) {
   let im = null;
   for (const k of Object.keys(groups)) {
     const idx = groups[k];
-    const g2 = new THREE.InstancedMesh(geo, matFor(k), idx.length);
+    const g2 = new THREE.InstancedMesh(k.startsWith('m_') ? modelGeo(k.slice(2)) : geo, matFor(k), idx.length);
     g2.name = 'cover_inst_' + k;
     g2.castShadow = true; g2.receiveShadow = true;
     for (let j = 0; j < idx.length; j++) { g2.setMatrixAt(j, mats[idx[j]]); g2.setColorAt(j, colors[idx[j]]); }
