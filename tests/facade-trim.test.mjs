@@ -58,7 +58,8 @@ ok(trim.every(w => w.det === 1 && w.bid === 'b1'), 'كل بوكس تفصيل م�
   const before = j.walls.filter(w => w.det).length;
   mod.trimWallsOutOfBuildings(j);
   const after = j.walls.filter(w => w.det).length;
-  ok(before === 12 && after === 12, 'الـ١٢ بوكس بيعدّوا من trimWallsOutOfBuildings زي ما هما: ' + before + ' → ' + after);
+  // ٨٨٨: العدد بقى ١٢ تفاصيل + فتحات المباني، فالتأكيد على إن مفيش حاجة بتتشال مش على رقم ثابت
+  ok(before === after && before >= 12, 'بوكسات التفاصيل كلها بتعدّي من trimWallsOutOfBuildings زي ما هي: ' + before + ' → ' + after);
   ok(j.walls.filter(w => w.det && Math.abs(w.size[0] - 0.22) < 1e-6).length === 4, 'الأعمدة الأربعة عايشة بعد القصّ');
 }
 // البيوت المسقوفة: التفاصيل بتتشال لأن interiors بيلبّسها أصلاً
