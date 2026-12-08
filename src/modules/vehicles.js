@@ -374,6 +374,29 @@ function addDetailKit(src, spec) {
       }
       /* خط كبوت أفقي */
       box(W * 0.60, 0.014, 0.018, cx, y0 + H * 0.55, zf + L * 0.21, DET.trim2); n++;
+      /* ===== الوش الخلفي (اللاعب بيشوفه أكتر حاجة) ===== */
+      const rz = zr - 0.005;
+      /* ١) فوانيس خلفية مربعة بارزة */
+      for (const sgn of [-1, 1]) {
+        const tl = box(0.17, 0.13, 0.035, cx + sgn * W * 0.30, y0 + H * 0.60, rz, 0xd23b2f);
+        tl.userData.light = 1; n++;
+      }
+      /* ٢) لوحة أرقام فاتحة في النص تحت */
+      box(0.32, 0.11, 0.02, cx, y0 + H * 0.40, rz, 0xd9d9cf); n++;
+      /* ٣) خط الشنطة */
+      box(W * 0.72, 0.015, 0.016, cx, y0 + H * 0.50, rz, DET.trim2); n++;
+      /* ٤) شبكة تهوية صغيرة تحت الزجاج الخلفي */
+      for (let i = 0; i < 3; i++) {
+        box(W * 0.34, 0.018, 0.02, cx, y0 + H * 0.68 + i * 0.035, rz, DET.trim); n++;
+      }
+      /* ٥) إطار الزجاج الخلفي: ٤ شرايح حوالين وش الزجاج */
+      if (gb) {
+        const gz = gb.max.z + 0.012, gcx = (gb.max.x + gb.min.x) / 2, gcy = (gb.max.y + gb.min.y) / 2;
+        const gw2 = gb.max.x - gb.min.x, gh2 = gb.max.y - gb.min.y;
+        box(gw2 * 1.04, 0.022, 0.02, gcx, gb.min.y, gz, DET.trim); n++;
+        box(gw2 * 1.04, 0.022, 0.02, gcx, gb.max.y, gz, DET.trim); n++;
+        for (const sgn of [-1, 1]) box(0.022, gh2, 0.02, gcx + sgn * gw2 / 2, gcy, gz, DET.trim), n++;
+      }
       /* خط حزام تحت الزجاج على الجناب */
       if (gb) {
         const bl = Math.max(0.5, (gb.max.z - gb.min.z)) * 1.08;
