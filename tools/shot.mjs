@@ -12,7 +12,7 @@
      --weapon   سلاح يتسلّم قبل التصوير (افتراضي: زي ما اللعبة بدأت)
      --pose     idle | run | crouch | prone
      --out      مسار PNG
-     --size     WxH (افتراضي 960x540)
+     --size     WxH (افتراضي 640x360 — ٩٦٠×٥٤٠ بيقتل الكروم على الصندوق ده)
      --px --pz  مكان اللاعب · --yaw (درجات) · --pitch (درجات)
      --camdist  متر يتزاد على مسافة الكاميرا الافتراضية 3.4 (سالب = أقرب، الحد الآمن ~-1.5).
              أقل من 1.15 م بيخفي الموديل (اللعبة بتقلبه أول منظور) فمتقللش عن كده.
@@ -32,7 +32,7 @@ const MAP = arg('map', 'map_arena_saha');
 const WEAPON = arg('weapon', '');
 const POSE = arg('pose', 'idle');
 const OUT = arg('out', '/downloads/shot.png');
-const [W, H] = arg('size', '960x540').split('x').map(n => +n || 0);
+const [W, H] = arg('size', '640x360').split('x').map(n => +n || 0);   /* ٩٩٠: ٦٤٠×٣٦٠ الافتراضي — الصندوق ٢ جيجا رام وكور واحد */
 const PX = arg('px', null), PZ = arg('pz', null), YAW = arg('yaw', null), PITCH = arg('pitch', null);
 const LOOKAT = arg('lookat', null);            // "x,z" — نفس اصطلاح probe-tps
 const CAMYAW = arg('camyaw', null);            // درجات: الكاميرا تلف حوالي اللاعب (مش اللاعب)
@@ -81,12 +81,16 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /* كل تشغيل بيفتح صفحة جديدة ويقفلها — مفيش handle قديم بيفضل معلّق */
 const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', protocolTimeout: 240000,
-  args: ['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader','--window-size=' + W + ',' + H] });
+  args: ['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader','--window-size=' + W + ',' + H,
+    /* ٩٩٠: الصندوق ٢ جيجا رام من غير swap وكور واحد. الكروم كان بياخد SIGKILL
+       (Target closed) لما الـheap يكبر — بنحدّ الـold space ونطفي حاجات بتاكل CPU. */
+    '--js-flags=--max-old-space-size=1024','--disable-background-timer-throttling','--disable-renderer-backgrounding',
+    '--disable-features=CalculateNativeWinOcclusion','--mute-audio','--hide-scrollbars'] });
 let code = 1;
 try {
   const p = await b.newPage();
   p.on('pageerror', e => log('PAGEERR ' + String(e).slice(0, 120)));
-  await p.setViewport({ width: Math.min(W, 480), height: Math.min(H, 270), hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
+  await p.setViewport({ width: W, height: H, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });   /* ٩٩٠: من الأول بمقاس الفريم — الـresize قبل التصوير كان بيعيد تخصيص كل بفرة */
   await p.evaluateOnNewDocument(() => { try {
     localStorage.setItem('maydan_firstrun_v1', JSON.stringify({ done: true, step: 99 }));
     localStorage.setItem('maydan_tutorial_v1', JSON.stringify({ done: true, at: 99 }));
@@ -409,9 +413,30 @@ return { n: hits.length, hits: hits.slice(0, 6) };
   /* الريندر الهيدلس بطيء واللعبة بتحصر dt عند ٥٠ مللي، فالزمن الجيم بيجري أبطأ
      من الزمن الحقيقي: ٢.٥ ثانية مش كفاية إن P.v توصل سرعة الجري (٦) والكليب يتغيّر. */
   await sleep(POSE === 'run' ? (+(HOLD || 7) * 1000) : 800);
-  await p.setViewport({ width: W, height: H, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
   await sleep(1200);
-  const shot = await p.evaluate((a) => new Promise(done => {
+  /* ٩٩٠: استنى لحد ما الكانفس يطلع صورة حقيقية بدل ما ننام مدة ثابتة ونصوّر سواد */
+  const ready = await p.evaluate(async () => {
+    const R = window.__REN; if (!R || !R.domElement) return { err: 'no renderer' };
+    const t0 = performance.now();
+    const cv = document.createElement('canvas'); cv.width = 160; cv.height = 90;
+    const g = cv.getContext('2d', { willReadFrequently: true });
+    const frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    let last = 0;
+    while (performance.now() - t0 < 60000) {
+      try { g.drawImage(R.domElement, 0, 0, 160, 90);
+        const d = g.getImageData(0, 0, 160, 90).data; let mn = 255, mx = 0;
+        for (let i = 0; i < d.length; i += 4) { const l = d[i] * 0.3 + d[i + 1] * 0.6 + d[i + 2] * 0.1; if (l < mn) mn = l; if (l > mx) mx = l; }
+        last = Math.round(mx - mn);
+        if (last >= 18) return { ok: true, ms: Math.round(performance.now() - t0), range: last };
+      } catch (e) { return { err: String(e && e.message || e) }; }
+      await frame();
+    }
+    return { ok: false, ms: Math.round(performance.now() - t0), range: last };
+  });
+  log('ready', ready);
+  let shot = null;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+  shot = await p.evaluate((a) => new Promise(done => {
     let fired = false; const fin = v => { if (!fired) { fired = true; done(v); } };
     setTimeout(() => fin({ err: 'watchdog' }), 140000);
     requestAnimationFrame(() => { try {
@@ -438,6 +463,11 @@ return { n: hits.length, hits: hits.slice(0, 6) };
         pm: (window.__PM ? window.__PM() : null), tps: (window.__T && window.__T.tpsinfo) ? window.__T.tpsinfo() : null });
     } catch (e) { fin({ err: String((e && e.message) || e) }); } });
   }), { map: MAP, pose: POSE, stamp: STAMP, camyaw: CAMYAW, camdist: CAMDIST, ads: ADS });
+  const bad = !shot || !!shot.err || shot.blackFrac > 0.9 || shot.range < 18;
+  log('capture', { attempt, bad, blackFrac: shot && shot.blackFrac, range: shot && shot.range, err: shot && shot.err });
+  if (!bad) break;
+  await sleep(1500);
+  }
   if (shot.err) throw new Error('التصوير فشل: ' + shot.err);
   const buf = Buffer.from(shot.img.split(',')[1], 'base64');
   if (shot.blackFrac > 0.9 || shot.range < 18) throw new Error('الفريم فاضي (سواد=' + shot.blackFrac + ' مدى=' + shot.range + ')');
