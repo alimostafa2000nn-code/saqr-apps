@@ -1178,9 +1178,14 @@ function putGunInHandModel(pm, src) {
     const pAvg = (Math.abs(ps.x) + Math.abs(ps.y) + Math.abs(ps.z)) / 3 || 1;
     const k = (0.78 / L) * GUN_TUNE.s / pAvg;
     g.scale.setScalar(k);
-    const c = new THREE.Vector3(); bb.getCenter(c);
     g.rotation.set(0, (MAN && MAN[W.id] && +MAN[W.id].yaw_fix) || 0, 0);
-    g.position.set(-c.x * k, -c.y * k, -c.z * k);
+    /* نقطة القبضة كنسبة من طول السلاح (مش رقم ثابت): ٢٧٪ من ناحية الـstock،
+       في نص العرض، وتحت المحور شوية. بنزحّها على أصل الإيد. */
+    const grip = new THREE.Vector3(
+      bb.min.x + sz.x * 0.5,
+      bb.min.y + sz.y * 0.55,
+      bb.min.z + Math.max(sz.z, 1e-4) * 0.27);
+    g.position.set(-grip.x * k, -grip.y * k, -grip.z * k);
     const wrap = new THREE.Group();
     wrap.add(g); pm.add(wrap);
     pm.userData.heldGun = wrap; pm.userData.heldHand = hand;
