@@ -13,7 +13,10 @@ const run = (M, size) => {
 
 const trim = run(1, [8, 3.4, 7]);
 ok(trim.length === 12, '١٢ بوكس لكل مبنى (٤ منسوب + ٤ كورنيش + ٤ أعمدة): ' + trim.length);
-ok(trim.every(w => w.material === 'concrete'), 'كلهم بنفس مادة المبنى — مفيش مادة جديدة');
+// ٨٨٨: كل المباني بقت جصّية، فمادة المبنى بتتغيّر جوّه dressBuildings — بنقارن بمادته الفعلية
+// مش برقم مكتوب، عشان التأكيد يفضل معناه «مفيش مادة جديدة» مش «concrete بالظبط».
+const bmat = (() => { const j = { bounds: { max: [100, 100] }, buildings: [{ id: 'b1', position: [0, 0, 0], size: [8, 3.4, 7], rotation_y: 0, material: 'concrete' }], walls: [] }; mod.dressBuildings(j); return j.buildings[0].material; })();
+ok(trim.every(w => w.material === bmat), 'كلهم بنفس مادة المبنى (' + bmat + ') — مفيش مادة جديدة');
 ok(trim.every(w => w.solid === false), 'مش بيأثروا على التصادم (solid:false)');
 
 const band = trim.filter(w => Math.abs(w.position[1] - 2.5) < 1e-6);

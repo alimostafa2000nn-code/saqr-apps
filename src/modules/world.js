@@ -228,11 +228,24 @@ export const mcol = m => MAT[m] || MAT.default;
    عشان كل صناديق النوع الواحد تشارك نفس المادة والتكستشر. */
 function boxBatch() {
   const map = new Map();   // kind -> { geos: [], }
-  const push = (kind, geo, pos, ry, color, sx, sy, shade) => {
+  const push = (kind, geo, pos, ry, color, sx, sy, shade, mtile) => {
     const m = new THREE.Matrix4().makeRotationY(ry || 0);
     m.setPosition(pos[0], pos[1], pos[2]);
     geo.applyMatrix4(m);
-    if ((sx && sx !== 1) || (sy && sy !== 1)) {
+    if (mtile) {
+      // ٨٨٨: UV بالمتر لكل وش على حدة. قبل كده الحيطة الأربعة كلهم كانوا بياخدوا max(w,d)
+      // فالصورة بتتمدّد على الوش الضيق وبتتقري خشب مخروت (بلاطة ٥١٢ كل ٠٫٧م، ~٢٧٠ تكرار على واجهة).
+      // BoxGeometry: ٦ أوجه × ٤ رؤوس بالترتيب +x,-x,+y,-y,+z,-z.
+      const uv = geo.attributes.uv, P = geo.parameters;
+      if (uv && P && P.width != null) {
+        const W_ = P.width, H_ = P.height, D_ = P.depth, T = mtile;
+        const dims = [[D_, H_], [D_, H_], [W_, D_], [W_, D_], [W_, H_], [W_, H_]];
+        for (let f = 0; f < 6; f++) {
+          const su = dims[f][0] / T, sv = dims[f][1] / T;
+          for (let i = f * 4; i < f * 4 + 4 && i < uv.count; i++) uv.setXY(i, uv.getX(i) * su, uv.getY(i) * sv);
+        }
+      }
+    } else if ((sx && sx !== 1) || (sy && sy !== 1)) {
       const uv = geo.attributes.uv;
       for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (sx || 1), uv.getY(i) * (sy || 1));
     }
@@ -279,13 +292,14 @@ function boulderGeo() {
   g.computeVertexNormals();
   return g;
 }
+const TILE = 2.8;   // ٨٨٨: بلاطة الحيطة بالمتر — قرار الخرايط: ٢٫٨م
 function addBox(ctx, batch, o, col, solid = true, kind = 'default', shade) {
   const [w, h, d] = o.size;
   const k = kind || 'default';
   const geo = new THREE.BoxGeometry(w, h, d);
   const ry = (o.rotation_y || 0) * Math.PI / 180;
   batch.push(k, geo, [o.position[0], o.position[1] + h / 2, o.position[2]], ry, col,
-    Math.max(1, Math.max(w, d) / 1.4), Math.max(1, h / 1.4), shade);
+    1, 1, shade, TILE);
   if (solid) ctx.boxes.push({ x: o.position[0], z: o.position[2], w, d, r: ry, h, k });
 }
 
@@ -1841,7 +1855,7 @@ export function dressBuildings(j) {
   const S = (v) => +(v * M).toFixed(2);
   const mats = ['mud_brick', 'concrete', 'stone', 'mud_brick'];
   bs.forEach((b, i) => {
-    if (i % 5 !== 0) b.material = mats[i % mats.length];
+    b.material = mats[i % mats.length];   // ٨٨٨: كل المباني جصّية — ١٤ مبنى كانوا خشب وبيتقروا ألواح رأسية
     const w = b.size[0], h = b.size[1], d = b.size[2];
     const ry = (b.rotation_y || 0) * Math.PI / 180, cs = Math.cos(ry), sn = Math.sin(ry);
     // put() بيمرّر كل مقاس على S() (×M) والمواضع لأ، وb.size أصلاً بالمتر النهائي — فالـW()
@@ -2562,7 +2576,7 @@ export function buildMapGeometry(ctx, j) {
     if (!geos.length) continue;
     const merged = geos.length === 1 ? geos[0] : mergeGeometries(geos, false);
     if (!merged) continue;
-    const mesh = new THREE.Mesh(merged, new THREE.MeshLambertMaterial({ vertexColors: true, map: mapFor(kind, 2) }));
+    const mesh = new THREE.Mesh(merged, new THREE.MeshLambertMaterial({ vertexColors: true, map: mapFor(kind, 1) }));
     mesh.castShadow = true; mesh.receiveShadow = true; mesh.userData.kind = kind; mesh.userData.batched = true;
     ctx.worldMeshes.push(mesh); ctx.scene.add(mesh);
     if (geos.length > 1) for (const g of geos) g.dispose();
@@ -2583,6 +2597,11 @@ export function buildMapGeometry(ctx, j) {
       if (nm) {
         const bm = nm.clone();
         bm.vertexColors = true;
+        // ٨٨٨: الـUV بقى بالمتر في الميش المدمج، فتكستشر الحيطة repeat = 1
+        for (const slot of ['map', 'normalMap', 'roughnessMap']) {
+          if (bm[slot] && !(m.userData && m.userData.ground)) { bm[slot] = bm[slot].clone(); bm[slot].repeat.set(1, 1); bm[slot].needsUpdate = true; }
+        }
+        if (bm.normalScale) bm.normalScale.set(0.45, 0.45);
         if (m.userData && m.userData.ground) {
           try {
             const gp = m.geometry && m.geometry.parameters;
