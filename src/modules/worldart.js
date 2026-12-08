@@ -378,22 +378,6 @@ function tuftGeo() {
   return mergeParts(parts, 'tuft');
 }
 
-/* ٩٩٠: عشب طويل اللاعب يخش فيه ويختفي — بلوكات (مش billboard مسطح): ٧ سيقان صندوقية
-   بارتفاعات مختلفة، مجموعة واحدة مدموجة، فـInstancedMesh واحد = draw call واحد. */
-function tallGrassGeo() {
-  const parts = [];
-  const rnd = rngOf(5150);
-  for (let i = 0; i < 7; i++) {
-    const h = 0.80 + rnd() * 0.55;
-    const g = new THREE.BoxGeometry(0.09 + rnd() * 0.05, h, 0.05);
-    g.translate((rnd() - 0.5) * 0.55, h / 2, (rnd() - 0.5) * 0.55);
-    g.rotateZ((rnd() - 0.5) * 0.45);
-    g.rotateY(rnd() * 3.14);
-    parts.push(g);
-  }
-  return mergeParts(parts, 'tallgrass');
-}
-
 function buildSets() {
   S.sets = {};
   // مفردات البير (POI): حجر الطوق + خشب القوائم + سقف قماش
@@ -404,8 +388,7 @@ function buildSets() {
   newSet('barrel', new THREE.CylinderGeometry(0.34, 0.34, 0.95, 8), 0x7a5c3a, { kind: 'metal' });
   newSet('sandbag', new THREE.BoxGeometry(1.0, 0.34, 0.5), 0xb8a074, { kind: 'default', cast: false });
   newSet('rock', new THREE.IcosahedronGeometry(1, 0), 0x9c9184, { kind: 'stone' });
-  newSet('bush', bushGeo(), 0x4A5A38, { kind: 'foliage' });
-  newSet('tallGrass', tallGrassGeo(), 0x6f7d3a, { kind: 'foliage', cast: false });   // ٨٤٩: أخضر باهت غامق زي ببجي
+  newSet('bush', bushGeo(), 0x4A5A38, { kind: 'foliage' });   // ٨٤٩: أخضر باهت غامق زي ببجي
   // ٨١٩: جذع نخلة حقيقي ٣٠–٤٠سم (كان ٣٤–٥٢سم وشكله ٢م في الكادر)
   newSet('palmTrunk', new THREE.CylinderGeometry(0.07, 0.11, 1, 12), 0x8a6844, { kind: 'wood' });
   newSet('palmFrond', palmFrondGeo(), 0x5d7f3c, { kind: 'foliage' });
@@ -1333,19 +1316,6 @@ function build() {
     else put(S.sets.rock, x, 0.05, zz, rr(0, 6.28), rr(.12, .30), rr(.10, .22), rr(.12, .30));
   }
 
-  /* ٩٩٠: بقع عشب طويل — ١٦ بقعة × ~٢٥ خصلة، كلها في InstancedMesh واحد. */
-  for (let p2 = -1; p2 < 16; p2++) {
-    const _fixed = p2 < 0;
-    const cx = _fixed ? 0 : rr(-B * 0.85, B * 0.85), cz = _fixed ? 0 : rr(-B * 0.85, B * 0.85);
-    const n = 18 + Math.floor(R.r() * 14);
-    for (let i = 0; i < n; i++) {
-      const x = cx + (R.r() - 0.5) * (_fixed ? 7 : 9), zz = cz + (R.r() - 0.5) * (_fixed ? 7 : 9);
-      if (blocked(x, zz, 0.5)) continue;
-      put(S.sets.tallGrass, x, 0, zz, rr(0, 6.28), rr(0.9, 1.35), rr(0.9, 1.4), rr(0.9, 1.35));
-    }
-  }
-
-  try { if (typeof window !== 'undefined') window.__GRASSN = (S.sets.tallGrass && S.sets.tallGrass.items.length) || 0; } catch (e) {}
   // ===== ٥) تحويل كل مجموعة لـInstancedMesh =====
   let draws = 0;
   const counts = {};
