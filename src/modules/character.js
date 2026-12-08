@@ -390,8 +390,8 @@ const PBR = {
   mil_goggles: { roughness: 0.12, metalness: 0.55 },   // زجاج/بوليكربونات
   mil_mask:    { roughness: 0.96, metalness: 0.00 },
 };
-const RIM_POW = 2.6, RIM_STR = 0.42;
-const RIM_COL = [0.62, 0.76, 1.0];   // بارد من ورا — يفصل الكتف والراس عن الرمل
+const RIM_POW = 2.6, RIM_STR = 0.15;
+const RIM_COL = [1.0, 0.92, 0.78];   // دافي زي الشمس — يفصل الكتف والراس عن الرمل
 
 const nrmCache = new Map();
 // تكستشرات التفاصيل اللي بتدي القماش/المعدن نسيج بدل اللون الواحد
