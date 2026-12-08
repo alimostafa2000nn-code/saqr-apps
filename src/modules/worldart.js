@@ -828,6 +828,9 @@ function build() {
   const group = new THREE.Group();
   group.name = 'worldart';
   S.group = group;
+  /* ٩٨٦: الجبال بتتبني من بناء الأرض وده بيحصل قبل تحميل خريطة الساحة، فكانت بتفضل بأرقام البلدة.
+     build() بيتنادى بعد ما S.json اتحمّل، فنعيد البناء هنا لو المعرّف اتغيّر (horizonMountains بتقارن المعرّف). */
+  try { if (S.mountains && S.scene) horizonMountains(0); } catch (e) {}
 
   const B = Math.max(60, (j.bounds && j.bounds.max && j.bounds.max[0]) || 125);
   S.zones = makeZones(B); S.bound = B;
@@ -1847,8 +1850,10 @@ function horizonMountains(size) {
   /* ٩٨٣ب: الترتيب كان معكوس — `mapIdFromGlobals` بيرجّع آيدي البلدة القديم بعد ما الماتش
      يبدأ على الساحة، فالحلقة كانت بتتبني بأرقام البلدة (hMul ١، عتامة ١، ألوان فاتحة)
      ومحدش بيلاحظ لأن الشكل قريب. دلوقتي `S.mapId` (الخريطة الشغالة) هو الأول. */
-  const _mid = S.mapId || mapIdFromGlobals(window) || '';
-  if (S.mountains && S.mtnMapId === _mid) return S.mountains;
+  /* ٩٨٦: `S.mapId` لسه ما اتحدّثش وقت بناء الأرض (بيتحدّث بعد الـfetch)، فالحلقة كانت
+     بتتبني بمعرّف البلدة. المصدر الأول بقى معرّف الخريطة المحمّلة نفسها. */
+  const _mid = (S.json && (S.json.id || (S.json.meta && S.json.meta.map_id))) || S.mapId || mapIdFromGlobals(window) || '';
+  if (S.mountains && (_mid ? S.mtnMapId === _mid : true)) return S.mountains;
   if (S.mountains) {
     try {
       S.scene.remove(S.mountains);

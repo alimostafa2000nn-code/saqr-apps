@@ -70,7 +70,7 @@ ok(groundMeshMatches({ width: 60.8, height: 60.8 }, { size: [60.8, 0.1, 60.8], p
 ok(/groundMeshMatches\(x\.geometry && x\.geometry\.parameters, g, x\.position\)/.test(W), 'worldart بيستخدم المطابقة الموحّدة');
 /* ٩٤٣: S.mountains كانت بتتبني مرة واحدة على أول خريطة (map_classic_falcon وقت البوت)
    وتتخزن، فخريطة الساحة كانت بتاخد حلقة البلدة بأرقامها القديمة. */
-ok(/S\.mtnMapId === _mid\) return S\.mountains/.test(W) && /S\.mtnMapId = _mid/.test(W), 'حلقة الجبال بتتبني تاني لو الخريطة اتغيرت');
+ok(/\(_mid \? S\.mtnMapId === _mid : true\)\) return S\.mountains/.test(W) && /S\.mtnMapId = _mid/.test(W), 'حلقة الجبال بتتبني تاني لو الخريطة اتغيرت');
 const P = readFileSync(new URL('../src/modules/props.js', import.meta.url), 'utf8');
 ok(/const _mapId = mapIdFromGlobals\(window\)/.test(P) && /peaksOnMap\(_mapId, half\)/.test(P), 'props.js بيسأل mapterrain قبل ما يبني المخاريط');
 ok(/mtnLookFor\(_mid\)/.test(W) && /opacity: _ml\.opacity/.test(W) && /hMin: l\.hMin \* _ml\.hMul/.test(W), 'horizonMountains بياخد الارتفاع والعتامة من mtnLookFor');

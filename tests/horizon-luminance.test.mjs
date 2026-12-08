@@ -49,12 +49,13 @@ const aces = (c, exp) => {
 const grade = (c) => {   // main.js: gradeLook — بتشتغل في فضاء sRGB
   const l = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
   let d = c.map(x => Math.max(0, Math.min(1, (x - 0.5) * 1.06 + 0.5)));
+  d = d.map((x, i) => x * [0.94, 1.00, 1.06][i]);   // ٩٨٦: توازن أبيض بارد (main.js)
   const t = Math.max(0, Math.min(1, (l - 0.10) / 0.75)), ts = t * t * (3 - 2 * t);
   d = d.map((x, i) => x * [0.955 + 0.09 * ts, 0.985 + 0.02 * ts, 1.045 - 0.08 * ts][i]);
   const s0 = 1 - Math.max(0, Math.min(1, l / 0.32)), ss = s0 * s0 * (3 - 2 * s0);
   d = d.map((x, i) => x + [0.020, 0.015, 0.008][i] * ss);
   const m = Math.max(0, Math.min(1, 1 - Math.abs(l - 0.5) * 2)), k = 1 + 0.10 * m;
-  return d.map(x => Math.max(0, Math.min(1, l + (x - l) * k)));
+  return d.map(x => Math.max(0, Math.min(1, l + (x - l) * k * 0.66)));   // ٩٨٦: تشبّع ×٠٫٦٦ (main.js)
 };
 const chain = (cLin, exp) => { const t = aces(cLin, exp); return grade(t.map(x => srgb(x) / 255)).map(x => Math.round(x * 255)); };
 const lum = (c) => Math.round(0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]);
@@ -93,7 +94,8 @@ ok(mid[2] > mid[0], 'الأفق أزرق مش كريمي (B ' + mid[2] + ' > R '
 const warmSet = +warm[1] + +warm[2] * 1;
 const sunset = chain(horizon(0.10, 0.0, warmSet), 1.0);
 console.log('   أفق الغروب: ' + JSON.stringify(sunset) + ' L=' + lum(sunset) + '  (دفء ' + warmSet.toFixed(2) + ')');
-ok(sunset[0] > sunset[2] + 25, 'الغروب دافي: R−B = ' + (sunset[0] - sunset[2]));
+/* ٩٨٦: التوازن الأبيض البارد (×٠٫٩٤ R، ×١٫٠٦ B) بياكل ~٣ درجات من دفء الغروب — الحدّ بقى ٢٠ */
+ok(sunset[0] > sunset[2] + 20, 'الغروب دافي: R−B = ' + (sunset[0] - sunset[2]));
 ok(lum(sunset) > 110, 'والغروب مش باهت: L=' + lum(sunset));
 
 /* ---- ٥) الكود نفسه ---- */
