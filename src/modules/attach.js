@@ -317,6 +317,10 @@ function kickFix(n) {
 function publishHooks() {
   if (typeof window === 'undefined') return;
   window.__SPREADMUL = (id) => { const m = mods(id); return { h: m.spreadH, v: m.spreadV }; };
+  /* قرار ٨:٠٠ (بإذن): الـHUD محتاج يعرف إيه المركّب على السلاح الحالي — قراءة بس، مفيش أي تغيير سلوك. */
+  window.__ATT = (id) => getAtt(id);
+  window.__SLOTS = SLOTS.map(s => s.key);
+  window.__ATTSET = set;   // بإذن ٨:٠١ — للفحص بس (تركيب مرفقة في ماتش تجربة)
   // تناقص الضرر بالمسافة: مدى السلاح من الاسبيك (٦٠م لو مش موجود) × مدة المرفق
   window.__FALLOFF = (id, dist) => {
     const d = WEAPONS[id] || {};

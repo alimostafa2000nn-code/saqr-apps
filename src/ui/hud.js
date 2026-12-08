@@ -82,7 +82,8 @@ body #wpnfm b{font:800 3.5vh/1 'Almarai','Cairo',system-ui!important;color:#fff!
 body #wpnfm::before{content:"";flex:none;width:2.3vh;height:2.3vh;background-repeat:no-repeat;background-position:center;background-size:100% 100%;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'><path d='M6 .9 8.7 3.6v7.5H3.3V3.6z' fill='%23fff'/></svg>")}
 body #wpnfm:active{transform:scale(.94)!important;background:#ffffff26!important}
 html.lefty body #wpnfm{left:auto!important;right:80.6vw!important}
-#ph-zone .zi{flex:0 0 auto;width:0;height:0;border-left:1.1vmin solid transparent;border-right:1.1vmin solid transparent;border-bottom:1.9vmin solid #ffd34d}
+/* ببجي: سهم أحمر نازل جوه بانير المنطقة الزرقاء — بيقولك تتحرك (كان مثلث أصفر طالع فوق) */
+#ph-zone .zi{flex:0 0 auto;width:0;height:0;border-left:1.2vmin solid transparent;border-right:1.2vmin solid transparent;border-top:2vmin solid #ff4a3d;filter:drop-shadow(0 1px 2px #000a)}
 #ph-time{position:absolute;right:2vmin;top:29.8vmin;white-space:nowrap;min-width:9.2vmin;justify-content:center;display:flex;align-items:center;gap:.6vmin;background:#000000a6;border:1px solid #ffffff33;border-radius:7px;padding:.4vmin 1vmin;font:700 2.3vmin/1 'Cairo',system-ui;color:#ffffffd9;direction:ltr;text-shadow:0 1px 3px #000a}
 #ph-time.low{color:#ff3b3b;border-color:#ff3b3bcc;background:#3a0b0bcc}
 #ph-map{pointer-events:auto}
@@ -213,11 +214,16 @@ html.lefty #ph-fl{right:33vmin;left:auto}
 /* الشنطة على الحرف الشمال فوق العصا، والدوا/القنبلة شمال النار */
 #ph #ph-aux{position:fixed!important;left:0!important;top:0!important;width:0!important;height:0!important;display:block!important;gap:0!important}
 #ph #ph-a-inventory{position:fixed!important;left:${L.inv.cx}%!important;right:auto!important;top:${L.inv.cy}%!important;bottom:auto!important;width:${L.inv.d}vw!important;height:${L.inv.d}vw!important;transform:translate(-50%,-50%)!important;background:#000!important;border:1px solid #ffffffa6!important}   /* الإنفنتوري معتم ١٠٠٪ (شيت المرجع) */
-#ph #ph-a-med{position:fixed!important;left:${L.med.cx}%!important;right:auto!important;top:${L.med.cy}%!important;width:${L.med.d}vh!important;height:${L.med.d}vh!important;transform:translate(-50%,-50%)!important}
+/* زرار الدوا: اتقاس في ماتش — الصحة ٤٠ وبعد الدوسة ٤٠، ومفيش handler.
+   الشفاء كله في الإنفنتوري (باندج/إسعاف/شنطة). زر ميت أسوأ من مفيش زر — مخفي. */
+#ph #ph-a-med{display:none!important;position:fixed!important;left:${L.med.cx}%!important;right:auto!important;top:${L.med.cy}%!important;width:${L.med.d}vh!important;height:${L.med.d}vh!important;transform:translate(-50%,-50%)!important}
 #ph #ph-a-grenade{position:fixed!important;left:45.5vw!important;right:auto!important;top:50vh!important;width:9vh!important;height:9vh!important}
 /* الفريق فوق شمال (ببجي)، والكيل-فيد فوقه */
 #sq-root #sq-squad{left:1.2vw!important;right:auto!important;top:13.4vh!important;bottom:auto!important;width:auto!important;max-height:none!important;overflow:visible!important;background:none!important;display:flex!important;flex-direction:column!important;gap:.4vh!important}
 #sq-root #sq-rows{flex-direction:column!important;gap:.4vh!important;align-items:flex-start!important;max-height:none!important;overflow:visible!important}
+/* قرار ٧:٤٦: عدّاد واحد بس. شيب «×0» بتاع squad.js (بيتحسب هناك عادي، مخفي هنا بس)
+   وسايبين عدّادنا في صف الفريق — إرجاعه سطر واحد. */
+#sq-root #sq-rows>div>span:last-child{display:none!important}
 #sq-root #sq-rows>div{font-size:1.5vh!important;line-height:1.6vh!important;height:2.2vh!important;min-width:13vw!important;display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:.4vw!important;padding:0 .5vw!important;border-radius:3px!important;white-space:nowrap!important;overflow:hidden!important;background:#00000059!important}
 /* حد أسود حوالين نص الـHUD — النص أبيض زي ما هو، بس بيبان على أي خلفية (رمل/سماء/جدار) */
 #ph, #ph *{-webkit-text-stroke:.32px #000000b3;text-shadow:0 1px 2px #000c,0 0 3px #0009}
@@ -229,7 +235,15 @@ html.lefty #ph-fl{right:33vmin;left:auto}
 #ph-xh{position:fixed;left:50%;top:50%;width:3.6vw;height:6.2vh;transform:translate(-50%,-50%);
   pointer-events:none;z-index:70;display:block}
 #ph-xh svg{display:block;width:100%;height:100%;filter:drop-shadow(0 0 .6px #000) drop-shadow(0 0 1px #0009)}
-#ph #ph-kf{position:fixed!important;left:1.2vw!important;top:7vh!important;width:26vw!important;min-width:0!important}
+/* عدد الأحياء: تحت الميني ماب على اليمين (ببجي) */
+/* أتاتشمنتس السلاح: صف أيقونات صغيرة تحت الميني ماب */
+#ph-att{position:fixed;left:84vw;top:28.6vh;display:flex;gap:.45vw;pointer-events:none;z-index:6;direction:ltr}
+#ph-att .at{width:2.7vh;height:2.7vh;border-radius:3px;background:#00000080;border:1px solid #ffffffa6;display:flex;align-items:center;justify-content:center}
+#ph-att .at svg{width:72%;height:72%;display:block}
+#ph-alive{position:fixed;left:84vw;top:23.6vh;display:flex;align-items:baseline;gap:.5vw;pointer-events:none;z-index:6;direction:rtl}
+#ph-alive b{font:800 3.6vh/1 'Teko','Almarai',system-ui;color:#fff;text-shadow:0 2px 0 #000,0 0 8px #000b;letter-spacing:.5px}
+#ph-alive i{font:700 1.7vh/1 'Cairo',system-ui;color:#ffffffcc;font-style:normal;text-shadow:0 1px 2px #000}
+#ph #ph-kf{position:fixed!important;left:1.2vw!important;top:19.5vh!important;width:26vw!important;min-width:0!important}
 /* الصحة تحت النص (ببجي) */
 #sq-root #sq-hp{position:fixed!important;transform:none!important;left:50%!important;margin-left:-15vw!important;bottom:1.65vh!important;top:auto!important;width:30vw!important;height:1.5vh!important;border-radius:3px!important;background:#00000077!important;border:1px solid #00000099!important;padding:0!important}
 #sq-root #ph-hp{position:static!important;height:100%!important;width:100%!important;background:none!important;margin:0!important;padding:0!important}
@@ -255,10 +269,11 @@ html.lefty #ph-fl{right:33vmin;left:auto}
 /* ---- قسم damage feedback: الشاشة الحمرا + قوس اتجاه الإصابة + عدّاد القتلات ---- */
 #ph-dmg{position:fixed;inset:0;pointer-events:none;z-index:7;opacity:0;
  background:radial-gradient(ellipse at center,#0000 65%,#6E1B1B5c 85%,#6E1B1B8a 100%)}
-#ph-arc{position:fixed;left:50%;top:50%;width:0;height:0;pointer-events:none;z-index:7;opacity:0;transition:opacity .18s linear}
-#ph-arc .a{position:absolute;left:-45px;top:-90px;width:90px;height:90px;box-sizing:border-box;
- border-radius:90px 90px 0 0;border-top:4px solid #c8342c;border-left:2px solid #c8342c88;border-right:2px solid #c8342c88;
- filter:drop-shadow(0 0 6px #6E1B1Bcc)}
+#ph-arc{position:fixed;left:50%;top:50%;width:0;height:0;pointer-events:none;z-index:7;opacity:1}
+/* مؤشر اتجاه الضرب (ببجي): قوس رفيع أبيض شبه شفاف، نصف قطره ~٧٠px على ٥٤٠p،
+   بيغطي ٥٠° بس، وبيختفي في نص ثانية. اتنين مع بعض لو جالك ضرب من ناحيتين. */
+#ph-arc i{position:absolute;left:-13vmin;top:-13vmin;width:26vmin;height:26vmin;opacity:0;display:block}
+#ph-arc svg{width:100%;height:100%;display:block;overflow:visible}
 /* ٧٦٠: لحظة كسر الخوذة/السترة — ومضة على الحواف + لافتة صغيرة */
 #ph-armflash{position:fixed;inset:0;pointer-events:none;z-index:8;opacity:0;
  background:radial-gradient(ellipse at center,#0000 50%,#cfd6dd66 88%,#eef2f5aa 100%)}
@@ -360,6 +375,7 @@ export function initHud(opts) {
     window.__PHHURT = (n, from) => { hudHurt(n, from); return { total: HURT.total, lvl: HURT.lvl }; };
     window.__PHHURTSTATS = () => ({ total: HURT.total, lvl: HURT.lvl, last: HURT.last, arcDeg: HURT.arcDeg,
       vigOpacity: el.dmg ? (+el.dmg.style.opacity || 0) : 0, arcOpacity: el.arc ? (+el.arc.style.opacity || 0) : 0 });
+    window.__KF = (k, v, w) => { try { el.killFeed(k, v, w); } catch (e) {} };
   } catch (e) {}
 
   // قرار ١٢:٢٦: بانل النتيجة بقى ظاهر (شريط ببجي فوق) — الـObserver اللي كان بيمسح #modehud اتشال
@@ -504,8 +520,84 @@ export function initHud(opts) {
 
   // قسم damage feedback — ملكي: الشاشة الحمرا + قوس الاتجاه + عدّاد القتلات
   const dmgEl = mk('div', 'ph-dmg'); root.appendChild(dmgEl); el.dmg = dmgEl;
-  const arcEl = mk('div', 'ph-arc'); arcEl.innerHTML = '<i class="a"></i>'; root.appendChild(arcEl); el.arc = arcEl;
+  const ARC_HTML = '<i><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="34.9 217" transform="rotate(-115 50 50)"/></svg></i>';
+  const arcEl = mk('div', 'ph-arc'); arcEl.innerHTML = ARC_HTML + ARC_HTML; root.appendChild(arcEl); el.arc = arcEl;
   const kfc = mk('div'); kfc.id = 'ph-kfcnt'; kfc.textContent = ''; root.appendChild(kfc); el.kfcnt = kfc;
+  /* ===== كيل-فيد (ببجي: اسم ضرب اسم بسلاح، فوق شمال) =====
+     الـCSS كان موجود من زمان بس مفيش عنصر ولا كود بيبني صفوف — ده اللي بيبنيه.
+     اللي بيغذّيه هو حدث القتل بره hud.js (main.js) — دالة عامة: killFeed(killer, victim, weapon). */
+  const kfEl = mk('div'); kfEl.id = 'ph-kf'; root.appendChild(kfEl); el.kf = kfEl;
+  /* ===== عدد الأحياء جنب الميني ماب (ببجي: رقم واحد كبير) ===== */
+  /* ===== أتاتشمنتس السلاح الحالي تحت الميني ماب (ببجي) ===== */
+  const attEl = mk('div'); attEl.id = 'ph-att'; root.appendChild(attEl); el.att = attEl;
+  const ATT_ICON = {
+    optic: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="none" stroke="#fff" stroke-width="2"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>',
+    muzzle: '<svg viewBox="0 0 24 24"><rect x="7" y="8" width="10" height="8" rx="3" fill="none" stroke="#fff" stroke-width="2"/><path d="M4 12h3M17 12h3" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>',
+    grip: '<svg viewBox="0 0 24 24"><path d="M9 4v9l3 7 3-7V4" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>',
+    mag: '<svg viewBox="0 0 24 24"><path d="M8 4h8v10l-3 6h-2l-3-6z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>',
+    stock: '<svg viewBox="0 0 24 24"><path d="M4 9h9l7-3v12l-7-3H4z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>',
+    laser: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="#fff"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>',
+    light: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="none" stroke="#fff" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>'
+  };
+  let attSig = '';
+  setInterval(() => {
+    try {
+      const A = (typeof window !== 'undefined') ? window.__ATT : null;
+      if (!A) return;
+      const P = (typeof window !== 'undefined' && window.__PLAYER && window.__PLAYER.P) || null;
+      let wid = null;
+      try { if (window.__WPN && window.__WPN.state) wid = (window.__WPN.state() || {}).id || null; } catch (e) {}
+      if (!wid) wid = (window.__W && window.__W.id) || (P && (P.wid || P.weaponId)) || null;
+      if (!wid) return;
+      const m = A(wid) || {};
+      const keys = (window.__SLOTS || Object.keys(m)).filter(k => m[k]);
+      const sig = wid + '|' + keys.map(k => k + ':' + m[k]).join(',');
+      if (sig === attSig) return;
+      attSig = sig;
+      attEl.innerHTML = keys.map(k => '<i class="at" title="' + m[k] + '">' + (ATT_ICON[k] || '') + '</i>').join('');
+    } catch (e) {}
+  }, 600);
+  const aliveEl = mk('div'); aliveEl.id = 'ph-alive';
+  aliveEl.innerHTML = '<b>0</b><i>أحياء</i>';
+  root.appendChild(aliveEl); el.alive = aliveEl;
+  const aliveNum = aliveEl.querySelector('b');
+  setInterval(() => {
+    try {
+      /* أونلاين الأول: عدد لاعيبة الغرفة من netplay (window.__NET.state().players).
+         لو مفيش غرفة، نعدّ البوتات الحية + اللاعب. */
+      let total = -1;
+      try {
+        const NET = (typeof window !== 'undefined') ? window.__NET : null;
+        if (NET && NET.state) {
+          const st = NET.state();
+          if (st && st.players && st.players.length) total = st.players.length;
+        }
+      } catch (e) {}
+      if (total < 0) {
+        const T = (typeof window !== 'undefined') ? window.__T : null;
+        let n = 0;
+        if (T && T.bots) n = (T.bots || []).filter(b => b && b.alive !== false).length;
+        else if (T && T.botsState) n = (T.botsState() || []).filter(b => b && b.alive !== false).length;
+        const P = (typeof window !== 'undefined' && window.__PLAYER && window.__PLAYER.P) || null;
+        total = n + (P && !P.dead ? 1 : 0);
+      }
+      const txt = String(total);
+      if (aliveNum.textContent !== txt) aliveNum.textContent = txt;
+    } catch (e) {}
+  }, 500);
+  el.killFeed = function (killer, victim, weapon) {
+    try {
+      const row = document.createElement('div'); row.className = 'row';
+      const k = document.createElement('b'); k.className = 'a'; k.textContent = String(killer || '—');
+      const w = document.createElement('span'); w.className = 'w'; w.textContent = String(weapon || '');
+      const v = document.createElement('b'); v.className = 'e'; v.textContent = String(victim || '—');
+      row.appendChild(k); if (weapon) row.appendChild(w); row.appendChild(v);
+      for (const old of kfEl.children) old.classList.add('old');
+      kfEl.prepend(row);
+      while (kfEl.children.length > 5) kfEl.lastElementChild.remove();
+      setTimeout(() => { try { row.remove(); } catch (e) {} }, 8000);
+    } catch (e) {}
+  };
   // كسر الدرع/الخوذة: ومضة + لافتة (بتتنادى من lootinv.absorb)
   const armF = mk('div'); armF.id = 'ph-armflash'; root.appendChild(armF); el.armFlash = armF;
   const armT = mk('div'); armT.id = 'ph-armtx'; armT.textContent = ''; root.appendChild(armT); el.armTx = armT;
@@ -1306,9 +1398,9 @@ export function wireHudEvents() {
 // ---- damage feedback: الشاشة الحمرا + قوس اتجاه الإصابة --------------------
 // المواصفات: vignette من عيلة #6E1B1B، شفافية بتزيد مع قرب الدم، بتختفي بعد
 // ~٢ث من آخر إصابة، وومضة أقوى أول ٠.١٤ث. القوس ~٩٠px من مركز الشاشة وبيتلاشى في ~١.٥ث.
-const VIG_FADE = 2000, ARC_FADE = 1500, ARC_R = 90;
-const HURT = { last: 0, lvl: 0, arcT: 0, arcDeg: 0, total: 0 };
-export const HURT_SPEC = { fadeMs: VIG_FADE, arcFadeMs: ARC_FADE, radiusPx: ARC_R, color: '#6E1B1B', arcColor: '#c8342c' };
+const VIG_FADE = 2000, ARC_FADE = 500, ARC_R = 70;
+const HURT = { last: 0, lvl: 0, arcT: 0, arcDeg: 0, total: 0, arcs: null };
+export const HURT_SPEC = { fadeMs: VIG_FADE, arcFadeMs: ARC_FADE, radiusPx: ARC_R, color: '#6E1B1B', arcColor: '#ffffff' };
 
 // زاوية اللي ضربك بالنسبة لاتجاه نظرك: ٠ = قدامك، +٩٠ = على يمينك، ١٨٠ = وراك.
 export function hudArcAngle(from, P, yaw) {
@@ -1337,7 +1429,15 @@ export function hudHurt(damage, from) {
   const src = from || (typeof window !== 'undefined' ? window.__PHHITFROM : null);
   const P = (typeof window !== 'undefined' && window.__PLAYER && window.__PLAYER.P) || lastP;
   const a = hudArcAngle(src, P, camYaw());
-  if (a != null) { HURT.arcT = now; HURT.arcDeg = a; }
+  if (a != null) {
+    HURT.arcT = now; HURT.arcDeg = a;
+    if (el.arc) {
+      if (!HURT.arcs) HURT.arcs = [...el.arc.children].map(c => ({ el: c, t: 0, deg: 0 }));
+      const free = HURT.arcs.filter(x => !x.t || now - x.t >= ARC_FADE)
+        .concat(HURT.arcs.slice().sort((x, y) => x.t - y.t))[0];
+      if (free) { free.t = now; free.deg = a; }
+    }
+  }
   tickHurt(now);
 }
 
@@ -1352,11 +1452,14 @@ function tickHurt(now) {
     el.dmg.style.opacity = op.toFixed(3);
   }
   if (el.arc) {
-    const ta = now - HURT.arcT;
-    if (HURT.arcT && ta < ARC_FADE) {
-      el.arc.style.opacity = (0.9 * (1 - ta / ARC_FADE)).toFixed(3);
-      el.arc.style.transform = 'rotate(' + HURT.arcDeg.toFixed(1) + 'deg)';
-    } else if (el.arc.style.opacity !== '0') el.arc.style.opacity = '0';
+    if (!HURT.arcs) HURT.arcs = [...el.arc.children].map(c => ({ el: c, t: 0, deg: 0 }));
+    for (const A of HURT.arcs) {
+      const ta = A.t ? now - A.t : 1e9;
+      if (A.t && ta < ARC_FADE) {
+        A.el.style.opacity = (1 - ta / ARC_FADE).toFixed(3);
+        A.el.style.transform = 'rotate(' + A.deg.toFixed(1) + 'deg)';
+      } else if (A.el.style.opacity !== '0') A.el.style.opacity = '0';
+    }
   }
   if (el.kfcnt) {
     /* قرار ٧:٤٠: العدّاد جوّه بانل الفريق جنب «البقاء»، مش طاير في الشاشة.

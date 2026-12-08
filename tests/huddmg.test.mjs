@@ -29,14 +29,15 @@ test('زاوية القوس: من غير مصدر أو من غير لاعب = nu
   assert.equal(hudArcAngle({ x: 1, z: 1 }, null, 0), null);
   assert.equal(hudArcAngle({ x: 0, z: 0 }, { x: 0, z: 0 }, 0), null);   // نفس المكان
 });
-test('مواصفات: fade ٢ث، قوس ١.٥ث و٩٠px، لون #6E1B1B', () => {
+test('مواصفات: طبقة الدم ٢ث، القوس ٠.٥ث و٧٠px، أبيض فوق #6E1B1B', () => {
   assert.equal(HURT_SPEC.fadeMs, 2000);
-  assert.equal(HURT_SPEC.arcFadeMs, 1500);
-  assert.equal(HURT_SPEC.radiusPx, 90);
+  assert.equal(HURT_SPEC.arcFadeMs, 500);
+  assert.equal(HURT_SPEC.radiusPx, 70);
   assert.equal(HURT_SPEC.color, '#6E1B1B');
+  assert.equal(HURT_SPEC.arcColor, '#ffffff');
 });
 test('CSS: طبقة الدم والقوس وعدّاد القتلات موجودين', () => {
-  for (const sel of ['#ph-dmg{', '#ph-arc{', '#ph-arc .a{', '#ph-kfcnt{']) {
+  for (const sel of ['#ph-dmg{', '#ph-arc{', '#ph-arc i{', '#ph-kfcnt{']) {
     assert.ok(CSS_SRC.includes(sel), 'ناقص ' + sel);
   }
   assert.ok(/#ph-dmg\{[^}]*#6E1B1B/.test(CSS_SRC), 'الدم لازم من عيلة #6E1B1B');
