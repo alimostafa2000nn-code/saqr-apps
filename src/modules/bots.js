@@ -1793,6 +1793,42 @@ function updateTags() {
   }
 }
 
+/* ٩٨٦: ظل بلوب لكل بوت — البوتات كانت castShadow=false (bots.js:447) والبلوب في
+   lighting.js بيتحدّث للاعب بس، فكل البوتات كانت بتطير. بلوب بمثلثين لكل بوت بنفس
+   خامة بلوب اللاعب (opacity 0.62)، مربوط كطفل في ميش البوت فبيتحرك معاه تلقائي. */
+let _bBlobMat = null;
+function botBlobMat(){
+  if (_bBlobMat) return _bBlobMat;
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+  const g2 = cv.getContext('2d');
+  const gr = g2.createRadialGradient(64, 64, 4, 64, 64, 62);
+  gr.addColorStop(0, 'rgba(0,0,0,0.85)');
+  gr.addColorStop(0.55, 'rgba(0,0,0,0.42)');
+  gr.addColorStop(1, 'rgba(0,0,0,0)');
+  g2.fillStyle = gr; g2.fillRect(0, 0, 128, 128);
+  _bBlobMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, opacity: 0.62 });
+  _bBlobMat.polygonOffset = true; _bBlobMat.polygonOffsetFactor = -4; _bBlobMat.polygonOffsetUnits = -4;
+  return _bBlobMat;
+}
+function ensureBotBlob(b){
+  if (!b || b._blob || !b.m) return;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), botBlobMat());
+  m.rotation.x = -Math.PI / 2; m.renderOrder = 2; m.frustumCulled = false;
+  m.position.set(0, -(STAND_Y + 0.25) + 0.03, 0);
+  b.m.add(m); b._blob = m;
+}
+function updateBotBlob(b, cam){
+  if (!b || !b.m) return;
+  ensureBotBlob(b);
+  const bl = b._blob; if (!bl) return;
+  let vis = !!b.alive && b.hp > 0;
+  if (vis && cam && cam.position) {
+    const dx = b.m.position.x - cam.position.x, dz = b.m.position.z - cam.position.z;
+    if (dx * dx + dz * dz > 1600) vis = false;      // أبعد من ٤٠ متر: مش باين أصلًا
+  }
+  if (bl.visible !== vis) bl.visible = vis;
+}
+
 function updateState(dt, P) {
   if (!S || !S.enabled) return;
   if (P) S.player = P;
@@ -1800,7 +1836,9 @@ function updateState(dt, P) {
   S.t += d * 1000;
   const now = S.t;
   S.now = now;
+  const _cam = (typeof window !== 'undefined' && window.__CAMOBJ) || null;
   for (const b of S.bots) {
+    try { updateBotBlob(b, _cam); } catch (e) {}
     // أي خطأ في بوت واحد ما يوقفش اللعبة كلها: بنتلقطه ونكمّل باقي البوتات
     try {
     if (!b.alive) { maybeRespawn(b, now); continue; }
