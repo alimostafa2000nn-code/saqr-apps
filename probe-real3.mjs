@@ -49,11 +49,12 @@ try {
 
   // ٦) استنى العالم
   let st = null;
-  for (let i = 0; i < 30; i++) {
-    await sleep(2000);
+  for (let i = 0; i < 20; i++) {
+    await sleep(1500);
     st = await p.evaluate(() => ({ player: !!(window.__PLAYER && window.__PLAYER.P), mapinfo: (window.__MAPINFO ? window.__MAPINFO() : null), y: (window.__PLAYER && window.__PLAYER.P ? +window.__PLAYER.P.y.toFixed(2) : null), phase: (window.__PHASE ? window.__PHASE() : null), panel: !!document.querySelector('#modes-flow') && document.querySelector('#modes-flow').style.display, desc: (window.__DESC && window.__DESC.state ? window.__DESC.state() : null) }));
     console.log('WAIT', i, JSON.stringify(st));
-    if (st.player && st.mapinfo && st.y !== null && st.y < 3 && !st.desc) break;
+    /* الكائن __DESC بيفضل موجود (phase idle) — الشرط على الأرض والقراءة بس */
+    if (st.player && st.mapinfo && st.y !== null && st.y < 3) break;
   }
   await sleep(3000);
   const shotA = OUT + '-tps.png';
