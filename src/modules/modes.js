@@ -3196,9 +3196,19 @@ function create(ctx) {
           const _ref = (typeof window !== 'undefined' && window.__PLAYER && window.__PLAYER.P) || me || null;
           const ex = e.x - (_ref ? _ref.x : 0), ez = e.z - (_ref ? _ref.z : 0);
           const _fd = Math.hypot(ex, ez);
-          /* ببجي: اسم العدو يظهر قريب (١٠م) أو وقت التصويب عليه بس */
+          /* ببجي: اسم العدو **مش** بيظهر لمجرد إنه قريب. بيظهر في حالتين بس:
+             ١) التصويب واقع عليه (ADS/سكوب + المخروط في نص الشاشة)، أو
+             ٢) اتضرب من شوية (٢.٥ ثانية) — بنعرفها من نزول الـhp بين قراءتين. */
           const _ads = !!(typeof window !== 'undefined' && window.__PLAYER && window.__PLAYER.P && (window.__PLAYER.P.ads || window.__PLAYER.P.scoped));
-          const _show = _fd <= 10 || (_ads && _fd <= 60 && foeAimedAt(e, camOf(), (typeof window !== 'undefined' ? window.innerWidth : 900), (typeof window !== 'undefined' ? window.innerHeight : 560)));
+          const _now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+          const _hp = (MARKS.hp || (MARKS.hp = {}));
+          if (typeof e.hp === 'number') {
+            const _pv = _hp['v' + e.id];
+            if (typeof _pv === 'number' && e.hp < _pv) _hp['t' + e.id] = _now;
+            _hp['v' + e.id] = e.hp;
+          }
+          const _hit = (_now - (_hp['t' + e.id] || 0)) < 2500;
+          const _show = _hit || (_ads && _fd <= 120 && foeAimedAt(e, camOf(), (typeof window !== 'undefined' ? window.innerWidth : 900), (typeof window !== 'undefined' ? window.innerHeight : 560)));
           if (_show) {
             const cn = botCustomAt('foe' + foeSlot);
             foeSlot++;
