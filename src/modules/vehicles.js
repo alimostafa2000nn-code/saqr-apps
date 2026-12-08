@@ -374,6 +374,30 @@ function addDetailKit(src, spec) {
       }
       /* خط كبوت أفقي */
       box(W * 0.60, 0.014, 0.018, cx, y0 + H * 0.55, zf + L * 0.21, DET.trim2); n++;
+      /* ===== الوش الأمامي ===== */
+      /* ملاحظة: كيت الأساس بيحط الصندم/الشبكة على zf+0.11 — جوّه الهيكل المقفول،
+         فمش بيبانوا على الموديلات الصغيرة. هنا بنحطهم بارزين برّه وش المقدمة. */
+      const fz = zf - 0.012;
+      const lightCol = 0xfff4cf, lensCol = 0x2a2f36;
+      for (const sgn of [-1, 1]) {
+        const hl = box(0.21, 0.13, 0.04, cx + sgn * W * 0.30, y0 + H * 0.52, fz, lightCol);
+        hl.userData.light = 1; n++;
+        box(0.11, 0.07, 0.02, cx + sgn * W * 0.30, y0 + H * 0.52, fz - 0.025, lensCol); n++;
+      }
+      /* شبكة في النص بين الفوانيس + ٣ شرايح */
+      box(W * 0.34, 0.17, 0.035, cx, y0 + H * 0.48, fz, DET.trim); n++;
+      for (let i = 0; i < 3; i++) box(W * 0.30, 0.018, 0.045, cx, y0 + H * 0.44 + i * 0.045, fz - 0.004, DET.trim2), n++;
+      /* صدام أفتح من البودي وبارز */
+      const bumpCol = paint.clone().lerp(new THREE.Color(0xffffff), 0.35).getHex();
+      box(W * 0.88, 0.12, 0.07, cx, y0 + 0.30, fz - 0.02, bumpCol); n++;
+      /* خطين كبوت طوليين من الزجاج للشبكة */
+      const hoodZ0 = gb ? gb.min.z - 0.02 : cz - L * 0.10, hoodZ1 = zf + 0.10;
+      const hoodL = Math.max(0.18, hoodZ0 - hoodZ1);
+      for (const sgn of [-1, 1]) {
+        box(0.020, 0.014, hoodL, cx + sgn * W * 0.17, y0 + H * 0.56, (hoodZ0 + hoodZ1) / 2, DET.trim2); n++;
+      }
+      /* لوحة أمامية صغيرة تحت الصدام */
+      box(0.26, 0.09, 0.02, cx, y0 + 0.19, fz - 0.03, 0xd9d9cf); n++;
       /* ===== الوش الخلفي (اللاعب بيشوفه أكتر حاجة) ===== */
       const rz = zr - 0.005;
       /* ١) فوانيس خلفية مربعة بارزة */
