@@ -6,7 +6,7 @@ let pass = 0, fail = 0;
 const ok = (c, m) => { c ? (pass++, console.log('PASS', m)) : (fail++, console.log('FAIL', m)); };
 ok(/function breakTiling\(mat, o\)/.test(src), 'breakTiling موجودة');
 ok(/breakTiling\(mat, \{ seed: 3 \}\)/.test(src), 'متركّبة على مادة wa_ground_overlay');
-ok(/ov_userData = \{ pbr: 'grass', rep: _grep, bt: true \}/.test(src), 'الطبقة مسجّلة إنها مكسورة التكرار');
+ok(/ov_userData = \{ pbr: _green \? 'grass' : 'ground', rep: _grep, bt: true/.test(src), 'الطبقة مسجّلة إنها مكسورة التكرار');
 const warp = src.match(/o\.warp === undefined \? ([\d.]+) : o\.warp/);
 const lum = src.match(/o\.lum === undefined \? ([\d.]+) : o\.lum/);
 const cell = src.match(/o\.cell === undefined \? 1 \/ ([\d.]+) : o\.cell/);

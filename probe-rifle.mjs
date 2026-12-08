@@ -8,7 +8,7 @@ const srv=http.createServer((q,r)=>{let u=decodeURIComponent(q.url.split('?')[0]
 await new Promise(res=>srv.listen(PORT,res));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const MEAS=`(()=>{ const pm=window.__PMODEL&&window.__PMODEL(); const out={pm:!!pm};
-  if(!pm){ out.state=(window.__PM?window.__PM():null); return out; }
+  if(!pm){ out.state=(window.__PM?window.__PM():null); return JSON.stringify(out); }
   const V=pm.position.constructor;
   const g=pm.userData&&pm.userData.heldGun;
   const bones={}; pm.traverse(o=>{ if(o.isBone&&/^hand_|^forearm_/.test(o.name)) bones[o.name]=o; });
@@ -21,8 +21,8 @@ const MEAS=`(()=>{ const pm=window.__PMODEL&&window.__PMODEL(); const out={pm:!!
     out.gunParent=g.parent?g.parent.name||g.parent.type:null;
     const bb=new (window.THREE_BOX||Object)(); }
   out.bones=Object.keys(bones);
-  out.heldHand=pm.userData&&pm.userData.heldHand||null;
-  return out; })()`;
+  out.heldHand=String((pm.userData&&pm.userData.heldHand&&pm.userData.heldHand.name)||null);
+  return JSON.stringify(out); })()`;
 const MEASFN=new Function('return ('+MEAS+')');
 const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',protocolTimeout:150000,
   args:['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader','--window-size=915,412']});

@@ -1216,10 +1216,15 @@ function buildGroundOverlay(j, B) {
   }
   const blds = (j.buildings || []).map(b => [b.position[0], b.position[2], Math.max(b.size[0], b.size[2]) / 2 + 2.5]);
   const noise = (x, z) => Math.sin(x * 0.07 + 1.3) * Math.cos(z * 0.055 - 0.7) * 0.5 + Math.sin((x + z) * 0.021) * 0.5;
+  // ٨٧٥: الطبقة دي كانت عشب أخضر مثبّت على كل خريطة. على خريطة رمل بتبقى أكبر سطح في الكادر
+  // وبتدهن الصحرا أخضر بـ٩٦٪ عتامة (المقاس على نفس البقعة: ٨٧,٧٩,٦١ من غيرها → ٦٩,٧٢,٥٣ معاها،
+  // يعني G بقى فوق R). دلوقتي بتيجي من مادة الأرض بتاعة الخريطة نفسها: رمل→رمل، عشب→عشب.
+  const _gk = ((j.ground || []).find(x => x.id === 'ground_main') || (j.ground || [])[0] || {}).material || 'sand';
+  const _green = /grass|foliage|green|moss/i.test(_gk);
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i);
     let lum = 1.00 + noise(x, z) * 0.16 + (rnd() - 0.5) * 0.05;   // ٨٧٠: ٠٫١٠ ← ٠٫١٦ (تفاوت أكبر بين البلاطات)
-    let r = 0.56, g = 0.78, bl = 0.38;                       // ٨٠٢: أساس عشب أخضر
+    let r = _green ? 0.56 : 0.55, g = _green ? 0.78 : 0.50, bl = _green ? 0.38 : 0.39;   // ٨٧٥: ٠٨٠٢ عشب · رمل للخرايط الرملية
     const dn = noise(x * 0.22 + 3, z * 0.22 - 9);
     if (dn > 0.42) {                                        // بقع ترابية جوه العشب
       const k2 = Math.min(1, (dn - 0.42) * 2.4);
@@ -1260,7 +1265,7 @@ function buildGroundOverlay(j, B) {
   const _grep = Math.max(4, Math.round(size / 8));
   const _L = new THREE.TextureLoader();
   const _pbr = (slot, srgb) => {
-    const t = _L.load('textures/pbr/grass_' + slot + '.jpg');
+    const t = _L.load('textures/pbr/' + (_green ? 'grass_' : 'ground_') + slot + '.jpg');   // ٨٧٥
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(_grep, _grep);
     if (srgb && THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
     try { t.anisotropy = S.renderer ? S.renderer.capabilities.getMaxAnisotropy() : 8; } catch (e) {}
@@ -1274,12 +1279,12 @@ function buildGroundOverlay(j, B) {
     // على زاوية النظر القريبة (٤٤٪ من بكسلات الكادر تحت كانت أبيض ٢٤٦+)
     roughness: 0.97, metalness: 0.0,
     // ٨٤٩: رفعة زيتونية بسيطة عشان العشب ما يفضلش غامق (الـmap بيضرب في اللون فمش ينفع نفتّح بالـcolor)
-    emissive: new THREE.Color(0x64665E), emissiveIntensity: 0.45,
-    vertexColors: true, transparent: true, opacity: 0.96, color: 0xffffff,
+    emissive: new THREE.Color(_green ? 0x64665E : 0x6a6154), emissiveIntensity: _green ? 0.45 : 0.25,   // ٨٧٥
+    vertexColors: true, transparent: true, opacity: _green ? 0.96 : 0.50, color: 0xffffff,   // ٨٧٥: الرمل ٠٫٥٠ مش ٠٫٩٦
     depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
   });
   breakTiling(mat, { seed: 3 });   // ٨٧٠: البلاطة ٨م مش هتبان كشبكة
-  ov_userData = { pbr: 'grass', rep: _grep, bt: true };
+  ov_userData = { pbr: _green ? 'grass' : 'ground', rep: _grep, bt: true, kind: _gk };
   const ov = new THREE.Mesh(geo, mat);
   ov.userData = Object.assign({}, ov_userData);
   ov.position.y = 0.035;

@@ -68,11 +68,29 @@ try{
       g.fillStyle='rgba(0,0,0,0.7)'; g.fillRect(10,662,g.measureText(S).width+18,36);
       g.fillStyle='#00ff88'; g.fillText(S,18,694);
       url=c2.toDataURL('image/jpeg',0.9);
-      res({d:url, clear:+best.score.toFixed(2), cam:[+cam.position.x.toFixed(1),+cam.position.z.toFixed(1)], pos:[Math.round(P.x),Math.round(P.z)]});
+      res({d:url, cur:(window.__PM?window.__PM().cur:null), gunVis:(function(){const pm=window.__PMODEL&&window.__PMODEL(); const gg=pm&&pm.userData&&pm.userData.heldGun; return gg?!!gg.visible:null})(), clear:+best.score.toFixed(2), cam:[+cam.position.x.toFixed(1),+cam.position.z.toFixed(1)], pos:[Math.round(P.x),Math.round(P.z)]});
     }catch(e){ res({err:String(e).slice(0,160)}); } }); }), STAMP+' | '+id);
     if(shot.err){ console.log('ERR', id, shot.err); continue; }
     const f=OUT+'-'+id.replace('dance_','')+'.jpg';
     fs.writeFileSync(f, Buffer.from(shot.d.split(',')[1],'base64'));
-    console.log('OK', id, JSON.stringify(r), 'clear='+shot.clear, 'cam='+JSON.stringify(shot.cam), 'pos='+JSON.stringify(shot.pos), f);
+    console.log('OK', id, JSON.stringify(r), 'cur='+shot.cur, 'gunVis='+shot.gunVis, 'clear='+shot.clear, 'cam='+JSON.stringify(shot.cam), 'pos='+JSON.stringify(shot.pos), f);
   }
+  // لقطة "بعد": بعد ما آخر إيموت يخلص، السلاح لازم يرجع
+  await sleep(4200);
+  const after=await p.evaluate((S)=>new Promise(res=>{ requestAnimationFrame(()=>{ try{
+    const ws=window.__WS,ren=window.__REN,cam=window.__CAMOBJ,P=window.__PLAYER.P;
+    try{ren.setPixelRatio(1);}catch(e){} ren.setSize(1280,720,false);
+    cam.aspect=1280/720; cam.fov=45;
+    const ux=0.7, uz=0.7, D=3.8;
+    cam.position.set(P.x+ux*D, 1.35, P.z+uz*D); cam.lookAt(P.x, 0.95, P.z);
+    cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
+    ren.render(ws,cam);
+    const c2=document.createElement('canvas'); c2.width=1280; c2.height=720;
+    const g=c2.getContext('2d'); g.drawImage(ren.domElement,0,0,1280,720);
+    g.font='bold 21px monospace'; g.textBaseline='bottom';
+    g.fillStyle='rgba(0,0,0,0.7)'; g.fillRect(10,662,g.measureText(S).width+18,36);
+    g.fillStyle='#00ff88'; g.fillText(S,18,694);
+    res({d:c2.toDataURL('image/jpeg',0.9), cur:(window.__PM?window.__PM().cur:null), gunVis:(function(){const pm=window.__PMODEL&&window.__PMODEL(); const gg=pm&&pm.userData&&pm.userData.heldGun; return gg?!!gg.visible:null})()});
+  }catch(e){ res({err:String(e).slice(0,160)}); } }); }), STAMP+' | after-emote');
+  if(!after.err){ fs.writeFileSync(OUT+'-after.jpg', Buffer.from(after.d.split(',')[1],'base64')); console.log('OK after', 'cur='+after.cur, 'gunVis='+after.gunVis, OUT+'-after.jpg'); }
 } finally { await b.close(); srv.close(); }
