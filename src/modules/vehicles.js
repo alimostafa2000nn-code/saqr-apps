@@ -264,7 +264,91 @@ function bakeList(ref, meshes) {
 
 const WHEEL_NAMES = ['wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr', 'wheel_front', 'wheel_rear'];
 
+/* ---------- تفاصيل الشكل (١١٣١) ----------
+   الشكوى: العربية شكلها صندوق فلات بلون واحد. الكلام ده كان صح: البودي بيتعمل من مقطع
+   واحد بلون الدهان، فمفيش أبواب ولا شبابيك ولا صندم ولا مصابيح على الموديلات الإجرائية.
+   الكيت ده بيضيفهم لكل عربية قبل الدمج، فبيتشربوا في `veh_body`/`veh_glass` — يعني
+   تفاصيل أكتر بـصفر draw calls زيادة.
+   المكان مش تخمين: كرسي السواق (`spec.eye`) هو مرساة الكاب، وbbox الموديل هو الحدود. */
+const DET = {
+  trim: 0x1a1c1f, trim2: 0x3a3d42, head: 0xfff4cf, tail: 0xc0392b,
+  glass: 0x141a22, chrome: 0x9aa0a6,
+};
+function addDetailKit(src, spec) {
+  try {
+    if (!spec || spec.noDetail) return 0;
+    if (spec.bike || spec.cls === 'bike' || spec.cls === 'armored') return 0;
+    const bb = new THREE.Box3().setFromObject(src);
+    if (!isFinite(bb.min.x) || !isFinite(bb.max.z)) return 0;
+    const W = bb.max.x - bb.min.x, L = bb.max.z - bb.min.z;
+    const y0 = bb.min.y, y1 = bb.max.y, H = Math.max(0.5, y1 - y0);
+    if (W < 1.0 || L < 2.0) return 0;
+    const cx = (bb.max.x + bb.min.x) / 2, cz = (bb.max.z + bb.min.z) / 2;
+    const bw = W / 2 * 0.86;
+    const paint = new THREE.Color(spec.paint == null ? 0x6d7a49 : spec.paint);
+    const seam = paint.clone().multiplyScalar(0.45);
+    const zf = bb.min.z, zr = bb.max.z;
+    let gb = null;
+    try {
+      const gs = [];
+      src.traverse((o) => { if (o.isMesh && o.material && o.material.transparent) gs.push(o); });
+      if (gs.length) {
+        gb = new THREE.Box3();
+        for (const m of gs) gb.union(new THREE.Box3().setFromObject(m));
+        if (!isFinite(gb.min.x)) gb = null;
+      }
+    } catch (e) { gb = null; }
+    const hasGlass = !!gb;
+    const eye = spec.eye || [0, y0 + H * 0.7, cz];
+    const cabZ = gb ? (gb.min.z + gb.max.z) / 2
+                    : Math.min(Math.max(eye[2], zf + L * 0.22), zr - L * 0.30);
+    const cabBot = gb ? gb.min.y : y0 + H * 0.55;
+    const box = (w, h, d, x, y, z, c, glass) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d),
+        glass ? new THREE.MeshLambertMaterial({ color: c, transparent: true, opacity: 0.55 })
+              : new THREE.MeshLambertMaterial({ color: c }));
+      m.position.set(x, y, z);
+      m.castShadow = false; m.receiveShadow = false;
+      src.add(m);
+      return m;
+    };
+    let n = 0;
+    const bumpW = Math.min(W * 0.78, bw * 2 + 0.06);
+    box(bumpW, 0.10, 0.085, cx, y0 + 0.36, zf + 0.11, DET.trim); n++;
+    box(bumpW, 0.10, 0.085, cx, y0 + 0.36, zr - 0.11, DET.trim); n++;
+    box(W * 0.40, 0.15, 0.045, cx, y0 + 0.60, zf + 0.02, DET.trim); n++;
+    for (let i = 0; i < 3; i++) { box(W * 0.36, 0.016, 0.035, cx, y0 + 0.535 + i * 0.048, zf + 0.015, DET.trim2); n++; }
+    box(0.22, 0.10, 0.05, cx - W * 0.29, y0 + 0.60, zf + 0.03, DET.head); n++;
+    box(0.22, 0.10, 0.05, cx + W * 0.29, y0 + 0.60, zf + 0.03, DET.head); n++;
+    box(0.16, 0.09, 0.04, cx - W * 0.33, y0 + 0.62, zr - 0.03, DET.tail); n++;
+    box(0.16, 0.09, 0.04, cx + W * 0.33, y0 + 0.62, zr - 0.03, DET.tail); n++;
+    const seamH = Math.max(0.16, (cabBot - y0) * 0.72);
+    const seamY = cabBot - seamH * 0.5;
+    const cabL = gb ? Math.max(0.6, gb.max.z - gb.min.z) : L * 0.30;
+    for (const sgn of [-1, 1]) {
+      for (const dz of [-cabL * 0.32, cabL * 0.18]) {
+        box(0.02, seamH, 0.022, cx + sgn * bw, seamY, cabZ + dz, seam.getHex()); n++;
+      }
+      box(0.028, 0.032, 0.11, cx + sgn * (bw + 0.006), seamY + seamH * 0.30, cabZ + cabL * 0.02, DET.chrome); n++;
+    }
+    if (!hasGlass) {
+      for (const sgn of [-1, 1]) {
+        box(0.02, H * 0.16, L * 0.14, cx + sgn * (bw + 0.004), y0 + H * 0.72, cabZ - L * 0.04, DET.glass, true); n++;
+      }
+      box(W * 0.56, H * 0.18, 0.03, cx, y0 + H * 0.72, cabZ - L * 0.19, DET.glass, true); n++;
+    }
+    if (cabBot - y0 > 0.35) {
+      for (const sgn of [-1, 1]) {
+        box(0.016, 0.022, cabL * 0.92, cx + sgn * (bw + 0.004), cabBot - 0.03, cabZ, DET.chrome); n++;
+      }
+    }
+    return n;
+  } catch (e) { return 0; }
+}
+
 function buildModel(src, spec) {
+  src.updateMatrixWorld(true);
+  addDetailKit(src, spec);            /* ١١٣١: أبواب/شبابيك/مصابيح/صندم قبل الدمج */
   src.updateMatrixWorld(true);
   const wheels = [];
   for (const n of WHEEL_NAMES) { const w = src.getObjectByName(n); if (w) wheels.push(w); }
@@ -2616,7 +2700,7 @@ const MOD = {
 register('vehicles', MOD);
 
 /* هوك اختبار (مش بيتنادى في اللعب): يخلي الفيزيكس والتصادم قابلين للاختبار من غير متصفح */
-export const __test = { V, SPEC, PROC, buildSpots, mapBounds, mapLimit, inMap, ensureNearPlayer, recheckBounds, ensureWheel, driveCam, repaintVehicle, paintOfPlayer, fireRule, repairVehicle, stopRepair, placeParked, parkedCarMesh, parkedCarsMesh, addSteeringWheel, addVehicle, buildModel, driveVehicle, collide, botStep, placeAll, applyManifest,
+export const __test = { V, SPEC, PROC, buildSpots, mapBounds, mapLimit, inMap, ensureNearPlayer, recheckBounds, ensureWheel, driveCam, repaintVehicle, paintOfPlayer, fireRule, repairVehicle, stopRepair, placeParked, parkedCarMesh, parkedCarsMesh, addSteeringWheel, addDetailKit, addVehicle, buildModel, driveVehicle, collide, botStep, placeAll, applyManifest,
   seats, freeSeat, enter, exitVehicle, switchSeat, hurtVehicle, explodeVehicle, boomAt, rightSelf,
   shotDmgToCar, puncture, stepTracks, publishFloors, playerOn, stepBoxes, mantle, placeCans, stepCans, surfAt, seatWorld, nearest,
   parkedCarMesh };
