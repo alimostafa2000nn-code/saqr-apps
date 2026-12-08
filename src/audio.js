@@ -503,8 +503,8 @@ export const SYNTH = {
   crateTail(o = {}) {
     if (!initAudio() || muted) return false;
     const t = ctx.currentTime + (o.delay || 0), pan = o.pan || 0;
-    beep(t, 92, 0.42, { type: 'sine', vol: 0.16, glide: 48, pan, bus: 'fx' });
-    burst(t + 0.02, 0.5, { f: 900, q: 0.5, vol: 0.10, pan, sweepTo: 200 });
+    beep(t, 92, 0.42, { type: 'sine', vol: 0.16 * (o.vol ?? 1), glide: 48, pan, bus: 'fx' });
+    burst(t + 0.02, 0.5, { f: 900, q: 0.5, vol: 0.10 * (o.vol ?? 1), pan, sweepTo: 200 });
     return true;
   },
 };
@@ -607,13 +607,18 @@ export const sfx = {
     const c = weaponClass(id);
     const pan = (extra && extra.pan) || (Math.random() - .5) * .12;
     const o = extra || {};
-    if (suppressed) { play('suppressed/suppressed_shot_1.ogg', { vol: .8, pan, bus: o.bus || 'fx', lp: o.lp || 0, delay: o.delay || 0 }); return; }
+    /* ٩٠٤ب (بوابة الدمج): o.vol كان بيتوصل من botShot وبيترمي هنا — الدالة كانت بتحدد الصوت من
+       صنف السلاح بس، فنيران بوت على ١٤٠م كانت بنفس صوت اللي على ٥م. المسافة بقت بتضرب في الأساس.
+       ملاحظة مفتوحة: 0.0357 × 0.95 = ٣٫٤٪ من السوية الكاملة على ١٤٠م — على سبيكر موبايل ده ممكن
+       يبقى سكوت مش بُعد. المنحنى: 1.0 عند ٥م · 0.25 عند ٢٠ · 0.111 عند ٤٥ · 0.0625 عند ٨٠.
+       هل ٣٠-٦٠م لسه مسموعة؟ ده ودن على الجهاز، مش رقم. */
+    if (suppressed) { play('suppressed/suppressed_shot_1.ogg', { vol: .8 * (o.vol ?? 1), pan, bus: o.bus || 'fx', lp: o.lp || 0, delay: o.delay || 0 }); return; }
     play(firePath(raw, file), {
-      vol: c === 'pistol' ? .75 : .95, rate: .97 + Math.random() * .06, pan,
+      vol: (c === 'pistol' ? .75 : .95) * (o.vol ?? 1), rate: .97 + Math.random() * .06, pan,
       bus: o.bus || 'fx', lp: o.lp || 0, delay: o.delay || 0, echo: o.echo || 0,
     });
     // ٧٣٨: أسلحة الصندوق ليها ذيل مميز — اللاعب بيعرف من الصوت إن اللي قدامه شايل سلاح صندوق
-    if (CRATE_WPN[id]) synth('crateTail', { pan, delay: (o.delay || 0) + 0.02 });
+    if (CRATE_WPN[id]) synth('crateTail', { pan, delay: (o.delay || 0) + 0.02, vol: o.vol ?? 1 });
   },
   dryFire() { play('handling/rifle_bolt_release.ogg', { vol: .5 }); },
   reload(id, quick, file) { play(reloadPath(id, quick, file), { vol: .85 }); },
