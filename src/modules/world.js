@@ -531,7 +531,10 @@ export function mapScaleFor(n) {
   if (n === null || n === undefined || n === '') return 1;
   const p = Number(n);
   if (!isFinite(p)) return 1;
-  return +(sideForPlayers(p) / 900).toFixed(4);   // ٩٠٠ = الخريطة الأصلية (bounds ±450)
+  if (p <= 6) return +(65 / 900).toFixed(4);      // الميني ٦٥م مقصود — مش بيتأثر بالأرضية
+  // أرضية ٢٠٠م: البلدة المؤلفة نصف قطرها ~٩٩م، فأي مقياس أصغر بيقصّها.
+  // عدد البوتات مش المفروض يغيّر الخريطة اللي اللاعب بيشوفها (زي buildCoastMap: ٢٠٠/٩٠٠).
+  return +(Math.max(200, sideForPlayers(p)) / 900).toFixed(4);   // ٩٠٠ = الخريطة الأصلية (bounds ±450)
 }
 
 // نصف قطر البلدة اللي بيفضل ثابت: أبعد ٢١ مبنى عن المركز + هامش
@@ -1690,6 +1693,16 @@ export function buildCoastMap(j, s) {
         wall(wx, cz - (GW / 2 + segL / 2), 0.45, 2.6, segL, 'mud_brick', 0);
         wall(wx, cz + (GW / 2 + segL / 2), 0.45, 2.6, segL, 'mud_brick', 0);
       }
+      // ٨٧٤: الحيطة الشمالية والجنوبية — كانت فاضية، فالمجمع كان فناء خاص في نص الصحرا
+      // ومفيش شارع في البلد. بنقفلهم بنفس الفتحة ٥م، فبقى بين كل مجمعين حارة مسوّرة.
+      {
+        const WX = CW / 2 + 1.1;
+        for (const sz of [-1, 1]) {
+          const wz = cz + sz * WZ, segL2 = WX - GW / 2;
+          wall(cx - (GW / 2 + segL2 / 2), wz, segL2, 2.6, 0.45, 'mud_brick', 0);
+          wall(cx + (GW / 2 + segL2 / 2), wz, segL2, 2.6, 0.45, 'mud_brick', 0);
+        }
+      }
       // صناديق وبراميل جوه الفناء
       cover(cx - CW / 2 + 1.4, cz - CD / 2 + 1.2, 1.2, 1.1, 1.2, seed % 2 ? 'barrel' : 'crate', 0);
       cover(cx + CW / 2 - 1.6, cz + CD / 2 - 1.3, 1.4, 1.2, 1.4, 'crate', 20);
@@ -1702,6 +1715,11 @@ export function buildCoastMap(j, s) {
     cluster(60, 6, 5, 4);
     cluster(-46, -32, 4, 5);
     cluster(46, -32, 4, 6);
+    // ٨٧٤: أرضية الحارة بين المجمعات — تراب مش رمل، عشان الحارة تبان حارة مش فضاء
+    for (const [ax, bx] of [[-60, -20], [-20, 20], [20, 60]]) {
+      const mx = (ax + bx) / 2, lw = Math.max(6, (bx - ax) - 30);
+      j.ground.push({ id: 'lane_' + Math.round(mx), position: [mx, 0.02, 6], size: [lw, 0.02, 34], rotation_y: 0, type: 'ground', material: 'dirt_road' });
+    }
   }
 
   // ---------- تل المنارة شمال ----------
@@ -1969,135 +1987,50 @@ export function scaleSmall(j, s, variant) {
   j.cover = keepEven(j.cover || [], targetCount((j.cover || []).length, 75, s));
   j.loot_points = keepEven(j.loot_points || [], targetCount((j.loot_points || []).length, 85, s));
   j.vehicle_spawns = keepEven(j.vehicle_spawns || [], targetCount((j.vehicle_spawns || []).length, 10, s));
-  const mul = (v) => { if (!v || typeof v[0] !== 'number') return; v[0] = +(v[0] * s).toFixed(3); if (typeof v[2] === 'number') v[2] = +(v[2] * s).toFixed(3); };
-  for (const k of ['buildings', 'cover', 'trees', 'props', 'walls']) for (const o of (j[k] || [])) mul(o.position);
-  // كتل التضاريس الكبيرة (جبل/حافة/هنجر) بتصغر بالكامل — ٢١٠م على خريطة ٢٠٠م مستحيلة
-  const shrinkMass = (o) => {
-    if (!o || !o.size) return;
-    const fp = o.size[0] * o.size[2];
-    if (fp <= 400 && o.size[1] <= 8) return;
-    o.size = o.size.map((v) => +Math.max(0.6, v * s).toFixed(2));
+  // ===== إصلاح ٨/١٢: تقليل عدد بس — مفيش ضغط مواضع ومفيش حلقات =====
+  // قبل: المواضع ×s والأحجام ثابتة → الكثافة ×٤٫٥، وبعدها كل مبنى بيتزقّ في ٥ حلقات
+  // حوالين ٥ مراكز ثابتة، والحيطان والنخل والبروبس مش بتتزقّ → تخطيطين فوق بعض في نفس المكان.
+  // دلوقتي: المواضع والأحجام والدوران زي ما المؤلف كتبهم، ونص الخريطة (bounds) زي ما هو في الملف.
+  j.__pre = {
+    buildings: (j.buildings || []).length, walls: (j.walls || []).length, trees: (j.trees || []).length,
+    cover: (j.cover || []).length, props: (j.props || []).length,
+    loot_points: (j.loot_points || []).length, vehicle_spawns: (j.vehicle_spawns || []).length,
   };
-  for (const b of (j.buildings || [])) shrinkMass(b);
-  for (const w of (j.walls || [])) shrinkMass(w);
-  // حيطان عادية: طولها يقصر مع الخريطة — ٥٠م على خريطة ٢٠٠م بتبان شريط غريب من فوق
-  for (const w of (j.walls || [])) {
-    if (!w.size || w.size[1] > 8) continue;
-    const along = w.size[0] >= w.size[2] ? 0 : 2;
-    w.size[along] = +(w.size[along] * s).toFixed(2);
-  }
-  // ===== ٥ تجمعات × ١٢ مبنى = ٦٠ — صفر مزارع متفرقة =====
+  // التجمعات: واحدة على مركز البلدة الحقيقي — worldart بيقراها للخضرة والنثر
   {
-    const half = 450 * s;   // ≈١٠٠م
-    const centers = [
-      { x: -half * 0.72, z: -half * 0.70 },   // ركن
-      { x: half * 0.72, z: -half * 0.66 },    // ركن
-      { x: -half * 0.68, z: half * 0.68 },    // ركن
-      { x: half * 0.70, z: half * 0.70 },     // ركن
-      { x: half * 0.16, z: half * 0.40 },     // نص-نص (بعيد عن تقاطع الطرق)
-    ];
-    const PER = Math.max(1, Math.floor(j.buildings.length / centers.length));  // ١٢
-    // توزيع بدون تراكب: كل مبنى بيتحط في أول مكان فاضي (مسافة أمان ١٫٥م)
-    // التراكب هو اللي بيعمل «بتخبط في ده وتخبط في ده» — اللاعب بيتزنق في الفتحة بين صندوقين
-    for (let ci = 0; ci < centers.length; ci++) {
-      const c = centers[ci];
-      const placed = [];
-      for (let k = 0; k < PER; k++) {
-        const i = ci * PER + k;
-        if (i >= j.buildings.length) break;
-        const b = j.buildings[i];
-        const rad = Math.hypot(b.size[0], b.size[2]) / 2 + 0.75;
-        let done = false;
-        for (let attempt = 0; attempt < 90 && !done; attempt++) {
-          const a = (k / PER) * Math.PI * 2 + ci * 0.7 + attempt * 0.61;
-          const rr = 5 + (attempt % 7) * 3.6;
-          const x = c.x + Math.cos(a) * rr, z = c.z + Math.sin(a) * rr;
-          let ok = true;
-          for (const p of placed) { if (Math.hypot(p.x - x, p.z - z) < p.r + rad) { ok = false; break; } }
-          if (!ok) continue;
-          b.position[0] = +x.toFixed(2);
-          b.position[2] = +z.toFixed(2);
-          b.rotation_y = +(((a * 180) / Math.PI + 90) % 360).toFixed(1);
-          placed.push({ x, z, r: rad });
-          done = true;
-        }
-        b.__cluster = ci;
-      }
-    }
-    // لوت في كل تجمع — ٨٥ نقطة / ٥
-    const perSpot = Math.max(4, Math.floor(j.loot_points.length / centers.length));
-    let li = 0;
-    for (const sp of centers) {
-      for (let k = 0; k < perSpot && li < j.loot_points.length; k++, li++) {
-        const lp = j.loot_points[li];
-        const pv = lp && lp.position ? lp.position : lp;
-        if (!pv) continue;
-        const a = (k / perSpot) * Math.PI * 2;
-        pv[0] = +(sp.x + Math.cos(a) * (4 + k * 0.7)).toFixed(2);
-        pv[2] = +(sp.z + Math.sin(a) * (4 + k * 0.7)).toFixed(2);
-      }
-    }
-    // الغطا (شنط رمل/صناديق) بيتوزع حوالين التجمعات — مش منثور في الصحرا
-    {
-      const perC = Math.max(3, Math.floor((j.cover || []).length / centers.length));
-      let ci2 = 0;
-      for (const c of centers) {
-        for (let k = 0; k < perC && ci2 < j.cover.length; k++, ci2++) {
-          const o = j.cover[ci2];
-          let px = o.position[0], pz = o.position[2];
-          for (let t = 0; t < 12; t++) {
-            const a = (k / perC) * Math.PI * 2 + 0.9 + t * 0.5;
-            const rr = 20 + (k % 3) * 3 + t * 1.6;
-            px = +(c.x + Math.cos(a) * rr).toFixed(2);
-            pz = +(c.z + Math.sin(a) * rr).toFixed(2);
-            let ok = true;
-            for (const b of j.buildings) {
-              const dx = px - b.position[0], dz = pz - b.position[2];
-              const rr2 = Math.hypot(b.size[0], b.size[2]) / 2 + 1.2;
-              if (Math.hypot(dx, dz) < rr2) { ok = false; break; }
-            }
-            if (ok) break;
-          }
-          o.position[0] = px;
-          o.position[2] = pz;
-          o.rotation_y = +(((k / perC) * 360 + ci2 * 13) % 360).toFixed(1);
-        }
-      }
-    }
-    // ستر بين التجمعات: صخور كبيرة وشجر على المسارات — مش مشي في فراغ
-    {
-      const pairs = [[0, 4], [1, 4], [2, 4], [3, 4], [0, 1], [2, 3], [0, 2], [1, 3]];
-      let wi = 0;
-      for (const [ia, ib] of pairs) {
-        const A = centers[ia], Bc = centers[ib];
-        for (let k = 1; k <= 3; k++) {
-          const t = k / 4;
-          const x = +(A.x + (Bc.x - A.x) * t + (k % 2 ? 7 : -7)).toFixed(2);
-          const z = +(A.z + (Bc.z - A.z) * t + (k % 3 ? 6 : -8)).toFixed(2);
-          j.walls.push({
-            id: 'path_rock_' + (wi++), position: [x, 0, z],
-            size: [3.2 + (k % 3) * 1.4, 2.2 + (k % 2) * 1.6, 2.8 + (k % 3) * 0.9],
-            rotation_y: (k * 41) % 180, material: 'rock',
-          });
-          j.trees.push({ id: 'path_palm_' + wi, position: [+(x + 5.5).toFixed(2), 0, +(z - 4.5).toFixed(2)], type: 'palm' });
-        }
-      }
-    }
-    j.__clusters = centers.map((c, i) => ({ x: c.x, z: c.z, n: j.buildings.filter((b) => b.__cluster === i).length }));
-  }
-  for (const g of (j.ground || [])) { mul(g.position); if (g.size && g.id !== 'ground_main') { g.size[0] = +(g.size[0] * s).toFixed(2); g.size[2] = +(g.size[2] * s).toFixed(2); } }
-  for (const team of Object.values(j.spawns || {})) for (const sp of (team || [])) mul(sp.position);
-  for (const lp of (j.loot_points || [])) mul(lp && lp.position ? lp.position : lp);
-  for (const z of (j.zones || [])) { mul(z.position || z.center); if (typeof z.radius === 'number') z.radius = +(z.radius * s).toFixed(2); }
-  for (const v of (j.vehicle_spawns || [])) mul(v.position || v);
-  if (j.bounds) {
-    const half = +(450 * s).toFixed(2);
-    j.bounds.min = [-half, -half]; j.bounds.max = [half, half];
-    if (Array.isArray(j.bounds.size_m)) { j.bounds.size_m[0] = +(900 * s).toFixed(2); j.bounds.size_m[1] = +(900 * s).toFixed(2); }
+    const bs2 = j.buildings || [];
+    let cx = 0, cz = 0;
+    for (const b of bs2) { cx += b.position[0]; cz += b.position[2]; }
+    if (bs2.length) { cx /= bs2.length; cz /= bs2.length; }
+    j.__clusters = [{ x: +cx.toFixed(2), z: +cz.toFixed(2), n: bs2.length }];
   }
   placeSpawnsNearBuildings(j);   // ٩–١١م من وش مبنى، والوش ناحية المبنى
   dressBuildings(j);
   if (j.bounds && j.bounds.max && j.bounds.max[0] <= 40) arenaRing(j);
+  // النص بيتحدد من المحتوى نفسه: max(نص الملف, أبعد حاجة اللاعب بيشوفها)
+  // عشان اللاعب ميمشيش في رمل فاضي ويخبط في حيطة غير مرئية قبل الحيطة اللي شايفها
+  {
+    let far = (j.bounds && j.bounds.max && j.bounds.max[0]) || 0;
+    for (const k of ['buildings', 'walls', 'trees', 'cover', 'props', 'loot_points']) {
+      for (const o of (j[k] || [])) {
+        const p = (o && o.position) || o;
+        if (!p || typeof p[0] !== 'number') continue;
+        const sz = o && (o.size || o.scale);
+        const hx = (sz && typeof sz[0] === 'number') ? sz[0] / 2 : 0;
+        const hz = (sz && typeof sz[2] === 'number') ? sz[2] / 2 : hx;
+        // أبعد ركن في الصندوق (مش المركز + نصف القطر — ده بيخمّن أكتر من الحقيقة)
+        const d = Math.hypot(Math.abs(p[0]) + hx, Math.abs(p[2]) + hz);
+        if (d > far) far = d;
+      }
+    }
+    far = Math.ceil(far);
+    j.__halfFromContent = far;
+    if (j.bounds) {
+      j.bounds.min = [-far, -far];
+      j.bounds.max = [far, far];
+      if (Array.isArray(j.bounds.size_m)) { j.bounds.size_m[0] = far * 2; j.bounds.size_m[1] = far * 2; }
+    }
+  }
   j.__townR = townRadius(j);
   j.__droppedBuildings = bs.length - j.buildings.length;
   if (typeof window !== 'undefined') window.__SCALED_MAP = j;
