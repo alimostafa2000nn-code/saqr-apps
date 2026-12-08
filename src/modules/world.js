@@ -2939,12 +2939,16 @@ export async function loadMapInto(ctx, id) {
        __WORLDART.stats().map مكانتش دليل: بترجع اختيار المنيو من localStorage وبترجع
        الحرف 'map_arena_yard' لو مفيش حاجة — fallback شكله قياس، وضيّع نص ساعة في مقارنة صفحتين.
        من دلوقتي: __MAPLOADED.id + variant + houses، وfallback بيبقى null مش اسم خريطة. */
+    /* ٩٣٠: العدّاد بيتحسب من الهياكل المبنيّة فعلاً (interiors.townParts)، مش من علم
+       b.dressed. على variant 4 العلم قال ٣٩ والهندسة كان فيها ٥ بيوت — العدّاد اللي بيكدب
+       على الهندسة أسوأ من مفيش عدّاد. */
+    let built = 0;
+    try { const I = get('interiors'); const tp = (I && I.townParts) ? I.townParts() : []; built = tp.length; } catch (e) {}
     window.__MAPLOADED = { id: String(id), variant: (ctx.mapVariant == null ? null : ctx.mapVariant),
-      scale: (ctx.mapScale == null ? null : ctx.mapScale), houses: th.length,
-      shells: th.filter(t => t.dressed).length };
-    window.__TOWN_SHELLS = { want: th.length, dressed: th.filter(t => t.dressed).length };
-    if (th.length && window.__TOWN_SHELLS.dressed < th.length) {
-      try { console.warn('[world] town shells: ' + window.__TOWN_SHELLS.dressed + '/' + th.length + ' — ' + (th.length - window.__TOWN_SHELLS.dressed) + ' بيت بلا هيكل'); } catch (e) {}
+      scale: (ctx.mapScale == null ? null : ctx.mapScale), houses: th.length, shells: built };
+    window.__TOWN_SHELLS = { want: th.length, dressed: built, by: 'interiors.townParts()' };
+    if (th.length && built < th.length) {
+      try { console.warn('[world] town shells: ' + built + '/' + th.length + ' — ' + (th.length - built) + ' بيت بلا هيكل'); } catch (e) {}
     }
   }
   return { json: j, BND: g.BND, groundMat: g.groundMat, url };

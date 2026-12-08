@@ -1045,6 +1045,10 @@ function dressFacade(ctx, out, b) {
 }
 
 function dressTown(ctx, out) {
+  /* ٩٣٠: سجل تشخيص — كل نداء تلبيس بيسجّل طول الليستة اللي اشتغل عليها. لزم لأن على
+     variant 4 العدّاد قال ٣٩ متلبّس والهندسة فيها ٥ بيوت، فلازم نعرف أي pass اشتغل على
+     ليستة فاضية وقع على fallback أقرب ٥ مبانٍ. */
+  try { (S.dressLog = S.dressLog || []).push({ build: S.buildN || 0, list: (ctx.townHouses && ctx.townHouses.length) || 0, at: Math.round((typeof performance !== 'undefined' ? performance.now() : 0)) }); if (S.dressLog.length > 14) S.dressLog.shift(); } catch (e) {}
   const list = (ctx.townHouses && ctx.townHouses.length)
     ? ctx.townHouses.slice()
     : (ctx.boxes || []).filter(b => (b.h || 0) >= 2.6 && (b.w || 0) >= 6 && (b.d || 0) >= 6)
@@ -1189,6 +1193,7 @@ function buildDoors(ctx, spots, doorMat) {
 }
 
 function build(ctx) {
+S.buildN = (S.buildN || 0) + 1;   // ٩٣٠: رقم البناء — بيربط سجل التلبيس بالبناء اللي عمله
   // ٩١٩: الباني بيمسح اللي بناه قبل كده بنفسه
   S.ctx = ctx;
   teardown();
@@ -1595,7 +1600,8 @@ register('interiors', {
 
 // بوابة تشخيص للاختبار
 window.__INTER = {
-  info: () => Object.assign({}, S.info, { facades: S.facades, townSpots: (S.townSpots || []).length,
+  dressLog: () => (S.dressLog || []).slice(),
+  info: () => Object.assign({}, S.info, { buildN: S.buildN || 0, facades: S.facades, townSpots: (S.townSpots || []).length,
     townGroups: ((S.ctx && S.ctx.scene) ? S.ctx.scene.children.filter(c => c && c.name === 'interiors').length : 0) }),
   spots: () => S.spots.map(b => ({ id: b.id, x: b.x, z: b.z, ry: b.ry })),
   roofStairs: () => (S.roofStairTops || []).slice(),
