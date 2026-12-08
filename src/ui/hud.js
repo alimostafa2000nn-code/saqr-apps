@@ -212,6 +212,12 @@ html.lefty #ph-fl{right:33vmin;left:auto}
 #ph #ph-a-prone{left:${L.stance.prone}%!important;right:auto!important;top:${L.stance.y}%!important;width:${L.stance.d}vw!important;height:${L.stance.d}vw!important;transform:translate(-50%,-50%)!important}
 #ph #ph-a-jump.on,#ph #ph-a-crouch.on,#ph #ph-a-prone.on,#ph-autorun.run{border-color:#d8b45a!important;background:#d8b45a30!important;color:#ffd76a!important;box-shadow:0 0 0 1px #d8b45a66 inset,0 0 8px #d8b45a44!important}
 /* زرار الجري التلقائي جنب العصا (ببجي): بيدوس عليه فيشتغل/يقف، وبيتلوّن لما شغال */
+#ph .ph-voice{position:fixed;left:2vw;top:19vh;display:flex;flex-direction:column;gap:1vh;z-index:46;pointer-events:auto}
+#ph .ph-voice .vb{width:6.4vmin;height:6.4vmin;border-radius:50%;background:#000000b3;border:2.5px solid #000000e6;display:flex;align-items:center;justify-content:center;touch-action:manipulation;user-select:none;transition:transform .07s ease,background .12s linear}
+#ph .ph-voice .vb:active{transform:scale(.92)}
+#ph .ph-voice .vb svg{width:58%;height:58%}
+#ph .ph-voice .vb.off{background:#7a1414cc;border-color:#000000e6}
+#ph .ph-voice .vb.off svg{opacity:.55}
 #ph-autorun{position:fixed;left:24.2vw;top:47.6vh;width:8.2vh;height:8.2vh;border-radius:50%;background:#000000b3;border:2.5px solid #000000e6;display:flex;align-items:center;justify-content:center;pointer-events:auto;z-index:45;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform .07s ease,background .12s linear}
 #ph-autorun.on{display:flex}
 #ph-autorun:active{transform:scale(.92)}
@@ -484,6 +490,43 @@ export function initHud(opts) {
   };
   arEl.addEventListener('touchstart', arFire, { passive: false });
   arEl.addEventListener('click', arFire);
+  /* ٨ ديسمبر: أزرار الصوت — مايك · سبيكر · كتم الكل. الحالة بتتنشر في window.__VOICE
+     عشان طبقة الشبكة (voice.js) تقراها؛ الموديول موجود بس محدش موصّله لسه. */
+  const vbox = document.createElement('div'); vbox.className = 'ph-voice';
+  const VICON = {
+    mic: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" stroke="#fff" stroke-width="2" fill="none"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
+    spk: '<svg viewBox="0 0 24 24"><path d="M4 9.5h3.2L12 5.5v13L7.2 14.5H4z" stroke="#fff" stroke-width="2" fill="none" stroke-linejoin="round"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
+    all: '<svg viewBox="0 0 24 24"><path d="M4 9.5h3.2L12 5.5v13L7.2 14.5H4z" stroke="#fff" stroke-width="2" fill="none" stroke-linejoin="round"/><path d="M16 9.5l5 5M21 9.5l-5 5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>',
+  };
+  const vstate = { mic: 1, spk: 1, all: 0 };
+  try { window.__VOICE = vstate; } catch (e) {}
+  ['mic', 'spk', 'all'].forEach(k => {
+    const b = document.createElement('div');
+    b.className = 'vb';
+    b.id = 'ph-v-' + k;
+    b.dataset.vk = k;
+    b.innerHTML = VICON[k];
+    vbox.appendChild(b);
+  });
+  root.appendChild(vbox); el.voice = vbox;
+  if (!window.__VOICEHOOK) {
+    window.__VOICEHOOK = 1;
+    const vTap = e => {
+      const t = e.target && e.target.closest && e.target.closest('#ph-v-mic,#ph-v-spk,#ph-v-all');
+      if (!t) return;
+      try { if (e.cancelable) e.preventDefault(); } catch (er) {}
+      const k = t.dataset.vk; const st = window.__VOICE;
+      if (!st) return;
+      st[k] = st[k] ? 0 : 1;
+      if (k === 'all') { st.mic = st.all ? 0 : 1; st.spk = st.all ? 0 : 1; }
+      ['mic', 'spk', 'all'].forEach(kk => {
+        const el2 = document.getElementById('ph-v-' + kk);
+        if (el2) el2.classList.toggle('off', !st[kk]);
+      });
+    };
+    document.addEventListener('click', vTap, true);
+    document.addEventListener('touchstart', vTap, { capture: true, passive: false });
+  }
   root.appendChild(arEl); el.autorun = arEl;
   /* ٨ ديسمبر (طلب علي): زرار الجري بقى toggle — دوسة تشغّل، دوسة تاني توقف، والعصا/القعود/الانبطاح بيلغوه
      (الإلغاء نفسه في player.js: أي لمسة عصا بتصفّر autoRun). */
