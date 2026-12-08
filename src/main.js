@@ -1273,6 +1273,7 @@ function followHeldGuns() {
 }
 
 window.__VIEW = { get: () => VIEW, set: m => { VIEW = m; try { localStorage.setItem('maydan_view', m); } catch (e) {} } };
+window.__POSE_RESET = () => { try { window.__POSE = null; window.__POSE_FREEZE = false; } catch (e) {} return {pose:null, freeze:false}; };
 window.__PMODEL = () => playerModel;   // 414: موديل اللاعب عشان العتاد يبان عليه
 window.__PM = () => ({ h: (function(){try{const b=new THREE.Box3().setFromObject(playerModel);return +(b.max.y-b.min.y).toFixed(2)}catch(e){return null}})(), faceDot: (function(){try{const v=new THREE.Vector3(0,0,1).applyQuaternion(playerModel.quaternion);const t=new THREE.Vector3(cam.position.x-playerModel.position.x,0,cam.position.z-playerModel.position.z).normalize();return +v.dot(t).toFixed(2)}catch(e){return null}})(), idx: playerModelIdx, cur: playerModel && playerModel.userData && playerModel.userData.rig ? playerModel.userData.rig.cur : null, vis: playerModel ? playerModel.visible : null, rot: playerModel ? +playerModel.rotation.y.toFixed(2) : null, yaw: +P.yaw.toFixed(2), clips: (chars.clipNames ? chars.clipNames().length : -1) });
 function surfaceAt(x,z){return worldSurfaceAt(boxes,GROUND_MAT,x,z)}
@@ -1367,7 +1368,8 @@ window.__MESHRAY=(x0,y0,z0,x1,y1,z1)=>{
 function step(dt){
   const now=performance.now();
   const _ox=P.x,_oz=P.z;
-  playerMove(dt,{keys,boxes,BND});
+  /* __POSE_FREEZE: بيوقف حركة اللاعب بس (الميكسر والكاميرا شغالين) عشان الفريم يبقى ثابت */
+  if (!(typeof window!=='undefined' && window.__POSE_FREEZE)) playerMove(dt,{keys,boxes,BND});
   const _md=(()=>{try{return modes.state()||{}}catch(e){return {}}})();
   // الكلاسيك كان بيوقف الريسبون: اللاعب يموت مرة ويقعد ميت للأبد — الحركة ميتة والنار شغالة (زر النار بينادي shoot مباشرة).
   // القرار: كل الأوضاع فيها ريسبون، والكلاسيك بتتحسم بالدايرة والنقاط.
@@ -1508,6 +1510,17 @@ function step(dt){
   } else {
     cam.position.set(P.x,P.y,P.z);cam.rotation.set(P.pitch,P.yaw,0,'YXZ');
   }
+  /* hook الكاميرا للتحقق البصري: __POSE.pos/__POSE.look بيحطوا الكاميرا ونقطة النظر
+     كل فريم قبل الرندر (فبيغلب كاميرا اللاعب)، __POSE_FREEZE بيوقف حركة اللاعب،
+     __POSE_RESET بيرجّع التحكم الطبيعي. إحداثيات عالمية. */
+  try {
+    const PS = (typeof window !== 'undefined') ? window.__POSE : null;
+    if (PS && PS.pos && PS.pos.length === 3) {
+      cam.position.set(+PS.pos[0], +PS.pos[1], +PS.pos[2]);
+      if (PS.look && PS.look.length === 3) cam.lookAt(+PS.look[0], +PS.look[1], +PS.look[2]);
+      cam.updateMatrixWorld(true);
+    }
+  } catch (e) {}
   sky.position.set(P.x,0,P.z);sun.target.position.set(P.x,0,P.z);
   const _mv=Math.hypot(P.x-_ox,P.z-_oz);
   /* ٩٦٢ (باج مسموع من وكيل الأوضاع): العدّاد المكرر اتشال من هنا.
