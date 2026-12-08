@@ -41,6 +41,9 @@ for (let i = 0; i < 4; i++) { const mm = new THREE.Mesh(new THREE.BoxGeometry(2,
 const ctx = { scene, boxes, worldMeshes, P: { x: 0, z: 0, y: 1.7, yaw: 0 }, camera: new THREE.PerspectiveCamera(70, 1, .1, 500), renderer: null };
 
 const mod = registry.get('interiors');
+/* 933: world.js counts built shells from get('interiors').townParts(), which was undefined. */
+ok(typeof mod.townParts === 'function', 'interiors module exposes townParts()');
+ok(Array.isArray(mod.townParts()), 'townParts() returns an array');
 mod.init(ctx);
 const I = globalThis.__INTER;
 
