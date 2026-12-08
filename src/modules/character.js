@@ -1380,6 +1380,79 @@ export const BOOT_TOP = 0.165;       // أعلى نقطة في الجزمة في
 const BOOT_DONE = new WeakSet();
 export const BOOT_STATS = { verts: 0, meshes: 0 };
 
+
+// ---- ملابس فعلية: قميص / بنطلون / قفاز بألوان مختلفة + ثنيات وظل ----
+// خامة الجسم الأصلية شبه لون واحد (متوسطها كاكي ~113/114/91، تباين ضعيف)، فالشخصية كانت
+// بتبان مانيكان. بنلوّن الفيرتكسات حسب العظمة المسيطرة (فوق = قميص أخضر زيتوني، تحت
+// الوسط = بنطلون بني رملي، الكف = قفاز غامق)، وبنضيف ثنيات عند الكوع والركبة والوسط والإبط
+// وتكسير خفيف في اللون. بتضرب في لون الفيرتكس الموجود (الجزم الغامقة بتفضل زي ما هي).
+const DRESS_DONE = new WeakSet();
+const SHIRT = [0.74, 0.92, 0.66], PANTS = [1.02, 0.80, 0.56], GLOVE_T = [0.55, 0.52, 0.5];
+export function dressBody(root) {
+  const st = { verts: 0, shirt: 0, pants: 0, glove: 0 };
+  if (!root || (typeof window !== 'undefined' && window.__DRESS_OFF)) return st;
+  try {
+    root.updateMatrixWorld(true);
+    const bones = {};
+    root.traverse(o => { if (o.isBone && o.name) bones[o.name] = o; });
+    const J = n => bones[n] ? root.worldToLocal(new THREE.Vector3().setFromMatrixPosition(bones[n].matrixWorld)) : null;
+    // مفاصل الثني: كوع، ركبة، وسط، إبط
+    const creases = [];
+    for (const sd of ['l', 'r']) {
+      const e = J('forearm_' + sd), k = J('shin_' + sd), a = J('upperarm_' + sd);
+      if (e) creases.push({ p: e, r: 0.085, d: 0.30 });
+      if (k) creases.push({ p: k, r: 0.10, d: 0.26 });
+      if (a) creases.push({ p: a.clone().add(new THREE.Vector3(0, -0.06, 0)), r: 0.08, d: 0.20 });
+    }
+    const hp = J('hips'); if (hp) creases.push({ p: hp.clone().add(new THREE.Vector3(0, 0.12, 0)), r: 0.11, d: 0.18 });
+    const tmp = new THREE.Vector3();
+    root.traverse(o => {
+      if (!o.isSkinnedMesh || !o.geometry || !o.skeleton) return;
+      if (((o.material && o.material.name) || '') !== 'mil_body') return;
+      const g = o.geometry, pos = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+      if (!pos || !si || !sw || DRESS_DONE.has(g)) return;
+      const bn = o.skeleton.bones;
+      let col = g.attributes.color;
+      if (!col) { col = new THREE.BufferAttribute(new Float32Array(pos.count * 3).fill(1), 3); g.setAttribute('color', col); }
+      const nrm = g.attributes.normal;
+      for (let i = 0; i < pos.count; i++) {
+        tmp.fromBufferAttribute(pos, i); o.localToWorld(tmp); root.worldToLocal(tmp);
+        if (tmp.y <= BOOT_TOP + 0.02) continue;          // الجزمة: darkBoots
+        // العظمة المسيطرة
+        let bi = 0, bw = -1;
+        for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (w > bw) { bw = w; bi = si.getComponent(i, k); } }
+        const nm = String((bn[bi] && bn[bi].name) || '').toLowerCase();
+        const c0 = col.getX(i), c1 = col.getY(i), c2 = col.getZ(i);
+        const isGlove = Math.abs(c0 - 0.34) < 0.02 && Math.abs(c1 - 0.26) < 0.02;
+        let t, kind;
+        if (/hand|finger|thumb/.test(nm)) { if (isGlove) continue; t = GLOVE_T; kind = 'glove'; }
+        else if (/thigh|shin|calf|foot|toe|hips|pelvis/.test(nm) || tmp.y < 0.93) { t = PANTS; kind = 'pants'; }
+        else if (/spine|chest|clav|shoulder|upperarm|forearm|neck|head/.test(nm)) { if (/head/.test(nm) && !/neck/.test(nm)) continue; t = SHIRT; kind = 'shirt'; }
+        else continue;
+        let f = 1;
+        // ثنيات: ظل غامق جوّه نطاق المفصل
+        for (const c of creases) {
+          const d = tmp.distanceTo(c.p);
+          if (d < c.r * 2) f *= 1 - c.d * Math.exp(-(d * d) / (c.r * c.r));
+        }
+        // تكسير القماش: خطوط مائلة خفيفة + تنويع بطيء
+        const wr = Math.sin(tmp.y * 85 + tmp.x * 38 + tmp.z * 21) * 0.045 + Math.sin(tmp.y * 31 - tmp.x * 55) * 0.035;
+        const mott = Math.sin(tmp.x * 23 + tmp.z * 17) * Math.sin(tmp.y * 19) * 0.05;
+        f *= 1 + (kind === 'glove' ? 0 : wr + mott);
+        // الأسطح اللي بتبص لتحت أغمق (ظل داخلي)
+        if (nrm) { const ny = nrm.getY(i); if (ny < 0) f *= 1 + ny * 0.14; }
+        col.setXYZ(i, c0 * t[0] * f, c1 * t[1] * f, c2 * t[2] * f);
+        st.verts++; st[kind]++;
+      }
+      col.needsUpdate = true;
+      const ms = Array.isArray(o.material) ? o.material : [o.material];
+      for (const m of ms) if (m) { m.vertexColors = true; m.needsUpdate = true; }
+      DRESS_DONE.add(g);
+    });
+    if (typeof window !== 'undefined') window.__DRESSINFO = st;
+  } catch (e) { console.warn('[character] dressBody', e); }
+  return st;
+}
 export function darkBoots(root) {
   const st = { verts: 0, meshes: 0 };
   if (!root) return st;
@@ -1770,7 +1843,7 @@ export function make(index, opts) {
   setTimeout(() => { try { hideBrokenDecals(root); } catch (e) {} }, 2500);
   try { attachGear(root, v, skinId); } catch (e) { console.warn('[character] gear', e); }
   if (!(typeof window !== 'undefined' && window.__LEGSLIM_OFF)) { try { slimLegs(root); } catch (e) { console.warn('[character] legs', e); } }
-  if (!(typeof window !== 'undefined' && window.__LEGSLIM_OFF)) { try { darkBoots(root); } catch (e) { console.warn('[character] boots', e); } }
+  if (!(typeof window !== 'undefined' && window.__LEGSLIM_OFF)) { try { darkBoots(root); } catch (e) { console.warn('[character] boots', e); } try { dressBody(root); } catch (e) { console.warn('[character] dress', e); } }
   // قبل setEnemy عشان الباد ياخد صبغة العدو زي باقي الزي
   if (o.enemy) { try { setEnemy(root, true, o.enemyStrength); } catch (e) {} }
   // دمج الـ11 مادة اتجرب وطلع بيكسر الـskinning (البوت بيظهر كابسولة) — مرجوع لحد ما نلاقي طريقة آمنة
@@ -1957,7 +2030,7 @@ function repaint(obj, v, skinId) {
   try { addFaceShell(obj, v); } catch (e) {}
   try { attachGear(obj, v, skinId); } catch (e) {}
   if (!(typeof window !== 'undefined' && window.__LEGSLIM_OFF)) { try { slimLegs(obj); } catch (e) {} }
-  if (!(typeof window !== 'undefined' && window.__LEGSLIM_OFF)) { try { darkBoots(obj); } catch (e) {} }
+  if (!(typeof window !== 'undefined' && window.__LEGSLIM_OFF)) { try { darkBoots(obj); } catch (e) {} try { dressBody(obj); } catch (e) {} }
   obj.userData.skin = skinId;
 }
 
