@@ -427,7 +427,7 @@ ok(api.MODES.arena.teams === 2 && api.MODES.arena.squad === 4, 'الساحة: ف
 ok(api.MODES.arena.time === 10 && api.MODES.arena.times.indexOf(10) >= 0, 'الساحة: ١٠ دقايق زي ببجي أرينا');
 ok(api.MODES.arena.scoreLimit === 40, 'الساحة: أول فريق ٤٠ قتلة');
 ok(api.MODES.arena.respawn === 'infinite' && api.MODES.arena.respawnDelay === 1000, 'الساحة: رجوع فوري (١ ثانية)');
-ok(api.ARENA_CFG && api.ARENA_CFG.mode === 'arena' && api.ARENA_CFG.map === 'map_arena_yard' && api.ARENA_CFG.scoreLimit === 40 && api.ARENA_CFG.timeMinutes === 10, 'ARENA_CFG جاهز للوبي/المنيو');
+ok(api.ARENA_CFG && api.ARENA_CFG.mode === 'arena' && api.ARENA_CFG.map === 'map_arena_saha' && api.ARENA_CFG.scoreLimit === 40 && api.ARENA_CFG.timeMinutes === 10, 'ARENA_CFG جاهز للوبي/المنيو');
 ok(api.preview({ mode: 'arena' }).scoreLimit === 40 && api.preview({ mode: 'arena' }).timeMinutes === 10, 'preview الساحة: ٤٠ قتلة / ١٠ دقايق');
 ok(api.start({ map: 'map_arena_yard' }).mode === 'arena', 'الافتراضي بقى الساحة لما مفيش mode');
 

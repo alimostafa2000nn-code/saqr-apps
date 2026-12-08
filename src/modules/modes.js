@@ -3994,7 +3994,7 @@ export function zone() { return INST ? INST.zone() : null; }
    consumed by: — لسه مفيش مستهلك. المنادي الحالي (menu.js) بيشتق الوضع من الخريطة
    (map_classic_falcon = كلاسيك) واللوبي (#modes-flow) افتراضه كلاسيك كمان. */
 export const ARENA_CFG = {
-  mode: 'arena', map: 'map_arena_yard', teams: 2, teamCounts: [4, 4], squadSize: 4,
+  mode: 'arena', map: 'map_arena_saha', teams: 2, teamCounts: [4, 4], squadSize: 4,
   timeMinutes: 10, scoreLimit: 40, respawn: 'infinite', respawnDelay: 1000
 };
 
