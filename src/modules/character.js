@@ -152,6 +152,50 @@ function hideBrokenDecals(scene) {
   return n;
 }
 
+// ---------- تصحيح نورمالز الشخصية ----------
+// المشكلة المقاسة: نورمالز الميشات الأصلية مخزّنة غلط. الوسيط بين نورمال الفيرتكس
+// ونورمال الوش الحقيقي = ١١٩°، وفي mil_body ٣٦٥٠ فيرتكس من ٣٦٧٤ فوق ٧٥°.
+// النتيجة: وشوش سودا حادة ونتوءات على الكتف والدراع — إضاءة على نورمالز غلط،
+// مش أوزان ومش جيومتري (مفيش مثلث بيتطوّل أكتر من ٢٫٥×).
+// الحل: نقيس الوسيط على عيّنة، ولو فوق ٢٥° نعيد حساب النورمالز من الجيومتري نفسه.
+export const NORMAL_FIX = { meshes: 0, fixed: 0, worstBefore: 0 };
+// مفيش علامة تخطّي مخزّنة: نسخ الجيومتري بتورّث نفس كائن userData، فالعلامة كانت
+// بتتسرّب للنسخ اللي نورمالزها لسه مكسورة. الفحص نفسه رخيص (عيّنة ٤٠٠ مثلث).
+function fixBrokenNormals(root) {
+  if (!root) return NORMAL_FIX;
+  const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
+  const n = new THREE.Vector3(), u = new THREE.Vector3(), v = new THREE.Vector3(), vn = new THREE.Vector3();
+  root.traverse(o => {
+    const g = o && o.geometry;
+    if (!g || !g.index || !g.attributes || !g.attributes.position || !g.attributes.normal) return;
+    NORMAL_FIX.meshes++;
+    const pos = g.attributes.position, nrm = g.attributes.normal, ix = g.index.array;
+    const tris = ix.length / 3;
+    const step = Math.max(1, Math.floor(tris / 400));
+    const devs = [];
+    for (let t = 0; t < tris; t += step) {
+      const a = ix[t * 3], b = ix[t * 3 + 1], c = ix[t * 3 + 2];
+      A.fromBufferAttribute(pos, a); B.fromBufferAttribute(pos, b); C.fromBufferAttribute(pos, c);
+      u.subVectors(B, A); v.subVectors(C, A); n.crossVectors(u, v);
+      if (n.lengthSq() < 1e-16) continue;
+      n.normalize();
+      vn.fromBufferAttribute(nrm, a);
+      devs.push(Math.acos(Math.min(1, Math.max(-1, n.dot(vn)))) * 180 / Math.PI);
+    }
+    if (!devs.length) return;
+    devs.sort((x, y) => x - y);
+    const med = devs[Math.floor(devs.length / 2)];
+    if (med > 25) {
+      NORMAL_FIX.worstBefore = Math.max(NORMAL_FIX.worstBefore, +med.toFixed(1));
+      g.computeVertexNormals();
+      g.attributes.normal.needsUpdate = true;
+      NORMAL_FIX.fixed++;
+    }
+  });
+  try { window.__NRMFIX = NORMAL_FIX; } catch (e) {}
+  return NORMAL_FIX;
+}
+
 export function preload() {
   if (loading) return loading;
   const gl = new GLTFLoader();
@@ -168,6 +212,8 @@ export function preload() {
     fetch(DIR + 'variants.json').then(r => r.json()).catch(() => ({ variants: [] })),
   ]).then(([gltf, anims, json]) => {
     base = gltf.scene || gltf.scenes[0];
+    // نورمالز الميشات الأصلية مكسورة — تتصلّح قبل أي نسخ أو دمج
+    try { fixBrokenNormals(base); } catch (e) { console.warn('[character] normals', e); }
     clips = (anims && anims.animations) || gltf.animations || [];
     // أي موديل جاي من برّه: نطبّع أسماء العظام والكليبات مرة واحدة هنا (no-op على
     // الموديل الحالي لأن أسماءه هي أسماء اللعبة). التقرير على window.__MODELMAP
@@ -644,6 +690,7 @@ function mergeSkinned(root) {
   sk.bindMode = parts[0].bindMode || 'attached';
   parent.add(sk);
   try { sk.bind(skel, parts[0].bindMatrix); } catch (e) {}
+  try { fixBrokenNormals(sk); } catch (e) {}
   sk.frustumCulled = false; sk.castShadow = true; sk.receiveShadow = true;
   for (const p of parts) { if (p.parent) p.parent.remove(p); }
   root.userData.merged = true;
@@ -709,6 +756,8 @@ function playRig(rig, name, fade) {
 
 // GLB normalizes stored as UNSIGNED_BYTE: WebGL maps them to [0..1] not [-1..1],
 // so every normal points one way and the body shades black. Convert to float here.
+// وكمان: بعد التحويل لسه فيه ميشات نورمالزها مش مطابقة للجيومتري (وسيط الفرق ١٠٠-١٢٠°)،
+// فالفحص والإعادة حساب بيتمّوا هنا عشان يمشوا على كل مسار بيبني شخصية.
 function fixNormals(root) {
   root.traverse(o => {
     if (!o.isMesh || !o.geometry) return;
@@ -719,6 +768,7 @@ function fixNormals(root) {
     g.setAttribute('normal', new THREE.BufferAttribute(f, 3));
     g.attributes.normal.needsUpdate = true;
   });
+  try { fixBrokenNormals(root); } catch (e) {}
   return root;
 }
 
@@ -1100,6 +1150,7 @@ function paintedScene(v, skinId) {
       applyCleanHead(sc);
       addFaceShell(sc, v);
       applyRim(sc);
+      fixNormals(sc);
     } catch (e) { sc = null; console.warn('[character] paintedScene', e); }
   }
   paintedCache.set(key, sc);
@@ -1293,6 +1344,8 @@ export function make(index, opts) {
   root.userData.rig = rig;
   root.userData.play = (name, fade) => playRig(rig, name, fade);
   addBlob(root, s);
+  // آخر نقطة قبل ما الشخصية تتستخدم: نورمالز كل ميش لازم تطابق الجيومتري هنا
+  try { fixNormals(root); } catch (e) {}
   registerModel(root, index, v, skinId);
   return root;
 }

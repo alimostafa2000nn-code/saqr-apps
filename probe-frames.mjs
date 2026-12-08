@@ -1,6 +1,7 @@
 import http from 'http'; import fs from 'fs'; import path from 'path';
 import puppeteer from 'puppeteer-core';
 const MODE=process.argv[2]||'wide', OUT=process.argv[3]||('/downloads/fr-'+MODE+'.jpg');
+const OPTS=process.argv[4]||'{}';
 const PORT=9200+Math.floor(Math.random()*60), root=path.resolve('www');
 const types={'.html':'text/html','.js':'text/javascript','.json':'application/json','.css':'text/css','.png':'image/png','.jpg':'image/jpeg','.glb':'model/gltf-binary','.woff2':'font/woff2','.ogg':'audio/ogg','.wasm':'application/wasm'};
 const srv=http.createServer((q,r)=>{let u=decodeURIComponent(q.url.split('?')[0]); if(u==='/')u='/index.html'; const f=path.join(root,u);
@@ -14,7 +15,7 @@ try{
   await p.evaluateOnNewDocument(()=>{try{localStorage.setItem('maydan_firstrun_v1',JSON.stringify({done:true,step:99}));localStorage.setItem('maydan_tutorial_v1',JSON.stringify({done:true,at:99}));localStorage.setItem('maydan_view','fps');}catch(e){}});
   await p.goto(`http://127.0.0.1:${PORT}/index.html`,{waitUntil:'domcontentloaded',timeout:50000});
   await p.waitForFunction('window.__START_MATCH',{timeout:50000,polling:300});
-  await p.evaluate(async()=>{ try{window.__GFXSET&&window.__GFXSET('low')}catch(e){} try{await window.__START_MATCH('map_classic_falcon',{});}catch(e){} });
+  await p.evaluate(async(OPTSJ)=>{ try{window.__GFXSET&&window.__GFXSET('low')}catch(e){} try{await window.__START_MATCH('map_classic_falcon',OPTSJ);}catch(e){} }, JSON.parse(OPTS));
   console.log('STARTED'); await sleep(3000);
   const info=await p.evaluate((MODE)=>{
     let out={};
@@ -25,7 +26,7 @@ try{
       if(MODE==='tps'){ try{ window.__VIEW.set('tps'); }catch(e){} }
       else { try{ window.__VIEW.set('fps'); }catch(e){} }
       out.ads=window.__PLAYER.P.ads;
-      const P=window.__PLAYER.P; out.pos=[Math.round(P.x),Math.round(P.z)]; out.chars=!!window.__CHARS; out.charsErr=window.__CHARSERR||null;
+      const P=window.__PLAYER.P; out.pos=[Math.round(P.x),Math.round(P.z)]; out.chars=!!window.__CHARS; out.charsErr=window.__CHARSERR||null; out.mapinfo=(window.__MAPINFO?window.__MAPINFO():null); out.view=(window.__VIEW?window.__VIEW.get():null);
       const names=[]; window.__WS.traverse(o=>{ if(o.name && names.length<80) names.push(o.name); });
       out.names=names;
     }catch(e){ out.err=String(e).slice(0,120); }
