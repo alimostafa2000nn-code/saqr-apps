@@ -1150,7 +1150,8 @@ function buildGroundOverlay(j, B) {
     if (noise(x * 0.4 + 11, z * 0.4 - 5) < -0.55) lum -= 0.07;
     lum = Math.max(0.55, Math.min(1.25, lum));
     // ٨٤٩: العشب كان أخضر مشبع غامق (61,73,30) — بنسحب اللون ناحية الزيتوني ونرفع الإضاءة
-    { const m = (r + g + bl) / 3; r = m * 1.06 + (r - m) * 0.35; g = m * 1.00 + (g - m) * 0.30; bl = m * 0.92 + (bl - m) * 0.30; }
+    // ٨٥٠: كان (113,115,72) والهدف (105,100,85) — قلّلنا الأخضر ورفعنا الأزرق
+    { const m = (r + g + bl) / 3; r = m * 1.04 + (r - m) * 0.32; g = m * 0.97 + (g - m) * 0.24; bl = m * 1.02 + (bl - m) * 0.34; }
     c.setRGB(r * lum, g * lum, bl * lum);
     colArr[i * 3] = c.r; colArr[i * 3 + 1] = c.g; colArr[i * 3 + 2] = c.b;
   }
@@ -1173,7 +1174,7 @@ function buildGroundOverlay(j, B) {
     // على زاوية النظر القريبة (٤٤٪ من بكسلات الكادر تحت كانت أبيض ٢٤٦+)
     roughness: 0.97, metalness: 0.0,
     // ٨٤٩: رفعة زيتونية بسيطة عشان العشب ما يفضلش غامق (الـmap بيضرب في اللون فمش ينفع نفتّح بالـcolor)
-    emissive: new THREE.Color(0x6A6656), emissiveIntensity: 0.45,
+    emissive: new THREE.Color(0x64665E), emissiveIntensity: 0.45,
     vertexColors: true, transparent: true, opacity: 0.96, color: 0xffffff,
     depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
   });
@@ -1248,9 +1249,10 @@ function dirtPaths(size, geo, roads) {
 // تحت السما الحالية (160,169,171) والهدف الجديد (110,150,175) عشان تبان silhouette.
 // ٨٤٩: أرقام علي من فريم ببجي — الجبال البعيدة أفتح وأزرق (هوا)، والقريبة أغمق
 export const MTN_LAYERS = [
-  { key: 'near', rMul: 0.92, farMul: 0.4667, col: 0x5D859A, hMin: 55,  hMax: 115, seg: 84, seed: 4411 },
-  { key: 'mid',  rMul: 1.02, farMul: 0.5167, col: 0x6E91A0, hMin: 80,  hMax: 150, seg: 64, seed: 8821 },
-  { key: 'far',  rMul: 1.14, farMul: 0.5667, col: 0x7F9EA9, hMin: 105, hMax: 190, seg: 48, seed: 1237 },
+  // ٨٥٠: أزرق أكتر في الطبقة القريبة (B−R من +61 لـ +75 في اللون الأساسي) عشان الضباب بيقصر الفرق
+  { key: 'near', rMul: 0.92, farMul: 0.4667, col: 0x5582A0, hMin: 55,  hMax: 115, seg: 84, seed: 4411 },
+  { key: 'mid',  rMul: 1.02, farMul: 0.5167, col: 0x688DA6, hMin: 80,  hMax: 150, seg: 64, seed: 8821 },
+  { key: 'far',  rMul: 1.14, farMul: 0.5667, col: 0x7A9CB0, hMin: 105, hMax: 190, seg: 48, seed: 1237 },
 ];
 // جبال الأفق: ٣ طبقات silhouette باهتة (مرجع علي) — من غير ضباب عشان تفضل واضحة
 function horizonMountains(size) {

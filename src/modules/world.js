@@ -1677,7 +1677,13 @@ export function buildCoastMap(j, s) {
 // + درجة مدخل ومظلة. كلها solid:false عشان مايبقاش فيه حيطة غير مرئية على الأرض.
 // ===========================================================================
 export function dressBuildings(j) {
-  const bs = (j.buildings || []).filter(b => b && b.size && b.size[1] >= 3 && b.size[0] >= 5);
+  const all = (j.buildings || []).filter(b => b && b.size && b.size[1] >= 3 && b.size[0] >= 5);
+  // ٨٥٠: الخريطة فيها مبنى جوّه مبنى أطول بنفس المركز (مثال: town_b_004 عند (-3,15.2) عنده
+  // جار 7.7×3.4×8.4 فوقه). القصير مش بيترسم أصلًا لأنه متدفّن، لكن بارابيته كانت بتطلع شرايح
+  // أسمنت عايمة على وش الجار. بنجهّز الأطول بس.
+  const inside = (o, i) => Math.abs(o.position[0] - i.position[0]) <= (o.size[0] - i.size[0]) / 2 + 0.6
+    && Math.abs(o.position[2] - i.position[2]) <= (o.size[2] - i.size[2]) / 2 + 0.6;
+  const bs = all.filter(b => !all.some(o => o !== b && o.size[1] > b.size[1] + 0.5 && inside(o, b)));
   if (!bs.length) return j;
   const M = (j.bounds && j.bounds.max && j.bounds.max[0]) ? Math.max(0.3, j.bounds.max[0] / 100) : 1;
   const S = (v) => +(v * M).toFixed(2);
