@@ -22,8 +22,8 @@ const lum = rgb.map(c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]);
 ok(lum[0] < lum[1] && lum[1] < lum[2], 'الهوا: القريب أغمق من البعيد (' + lum.map(v => v.toFixed(0)).join(' < ') + ')');
 ok(lum[2] - lum[0] >= 20, 'فرق الإضاءة بين القريب والبعيد باين: ' + (lum[2] - lum[0]).toFixed(0));
 // مادة الجبال لازم متبقاش مربوطة بالضباب الأزرق
-ok(/new THREE\.MeshBasicMaterial\(\{ color: lay\.col, fog: false/.test(src), 'الجبال مش بتاخد الضباب الأزرق (fog: false) — الضباب #749bc6');
-ok(!/fog: true, side: THREE\.DoubleSide, depthWrite: false, transparent: true, opacity: 1, vertexColors: true/.test(src), 'مفيش رجوع للضباب على الجبال');
+ok(/new THREE\.MeshBasicMaterial\(\{ color: lay\.col, fog: true/.test(src), '٩٨٥: الجبال بتاخد ضباب المشهد (fog: true) — قرار الوالد، والضباب لونه لون الأفق');
+ok(!/color: lay\.col, fog: false/.test(src), 'مفيش طبقة جبال معفية من الضباب');
 console.log('');
 console.log(fail ? 'MTN SAND FAILED (' + pass + ' ok, ' + fail + ' fail)' : 'MTN SAND OK (' + pass + ')');
 if (fail) process.exitCode = 1;

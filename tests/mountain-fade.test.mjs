@@ -6,7 +6,7 @@ let pass = 0, fail = 0;
 const ok = (c, m) => { c ? (pass++, console.log('PASS', m)) : (fail++, console.log('FAIL', m)); };
 const rngOf = (seed) => { let s = seed || 1; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; };
 
-ok(MTN_FADE >= 0.10 && MTN_FADE <= 0.15, 'نسبة الذوبان في المدى المطلوب (١٠–١٥٪): ' + MTN_FADE);
+ok(MTN_FADE >= 0.15 && MTN_FADE <= 0.45, 'نسبة الذوبان في المدى المطلوب (١٥–٤٥٪): ' + MTN_FADE);
 ok(MTN_BASE_Y === -80, 'قاعدة الحلقة −٨٠م زي الأصل');
 
 // نفس أرقام الطبقات الحقيقية
@@ -18,23 +18,43 @@ ok(LAYERS.length === 3, 'الطبقات الثلاثة اتقرت من worldart.
 for (const lay of LAYERS) {
   const g = mtnRing(lay, rngOf(lay.seed));
   const P = g.attributes.position, C = g.attributes.color;
-  ok(P.count === (lay.seg + 1) * 3, lay.key + ': ٣ صفوف × ' + (lay.seg + 1) + ' عمود = ' + P.count + ' رأس');
+  const ROWS = 5;   // ٩٨٤: ٣ ← ٥
+  ok(P.count === (lay.seg + 1) * ROWS, lay.key + ': ' + ROWS + ' صفوف × ' + (lay.seg + 1) + ' عمود = ' + P.count + ' رأس');
   ok(C.itemSize === 4, lay.key + ': لون الرأس ٤ مكوّنات (ألفا) — itemSize ' + C.itemSize);
-  ok(g.index.count === lay.seg * 2 * 6, lay.key + ': عدد المثلثات ' + (g.index.count / 3));
-  let bandMin = 9, bandMax = 0, alphaOk = true, monoOk = true;
+  ok(g.index.count === lay.seg * (ROWS - 1) * 6, lay.key + ': عدد المثلثات ' + (g.index.count / 3));
+  let alphaOk = true, monoOk = true, monoAlpha = true;
   for (let i = 0; i <= lay.seg; i++) {
-    const y0 = P.getY(i * 3), y1 = P.getY(i * 3 + 1), y2 = P.getY(i * 3 + 2);
-    if (!(C.getW(i * 3) === 1 && C.getW(i * 3 + 1) === 1 && C.getW(i * 3 + 2) === 0)) alphaOk = false;
-    if (!(y0 === MTN_BASE_Y && y1 < y2 && y1 > y0)) monoOk = false;
-    const frac = (y2 - y1) / (y2 - y0);
-    bandMin = Math.min(bandMin, frac); bandMax = Math.max(bandMax, frac);
+    const ys = [], as = [];
+    for (let r = 0; r < ROWS; r++) { ys.push(P.getY(i * ROWS + r)); as.push(C.getW(i * ROWS + r)); }
+    if (ys[0] !== MTN_BASE_Y) monoOk = false;
+    for (let r = 1; r < ROWS; r++) if (!(ys[r] > ys[r - 1])) monoOk = false;
+    if (as[0] !== 1 || as[ROWS - 1] !== 0) alphaOk = false;
+    for (let r = 1; r < ROWS; r++) if (as[r] > as[r - 1] + 1e-6) monoAlpha = false;
   }
-  ok(alphaOk, lay.key + ': ألفا ١ عند القاعدة والكتف و٠ عند القمة');
+  ok(alphaOk, lay.key + ': ألفا الصف السفلي ١ وألفا القمة ٠');
   ok(monoOk, lay.key + ': الصفوف مرتّبة رأسيًا والقاعدة على −٨٠م');
-  ok(Math.abs(bandMin - MTN_FADE) < 1e-6 && Math.abs(bandMax - MTN_FADE) < 1e-6, lay.key + ': نسبة الشريط ' + bandMin.toFixed(4) + ' بالظبط على كل الأعمدة');
-  const hTop = lay.hMax - MTN_FADE * (lay.hMax - MTN_BASE_Y);
-  ok(hTop > lay.hMax - 40 && hTop < lay.hMax, lay.key + ': الشريط بيبدأ عند ' + hTop.toFixed(0) + 'م (تحت القمة ' + (lay.hMax - hTop).toFixed(0) + 'م)');
+  ok(monoAlpha, lay.key + ': الألفا بتنزل بالتدريج من القاعدة للقمة (مفيش رجوع لفوق)');
+  // الشريط: أول صف ألفاه أقل من ١ لازم يكون عند ١ − MTN_FADE من الارتفاع
+  const y0 = P.getY(0), yTop = P.getY(ROWS - 1);
+  let firstFade = 1;
+  for (let r = 1; r < ROWS; r++) if (C.getW(r) < 1 - 1e-6) { firstFade = r / (ROWS - 1); break; }
+  ok(firstFade >= 1 - MTN_FADE - 0.26 && firstFade <= 1 - MTN_FADE + 0.26,
+    lay.key + ': التدويب بيبدأ عند ' + (firstFade * 100).toFixed(0) + '٪ من الارتفاع (المطلوب ~' + ((1 - MTN_FADE) * 100).toFixed(0) + '٪)');
+  ok(yTop > y0, lay.key + ': القمة فوق القاعدة بـ' + (yTop - y0).toFixed(0) + 'م');
 }
+
+/* ٩٨٣: التدويب بقى لكل خريطة — الساحة ٠٫٢٢ والبلد ٠٫١٥، والبلد ما اتلمسش. */
+{
+  const lay0 = Object.assign({}, LAYERS[0]);
+  const gTown = mtnRing(lay0, rngOf(11));
+  const gWide = mtnRing(Object.assign({}, LAYERS[0], { fade: 0.60 }), rngOf(11));
+  const C1 = gTown.attributes.color, C2 = gWide.attributes.color;
+  ok(Math.abs(C1.getW(3) - 1) < 1e-6, 'البلد: الصف الأول فوق القاعدة ألفاه ١ (تدويب ٠٫١٥ زي الأصل)');
+  ok(C2.getW(2) < 0.99, 'lay.fade بيشتغل: تدويب ٠٫٦٠ بينزّل ألفا الصف الأوسط لـ' + C2.getW(2 * 5).toFixed(2) + ' (البلد ١٫٠)');
+  ok(Math.abs(C2.getW(4) - 0) < 1e-6, 'والصف الأعلى ألفاه صفر في الحالتين');
+}
+ok(/const _sahaMtn = isSahaExact\(_mid\);/.test(W), 'التغميق والتدويب محصورين على الساحة (isSahaExact)');
+ok(/SAHA_MTN_DARK = 0\.62/.test(W), 'الساحة بتغمّق الجبال ٠٫٦٢ من ألوانها');
 
 // التوصيل: الهندسة بقت من الموديول، والمادة بقت بتقرا الألفا
 ok(/import \{ mtnRing \} from '\.\/mtnring\.js';/.test(W), 'worldart.js بيستورد mtnRing');

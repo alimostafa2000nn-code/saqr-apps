@@ -8,8 +8,8 @@ const ok = (c, m) => { c ? (pass++, console.log('PASS', m)) : (fail++, console.l
 
 ok(!/new THREE\.Float32BufferAttribute\(new Float32Array\(g\.attributes\.position\.count \* 2\), 2\)/.test(src),
   'مفيش uv أصفار بدل الـUV الناقص');
-ok(/if \(!g\.attributes\.uv\) _boxUV\(g, ENV_UV_TILE\);/.test(src),
-  'الـprim اللي من غير UV بياخد box projection');
+ok(/if \(!g\.attributes\.uv \|\| _noMap\) _boxUV\(g, ENV_UV_TILE\);/.test(src),
+  'الـprim اللي من غير UV (أو خامته بلا map) بياخد box projection');
 const tile = +(src.match(/const ENV_UV_TILE = ([\d.]+);/) || [])[1];
 ok(tile > 0.5 && tile < 6, 'مقاس التكسيل بالمتر معقول: ' + tile);
 ok(/if \(ay >= ax && ay >= az\) \{ u = p\.getX\(i\); v = p\.getZ\(i\); \}/.test(src),

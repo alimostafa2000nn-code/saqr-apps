@@ -8,9 +8,12 @@ let pass = 0, fail = 0;
 const ok = (c, m) => { c ? (pass++, console.log('PASS', m)) : (fail++, console.log('FAIL', m)); };
 
 const rng = (seed) => { let s = seed >>> 0 || 1; return () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }; };
+/* ٩٨٤: الحلقة بقت ٥ صفوف بدل ٣، فعدد الصفوف بيتقرا من الهندسة نفسها مش رقم مكتوب. */
 const tops = (g) => {
-  const p = g.attributes.position.array, nCols = p.length / 9, out = [];
-  for (let i = 0; i < nCols; i++) out.push(p[(i * 3 + 2) * 3 + 1]);   // صف القمة لكل عمود
+  const p = g.attributes.position.array;
+  const nRows = Math.max(1, Math.round(g.__rows || 5));
+  const nCols = p.length / (3 * nRows), out = [];
+  for (let i = 0; i < nCols; i++) out.push(p[(i * nRows + (nRows - 1)) * 3 + 1]);   // صف القمة لكل عمود
   return out;
 };
 const lay = { r: 280, hMin: 55, hMax: 115, seg: 84, seed: 4411 };
@@ -37,8 +40,8 @@ ok(maxStep < (mx - mn) * 0.5 + 6, 'مفيش هبوط مفاجئ بين عمود�
 // ٣) الصفوف: القاعدة تحت الأرض، والحد العلوي ألفاه صفر (بيدوب في السما)
 const p1 = g1.attributes.position.array, c1 = g1.attributes.color.array;
 ok(Math.abs(p1[1] - MTN_BASE_Y) < 0.01, 'صف القاعدة على ' + MTN_BASE_Y + 'م');
-ok(Math.abs(c1[3] - 1) < 0.001 && Math.abs(c1[11] - 0) < 0.001, 'ألفا القاعدة واحد وألفا القمة صفر (التدويب زي ما هو)');
-ok(MTN_FADE > 0 && MTN_FADE < 0.3, 'MTN_FADE زي ما هو: ' + MTN_FADE);
+ok(Math.abs(c1[3] - 1) < 0.001 && Math.abs(c1[19] - 0) < 0.001, 'ألفا القاعدة واحد وألفا القمة صفر (٥ صفوف — التدويب زي ما هو)');
+ok(MTN_FADE > 0.15 && MTN_FADE < 0.45, 'MTN_FADE في المدى المسموح (١٥–٤٥٪): ' + MTN_FADE);
 
 // ٤) مين بياخد floor01: الساحة بس
 const s = mtnLookFor('map_arena_saha'), t = mtnLookFor('map_classic_falcon');

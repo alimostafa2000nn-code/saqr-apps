@@ -626,6 +626,45 @@ function _boxUV(g, tile) {
   }
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
 }
+/* ٩٨٢: خامات المباني اللي ملهاش map خالص (زي `galvanized`: ١٢٥٬٧٦٦ تراينجل بلون فلات
+   #c4c5c5) بتاخد سِت 1K حقيقي من assets/env/pbr — Color + Normal + Roughness.
+   الـUV بقت box projection بالمتر (٩٨١)، فالتكسيل بيتحسب من مقاس الـENV_UV_TILE. */
+const ENV_PBR_SETS = {
+  metal: { dir: 'assets/env/pbr/Metal032/', base: 'Metal032_1K', rough: 0.62, metal: 0.85 },
+};
+const _envTex = {};
+const _envMatWait = [];
+let _envTexStarted = false;
+const ENV_MAT_SET = (name) => (/^galv|^steel|^metal|^trim|^crane|^hazard|^shutter/i.test(String(name || '')) ? 'metal' : null);
+function _envSetApply(mat, set) {
+  const t = _envTex[set];
+  if (!t || !t.ready || !mat || Array.isArray(mat)) return false;
+  if (mat.userData && mat.userData._envPBR === set) return true;
+  mat.map = t.map; mat.normalMap = t.normalMap; mat.roughnessMap = t.roughnessMap;
+  if (t.defs.rough != null) mat.roughness = t.defs.rough;
+  if (t.defs.metal != null) mat.metalness = t.defs.metal;
+  mat.color.setHex(0xffffff);
+  mat.needsUpdate = true;
+  if (mat.userData) mat.userData._envPBR = set;
+  return true;
+}
+function _envTexLoad() {
+  if (_envTexStarted || typeof THREE === 'undefined') return;
+  _envTexStarted = true;
+  const L = new THREE.TextureLoader();
+  for (const [set, def] of Object.entries(ENV_PBR_SETS)) {
+    const rec = _envTex[set] = { ready: false, defs: def, n: 0 };
+    const done = () => { if (++rec.n === 3) { rec.ready = true; for (const w of _envMatWait.splice(0)) _envSetApply(w.mat, w.set); } };
+    const mk = (file, srgb) => L.load(def.dir + file, (tx) => {
+      tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.anisotropy = 8;
+      if (srgb && THREE.SRGBColorSpace) tx.colorSpace = THREE.SRGBColorSpace;
+      done();
+    });
+    rec.map = mk(def.base + '_Color.jpg', true);
+    rec.normalMap = mk(def.base + '_NormalGL.jpg', false);
+    rec.roughnessMap = mk(def.base + '_Roughness.jpg', false);
+  }
+}
 /* ٩٦٣: أصول البيئة (GLB) من meta.env_props — كل أصل بيتدمج في ميش واحد (draw call واحد)،
    قاعدته بتتحط على الأرض من الـbbox الحقيقي، وبيتسجّل صندوق تصادم في ctx.boxes. */
 /* ٩٧٩: LOD للأصول الثقيلة — تجميع رؤوس على شبكة (vertex clustering)، بلا مكتبات وبتنفّذ
@@ -680,6 +719,7 @@ function buildEnvProps(ctx, group) {
   if (typeof window !== 'undefined') { window.__ENVN = list.length; window.__ENVDBG = { list: list.length, started: 0, merged: 0, cached: 0, mergeFail: [], loadFail: [], thrown: [] }; }
   if (!list.length) return 0;
   if (typeof GLTFLoader !== 'function') return 0;
+  _envTexLoad();
   const loader = new GLTFLoader();
   let n = 0;
   const dbg = (typeof window !== 'undefined') ? window.__ENVDBG : null;
@@ -747,13 +787,16 @@ function buildEnvProps(ctx, group) {
                كتلة رمادية من غير أي تفاصيل سطح. بقى box projection من الموضع في العالم
                (الـgeometry متحوّلة بالـmatrixWorld قبل السطر ده) بمعدّل ENV_UV_TILE متر للتكسيل،
                فالتكسيل ثابت على أي سطح مهما كان مقاس المبنى. */
-            if (!g.attributes.uv) _boxUV(g, ENV_UV_TILE);
+            const _noMap = !(o.material && o.material.map);
+            if (!g.attributes.uv || _noMap) _boxUV(g, ENV_UV_TILE);
             geoms.push(g);
             const _mm = o.material;
             if (_mm && !Array.isArray(_mm) && _mm.map) {
               if (_mm.map.wrapS !== THREE.RepeatWrapping) { _mm.map.wrapS = _mm.map.wrapT = THREE.RepeatWrapping; _mm.map.needsUpdate = true; }
             }
             mats.push(o.material);
+            const _set = ENV_MAT_SET(o.material && o.material.name);
+            if (_set && o.material && !o.material.map) { if (!_envSetApply(o.material, _set)) _envMatWait.push({ mat: o.material, set: _set }); }
           });
           if (geoms.length > 1) {
             const anyIndexed = geoms.some(g => g.index);
@@ -1790,6 +1833,8 @@ export const MTN_LAYERS = [
   // ٩٣٦: الجبال كانت أزرق (0x5582A0 / 0x688DA6 / 0x7A9CB0) + الضباب لونه أزرق (#749bc6)
   // فالبعيد كان بيقرا موف/بنفسجي على الشاشة، مش صحراوي زي ببجي. بقوا رمل دافي بترتيب
   // الهوا: القريب أغمق وأدفأ، والبعيد أفتح وأبهت. R−B = +٥٢ / +٥١ / +٥٢.
+  // ٩٨٣: الألوان دي للبلد زي ما هي. الساحة بتغمّق ٢٢٪ في horizonMountains (SAHA_MTN_DARK)
+  // عشان الجبل يبقى أغمق من السما — قرار الوالد: البلد ما اتلمسش.
   { key: 'near', rMul: 0.92, farMul: 0.4667, col: 0x9E8A6A, hMin: 55,  hMax: 115, seg: 84, seed: 4411 },
   { key: 'mid',  rMul: 1.02, farMul: 0.5167, col: 0xB4A181, hMin: 80,  hMax: 150, seg: 64, seed: 8821 },
   { key: 'far',  rMul: 1.14, farMul: 0.5667, col: 0xC9B695, hMin: 105, hMax: 150, seg: 48, seed: 1237 },
@@ -1799,7 +1844,10 @@ function horizonMountains(size) {
   /* ٩٤٣: كانت بتتبني مرة واحدة وتتخزن، فأول خريطة وقت البوت (map_classic_falcon) هي اللي
      كانت بتحدد أرقام الحلقة لكل الخرايط — يعني الساحة كانت بتاخد حلقة البلدة. دلوقتي لو
      الـid اتغير بتبني تاني. */
-  const _mid = mapIdFromGlobals(window) || S.mapId || '';
+  /* ٩٨٣ب: الترتيب كان معكوس — `mapIdFromGlobals` بيرجّع آيدي البلدة القديم بعد ما الماتش
+     يبدأ على الساحة، فالحلقة كانت بتتبني بأرقام البلدة (hMul ١، عتامة ١، ألوان فاتحة)
+     ومحدش بيلاحظ لأن الشكل قريب. دلوقتي `S.mapId` (الخريطة الشغالة) هو الأول. */
+  const _mid = S.mapId || mapIdFromGlobals(window) || '';
   if (S.mountains && S.mtnMapId === _mid) return S.mountains;
   if (S.mountains) {
     try {
@@ -1814,7 +1862,11 @@ function horizonMountains(size) {
   /* ٩٤٣: الساحة بتاخد جبال أفق أوطى وأبهت (mtnLookFor) — الوالد: جبال بعيدة باهتة، مش
      كتلة بيج واقفة ورا السور. البلدة (×١ عتامة ١) ما اتلمستش. */
   const _ml = mtnLookFor(_mid);
-  const L = MTN_LAYERS.map(l => ({ r: Math.round(far * l.farMul), col: new THREE.Color(l.col).multiplyScalar(_ml.colMul).getHex(), hMin: l.hMin * _ml.hMul, hMax: l.hMax * _ml.hMul, seg: l.seg, seed: l.seed, floor01: _ml.floor01 }));
+  /* ٩٨٣: الساحة بس — الجبل أغمق من السما بـ٢٢٪ وحافة أوسع تدوب (fade ٠٫٢٢ بدل ٠٫١٥).
+     البلد بتفضل بألوانها وتدويبها الأصلي. */
+  const _sahaMtn = isSahaExact(_mid);
+  const SAHA_MTN_DARK = 0.62, SAHA_MTN_FADE = 0.22;
+  const L = MTN_LAYERS.map(l => ({ r: Math.round(far * l.farMul), col: new THREE.Color(l.col).multiplyScalar(_ml.colMul * (_sahaMtn ? SAHA_MTN_DARK : 1)).getHex(), hMin: l.hMin * _ml.hMul, hMax: l.hMax * _ml.hMul, seg: l.seg, seed: l.seed, floor01: _ml.floor01, fade: _sahaMtn ? SAHA_MTN_FADE : undefined }));
   const grp = new THREE.Group(); grp.name = 'wa_mountains';
   for (const lay of L) {
     const rnd = rngOf(lay.seed);
@@ -1828,7 +1880,10 @@ function horizonMountains(size) {
     // ٩٣٦: fog:false رجع تاني — مش عشان ٨٦٦ غلط، عشان الضباب نفسه لونه أزرق (#749bc6)
     // فكل حاجة بعيدة بتتحوّل موف. الضباب الجوي اتحط في ألوان الطبقات نفسها (رمل دافي
     // بيفتح للبعيد)، والسما بتدوب فيها بالـalpha بتاعة الصف العلوي (MTN_FADE).
-    const m = new THREE.MeshBasicMaterial({ color: lay.col, fog: false, side: THREE.DoubleSide, depthWrite: false, transparent: true, opacity: _ml.opacity, vertexColors: true });
+    /* ٩٨٥: fog true بقرار الوالد — الجبال كانت شريحة حادة فوق خط الأفق، والضباب هو اللي
+       بيذوّبها. الضباب لونه لون أفق السما (lighting.js) مش الأزرق القديم #749bc6
+       اللي كان بيحوّلها موف. */
+    const m = new THREE.MeshBasicMaterial({ color: lay.col, fog: true, side: THREE.DoubleSide, depthWrite: false, transparent: true, opacity: _ml.opacity, vertexColors: true });
     const mesh = new THREE.Mesh(g, m);
     mesh.frustumCulled = false; mesh.renderOrder = 6; mesh.name = 'wa_mtn';
     grp.add(mesh);

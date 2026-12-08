@@ -20,7 +20,7 @@ ok(Math.round(600*fars[0]) === 280 && Math.round(600*fars[1]) === 310 && Math.ro
 // The guard measures transparency, not the number that used to be written.
 ok(/transparent: true, opacity: [^,]+/.test(src), 'الماتيريال شفاف عشان يترسم بعد lighting_atmos');
 ok(/wa_mountains/.test(src) && /wa_mtn/.test(src), 'الأسماء اتسجلت في المشهد');
-ok(/color: lay\.col, fog: false/.test(src), 'الجبال مش بتاخد الضباب الأزرق (٩٣٦: الضباب #749bc6 كان بيحوّلها موف)');
+ok(/color: lay\.col, fog: true/.test(src), '٩٨٥: الجبال بتاخد ضباب المشهد — الضباب بقى لون الأفق مش #749bc6');
 console.log('');
 console.log(fail === 0 ? 'ALL HORIZON TESTS PASSED (' + pass + ')' : 'HORIZON FAILED (' + pass + ' ok, ' + fail + ' fail)');
 if (fail) process.exitCode = 1;

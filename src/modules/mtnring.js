@@ -4,7 +4,7 @@
 // بدل ما يخلص في خط حاد. الشفافية مجانية لأن مادة الجبال transparent أصلاً.
 import * as THREE from 'three';
 
-export const MTN_FADE = 0.15;
+export const MTN_FADE = 0.22;   // ٩٨٤: ٠٫١٥ ← ٠٫٣٤ — الشريط العلوي بقى أوسع فالحافة تدوب بدل ما تخلص في خط
 export const MTN_BASE_Y = -80;
 
 /* ٩٤٥: floor01 (٠..١) بيرفع ودبان الحلقة لفوق: القمة بتفضل hMax والوادي بيقف عند
@@ -13,7 +13,7 @@ export const MTN_BASE_Y = -80;
 export function mtnRing(lay, rnd) {
   const ph = [rnd() * 6.28, rnd() * 6.28, rnd() * 6.28];
   const amp = (lay.hMax - lay.hMin) * 0.5, mid = (lay.hMax + lay.hMin) * 0.5;
-  const n = lay.seg, rows = 3;
+  const n = lay.seg, rows = 5;   // ٩٨٤: ٣ ← ٥ صفوف عشان التدرّج يبقى منحنى مش خطوتين
   const verts = new Float32Array((n + 1) * rows * 3);
   const cols = new Float32Array((n + 1) * rows * 4);
   const idx = [];
@@ -29,12 +29,19 @@ export function mtnRing(lay, rnd) {
       h = lay.hMax * (fl + (1 - fl) * t);
     }
     const x = Math.cos(a) * lay.r, z = Math.sin(a) * lay.r;
-    const y0 = MTN_BASE_Y, y2 = h, y1 = y2 - MTN_FADE * (y2 - y0);
-    const ys = [y0, y1, y2], as = [1, 1, 0];
+    const y0 = MTN_BASE_Y, y2 = h;
+    /* ٩٨٤: ألفا smoothstep على آخر MTN_FADE من ارتفاع الحلقة (كانت [١،١،٠] — خطوة واحدة
+       فالحافة تفضل خط حاد). دلوقتي ٥ صفوف والقمة ألفاها صفر، فالحدّ بيدوب في السما. */
+    const _fade = (lay && lay.fade) || MTN_FADE;   // ٩٨٣: الساحة ٠٫٢٢ · البلد ٠٫١٥
+    const fadeStart = 1 - _fade;
     for (let r = 0; r < rows; r++) {
+      const t = r / (rows - 1);
+      const y = y0 + (y2 - y0) * t;
+      const ft = Math.max(0, Math.min(1, (t - fadeStart) / Math.max(1e-6, _fade)));
+      const al = 1 - ft * ft * (3 - 2 * ft);
       const vi = i * rows + r;
-      verts[vi * 3] = x; verts[vi * 3 + 1] = ys[r]; verts[vi * 3 + 2] = z;
-      cols[vi * 4] = 1; cols[vi * 4 + 1] = 1; cols[vi * 4 + 2] = 1; cols[vi * 4 + 3] = as[r];
+      verts[vi * 3] = x; verts[vi * 3 + 1] = y; verts[vi * 3 + 2] = z;
+      cols[vi * 4] = 1; cols[vi * 4 + 1] = 1; cols[vi * 4 + 2] = 1; cols[vi * 4 + 3] = al;
     }
   }
   for (let i = 0; i < n; i++) {

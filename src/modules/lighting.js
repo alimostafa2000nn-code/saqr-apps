@@ -1189,7 +1189,12 @@ function hazeLock() {
   const _sandHaze = _sandHazeC;
   const _sahaHaze = _sahaHazeC;   // ٩٥٩: هوا ترابي أحمر للساحة بدل الرملي الباهت
   try {
-    if (!S.scene.fog || !S.scene.fog.isFogExp2) S.scene.fog = new THREE.FogExp2(haze.getHex(), FOG_D);
+    /* ٩٨٥: ضباب خطّي مش أُسّي. FogExp2 بيبدأ يضبّب من الصفر، فالشريط الجبلي على ٢٨٠-٣٤٠م
+       بيوصل بحافة حادة؛ Fog(near, far) بيسيب ٦٠م الأول نضيفين وبعدها يتدرّج لحد ٤٢٠م
+       (الكاميرا far ٦٠٠) — فخط الأفق بيدوب بدل ما يتقص بالسكينة. */
+    const FOG_NEAR = 60, FOG_FAR = 420;
+    if (!S.scene.fog || !S.scene.fog.isFog) S.scene.fog = new THREE.Fog(haze.getHex(), FOG_NEAR, FOG_FAR);
+    S.scene.fog.near = FOG_NEAR; S.scene.fog.far = FOG_FAR;
     S.scene.fog.color.copy(haze);
     /* ٩٣٧: في الساحة الضباب بيتحوّل لهوا ترابي دافي — الأزرق (0x749bc6) كان بيصبغ كل
        البعيد موف. البلدة زي ما هي بالظبط. اللون ده على الضباب بس، والسما بتفضل زي ما هي. */
@@ -1200,7 +1205,7 @@ function hazeLock() {
        (applyAtmos → uGndCol). القياس قبل: شريط الأرض (240,206,158) والسماء (124,125,96).
        البلدة (fogMixFor = 0) زي ما هي بالحرف. */
     if (_mix > 0) S.scene.fog.color.lerp(litKFor(_mid).saha ? _sahaHazeC : _sandHaze, _mix);
-    S.scene.fog.density = FOG_D;
+
   } catch (e) {}
   if (S.scene.background && S.scene.background.isColor) S.scene.background.copy(haze);
 }
