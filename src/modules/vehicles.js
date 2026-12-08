@@ -348,6 +348,40 @@ function addDetailKit(src, spec) {
         src.add(ring); n++;
       }
     }
+    /* تفاصيل بودي للعربيات الصغيرة (روني/توكساي): حواف رفارف، فتحات هواء، خط كبوت، خط حزام.
+       الأماكن كلها من bbox الموديل وbbox الزجاج — مفيش تقديرات طايرة في الهوا. */
+    if (L < 3.4) {
+      const flareCol = paint.clone().multiplyScalar(0.70).getHex();
+      for (const wn of WHEEL_NAMES) {
+        const w = src.getObjectByName(wn);
+        if (!w) continue;
+        const wr = Math.max(0.34, Math.min(0.68, (w.position.y || 0.42) * 1.30));
+        for (const sgn of [-1, 1]) {
+          const fl = new THREE.Mesh(
+            new THREE.TorusGeometry(wr * 1.14, 0.055, 8, 26, Math.PI),
+            new THREE.MeshLambertMaterial({ color: flareCol }));
+          fl.position.set(cx + sgn * (bw + 0.022), y0 + (w.position.y || 0.42), cz + w.position.z);
+          fl.rotation.y = Math.PI / 2;
+          fl.castShadow = false; fl.receiveShadow = false;
+          src.add(fl); n++;
+        }
+      }
+      /* فتحات هواء على الرفارف الأمامية (٣ شقوق كل ناحية) */
+      for (const sgn of [-1, 1]) {
+        for (let i = 0; i < 3; i++) {
+          box(0.020, 0.024, 0.11, cx + sgn * bw * 0.99, y0 + H * 0.50 + i * 0.055, zf + L * 0.15, DET.trim); n++;
+        }
+      }
+      /* خط كبوت أفقي */
+      box(W * 0.60, 0.014, 0.018, cx, y0 + H * 0.55, zf + L * 0.21, DET.trim2); n++;
+      /* خط حزام تحت الزجاج على الجناب */
+      if (gb) {
+        const bl = Math.max(0.5, (gb.max.z - gb.min.z)) * 1.08;
+        for (const sgn of [-1, 1]) {
+          box(0.018, 0.022, bl, cx + sgn * bw * 0.99, gb.min.y - 0.025, (gb.min.z + gb.max.z) / 2, DET.trim2); n++;
+        }
+      }
+    }
     const seamH = Math.max(0.16, (cabBot - y0) * 0.72);
     const seamY = cabBot - seamH * 0.5;
     const cabL = gb ? Math.max(0.6, gb.max.z - gb.min.z) : L * 0.30;
