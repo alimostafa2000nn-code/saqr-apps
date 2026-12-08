@@ -79,7 +79,7 @@ await new Promise(r => srv.listen(PORT, r));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /* كل تشغيل بيفتح صفحة جديدة ويقفلها — مفيش handle قديم بيفضل معلّق */
-const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', protocolTimeout: 200000,
+const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', protocolTimeout: 240000,
   args: ['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader','--window-size=' + W + ',' + H] });
 let code = 1;
 try {
@@ -255,7 +255,7 @@ return { n: hits.length, hits: hits.slice(0, 6) };
   await sleep(1200);
   const shot = await p.evaluate((a) => new Promise(done => {
     let fired = false; const fin = v => { if (!fired) { fired = true; done(v); } };
-    setTimeout(() => fin({ err: 'watchdog' }), 90000);
+    setTimeout(() => fin({ err: 'watchdog' }), 140000);
     requestAnimationFrame(() => { try {
       if (a.ads) { try { window.__PLAYER.P.ads = 1; } catch (e) {} }
       const R = window.__REN, cw = R.domElement.width, ch = R.domElement.height;
