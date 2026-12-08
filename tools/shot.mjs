@@ -14,7 +14,8 @@
      --out      مسار PNG
      --size     WxH (افتراضي 640x360 — ٩٦٠×٥٤٠ بيقتل الكروم على الصندوق ده)
      --px --pz  مكان اللاعب · --yaw (درجات) · --pitch (درجات)
-     --campos   "x,y,z" — كاميرا مطلقة عن طريق هوك __POSE (كائن {pos,look}، مش دالة).
+     --mixerpump N — يقدّم ميكسر الأنيميشن N خطوة ×٣٣ms بعد الوضعية (البيئة البطيئة بتجمّد الأنيميشن في الفريم الأول).
+  --campos   "x,y,z" — كاميرا مطلقة عن طريق هوك __POSE (كائن {pos,look}، مش دالة).
   --camlook  "x,y,z" — نقطة النظر للكاميرا المطلقة. لازم الاتنين مع بعض.
   --camdist  متر يتزاد على مسافة الكاميرا الافتراضية 3.4 (سالب = أقرب، الحد الآمن ~-1.5).
              أقل من 1.15 م بيخفي الموديل (اللعبة بتقلبه أول منظور) فمتقللش عن كده.
@@ -52,6 +53,7 @@ const LOOKAT = arg('lookat', null);            // "x,z" — نفس اصطلاح 
 const CAMYAW = arg('camyaw', null);            // درجات: الكاميرا تلف حوالي اللاعب (مش اللاعب)
 const CAMDIST = arg('camdist', null);
 let CAMPOS = arg('campos', null);    /* "x,y,z" — كاميرا مطلقة عبر __POSE.pos (مش كاميرا اللاعب) */
+const MIXPUMP = +arg('mixerpump', 0) || 0;   /* ٩٩٦: خطوات ٣٣ms نقدّم بيها الميكسر — البيئة البطيئة بتجمّد الأنيميشن */
 let CAMLOOK = arg('camlook', null);  /* "x,y,z" — نقطة النظر عبر __POSE.look */
 const HOLD = arg('hold', null);
 const ADS = has('ads');                         // تصويب: P.ads = 1 قبل الفريم                // ثواني إمساك W في وضعية الجري قبل التصوير          // متر: يتزاد على 3.4 — سالب = أقرب (السلاح يبان أكبر)
@@ -195,6 +197,15 @@ try {
       camyaw: a.camyaw == null ? 0 : +a.camyaw, camdist: a.camdist == null ? 0 : +a.camdist };
   }, { pose: POSE, campos: CAMPOS, camlook: CAMLOOK, px: PX_ != null ? PX_ : PX, pz: PZ_ != null ? PZ_ : PZ, yaw: YAW, pitch: PITCH, camyaw: CAMYAW, camdist: CAMDIST, ads: ADS, lx: LK_ ? LK_[0] : (LK ? LK[0] : null), lz: LK_ ? LK_[1] : (LK ? LK[1] : null) });
   log('pose', pose);
+  if (MIXPUMP > 0) {
+    const mp = await p.evaluate((n) => { try {
+      const M = window.__PMODEL && window.__PMODEL(); const u = M && M.userData; const r = u && u.rig;
+      if (!r || !r.mixer) return { err: 'no mixer' };
+      for (let i = 0; i < n; i++) r.mixer.update(0.033);
+      return { ok: true, t: +r.mixer.time.toFixed(2), cur: r.cur || null };
+    } catch (e) { return { err: String(e && e.message || e) }; } }, MIXPUMP);
+    log('mixerpump', mp);
+  }
   if (CAMPOS && CAMLOOK) await sleep(1400);   /* فريمين تلاتة بالوضعية الجديدة قبل التصوير */
   if (has('loot')) {
     /* --loot: ٣ عناصر لوت (common/rare/epic) قدام اللاعب مباشرة — للقطة قريبة لصندوق اللوت */
