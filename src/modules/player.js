@@ -109,6 +109,7 @@ export function toggleAutoRun() {
 // 886: الانبطاح — أبطأ وأثبت. combat.js بيقلل بيه الارتداد والانتشار.
 export function toggleProne() {
   if (P.dead || !P.grounded) return P.prone;
+  P.autoRun = 0;
   P.prone = P.prone ? 0 : 1;
   if (P.prone) P.crouch = 1;      // الموديل بيستخدم وضع القعدة (مفيش كليب انبطاح)
   return P.prone;
@@ -190,7 +191,11 @@ export function move(dt, env) {
   /* السرعة المستهدفة: مشي/هرولة/جري حسب مقدار العصا، وبعدها سقف الحالة (قعود/انبطاح/تصويب).
      كل السقوف مطلقة (م/ث) من MOVE، مش معاملات متراكبة — التراكب القديم كان بيطلع ٠.٨٠ في الانبطاح. */
   const stick = isFinite(P.stick) ? Math.max(0, Math.min(1, P.stick)) : 0;
-  const moving = stick > 0 || !!(keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD);
+  /* ٩:٣٠ (باج مقيس من وكيل الواجهة): زرار الجري التلقائي كان بيخزّن P.autoRun=1
+     بس want بيفضل ٠ لأن moving مكانش بيشوفه ⇒ v=0 واللاعب واقف. بيتقرأ هنا كل فريم،
+     وبيتلغي بأي عصا أو أي زر اتجاه. */
+  if (P.autoRun && (stick > 0 || keys.KeyA || keys.KeyD || keys.KeyS)) P.autoRun = 0;
+  const moving = stick > 0 || !!(keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD) || (P.autoRun && !P.dead);
   let want = 0;
   if (moving) {
     // العصا: من ٠ لسقف الهرولة، وفوق عتبة الجري تبقى جري كامل. الكيبورد: W = جري، Shift+W = هرولة.
@@ -246,8 +251,10 @@ export function move(dt, env) {
     const nx = P.x + dx * sp * dt;
     const nz = P.z + dz * sp * dt;
     // فحص isFinite: أي NaN في المتجه بيوقف اللاعب تمامًا من غير أي error
-    if (isFinite(nx) && !blocked(boxes, BND, nx, P.z)) P.x = nx;
-    if (isFinite(nz) && !blocked(boxes, BND, P.x, nz)) P.z = nz;
+    let _moved = 0;
+    if (isFinite(nx) && !blocked(boxes, BND, nx, P.z)) { P.x = nx; _moved = 1; }
+    if (isFinite(nz) && !blocked(boxes, BND, P.x, nz)) { P.z = nz; _moved = 1; }
+    if (!_moved && P.autoRun) P.autoRun = 0;   // اتصدم بحاجة ⇒ الجري التلقائي يتلغي
   }
   // قفز وجاذبية: قفزة قصيرة، والطول بيتغيّر مع القعود
   const eye = P.prone ? EYE_PRONE : P.crouch ? EYE_CROUCH : EYE_STAND;
