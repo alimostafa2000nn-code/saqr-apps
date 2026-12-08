@@ -848,8 +848,8 @@ export function attachHands(parent, md, opts) {
     const hm = new THREE.Mesh(FPHAND, mat);
     hm.name = 'fp_hand_r_rig'; hm.castShadow = false; hm.frustumCulled = true;
     const FIX = new THREE.Matrix4().compose(
-      new THREE.Vector3(0.000, -0.012, -0.030),
-      new THREE.Quaternion().setFromEuler(new THREE.Euler(1.2445, -0.0105, 1.5411)),
+      new THREE.Vector3(0.062, -0.055, -0.012),
+      new THREE.Quaternion().setFromEuler(new THREE.Euler(1.2445, -0.0105, 0.95)),
       new THREE.Vector3(1, 1, 1));
     hm.applyMatrix4(new THREE.Matrix4().multiplyMatrices(HR, FIX));
     parent.add(hm); out.rigHand = hm;
