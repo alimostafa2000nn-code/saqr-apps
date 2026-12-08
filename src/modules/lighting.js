@@ -45,10 +45,10 @@ const TOD = [
   { h: 4.4,  sun: 0x1a2a48, sunI: 0.00, zen: 0x060a12, hor: 0x101a2a, gnd: 0x080a0e, hemiSky: 0x1a2540, hemiGnd: 0x0b0d12, fog: 0.0038, hemiI: 0.30, exp: 0.85 },
   { h: 6.0,  sun: 0xffb070, sunI: 1.30, zen: 0x2a4877, hor: 0xe6a678, gnd: 0x2a2018, hemiSky: 0x6a86b0, hemiGnd: 0x4a3a2a, fog: 0.0034, hemiI: 0.75, exp: 1.00 },
   // ٧٩٥: لوحة علي من فيديو ببجي — سماء رمادي وردي باهت #8E8282، فوقها #A8ACB8، هيز، تشبّع قليل
-  { h: 8.0,  sun: 0xfff3e6, sunI: 1.44, zen: 0x0A3F8F, hor: 0x9FDCFA, gnd: 0x6f6a66, hemiSky: 0xb6b4b8, hemiGnd: 0x8e8282, fog: 0.0042, hemiI: 1.15, exp: 0.95 },
-  { h: 12.0, sun: 0xfff6ea, sunI: 1.52, zen: 0x0E4394, hor: 0x9FDCFA, gnd: 0x6f6a66, hemiSky: 0xb8b8bc, hemiGnd: 0x8e8282, fog: 0.0038, hemiI: 1.10, exp: 0.94 },
+  { h: 8.0,  sun: 0xfff3e6, sunI: 1.44, zen: 0x0A3F8F, hor: 0x9FDCFA, gnd: 0x6f6a66, hemiSky: 0x9FB0C6, hemiGnd: 0x9C7F5E, fog: 0.0042, hemiI: 1.15, exp: 0.95 },
+  { h: 12.0, sun: 0xfff6ea, sunI: 1.52, zen: 0x0E4394, hor: 0x9FDCFA, gnd: 0x6f6a66, hemiSky: 0xA2B4CA, hemiGnd: 0x9E8160, fog: 0.0038, hemiI: 1.10, exp: 0.94 },
   // ٧٧٢: الشمس كانت برتقالي فاقع (#ffc07a) فكل حاجة بتبان صفرا. أبيض دافي، وسماء وأرض محايدين.
-  { h: 16.6, sun: 0xfff2e4, sunI: 1.56, zen: 0x14488E, hor: 0x9FDCFA, gnd: 0x6b6660, hemiSky: 0xb2b4ba, hemiGnd: 0x8a8078, fog: 0.0038, hemiI: 1.15, exp: 0.95 },
+  { h: 16.6, sun: 0xfff2e4, sunI: 1.56, zen: 0x14488E, hor: 0x9FDCFA, gnd: 0x6b6660, hemiSky: 0x9EAFC4, hemiGnd: 0x977C5C, fog: 0.0038, hemiI: 1.15, exp: 0.95 },
   { h: 18.3, sun: 0xff9c52, sunI: 1.85, zen: 0x2f5890, hor: 0xf0a862, gnd: 0x342418, hemiSky: 0x8aa4cc, hemiGnd: 0x8a5c34, fog: 0.0028, hemiI: 0.92, exp: 0.98 },
   { h: 19.4, sun: 0xff6a3a, sunI: 0.55, zen: 0x1c2c4c, hor: 0x9a5c44, gnd: 0x1e1610, hemiSky: 0x44567a, hemiGnd: 0x34281e, fog: 0.0034, hemiI: 0.55, exp: 1.00 },
   { h: 20.6, sun: 0x22304a, sunI: 0.05, zen: 0x080d16, hor: 0x141c2a, gnd: 0x0a0c10, hemiSky: 0x1c2842, hemiGnd: 0x0c0e14, fog: 0.0038, hemiI: 0.35, exp: 0.90 },
@@ -817,11 +817,11 @@ function applyTOD(h) {
   // ٧٤٢: نص الـambient — ده كان سبب «الإضاءة المسطحة»
   if (!S.amb && S.scene) { S.amb = new THREE.AmbientLight(0x9fb2c6, 0.0); S.scene.add(S.amb); }
   // ٨٤٢: تشبّع ٠٫٦٥ على ألوان الإضاءة (كان فلتر على الكانفس بيغسل السما كمان)
-  try { desat(p.hemiSky, 0.65); desat(p.hemiGnd, 0.65); desat(p.sun, 0.65); desat(p.gnd, 0.65); } catch (e) {}
-  if (S.amb) { S.amb.color.setHex(0x9fb2c6); S.amb.intensity = 0.59 * (p.hemiI || 1); }  // ٧٩٦: الظل يبقى رمادي مزرق مش أسود
-  if (S.hemi) { S.hemi.color.copy(p.hemiSky); S.hemi.groundColor.copy(p.hemiGnd); S.hemi.intensity = p.hemiI * 0.48; }   // ٧٦٠: ظل أغمق = كونتراست
+  try { desat(p.hemiSky, 0.35); desat(p.hemiGnd, 0.35); desat(p.sun, 0.65); desat(p.gnd, 0.65); } catch (e) {}
+  if (S.amb) { S.amb.color.setHex(0x8A7E6C); S.amb.intensity = 0.22 * (p.hemiI || 1); }   // ٨٤٦: كان ٠٫٥٩ × hemiI بلون بارد  // ٧٩٦: الظل يبقى رمادي مزرق مش أسود
+  if (S.hemi) { S.hemi.color.copy(p.hemiSky); S.hemi.groundColor.copy(p.hemiGnd); S.hemi.intensity = p.hemiI * 0.30; }   // ٨٤٦: ٠٫٤٨ ← ٠٫٣٠   // ٧٦٠: ظل أغمق = كونتراست
   // أرضية للوش المظلوم: ضوء مالئ بارد من ناحية عكس الشمس، عشان الحيطة اللي في الضل تفضل حيطة مش فاضي
-  if (S.fill) { S.fill.intensity = 0.18 + p.hemiI * 0.12; try { S.fill.color.setHex(0x8fb0d8); } catch (e) {} }
+  if (S.fill) { S.fill.intensity = 0.06 + p.hemiI * 0.05; try { S.fill.color.setHex(0xC8CFD8); } catch (e) {} }   // ٨٤٦: كان 0x8fb0d8 بقوة ٠٫٣١
   if (S.scene) {
     if (!S.scene.fog || !S.scene.fog.isFog) S.scene.fog = new THREE.Fog(p.hor.clone().lerp(_cA.setHex(0x86C8EE), 0.62), 40, 520);
     // ٨٤٢: كان بياخد p.hor (رمادي) → الأفق طلع (155,154,154) رمادي محايد
