@@ -22,17 +22,18 @@ const D = Math.PI / 180;
 const ARMS_IDLE = {
   upperarm_l: [-10, 10, -76], forearm_l: [30, -14, 0], hand_l: [0, 0, 0],
   upperarm_r: [45, 59.7, 70], forearm_r: [70.3, -79.7, -72.2], hand_r: [0, 0, 0],
-  chest: [0, 0, 0], head: [0, 0, 0],
+  chest: [2.5, 0, -1.2], spine1: [1.2, 0, -0.8], head: [-1.5, 0, 0.8],
+  hips: [0, 0, 2.2],
 };
 const ARMS_RUN = {
   upperarm_l: [-6, 0, -70], forearm_l: [24, 0, 0], hand_l: [0, 0, 6],
   upperarm_r: [45, 59.7, 70], forearm_r: [70.3, -79.7, -72.2], hand_r: [0, 0, 0],
-  chest: [0, 0, 0], head: [0, 0, 0],
+  head: [0, 0, 0],
 };
 const ARMS_AIM = {
   upperarm_l: [-44, 24.1, -98.1], forearm_l: [58, -38.8, 0], hand_l: [0, 0, 0],
   upperarm_r: [21, 59.7, 70], forearm_r: [66, -79.7, -72.2], hand_r: [0, 0, 0],
-  chest: [0, 0, 0], head: [0, 0, 0],
+  head: [0, 0, 0],
 };
 const IDLE_BASE = ARMS_IDLE;
 export const ARMS_BY_CLIP = {
@@ -100,8 +101,11 @@ export function buildClips(rest) {
 }
 
 // عظام الدراع اللي بتتثبّت في كليبات الملف (walk/aim).
+// chest/spine1/hips اتضافوا عشان ميل الجسم والوزن على رجل واحدة في الوقفة.
+// أي وضعية مش حاطة لهم قيمة، الكليب بتاعها بيفضل زي ما هو (المشي والجري).
 const ARM_BONES = ['shoulder_l', 'upperarm_l', 'forearm_l', 'hand_l',
-                   'shoulder_r', 'upperarm_r', 'forearm_r', 'hand_r'];
+                   'shoulder_r', 'upperarm_r', 'forearm_r', 'hand_r',
+                   'spine1', 'chest', 'hips'];
 
 // كليب من ملف الأنيميشن (walk/aim) الأرجل فيه من الملف والدراعين من عندنا:
 // بنستبدل تراكات عظام الدراع بقيمة ثابتة من وضعية الوقوف. من غير كده الدراعين

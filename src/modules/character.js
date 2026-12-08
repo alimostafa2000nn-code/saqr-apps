@@ -1386,7 +1386,7 @@ export const EXTRA_STATS = { models: 0, fingers: 0, boots: 0 };
 // true ترجّعها. النعل مش مشمول، سايبه بقصد.
 const FINGER_BOXES = false;
 const FINGER_MAT = new THREE.MeshLambertMaterial({ color: 0x7d6d4d, roughness: 1, metalness: 0 });
-const SOLE_MAT = new THREE.MeshLambertMaterial({ color: 0x4a4034, roughness: 0.95, metalness: 0 });
+const SOLE_MAT = new THREE.MeshLambertMaterial({ color: 0x1d1f22, roughness: 0.95, metalness: 0 });   // أسود فحمي بدل البني البرتقالي
 
 export function upgradeBodyExtras(root) {
   if (!root || (root.userData && root.userData.__extras)) return 0;
