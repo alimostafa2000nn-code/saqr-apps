@@ -517,7 +517,16 @@ function scheduleIdle(fn) {
   else setTimeout(() => { try { fn(); } catch (e) {} }, 60);
 }
 
-function normKind(k, mesh) {
+const kindWarned = new Set();
+export function kindWarns() { return [...kindWarned]; }
+export function resetKindWarns() { kindWarned.clear(); }
+export function normKind(k, mesh) {
+  // ٩١٩ج: النوع غير المسجّل كان بيقع على 'default' في صمت — ده اللي خلى كل جزء جديد
+  // يطلع حجر باهت من غير ما حد يعرف. دلوقتي بيصرخ مرة واحدة لكل نوع، ويفضل يرجع default.
+  if (k && !SURF[k] && !kindWarned.has(k)) {
+    kindWarned.add(k);
+    try { console.warn('[mats] unregistered kind "' + k + '" -> default (pale stone). Register it in SURF or FLAT_KINDS.'); } catch (e) {}
+  }
   let kind = (k && SURF[k]) ? k : 'default';
   const old = mesh && mesh.material;
   if (old && old.color && old.color.isColor && kind === 'wood') {
