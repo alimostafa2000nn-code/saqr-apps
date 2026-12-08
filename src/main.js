@@ -1887,6 +1887,17 @@ function showResultScreen(){ try {
   } catch (e) { console.warn('[results]', e); } }
 on('end', () => { try { showResultScreen(); } catch (e) {} });
 window.__T={loadMap,setWeapon,P,W,loot,
+  probe:()=>{ // تشخيص: عدد ميشات الـviewmodel، عرضه على الشاشة، خاماته، والإيدين
+    gun.updateMatrixWorld(true);const cam3=cam;
+    let m=0,t=0;gun.traverse(o=>{if(o.isMesh){m++;const ix=o.geometry&&o.geometry.index;t+=ix?ix.count/3:(o.geometry&&o.geometry.attributes.position?o.geometry.attributes.position.count/3:0);}});
+    const b=new THREE.Box3().setFromObject(gun);const cs=[];
+    for(let i=0;i<8;i++){const v=new THREE.Vector3(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z).project(cam3);cs.push(v);}
+    const xs=cs.map(v=>v.x),ys=cs.map(v=>v.y);
+    const w=Math.max(...xs)-Math.min(...xs);
+    const mats=new Set();gun.traverse(o=>{if(o.isMesh){const mm=Array.isArray(o.material)?o.material:[o.material];mm.forEach(x=>x&&mats.add(x.name+':'+(x.color?x.color.getHexString():'-')));}});
+    const hands=gun.children.filter(c=>c!==W.model&&c.isGroup).map(c=>({ch:c.children.length,pos:c.position.toArray().map(v=>+v.toFixed(3)),dist:+c.getWorldPosition(new THREE.Vector3()).distanceTo(cam3.getWorldPosition(new THREE.Vector3())).toFixed(2)}));
+    return {m,t:Math.round(t),widthFrac:+w.toFixed(2),mats:[...mats],hands,ah:window.__AH||null,gunKids:gun.children.length};
+  },
   dbg:()=>{gun.updateMatrixWorld(true);const p=v=>{const w=new THREE.Vector3().fromArray(v).applyMatrix4(gun.matrixWorld).project(cam);return [+w.x.toFixed(3),+w.y.toFixed(3)]};
     const md=MAN&&MAN[W.id];
     return {id:W.id,pos:gun.position.toArray().map(x=>+x.toFixed(2)),rot:[+gun.rotation.x.toFixed(2),+gun.rotation.y.toFixed(2),+gun.rotation.z.toFixed(2)],
