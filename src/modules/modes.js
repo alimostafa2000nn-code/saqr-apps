@@ -2022,7 +2022,7 @@ function create(ctx) {
     } catch (e) {}
     return 0;
   }
-  const FLOW = { open: false, step: 1, mode: 'arena', faction: 'green', mapId: 'map_arena_yard', count: 2, time: 30, mic: true, character: 0, teams: null, respawn: null, tickets: 3, started: false, last: null, bots: botsFromSettings(), botsSide: 'both' };
+  const FLOW = { open: false, step: 1, mode: 'arena', faction: 'green', mapId: 'map_arena_saha', count: 2, time: 30, mic: true, character: 0, teams: null, respawn: null, tickets: 3, started: false, last: null, bots: botsFromSettings(), botsSide: 'both' };
   /* ترجمة مفاتيح القوانين — الشاشة كانت بتعرض rules_mode بالحرف */
   const RULE_LABELS = {
     rules_mode: 'الوضع', rules_time: 'الوقت', rules_rounds: 'الجولات', rules_revive: 'الإحياء',
@@ -2037,7 +2037,7 @@ function create(ctx) {
   /* علي ٨:٣٨: خريطتين — وادي وساحل — بمصغرة حقيقية ٢٩٢×٢٩٢ مقصوصة (من وكيل الخرايط). */
   /* علي ٨:٥٣: خريطتين بس في الشاشة — «الساحة» (٦٥×٦٥ مسوّرة) و«واو» (٢٠٠×٢٠٠، كانت اسمها ساحل). */
   const MAP_CHOICES = [
-    { id: 'map_arena_yard', name: 'الساحة', img: 'assets/maps/minimap-arena.png', variant: 1 },
+    { id: 'map_arena_saha', name: 'الساحة', img: 'assets/maps/minimap-arena.png', variant: 1 },
     { id: 'map_classic_falcon', name: 'واو', img: 'assets/maps/minimap-waw.png', variant: 4 },
   ];
   /* الخريطة التالتة (وادي) — الكود موجود ومستخبي، مش بيتعرض في الشاشة */

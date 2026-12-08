@@ -28,6 +28,7 @@ const BOOT_MAP = 'map_classic_falcon';   // الخريطة اللي main.js بي
 
 const MAPS = [
   { id: 'map_arena_yard', mode: 'mode_arena' },
+  { id: 'map_arena_saha', mode: 'mode_arena' },
   { id: 'map_arena_yard_b', mode: 'mode_arena' },
   { id: 'map_classic_falcon', mode: 'mode_classic' },
   { id: 'map_classic_falcon_b', mode: 'mode_classic' },
