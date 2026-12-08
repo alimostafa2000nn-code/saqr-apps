@@ -21,9 +21,12 @@ try {
   await p.waitForFunction('!!(window.__DBG && window.__DBG.scene)', { timeout: 60000, polling: 300 });
   await sleep(2500);
   await p.evaluate(async () => { await window.__START_MATCH('map_classic_falcon'); });
+  log('started');
   await p.waitForFunction('!!window.__MAPLOADED', { timeout: 60000, polling: 100 });
-  for (let i = 0; i < 50; i++) { const n = await p.evaluate(() => window.__INTER.townParts().length); if (n > 20) break; await sleep(400); }
+  log('maploaded');
+  for (let i = 0; i < 50; i++) { const n = await p.evaluate(() => window.__INTER.townParts().length); if (n > 20) { log('parts ' + n); break; } await sleep(400); }
   await sleep(8000);
+  log('reading meshes');
   const r = await p.evaluate(() => {
     const sc = window.__WS || (window.__DBG && window.__DBG.scene);
     const mesh = (n) => { let m = null; sc.traverse(o => { if (o.isMesh && o.name === n) m = o; }); return m; };
