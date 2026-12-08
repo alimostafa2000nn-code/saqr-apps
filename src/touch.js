@@ -165,6 +165,7 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
     ['med','#ph-a-med'],['grenade','#ph-a-grenade'],['bag','#ph-a-inventory'],
     ['map','#ph-map'],['slots','#ph-slots'],['ammo','#ph-ammo'],['hp','#sq-hp'],
     ['time','#ph-time'],['comp','#ph-comp'],['kf','#ph-kf'],['bigmap','#ph-bigmap'],['prone','#ph-a-prone'],
+    ['autorun','#ph-autorun'],['firemode','#wpnfm'],['hpname','#ph-hpname'],
   ];
   const scanExt=()=>{
     for(const [id,sel] of EXT){
@@ -301,12 +302,15 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
   const setEdit=on=>{
     if(on){scanExt(); for(const b of layout)if(b.ext&&els[b.id]&&b.x==null)place(b,els[b.id]);}
     editing=!!on;
+    try{document.body.classList.toggle('btnedit',editing)}catch(e){}
     root.style.background=editing?'#00000022':'';
     done.style.display=editing?'flex':'none';
     bar.style.display=editing?'flex':'none';
     for(const b of layout){
       const el2=els[b.id]; if(!el2)continue;
       el2.style.opacity=editing?String(Math.max(.35,b.o==null?1:b.o)):String(b.o==null?1:b.o);
+      el2.style.outline=editing?'1px dashed #ffffffa6':'';
+      el2.style.outlineOffset=editing?'2px':'';
       if(!editing)el2.style.boxShadow='';
     }
     if(editing)select(layout[0]);
@@ -333,6 +337,27 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
   done.addEventListener('click',stopEdit);
   for(const b of layout)if(b.ext&&els[b.id])place(b,els[b.id]);
   window.__LAYOUT={toggle:()=>setEdit(!editing),set:setEdit,isEditing:()=>editing,apply:()=>{for(const b of layout)if(els[b.id])place(b,els[b.id])}};
+
+  // صف «تعديل الأزرار» جوّه الإعدادات (ببجي: تخصيص/تخطيط الأزرار)
+  const ensureEditRow=()=>{
+    const t=document.getElementById('mset'); if(!t)return;
+    const body=t.querySelector('.body')||t;
+    if(body.querySelector('#btn-edit-entry'))return;
+    const bt=document.createElement('button');
+    bt.id='btn-edit-entry'; bt.type='button'; bt.textContent='تعديل الأزرار';
+    bt.style.cssText='margin:4px 0 0;display:block;width:100%;min-height:46px;border-radius:14px;'+
+      'border:1px solid #ffffff33;background:#ffffff14;color:#fff;font-family:inherit;font-size:16px;'+
+      'touch-action:manipulation;user-select:none';
+    const go=e=>{if(e){e.preventDefault();e.stopPropagation()}setEdit(true)};
+    bt.addEventListener('click',go);
+    bt.addEventListener('touchstart',go,{passive:false});
+    body.appendChild(bt);
+  };
+  try{
+    ensureEditRow();
+    if(typeof MutationObserver!=='undefined'&&document.body)
+      new MutationObserver(()=>{if(document.getElementById('mset'))ensureEditRow()}).observe(document.body,{childList:true,subtree:true});
+  }catch(e){}
 
   addEventListener('resize',()=>{for(const b of layout)place(b,els[b.id])});
   addEventListener('saqr:layout',()=>{placeStick();for(const b of layout)place(b,els[b.id])});

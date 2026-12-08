@@ -63,7 +63,13 @@ const CSS = `@font-face{font-family:'Teko';src:url('assets/fonts/Teko-500.woff2'
 #ph-zone .zt{opacity:.95}
 /* وضع النار بقى مكتوب تحت الذخيرة — الشريحة العايمة اتشالت */
 #ph .ph-fl .bul{display:block;width:6.2vmin;height:6.2vmin;background:#fff;clip-path:polygon(4% 34%,58% 34%,100% 50%,58% 66%,4% 66%);transform:rotate(-38deg);filter:drop-shadow(0 1px 2px #0008)}
-#wpnfm{display:none!important}
+/* نمط النار (ببجي): زرار صغير فوق زرار النار — بيدور بين الأنماط المتاحة، وبيختفي لو السلاح مالوش غير نمط واحد */
+body #wpnfm{position:fixed!important;left:80.6vw!important;right:auto!important;top:47.4vh!important;bottom:auto!important;display:none!important;align-items:center!important;justify-content:center!important;gap:.7vw!important;height:6.6vh!important;box-sizing:border-box!important;padding:0 1.1vw!important;border-radius:5px!important;background:#00000059!important;border:1px solid #ffffff33!important;color:#fff!important;font-size:0!important;line-height:0!important;direction:rtl!important;z-index:8!important;touch-action:manipulation!important;user-select:none!important;-webkit-user-select:none!important;font-family:'Teko','Almarai',system-ui!important;transition:transform .07s ease!important}
+body #wpnfm.on{display:flex!important}
+body #wpnfm b{font:800 2.8vh/1 'Teko','Almarai',system-ui!important;color:#fff!important;text-shadow:0 1px 2px #000!important;white-space:nowrap!important;letter-spacing:.2px!important}
+body #wpnfm::before{content:"";flex:none;width:2.3vh;height:2.3vh;background-repeat:no-repeat;background-position:center;background-size:100% 100%;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'><path d='M6 .9 8.7 3.6v7.5H3.3V3.6z' fill='%23fff'/></svg>")}
+body #wpnfm:active{transform:scale(.94)!important;background:#ffffff26!important}
+html.lefty body #wpnfm{left:auto!important;right:80.6vw!important}
 #ph-zone .zi{flex:0 0 auto;width:0;height:0;border-left:1.1vmin solid transparent;border-right:1.1vmin solid transparent;border-bottom:1.9vmin solid #ffd34d}
 #ph-time{position:absolute;right:2vmin;top:29.8vmin;white-space:nowrap;min-width:9.2vmin;justify-content:center;display:flex;align-items:center;gap:.6vmin;background:#000000a6;border:1px solid #ffffff33;border-radius:7px;padding:.4vmin 1vmin;font:700 2.3vmin/1 'Cairo',system-ui;color:#ffffffd9;direction:ltr;text-shadow:0 1px 3px #000a}
 #ph-time.low{color:#ff3b3b;border-color:#ff3b3bcc;background:#3a0b0bcc}
@@ -156,7 +162,7 @@ html.lefty #ph-fl{right:33vmin;left:auto}
 #modehud .mh1{font:800 2.6vh/1 'Teko','Almarai',system-ui!important;color:#fff!important;background:#00000066!important;border:1px solid #ffffff26!important;border-radius:4px!important;padding:.3vh 1.4vw!important;text-shadow:0 1px 3px #000!important;white-space:nowrap!important}
 #modehud .mh2,#modehud .mh3{display:none!important}
 /* ميني-ماب فوق يمين */
-#ph #ph-map{left:auto!important;right:0.6vw!important;top:0.6vh!important;width:14.2vw!important;height:14.2vw!important;border-radius:6px!important;border:1px solid #ffffff2e!important;box-shadow:0 0 0 1px #00000055!important;overflow:hidden!important}
+#ph #ph-map{left:auto!important;right:0.6vw!important;top:0.6vh!important;width:12.8vw!important;height:12.8vw!important;border-radius:6px!important;border:1px solid #ffffff2e!important;box-shadow:0 0 0 1px #00000055!important;overflow:hidden!important}
 /* بوصلة فوق نص */
 #ph #ph-comp{top:.4vh!important;left:50%!important;width:34vw!important;height:4.2vh!important}
 #ph #ph-time{right:auto!important;left:50%!important;transform:translateX(-50%)!important;top:5vh!important;font-size:2.2vh!important}
@@ -179,9 +185,15 @@ html.lefty #ph-fl{right:33vmin;left:auto}
 /* قوس أزرار الحركة على اليمين: قفز أعلى النار، وانحناء وانبطاح شماله لفوق */
 #ph #ph-move{position:absolute!important;left:auto!important;right:0!important;top:0!important;width:0!important;height:0!important}
 #ph #ph-a-jump,#ph #ph-a-throw,#ph #ph-a-use,#ph #ph-a-crouch,#ph #ph-a-prone{position:fixed!important;border-radius:50%!important;background:#00000059!important;border:1px solid #ffffff33!important;display:flex!important;align-items:center!important;justify-content:center!important}
-#ph #ph-a-jump{left:85.5vw!important;right:auto!important;top:36vh!important;width:10.5vh!important;height:10.5vh!important}
-#ph #ph-a-crouch{left:75vw!important;right:auto!important;top:31vh!important;width:10.5vh!important;height:10.5vh!important}
-#ph #ph-a-prone{left:65vw!important;right:auto!important;top:27vh!important;width:9.5vh!important;height:9.5vh!important}
+#ph #ph-a-jump{left:auto!important;right:1.5vw!important;top:47.2vh!important;width:8.2vh!important;height:8.2vh!important}
+#ph #ph-a-crouch{left:auto!important;right:1.5vw!important;top:38.4vh!important;width:8.2vh!important;height:8.2vh!important}
+#ph #ph-a-prone{left:auto!important;right:1.5vw!important;top:29.6vh!important;width:8.2vh!important;height:8.2vh!important}
+#ph #ph-a-jump.on,#ph #ph-a-crouch.on,#ph #ph-a-prone.on,#ph-autorun.run{border-color:#d8b45a!important;background:#d8b45a30!important;color:#ffd76a!important;box-shadow:0 0 0 1px #d8b45a66 inset,0 0 8px #d8b45a44!important}
+/* زرار الجري التلقائي جنب العصا (ببجي): بيدوس عليه فيشتغل/يقف، وبيتلوّن لما شغال */
+#ph-autorun{position:fixed;left:24.2vw;top:47.6vh;width:7.4vh;height:7.4vh;border-radius:50%;background:#00000059;border:1px solid #ffffff33;display:none;align-items:center;justify-content:center;pointer-events:auto;z-index:45;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform .07s ease}
+#ph-autorun.on{display:flex}
+#ph-autorun:active{transform:scale(.92)}
+#ph-autorun svg{width:4.4vh;height:4.4vh;stroke:#fff;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;opacity:.92}
 #ph #ph-a-use{left:67vw!important;right:auto!important;top:47vh!important;width:9.5vh!important;height:9.5vh!important}
 #ph #ph-a-throw{left:55.5vw!important;right:auto!important;top:52vh!important;width:9.5vh!important;height:9.5vh!important}
 /* الشنطة على الحرف الشمال فوق العصا، والدوا/القنبلة شمال النار */
@@ -199,7 +211,19 @@ html.lefty #ph-fl{right:33vmin;left:auto}
 #sq-root #ph-hp{position:static!important;height:100%!important;width:100%!important;background:none!important;margin:0!important;padding:0!important}
 #sq-root #ph-hpfill{height:100%!important;width:100%!important;background:#57d75a!important;border-radius:3px!important}
 #sq-root #ph-hptx{display:none!important}
-#ph-hpname{position:fixed;left:50%!important;transform:translateX(-50%)!important;bottom:3.8vh!important;font:700 2.2vh/1 'Teko','Almarai',system-ui;color:#fff;text-shadow:0 1px 2px #000;opacity:.95;letter-spacing:.3px;pointer-events:none;z-index:45;white-space:nowrap}
+#ph-hpname{position:fixed;left:50%!important;transform:translateX(-50%)!important;bottom:5.6vh!important;font:700 2.2vh/1 'Teko','Almarai',system-ui;color:#fff;text-shadow:0 1px 2px #000;opacity:.95;letter-spacing:.3px;pointer-events:none;z-index:45;white-space:nowrap}
+/* ===== خوذة ودستة شمال شريط الصحة + شريط البوست فوقه (ببجي) ===== */
+#ph-gear{position:fixed;left:50%;margin-left:-20.9vw;bottom:1.8vh;display:flex;flex-direction:row;align-items:flex-end;gap:.6vw;direction:ltr;pointer-events:none;z-index:45}
+#ph-gear .gi{position:relative;width:4.6vh;height:4.6vh;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 1px 2px #0009);transition:opacity .12s linear}
+#ph-gear .gi svg{width:100%;height:100%;display:block}
+#ph-gear .gi .lv{position:absolute;right:-.35vw;top:-.25vh;font:800 1.3vh/1.5vh 'Teko','Almarai',system-ui;color:#12161a;background:#e6edf4;border-radius:2px;padding:0 .3vh;min-width:1.5vh;text-align:center;box-shadow:0 1px 2px #0007}
+#ph-gear .gi .dur{position:absolute;left:0;right:0;bottom:0;height:.55vh;border-radius:1px;background:#000000b3;overflow:hidden}
+#ph-gear .gi .dur i{display:block;height:100%;width:100%;background:#cfe3f5}
+#ph-gear .gi.brk{opacity:.42;filter:grayscale(1) drop-shadow(0 1px 2px #0009)}
+#ph-boost{position:fixed;left:50%;margin-left:-15vw;bottom:3.75vh;width:30vw;height:1.15vh;border-radius:2px;background:#00000066;border:1px solid #000000a6;overflow:hidden;display:none;pointer-events:none;z-index:45}
+#ph-boost.on{display:block}
+#ph-boost i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#ffffffb0,#ffffff);box-shadow:0 0 6px #ffffff99;transition:width .18s linear}
+#ph-boost::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,#0000 0,#0000 calc(25% - 1px),#000000b3 calc(25% - 1px),#000000b3 25%)}
 /* ---- قسم damage feedback: الشاشة الحمرا + قوس اتجاه الإصابة + عدّاد القتلات ---- */
 #ph-dmg{position:fixed;inset:0;pointer-events:none;z-index:7;opacity:0;
  background:radial-gradient(ellipse at center,#0000 65%,#6E1B1B5c 85%,#6E1B1B8a 100%)}
@@ -339,6 +363,36 @@ export function initHud(opts) {
   root.appendChild(hp);
   el.hpFill = hpFill; el.hpTx = hpTx;
 
+  // خوذة ودستة شمال شريط الصحة (ببجي) — رسمنا، مش أصول من ببجي
+  const HELM_SVG = '<svg viewBox="0 0 24 24"><path d="M12 3.1c-4.9 0-8.9 4.1-8.9 9.2v1.6h17.8v-1.6c0-5.1-4-9.2-8.9-9.2z" fill="currentColor"/><path d="M3.7 15.2h16.6l-2.2 5.2H5.9z" fill="currentColor" opacity=".55"/><path d="M6.7 13.2h10.6v1.5H6.7z" fill="#000" opacity=".45"/></svg>';
+  const VEST_SVG = '<svg viewBox="0 0 24 24"><path d="M8.6 3.4 12 4.9l3.4-1.5 4.1 2v6.3c0 4.2-2.6 7.6-7.5 9.1-4.9-1.5-7.5-4.9-7.5-9.1V5.4z" fill="currentColor"/><path d="M12 6.8v12.1c2.5-.9 3.9-2.5 4.5-4.4V6.9z" fill="#000" opacity=".2"/><path d="M9.5 8.6h5v2.1h-5z" fill="#000" opacity=".32"/></svg>';
+  const gear = mk('div'); gear.id = 'ph-gear';
+  const mkGear = (svg) => {
+    const d = mk('div'); d.className = 'gi';
+    d.innerHTML = svg + '<span class="lv"></span><span class="dur"><i></i></span>';
+    gear.appendChild(d); return d;
+  };
+  el.gearH = mkGear(HELM_SVG); el.gearV = mkGear(VEST_SVG);
+  gear.style.display = 'flex';
+  root.appendChild(gear);
+  // شريط البوست/الطاقة فوق شريط الصحة
+  const boostEl = mk('div'); boostEl.id = 'ph-boost';
+  boostEl.innerHTML = '<i></i>';
+  root.appendChild(boostEl); el.boost = boostEl;
+
+  // زرار الجري التلقائي (ببجي): بيبدّل من player.toggleAutoRun، وحالته من window.__MOVE
+  const arEl = mk('div'); arEl.id = 'ph-autorun';
+  arEl.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="15.2" cy="4.9" r="2.2"/><path d="M14.6 8.3 9.9 10.7l-1.5 4.5"/><path d="M14.6 8.3l3.3 1.9.9 3.3"/><path d="M12.7 10.3 9.1 13.6l2.5 2.6 1.1 3.9"/><path d="M11.7 16.1l-3.5 1.6-1.6 3.3"/></svg>';
+  const arFire = e => {
+    if (e && e.preventDefault) e.preventDefault();
+    if (document.body && document.body.classList.contains('btnedit')) return;
+    try { af.ui('click'); } catch (_) {}
+    try { const p = get('player'); if (p && p.toggleAutoRun) p.toggleAutoRun(); } catch (_) {}
+  };
+  arEl.addEventListener('touchstart', arFire, { passive: false });
+  arEl.addEventListener('click', arFire);
+  root.appendChild(arEl); el.autorun = arEl;
+
   // رصاص
   const ammo = mk('div', 'ph-ammo');
   ammo.className = 'pn';
@@ -412,7 +466,7 @@ export function initHud(opts) {
     b.className = 'ab';
     b.innerHTML = ACT_SVG[a.id] || a.t;   // قرار ٨:٠٠: أيقونة مرسومة بدل الكلمة
     b.style.top = a.top;
-    b.addEventListener('touchstart', e => { e.preventDefault(); try{af.ui('click')}catch(_){} if (hooks[a.fn]) hooks[a.fn](); }, { passive: false });
+    b.addEventListener('touchstart', e => { e.preventDefault(); if (document.body && document.body.classList.contains('btnedit')) return; try{af.ui('click')}catch(_){} if (hooks[a.fn]) hooks[a.fn](); }, { passive: false });
     b.addEventListener('click', () => { if (hooks[a.fn]) hooks[a.fn](); });
     act.appendChild(b);
     el['a' + a.id] = b;
@@ -1181,6 +1235,50 @@ export function updateHud(s) {
   el.hpFill.style.width = Math.min(100, hp) + '%';
   el.hpTx.textContent = ad(hp);
   el.hpFill.style.background = hp > 60 ? '#7CC24A' : hp > 25 ? '#d9a93f' : '#d9583fdd';
+  // العتاد والبوست (ببجي): بيظهروا بس لما الستيت فيه عتاد/طاقة فعلًا
+  try {
+    const _pct = (it) => {
+      if (it && +it.max > 0 && it.dur != null) return 100 * Math.max(0, +it.dur) / +it.max;
+      const p = +(it && it.pct) || 0;
+      return p <= 1 ? p * 100 : p;
+    };
+    const _lvCol = (lvl) => (['#a9b6c2', '#5f93d8', '#b07be0'][Math.min(2, Math.max(0, (lvl | 0) - 1))] || '#a9b6c2');
+    const _gear = (node, it) => {
+      if (!node) return;
+      const lvl = it ? (it.lvl | 0) : 0;
+      if (!lvl) { node.style.display = 'none'; return; }
+      node.style.display = 'flex';
+      const brk = !!it.broken || _pct(it) <= 0;
+      node.classList.toggle('brk', brk);
+      const col = brk ? '#9aa3ab' : _lvCol(lvl);
+      node.style.color = col;
+      const lv = node.querySelector('.lv'); if (lv) lv.textContent = ad(lvl);
+      const fi = node.querySelector('.dur i');
+      if (fi) { fi.style.width = Math.max(0, Math.min(100, brk ? 0 : _pct(it))) + '%'; fi.style.background = col; }
+    };
+    _gear(el.gearH, s.helmet);
+    _gear(el.gearV, s.vest);
+    if (el.autorun) {
+      const mv = (typeof window !== 'undefined' && window.__MOVE) || null;
+      const arOn = !!(mv && (mv.autoRun || mv.autorun));
+      el.autorun.classList.toggle('on', !!mv);
+      el.autorun.classList.toggle('run', !!mv && arOn);
+    }
+    if (typeof window !== 'undefined' && window.__MOVE) {
+      const st = window.__MOVE.stance;
+      if (el.acrouch) el.acrouch.classList.toggle('on', st === 'crouch');
+      const pr = document.getElementById('ph-a-prone');
+      if (pr) pr.classList.toggle('on', st === 'prone');
+    }
+    if (el.boost) {
+      const b = s.boost;
+      const mx = b && +b.max > 0 ? +b.max : 100;
+      const bv = b ? Math.max(0, Math.min(1, (+b.v || 0) / mx)) : 0;
+      el.boost.classList.toggle('on', bv > 0.001);
+      const bf = el.boost.querySelector('i');
+      if (bf) bf.style.width = (bv * 100).toFixed(1) + '%';
+    }
+  } catch (e) {}
 
   const d = s.W && s.W.def;
   if (d) {
