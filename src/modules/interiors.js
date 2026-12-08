@@ -17,6 +17,7 @@
 // الرسم: InstancedMesh للحيطان + بلاطات + لمبات + زجاج + صناديق + أثاث، وميش
 // لكل باب (١٢ باب) عشان الباب بيتحرك ويتكسر لوحده.
 import * as THREE from 'three';
+import { applyBoxUvScale, WALL_TILE_M } from './walluv.js';
 import { clayRoof } from './roofclay.js';
 import { blendFor } from './tintweights.js';
 import { register, EV, on } from '../shared.js';
@@ -1287,6 +1288,11 @@ S.buildN = (S.buildN || 0) + 1;   // ٩٣٠: رقم البناء — بيربط 
   // متوسط (194,195,193) محايد. repeat ١×١ = نسخة واحدة لكل وش حيطة → مفيش تكرار باين.
   swap(wallMat, 'assets/env/tex/tex_concrete.jpg', 1, 1);
   swap(plinthMat, 'assets/env/tex/tex_brick_stucco.jpg', 1, 1);
+  /* ٩٣٦: التكرار ١×١ بيفضل زي ما هو (نسخة لكل وش) — اللي اتظبط هو مقياس الـUV نفسه:
+     الـUV بيتضرب في مقاس الوش بالمتر ÷ WALL_TILE_M. حيطة ٣م = بلاطة واحدة، وحيطة ٣٠م
+     = ١٠ بلاطات. من غير كده الحيطة الكبيرة كانت بلاطة واحدة ممدودة بلا تفاصيل. */
+  applyBoxUvScale(wallMat);
+  applyBoxUvScale(plinthMat);
   swap(slabMat, 'assets/env/tex/tex_concrete_worn.jpg', 6, 6);
   swap(trimMat, 'assets/env/tex/tex_pavement.jpg', 3, 3);
   swap(tileMat, 'assets/env/tex/tex_pavement.jpg', 6, 4);

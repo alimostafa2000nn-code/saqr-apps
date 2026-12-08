@@ -18,8 +18,10 @@ if (dm) {
   ok(f(600) >= 95, 'حد القص ٦٠٠م: ضباب ' + f(600) + '٪');
 }
 ok(/S\.scene\.fog\.density = FOG_D/.test(L), 'الكثافة بتتطبق كل فريم');
-ok(/color: lay\.col, fog: true/.test(W), 'طبقات الجبال بقت بتاخد ضباب');
-ok(!/color: lay\.col, fog: false/.test(W), 'fog:false اتشال من الجبال');
+/* 936: العقد اتغير بقرار علي: الضباب لونه أزرق فكان بيلوّن كل حاجة بعيدة؛
+   الجبال بقت مستثناة من الضباب ولونها من باليتة الرمل. */
+ok(/fog: false/.test(W), 'الجبال مستثناة من الضباب (fog:false) — العقد الجديد');
+ok(!/fog: true/.test(W), 'مفيش طبقة جبال بتاخد ضباب');
 console.log('');
 console.log(fail === 0 ? 'FOG DEPTH OK (' + pass + ' passed)' : 'FOG DEPTH FAILED (' + pass + ' passed, ' + fail + ' failed)');
 if (fail) process.exitCode = 1;

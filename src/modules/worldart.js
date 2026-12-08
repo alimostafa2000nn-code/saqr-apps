@@ -1479,10 +1479,12 @@ function dirtPaths(size, geo, roads) {
 // تحت السما الحالية (160,169,171) والهدف الجديد (110,150,175) عشان تبان silhouette.
 // ٨٤٩: أرقام علي من فريم ببجي — الجبال البعيدة أفتح وأزرق (هوا)، والقريبة أغمق
 export const MTN_LAYERS = [
-  // ٨٥٠: أزرق أكتر في الطبقة القريبة (B−R من +61 لـ +75 في اللون الأساسي) عشان الضباب بيقصر الفرق
-  { key: 'near', rMul: 0.92, farMul: 0.4667, col: 0x5582A0, hMin: 55,  hMax: 115, seg: 84, seed: 4411 },
-  { key: 'mid',  rMul: 1.02, farMul: 0.5167, col: 0x688DA6, hMin: 80,  hMax: 150, seg: 64, seed: 8821 },
-  { key: 'far',  rMul: 1.14, farMul: 0.5667, col: 0x7A9CB0, hMin: 105, hMax: 190, seg: 48, seed: 1237 },
+  // ٩٣٦: الجبال كانت أزرق (0x5582A0 / 0x688DA6 / 0x7A9CB0) + الضباب لونه أزرق (#749bc6)
+  // فالبعيد كان بيقرا موف/بنفسجي على الشاشة، مش صحراوي زي ببجي. بقوا رمل دافي بترتيب
+  // الهوا: القريب أغمق وأدفأ، والبعيد أفتح وأبهت. R−B = +٥٢ / +٥١ / +٥٢.
+  { key: 'near', rMul: 0.92, farMul: 0.4667, col: 0x9E8A6A, hMin: 55,  hMax: 115, seg: 84, seed: 4411 },
+  { key: 'mid',  rMul: 1.02, farMul: 0.5167, col: 0xB4A181, hMin: 80,  hMax: 150, seg: 64, seed: 8821 },
+  { key: 'far',  rMul: 1.14, farMul: 0.5667, col: 0xC9B695, hMin: 105, hMax: 190, seg: 48, seed: 1237 },
 ];
 // جبال الأفق: ٣ طبقات silhouette باهتة (مرجع علي) — من غير ضباب عشان تفضل واضحة
 function horizonMountains(size) {
@@ -1500,7 +1502,10 @@ function horizonMountains(size) {
     // ٨٦٦: fog:false كانت بتخلي الجبال شريحة حادة ملزوقة في السما — مفيش أي perspective جوي
     // بين البلد والجبل. مع الضباب بلون الأفق، الطبقات البعيدة بتدوب في السما وبتدي عمق.
     // ٨٩٥: vertexColors عشان ألفا الصف العلوي (itemSize ٤) تشتغل — USE_COLOR_ALPHA
-    const m = new THREE.MeshBasicMaterial({ color: lay.col, fog: true, side: THREE.DoubleSide, depthWrite: false, transparent: true, opacity: 1, vertexColors: true });
+    // ٩٣٦: fog:false رجع تاني — مش عشان ٨٦٦ غلط، عشان الضباب نفسه لونه أزرق (#749bc6)
+    // فكل حاجة بعيدة بتتحوّل موف. الضباب الجوي اتحط في ألوان الطبقات نفسها (رمل دافي
+    // بيفتح للبعيد)، والسما بتدوب فيها بالـalpha بتاعة الصف العلوي (MTN_FADE).
+    const m = new THREE.MeshBasicMaterial({ color: lay.col, fog: false, side: THREE.DoubleSide, depthWrite: false, transparent: true, opacity: 1, vertexColors: true });
     const mesh = new THREE.Mesh(g, m);
     mesh.frustumCulled = false; mesh.renderOrder = 6; mesh.name = 'wa_mtn';
     grp.add(mesh);
