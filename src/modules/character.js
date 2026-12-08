@@ -555,7 +555,11 @@ function teamVariant(v, key) {
   const skinId = v.default_skin || 'desert';
   const base = (v.skins && (v.skins[skinId] || v.skins.desert)) || { family: v.family, tint: v.tint, colors: v.colors };
   const tint = Object.assign({}, base.tint || {});
-  for (const k in T.tint) tint[k] = T.tint[k];
+  // لون الفريق مش بيوصل للجسم ولا العتاد ولا الخوذة (قرار علي: كل الشخصيات — لاعب
+  // وزميل وعدو — بنفس الطقم الرملي/الكامو، والتمييز من العلامة اللي فوق الراس بس).
+  // المفاتيح دي بتفضل على صبغة السكن المحايدة، وtoneBody بيثبّتها على MIL_BASE.
+  const BODY_KEYS = { mil_body: 1, mil_equip: 1, mil_helmet: 1 };
+  for (const k in T.tint) { if (BODY_KEYS[k]) continue; tint[k] = T.tint[k]; }
   const d = Object.assign({}, v, {
     id, __base: v.id, head: T.head, gear: T.gear, team_color: T.hex,
     default_skin: skinId,
@@ -981,13 +985,14 @@ function toneBody(root, v, skinId) {
       // صبغة محايدة (كل المكوّنات ≈ ١) = مفيش لون فريق → لون عسكري ثابت
       const neutral = (Math.max(tt[0], tt[1], tt[2]) - Math.min(tt[0], tt[1], tt[2]) < 0.18)
         && Math.max(tt[0], tt[1], tt[2]) > 0.75;
-      if (neutral && MIL_BASE[k] !== undefined) c.color = new THREE.Color(MIL_BASE[k]);
+      const forced = (k === 'mil_body' || k === 'mil_equip' || k === 'mil_helmet');
+      if ((neutral || forced) && MIL_BASE[k] !== undefined) c.color = new THREE.Color(MIL_BASE[k]);
       else c.color = new THREE.Color(tt[0], tt[1], tt[2]);
       // الخوذة زيتونية مطفية دايمًا مهما كان السكن (علي: «ببجي level 2 زيتوني مطفي،
       // مش كروم»). صبغة السكن بتتطبق بعد upgradeBodyMaterials فبتغلب لونه، فبنعيد
       // الزيتوني هنا كمان.
       // الخوذة: زيتوني غامق للبوتات، ورملي فاتح للاعب (سكن محايد) زي البودي
-      if (k === 'mil_helmet') { c.color.lerp(new THREE.Color('#4A4A32'), neutral ? 0.12 : 0.72); c.color.multiplyScalar(0.95); }
+      if (k === 'mil_helmet') { c.color.lerp(new THREE.Color('#4A4A32'), (neutral || forced) ? 0.12 : 0.72); c.color.multiplyScalar(0.95); }
       // الكلون بيفقد onBeforeCompile بتاع الريم (الـuserData بيتنسخ فالحراسة بتمنعه)
       if (c.userData) c.userData.__rim = false;
       try { addRim(c); } catch (e) {}
@@ -1000,45 +1005,14 @@ function toneBody(root, v, skinId) {
   return n;
 }
 
-export function setEnemy(root, on, strength) {
+export function setEnemy(root, on) {
+  // ملغي (قرار علي): العدو مش بيتلوّن أحمر — ده اصطلاح أركيد. كل الشخصيات — لاعب
+  // وزميل وعدو — بنفس الطقم الرملي/الكامو، والتمييز من العلامة اللي فوق الراس بس.
+  // الدالة فاضلة في الـAPI بترجع false من غير ما تلمس أي مادة، عشان أي كود قديم
+  // بينادي عليها ميتكسرش. العلم userData.enemy بيفضل بيتسجّل لو حد بيقراه.
   if (!root) return false;
-  // العدو لازم يبان أحمر من بعيد (علي: «العدو كان شخصيته باللون الأحمر زي ببجي»).
-  // قبل كده كان emissive أحمر بشدة ٠٫١٤ على المادة كلها، فالبوت كان بيطلع **وردي
-  // باهت** لأن الإضاءة بتتضاف على الزي الكحلي. دلوقتي بنصبغ **لون الزي نفسه** أحمر
-  // (lerp على لون المادة) ونسيب emissive خفيف جدًا للمسافة. الصاحب ما بيتغيّرش
-  // خالص لأنه مش بيدخل الدالة دي أصلاً.
-  const k = strength === undefined ? 0.80 : strength;
-  const RED = new THREE.Color(0xC0271D);
-  const EM = new THREE.Color(0x5a100c);
-  root.traverse(o => {
-    if (!o.isMesh || !o.material) return;
-    const mats = Array.isArray(o.material) ? o.material : [o.material];
-    const out = mats.map(m => {
-      if (!m) return m;
-      if (/team/i.test(m.name || '')) return m;      // مواد التيم ليها مسارها في setTeam
-      if (on ? m.userData.__enemy === k : !m.userData.__enemy) return m;
-      const c = m.clone();
-      if (on) {
-        if (c.color && !c.userData.__enemyBase) c.userData.__enemyBase = c.color.clone();
-        if (c.color) c.color.copy(c.userData.__enemyBase).lerp(RED, k);
-        c.emissive = EM.clone();
-        c.emissiveIntensity = 0.45;
-        c.userData.__enemy = k;
-      } else {
-        if (c.color && c.userData.__enemyBase) c.color.copy(c.userData.__enemyBase);
-        c.emissive = new THREE.Color(0x000000);
-        c.emissiveIntensity = 1;
-        c.userData.__enemy = 0;
-      }
-      if (c.userData) c.userData.__rim = false;
-      try { addRim(c); } catch (e) {}
-      c.needsUpdate = true;
-      return c;
-    });
-    o.material = Array.isArray(o.material) ? out : out[0];
-  });
   root.userData.enemy = !!on;
-  return true;
+  return false;
 }
 
 export function setTeam(root, hex) {
