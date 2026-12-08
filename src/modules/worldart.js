@@ -611,6 +611,53 @@ function envPump() {
 
 /* ٩٦٣: أصول البيئة (GLB) من meta.env_props — كل أصل بيتدمج في ميش واحد (draw call واحد)،
    قاعدته بتتحط على الأرض من الـbbox الحقيقي، وبيتسجّل صندوق تصادم في ctx.boxes. */
+/* ٩٧٩: LOD للأصول الثقيلة — تجميع رؤوس على شبكة (vertex clustering)، بلا مكتبات وبتنفّذ
+   مرة واحدة وقت التحميل. L0 كامل · L1 ~٣٠٪ من ٣٥م · L2 ~١٠٪ من ٨٠م · الظل في L0 بس. */
+function triCountOf(g) {
+  const n = g.index ? g.index.count : (g.attributes.position ? g.attributes.position.count : 0);
+  return Math.floor(n / 3);
+}
+function clusterGeo(src, cell) {
+  const pos = src.attributes.position, uv = src.attributes.uv, idx = src.index;
+  if (!pos) return src;
+  const inv = 1 / cell, map = new Map(), px = [], uvs = [], remap = new Int32Array(pos.count);
+  for (let i = 0; i < pos.count; i++) {
+    const gx = Math.round(pos.getX(i) * inv), gy = Math.round(pos.getY(i) * inv), gz = Math.round(pos.getZ(i) * inv);
+    const k = gx + '|' + gy + '|' + gz;
+    let j = map.get(k);
+    if (j === undefined) {
+      j = px.length / 3; map.set(k, j);
+      px.push(gx / inv, gy / inv, gz / inv);
+      if (uv) uvs.push(uv.getX(i), uv.getY(i));
+    }
+    remap[i] = j;
+  }
+  const out = [];
+  const push = (a, b, c) => { if (a !== b && b !== c && a !== c) out.push(a, b, c); };
+  if (idx) { for (let t = 0; t < idx.count; t += 3) push(remap[idx.getX(t)], remap[idx.getX(t + 1)], remap[idx.getX(t + 2)]); }
+  else { for (let t = 0; t + 2 < pos.count; t += 3) push(remap[t], remap[t + 1], remap[t + 2]); }
+  if (!out.length) return src;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(px, 3));
+  if (uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  g.setIndex(out); g.computeVertexNormals(); g.computeBoundingBox();
+  return g;
+}
+/* ٩٧٩ب: بنظبط حجم الشبكة بالبحث لحد ما النسبة تقرب من الهدف — كل أصل بيتصرف لوحده. */
+function clusterToRatio(src, target) {
+  const t0 = triCountOf(src) || 1;
+  let lo = 0.05, hi = 4.0, best = null, bestErr = 1;
+  for (let k = 0; k < 7; k++) {
+    const mid = Math.sqrt(lo * hi);
+    const g = clusterGeo(src, mid);
+    const r = triCountOf(g) / t0;
+    const err = Math.abs(r - target);
+    if (err < bestErr) { bestErr = err; best = g; }
+    if (r > target) lo = mid; else hi = mid;
+  }
+  return best || src;
+}
+
 function buildEnvProps(ctx, group) {
   const list = (S.meta && S.meta.env_props) || (S.json && S.json.meta && S.json.meta.env_props) || [];
   if (typeof window !== 'undefined') { window.__ENVN = list.length; window.__ENVDBG = { list: list.length, started: 0, merged: 0, cached: 0, mergeFail: [], loadFail: [], thrown: [] }; }
@@ -629,14 +676,28 @@ function buildEnvProps(ctx, group) {
        تعريفه (TDZ) فكان بيرمي ReferenceError في كل أصل، والـcatch كان بيبلعه:
        ولا مبنى اتدمج ولا صندوق تصادم اتسجّل. */
     const w = (bb.max.x - bb.min.x) * sc, d = (bb.max.z - bb.min.z) * sc, h = (bb.max.y - bb.min.y) * sc;
+    const t0 = triCountOf(merged);
     const m = new THREE.Mesh(merged, mats);
     m.name = 'env_' + file;
     m.castShadow = true; m.receiveShadow = true;
-    m.scale.setScalar(sc);
-    m.rotation.y = (e.ry || 0) * Math.PI / 180;
+    let node = m;
+    if (e.lod !== false && t0 >= 3000) {
+      const g1 = clusterToRatio(merged, 0.30), g2 = clusterToRatio(g1, 0.33);   // ~٣٠٪ ثم ~١٠٪ من L0
+      const n1 = new THREE.Mesh(g1, mats), n2 = new THREE.Mesh(g2, mats);
+      n1.name = m.name + '_l1'; n2.name = m.name + '_l2';
+      n1.castShadow = false; n1.receiveShadow = true;
+      n2.castShadow = false; n2.receiveShadow = true;
+      const lod = new THREE.LOD();
+      lod.name = 'env_lod_' + file;
+      lod.addLevel(m, 0); lod.addLevel(n1, 35); lod.addLevel(n2, 80);
+      node = lod;
+      if (typeof window !== 'undefined') { (window.__LODDBG = window.__LODDBG || []).push({ f: file, l0: t0, l1: triCountOf(g1), l2: triCountOf(g2) }); }
+    }
+    node.scale.setScalar(sc);
+    node.rotation.y = (e.ry || 0) * Math.PI / 180;
     const cx = (bb.min.x + bb.max.x) / 2, cz = (bb.min.z + bb.max.z) / 2;
-    m.position.set((e.x || 0) - cx * sc, (e.y || 0) - bb.min.y * sc, (e.z || 0) - cz * sc);
-    group.add(m);
+    node.position.set((e.x || 0) - cx * sc, (e.y || 0) - bb.min.y * sc, (e.z || 0) - cz * sc);
+    group.add(node);
     const q = Math.abs(Math.round((e.ry || 0) / 90)) % 2;
     (ctx.boxes || (ctx.boxes = [])).push({ x: e.x || 0, z: e.z || 0, w: q ? d : w, d: q ? w : d, h, r: 0, k: 'building' });
     n++;
