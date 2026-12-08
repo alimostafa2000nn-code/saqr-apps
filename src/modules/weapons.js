@@ -187,6 +187,18 @@ export function registerWeapons() {
   }
   // ٣٦٥: Mk14 بقت فردي افتراضي وبتتحول أوتوماتيك من زرار النمط
   if (WEAPONS.mk14 && !WEAPONS.mk14.modes) WEAPONS.mk14.modes = ['single', 'auto'];
+  // ١٢:٣٠: أنماط النار زي ببجي لكل نوع — الباقي بياخد أنماطه من auto (آلي = آلي/فردي)
+  const MODES_PUBG = {
+    m16a4: ['burst3', 'single'],   // ببجي: رشقة ٣ + فردي
+    m249:  ['auto'],               // مدفع رشاش: آلي بس، مفيش تبديل
+    dp28:  ['auto'],
+  };
+  for (const _id in MODES_PUBG) {
+    if (WEAPONS[_id] && !WEAPONS[_id].modes) {
+      WEAPONS[_id].modes = MODES_PUBG[_id].slice();
+      if (_id === 'm16a4') WEAPONS[_id].burst = 3;
+    }
+  }
   // ٧٢٨: AWM طلقة واحدة في المخزن
   if (WEAPONS.awm) WEAPONS.awm.mag = 1;
   // الأسلحة الجديدة بتدخل جداول اللوت على حسب tier (٠/١ عادي، ٢ نادر، ٣ ملحمي)
@@ -253,7 +265,12 @@ function applyModeRpm(id) {
 }
 
 function buildModeChip() {
-  if (FM.el || typeof document === 'undefined' || !document.body) return FM.el;
+  if (typeof document === 'undefined' || !document.body) return FM.el;
+  if (FM.el && FM.el.isConnected) return FM.el;
+  // ١٢:٣٢: initModes بتتنادى أكتر من مرة (initAll + إعادة تهيئة)، وكان بيطلع أكتر من
+  // شيب واحد بنفس الـid — أول واحد مخفي والتاني ظاهر، فالزرار كان بيختفي عشوائي.
+  try { document.querySelectorAll('#wpnfm').forEach(e => e.remove()); } catch (e) {}
+  FM.el = null;
   if (!FM.css) {
     FM.css = true;
     const st = document.createElement('style');
@@ -309,6 +326,10 @@ function fmTick(dt, now) {
   }
   FM.lastMag = W.mag;
   const m = modesOf(id);
+  // ١٢:٣٣: الشيب كان بيترسم بس عند تغيير السلاح — لو السلاح اتحدد قبل أول tick
+  // (أو الحالة اتغيّرت من غير تبديل) كان بيفضل مخفي. بنرسم لما أي حاجة في المفتاح تتغير.
+  const _pk = (id || '') + '|' + (FM.mode || '') + '|' + (m ? m.join(',') : '');
+  if (_pk !== FM.paintKey) { FM.paintKey = _pk; paintModeChip(); }
   if (m) {
     const limit = FM.mode === 'single' ? 1 : FM.mode === 'burst2' ? 2 : FM.mode === 'burst3' ? 3 : 0;
     if (limit && firing && FM.shots >= limit && !FM.block) { FM.block = true; W.next = now + 1e7; }

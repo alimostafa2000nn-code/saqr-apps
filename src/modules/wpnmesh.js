@@ -560,6 +560,51 @@ export const ARSPEC = {
   m762:   { L: 0.87, hg: 0.24, bar: 0.24, wood: 1, cal: 0.0078, mag: 'curved', stock: 'fixed', muzzle: 'comp', rail: 0 },
   akm:    { L: 0.97, hg: 0.22, bar: 0.30, wood: 1, cal: 0.0078, mag: 'curved', stock: 'fixed', muzzle: 'slant', rail: 0 },
 };
+
+/* ١٢:٤٨: الإيدين بقت دالة مستقلة عشان تتركب على أي موديل (GLB أو إجرائي).
+   md = مدخل المانيفست؛ الكف الشمال بيتحط على الحاضن واليمين على القبضة. */
+export function attachHands(parent, md, opts) {
+  const o = opts || {};
+  const b = (md && md.bbox) || { min: [-0.021, -0.15, -0.645], max: [0.024, 0.061, 0.326] };
+  const L = b.max[2] - b.min[2];
+  const gripZ = o.gripZ != null ? o.gripZ : 0.042;
+  const gripY = o.gripY != null ? o.gripY : -0.048;
+  const hgZ = o.hgZ != null ? o.hgZ : (b.min[2] + L * 0.34);
+  const mtl = (k) => new THREE.MeshStandardMaterial({ name: MATN[k], color: MATC[MATN[k]] || 0x4e545a });
+  const handR = new THREE.Group();
+  handR.position.set(0.006, gripY, gripZ); handR.rotation.x = -0.20;
+  const fistR = new THREE.Mesh(bev(0.070, 0.100, 0.086, 0.016), mtl('glove')); handR.add(fistR);
+  const backR = new THREE.Mesh(bev(0.056, 0.062, 0.020, 0.008), mtl('rubber')); backR.position.set(0.010, 0.006, 0.048); handR.add(backR);
+  for (let i = 0; i < 4; i++) {
+    const y = 0.030 - i * 0.026;
+    const a = new THREE.Mesh(bev(0.048, 0.019, 0.030, 0.007), mtl('glove'));
+    a.position.set(-0.010, y, -0.040); a.rotation.x = -0.35; handR.add(a);
+    const b = new THREE.Mesh(bev(0.046, 0.019, 0.026, 0.007), mtl('glove'));
+    b.position.set(-0.022, y - 0.008, -0.012); b.rotation.x = 1.15; handR.add(b);
+  }
+  const thumbR = new THREE.Mesh(bev(0.026, 0.062, 0.030, 0.012), mtl('glove')); thumbR.position.set(-0.040, 0.014, -0.020); thumbR.rotation.z = 0.35; handR.add(thumbR);
+  const thumbR2 = new THREE.Mesh(bev(0.024, 0.026, 0.042, 0.010), mtl('glove')); thumbR2.position.set(-0.020, 0.020, 0.006); thumbR2.rotation.z = -0.6; handR.add(thumbR2);
+  const armR = new THREE.Mesh(_cyl(0.030, 0.037, 0.22, 12), mtl('sleeve')); armR.rotation.x = 2.60; armR.position.set(0.020, -0.124, 0.085); handR.add(armR);
+  const cuffR = new THREE.Mesh(_cyl(0.041, 0.041, 0.055, 12), mtl('sleeve')); cuffR.rotation.x = 2.60; cuffR.position.set(0.010, -0.058, 0.046); handR.add(cuffR);
+  parent.add(handR);
+  const handL = new THREE.Group();
+  handL.position.set(-0.004, -0.004, hgZ);
+  const fistL = new THREE.Mesh(bev(0.064, 0.080, 0.120, 0.016), mtl('glove')); handL.add(fistL);
+  const backL = new THREE.Mesh(bev(0.020, 0.058, 0.086, 0.008), mtl('rubber')); backL.position.set(0.046, 0.006, 0); handL.add(backL);
+  for (let i = 0; i < 4; i++) {
+    const y = 0.030 - i * 0.022;
+    const a = new THREE.Mesh(bev(0.026, 0.019, 0.098, 0.007), mtl('glove'));
+    a.position.set(0.030, y, 0); a.rotation.z = 0.18; handL.add(a);
+    const b = new THREE.Mesh(bev(0.024, 0.017, 0.090, 0.007), mtl('glove'));
+    b.position.set(-0.004, y - 0.012, 0); b.rotation.z = -0.55; handL.add(b);
+  }
+  const thumbL = new THREE.Mesh(bev(0.022, 0.058, 0.062, 0.012), mtl('glove')); thumbL.position.set(0.034, 0.028, 0.010); handL.add(thumbL);
+  const armL = new THREE.Mesh(_cyl(0.028, 0.035, 0.22, 12), mtl('sleeve')); armL.rotation.x = 2.57; armL.rotation.z = 0.25; armL.position.set(-0.032, -0.098, 0.060); handL.add(armL);
+  const cuffL = new THREE.Mesh(_cyl(0.038, 0.038, 0.052, 12), mtl('sleeve')); cuffL.rotation.x = 2.57; cuffL.rotation.z = 0.25; cuffL.position.set(-0.014, -0.048, 0.036); handL.add(cuffL);
+  parent.add(handL);
+  return { handR, handL };
+}
+
 export function buildAR(id, o = {}) {
   const S = ARSPEC[id] || ARSPEC.m416;
   const g = new THREE.Group();
@@ -633,37 +678,8 @@ export function buildAR(id, o = {}) {
   put(bev(0.012, 0.012, 0.05, 0.002), 'metal', W / 2 - 0.004, 0.03, zR0 - 0.04);
   // ===== ٢٠:١٧: إيدين — يمين على المقبض، شمال على الحاضن، بأكمام =====
   // (بلوكات بسيطة: كف + إبهام + ساعد؛ بتتحرك مع السلاح لأنها جواه)
-  const handR = new THREE.Group();
-  handR.position.set(0.006, -0.048, 0.042); handR.rotation.x = -0.20;
-  const fistR = new THREE.Mesh(bev(0.070, 0.100, 0.086, 0.016), mtl('glove')); handR.add(fistR);
-  const backR = new THREE.Mesh(bev(0.056, 0.062, 0.020, 0.008), mtl('rubber')); backR.position.set(0.010, 0.006, 0.048); handR.add(backR);
-  for (let i = 0; i < 4; i++) {
-    const y = 0.030 - i * 0.026;
-    const a = new THREE.Mesh(bev(0.048, 0.019, 0.030, 0.007), mtl('glove'));
-    a.position.set(-0.010, y, -0.040); a.rotation.x = -0.35; handR.add(a);
-    const b = new THREE.Mesh(bev(0.046, 0.019, 0.026, 0.007), mtl('glove'));
-    b.position.set(-0.022, y - 0.008, -0.012); b.rotation.x = 1.15; handR.add(b);
-  }
-  const thumbR = new THREE.Mesh(bev(0.026, 0.062, 0.030, 0.012), mtl('glove')); thumbR.position.set(-0.040, 0.014, -0.020); thumbR.rotation.z = 0.35; handR.add(thumbR);
-  const thumbR2 = new THREE.Mesh(bev(0.024, 0.026, 0.042, 0.010), mtl('glove')); thumbR2.position.set(-0.020, 0.020, 0.006); thumbR2.rotation.z = -0.6; handR.add(thumbR2);
-  const armR = new THREE.Mesh(_cyl(0.030, 0.037, 0.22, 12), mtl('sleeve')); armR.rotation.x = 2.60; armR.position.set(0.020, -0.124, 0.085); handR.add(armR);
-  const cuffR = new THREE.Mesh(_cyl(0.041, 0.041, 0.055, 12), mtl('sleeve')); cuffR.rotation.x = 2.60; cuffR.position.set(0.010, -0.058, 0.046); handR.add(cuffR);
-  g.add(handR);
-  const handL = new THREE.Group();
-  handL.position.set(-0.004, -0.004, hgZ - 0.02);
-  const fistL = new THREE.Mesh(bev(0.064, 0.080, 0.120, 0.016), mtl('glove')); handL.add(fistL);
-  const backL = new THREE.Mesh(bev(0.020, 0.058, 0.086, 0.008), mtl('rubber')); backL.position.set(0.046, 0.006, 0); handL.add(backL);
-  for (let i = 0; i < 4; i++) {
-    const y = 0.030 - i * 0.022;
-    const a = new THREE.Mesh(bev(0.026, 0.019, 0.098, 0.007), mtl('glove'));
-    a.position.set(0.030, y, 0); a.rotation.z = 0.18; handL.add(a);
-    const b = new THREE.Mesh(bev(0.024, 0.017, 0.090, 0.007), mtl('glove'));
-    b.position.set(-0.004, y - 0.012, 0); b.rotation.z = -0.55; handL.add(b);
-  }
-  const thumbL = new THREE.Mesh(bev(0.022, 0.058, 0.062, 0.012), mtl('glove')); thumbL.position.set(0.034, 0.028, 0.010); handL.add(thumbL);
-  const armL = new THREE.Mesh(_cyl(0.028, 0.035, 0.22, 12), mtl('sleeve')); armL.rotation.x = 2.57; armL.rotation.z = 0.25; armL.position.set(-0.032, -0.098, 0.060); handL.add(armL);
-  const cuffL = new THREE.Mesh(_cyl(0.038, 0.038, 0.052, 12), mtl('sleeve')); cuffL.rotation.x = 2.57; cuffL.rotation.z = 0.25; cuffL.position.set(-0.014, -0.048, 0.036); handL.add(cuffL);
-  g.add(handL);
+  attachHands(g, null, { gripZ: 0.042, gripY: -0.048, hgZ: hgZ - 0.02 });
+
   // نقطة الفوهة في إطار الموديل (قبل التطبيع) — الليزر بيرمي منها بالظبط
   g.userData.muzzleLocal = new THREE.Vector3(0, 0.006, zBar1 - 0.03);
   // تطبيع الطول الكلي على طول المانيفست
