@@ -103,22 +103,30 @@ export function zoneDamageStep(z, dt, outside) {
 // القرار: من جوّه/قريب مفيش جسم خالص — تنت شاشة. من برّه زي ما هو، وبينهم تدرّج قصير.
 export const ZONE_VIEW = { near: 2.5, fade: 6, tintMax: 0.22 };
 
+// ٤:٤٨ (طلب علي): من برّه الزون الكادر كان بيطلع مغسول أزرق — الأسطوانة DoubleSide
+// بتدي حيتين + الحلقة حيتين = ٤ طبقات شفافة متراكبة. القاعدة الجديدة:
+//   • الحاجز والحلقة BackSide: من جوّه بتشوف الحيطة البعيدة بس (طبقة واحدة)،
+//     والحيطة اللي ورا ضهرك بتتقفل لوحدها.
+//   • من برّه الزون مفيش جسم ومفيش تنت خالص — الكادر يبقى طبيعي.
 export function zoneWallVisual(camX, camZ, zone) {
   const r = zone && +zone.r > 0 ? +zone.r : 0;
   if (!zone || !zone.active || !(r > 0)) return { wallVisible: false, wallOpacity: 0, tint: 0, inside: false, gap: null, dist: null };
   const d = Math.hypot((+camX || 0) - (+zone.cx || 0), (+camZ || 0) - (+zone.cz || 0));
-  // المهم هو قربك من الحاجز نفسه (الغلاف)، مش إذا كنت جوّه الدايرة ولا برّاها:
-  // وانت بعيد في النص أو برّه بمسافة، الحاجز بيتشاف عادي زي ببجي.
+  const inside = d <= r;
   const gap = Math.abs(d - r);
+  if (!inside) {
+    // برّه الزون: مفيش جسم ولا تنت — الكادر يبقى طبيعي
+    return { wallVisible: false, wallOpacity: 0, tint: 0, inside: false, gap: +gap.toFixed(2), dist: +d.toFixed(2) };
+  }
   if (gap <= ZONE_VIEW.near) {
-    // لازق في الحاجز: مفيش جسم خالص (كان بيترسم فوق اللاعب) — تنت شاشة بداله
+    // جوّه ولازق في الحاجز: مفيش جسم (كان بيترسم فوق اللاعب) — تنت شاشة بداله
     const k = gap / ZONE_VIEW.near;                    // ٠ = على الحاجز بالظبط
     return { wallVisible: false, wallOpacity: 0,
-      tint: +(ZONE_VIEW.tintMax * (1 - 0.55 * k)).toFixed(3), inside: d <= r, gap: +gap.toFixed(2), dist: +d.toFixed(2) };
+      tint: +(ZONE_VIEW.tintMax * (1 - 0.55 * k)).toFixed(3), inside: true, gap: +gap.toFixed(2), dist: +d.toFixed(2) };
   }
   const k = Math.min(1, (gap - ZONE_VIEW.near) / ZONE_VIEW.fade);   // ٠ = لسه لازق، ١ = بعيد
   return { wallVisible: true, wallOpacity: +(ZONE.wallAlpha * k).toFixed(3),
-    tint: +(ZONE_VIEW.tintMax * 0.4 * (1 - k)).toFixed(3), inside: d <= r, gap: +gap.toFixed(2), dist: +d.toFixed(2) };
+    tint: +(ZONE_VIEW.tintMax * 0.4 * (1 - k)).toFixed(3), inside: true, gap: +gap.toFixed(2), dist: +d.toFixed(2) };
 }
 
 export function blueZone() {
@@ -157,7 +165,7 @@ function zoneMesh(ctx) {
   if (!scene) return null;
   const geo = new THREE.CylinderGeometry(1, 1, ZONE.wallH, 64, 1, true);
   const mat = new THREE.MeshBasicMaterial({ color: 0x2f8cff, transparent: true, opacity: ZONE.wallAlpha,
-    side: THREE.DoubleSide, depthWrite: false, fog: false });
+    side: THREE.BackSide, depthWrite: false, fog: false });
   const m = new THREE.Mesh(geo, mat);
   m.name = 'bluezone-wall';
   m.frustumCulled = false;
@@ -167,7 +175,7 @@ function zoneMesh(ctx) {
   // حلقة فاتحة على الأرض: نفس القطر، ارتفاع صغير، وضوح أعلى
   const rgeo = new THREE.CylinderGeometry(1, 1, ZONE.ringH, 64, 1, true);
   const rmat = new THREE.MeshBasicMaterial({ color: 0x63c2ff, transparent: true, opacity: ZONE.ringAlpha,
-    side: THREE.DoubleSide, depthWrite: false, fog: false });
+    side: THREE.BackSide, depthWrite: false, fog: false });
   const ring = new THREE.Mesh(rgeo, rmat);
   ring.name = 'bluezone-ring';
   ring.frustumCulled = false;
@@ -215,6 +223,8 @@ function tickZone(dt, ctx, now) {
       ZS.ring.material.opacity = vis.wallVisible ? ZONE.ringAlpha : 0;
     }
     ZS.view = vis;
+    try { if (typeof window !== 'undefined') window.__ZONEWALL = { visible: !!m.material.visible, opacity: +(+m.material.opacity).toFixed(3),
+      side: m.material.side, ringVisible: !!(ZS.ring && ZS.ring.material.visible), inside: vis.inside, gap: vis.gap }; } catch (e) {}
   }
 
   // ضرر بره الدايرة — على اللاعب بس (البوتات بره الحساب عشان الماتش ما يخلصش فجأة)
