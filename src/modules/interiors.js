@@ -1273,7 +1273,10 @@ function build(ctx) {
   const imC = make(cratesArr, crateMat, 'crate');
   if (imC) imC.userData.kind = 'wood';
   const imT = make(trimArr, trimMat, 'trim');
-  const imPl = make(plinthArr, plinthMat, 'plinth');
+  // ٨٩٦: بلاطة الأساس كانت بتتبني على `geo` (بوكس من غير color attribute) و plinthMat
+  // فيه vertexColors: true → الشيدر بيقري اللون صفر، فالألابيدو بيتضرب في صفر = شريطة سودة
+  // حوالي متر حوالين كل مبنى. دلوقتي بتاخد wallGeo اللي شايل الـcolor attribute.
+  const imPl = make(plinthArr, plinthMat, 'plinth', wallGeo);
   const imTi = make(tileArr, tileMat, 'tile');
   const imWd = make(woodArr, woodMat, 'wood');
   const imGw = make(gwinArr, gwinMat, 'gwin');
