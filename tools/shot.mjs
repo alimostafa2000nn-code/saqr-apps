@@ -65,15 +65,29 @@ try {
   if (gate.id !== MAP) throw new Error('الخريطة غلط: ' + JSON.stringify(gate));
   log('gate', gate);
   if (WEAPON) {
-    let cur = null;
-    for (let k = 0; k < 6; k++) {
-      await p.evaluate(async (w) => { try { await Promise.race([window.__T.setWeapon(w), new Promise(z => setTimeout(() => z('timeout'), 8000))]); } catch (e) {} }, WEAPON);
-      cur = await p.evaluate(() => (window.__WPN && window.__WPN.state) ? window.__WPN.state().id : null);
-      if (cur === WEAPON) break;
-      await sleep(1000);
+    /* الماتش بيبدأ بإيد فاضية: setWeapon بتبني موديل للسلاح الحالي، فلو مفيش سلاح
+       بترجع من غير ما تعمل حاجة. الترتيب الصح: takeWeapon (بتحط السلاح في سلوت
+       وتعمله equip) وبعدها setWeapon كخطة ب. */
+    let got = null, how = null;
+    for (let k = 0; k < 4 && got !== WEAPON; k++) {
+      const r = await p.evaluate(async (w) => {
+        const id = () => (window.__WPN && window.__WPN.state) ? window.__WPN.state().id : null;
+        const wait = (ms) => new Promise(z => setTimeout(z, ms));
+        const log = [];
+        if (id() === w) return { id: w, how: 'already', log };
+        try { if (window.__WPN && window.__WPN.takeWeapon) { window.__WPN.takeWeapon(w); log.push('take'); } } catch (e) { log.push('takeErr ' + ((e && e.message) || e)); }
+        await wait(700);
+        if (id() === w) return { id: w, how: 'takeWeapon', log };
+        try { const rr = await Promise.race([window.__T.setWeapon(w), wait(8000).then(() => 'timeout')]); log.push('set ' + rr); } catch (e) { log.push('setErr ' + ((e && e.message) || e)); }
+        await wait(800);
+        return { id: id(), how: 'setWeapon', log };
+      }, WEAPON);
+      got = r.id; how = r.how;
+      log('weapon_try', r);
+      if (got !== WEAPON) await sleep(800);
     }
-    log('weapon', { want: WEAPON, got: cur });
-    if (cur !== WEAPON) throw new Error('السلاح مطلوب ' + WEAPON + ' واللي في الإيد ' + cur);
+    if (got !== WEAPON) throw new Error('السلاح مطلوب ' + WEAPON + ' واللي في الإيد ' + got);
+    log('weapon', { want: WEAPON, got, how });
     await sleep(SETTLE1);
   }
   const pose = await p.evaluate((a) => {
