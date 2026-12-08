@@ -109,7 +109,12 @@ html.lefty body #wpnfm{left:auto!important;right:80.6vw!important}
 #ph-bigmap .bm-close i::after{transform:rotate(90deg);left:0;top:0}
 #ph-bigmap .bm-tag{position:absolute;top:4vmin;left:3.4vmin;font:800 2.4vmin/1 'Cairo';color:#ffffffb0}
 #ph-slots{position:absolute;left:54vmin;bottom:1.6vmin;display:flex;flex-direction:row;gap:1.2vmin;pointer-events:auto}
-#ph-slots .sl{width:8vmin;height:8vmin;border-radius:12px;background:#00000066;border:1px solid #ffffff3a;display:flex;align-items:center;justify-content:center;font:700 2.6vmin/1 'Cairo',system-ui;color:#fff;text-shadow:0 1px 2px #0008}
+#ph-slots .sl{width:13.5vmin;height:7.4vmin;border-radius:6px;background:#00000080;border:2.5px solid #000000e6;display:flex;align-items:center;gap:.6vmin;padding:0 1vmin;font:700 2.2vmin/1 'Cairo',system-ui;color:#fff;text-shadow:0 1px 2px #0008;box-sizing:border-box;overflow:hidden}
+#ph-slots .sl .sic{width:6.4vmin;height:3vmin;flex:0 0 auto;color:#fff;display:inline-flex}
+#ph-slots .sl .sic svg{width:100%;height:100%}
+#ph-slots .sl .snm{flex:1 1 auto;font-size:2.5vmin;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.95}
+#ph-slots .sl .sam{flex:0 0 auto;font-size:2.5vmin;font-weight:800;opacity:.95;color:#ffd76a}
+#ph-slots .sl.stowed{opacity:.55}
 #ph-slots .sl.on{border-color:${COPPER};box-shadow:0 0 0 1px ${COPPER}55 inset;color:${COPPER}}
 #ph-move{right:1.7vmin;top:36.4vmin;bottom:auto;position:absolute;pointer-events:auto}
 #ph-aux{position:absolute;right:37.1vmin;top:55.4vmin;display:flex;flex-direction:column;gap:2vmin;align-items:flex-end;pointer-events:auto}
@@ -186,8 +191,8 @@ html.lefty #ph-fl{right:33vmin;left:auto}
 #ph #ph-wn{display:none!important;font:700 1.7vh/1 'Teko','Almarai',system-ui!important;color:#fff!important;text-shadow:0 1px 0 #000!important;margin-top:.3vh!important;opacity:.95!important}
 #ph #ph-w2{font:700 1.5vh/1 'Teko','Almarai',system-ui!important;color:#ffffffb0!important;max-width:20vw!important;overflow:hidden!important;white-space:nowrap!important;text-overflow:ellipsis!important}
 /* خانتين السلاح فوق الذخيرة على اليمين (ببجي) */
-#ph #ph-slots{left:${L.slots.x}vw!important;right:auto!important;top:${L.slots.y}vh!important;bottom:auto!important;flex-direction:row!important;gap:2.1vw!important}
-#ph #ph-slots .sl{width:11vw!important;height:4.6vh!important;border-radius:5px!important;font:800 2.4vh/1 'Teko','Almarai',system-ui!important;background:#00000059!important;border:1px solid #ffffff2e!important}
+#ph #ph-slots{left:38vw!important;right:auto!important;top:80.5vh!important;bottom:auto!important;flex-direction:row!important;gap:1.4vw!important}
+#ph #ph-slots .sl{width:13.5vw!important;height:5.4vh!important;border-radius:6px!important;font:800 2.4vh/1 'Cairo','Almarai',system-ui!important;background:#000000b3!important;border:2.5px solid #000000e6!important;padding:0 .9vw!important;gap:.5vw!important}
 #ph #ph-slots .sl{position:relative!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:.4vw!important}
 #ph #ph-slots .sl .sico{display:block;width:auto;height:2.4vh;line-height:0}
 #ph #ph-slots .sl .sico svg{width:100%;height:100%;display:block}
@@ -207,7 +212,7 @@ html.lefty #ph-fl{right:33vmin;left:auto}
 #ph #ph-a-prone{left:${L.stance.prone}%!important;right:auto!important;top:${L.stance.y}%!important;width:${L.stance.d}vw!important;height:${L.stance.d}vw!important;transform:translate(-50%,-50%)!important}
 #ph #ph-a-jump.on,#ph #ph-a-crouch.on,#ph #ph-a-prone.on,#ph-autorun.run{border-color:#d8b45a!important;background:#d8b45a30!important;color:#ffd76a!important;box-shadow:0 0 0 1px #d8b45a66 inset,0 0 8px #d8b45a44!important}
 /* زرار الجري التلقائي جنب العصا (ببجي): بيدوس عليه فيشتغل/يقف، وبيتلوّن لما شغال */
-#ph-autorun{position:fixed;left:24.2vw;top:47.6vh;width:7.4vh;height:7.4vh;border-radius:50%;background:#00000059;border:1px solid #ffffff33;display:none;align-items:center;justify-content:center;pointer-events:auto;z-index:45;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform .07s ease}
+#ph-autorun{position:fixed;left:24.2vw;top:47.6vh;width:8.2vh;height:8.2vh;border-radius:50%;background:#000000b3;border:2.5px solid #000000e6;display:flex;align-items:center;justify-content:center;pointer-events:auto;z-index:45;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform .07s ease,background .12s linear}
 #ph-autorun.on{display:flex}
 #ph-autorun:active{transform:scale(.92)}
 #ph-autorun svg{width:4.4vh;height:4.4vh;stroke:#fff;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;opacity:.92}
@@ -480,6 +485,29 @@ export function initHud(opts) {
   arEl.addEventListener('touchstart', arFire, { passive: false });
   arEl.addEventListener('click', arFire);
   root.appendChild(arEl); el.autorun = arEl;
+  /* ٨ ديسمبر (طلب علي): زرار الجري بقى toggle — دوسة تشغّل، دوسة تاني توقف، والعصا/القعود/الانبطاح بيلغوه
+     (الإلغاء نفسه في player.js: أي لمسة عصا بتصفّر autoRun). */
+  const tapRun = e => {
+    if (e && e.preventDefault) e.preventDefault();
+    try { af.ui('click'); } catch (_) {}
+    try { const pl = get('player'); if (pl && pl.toggleAutoRun) pl.toggleAutoRun(); } catch (er) {}
+  };
+  arEl.addEventListener('click', tapRun);
+  arEl.addEventListener('touchstart', tapRun, { passive: false });
+  /* لو hud اتعاد بناؤه، الزرار بيتبني من جديد — فالحراسة مفوّضة على document كمان
+     عشان الزرار مايفضلش ميت لو العنصر اتستبدل. */
+  if (!window.__RUNHOOK) {
+    window.__RUNHOOK = 1;
+    const deleg = e => {
+      const t = e.target && e.target.closest && e.target.closest('#ph-autorun');
+      if (!t) return;
+      try { if (e.cancelable) e.preventDefault(); } catch (er) {}
+      try { af.ui('click'); } catch (er) {}
+      try { const pl = get('player'); if (pl && pl.toggleAutoRun) pl.toggleAutoRun(); } catch (er) {}
+    };
+    document.addEventListener('click', deleg, true);
+    document.addEventListener('touchstart', deleg, { capture: true, passive: false });
+  }
   // تعريف العدو وقت التصويب: إطار + اسم + شريط دم
   const enEl = mk('div'); enEl.id = 'ph-enemy';
   enEl.innerHTML = '<div class="ol"></div>';
@@ -619,16 +647,67 @@ export function initHud(opts) {
 
   // أعمدة الأزرار
   const slots = mk('div', 'ph-slots');
+  /* خانات السلاح زي ببجي: الخانة الأولى = اللي في إيدك، التانية = السلاح التاني.
+     دوسة على التانية تبدّل، ودوسة على اللي في إيدك تحطه على الضهر (حالة __STOW). */
+  const RIFLE_SVG = '<svg viewBox="0 0 32 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6.5h9l3-2.5h9l2 2.5h4"/><path d="M15 6.5v3.2"/><path d="M18.5 9.7h4.5"/><path d="M23 6.5l2.5 3.2"/></svg>';
+  const stow = { on: 0 };
+  const slotInfo = () => {
+    try {
+      const w = window.__WPN && window.__WPN.state && window.__WPN.state();
+      if (!w || !w.id) return null;
+      const g = (id) => { try { const d = window.__WPN.get && window.__WPN.get(id); return (d && (d.ar || d.name || d.title)) || id; } catch (e) { return id; } };
+      return { cur: { name: g(w.id), mag: w.mag }, next: w.next ? { name: g(w.next) } : null };
+    } catch (e) { return null; }
+  };
+  const paintSlot = (i, o, active) => {
+    const b = el['sl' + i]; if (!b) return;
+    b.className = 'sl' + (active ? ' on' : '') + (i === 0 && stow.on ? ' stowed' : '');
+    b.innerHTML = '<span class="sic">' + RIFLE_SVG + '</span>' +
+      '<span class="snm">' + (o ? String(o.name) : '—') + '</span>' +
+      (o && o.mag != null ? '<span class="sam">' + ad(String(o.mag)) + '</span>' : '');
+  };
+  const syncSlots = () => {
+    const d = slotInfo();
+    paintSlot(0, d && d.cur, !stow.on);
+    paintSlot(1, d && d.next, false);
+  };
+  const tapSlot = (i) => {
+    if (i === 0) {
+      stow.on = stow.on ? 0 : 1;
+      try { window.__STOW = stow.on; } catch (e) {}
+      try { document.body.classList.toggle('stowed', !!stow.on); } catch (e) {}
+      syncSlots();
+      return;
+    }
+    if (hooks.onSlot) hooks.onSlot(i);
+  };
   for (let i = 0; i < 2; i++) {   // قرار ١٠:١٠ — خانتين سلاح بس زي ببجي
     const b = mk('div', 'ph-sl' + i);
     b.className = 'sl';
-    b.textContent = ad(i + 1);
-    b.addEventListener('touchstart', e => { e.preventDefault(); try{af.ui('click')}catch(_){} if (hooks.onSlot) hooks.onSlot(i); }, { passive: false });
-    b.addEventListener('click', () => { if (hooks.onSlot) hooks.onSlot(i); });
+    b.addEventListener('touchstart', e => { e.preventDefault(); try{af.ui('click')}catch(_){} tapSlot(i); }, { passive: false });
+    b.addEventListener('click', () => tapSlot(i));
     slots.appendChild(b);
     el['sl' + i] = b;
   }
   root.appendChild(slots);
+  el.syncSlots = syncSlots;
+  /* ٨ ديسمبر: فيه راسم تاني للخانات في نفس الملف (سطر ~١٧١٠) بيقرا s.W.slots الحقيقية،
+     فهو المرجع. سيبنا راسمنا متوقف عشان الخانتين مايتخانقوش على نفس العنصر. */
+  try { window.__STOW = 0; } catch (e) {}
+  if (!window.__STOWHOOK) {
+    window.__STOWHOOK = 1;
+    const stowTap = e => {
+      const t = e.target && e.target.closest && e.target.closest('#ph-slots .sl');
+      if (!t) return;
+      if (!t.classList.contains('on')) return;   // الخانة التانية بتبدّل (player/main بيعملوها)
+      try { if (e.cancelable) e.preventDefault(); } catch (er) {}
+      window.__STOW = window.__STOW ? 0 : 1;
+      try { document.body.classList.toggle('stowed', !!window.__STOW); } catch (er) {}
+      t.classList.toggle('stowed', !!window.__STOW);
+    };
+    document.addEventListener('click', stowTap, true);
+    document.addEventListener('touchstart', stowTap, { capture: true, passive: false });
+  }
 
   const act = mk('div', 'ph-move');
   // ترتيب العمود اليمين (مقيس على 915x412): y = 150 / 190 / 230 / 270، x = 868

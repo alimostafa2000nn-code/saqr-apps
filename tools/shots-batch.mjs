@@ -260,7 +260,7 @@ try {
       const sc = window.__WS || (window.__CAMOBJ && window.__CAMOBJ.parent) || null;
       if (!sc) return { err: 'no scene' };
       const PREF = ['char_', 'wpn_', 'in_', 'veh_', 'wa_', 'env_', 'map_', 'bot_', 'fp_', 'loot_'];
-      const sum = {}; const noPrefix = {}; const npx = {}; let total = 0, meshes = 0, casters = 0, casterTri = 0;
+      const sum = {}; const noPrefix = {}; const npx = {}; const unn = []; let total = 0, meshes = 0, casters = 0, casterTri = 0;
       const triOf = (o) => { const g = o.geometry; if (!g) return 0; const t = g.index ? g.index.count / 3 : ((g.attributes && g.attributes.position) ? g.attributes.position.count / 3 : 0); return t * (o.isInstancedMesh ? (o.count || 1) : 1); };
       sc.traverse(o => {
         if (!o.isMesh && !o.isInstancedMesh) return;
@@ -274,14 +274,20 @@ try {
         sum[k] = sum[k] || { tri: 0, n: 0 };
         sum[k].tri += t; sum[k].n++;
         if (!hit) { const k2 = nm || '(unnamed)'; noPrefix[k2] = (noPrefix[k2] || 0) + t;
-          npx[k2] = npx[k2] || { tri: 0, n: 0, x: null, z: null, y: null, r: null };
+          npx[k2] = npx[k2] || { tri: 0, n: 0, x: null, z: null, y: null, r: null, cnt: 0 };
           const rec = npx[k2]; rec.tri += t; rec.n++;
-          if (rec.x === null) { const e = o.matrixWorld.elements; rec.x = Math.round(e[12]); rec.y = Math.round(e[13]); rec.z = Math.round(e[14]);
-            const gg = o.geometry; let rr = null; if (gg) { if (!gg.boundingSphere) { try { gg.computeBoundingSphere(); } catch (err) {} } rr = gg && gg.boundingSphere ? gg.boundingSphere.radius : null; } rec.r = rr === null ? null : Math.round(rr * 10) / 10; } }
+          const gg = o.geometry; let rr = null; if (gg) { if (!gg.boundingSphere) { try { gg.computeBoundingSphere(); } catch (err) {} } rr = gg && gg.boundingSphere ? gg.boundingSphere.radius : null; }
+          const e = o.matrixWorld.elements;
+          if (rec.x === null) { rec.x = Math.round(e[12]); rec.y = Math.round(e[13]); rec.z = Math.round(e[14]); rec.r = rr === null ? null : Math.round(rr * 10) / 10; }
+          rec.cnt = o.isInstancedMesh ? (o.count || 0) : 1;
+          if (!nm) unn.push({ tri: t, cnt: rec.cnt, r: rr === null ? null : Math.round(rr * 10) / 10, x: Math.round(e[12]), y: Math.round(e[13]), z: Math.round(e[14]), par: (o.parent && (o.parent.name || o.parent.type)) || '', mat: (o.material && (o.material.name || o.material.type)) || '', cast: !!o.castShadow, geo: (o.geometry && o.geometry.type) || '' }); }
       });
-      const top = Object.entries(noPrefix).sort((a, b) => b[1] - a[1]).slice(0, 20).map(([k]) => ({ k: k.slice(0, 34), tri: npx[k].tri, n: npx[k].n, x: npx[k].x, y: npx[k].y, z: npx[k].z, r: npx[k].r }));
+      const top = Object.entries(noPrefix).sort((a, b) => b[1] - a[1]).slice(0, 20).map(([k]) => ({ k: k.slice(0, 34), tri: npx[k].tri, n: npx[k].n, x: npx[k].x, y: npx[k].y, z: npx[k].z, r: npx[k].r, cnt: npx[k].cnt }));
       const rows = Object.entries(sum).sort((a, b) => b[1].tri - a[1].tri).map(([k, v]) => ({ k, tri: v.tri, n: v.n }));
-      return { meshes, casters, casterTri, total, rows, top };
+      const unnByPar = {}; for (const u of unn) { const key = (u.par || '?') + '|' + (u.mat || '?'); unnByPar[key] = unnByPar[key] || { tri: 0, n: 0 }; unnByPar[key].tri += u.tri; unnByPar[key].n++; }
+      const unnAgg = Object.entries(unnByPar).sort((a, b) => b[1].tri - a[1].tri).slice(0, 14).map(([k, v]) => ({ k, tri: v.tri, n: v.n }));
+      const unnTop = unn.sort((a, b) => b.tri - a.tri).slice(0, 14);
+      return { meshes, casters, casterTri, total, rows, top, unnAgg, unnTop };
     });
     log('TRISUM', ts);
   }
