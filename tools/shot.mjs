@@ -14,7 +14,9 @@
      --out      مسار PNG
      --size     WxH (افتراضي 640x360 — ٩٦٠×٥٤٠ بيقتل الكروم على الصندوق ده)
      --px --pz  مكان اللاعب · --yaw (درجات) · --pitch (درجات)
-     --camdist  متر يتزاد على مسافة الكاميرا الافتراضية 3.4 (سالب = أقرب، الحد الآمن ~-1.5).
+     --campos   "x,y,z" — كاميرا مطلقة عن طريق هوك __POSE (كائن {pos,look}، مش دالة).
+  --camlook  "x,y,z" — نقطة النظر للكاميرا المطلقة. لازم الاتنين مع بعض.
+  --camdist  متر يتزاد على مسافة الكاميرا الافتراضية 3.4 (سالب = أقرب، الحد الآمن ~-1.5).
              أقل من 1.15 م بيخفي الموديل (اللعبة بتقلبه أول منظور) فمتقللش عن كده.
   --settle   ثواني استقرار بعد كل خطوة (افتراضي 8 بعد start، 2.5 بعد السلاح/الوضعية)
      --stamp    سطر زيادة على الفريم
@@ -37,6 +39,8 @@ const PX = arg('px', null), PZ = arg('pz', null), YAW = arg('yaw', null), PITCH 
 const LOOKAT = arg('lookat', null);            // "x,z" — نفس اصطلاح probe-tps
 const CAMYAW = arg('camyaw', null);            // درجات: الكاميرا تلف حوالي اللاعب (مش اللاعب)
 const CAMDIST = arg('camdist', null);
+const CAMPOS = arg('campos', null);    /* "x,y,z" — كاميرا مطلقة عبر __POSE.pos (مش كاميرا اللاعب) */
+const CAMLOOK = arg('camlook', null);  /* "x,y,z" — نقطة النظر عبر __POSE.look */
 const HOLD = arg('hold', null);
 const ADS = has('ads');                         // تصويب: P.ads = 1 قبل الفريم                // ثواني إمساك W في وضعية الجري قبل التصوير          // متر: يتزاد على 3.4 — سالب = أقرب (السلاح يبان أكبر)
 let PX_ = null, PZ_ = null, LK_ = null;
@@ -146,6 +150,13 @@ try {
     if (c) { PX_ = c.x; PZ_ = c.z + dist; LK_ = [c.x, c.z]; }
   }
   const pose = await p.evaluate((a) => {
+    /* ٩٩٤: الكاميرا المطلقة — __POSE كائن {pos:[x,y,z], look:[x,y,z]} بيتقرا كل فريم
+       في main.js قبل الرندر. الأداة قبل كده ماكانتش بتستخدمه خالص، فكل الفريمات كانت
+       من كاميرا اللاعب. */
+    if (a.campos && a.camlook) {
+      const cp = String(a.campos).split(',').map(Number), cl = String(a.camlook).split(',').map(Number);
+      try { window.__POSE = { pos: cp, look: cl }; } catch (e) {}
+    }
     const P = window.__PLAYER.P;
     if (a.px != null) P.x = +a.px; if (a.pz != null) P.z = +a.pz;
     if (a.lx != null && a.lz != null) P.yaw = Math.atan2(-(a.lx - P.x), -(a.lz - P.z));   // نفس probe-tps
@@ -159,8 +170,9 @@ try {
     return { pose: a.pose, x: +P.x.toFixed(2), z: +P.z.toFixed(2), yawDeg: +(P.yaw * 180 / Math.PI).toFixed(1),
       facing: a.lx != null ? ('lookat ' + a.lx + ',' + a.lz) : ('yaw ' + (a.yaw == null ? 'default' : a.yaw)),
       camyaw: a.camyaw == null ? 0 : +a.camyaw, camdist: a.camdist == null ? 0 : +a.camdist };
-  }, { pose: POSE, px: PX_ != null ? PX_ : PX, pz: PZ_ != null ? PZ_ : PZ, yaw: YAW, pitch: PITCH, camyaw: CAMYAW, camdist: CAMDIST, ads: ADS, lx: LK_ ? LK_[0] : (LK ? LK[0] : null), lz: LK_ ? LK_[1] : (LK ? LK[1] : null) });
+  }, { pose: POSE, campos: CAMPOS, camlook: CAMLOOK, px: PX_ != null ? PX_ : PX, pz: PZ_ != null ? PZ_ : PZ, yaw: YAW, pitch: PITCH, camyaw: CAMYAW, camdist: CAMDIST, ads: ADS, lx: LK_ ? LK_[0] : (LK ? LK[0] : null), lz: LK_ ? LK_[1] : (LK ? LK[1] : null) });
   log('pose', pose);
+  if (CAMPOS && CAMLOOK) await sleep(1400);   /* فريمين تلاتة بالوضعية الجديدة قبل التصوير */
   if (has('loot')) {
     /* --loot: ٣ عناصر لوت (common/rare/epic) قدام اللاعب مباشرة — للقطة قريبة لصندوق اللوت */
     const r = await p.evaluate(() => { const A = (window.__WPN && window.__WPN.addLoot) || (window.__T && window.__T.addLoot); if (!A) return 'no addLoot';
@@ -459,7 +471,7 @@ return { n: hits.length, hits: hits.slice(0, 6) };
       for (let i = 0; i < d.length; i += 16) { const l = d[i] * 0.3 + d[i + 1] * 0.6 + d[i + 2] * 0.1; if (l < mn) mn = l; if (l > mx) mx = l; if (l < 10) black++; }
       const total = Math.floor(d.length / 16), range = Math.round(mx - mn);
       const pl = window.__PLAYER.P, w = (window.__WPN && window.__WPN.state) ? window.__WPN.state().id : '?';
-      const label = a.map + ' · ' + w + ' · ' + a.pose + (a.ads ? ' · ADS' : '') + ' · cam' + (a.camyaw == null ? 0 : a.camyaw) + '° d' + (3.4 + Number(a.camdist || 0)).toFixed(1) + ' · ' + cw + 'x' + ch + (a.stamp ? ' · ' + a.stamp : '');
+      const label = a.map + ' · ' + w + ' · ' + a.pose + (a.ads ? ' · ADS' : '') + (a.campos ? ' · CAM ' + a.campos + ' -> ' + a.camlook : ' · cam' + (a.camyaw == null ? 0 : a.camyaw) + '° d' + (3.4 + Number(a.camdist || 0)).toFixed(1)) + ' · ' + cw + 'x' + ch + (a.stamp ? ' · ' + a.stamp : '');
       g.textBaseline = 'top'; g.font = 'bold 14px monospace';
       const tw = g.measureText(label).width;
       g.fillStyle = 'rgba(0,0,0,0.85)'; g.fillRect(6, 6, tw + 12, 22);
@@ -476,6 +488,7 @@ return { n: hits.length, hits: hits.slice(0, 6) };
   if (!bad) break;
   await sleep(1500);
   }
+  try { await p.evaluate(() => { if (window.__POSE_RESET) window.__POSE_RESET(); }); } catch (e) {}
   if (shot.err) throw new Error('التصوير فشل: ' + shot.err);
   const buf = Buffer.from(shot.img.split(',')[1], 'base64');
   if (shot.blackFrac > 0.9 || shot.range < 18) throw new Error('الفريم فاضي (سواد=' + shot.blackFrac + ' مدى=' + shot.range + ')');
