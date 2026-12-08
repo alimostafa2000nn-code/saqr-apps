@@ -1666,10 +1666,11 @@ export function buildValleyMap(j, s) {
       cover(px, pz, kind === 'barrel' ? 0.9 : (kind === 'crate' ? 1.3 : 2.2), kind === 'barrel' ? 1.0 : 1.3, kind === 'barrel' ? 0.9 : 1.0, kind, (h * 3) % 180);
     }
   }
-  // عربيات قديمة (كوليدر) — غطا كبير على الطريق
+  // عربيات قديمة: الأماكن هنا، والشكل الحقيقي بيتولد في loadMapInto (وحدة العربيات)
   const carSpots = [[10, 40], [16, -14], [-10, 34], [6, -30], [-14, -22], [18, -58]];
+  j.parked_cars = j.parked_cars || [];
   for (let i = 0; i < carSpots.length; i++) {
-    wall(carSpots[i][0], carSpots[i][1], 2.0, 1.5, 4.4, 'metal', 20 + i * 27);
+    j.parked_cars.push({ x: X(carSpots[i][0]), z: X(carSpots[i][1]), ry: (20 + i * 27) * Math.PI / 180 });
   }
   // جدران مهترئة في الشريط الوسطي — ممرات وسترات مش أرض فاضية
   for (let i = 0; i < 14; i++) {
@@ -1957,16 +1958,12 @@ export function buildCoastMap(j, s) {
   /* ٨٨٠: الستة «عربيات قديمة» كانوا صناديق ٢×١٫٥×٤٫٤ بمادة metal — والميتال في الخامات
      غامق جداً (metal_color.jpg) فكانوا بيقراوا مسلات سودا واقفة في نص الميدان.
      ده اللي كان «الصندوق الأسود» في ST-3. دلوقتي: جسم + كابينة + ٤ عجلات بارتفاع عربية. */
+  /* ٨٨٠/٩٧٦: كانت ٦ صناديق (جسم + كابينة + ٤ عجل) — وده اللي كان بيقرا «بلوكات مسطحة».
+     دلوقتي بنسجّل الأماكن بس، وloadMapInto بيبني عربية 3D حقيقية من وحدة العربيات. */
   const carSpots = [[-20, -20, 15], [12, -14, 46], [-34, 12, 77], [26, 14, 108], [-2, -30, 139], [40, -24, 170]];
+  j.parked_cars = j.parked_cars || [];
   for (const [cx, cz, rot] of carSpots) {
-    const a = rot * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
-    const cp = (ox, oz, w, h, d, mat, y) => {
-      const px = cx + ox * ca - oz * sa, pz = cz + ox * sa + oz * ca;
-      j.walls.push({ id: 'cw_' + j.walls.length, position: [X(px), SZ(y), X(pz)], size: [SZ(w), SZ(h), SZ(d)], rotation_y: rot, material: mat });
-    };
-    cp(0, 0, 1.85, 0.62, 4.3, 'mud_brick', 0.32);
-    cp(0, -0.25, 1.66, 0.55, 2.0, 'metal', 0.95);
-    for (const [wx, wz] of [[-0.95, 1.35], [0.95, 1.35], [-0.95, -1.35], [0.95, -1.35]]) cp(wx, wz, 0.24, 0.5, 0.5, 'metal', 0);
+    j.parked_cars.push({ x: X(cx), z: X(cz), ry: rot * Math.PI / 180 });
   }
   // نخيل: صف على الشط + خصلات على الأطراف (جوّه البلدة قليل)
   for (let i = 0; i < 11; i++) palm(-56 + i * 11, 62);
@@ -3032,6 +3029,28 @@ export async function loadMapInto(ctx, id) {
   applyMapScale(ctx);
   scaleMapJson(j, ctx.mapScale, ctx.mapVariant);   // النسخة من الـctx مش من global — مصدر واحد
   const g = buildMapGeometry(ctx, j);
+  /* عربيات مركونة 3D: الخريطة بتقول الأماكن، ووحدة العربيات بتبني الشكل (ميش واحد لكل عربية).
+     لو الوحدة مش جاهزة أو الدالة مش موجودة → بلوك بسيط بدل ما الصفحة تقع. */
+  try {
+    const cars = Array.isArray(j.parked_cars) ? j.parked_cars : [];
+    if (cars.length && ctx.scene) {
+      const vmod = get('vehicles');
+      const mk = vmod && typeof vmod.parkedCarMesh === 'function' ? vmod.parkedCarMesh : null;
+      for (const c of cars) {
+        if (!c || !isFinite(c.x) || !isFinite(c.z)) continue;
+        let m = null;
+        try { if (mk) m = mk(c.x, c.z, c.ry || 0); } catch (e) { m = null; }
+        if (!m) {
+          m = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.5, 4.3), new THREE.MeshLambertMaterial({ color: 0x6f6f66 }));
+          m.position.set(c.x, 0.75, c.z); m.rotation.y = c.ry || 0; m.name = 'parked_car_fallback';
+        }
+        m.castShadow = true; m.receiveShadow = true;
+        ctx.scene.add(m);
+        if (Array.isArray(ctx.worldMeshes)) ctx.worldMeshes.push(m);
+        if (Array.isArray(ctx.boxes)) ctx.boxes.push({ x: c.x, z: c.z, w: 1.9, d: 4.3, r: c.ry || 0, h: 1.5, k: 'metal' });
+      }
+    }
+  } catch (e) { try { console.warn('[world] parked cars:', (e && e.message) || e); } catch (x) {} }
   /* ٩١٦: بيوت البلدة (٤٠) بتتحدد جوّه buildMapGeometry، وworld.js بيشيل تفاصيل واجهتها كلها
      على أساس إن interiors هيبني هيكلها. لو interiors بنت قبل كده (قبل ما الليستة تتحدد) كانت
      بتقع على fallback أقرب ٥ مبانٍ، فـ٣٥ بيت بيفضلوا صناديق فاضية بلا شبابيك ولا باب ولا حيطة.
