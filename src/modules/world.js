@@ -2136,6 +2136,72 @@ export function rescaleMap(ctx, n, size) {
   return s;
 }
 
+// ٨٦٠: تلاحم المباني — حد أدنى ٣٫٥م بين أي مبنيين: زق أقصى ٣م، وبعدها شيل.
+// مقاس قبل التنفيذ على مقياس ٩ لاعبين: أضيق مسافة ٠٫٠٠م و٦ أزواج تحت ١م.
+// الترتيب: الأقرب لقلب البلدة يفضل الأول، والباقي بيتزق أو بيتشال لو مش قادر.
+function spaceOutBuildings(j, MIN, CAP) {
+  MIN = MIN || 3.5; CAP = CAP == null ? 3.0 : CAP;
+  const all = j.buildings || [];
+  if (all.length < 2 || all.length > 140) return null;
+  const rect = (b, x, z) => ({ x, z, w: b.size[0], d: b.size[2], r: (b.rotation_y || 0) * Math.PI / 180 });
+  const dRect = (px, pz, b) => {
+    const c = Math.cos(b.r), s = Math.sin(b.r), dx = px - b.x, dz = pz - b.z;
+    const lx = dx * c + dz * s, lz = -dx * s + dz * c;
+    return Math.hypot(Math.max(0, Math.abs(lx) - b.w / 2), Math.max(0, Math.abs(lz) - b.d / 2));
+  };
+  const edges = (b) => {
+    const out = [], hw = b.w / 2, hd = b.d / 2, c = Math.cos(b.r), s = Math.sin(b.r);
+    const L = (lx, lz) => [b.x + lx * c - lz * s, b.z + lx * s + lz * c];
+    const st = Math.max(0.35, Math.max(b.w, b.d) / 6);
+    for (let t = -hw; t <= hw + 1e-6; t += st) { out.push(L(t, -hd)); out.push(L(t, hd)); }
+    for (let t = -hd; t <= hd + 1e-6; t += st) { out.push(L(-hw, t)); out.push(L(hw, t)); }
+    return out;
+  };
+  const gap = (A, C) => {
+    let m = 1e9;
+    for (const [x, z] of edges(A)) { const d = dRect(x, z, C); if (d < m) m = d; }
+    for (const [x, z] of edges(C)) { const d = dRect(x, z, A); if (d < m) m = d; }
+    return m;
+  };
+  const n = all.length;
+  const P = all.map(b => ({ x: b.position[0], z: b.position[2] }));
+  const cur = i => rect(all[i], P[i].x, P[i].z);
+  // استرخاء: كل زوج أقرب من الحد الأدنى بيتزق بعيد عن التاني شوية بشوية
+  for (let it = 0; it < 40; it++) {
+    let worst = 0;
+    for (let i = 0; i < n; i++) for (let k = i + 1; k < n; k++) {
+      const d = gap(cur(i), cur(k));
+      if (d >= MIN) continue;
+      const need = MIN - d; if (need > worst) worst = need;
+      let dx = P[i].x - P[k].x, dz = P[i].z - P[k].z;
+      const L2 = Math.hypot(dx, dz) || 1; dx /= L2; dz /= L2;
+      const push = Math.min(0.5, need * 0.5);
+      P[i].x += dx * push; P[i].z += dz * push;
+      P[k].x -= dx * push; P[k].z -= dz * push;
+    }
+    if (worst < 0.02) break;
+  }
+  // الزق الأكبر من السقف بيترجع لمكانه، وبعدين: اللي لسه بيتلاحم بيتشال
+  const order = [...Array(n).keys()].sort((i, k) => Math.hypot(all[i].position[0], all[i].position[2]) - Math.hypot(all[k].position[0], all[k].position[2]));
+  const keep = [], drop = [];
+  let moved = 0, maxDisp = 0;
+  for (const i of order) {
+    const disp = Math.hypot(P[i].x - all[i].position[0], P[i].z - all[i].position[2]);
+    if (disp > CAP) { P[i].x = all[i].position[0]; P[i].z = all[i].position[2]; }
+    const ok = keep.every(k => gap(cur(i), cur(k)) >= MIN * 0.85);
+    if (ok) { keep.push(i); const d2 = Math.hypot(P[i].x - all[i].position[0], P[i].z - all[i].position[2]); if (d2 > 0.05) { moved++; if (d2 > maxDisp) maxDisp = d2; } }
+    else drop.push(i);
+  }
+  const out = [];
+  for (const i of keep) { const b = all[i]; b.position = [+P[i].x.toFixed(3), b.position[1], +P[i].z.toFixed(3)]; out.push(b); }
+  let minGap = 1e9;
+  for (let a = 0; a < out.length; a++) for (let b2 = a + 1; b2 < out.length; b2++) minGap = Math.min(minGap, gap(rect(out[a], out[a].position[0], out[a].position[2]), rect(out[b2], out[b2].position[0], out[b2].position[2])));
+  j.buildings = out;
+  const st = { kept: out.length, moved, dropped: drop.length, minGap: +minGap.toFixed(2), maxDisp: +maxDisp.toFixed(2), min: MIN };
+  if (typeof window !== 'undefined') window.__SPACE = st;
+  return st;
+}
+
 // ٨٥٨: بلاطة مربعة على أي أرضية مش مربعة — mapFor بيحط نفس التكرار على المحورين،
 // فبحر ٢٠٠×٥٥ كان بلاطته ٣م × ٠٫٨٢م (استطالة ٣٫٦:١) وبيبان قماش مخطط.
 function groundTex(kind, w, d) {
@@ -2183,6 +2249,7 @@ function clearTreesInBuildings(j) {
 }
 
 export function buildMapGeometry(ctx, j) {
+  try { spaceOutBuildings(j); } catch (e) {}
   try { clearTreesInBuildings(j); } catch (e) {}
   let groundMat = 'sand';
   const BND = j.bounds.max[0];
