@@ -2150,7 +2150,7 @@ export function rescaleMap(ctx, n, size) {
   const s = applyMapScale(ctx);
   if (ctx.mapJsonRaw) {
     const j = JSON.parse(JSON.stringify(ctx.mapJsonRaw));
-    scaleMapJson(j, s);
+    scaleMapJson(j, s, ctx.mapVariant);   // نفس النسخة بتاعة البناء الأول
     clearMapGeometry(ctx);
     buildMapGeometry(ctx, j);
   }
@@ -2536,7 +2536,7 @@ export async function loadMapInto(ctx, id) {
   ctx.mapJsonRaw = JSON.parse(JSON.stringify(j));
   try { normalizeTrees(ctx.mapJsonRaw); } catch (e) {}
   applyMapScale(ctx);
-  scaleMapJson(j, ctx.mapScale);
+  scaleMapJson(j, ctx.mapScale, ctx.mapVariant);   // النسخة من الـctx مش من global — مصدر واحد
   const g = buildMapGeometry(ctx, j);
   return { json: j, BND: g.BND, groundMat: g.groundMat, url };
 }
