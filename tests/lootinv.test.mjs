@@ -467,8 +467,14 @@ ok(insideOf(bmap.buildings[4]).length === 0, '٧٦٠: البيت الصغير أ
 ok(made === lootArr.length && made === counts.reduce((a, b) => a + b, 0),
   '٧٦٠: العدد اللي رجع = العناصر اللي في المشهد (' + made + ')');
 ok(lootArr.every((it) => it.indoor === true), '٧٦٠: عناصر البيوت متعلّمة indoor');
-ok(lootArr.every((it) => it.m.position.y >= 0 && it.m.children[0].position.y > 0.1),
-  '٧٦٠: العنصر مش مدفون في الأرضية (الميش على ' + lootArr[0].m.children[0].position.y.toFixed(2) + 'م)');
+// ٥:٣٥: الشكل بقى شايل ارتفاعه في الجيومتري نفسه (مش offset على الميش)، فالقياس بقى على الـbounding box
+const notBuried = (it) => {
+  const g = it && it.m && it.m.children[0] && it.m.children[0].geometry;
+  if (!g) return false;
+  const bb = new THREE.Box3().setFromBufferAttribute(g.attributes.position);
+  return it.m.position.y >= 0 && bb.min.y >= -0.01 && bb.max.y > 0.05;
+};
+ok(lootArr.every(notBuried), '٧٦٠: العنصر مش مدفون في الأرضية (قاعدته فوق ٠ والجسم واقف)');
 // خريطة حقيقية: كل بيت في falcon لازم ياخد لوت
 lootArr.length = 0;
 const falconInside = LI.spawnMapLoot(mapJson, mul(77));
@@ -586,6 +592,70 @@ LI.equipArmor('vest', 'vest1', { instant: true });
 const brk = LI.absorb('chest', 200, {});
 ok(brk.broke === true && LI.armorState().vest.broken === true, 'السترة اتكسرت والفلاج اتسجل');
 ok(LI.ARMOR_BREAK_FADE_MS === 400, 'زمن ومضة الكسر ٠.٤ث');
+
+
+/* ---- ٥:٣٥: شكل الغنيمة لكل فئة، مش مكعب أبيض واحد (طلب علي) ---- */
+{
+  LI.resetMatch();
+  const kinds = ['weapon', 'ammo', 'med', 'boost', 'gear', 'vest', 'helmet', 'backpack', 'pan', 'ghillie', 'ballistic', 'bag', 'drop', 'box'];
+  const body = (it) => {
+    const kids = (it && it.m && it.m.children) || [];
+    return kids.filter(k => k.isMesh && k.material && k.material.vertexColors);
+  };
+  const geos = new Map(), boxes = new Map();
+  let bodies = 0;
+  for (const k of kinds) {
+    const it = addWorld(k, k === 'weapon' ? 'm416' : null, 3, 3, { lvl: 2 });
+    const ms = body(it);
+    bodies += ms.length;
+    ok(ms.length === 1, k + ': ميش جسم واحد بس (دراو كول واحد) — ' + ms.length);
+    const g = ms[0] && ms[0].geometry;
+    geos.set(k, g);
+    const bb = new THREE.Box3().setFromBufferAttribute(g.attributes.position);
+    boxes.set(k, bb);
+    const ca = g.attributes.color;
+    ok(!!ca && ca.count === g.attributes.position.count, k + ': كل رأس ليه لون (vertex colors)');
+    ok(bb.min.y > -0.03, k + ': قاعدة الشكل على الأرض مش غرقانة فيها (' + bb.min.y.toFixed(3) + ')');
+    ok(bb.max.y < 0.75, k + ': الشكل مش طاير فوق (' + bb.max.y.toFixed(2) + ')');
+  }
+  ok(bodies === kinds.length, 'كل فئة ليها جسم واحد: ' + bodies + '/' + kinds.length);
+  ok(new Set([...geos.values()]).size === kinds.length, 'مفيش فئتين ليهم نفس الشكل (' + new Set([...geos.values()]).size + '/' + kinds.length + ')');
+
+  const w = boxes.get('weapon'), med = boxes.get('med'), helm = boxes.get('helmet'), bag = boxes.get('bag'), ammo = boxes.get('ammo');
+  ok((w.max.x - w.min.x) > 0.7 && (w.max.y - w.min.y) < 0.35, 'السلاح رفيع وطويل: طول ' + (w.max.x - w.min.x).toFixed(2) + ' وارتفاع ' + (w.max.y - w.min.y).toFixed(2));
+  ok((med.max.x - med.min.x) < 0.35, 'الدوا علبة صغيرة: عرض ' + (med.max.x - med.min.x).toFixed(2));
+  ok((helm.max.y - helm.min.y) < 0.25 && (helm.max.x - helm.min.x) > 0.3, 'الخوذة قبة مش علبة: ' + (helm.max.x - helm.min.x).toFixed(2) + '×' + (helm.max.y - helm.min.y).toFixed(2));
+  const vol = (b) => (b.max.x - b.min.x) * (b.max.y - b.min.y) * (b.max.z - b.min.z);
+  ok(vol(bag) > vol(ammo) * 4, 'شنطة الموت أكبر بكتير من صندوق الذخيرة (' + vol(bag).toFixed(3) + ' مقابل ' + vol(ammo).toFixed(3) + ')');
+
+  // ألوان: مش أبيض مكتوم — كل فئة لونها مختلف، والعلبة فيها لونين
+  const hexes = new Map();
+  const firstColor = (k) => {
+    const ca = geos.get(k).attributes.color.array;
+    return [ca[0], ca[1], ca[2]].map(v => Math.round(v * 255));
+  };
+  for (const k of ['weapon', 'ammo', 'med', 'boost', 'gear', 'vest', 'bag']) hexes.set(k, firstColor(k).join(','));
+  ok(new Set([...hexes.values()]).size === hexes.size, 'ألوان الفئات مختلفة: ' + [...hexes.entries()].map(e => e[0]).join(' '));
+  for (const k of ['weapon', 'ammo', 'boost', 'gear', 'bag']) {
+    const c = firstColor(k);
+    ok(!(c[0] > 200 && c[1] > 200 && c[2] > 200), k + ': مش أبيض (' + c.join(',') + ')');
+  }
+  const medColors = new Set();
+  { const ca = geos.get('med').attributes.color.array; for (let i = 0; i < ca.length; i += 3) medColors.add([ca[i], ca[i + 1], ca[i + 2]].map(v => v.toFixed(2)).join(',')); }
+  ok(medColors.size >= 2, 'علبة الدوا فيها لونين (صليب أحمر على أبيض): ' + medColors.size);
+  const wColors = new Set();
+  { const ca = geos.get('weapon').attributes.color.array; for (let i = 0; i < ca.length; i += 3) wColors.add([ca[i], ca[i + 1], ca[i + 2]].map(v => v.toFixed(2)).join(',')); }
+  ok(wColors.size >= 2, 'السلاح فيه أكتر من لون (جسم + مخزن): ' + wColors.size);
+
+  // التشبّع بتاع الهيد لسه شغال على ألوان اللوت (مش شلناه)
+  ok(typeof LI.mute === 'function' && /mute\(p\.c\)/.test(LI_SRC), 'mute بتاع التشبّع لسه مطبّق على ألوان اللوت');
+  // وعمود الضوء بتاع العتاد لسه موجود على العتاد بس
+  const vItem = addWorld('vest', 'vest1', 9, 9, {});
+  const plainItem = addWorld('gear', 'battery', 9, 9, {});
+  const beam = (it) => ((it && it.m && it.m.children) || []).filter(k => k.isMesh && k.material && k.material.blending === THREE.AdditiveBlending).length;
+  ok(beam(vItem) === 1 && beam(plainItem) === 0, 'عمود الضوء على العتاد بس: ' + beam(vItem) + '/' + beam(plainItem));
+  LI.resetMatch();
+}
 
 console.log('\n' + (fail ? 'FAILED ' + fail + ' / ' : 'ALL LOOTINV TESTS PASSED (') + (pass + fail) + (fail ? '' : ' passed)'));
 process.exit(fail ? 1 : 0);

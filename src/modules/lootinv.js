@@ -559,17 +559,146 @@ export function mute(c) {
   const nb = Math.min(255, Math.round(m + (bl - m) * K + LIFT));
   return (nr << 16) | (ng << 8) | nb;
 }
-function mat(color) {
-  const k = color | 0;
-  if (!S.mats[k]) S.mats[k] = new THREE.MeshLambertMaterial({ color: mute(k) });
-  return S.mats[k];
+/* ======================= ٥:٣٥ شكل الغنيمة على الأرض =======================
+   طلب علي: الغنيمة كانت مكعب أبيض ٠.٣٤×٠.٢٢×٠.٣٤ لكل حاجة، وبتتكوّم حوالين
+   نقطة الميلاد كراتين فاضية. المطلوب شكل لكل فئة ولون واضح.
+   القاعدة اللي مشيت عليها: كل عنصر لسه **ميش واحد** = دراو كول واحد زي الأول.
+   الشكل بيتبني من قطع صغيرة بتتلحم في جيومتري واحد، وكل قطعة بلونها (vertex
+   colors)، فالسلاح والعلبة والخوذة بيبانوا من غير مادة ولا ميش زيادة.
+   التشبّع (mute) بتاع الهيد لسه شغال على كل لون — اخترت ألوان أساس مشبعة عشان
+   تفضل مقروءة بعده، مش أبيض مكتوم. */
+const G_BEAM = new THREE.CylinderGeometry(0.035, 0.035, 0.95, 6, 1, true);   // 427: عمود ضوء
+const BAG_KINDS = { bag: 1, drop: 1, box: 1 };
+
+// لون واحد مشترك لكل اللوت (اللون جوه الجيومتري) — مادة واحدة للعالم كله
+function lootMat() {
+  if (!S.lootMat) S.lootMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  return S.lootMat;
 }
 
-// شكل العنصر على الأرض: صندوق صغير + شريط ملوّن حسب النوع (427: يتقرا من مسافة)
-const G_ITEM = new THREE.BoxGeometry(0.34, 0.22, 0.34);
-const G_BEAM = new THREE.CylinderGeometry(0.035, 0.035, 0.95, 6, 1, true);   // 427: عمود ضوء
-const G_BAG = new THREE.BoxGeometry(0.62, 0.34, 0.46);                      // شنطة الموت
-const BAG_KINDS = { bag: 1, drop: 1, box: 1 };
+function B(w, h, d) { return new THREE.BoxGeometry(w, h, d); }
+
+// لحم قطع في جيومتري واحد: نفس الـposition/normal بتاع كل قطعة + لونها لكل رأس
+function mergeParts(parts) {
+  const pos = [], nor = [], col = [];
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  const tv = new THREE.Vector3(), sv = new THREE.Vector3(), c = new THREE.Color();
+  for (const p of parts) {
+    let g = p.g.clone();
+    e.set(p.rx || 0, p.ry || 0, p.rz || 0);
+    q.setFromEuler(e);
+    m4.compose(tv.set(p.x || 0, p.y || 0, p.z || 0), q, sv.set(p.sx || 1, p.sy || 1, p.sz || 1));
+    g.applyMatrix4(m4);
+    if (g.index) g = g.toNonIndexed();
+    const pa = g.attributes.position.array, na = g.attributes.normal.array;
+    c.set(mute(p.c));
+    for (let i = 0; i < pa.length; i += 3) {
+      pos.push(pa[i], pa[i + 1], pa[i + 2]);
+      nor.push(na[i], na[i + 1], na[i + 2]);
+      col.push(c.r, c.g, c.b);
+    }
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  out.computeBoundingSphere();
+  return out;
+}
+
+const DARK = 0x1b2228, TRIM = 0x2a2f36, STEEL = 0x37414b;
+
+// قطع كل فئة. الإحداثيات بالمتر، والقاعدة على الأرض (y=0).
+function partsFor(kind, lvl, color) {
+  switch (kind) {
+    case 'weapon': return [                     // بندقية واقعة على الأرض
+      { g: B(0.46, 0.11, 0.13), x: 0, y: 0.07, c: STEEL },
+      { g: B(0.32, 0.05, 0.05), x: 0.36, y: 0.08, c: DARK },              // الماسورة
+      { g: B(0.20, 0.13, 0.10), x: -0.30, y: 0.07, c: DARK },             // الأخشاب
+      { g: B(0.09, 0.15, 0.07), x: 0.02, y: 0.10, z: 0.11, rz: 0.25, c: DARK },  // المخزن
+      { g: B(0.07, 0.09, 0.06), x: 0.13, y: 0.16, c: TRIM },              // المقبض
+    ];
+    case 'ammo': return [                       // صندوق ذخيرة وطلع فوقه طلقات
+      { g: B(0.28, 0.13, 0.20), y: 0.065, c: 0x8a6b1e },
+      { g: B(0.29, 0.02, 0.21), y: 0.135, c: 0x6d5316 },
+      { g: B(0.05, 0.07, 0.05), x: -0.07, y: 0.175, c: 0xd9a11b },
+      { g: B(0.05, 0.07, 0.05), x: 0, y: 0.175, c: 0xd9a11b },
+      { g: B(0.05, 0.07, 0.05), x: 0.07, y: 0.175, c: 0xd9a11b },
+    ];
+    case 'med': return [                        // علبة بيضا وصليب أحمر
+      { g: B(0.26, 0.15, 0.20), y: 0.075, c: 0xf2f2f2 },
+      { g: B(0.16, 0.03, 0.055), y: 0.163, c: 0xd32f2f },
+      { g: B(0.055, 0.03, 0.16), y: 0.163, c: 0xd32f2f },
+      { g: B(0.26, 0.03, 0.03), y: 0.09, z: 0.105, c: 0xd32f2f },
+    ];
+    case 'boost': return [                      // علبة طاقة واقفة
+      { g: new THREE.CylinderGeometry(0.05, 0.05, 0.20, 12), y: 0.10, c: 0x1e9be0 },
+      { g: new THREE.CylinderGeometry(0.052, 0.052, 0.04, 12), y: 0.165, c: 0xdff3ff },
+    ];
+    case 'gear': return [                       // صندوق عدة بمقبض
+      { g: B(0.24, 0.16, 0.22), y: 0.08, c: 0x8e44ad },
+      { g: B(0.24, 0.02, 0.22), y: 0.165, c: 0x5b2d70 },
+      { g: B(0.10, 0.04, 0.05), y: 0.19, c: 0x5b2d70 },
+    ];
+    case 'vest': return [                       // سترة بأكتاف وحزام
+      { g: B(0.34, 0.26, 0.20), y: 0.13, c: color },
+      { g: B(0.10, 0.06, 0.18), x: -0.13, y: 0.28, c: TRIM },
+      { g: B(0.10, 0.06, 0.18), x: 0.13, y: 0.28, c: TRIM },
+      { g: B(0.34, 0.05, 0.05), y: 0.10, z: 0.105, c: TRIM },
+    ];
+    case 'helmet': return [                     // خوذة: قبة وحرف
+      { g: new THREE.SphereGeometry(0.17, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), y: 0.012, c: color },
+      { g: new THREE.CylinderGeometry(0.185, 0.185, 0.03, 12), y: 0.015, c: TRIM },
+    ];
+    case 'backpack': return [                   // شنطة ظهر بحمالات
+      { g: B(0.34, 0.30, 0.22), y: 0.16, c: 0x8a6a3f },
+      { g: B(0.30, 0.10, 0.10), y: 0.30, z: 0.08, c: 0x6d5330 },
+      { g: B(0.06, 0.34, 0.06), x: -0.12, y: 0.17, z: -0.12, c: 0x4a3820 },
+      { g: B(0.06, 0.34, 0.06), x: 0.12, y: 0.17, z: -0.12, c: 0x4a3820 },
+    ];
+    case 'pan': return [                        // طاسة مفروشة ويدها
+      { g: new THREE.CylinderGeometry(0.20, 0.20, 0.035, 14), y: 0.02, c: 0x9aa0a6 },
+      { g: B(0.22, 0.03, 0.05), x: 0.30, y: 0.02, c: 0x2f3438 },
+    ];
+    case 'ghillie': return [                    // بدلة تمويه: كتلة خضرا مش ناعمة
+      { g: B(0.36, 0.14, 0.30), y: 0.07, c: 0x4c6b3c },
+      { g: B(0.30, 0.06, 0.24), y: 0.15, z: 0.02, c: 0x3d5730 },
+      { g: B(0.10, 0.10, 0.10), x: -0.14, y: 0.14, z: 0.10, c: 0x5a7d45 },
+    ];
+    case 'ballistic': return [                  // درع بالستي مايل
+      { g: B(0.44, 0.30, 0.05), y: 0.16, rx: -0.20, c: 0x546e7a },
+      { g: B(0.10, 0.08, 0.05), y: 0.03, z: 0.10, c: TRIM },
+    ];
+    case 'drop': return [                       // صندوق رعاية أحمر بشريط فاتح
+      { g: B(0.56, 0.32, 0.42), y: 0.17, c: 0xb3261e },
+      { g: B(0.44, 0.04, 0.32), y: 0.345, c: 0x7d1a15 },
+      { g: B(0.12, 0.34, 0.44), y: 0.17, c: 0xd9d2c4 },
+    ];
+    case 'bag': return [                        // شنطة الموت: جسم + غطا غاطس + حزام
+      { g: B(0.56, 0.32, 0.42), y: 0.17, c: 0x3a2c22 },
+      { g: B(0.44, 0.04, 0.32), y: 0.345, c: 0x241a14 },
+      { g: B(0.10, 0.34, 0.06), y: 0.18, z: 0.21, c: 0x6b5b45 },
+    ];
+    case 'box': return [                        // صندوق خشب: أحزمة جانبية ولوح غاطس من فوق
+      { g: B(0.50, 0.32, 0.38), y: 0.16, c: 0x6b5b45 },
+      { g: B(0.40, 0.04, 0.28), y: 0.325, c: 0x4a3c28 },
+      { g: B(0.53, 0.05, 0.41), y: 0.08, c: 0x4a3c28 },
+      { g: B(0.53, 0.05, 0.41), y: 0.26, c: 0x4a3c28 },
+    ];
+    default: return [                           // أي حاجة تانية: علبة صغيرة
+      { g: B(0.24, 0.16, 0.22), y: 0.08, c: color },
+      { g: B(0.25, 0.02, 0.23), y: 0.165, c: TRIM },
+    ];
+  }
+}
+
+const GEO = new Map();   // الشكل بيتحسب مرة واحدة لكل (نوع، مستوى، لون)
+function lootGeo(kind, lvl, color) {
+  const key = kind + '|' + (lvl | 0) + '|' + (color | 0);
+  let g = GEO.get(key);
+  if (!g) { g = mergeParts(partsFor(kind, lvl | 0, color)); GEO.set(key, g); }
+  return g;
+}
 
 // 427: لون العتاد على الأرض بيقول مستواه من بعيد (٣ = دهبي، ٢ = بنفسجي، ١ = رمادي)
 export function levelColor(kind, lvl) {
@@ -621,13 +750,11 @@ export function addWorld(kind, id, x, z, opts) {
   const def = ITEMS[id];
   const armor = !!ARMOR_KINDS[kind];
   // 427: العتاد لونه بيقول مستواه، وباين من مسافة
-  const color = armor ? levelColor(kind, def && def.lvl) : (COLOR[kind] || 0x9a9a9a);
+  const lvl = (def && def.lvl) || opts.lvl || 0;
+  const color = armor ? levelColor(kind, lvl) : (COLOR[kind] || 0x9a9a9a);
   const g = new THREE.Group();
-  const isBag = !!BAG_KINDS[kind];
-  const box = new THREE.Mesh(isBag ? G_BAG : G_ITEM, mat(color));
-  box.position.y = isBag ? 0.2 : 0.18;
+  const box = new THREE.Mesh(lootGeo(kind, lvl, color), lootMat());
   g.add(box);
-  if (armor) box.scale.set(1.25, 1.25, 1.25);
   /* ٥:٠٧ (طلب علي): مفيش نص طاير في الـ3D خالص — كان تكرار سيئ للافتة الـHUD.
      الاسم بيتقري من لافتة الـHUD بس. عمود الضوء بتاع العتاد سايبه زي ما هو
      (مش جزء من الطلب ده، وله باندل تاني). */
