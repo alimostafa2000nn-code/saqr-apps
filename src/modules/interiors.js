@@ -1206,7 +1206,10 @@ function build(ctx) {
   const townDressed = dressTown(ctx, all);
   // ٩١٦: عدّاد الليستة اللي اتبنى عليها — update()/dressTownNow بيقارنوا بيه عشان يعرفوا
   // إن بيوت البلدة وصلت بعد البناء (وصلت متأخرة = الهيكل وقع على fallback الخمسة).
+  // ٩١٨: العدّاد لوحده مش كفاية — ctx.townHouses مصفوفة جديدة في كل loadMap بنفس العدد،
+  // فالعدّاد بيقول ٤٠=٤٠ والهيكل مش بيتبني تاني. الهُوية هي اللي بتتغيّر، فبنتابعها.
   S.townWant = (ctx.townHouses || []).length;
+  S.townArr = ctx.townHouses || null;
   if (!all.length) { S.info = { buildings: 0, townDressed }; return; }
 
   const geo = new THREE.BoxGeometry(1, 1, 1);
@@ -1426,6 +1429,8 @@ function teardown() {
   S.townGlass = []; S.townDoorSpecs = []; S.roofStairInfo = [];
   // ٩١٦: الهياكل المبنيّة جزء من البناء ده — إعادة البناء بتبدأ من صفر مش بتضيف فوق القديم
   S.townHousesParts = []; S.townSpots = []; S.facades = 0;
+  // ٩١٨: بعد التهديم مفيش هيكل مبني على أي ليستة، فالعدّاد والهوية يرجعوا صفر.
+  S.townWant = 0; S.townArr = null;
   S.root = null; S.built = false; S.info = null; S.spots = [];
   window.__FLOORS = []; window.__DOORS = [];
 }
@@ -1510,8 +1515,11 @@ register('interiors', {
     if (!ctx) return 0;
     S.ctx = ctx;
     const want = (ctx.townHouses || []).length;
-    if (!want || want === S.townWant || !ready(ctx)) return 0;
-    S.townWant = want;
+    // ٩١٨: المقارنة على هُوية المصفوفة مش على الطول. تحميل خريطة تانية = مصفوفة جديدة
+    // (بيوت جديدة من غير dressed) حتى لو نفس العدد — ولازم الهيكل يتبني من أول وجديد،
+    // وإلا ٩١٥ (b.dressed) بيسمح لـworldart يضيف شبابيك فوق الهيكل القديم.
+    if (!want || ctx.townHouses === S.townArr || !ready(ctx)) return 0;
+    S.townWant = want; S.townArr = ctx.townHouses;
     try { teardown(); build(ctx); S.built = true; return want; }
     catch (e) { try { console.warn('[interiors] reddress failed', e); } catch (x) {} return 0; }
   },
@@ -1523,10 +1531,11 @@ register('interiors', {
     // ٩١٦: بيوت البلدة بتتحدد في world.js بعد ما إحنا بنينا (كانت بتوصل بعدنا فبنقع على
     // fallback أقرب ٥ مبانٍ، و٣٥ بيت يفضلوا صناديق فاضية). لو الليستة اتغيّرت نعيد التلبيس.
     const townNow = (ctx.townHouses || []).length;
-    const townStale = townNow > 0 && townNow !== S.townWant;
+    // ٩١٨: نفس القاعدة — الهُوية. الطول بيفضل ٤٠ عبر الخرايط فبيخفي التغيير.
+    const townStale = townNow > 0 && ctx.townHouses !== S.townArr;
     if (!S.built || empty || townStale) {
       if (!ready(ctx)) return;
-      if (townStale) S.townWant = townNow;
+      if (townStale) { S.townWant = townNow; S.townArr = ctx.townHouses; }
       if (empty && !townStale && S.built && ctx.boxes.length === S.triedCount && (S.frames % 10)) return;
       S.triedCount = ctx.boxes.length;
       try { teardown(); build(ctx); S.built = true; } catch (e) { console.warn('[interiors] build failed', e); }
