@@ -667,8 +667,11 @@ function dressBots(){
     const g = b._ch;
     if(!g) continue;
     if(g.userData && g.userData.heldGun) continue;
-    try { putGunInHand(g); } catch (e) {}
-    if(g.userData && g.userData.heldGun && b.gun) b.gun.visible = false;
+    /* ٨ ديسمبر: كل بوت كان بياخد نسخة من wpn_m416.glb = ٤٩٬٨٢٨ تراينجل (أغلى من
+       سلاح اللاعب نفسه). البوتات عندها ميش إجرائي في bots.js (~١٬٥٠٠ تراينجل)
+       وموضعه في إيدها صح، فمفيش داعي للـGLB. ٨ بوتات = ٤٠٠ ألف تراينجل اتشالت. */
+    // try { putGunInHand(g); } catch (e) {}
+    if(b.gun) b.gun.visible = true;
     n++;
   }
   return n;
