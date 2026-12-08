@@ -164,17 +164,17 @@ function injectCss() {
 #lo .pv .nm{position:absolute;top:9px;right:12px;font-size:13.5px;font-weight:800;opacity:.92}
 #lo .pv .am{position:absolute;top:9px;left:12px;font-size:11.5px;opacity:.6}
 /* لوحة الإحصائيات على الشمال: مخطط خماسي + ٥ سطور بأشرطة */
-#lo .side{flex:0 0 226px;min-height:0;display:flex;flex-direction:column;gap:6px;
+#lo .side{flex:0 0 254px;min-height:0;display:flex;flex-direction:column;gap:6px;
   border:1px solid #ffffff10;border-radius:14px;background:#0b111a99;padding:8px 10px}
 #lo .rd{flex:0 0 auto;height:min(44%,236px);min-height:0;position:relative}
 #lo .rd canvas{display:block;position:relative;width:100%;height:100%}
-#lo .srows{flex:0 0 auto;display:flex;flex-direction:column;gap:4px}
-#lo .sr{display:flex;align-items:center;gap:6px;font-size:10.5px;line-height:1}
-#lo .sr .l{flex:0 0 46px;opacity:.62;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lo .srows{flex:0 0 auto;display:flex;flex-direction:column;gap:6px}
+#lo .sr{display:flex;align-items:center;gap:8px;font-size:11px;line-height:1;min-height:19px}
+#lo .sr .l{flex:0 0 52px;opacity:.72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 #lo .sr .b{flex:1 1 auto;height:5px;border-radius:3px;background:#ffffff1a;overflow:hidden}
 #lo .sr .b i{display:block;height:100%;width:0;border-radius:3px;
   background:linear-gradient(90deg,#d8b45a,#f0d68c);transition:width .18s ease-out}
-#lo .sr .v{flex:0 0 30px;text-align:left;font-weight:800;color:#f2e0ac;font-size:11px}
+#lo .sr .v{flex:0 0 44px;text-align:left;font-weight:800;color:#f7e6b4;font-size:15px;letter-spacing:.3px;font-variant-numeric:tabular-nums}
 #lo .ft{flex:0 0 auto;padding:6px 10px 12px;display:flex;gap:8px;align-items:center}
 #lo .cur{flex:1 1 auto;min-width:0;font-size:12px;opacity:.62;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #lo button.pick{flex:0 0 auto;min-height:46px;padding:0 16px;border-radius:13px;
@@ -374,7 +374,7 @@ function paintSelection() {
   for (let i = 0; i < rb.length; i++) rb[i].classList.toggle('on', rb[i].dataset.slot === S.slot);
   const m = cur ? metaOf(cur) : null;
   root.querySelector('.pv .nm').textContent = cur ? nameOf(cur) : TXT.none();
-  root.querySelector('.pv .am').textContent = (m && m.ammo ? TXT.ammo() + ' ' + m.ammo : '');
+  root.querySelector('.pv .am').textContent = (m && m.mag ? AR(m.mag) + ' طلقة' : '');
   const go = root.querySelector('.go');
   if (go) go.disabled = !S.pickP;
   root.querySelector('.cur').textContent =
