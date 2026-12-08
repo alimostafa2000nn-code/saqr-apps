@@ -29,6 +29,11 @@ try{
   await p.evaluate(async(O)=>{ try{window.__GFXSET&&window.__GFXSET('high')}catch(e){} try{await window.__START_MATCH(O.__map||'map_classic_falcon',O);}catch(e){} }, opts);
   await p.waitForFunction('window.__CHARS!==null',{timeout:90000,polling:400});
   await sleep(+(process.env.SETTLE||2500));
+  if (process.env.GRADE !== undefined && process.env.GRADE !== '') {
+    const gv = await p.evaluate((g)=>(window.__VP?window.__VP({grade:+g}):null), process.env.GRADE);
+    console.log('VP', JSON.stringify(gv));
+    await sleep(600);
+  }
   const C=CAMS[MODE]||CAMS.D;
   const shot=await p.evaluate((C,S)=>new Promise(res=>{ requestAnimationFrame(()=>{ try{
     const ws=window.__WS,ren=window.__REN,cam=window.__CAMOBJ;
@@ -48,14 +53,14 @@ try{
     const c2=document.createElement('canvas'); c2.width=1280; c2.height=720;
     const g=c2.getContext('2d'); g.drawImage(ren.domElement,0,0,1280,720);
     g.font='bold 21px monospace'; g.textBaseline='bottom';
-    g.fillStyle='rgba(0,0,0,0.7)'; g.fillRect(10,662,g.measureText(S).width+18,36);
-    g.fillStyle='#00ff88'; g.fillText(S,18,694);
+    g.fillStyle='rgba(0,0,0,0.7)'; g.fillRect(10,622,g.measureText(S).width+18,34);
+    g.fillStyle='#00ff88'; g.fillText(S,18,652);
     const mi=(window.__MAPINFO?window.__MAPINFO():null); const nb=(window.__BOTS?window.__BOTS().length:0);
       const c3=document.createElement('canvas'); c3.width=1280; c3.height=720; const g3=c3.getContext('2d'); g3.drawImage(c2,0,0);
-      const real=' | var'+(mi?mi.variant:'?')+' | bots'+nb+' | scale'+(mi?mi.scale:'?');
+      const real=' | var'+(mi?mi.variant:'?')+' | bots'+nb+' | scale'+(mi?mi.scale:'?')+' | grade='+(process.env.GRADE===undefined?'default':process.env.GRADE);
       g3.font='bold 21px monospace'; g3.textBaseline='bottom';
-      g3.fillStyle='rgba(0,0,0,0.7)'; g3.fillRect(10,700,g3.measureText(S+real).width+18,36);
-      g3.fillStyle='#00ff88'; g3.fillText(S+real,18,732);
+      g3.fillStyle='rgba(0,0,0,0.7)'; g3.fillRect(10,660,g3.measureText(S+real).width+18,34);
+      g3.fillStyle='#00ff88'; g3.fillText(S+real,18,690);
       res({d:c3.toDataURL('image/jpeg',0.92), real, sun:!!sun, mapinfo:(window.__MAPINFO?window.__MAPINFO():null), bots:(window.__BOTS?window.__BOTS.length:null)});
   }catch(e){ res({err:String(e).slice(0,200)}); } }); }), C, STAMP+' | cam '+MODE);
   if(shot.err) console.log('ERR', shot.err);

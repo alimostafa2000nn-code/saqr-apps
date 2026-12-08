@@ -228,7 +228,7 @@ export const mcol = m => MAT[m] || MAT.default;
    عشان كل صناديق النوع الواحد تشارك نفس المادة والتكستشر. */
 function boxBatch() {
   const map = new Map();   // kind -> { geos: [], }
-  const push = (kind, geo, pos, ry, color, sx, sy) => {
+  const push = (kind, geo, pos, ry, color, sx, sy, shade) => {
     const m = new THREE.Matrix4().makeRotationY(ry || 0);
     m.setPosition(pos[0], pos[1], pos[2]);
     geo.applyMatrix4(m);
@@ -244,6 +244,7 @@ function boxBatch() {
     //     يعني متوسط سطوع الحيطة ما بيتغيّرش، اللي بيتغيّر هو التدرّج.
     //   • صندوق متوسط (٠٫٥ ≤ h < ٢٫١م — صناديق وأثاث ودعامات): القاعدة ×0.78 والسقف ×1.00.
     //   • رقيق (h < ٠٫٥م — أرضيات وأسقف): ما بيتلمسش، عشان وش السقف من جوّه بيتشاف من تحت.
+    const _b = (shade == null || !(shade > 0)) ? 1 : shade;
     const _H = (geo.parameters && geo.parameters.height) || 0;
     const _fTop = _H >= 2.1 ? 1.15 : (_H >= 0.5 ? 1.00 : 1);
     const _fBot = _H >= 2.1 ? 0.85 : (_H >= 0.5 ? 0.78 : 1);
@@ -255,7 +256,8 @@ function boxBatch() {
       // الضرب مرتين اللي عملناه قبل كده. دلوقتي الألابيدو = تكستشر × tint × عامل — يعني
       // متوسط اللون ما بيتغيّرش خالص، اللي بيتغيّر هو التدرّج. الكانفس (fallback) بيتلوّن
       // من الكانفس نفسه (mapFor) اللي أصلاً ملوّن، فمش بيضيع لون.
-      col[i * 3] = _f; col[i * 3 + 1] = _f; col[i * 3 + 2] = _f;
+      const _v = _f * _b;   // ٨٨٤: _b = درجة غمق اختيارية (تفاصيل الواجهة 0.78) — مادة واحدة
+      col[i * 3] = _v; col[i * 3 + 1] = _v; col[i * 3 + 2] = _v;
     }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     if (!map.has(kind)) map.set(kind, []);
@@ -277,13 +279,13 @@ function boulderGeo() {
   g.computeVertexNormals();
   return g;
 }
-function addBox(ctx, batch, o, col, solid = true, kind = 'default') {
+function addBox(ctx, batch, o, col, solid = true, kind = 'default', shade) {
   const [w, h, d] = o.size;
   const k = kind || 'default';
   const geo = new THREE.BoxGeometry(w, h, d);
   const ry = (o.rotation_y || 0) * Math.PI / 180;
   batch.push(k, geo, [o.position[0], o.position[1] + h / 2, o.position[2]], ry, col,
-    Math.max(1, Math.max(w, d) / 1.4), Math.max(1, h / 1.4));
+    Math.max(1, Math.max(w, d) / 1.4), Math.max(1, h / 1.4), shade);
   if (solid) ctx.boxes.push({ x: o.position[0], z: o.position[2], w, d, r: ry, h, k });
 }
 
@@ -1816,9 +1818,9 @@ export function dressBuildings(j) {
     if (i % 5 !== 0) b.material = mats[i % mats.length];
     const w = b.size[0], h = b.size[1], d = b.size[2];
     const ry = (b.rotation_y || 0) * Math.PI / 180, cs = Math.cos(ry), sn = Math.sin(ry);
-    const put = (lx, ly, lz, ww, hh, dd, m) => {
+    const put = (lx, ly, lz, ww, hh, dd, m, sh) => {
       const x = b.position[0] + lx * cs + lz * sn, z = b.position[2] - lx * sn + lz * cs;
-      j.walls.push({ id: 'dw_' + j.walls.length, position: [+x.toFixed(2), +ly.toFixed(2), +z.toFixed(2)], size: [S(ww), S(hh), S(dd)], rotation_y: b.rotation_y || 0, material: m, solid: false });
+      j.walls.push({ id: 'dw_' + j.walls.length, position: [+x.toFixed(2), +ly.toFixed(2), +z.toFixed(2)], size: [S(ww), S(hh), S(dd)], rotation_y: b.rotation_y || 0, material: m, solid: false, shade: sh });
     };
     // ١) سور سطحي (parapet) على الأربع حواف
     const t = 0.22, ph = 0.85;
@@ -1841,6 +1843,31 @@ export function dressBuildings(j) {
     put(0, S(2.5), d / 2 + S(0.75), 2.4, 0.14, 1.6, 'wood');
     put(-1.0, S(1.25), d / 2 + S(1.45), 0.12, 2.5, 0.12, 'wood');
     put(1.0, S(1.25), d / 2 + S(1.45), 0.12, 2.5, 0.12, 'wood');
+
+    /* ٨٨٤: تفاصيل الواجهة — بتكسر «حيطة = مستوى واحد» من غير draw call زيادة: كلها بتتدمج
+       في نفس مادة المبنى، والغمق بيجي من الـvertex colour (0.78) مش من مادة تانية.
+       put() بيمرّر كل مقاس على S() (×M) والمواضع لأ، وb.size أصلاً بالمتر النهائي — فالـW()
+       بتقسّم على M عشان الناتج يطلع بالمتر المضبوط (٦سم/١٢سم) ومطابق لعرض المبنى نفسه. */
+    const W = (v) => v / M;
+    const trim = b.material, SH = 0.78;
+    if (h >= 2.9) {
+      const by = 2.5, bh = W(0.12), bo = W(0.06);
+      put(0, by, d / 2 + 0.03, W(w + 0.12), bh, bo, trim, SH);
+      put(0, by, -(d / 2 + 0.03), W(w + 0.12), bh, bo, trim, SH);
+      put(w / 2 + 0.03, by, 0, bo, bh, W(d + 0.12), trim, SH);
+      put(-(w / 2 + 0.03), by, 0, bo, bh, W(d + 0.12), trim, SH);
+    }
+    {
+      const cy = h - 0.08, ch = W(0.16), co = W(0.12);
+      put(0, cy, d / 2 + 0.06, W(w + 0.24), ch, co, trim, SH);
+      put(0, cy, -(d / 2 + 0.06), W(w + 0.24), ch, co, trim, SH);
+      put(w / 2 + 0.06, cy, 0, co, ch, W(d + 0.24), trim, SH);
+      put(-(w / 2 + 0.06), cy, 0, co, ch, W(d + 0.24), trim, SH);
+    }
+    {
+      const pw = W(0.22);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) put(sx * w / 2, h / 2, sz * d / 2, pw, W(h), pw, trim, SH);
+    }
   });
   return j;
 }
@@ -2389,7 +2416,7 @@ export function buildMapGeometry(ctx, j) {
   }
   for (const o of j.buildings) {
     if ((ctx.townHouses || []).some(t => t.x === o.position[0] && t.z === o.position[2])) continue;
-    addBox(ctx, batch, o, mcol(o.material), true, o.material || 'default');
+    addBox(ctx, batch, o, mcol(o.material), true, o.material || 'default', o.shade);
   }
   if (typeof window !== 'undefined') { window.__BOXES = ctx.boxes; window.__WS = ctx.scene; window.__MAT = MAT; window.__PBRFOR = PBR_FOR; }
   // الحيطان: الصلب بس اللي بيتحسب كوليجن — الحلق/البروزات/الأسطح (solid:false) ما تعملش حيطة غير مرئية
