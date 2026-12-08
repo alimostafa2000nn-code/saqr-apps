@@ -34,13 +34,25 @@ const MAP = arg('map', 'map_arena_saha');
 const WEAPON = arg('weapon', '');
 const POSE = arg('pose', 'idle');
 const OUT = arg('out', '/downloads/shot.png');
-const [W, H] = arg('size', '640x360').split('x').map(n => +n || 0);   /* ٩٩٠: ٦٤٠×٣٦٠ الافتراضي — الصندوق ٢ جيجا رام وكور واحد */
+let [W, H] = arg('size', '640x360').split('x').map(n => +n || 0);
+/* ٩٩٥: سقف آمن — الصندوق ٢ جيجا رام وكور واحد على SwiftShader. أي مقاس أكبر من
+   ٦٤٠×٣٦٠ بيموّت الـrenderer (Target closed) بعد ~١١٠ ثانية، وكل الوكلاء بيضيّعوا وقتهم.
+   بنكبّر لتحت بنفس النسبة بدل ما نرفض، وبنقول للمستخدم. */
+{
+  const CAP_W = 640, CAP_H = 360;
+  if (W * H > CAP_W * CAP_H) {
+    const k = Math.sqrt((CAP_W * CAP_H) / (W * H));
+    const nw = Math.max(160, Math.round(W * k / 2) * 2), nh = Math.max(90, Math.round(H * k / 2) * 2);
+    console.log('SIZE clamp: ' + W + 'x' + H + ' -> ' + nw + 'x' + nh + ' (سقف آمن على الصندوق ده)');
+    W = nw; H = nh;
+  }
+}   /* ٩٩٠: ٦٤٠×٣٦٠ الافتراضي — الصندوق ٢ جيجا رام وكور واحد */
 const PX = arg('px', null), PZ = arg('pz', null), YAW = arg('yaw', null), PITCH = arg('pitch', null);
 const LOOKAT = arg('lookat', null);            // "x,z" — نفس اصطلاح probe-tps
 const CAMYAW = arg('camyaw', null);            // درجات: الكاميرا تلف حوالي اللاعب (مش اللاعب)
 const CAMDIST = arg('camdist', null);
-const CAMPOS = arg('campos', null);    /* "x,y,z" — كاميرا مطلقة عبر __POSE.pos (مش كاميرا اللاعب) */
-const CAMLOOK = arg('camlook', null);  /* "x,y,z" — نقطة النظر عبر __POSE.look */
+let CAMPOS = arg('campos', null);    /* "x,y,z" — كاميرا مطلقة عبر __POSE.pos (مش كاميرا اللاعب) */
+let CAMLOOK = arg('camlook', null);  /* "x,y,z" — نقطة النظر عبر __POSE.look */
 const HOLD = arg('hold', null);
 const ADS = has('ads');                         // تصويب: P.ads = 1 قبل الفريم                // ثواني إمساك W في وضعية الجري قبل التصوير          // متر: يتزاد على 3.4 — سالب = أقرب (السلاح يبان أكبر)
 let PX_ = null, PZ_ = null, LK_ = null;
@@ -147,7 +159,18 @@ try {
     const kind = arg('cover', 'wood'), dist = +arg('coverdist', 4.2);
     const c = await p.evaluate((k) => { const l = (window.__COVER && window.__COVER.list()) || []; return l.filter(b => b.k === k)[+(0)] || null; }, kind);
     log('cover', c);
-    if (c) { PX_ = c.x; PZ_ = c.z + dist; LK_ = [c.x, c.z]; }
+    if (c) {
+      PX_ = c.x; PZ_ = c.z + dist; LK_ = [c.x, c.z];
+      /* --camauto d,height,lookY[,off]: كاميرا مطلقة محسوبة من الساتر نفسه (السواتر مكانها بيتغيّر كل تشغيل)
+         --stand [off]: اللاعب يقف عند طرف الساتر (مرجع ١٫٧م جانب المتراس) */
+      const r = c.r || 0, nx = Math.sin(r), nz = Math.cos(r), lx = Math.cos(r), lz = -Math.sin(r);
+      const ca = arg('camauto', null);
+      if (ca) { const [d, hy, ly, off] = ca.split(',').map(Number); const o = off || 0;
+        CAMPOS = [c.x + d * nx + o * lx, hy, c.z + d * nz + o * lz].join(',');
+        CAMLOOK = [c.x, ly, c.z].join(','); log('camauto', { CAMPOS, CAMLOOK }); }
+      if (has('stand')) { const so = +arg('stand', 0.4) || 0;
+        PX_ = c.x + 1.45 * lx + so * nx; PZ_ = c.z - 1.45 * lz + so * nz; LK_ = [c.x, c.z]; log('stand', { PX_, PZ_ }); }
+    }
   }
   const pose = await p.evaluate((a) => {
     /* ٩٩٤: الكاميرا المطلقة — __POSE كائن {pos:[x,y,z], look:[x,y,z]} بيتقرا كل فريم
@@ -458,7 +481,7 @@ return { n: hits.length, hits: hits.slice(0, 6) };
   for (let attempt = 1; attempt <= 3; attempt++) {
   shot = await p.evaluate((a) => new Promise(done => {
     let fired = false; const fin = v => { if (!fired) { fired = true; done(v); } };
-    setTimeout(() => fin({ err: 'watchdog' }), 140000);
+    setTimeout(() => fin({ err: 'watchdog' }), 95000);
     requestAnimationFrame(() => { try {
       if (a.ads) { try { window.__PLAYER.P.ads = 1; } catch (e) {} }
       const R = window.__REN, cw = R.domElement.width, ch = R.domElement.height;
