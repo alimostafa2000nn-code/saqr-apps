@@ -92,44 +92,172 @@
  ],
  "buildings": [
   {
-   "id": "wh_bay_w",
+   "id": "wh_wall_w",
    "position": [
-    -7,
+    -11,
     0,
     0
    ],
    "size": [
-    10,
+    4,
     7.4,
     18
    ],
    "rotation_y": 0,
-   "material": "wood",
+   "material": "wood_dark",
    "zone": "arena",
-   "floors": 2,
-   "roof": true,
-   "enterable": true,
-   "cluster": 1
+   "floors": 1,
+   "roof": false,
+   "enterable": false,
+   "cluster": 1,
+   "dress_material": true
   },
   {
-   "id": "wh_bay_e",
+   "id": "wh_wall_e",
    "position": [
-    7,
+    11,
     0,
     0
    ],
    "size": [
-    10,
+    4,
     7.4,
     18
    ],
    "rotation_y": 0,
-   "material": "wood",
+   "material": "metal_blue",
+   "zone": "arena",
+   "floors": 1,
+   "roof": false,
+   "enterable": false,
+   "cluster": 1,
+   "dress_material": true
+  },
+  {
+   "id": "wh_wall_n_l",
+   "position": [
+    -4.5,
+    0,
+    7
+   ],
+   "size": [
+    5,
+    7.4,
+    4
+   ],
+   "rotation_y": 0,
+   "material": "wood_dark",
+   "zone": "arena",
+   "floors": 1,
+   "roof": false,
+   "enterable": false,
+   "cluster": 1,
+   "dress_material": true
+  },
+  {
+   "id": "wh_wall_n_r",
+   "position": [
+    4.5,
+    0,
+    7
+   ],
+   "size": [
+    5,
+    7.4,
+    4
+   ],
+   "rotation_y": 0,
+   "material": "metal_blue",
+   "zone": "arena",
+   "floors": 1,
+   "roof": false,
+   "enterable": false,
+   "cluster": 1,
+   "dress_material": true
+  },
+  {
+   "id": "wh_wall_s_l",
+   "position": [
+    -4.5,
+    0,
+    -7
+   ],
+   "size": [
+    5,
+    7.4,
+    4
+   ],
+   "rotation_y": 0,
+   "material": "wood_dark",
+   "zone": "arena",
+   "floors": 1,
+   "roof": false,
+   "enterable": false,
+   "cluster": 1,
+   "dress_material": true
+  },
+  {
+   "id": "wh_wall_s_r",
+   "position": [
+    4.5,
+    0,
+    -7
+   ],
+   "size": [
+    5,
+    7.4,
+    4
+   ],
+   "rotation_y": 0,
+   "material": "metal_blue",
+   "zone": "arena",
+   "floors": 1,
+   "roof": false,
+   "enterable": false,
+   "cluster": 1,
+   "dress_material": true
+  },
+  {
+   "id": "wh_roof",
+   "position": [
+    0,
+    7.4,
+    0
+   ],
+   "size": [
+    26,
+    0.5,
+    18
+   ],
+   "rotation_y": 0,
+   "material": "wood_dark",
+   "zone": "arena",
+   "floors": 1,
+   "roof": false,
+   "enterable": false,
+   "cluster": 1,
+   "dress_material": true
+  },
+  {
+   "id": "wh_core",
+   "position": [
+    5,
+    0,
+    0
+   ],
+   "size": [
+    6,
+    7.4,
+    6
+   ],
+   "rotation_y": 0,
+   "material": "stone",
    "zone": "arena",
    "floors": 2,
    "roof": true,
    "enterable": true,
-   "cluster": 1
+   "cluster": 1,
+   "dress_material": true
   },
   {
    "id": "shed_ne",
@@ -144,12 +272,13 @@
     6
    ],
    "rotation_y": 0,
-   "material": "wood",
+   "material": "wood_dark",
    "zone": "arena",
    "floors": 1,
    "roof": true,
    "enterable": true,
-   "cluster": 2
+   "cluster": 2,
+   "dress_material": true
   },
   {
    "id": "shed_sw",
@@ -164,12 +293,13 @@
     6
    ],
    "rotation_y": 0,
-   "material": "wood",
+   "material": "wood_dark",
    "zone": "arena",
    "floors": 1,
    "roof": true,
    "enterable": true,
-   "cluster": 2
+   "cluster": 2,
+   "dress_material": true
   }
  ],
  "walls": [],
@@ -316,7 +446,7 @@
     2.5
    ],
    "rotation_y": 45,
-   "material": "metal"
+   "material": "wood_dark"
   },
   {
    "id": "ring_container_1",
@@ -332,7 +462,7 @@
     2.5
    ],
    "rotation_y": 135,
-   "material": "metal"
+   "material": "metal_blue"
   },
   {
    "id": "ring_container_2",
@@ -348,7 +478,7 @@
     2.5
    ],
    "rotation_y": 45,
-   "material": "metal"
+   "material": "wood_dark"
   },
   {
    "id": "ring_container_3",
@@ -364,7 +494,7 @@
     2.5
    ],
    "rotation_y": 135,
-   "material": "metal"
+   "material": "metal_blue"
   },
   {
    "id": "ring_jersey_0",

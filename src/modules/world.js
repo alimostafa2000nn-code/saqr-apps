@@ -2678,7 +2678,13 @@ export function buildMapGeometry(ctx, j) {
     if (typeof window !== 'undefined') window.__BGLOG = lg;
   } catch (e) {}
   LAST_CTX = ctx;
-  try { spaceOutBuildings(j); } catch (e) {}
+  /* 942: authored arena buildings load whole. spaceOutBuildings drops touching
+     buildings; the authored warehouse pieces (walls + a 26x18 roof over them)
+     touch on purpose, so it was dropping 7 of 10. Intentional drop stays on
+     classic town maps only. */
+  const _authored = !!(j.meta && /^map_arena/.test(String(j.meta.map_id || '')));
+  if (_authored) { j.__spaceSkipped = 'authored-arena'; }
+  else try { spaceOutBuildings(j); } catch (e) {}
   try { trimWallsOutOfBuildings(j); } catch (e) {}
   try { clearTreesInBuildings(j); } catch (e) {}
   let groundMat = 'sand';
