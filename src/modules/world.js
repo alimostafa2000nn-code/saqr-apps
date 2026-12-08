@@ -739,7 +739,7 @@ export function arenaRing(j, halfOverride) {
     for (const sx of [-1, 1]) seg(sx * R, 0, WT, R * 2);          // شرق وغرب: حيطة كاملة
     // الساحة: نشيل طرق/أرصفة البلدة القديمة — تفضل أرضية الساحة بس
     j.ground = (j.ground || []).filter(g => g.id === 'ground_main');
-    j.ground.push({ id: 'arena_floor', position: [0, 0.05, 0], size: [+(R * 2 - 0.8).toFixed(2), 0.1, +(R * 2 - 0.8).toFixed(2)], rotation_y: 0, type: 'ground', material: 'concrete' });
+    if (!j.ground.length) j.ground.push({ id: 'arena_floor', position: [0, 0.05, 0], size: [+(R * 2 - 0.8).toFixed(2), 0.1, +(R * 2 - 0.8).toFixed(2)], rotation_y: 0, type: 'ground', material: 'concrete' });
     // اللي شكله وحش بره الساحة يتشال
     // البروبس/الحيطان القديمة اللي جوه الساحة (قطع كبيرة) تتشال
     j.props = (j.props || []).filter(o => {
