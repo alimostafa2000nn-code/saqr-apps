@@ -1,6 +1,6 @@
 {
  "site": "تطبيقات صقر",
- "updated": "2026-12-07",
+ "updated": "2026-12-08",
  "apps": [
   {
    "id": "maydan",
@@ -50,9 +50,9 @@
    "icon": "icon-qibla.png",
    "color": "#8BE0C9",
    "short": "القبلة بالبوصلة، مواقيت الصلاة، الأذان، والقرآن والتفسير.",
-   "ver": "18",
-   "date": "2026-12-04",
-   "apk": "https://github.com/alimostafa2000nn-code/saqr-apps/releases/download/v1/qibla-v18.apk",
+   "ver": "20",
+   "date": "2026-12-08",
+   "apk": "apk/qibla-v20.apk",
    "status": "live"
   },
   {
