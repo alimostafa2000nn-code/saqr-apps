@@ -183,11 +183,34 @@ try {
         if (mx > 4) return;
         const w2 = o.getWorldPosition(new o.position.constructor());
         if (Math.abs(w2.x) > 34 || Math.abs(w2.z) > 34) return;
-        white.push({ name: o.name || null, mat: mat.name || mat.type, hex: c.getHexString(), y: +w2.y.toFixed(2), x: +w2.x.toFixed(1), z: +w2.z.toFixed(1), size: mx ? +mx.toFixed(2) : null, op: mat.opacity, tr: !!mat.transparent });
+        white.push({ name: o.name || null, mat: mat.name || mat.type, hex: c.getHexString(), y: +w2.y.toFixed(2), x: +w2.x.toFixed(1), z: +w2.z.toFixed(1), size: mx ? +mx.toFixed(1) : null, op: mat.opacity, tr: !!mat.transparent, tex: !!mat.map, vc: !!mat.vertexColors });
       });
       const wsum = {};
-      for (const w of white) { const k = (w.name || '-') + '|' + w.hex + '|' + w.mat; wsum[k] = (wsum[k] || 0) + 1; }
-      return { total, gd, n: big.length, big: big.slice(0, 18), whiteN: white.length, whiteKinds: Object.entries(wsum).sort((a, b) => b[1] - a[1]).slice(0, 12), whiteSample: white.slice(0, 8) };
+      for (const w of white) {
+        const k = (w.name || '-') + '|' + w.mat + '|' + (w.size || 0) + '|tex:' + (w.tex ? 1 : 0) + '|vc:' + (w.vc ? 1 : 0);
+        if (!wsum[k]) wsum[k] = { n: 0, at: [], y: w.y, op: w.op };
+        wsum[k].n++;
+        if (wsum[k].at.length < 3) wsum[k].at.push([w.x, w.z]);
+      }
+      /* ميشات الحيطة/الحزام: أي ميش كبير أو بعيد عن المركز */
+      const walls = [];
+      sc.traverse(o => {
+        if (!o.isMesh || !o.visible) return;
+        const mat = Array.isArray(o.material) ? o.material[0] : o.material;
+        if (!mat) return;
+        const gp = o.geometry && o.geometry.parameters ? o.geometry.parameters : null;
+        const mx = gp ? Math.max(gp.width || 0, gp.depth || 0) : 0;
+        const w2 = o.getWorldPosition(new o.position.constructor());
+        const far = Math.max(Math.abs(w2.x), Math.abs(w2.z));
+        if (mx < 8 && far < 26) return;
+        if (far > 60) return;
+        walls.push({ name: o.name || null, mat: mat.name || mat.type, hex: mat.color ? mat.color.getHexString() : null, tex: !!mat.map, texName: mat.map && mat.map.name || null, y: +w2.y.toFixed(2), x: +w2.x.toFixed(1), z: +w2.z.toFixed(1), size: +mx.toFixed(1) });
+      });
+      const wm = {};
+      for (const w of walls) { const k = (w.name || '-') + '|' + w.mat + '|' + w.hex + '|tex:' + (w.tex ? 1 : 0) + '|' + (w.texName || ''); if (!wm[k]) wm[k] = { n: 0, at: [], size: w.size }; wm[k].n++; if (wm[k].at.length < 2) wm[k].at.push([w.x, w.z]); }
+      return { walls: Object.entries(wm).sort((a, b) => b[1].n - a[1].n).slice(0, 14).map(([k, v]) => k + ' ×' + v.n + ' size' + v.size + ' at ' + JSON.stringify(v.at)),
+        total, gd, n: big.length, big: big.slice(0, 18), whiteN: white.length,
+        whiteKinds: Object.entries(wsum).sort((a, b) => b[1].n - a[1].n).slice(0, 16).map(([k, v]) => k + ' ×' + v.n + ' y' + v.y + ' at ' + JSON.stringify(v.at)) };
     });
     log('dump', dump);
   }
