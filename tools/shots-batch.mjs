@@ -230,6 +230,57 @@ try {
     if (it.nocapture) continue;
   }
 
+  if (has('cullcheck')) {
+    const cc = await p.evaluate(() => {
+      const sc = window.__WS || (window.__CAMOBJ && window.__CAMOBJ.parent) || null;
+      if (!sc) return { err: 'no scene' };
+      let n = 0, noCull = 0, noCullTri = 0, big = 0; const ncList = [];
+      const huge = [];
+      sc.traverse(o => {
+        if (!o.isMesh && !o.isInstancedMesh) return;
+        n++;
+        const g = o.geometry;
+        if (!g) return;
+        if (!g.boundingSphere) { try { g.computeBoundingSphere(); } catch (e) { return; } }
+        const bs = g.boundingSphere;
+        if (!bs) return;
+        const sx = Math.max(Math.abs(o.scale.x) || 1, Math.abs(o.scale.y) || 1, Math.abs(o.scale.z) || 1);
+        const r = bs.radius * sx;
+        const tri = (g.index ? g.index.count / 3 : (g.attributes && g.attributes.position ? g.attributes.position.count / 3 : 0)) * (o.isInstancedMesh ? (o.count || 1) : 1);
+        if (o.frustumCulled === false) { noCull++; noCullTri += tri; if (ncList.length < 40) ncList.push({ n: (o.name || '(unnamed)').slice(0, 26), tri: Math.round(tri), r: Math.round(r) }); }
+        if (r > 25) { big++; if (huge.length < 12) huge.push({ n: (o.name || '(unnamed)').slice(0, 30), r: Math.round(r), tri: Math.round(tri), cull: o.frustumCulled !== false }); }
+      });
+      ncList.sort((a, b) => b.tri - a.tri);
+      return { meshes: n, frustumCulledFalse: noCull, noCullTri: Math.round(noCullTri), bigRadius25m: big, huge, noCullTop: ncList.slice(0, 12) };
+    });
+    log('CULLCHECK', cc);
+  }
+  if (has('trisum')) {
+    const ts = await p.evaluate(() => {
+      const sc = window.__WS || (window.__CAMOBJ && window.__CAMOBJ.parent) || null;
+      if (!sc) return { err: 'no scene' };
+      const PREF = ['char_', 'wpn_', 'in_', 'veh_', 'wa_', 'env_', 'map_', 'bot_', 'fp_', 'loot_'];
+      const sum = {}; const noPrefix = {}; let total = 0, meshes = 0, casters = 0, casterTri = 0;
+      const triOf = (o) => { const g = o.geometry; if (!g) return 0; const t = g.index ? g.index.count / 3 : ((g.attributes && g.attributes.position) ? g.attributes.position.count / 3 : 0); return t * (o.isInstancedMesh ? (o.count || 1) : 1); };
+      sc.traverse(o => {
+        if (!o.isMesh && !o.isInstancedMesh) return;
+        meshes++;
+        const t = Math.round(triOf(o));
+        total += t;
+        if (o.castShadow) { casters++; casterTri += t; }
+        const nm = o.name || '';
+        const hit = PREF.find(p => nm.indexOf(p) === 0);
+        const k = hit || 'NOPREFIX';
+        sum[k] = sum[k] || { tri: 0, n: 0 };
+        sum[k].tri += t; sum[k].n++;
+        if (!hit) { const k2 = nm || '(unnamed)'; noPrefix[k2] = (noPrefix[k2] || 0) + t; }
+      });
+      const top = Object.entries(noPrefix).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, v]) => ({ k: k.slice(0, 40), tri: v }));
+      const rows = Object.entries(sum).sort((a, b) => b[1].tri - a[1].tri).map(([k, v]) => ({ k, tri: v.tri, n: v.n }));
+      return { meshes, casters, casterTri, total, rows, top };
+    });
+    log('TRISUM', ts);
+  }
   if (has('shadowstats')) {
     const ss = await p.evaluate(() => {
       const sc = window.__WS || (window.__CAMOBJ && window.__CAMOBJ.parent) || null;
