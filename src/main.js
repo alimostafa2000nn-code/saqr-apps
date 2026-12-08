@@ -1184,7 +1184,7 @@ function putGunInHandModel(pm, src) {
     const grip = new THREE.Vector3(
       bb.min.x + sz.x * 0.5,
       bb.min.y + sz.y * 0.55,
-      bb.min.z + Math.max(sz.z, 1e-4) * 0.27);
+      bb.max.z - Math.max(sz.z, 1e-4) * 0.27);   // ٢٧٪ من ناحية الـstock (الـstock عند max.z بعد التقليب)
     g.position.set(-grip.x * k, -grip.y * k, -grip.z * k);
     const wrap = new THREE.Group();
     wrap.add(g); pm.add(wrap);
@@ -1204,12 +1204,16 @@ const _DOWN_HIP = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.384, 0,
 function aimHeldGun(m) {
   const g = m && m.userData && m.userData.heldGun;
   if (!g || !g.parent) return;
+  /* تشخيص فقط (__AIMFIX): بيجمّد اتجاه السلاح في مكانه الصح عشان كاميرا تلف
+     حواليه لفريم جانبي. مقفول افتراضيًا ومش بيتنادى في اللعب. */
+  if (window.__AIMFIX && g.userData._fq) { g.quaternion.copy(g.userData._fq); return; }
   m.updateWorldMatrix(true, false);
   m.getWorldQuaternion(_mq);
   cam.getWorldQuaternion(_cq2);
   if (P.ads) _dq2.copy(_cq2).multiply(_DOWN_ADS);
   else { _eu2.setFromQuaternion(_cq2, 'YXZ'); _eu2.x = 0; _eu2.z = 0; _dq2.setFromEuler(_eu2).multiply(_DOWN_HIP); }
   g.quaternion.copy(_mq.invert().multiply(_dq2));
+  if (window.__AIMFIX) g.userData._fq = g.quaternion.clone();
 }
 // كل موديل شايل سلاح: السلاح يفضل في إيده كل فريم
 const _hgA = new THREE.Vector3();
