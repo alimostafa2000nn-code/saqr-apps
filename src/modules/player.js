@@ -119,6 +119,7 @@ export function slide() {
   if (P.dead || !P.grounded) return 0;
   if (P.slideT > 0 || (P.slideCd || 0) > now) return 0;
   P.slideCrouch0 = P.crouch ? 1 : 0;   // عشان نرجّع الوضع اللي كان عليه بعد الزحلقة
+  P.snapY = 1;                          // الجذر ينزل لارتفاع القعود في نفس الفريم (مش يعدّي 0.1s طاير)
   P.prone = 0; P.crouch = 1;
   P.slideT = SLIDE.ms; P.slideCd = now + SLIDE.cd;
   return 1;
@@ -210,6 +211,9 @@ export function move(dt, env) {
   if (P.slideT > 0) {
     P.slideT = Math.max(0, P.slideT - dt * 1000);
     P.crouch = 1;
+    /* الزحلقة بترجع قبل بلوك الجاذبية، فـP.y مكانش بينزل خالص ⇒ الجسم بيلفّ
+       في الهوا نص متر طول النافذة. ننزّله هنا مرة واحدة على ارتفاع القعود. */
+    if (P.snapY) { P.y = (typeof P.floorY === 'number' ? P.floorY : 0) + EYE_CROUCH; P.snapY = 0; }
     const k = Math.max(SLIDE.min, P.slideT / SLIDE.ms);
     const sv = MOVE.run * SLIDE.mul * k * (P.speedMul || 1) * (P.downSpeed || 1);
     P.v = sv;
@@ -268,8 +272,11 @@ export function move(dt, env) {
     /* ٨ ديسمبر: كان dt*12 ⇒ تغيير الوضعية (قعود/انبطاح) بياخد ~0.5 ثانية
        الجسم فيها بيتحرك لتحت والركبة اتنت بالفعل ⇒ إحساس «بيتزحلق في الأرض».
        dt*30 بيخلص الفرق في ~0.1 ثانية ولسه ناعم. */
-    P.y += (target - P.y) * Math.min(1, dt * 30);
-    if (Math.abs(P.y - target) < .01) P.y = target;
+    if (P.snapY) { P.y = target; P.snapY = 0; }   // الزحلقة: نزول فوري عشان الجسم ميلفّش في الهوا
+    else {
+      P.y += (target - P.y) * Math.min(1, dt * 30);
+      if (Math.abs(P.y - target) < .01) P.y = target;
+    }
   }
   P.floorY = floorY;
   return Math.hypot(P.x - x0, P.z - z0);
