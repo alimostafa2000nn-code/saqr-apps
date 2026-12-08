@@ -1563,8 +1563,25 @@ export function buildCoastMap(j, s) {
   deck(-2, 58, 4, 30, 1.0, 'wood');
   wall(-4.2, 58, 0.4, 1.1, 30, 'wood', 0); wall(0.2, 58, 0.4, 1.1, 30, 'wood', 0);
   for (let i = 0; i < 6; i++) wall(-4.2 + (i % 2) * 4.4, 45 + i * 5, 0.3, 1.1, 0.3, 'wood', 0);
-  wall(-12, 70, 3.4, 1.4, 8, 'metal', 8);      // مركب
-  wall(8, 66, 3.0, 1.3, 7, 'metal', -10);      // مركب
+  // مراكب: بدن + كابينة + مقدمة — كانت بوكس معدني غامق ٣×١.٤×٨ طايح في المية
+  // وبتقرا من بعيد كلوح أسود فلات (شكوى البوابة: «البلاط الأسود»)
+  const boat = (cx, cz, rot) => {
+    const a = (rot || 0) * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
+    const part = (ox, oz, w, h, d, mat, y, solid) => {
+      const px = cx + ox * ca - oz * sa, pz = cz + ox * sa + oz * ca;
+      const o = { id: 'cw_' + j.walls.length, position: [X(px), SZ(y), X(pz)], size: [SZ(w), SZ(h), SZ(d)], rotation_y: rot || 0, material: mat };
+      if (!solid) o.solid = false;
+      j.walls.push(o);
+    };
+    part(0, 0, 3.0, 1.15, 7.6, 'metal', 0.25, true);     // البدن (تصادم)
+    part(0, 0, 2.5, 0.3, 6.2, 'wood', 1.0, false);       // سطح خشب جوّه البدن
+    part(0, 2.9, 1.1, 0.9, 1.6, 'metal', 0.35, false);   // المقدمة
+    part(0, -2.1, 1.7, 1.05, 2.4, 'metal', 1.3, false);  // الكابينة
+    part(0, -2.1, 1.3, 0.22, 1.9, 'wood', 2.35, false);  // سقف الكابينة
+    part(0, 2.3, 0.2, 1.7, 0.2, 'metal', 1.4, false);    // عمود
+  };
+  boat(-12, 70, 8);
+  boat(8, 66, -10);
   house(-16, 36, 16, 5.4, 10, 0);              // مخزن
   house(2, 34, 14, 5.0, 9, 4);                 // مخزن
   house(18, 30, 12, 4.6, 8, -6);               // مخزن
