@@ -442,6 +442,10 @@ on('menu_start', cfg => { startMatch(cfg).catch(e => console.warn('menu_start', 
 function applyMapScale(players){ try {
   if(!MAPCTX || !players) return null;
   const s = rescaleMap(MAPCTX, players);
+  /* ٩٠٠ب (البوّابة): رقم الخريطة اللي clearMapGeometry بتزوّده بيتحط على MAPCTX، وperf بيقرا
+     S.ctx.mapEpoch وS.ctx هو game — كائنين مختلفين، فالرقم مكانش بيوصل ودفعات الإقلاع
+     عمرها ما اتفكّت. السطر ده هو الوصلة. */
+  game.mapEpoch = (game.mapEpoch || 0) + 1;
   if(MAPCTX.BND) BND = MAPCTX.BND;
   if(MAPCTX.groundMat) GROUND_MAT = MAPCTX.groundMat;
   /* ٨٧٥: إعادة بناء الغرف والبروبس بعد أي rebuild. قبل كده الچيومتري بيتغيّر والبروبس
@@ -483,6 +487,7 @@ async function _doLoad(id){
   MAPCTX={scene,worldMeshes,boxes};
   if(NEXT_VARIANT) MAPCTX.mapVariant=NEXT_VARIANT;
   const _map=await loadMapInto(MAPCTX,id);
+  game.mapEpoch = (game.mapEpoch || 0) + 1;   // ٩٠٠ب: كل بناء خريطة = رقم جديد لـperf
   _pg(45);
   const j=_map.json;
   MAPJSON=j;

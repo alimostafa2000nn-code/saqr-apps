@@ -2,6 +2,7 @@
 // clearMapGeometry، فبتفضل لوحات 2.5×2.5م عايمة على 1.3م فوق البلدة الجديدة.
 globalThis.window = globalThis;
 import * as THREE from 'three';
+import { readFileSync } from 'node:fs';
 const { get } = await import('../src/shared.js');
 await import('../src/modules/perf.js');
 const perf = get('perf');
@@ -68,6 +69,15 @@ perf.init(ctx2);
 const badHidden = C.filter(m => m.visible === false).length;
 console.log('   دفعة بترمي: ' + badHidden + ' من ٤ أصول اتخفوا');
 ok(badHidden === 0, 'دفعة رمت ما خفتش ولا أصل');
+
+/* ---- ٩٠٠ب (البوّابة): الرقم لازم يوصل للكائن اللي perf شايفه فعلاً ----
+   clearMapGeometry بتزوّد mapEpoch على MAPCTX، وperf بيقرا S.ctx.mapEpoch وS.ctx هو game.
+   الكائنين مختلفين، فمن غير الوصلة دي الدفعات القديمة عمرها ما بتتفكّ على الصفحة الحقيقية. */
+const MAIN = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+const bumps = (MAIN.match(/game\.mapEpoch = \(game\.mapEpoch \|\| 0\) \+ 1;/g) || []).length;
+console.log('   main.js: ' + bumps + ' وصلة لرقم الخريطة');
+ok(bumps === 2, 'main.js بيوصّل رقم الخريطة لـgame في المكانين (بناء خريطة + إعادة مقاس): ' + bumps);
+ok(/if \(\(ctx\.mapEpoch \|\| 0\) !== S\.epoch\) reset\('map rebuild'\);/.test(readFileSync(new URL('../src/modules/perf.js', import.meta.url), 'utf8')), 'perf بيفكّ الدفعات أول ما الرقم يتغيّر');
 
 if (fail) process.exitCode = 1;
 console.log(fail ? ('\nPERF LIFECYCLE FAILED (' + pass + ' passed, ' + fail + ' failed)') : ('\nPERF LIFECYCLE OK (' + pass + ' passed)'));
