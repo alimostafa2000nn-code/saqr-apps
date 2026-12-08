@@ -29,7 +29,7 @@ const A = process.argv.slice(2);
 const arg = (k, d) => { const i = A.indexOf('--' + k); return i >= 0 && A[i + 1] && !A[i + 1].startsWith('--') ? A[i + 1] : d; };
 const has = (k) => A.includes('--' + k);
 const MAP = arg('map', 'map_arena_saha');
-const NBOTS = Math.max(0, +(arg('bots', '2')) || 2);
+const NBOTS = A.includes('--bots') ? Math.max(0, +(arg('bots', '0')) || 0) : 2;   // ٠ بوت = فريم قياس نضيف
 const WEAPON = arg('weapon', '');
 const POSE = arg('pose', 'idle');
 const OUT = arg('out', '/downloads/shot.png');
@@ -203,6 +203,28 @@ try {
     if (it.nocapture) continue;
   }
 
+  if (has('shadowstats')) {
+    const ss = await p.evaluate(() => {
+      const sc = window.__WS || (window.__CAMOBJ && window.__CAMOBJ.parent) || null;
+      if (!sc) return { err: 'no scene' };
+      let meshes = 0, casters = 0, casterTri = 0, allTri = 0;
+      const chars = [];
+      const triOf = (o) => { const g = o.geometry; if (!g) return 0; return g.index ? g.index.count / 3 : ((g.attributes && g.attributes.position) ? g.attributes.position.count / 3 : 0); };
+      sc.traverse(o => {
+        if (!o.isMesh && !o.isInstancedMesh) return;
+        meshes++;
+        const t = triOf(o) * (o.isInstancedMesh ? (o.count || 1) : 1);
+        allTri += t;
+        if (o.castShadow) { casters++; casterTri += t; }
+        const mn = (o.material && o.material.name) || '';
+        const nm = o.name || '';
+        if (/^mil_|char_rocketbox|^wpn_glove/.test(mn) || /^char_/.test(nm)) chars.push({ n: nm.slice(0, 28), m: mn.slice(0, 20), tri: Math.round(t), cast: !!o.castShadow });
+      });
+      return { meshes, casters, casterTri: Math.round(casterTri), allTri: Math.round(allTri), charMeshes: chars.slice(0, 14), charCount: chars.length,
+        sunCast: !!(window.__LIGHT && 0) };
+    });
+    log('SHADOWSTATS', ss);
+  }
   if (has('perf')) {
     const pf = await p.evaluate(() => {
       const out = {};
