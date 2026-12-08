@@ -2089,7 +2089,7 @@ export function tick(dt, now) {
 export const api = {
   ITEMS, INV, CFG, AUTO, AUTO_USED_AMMO_ONLY,
   capacity, used, free, addItem, removeItem, count, setBackpack, equipArmor, absorb, repairArmor,
-  kgOf, weightUsed, weightCap, overweight, wouldOverflow, overflowTag, splitStack, armorPct, armorText, toggleAuto, autoList, renderArmor, tickEquip, levelColor, tickLabels, syncGearVisual, teamNeeds,
+  kgOf, weightUsed, weightCap, overweight, wouldOverflow, overflowTag, splitStack, armorPct, armorText, armorState, toggleAuto, autoList, renderArmor, tickEquip, levelColor, tickLabels, syncGearVisual, teamNeeds,
   callDrop, flareAt, medDropDue, makeMedDropContents, makeArmorDropContents,
   useItem, tickHeal, boostSpeed, canUse, itemLabel, buildingKind, rollItem,
   spawnMapLoot, addWorld, removeWorld, deathBag, airdropAt, dropSpot, makeDropContents,
