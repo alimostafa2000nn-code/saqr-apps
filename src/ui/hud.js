@@ -110,8 +110,6 @@ html.lefty body #wpnfm{left:auto!important;right:80.6vw!important}
 #ph-bigmap .bm-tag{position:absolute;top:4vmin;left:3.4vmin;font:800 2.4vmin/1 'Cairo';color:#ffffffb0}
 #ph-slots{position:absolute;left:54vmin;bottom:1.6vmin;display:flex;flex-direction:row;gap:1.2vmin;pointer-events:auto}
 #ph-slots .sl{width:13.5vmin;height:7.4vmin;border-radius:6px;background:#00000080;border:2.5px solid #000000e6;display:flex;align-items:center;gap:.6vmin;padding:0 1vmin;font:700 2.2vmin/1 'Cairo',system-ui;color:#fff;text-shadow:0 1px 2px #0008;box-sizing:border-box;overflow:hidden}
-#ph-slots .sl .sic{width:6.4vmin;height:3vmin;flex:0 0 auto;color:#fff;display:inline-flex}
-#ph-slots .sl .sic svg{width:100%;height:100%}
 #ph-slots .sl .snm{flex:1 1 auto;font-size:2.5vmin;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.95}
 #ph-slots .sl .sam{flex:0 0 auto;font-size:2.5vmin;font-weight:800;opacity:.95;color:#ffd76a}
 #ph-slots .sl.stowed{opacity:.55}
@@ -212,6 +210,11 @@ html.lefty #ph-fl{right:33vmin;left:auto}
 #ph #ph-a-prone{left:${L.stance.prone}%!important;right:auto!important;top:${L.stance.y}%!important;width:${L.stance.d}vw!important;height:${L.stance.d}vw!important;transform:translate(-50%,-50%)!important}
 #ph #ph-a-jump.on,#ph #ph-a-crouch.on,#ph #ph-a-prone.on,#ph-autorun.run{border-color:#d8b45a!important;background:#d8b45a30!important;color:#ffd76a!important;box-shadow:0 0 0 1px #d8b45a66 inset,0 0 8px #d8b45a44!important}
 /* زرار الجري التلقائي جنب العصا (ببجي): بيدوس عليه فيشتغل/يقف، وبيتلوّن لما شغال */
+#ph .ph-peek{position:fixed;right:2vw;top:24vh;display:flex;flex-direction:column;gap:.8vh;z-index:46;pointer-events:auto}
+#ph .ph-peek .pb{width:6vmin;height:6vmin;border-radius:50%;background:#000000b3;border:2.5px solid #000000e6;display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none;transition:transform .07s ease,background .12s linear}
+#ph .ph-peek .pb.on{background:#1f6b3acc}
+#ph .ph-peek .pb:active{transform:scale(.92)}
+#ph .ph-peek .pb svg{width:58%;height:58%}
 #ph .ph-voice{position:fixed;left:2vw;top:19vh;display:flex;flex-direction:column;gap:.8vh;z-index:46;pointer-events:auto}
 #ph .ph-voice .vb{width:6vmin;height:6vmin;border-radius:50%;background:#000000b3;border:2.5px solid #000000e6;display:flex;align-items:center;justify-content:center;touch-action:manipulation;user-select:none;transition:transform .07s ease,background .12s linear}
 #ph .ph-voice .vb:active{transform:scale(.92)}
@@ -527,6 +530,44 @@ export function initHud(opts) {
     document.addEventListener('click', vTap, true);
     document.addEventListener('touchstart', vTap, { capture: true, passive: false });
   }
+  /* ٨ ديسمبر (طلب علي): Peek — زرارين شمال/يمين بينشروا window.__PEEK = 'l'|'r'|null
+     وكلاس على الـbody (peek-l / peek-r). الكاميرا/اللاعب هما اللي بيقرروا يعملوا إيه؛ مفيش ميكانيكا محلية. */
+  const pbox = document.createElement('div'); pbox.className = 'ph-peek';
+  const PICON = {
+    l: '<svg viewBox="0 0 24 24"><path d="M17 5.5a7.4 7.4 0 0 0 0 13" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M11 8l-3.6 4L11 16" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    r: '<svg viewBox="0 0 24 24"><path d="M7 5.5a7.4 7.4 0 0 1 0 13" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M13 8l3.6 4L13 16" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  };
+  ['l', 'r'].forEach(k => {
+    const b = document.createElement('div');
+    b.className = 'pb';
+    b.id = 'ph-peek-' + k;
+    b.innerHTML = PICON[k];
+    pbox.appendChild(b);
+  });
+  root.appendChild(pbox); el.peek = pbox;
+  try { if (window.__PEEK === undefined) window.__PEEK = null; } catch (e) {}
+  if (!window.__PEEKHOOK) {
+    window.__PEEKHOOK = 1;
+    const setP = v => {
+      window.__PEEK = v;
+      try { const b = document.body.classList; b.remove('peek-l'); b.remove('peek-r'); if (v === 'l') b.add('peek-l'); else if (v === 'r') b.add('peek-r'); } catch (e) {}
+      ['l', 'r'].forEach(k => { const e2 = document.getElementById('ph-peek-' + k); if (e2) e2.classList.toggle('on', v === k); });
+    };
+    const pDown = e => {
+      const t = e.target && e.target.closest && e.target.closest('#ph-peek-l,#ph-peek-r');
+      if (!t) return;
+      try { if (e.cancelable) e.preventDefault(); } catch (er) {}
+      setP(t.id === 'ph-peek-l' ? 'l' : 'r');
+    };
+    const pUp = () => { if (window.__PEEK) setP(null); };
+    document.addEventListener('pointerdown', pDown, true);
+    document.addEventListener('touchstart', pDown, { capture: true, passive: false });
+    document.addEventListener('pointerup', pUp, true);
+    document.addEventListener('pointercancel', pUp, true);
+    document.addEventListener('touchend', pUp, true);
+    document.addEventListener('touchcancel', pUp, true);
+    window.addEventListener('blur', pUp);
+  }
   root.appendChild(arEl); el.autorun = arEl;
   /* ٨ ديسمبر (طلب علي): زرار الجري بقى toggle — دوسة تشغّل، دوسة تاني توقف، والعصا/القعود/الانبطاح بيلغوه
      (الإلغاء نفسه في player.js: أي لمسة عصا بتصفّر autoRun). */
@@ -692,34 +733,16 @@ export function initHud(opts) {
   const slots = mk('div', 'ph-slots');
   /* خانات السلاح زي ببجي: الخانة الأولى = اللي في إيدك، التانية = السلاح التاني.
      دوسة على التانية تبدّل، ودوسة على اللي في إيدك تحطه على الضهر (حالة __STOW). */
-  const RIFLE_SVG = '<svg viewBox="0 0 32 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6.5h9l3-2.5h9l2 2.5h4"/><path d="M15 6.5v3.2"/><path d="M18.5 9.7h4.5"/><path d="M23 6.5l2.5 3.2"/></svg>';
   const stow = { on: 0 };
-  const slotInfo = () => {
-    try {
-      const w = window.__WPN && window.__WPN.state && window.__WPN.state();
-      if (!w || !w.id) return null;
-      const g = (id) => { try { const d = window.__WPN.get && window.__WPN.get(id); return (d && (d.ar || d.name || d.title)) || id; } catch (e) { return id; } };
-      return { cur: { name: g(w.id), mag: w.mag }, next: w.next ? { name: g(w.next) } : null };
-    } catch (e) { return null; }
-  };
-  const paintSlot = (i, o, active) => {
-    const b = el['sl' + i]; if (!b) return;
-    b.className = 'sl' + (active ? ' on' : '') + (i === 0 && stow.on ? ' stowed' : '');
-    b.innerHTML = '<span class="sic">' + RIFLE_SVG + '</span>' +
-      '<span class="snm">' + (o ? String(o.name) : '—') + '</span>' +
-      (o && o.mag != null ? '<span class="sam">' + ad(String(o.mag)) + '</span>' : '');
-  };
-  const syncSlots = () => {
-    const d = slotInfo();
-    paintSlot(0, d && d.cur, !stow.on);
-    paintSlot(1, d && d.next, false);
-  };
   const tapSlot = (i) => {
     if (i === 0) {
       stow.on = stow.on ? 0 : 1;
       try { window.__STOW = stow.on; } catch (e) {}
       try { document.body.classList.toggle('stowed', !!stow.on); } catch (e) {}
-      syncSlots();
+      try {
+        const e0 = el['sl0'];
+        if (e0) { e0.classList.toggle('stowed', !!stow.on); e0.style.opacity = stow.on ? '.55' : '1'; }
+      } catch (e) {}
       return;
     }
     if (hooks.onSlot) hooks.onSlot(i);
@@ -733,25 +756,9 @@ export function initHud(opts) {
     el['sl' + i] = b;
   }
   root.appendChild(slots);
-  el.syncSlots = syncSlots;
   /* ٨ ديسمبر: فيه راسم تاني للخانات في نفس الملف (سطر ~١٧١٠) بيقرا s.W.slots الحقيقية،
      فهو المرجع. سيبنا راسمنا متوقف عشان الخانتين مايتخانقوش على نفس العنصر. */
   try { window.__STOW = 0; } catch (e) {}
-  if (!window.__STOWHOOK) {
-    window.__STOWHOOK = 1;
-    const stowTap = e => {
-      const t = e.target && e.target.closest && e.target.closest('#ph-slots .sl');
-      if (!t) return;
-      if (!t.classList.contains('on')) return;   // الخانة التانية بتبدّل (player/main بيعملوها)
-      try { if (e.cancelable) e.preventDefault(); } catch (er) {}
-      window.__STOW = window.__STOW ? 0 : 1;
-      try { document.body.classList.toggle('stowed', !!window.__STOW); } catch (er) {}
-      t.classList.toggle('stowed', !!window.__STOW);
-    };
-    document.addEventListener('click', stowTap, true);
-    document.addEventListener('touchstart', stowTap, { capture: true, passive: false });
-  }
-
   const act = mk('div', 'ph-move');
   // ترتيب العمود اليمين (مقيس على 915x412): y = 150 / 190 / 230 / 270، x = 868
   const ACT_SVG = {
@@ -1758,7 +1765,9 @@ export function updateHud(s) {
     const b = el['sl' + i];
     if (!b) continue;
     const has = s.W && s.W.slots && s.W.slots[i];
-    b.style.opacity = has ? '1' : '.38';
+    const stowed = i === 0 && !!window.__STOW;
+    b.style.opacity = !has ? '.38' : (stowed ? '.55' : '1');
+    b.classList.toggle('stowed', stowed);
     b.classList.toggle('on', !!(s.W && s.W.slot === i));
     // قرار ١٠:١٠ — الخانة لازم تبان فيها حاجة: أيقونة السلاح + رقم الخانة + الذخيرة
     const wd = has ? (WEAPONS && WEAPONS[has]) : null;
