@@ -45,7 +45,9 @@ const addedPanes = glassMeshes.filter((o) => o.material && o.material.color && o
 ok(addedPanes.length === 2, 'شباكين جانبيين مضافين: ' + addedPanes.length);
 const plook = new Set(addedPanes.map((o) => o.material.color.getHexString() + '/' + o.material.opacity.toFixed(2)));
 ok(plook.size === 1, 'الشباكين بنفس اللون والشفافية: ' + [...plook].join(' | '));
-ok(addedG < added, 'بيضيف أقل لما الزجاج موجود: ' + addedG + ' < ' + added);
+/* موديل عنده زجاج: مش بنضيف زجاج أمامي مكرر، بس بنضيف شباكين جانبيين + بطانة غامقة
+   ورا الزجاج، فالإجمالي قريب من حالة مفيش زجاج. */
+ok(addedG <= added, 'بيضيف مش أكتر لما الزجاج موجود: ' + addedG + ' <= ' + added);
 
 const bike = mkCar(false);
 ok(T.addDetailKit(bike, { paint: 0x222222, bike: true }) === 0, 'الموتوسيكل مالوش كيت (مفيش أبواب)');

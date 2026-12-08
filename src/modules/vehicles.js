@@ -313,6 +313,13 @@ function addDetailKit(src, spec) {
       return m;
     };
     let n = 0;
+    /* زجاج مدفون جوّه البودي (عربيات صغيرة): البودي بيبان من ورا الزجاج الشفاف
+       فيقرا الزجاج أبيض. بنحط صندوق داخلي غامق جوّاه فيقرا زجاج حقيقي. */
+    if (gb && (gb.max.x - gb.min.x) < W * 0.9) {
+      const gw = (gb.max.x - gb.min.x) * 0.94, gh = (gb.max.y - gb.min.y) * 0.94, gd = (gb.max.z - gb.min.z) * 0.94;
+      box(gw, gh, gd, (gb.max.x + gb.min.x) / 2, (gb.max.y + gb.min.y) / 2, (gb.max.z + gb.min.z) / 2, DET.trim);
+      n++;
+    }
     const bumpW = Math.min(W * 0.78, bw * 2 + 0.06);
     box(bumpW, 0.10, 0.085, cx, y0 + 0.36, zf + 0.11, DET.trim); n++;
     box(bumpW, 0.10, 0.085, cx, y0 + 0.36, zr - 0.11, DET.trim); n++;
@@ -333,7 +340,7 @@ function addDetailKit(src, spec) {
       const wr = Math.max(0.34, Math.min(0.68, (w.position.y || 0.42) * 1.30));
       for (const sgn of [-1, 1]) {
         const ring = new THREE.Mesh(
-          new THREE.TorusGeometry(wr, 0.095, 6, 14, Math.PI),
+          new THREE.TorusGeometry(wr, 0.10, 8, 26, Math.PI),
           new THREE.MeshLambertMaterial({ color: archCol }));
         ring.position.set(cx + sgn * (bw + 0.012), y0 + (w.position.y || 0.42), cz + w.position.z);
         ring.rotation.y = Math.PI / 2;
