@@ -392,6 +392,7 @@ const skyUniforms = {
 };
 
 // ---------- ٥. حالة الوحدة ----------
+const SHADOW_EXT = 45;   // متر: نصف مدى كاميرا الظل حوالين اللاعب (٩٨٠)
 const S = {
   ready: false, scene: null, renderer: null, cam: null, sun: null, sky: null, hemi: null, fill: null, P: null,
   preset: PRESETS.mid, quality: 'mid',
@@ -1652,7 +1653,7 @@ function update(dt, now) {
         o.userData._shRad = rad;
         // 966c: الـcasters = الميشات الكبيرة بس (≥٢م و≥٥٠٠ مثلث). كل caster = draw call في باس الظل،
         // والبروب الصغيرة والقمامة مش اللاعب بياخد باله من ظلها.
-        const big = rad >= 2.0 && tri >= 500;
+        const big = rad >= 2.0 && tri >= 3000;   /* ٩٨٠: العتبة قرار أداء (كانت ٥٠٠) */
         if (big) { o.castShadow = true; cc++; } else { o.castShadow = false; }
         o.receiveShadow = true; rr++;
       }
@@ -1676,7 +1677,8 @@ function update(dt, now) {
           const half = Math.max(_maxX - _minX, _maxZ - _minZ) / 2;
           S.arenaHalf = +half.toFixed(1);
           S.shadowExtBase = clamp(Math.ceil(half + 6), 60, 170);
-          S.shadowExt = S.shadowExtBase;
+          /* ٩٨٠ (قرار المالك): مدى الظل ثابت ٤٥ متر حوالين اللاعب — زي ببجي. */
+          S.shadowExt = SHADOW_EXT;
           S.shadowExtEl = 0;
           if (S.sun && S.sun.shadow) {
             const c2 = S.sun.shadow.camera;
@@ -1718,8 +1720,8 @@ function update(dt, now) {
     if (!(Math.abs(el - (S.shadowExtEl || 0)) < 0.02)) {
       S.shadowExtEl = el;
       const tanEl = el / Math.sqrt(Math.max(1e-4, 1 - el * el));
-      const k = clamp(2.34 / tanEl, 1, 2.6);
-      S.shadowExt = clamp(Math.ceil(S.shadowExtBase * k), 60, 240);
+      const k = 1;   /* ٩٨٠: المعامل اتشال — الظل مش بيتمدد مع الشمس الواطية */
+      S.shadowExt = SHADOW_EXT;
       const c2 = S.sun.shadow.camera;
       c2.left = -S.shadowExt; c2.right = S.shadowExt;
       c2.top = S.shadowExt; c2.bottom = -S.shadowExt;
