@@ -56,6 +56,7 @@ let CAMPOS = arg('campos', null);    /* "x,y,z" — كاميرا مطلقة عب
 const MIXPUMP = +arg('mixerpump', 0) || 0;   /* ٩٩٦: خطوات ٣٣ms نقدّم بيها الميكسر — البيئة البطيئة بتجمّد الأنيميشن */
 let CAMLOOK = arg('camlook', null);  /* "x,y,z" — نقطة النظر عبر __POSE.look */
 const HOLD = arg('hold', null);
+const VARIANT = +arg('variant', 0) || 0;   /* ٩٩٧: variant مفروض — main.js:433 VBY_ID بيفرض ٤ على falcon، فمن غيره الأداة بتبني الساحل */
 const ADS = has('ads');                         // تصويب: P.ads = 1 قبل الفريم                // ثواني إمساك W في وضعية الجري قبل التصوير          // متر: يتزاد على 3.4 — سالب = أقرب (السلاح يبان أكبر)
 let PX_ = null, PZ_ = null, LK_ = null;
 const LK = LOOKAT ? LOOKAT.split(',').map(Number) : null;
@@ -124,7 +125,7 @@ try {
   }
   if (!apiOk) throw new Error('__START_MATCH مش موجود بعد ٩٠ ثانية');
   log('api');
-  const st = await p.evaluate(async (m) => { try { await window.__START_MATCH(m, { players: 1, bots: 2 }); return 'ok'; } catch (e) { return 'err ' + ((e && e.message) || e); } }, MAP);
+  const st = await p.evaluate(async (m, VARIANT) => { try { await window.__START_MATCH(m, Object.assign({ players: 1, bots: 2 }, VARIANT ? { variant: VARIANT } : {})); return 'ok'; } catch (e) { return 'err ' + ((e && e.message) || e); } }, MAP, VARIANT);
   log('start', { st });
   await sleep(SETTLE0); log('settled');
   const gate = await p.evaluate((m) => ({ id: (window.__MAPLOADED && window.__MAPLOADED.id) || null, scale: window.__MAPLOADED && window.__MAPLOADED.scale, variant: window.__MAPLOADED && window.__MAPLOADED.variant }), MAP);
