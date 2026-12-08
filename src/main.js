@@ -97,8 +97,9 @@ const sun=new THREE.DirectionalLight(0xfff2d6,1.7);sun.position.set(38,70,26);sc
 sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
 sun.shadow.camera.left=-42;sun.shadow.camera.right=42;
 sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;
-sun.shadow.camera.near=1;sun.shadow.camera.far=240;sun.shadow.bias=-0.0006;
-sun.shadow.normalBias=0.02;
+sun.shadow.camera.near=1;sun.shadow.camera.far=240;
+/* ٩١٩: bias/normalBias اتشالوا من هنا — lighting.applyQuality هو المالك الوحيد (كان في مالكين
+   فالقراءة بتاعة نفس الهيد بتطلع رقمين: -٠.٠٠٠٦/٠.٠٢ من هنا و-٠.٠٠٠٣٥/٠.٠٣٥ من هناك). */
 scene.add(sun.target);
 const fill=new THREE.DirectionalLight(0x9db8d8,0.45);fill.position.set(-40,30,-30);scene.add(fill);
 
@@ -1539,7 +1540,10 @@ Object.assign(game,{scene,camera:cam,renderer:R,sun,sky,P,W,keys,boxes,worldMesh
 /* ٨٨٠: هوكس التحكم للجيتكيبر (__CAMOBJ / __REN / __WS). كانت بتتحدد جوّه lighting.init
    وbuildMap بس، وأي دمج بيشيل السطر ده بيكسر كل تشغيل فريم. بتتحدد هنا من الكائن الحقيقي
    بعد التجميع، فمش معتمدة على ترتيب init ولا على موديول واحد. */
-try { window.__CAMOBJ = cam; window.__REN = R; window.__WS = scene; } catch (e) {}
+/* ٩١٩: الـcomposer كمان — أي لقطة بره حلقة الرسم كانت بتنادي R.render() فبتتخطى البوست
+   (RenderPass/gtao/bloom/smaa/outPass) وبتطلع فريم مش موزون: mean ٥٦.٨ وسما ٢٩ في لقطة السطح.
+   الريندر الرسمي هو renderFrame() → composer.render()، فلازم اللقطة تمشي من نفس الباب. */
+try { window.__CAMOBJ = cam; window.__REN = R; window.__WS = scene; window.__COMPOSER = composer; } catch (e) {}
 /* ctx.grenadeAt للوحدات: no-op لحد ما grenades.js يصدّر throwAt */
 try{game.grenadeAt=(x,z,team)=>{const g=get('grenades');return !!(g&&typeof g.throwAt==='function'&&g.throwAt(x,z,team));}}catch(e){}
 initAll(game);

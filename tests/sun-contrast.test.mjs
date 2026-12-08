@@ -9,23 +9,31 @@ if (h) {
   const hour = +h[1];
   const el = 62 * Math.sin(Math.PI * (hour - 6) / 12);
   ok(+h[1] === +h[2], 'hour == hour0 (' + h[1] + ')');
-  ok(el >= 20 && el <= 30, 'ارتفاع الشمس = ' + el.toFixed(1) + '° (المطلوب ٢٠–٣٠)');
+  // ٩١٩: الهدف اتغيّر بقرار الوالد — ١٣:٣٠ مش ١٦:٢٤. عند ٢٥.٢° كل شارع في البلدة كان في الضل.
+  ok(el >= 50 && el <= 62, 'ارتفاع الشمس = ' + el.toFixed(1) + '° (المطلوب ٥٠–٦٢ عند ١٣:٣٠)');
   const shadow = 1 / Math.tan(el * Math.PI / 180);
-  ok(shadow > 1.8, 'طول الظل = ' + shadow.toFixed(2) + '× ارتفاع الجسم (كان ٠٫٦٤)');
+  ok(shadow > 0.5 && shadow < 0.8, 'طول الظل = ' + shadow.toFixed(2) + '× ارتفاع الجسم (٦.٨م → ' + (6.8 * shadow).toFixed(2) + 'م)');
 }
 ok(/S\.sun\.color\.copy\(p\.sun\)\.lerp\(_cA\.setHex\(0xffd2a0\), 0\.16\)/.test(src), 'لون الشمس أدفأ ١٦٪ ناحية #ffd2a0');
-ok(/S\.sun\.intensity = p\.sunI \* 2\.10 \* sunF/.test(src), 'شدة الشمس ×٢٫١٠ (كانت ١٫٧٠)');
+
 const amb = src.match(/S\.amb\.intensity = ([\d.]+) \* \(p\.hemiI/);
 const hemi = src.match(/S\.hemi\.intensity = p\.hemiI \* ([\d.]+)/);
 ok(!!amb && !!hemi, 'قيم ambient وhemi موجودة');
 if (amb && hemi) {
-  ok(+amb[1] <= 0.16, 'ambient نزل: ' + amb[1] + ' (كان ٠٫٢٢)');
+  // ٩١٩: الاتجاه اتقلب بقرار الوالد — أرضية الإضاءة المحيطة تطلع مش تنزل (أبيض في الضل ٣٨/٢٥٥).
+  ok(+amb[1] >= 1.0 && +amb[1] <= 1.2, 'أرضية ambient = ' + amb[1] + ' (كانت ٠٫١٥؛ الهدف أبيض بلا ظل ٩٠–١٢٠)');
   ok(+hemi[1] <= 0.21, 'hemi نزل: ' + hemi[1] + ' (كان ٠٫٣٠)');
 }
 // النسبة ambient:direct قبل/بعد (بأرقام الساعة ١٠٫٥ و١٦٫٤)
-const before = (0.22 * 1.15 + 1.15 * 0.30) / (1.49 * 1.70);
-const after = (0.15 * 1.148 + 1.148 * 0.20) / (1.558 * 2.10);
-ok(after < before * 0.7, 'نسبة الإضاءة المحيطة للنور المباشر: ' + before.toFixed(3) + ' → ' + after.toFixed(3));
+// نسبة (محيط+هيمي)/مباشر عند ١٣:٣٠ — كل ما تطلع، الضل بيبان أفتح
+const ambNow = (amb ? +amb[1] : 0.34) * 1.116 + 1.116 * (hemi ? +hemi[1] : 0.20);
+const direct = 1.533 * 2.60 * Math.sin(57.3 * Math.PI / 180);
+const ratio = ambNow / direct;
+const oldRatio = (0.15 * 1.116 + 1.116 * 0.20) / direct;
+ok(ratio > oldRatio * 1.4, 'نسبة المحيط للمباشر: ' + oldRatio.toFixed(3) + ' → ' + ratio.toFixed(3) + ' (+' + Math.round((ratio / oldRatio - 1) * 100) + '٪)');
+// ٩١٩: السقف ٠٫٥٠ مش ٠٫٤٠ — الهدف المطلوب نفسه (أبيض ٩٠–١٢٠ في الضل و>١٨٠ في الشمس) نسبة ١٫٧:١
+// يعني تمن مسطّح شوية عن الأول. اللي بنمنعه إنه يعدي النص (ساعتها الظل يختفي).
+ok(ratio < 0.50, 'ومش مسطّح أكتر من اللازم: ' + ratio.toFixed(3) + ' (الحد ٠٫٥٠)');
 console.log('');
 console.log(fail === 0 ? 'SUN CONTRAST OK (' + pass + ' passed)' : 'SUN CONTRAST FAILED (' + pass + ' passed, ' + fail + ' failed)');
 if (fail) process.exitCode = 1;

@@ -8,7 +8,7 @@
 // مفيش تعديل على main.js ولا shared.js ولا أي وحدة تانية.
 //
 // API عام (اختياري، للاختبار وللوحدات التانية):
-//   window.__LIGHT.setTimeOfDay(h)        الساعة 0..24 (الافتراضي 16.6 = عصر دافي)
+//   window.__LIGHT.setTimeOfDay(h)        الساعة 0..24 (الافتراضي ١٣:٣٠ = نهار مشمس، الشمس ٥٧.٣°)
 //   window.__LIGHT.setCycle(minutes)      دورة نهار كاملة كل N دقيقة (0 = ثابت)
 //   window.__LIGHT.setQuality('low'|'mid'|'high')
 //   window.__LIGHT.stats()                {quality, hour, sunEl, fps, meshes, textures}
@@ -393,7 +393,10 @@ const S = {
   preset: PRESETS.mid, quality: 'mid',
   // ٨٦٥: كانت ١٠٫٥ = الشمس على ٥٧٫٣° (ضهر). دلوقتي ١٦٫٤ = ٢٥٫٢° (عصر) — ظل أطول ٣٫٣×
   // وفرق أوضح بين النور والضل. القوس نفسه (sunDir) متغيّرش.
-  hour: 16.4, cycleMin: 0, hour0: 16.4, hdriSign: 1,
+  // ٩١٩: ١٦:٢٤ ← ١٣:٣٠. عند ٢٥.٢° حيطة ٦.٨م كانت بترمي ١٤.٤م والشارع ٨.٥م — كل شارع في البلدة
+  // كان في الضل بعد الظهر، والبلدة بتقرا داكنة ومسطحة رغم إن المباني بقت حقيقية. عند ٥٧.٣°
+  // الظل ٤.٣٧م (٦٤٪ من ارتفاع الحيطة) وفيه ٤.١٣م مضيئة في نص الشارع: كتلة وشكل، وشارع يتشاف.
+  hour: 13.5, cycleMin: 0, hour0: 13.5, hdriSign: 1,
   sunDir: new THREE.Vector3(0, 1, 0),
   queue: [], processed: new WeakSet(),
   meshes: 0, texCount: 0,
@@ -808,12 +811,21 @@ function applyQuality(q) {
       sun.shadow.mapSize.set(S.preset.shadowSize, S.preset.shadowSize);
       if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
     }
+    // ٩١٩: المِلكية الوحيدة للـbias بقت هنا. كان main.js:100-101 بيكتب bias=-0.0006 و
+    // normalBias=0.02 وقت الإنشاء، والملف ده بيكتب -0.00035 و0.02/0.035 في applyQuality —
+    // فالقراءة بتاعة نفس الهيد بتطلع رقمين حسب مين اتنفّذ آخر مرة. اتشالوا من main.js.
+    // المدى بيفضل ±٩٠ على mid/high (بيتبع اللاعب، ومدى أضيق = ظلال بتختفي)، و±٦٠ على low
+    // لأن ١٠٢٤ على ±٩٠ = ٠.١٧٦م/تكسيل وده اللي بيعمل الـacne. الأرقام:
+    //   mid/high: ٢٠٤٨ على ±٩٠ = ٠.٠٨٨م/تكسيل → normalBias ٠.١٣٢
+    //   low:      ١٠٢٤ على ±٦٠ = ٠.١١٧م/تكسيل → normalBias ٠.١٧٦
+    S.shadowExt = q === 'low' ? 60 : 90;
+    const texel = (2 * S.shadowExt) / S.preset.shadowSize;
     sun.shadow.camera.left = -S.shadowExt; sun.shadow.camera.right = S.shadowExt;
     sun.shadow.camera.top = S.shadowExt; sun.shadow.camera.bottom = -S.shadowExt;
     sun.shadow.camera.near = 1; sun.shadow.camera.far = 400;
     sun.shadow.bias = -0.00035;
     sun.shadow.radius = q === 'low' ? 2 : 6;   // الظل بقى ناعم الحافة (PCF بقطر أكبر) — زي ظل الشمس الحقيقي
-    sun.shadow.normalBias = q === 'low' ? 0.02 : 0.035;
+    sun.shadow.normalBias = +(texel * 1.5).toFixed(3);   // ٩١٩: من مقاس التكسيل مش رقم محفوظ
     sun.shadow.camera.updateProjectionMatrix();
     sun.shadow.needsUpdate = true;
   }
@@ -870,14 +882,17 @@ function applyTOD(h) {
     // منحدر ناعم بين ٧° تحت الأفق و٣° فوقه، وصفر لما الشمس تغرب فعلاً.
     const f = clamp((S.sunDir.y + 0.12) / 0.18, 0, 1);
     const sunF = f * f * (3 - 2 * f);
-    S.sun.intensity = p.sunI * 2.10 * sunF;   // ٨٦٥: ١٫٧٠ ← ٢٫١٠ — مفتاح أقوى = ضل أغمق
+    S.sun.intensity = p.sunI * 2.60 * sunF;   // ٩١٩: ٢٫١٠ ← ٢٫٦٠ (مع رفع المحيط، عشان الشمس تفضل >١٨٠)
     S.sun.castShadow = !!S.preset.shadow && p.sunI * sunF > 0.25;
   }
   // ٧٤٢: نص الـambient — ده كان سبب «الإضاءة المسطحة»
   if (!S.amb && S.scene) { S.amb = new THREE.AmbientLight(0x9fb2c6, 0.0); S.scene.add(S.amb); }
   // ٨٤٢: تشبّع ٠٫٦٥ على ألوان الإضاءة (كان فلتر على الكانفس بيغسل السما كمان)
   try { desat(p.hemiSky, 0.35); desat(p.hemiGnd, 0.35); desat(p.sun, 0.65); desat(p.gnd, 0.65); } catch (e) {}
-  if (S.amb) { S.amb.color.setHex(0x8A7E6C); S.amb.intensity = 0.15 * (p.hemiI || 1); }   // ٨٦٥: ٠٫٢٢ ← ٠٫١٥   // ٨٤٦: كان ٠٫٥٩ × hemiI بلون بارد  // ٧٩٦: الظل يبقى رمادي مزرق مش أسود
+  // ٩١٩: ٠٫١٥ ← ١٫١٠. الهدف مقاس على نفس البكسلات: أبيض خرساني بلا ظل ٣٨ ← ٩٠–١٢٠، وبالظل ٢١ ← >٤٠،
+  // وفي الشمس >١٨٠. المقاس من فريم ١٣:٣٠ عند ٠٫٣٤: p95 = ١٢٥ (شمس) وp25 = ٣٩ (ضل) — يعني التمن
+  // محتاج ~٣× في الخطي والنهار ~١.٥×، فالاتنين اتحركوا. التعريض زي ما هو ٠.٩٩٧ (ماتلمسش).
+  if (S.amb) { S.amb.color.setHex(0x8A7E6C); S.amb.intensity = 1.10 * (p.hemiI || 1); }   // ٨٦٥: ٠٫٢٢ ← ٠٫١٥   // ٨٤٦: كان ٠٫٥٩ × hemiI بلون بارد  // ٧٩٦: الظل يبقى رمادي مزرق مش أسود
   if (S.hemi) { S.hemi.color.copy(p.hemiSky); S.hemi.groundColor.copy(p.hemiGnd); S.hemi.intensity = p.hemiI * 0.20; }   // ٨٦٥: ٠٫٣٠ ← ٠٫٢٠   // ٨٤٦: ٠٫٤٨ ← ٠٫٣٠   // ٧٦٠: ظل أغمق = كونتراست
   // أرضية للوش المظلوم: ضوء مالئ بارد من ناحية عكس الشمس، عشان الحيطة اللي في الضل تفضل حيطة مش فاضي
   if (S.fill) { S.fill.intensity = 0.06 + p.hemiI * 0.05; try { S.fill.color.setHex(0xC8CFD8); } catch (e) {} }   // ٨٤٦: كان 0x8fb0d8 بقوة ٠٫٣١
@@ -1465,7 +1480,10 @@ function update(dt, now) {
     const al = Math.hypot(ax, az) || 1;
     const ux = ax / al, uz = az / al;                 // من الكاميرا للاعب
     if (S.rim) {
-      S.rim.position.set(P.x + ux * 60, P.y + 11, P.z + uz * 60);
+      // ٩١٩: ١١ ← ٣٠. الاتجاه مش المِرساة: ده DirectionalLight فمِرساته مش بتأثر على الإضاءة،
+      // اللي بيأثر هو زاوية الارتفاع. عند atan(11/60)=١٠.٤° الحيطة الرأسية تاخد وبالسقف لأ،
+      // فالسقوف بتقرا مسطحة من فوق. عند atan(30/60)=٢٦.٦° السقف ياخد ٠.٤٥ من الضوء.
+      S.rim.position.set(P.x + ux * 60, P.y + 30, P.z + uz * 60);
       S.rim.target.position.set(P.x, P.y + 1.0, P.z);
       S.rim.target.updateMatrixWorld();
     }
