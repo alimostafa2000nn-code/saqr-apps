@@ -178,7 +178,7 @@ const MATS = {};
 const MGEO = {};
 function burlapTex() {
   if (typeof document === 'undefined') return null;
-  const t = new THREE.CanvasTexture(burlapCanvas()); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 1);
+  const t = new THREE.CanvasTexture(burlapCanvas()); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2.5, 2.5);
   if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 function modelGeo(n) {
@@ -243,7 +243,7 @@ function build(ctx) {
         mats.push(m);
         const col = new THREE.Color(p[6]);
         if (p[7] && p[7].startsWith('sandbag')) {
-          const v = 0.78 + hr() * 0.34, warm = (hr() - 0.5) * 0.10;   // بعض الأكياس أغمق/أوسخ
+          const v = 0.88 + hr() * 0.17, warm = (hr() - 0.5) * 0.05;   // بعض الأكياس أغمق/أوسخ
           col.multiplyScalar(v); col.offsetHSL(warm * 0.05, (hr() - 0.5) * 0.10, 0);
         }
         colors.push(col);

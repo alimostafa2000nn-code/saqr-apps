@@ -139,7 +139,7 @@ export function triCount(g) { return g.index ? g.index.count / 3 : g.attributes.
 export function sandbagGeometry(seed = 0, lo = false) {
   let st = (seed * 2654435761 + 12345) >>> 0;
   const rnd = () => { st = (Math.imul(st, 1664525) + 1013904223) >>> 0; return st / 4294967296; };
-  const LX = 0.5, LY = 0.15, LZ = 0.25, R = 0.03;
+  const LX = 0.5, LY = 0.15, LZ = 0.25, R = 0.02;
   const plump = 0.03 + rnd() * 0.03, sag = 0.008 + rnd() * 0.006, ky = rnd() > 0.5 ? 1 : -1;
   const wf = [18 + rnd() * 10, 22 + rnd() * 10, 14 + rnd() * 8], wp = [rnd() * 6.28, rnd() * 6.28, rnd() * 6.28];
   const wa = lo ? 0.004 : 0.008;
@@ -188,34 +188,28 @@ export const SANDBAG_VARIANTS = 4;
 
 /* نسيج خيش: خيوط أفقية ورأسية رفيعة + تلويش. بيتنادى في المتصفح بس (محتاج document). */
 export function burlapCanvas() {
-  /* ٩٨٥: خيش بحياكة بانة — خيوط ٤px متشابكة (سداة/لحمة) بتتبان لحد على ٤٨٠×٢٧٠،
-     + تفاوت في سطوع كل خيط + بقع غامقة. بدل الـ٦٤px الناعم اللي كان بيقرا «بلوك». */
+  /* ٩٨٦: خيش صح — سداة ولحمة بنفس القوة، خيط ٢px، تباين منخفض جدًا (النسيج بيتقرا من التكرار مش من الغمق)،
+     ومفيش اتجاه غالب عشان مايتقريش عرق خشب. */
   const S = 256, c = document.createElement('canvas'); c.width = c.height = S;
   const x = c.getContext('2d');
   let st = 987654321; const rnd = () => { st = (Math.imul(st, 1664525) + 1013904223) >>> 0; return st / 4294967296; };
-  x.fillStyle = '#c6b087'; x.fillRect(0, 0, S, S);
-  for (let i = 0; i < S; i += 8) {
-    const a = 0.10 + rnd() * 0.12, b = 0.07 + rnd() * 0.10;
-    x.fillStyle = 'rgba(84,64,36,' + a.toFixed(3) + ')'; x.fillRect(0, i, S, 4);
-    x.fillStyle = 'rgba(255,246,220,' + b.toFixed(3) + ')'; x.fillRect(0, i + 4, S, 4);
+  x.fillStyle = '#c9b68f'; x.fillRect(0, 0, S, S);
+  for (let i = 0; i < S; i += 4) {
+    const a = 0.030 + rnd() * 0.030;                     // الخيط الغامق: فرق بسيط بس
+    x.fillStyle = 'rgba(96,76,46,' + a.toFixed(3) + ')'; x.fillRect(0, i, S, 2);
+    x.fillStyle = 'rgba(255,248,226,' + (a * 0.8).toFixed(3) + ')'; x.fillRect(0, i + 2, S, 2);
+    const b = 0.030 + rnd() * 0.030;                     // اللحمة بنفس قوة السداة
+    x.fillStyle = 'rgba(96,76,46,' + b.toFixed(3) + ')'; x.fillRect(i, 0, 2, S);
+    x.fillStyle = 'rgba(255,248,226,' + (b * 0.8).toFixed(3) + ')'; x.fillRect(i + 2, 0, 2, S);
   }
-  for (let i = 0; i < S; i += 8) {
-    const a = 0.09 + rnd() * 0.11, b = 0.06 + rnd() * 0.09;
-    x.fillStyle = 'rgba(74,56,30,' + a.toFixed(3) + ')'; x.fillRect(i, 0, 4, S);
-    x.fillStyle = 'rgba(255,246,220,' + b.toFixed(3) + ')'; x.fillRect(i + 4, 0, 4, S);
+  for (let i = 0; i < 2600; i++) {                       // حبيبات صغيرة عشوائية بدل خطوط
+    x.fillStyle = rnd() > 0.5 ? 'rgba(92,74,44,0.07)' : 'rgba(255,250,232,0.06)';
+    x.fillRect((rnd() * S) | 0, (rnd() * S) | 0, 1, 1);
   }
-  /* تقاطعات الخيوط: نقط أغمق كل ٨px (زي عُقد النسج) */
-  for (let py = 0; py < S; py += 8) for (let px = 0; px < S; px += 8) {
-    if (rnd() > 0.45) { x.fillStyle = 'rgba(70,52,26,' + (0.10 + rnd() * 0.14).toFixed(3) + ')'; x.fillRect(px, py, 4, 4); }
-  }
-  for (let i = 0; i < 900; i++) {
-    x.fillStyle = rnd() > 0.5 ? 'rgba(70,54,30,0.12)' : 'rgba(255,248,224,0.10)';
-    x.fillRect((rnd() * S) | 0, (rnd() * S) | 0, 3, 2);
-  }
-  for (let i = 0; i < 22; i++) {
-    const px = rnd() * S, py = rnd() * S, r = 8 + rnd() * 30;
+  for (let i = 0; i < 16; i++) {                         // اتساخ خفيف غير منتظم
+    const px = rnd() * S, py = rnd() * S, r = 10 + rnd() * 34;
     const g = x.createRadialGradient(px, py, 0, px, py, r);
-    g.addColorStop(0, 'rgba(92,72,40,0.10)'); g.addColorStop(1, 'rgba(92,72,40,0)');
+    g.addColorStop(0, 'rgba(98,80,50,0.07)'); g.addColorStop(1, 'rgba(98,80,50,0)');
     x.fillStyle = g; x.beginPath(); x.arc(px, py, r, 0, 6.2832); x.fill();
   }
   return c;
