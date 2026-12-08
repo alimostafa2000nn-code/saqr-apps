@@ -899,7 +899,18 @@ export function attachFPArms(parent, md, opts) {
   /* تطبيع المقياس: طول الساعد (forearm_r → hand_r) ≈ ٢٨ سم في الإنسان */
   const target = new THREE.Vector3(0, gripY, gripZ);
   const elbow = root.getObjectByName('forearm_r') || root.getObjectByName('forearm_l');
-  if (palm4 || hand) {
+  if (!palm4 && !hand) {
+    /* ٨ ديسمبر: الأذرع المطبوخة (skinning مرة واحدة على الـrest pose) ميش ثابت بمقاس
+       حقيقي بالمتر. بنحط أعلى نقطة في الصندوق (الكف) على القبضة، مش مركز الصندوق
+       (المركز بيقع في نص الساعد). */
+    parent.updateMatrixWorld(true); root.updateMatrixWorld(true);
+    const rb0 = localBoxOf(parent, root);
+    if (!rb0.isEmpty()) {
+      const top = new THREE.Vector3((rb0.min.x + rb0.max.x) / 2, rb0.max.y - 0.02, (rb0.min.z + rb0.max.z) / 2);
+      root.position.add(target.clone().sub(top));
+      window.__ARMSBOX = { min: rb0.min.toArray().map(v => +v.toFixed(3)), max: rb0.max.toArray().map(v => +v.toFixed(3)) };
+    }
+  } else if (palm4 || hand) {
     /* تثبيت من صندوق الميش في فراغ السلاح: عمق الذراع (z) = ٣٠ سم، وبعدها مركز
        الصندوق على القبضة. (عظام الموديل بعيدة ~٣٠٠ وحدة عن الميش، فمش صالحة كمرجع.) */
     parent.updateMatrixWorld(true); root.updateMatrixWorld(true);
@@ -1012,10 +1023,7 @@ export function attachFPArms(parent, md, opts) {
       w.add(m);
     }
   } catch (e) {}
-  if (!palm4) try {
-    const ph = attachHands(parent, md, { rightOnly: true });
-    if (ph && ph.hands && ph.hands.material) { ph.hands.material.color.setHex(0x2b2c2f); ph.hands.material.roughness = 0.9; }
-  } catch (e) {}
+  /* الكف الإجرائي اتشال: v6 المطبوخ هو المسار، ومفيش داعي لكف تاني فوقه. */
   return root;
 }
 /* ٨ ديسمبر: عدسات 3D على الريل — مش طبقة شاشة بس. لكل نوع شكل ومقاس مختلف،
