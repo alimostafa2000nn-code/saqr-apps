@@ -411,7 +411,7 @@ const WSTYLE = {
   wood_walnut_dark:    [0x7a5230, 0.05, 0.52],
   wood_light_worn:     [0x8a6437, 0.05, 0.62],
   wpn_skin:            [0x9c6b4e, 0.02, 0.78],
-  wpn_glove:           [0x24262a, 0.10, 0.86],
+  wpn_glove:           [0x3a4046, 0.10, 0.86],
   wpn_sleeve:          [0x4a5238, 0.05, 0.90],
 };
 let _ENV = null, _ENV_TRIED = false;
@@ -599,7 +599,7 @@ export function styleGun(root, renderer) {
    مخزن منحني بقطاعات، أخمص أنبوبي، قبضة بزاوية، رِيل بفتحات، ومنظار حديدي.
    كل جزء بياخد اسم خامة (معدن/بوليمر/خشب/مطاط) وstyleGun بيلوّنه ويلمّعه. */
 const MATN = { metal: 'wpn_gunmetal', poly: 'wpn_polymer_black', wood: 'wpn_wood_walnut_dark', rubber: 'wpn_grip_rubber', steel: 'wpn_steel_polished', skin: 'wpn_skin', sleeve: 'wpn_sleeve', glove: 'wpn_glove' };
-const MATC = { wpn_gunmetal: 0x4e545a, wpn_polymer_black: 0x2a2d31, wpn_wood_walnut_dark: 0x4a2f1c, wpn_grip_rubber: 0x232529, wpn_steel_polished: 0x8b939b, wpn_skin: 0x9c6b4e, wpn_sleeve: 0x4a5238, wpn_glove: 0x24262a };
+const MATC = { wpn_gunmetal: 0x4e545a, wpn_polymer_black: 0x2a2d31, wpn_wood_walnut_dark: 0x4a2f1c, wpn_grip_rubber: 0x232529, wpn_steel_polished: 0x8b939b, wpn_skin: 0x9c6b4e, wpn_sleeve: 0x4a5238, wpn_glove: 0x3a4046 };
 function _rr(w, h, r) {
   const s = new THREE.Shape(), x = -w / 2, y = -h / 2;
   r = Math.min(r, w * 0.45, h * 0.45);
@@ -629,20 +629,23 @@ export const ARSPEC = {
    نفس الشكل، بس draw call واحد. الجسم في التالت-شخص بيستخدم إيديه الحقيقية،
    فالإيدين دول بيركّبوا على الـviewmodel بس — وبيختفوا معاه في التالت-شخص. */
 function _mergeParts(parts) {
-  const pos = [], nor = [];
+  const pos = [], nor = [], col = [];
   for (const it of parts) {
+    const t = it.t == null ? 1 : it.t;
     const g = it.geo.index ? it.geo.toNonIndexed() : it.geo;
     if (it.m) g.applyMatrix4(it.m);
     const p = g.attributes.position, n = g.attributes.normal;
     for (let i = 0; i < p.count; i++) {
       pos.push(p.getX(i), p.getY(i), p.getZ(i));
       if (n) nor.push(n.getX(i), n.getY(i), n.getZ(i)); else nor.push(0, 1, 0);
+      col.push(t, t, t);                       // تظليل بسيط لكل جزء: بيفصل الصوابع بصريًا
     }
     try { g.dispose(); } catch (e) {}
   }
   const out = new THREE.BufferGeometry();
   out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   return out;
 }
 export function attachHands(parent, md, opts) {
@@ -687,29 +690,31 @@ export function attachHands(parent, md, opts) {
     new THREE.Vector3(SC, SC, SC));
   const HR = M(0.006, gripY, gripZ, -0.20, 0);      // الإيد اليمين على المقبض
   const HL = M(-0.004, hgY, hgZ, 0, 0);             // الشمال على الحاضن
-  const put = (arr, H, geo, px, py, pz, rx, rz) => arr.push({ geo, m: new THREE.Matrix4().multiplyMatrices(H, M(px, py, pz, rx, rz)) });
-  put(glove, HR, bev(0.070, 0.100, 0.086, 0.016));
-  put(glove, HR, bev(0.056, 0.062, 0.020, 0.008), 0.010, 0.006, 0.048);
+  const put = (arr, H, geo, px, py, pz, rx, rz, tint) => arr.push({ geo, m: new THREE.Matrix4().multiplyMatrices(H, M(px, py, pz, rx, rz)), t: tint });
+  put(glove, HR, bev(0.070, 0.100, 0.086, 0.016), 0, 0, 0, 0, 0, 1.0);
+  put(glove, HR, bev(0.056, 0.062, 0.020, 0.008), 0.010, 0.006, 0.048, 0, 0, 0.72);
   for (let i = 0; i < 4; i++) {
     const y = 0.030 - i * 0.026;
-    put(glove, HR, bev(0.048, 0.019, 0.030, 0.007), -0.010, y, -0.040, -0.35, 0);
-    put(glove, HR, bev(0.046, 0.019, 0.026, 0.007), -0.022, y - 0.008, -0.012, 1.15, 0);
+    put(glove, HR, bev(0.048, 0.019, 0.030, 0.007), -0.010, y, -0.040, -0.35, 0, i % 2 ? 0.78 : 0.95);
+    put(glove, HR, bev(0.046, 0.019, 0.026, 0.007), -0.022, y - 0.008, -0.012, 1.15, 0, i % 2 ? 0.88 : 0.70);
   }
-  put(glove, HR, bev(0.026, 0.062, 0.030, 0.012), -0.040, 0.014, -0.020, 0, 0.35);
-  put(glove, HR, bev(0.024, 0.026, 0.042, 0.010), -0.020, 0.020, 0.006, 0, -0.6);
+  put(glove, HR, bev(0.026, 0.062, 0.030, 0.012), -0.040, 0.014, -0.020, 0, 0.35, 0.9);
+  put(glove, HR, bev(0.024, 0.026, 0.042, 0.010), -0.020, 0.020, 0.006, 0, -0.6, 0.9);
   put(sleeve, HR, _cyl(0.041, 0.041, 0.055, 12), 0.010, -0.058, 0.046, 2.60, 0);
-  put(glove, HL, bev(0.064, 0.080, 0.120, 0.016));
-  put(glove, HL, bev(0.020, 0.058, 0.086, 0.008), 0.046, 0.006, 0);
+  put(glove, HL, bev(0.064, 0.080, 0.120, 0.016), 0, 0, 0, 0, 0, 1.0);
+  put(glove, HL, bev(0.020, 0.058, 0.086, 0.008), 0.046, 0.006, 0, 0, 0, 0.72);
   for (let i = 0; i < 4; i++) {
     const y = 0.030 - i * 0.022;
-    put(glove, HL, bev(0.026, 0.019, 0.098, 0.007), 0.030, y, 0, 0, 0.18);
-    put(glove, HL, bev(0.024, 0.017, 0.090, 0.007), -0.004, y - 0.012, 0, 0, -0.55);
+    put(glove, HL, bev(0.026, 0.019, 0.098, 0.007), 0.030, y, 0, 0, 0.18, i % 2 ? 0.80 : 0.96);
+    put(glove, HL, bev(0.024, 0.017, 0.090, 0.007), -0.004, y - 0.012, 0, 0, -0.55, i % 2 ? 0.88 : 0.70);
   }
-  put(glove, HL, bev(0.022, 0.058, 0.062, 0.012), 0.034, 0.028, 0.010);
+  put(glove, HL, bev(0.022, 0.058, 0.062, 0.012), 0.034, 0.028, 0.010, 0, 0, 0.9);
   put(sleeve, HL, _cyl(0.038, 0.038, 0.052, 12), -0.014, -0.048, 0.036, 2.57, 0.25);
   /* ميشين بس: كف واحد بخامة الجوانتي + كم واحد بخامة الكم الأوليفي. */
   const mk = (arr, name, matKey) => {
-    const mesh = new THREE.Mesh(_mergeParts(arr), new THREE.MeshStandardMaterial({ name: MATN[matKey], color: MATC[MATN[matKey]] }));
+    const mtl = new THREE.MeshStandardMaterial({ name: MATN[matKey], color: MATC[MATN[matKey]] });
+    if (matKey === 'glove') mtl.vertexColors = true;   // تظليل لكل جزء = الصوابع بتبان
+    const mesh = new THREE.Mesh(_mergeParts(arr), mtl);
     mesh.name = name; mesh.frustumCulled = false; mesh.castShadow = false;
     parent.add(mesh); return mesh;
   };

@@ -23,4 +23,6 @@ test('الإيدين المدموجين بخامة واحدة اسمها wpn_glo
   const g = m.geometry;
   assert.ok(g.attributes.position && g.attributes.position.count > 1000, 'هندسة مدموجة حقيقية');
   assert.ok(g.attributes.normal, 'فيه نورمالز');
+  assert.ok(g.attributes.color, 'فيه تظليل لكل جزء');
+  assert.equal(m.material.vertexColors, true, 'الفيرتكس كولور مفعّل عشان الصوابع تبان');
 });

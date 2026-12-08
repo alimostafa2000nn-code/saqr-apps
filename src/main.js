@@ -433,6 +433,8 @@ async function startMatch(cfg){
     /* شرط `!cfg.variant` مهم: كارت «واو» و«الوادي» بيحددوا نسختهم فوق في VAR_MAP، منسيبهمش ناكلهم. */
     if (_vv && !(cfg.variant > 0)) { cfg = Object.assign({}, cfg, { variant: _vv }); NEXT_VARIANT = _vv; try { window.__MAP_VARIANT = _vv; } catch (e) {} } }
   const j = await loadMap(id);
+  /* ٩٧٥: مبنبدأش الماتش قبل ما أصول البيئة تخلص دمج — الدمج بعد البداية بيقفل الـmain thread. */
+  try { if (window.__WORLDART && window.__WORLDART.ready) await window.__WORLDART.ready(); } catch (e) {}
   const mid = MENU_MODE[cfg.mode || ''] || mapMode(id);
   /* باج قديم: كان بيتبعت كائن ملخّص التحميل ({b,w,c,...}) بدل JSON الخريطة نفسه،
      فـmodes.S.map كان بيفضل فاضي. الصح: MAPJSON (الخريطة الخام بعد المقاس). */
