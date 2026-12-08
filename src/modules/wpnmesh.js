@@ -133,11 +133,16 @@ export async function preload(o = {}) {
       const root = g.scene;
       root.traverse(o2 => {
         if (!o2.isMesh) return;
-        const nm = (o2.material && o2.material.name) || '';
-        o2.material = new THREE.MeshPhongMaterial({
-          color: WC[nm.indexOf('wpn_') === 0 ? nm : 'wpn_' + nm] || 0x6b6f73,
-          specular: 0x9aa3ab, shininess: 38,
+        const src = Array.isArray(o2.material) ? o2.material : [o2.material];
+        const out = src.map(m => {
+          if (isPBRMaterial(m)) return keepPBRMaps(m, null);   // موديل حقيقي: منستبدلش خامته
+          const nm = (m && m.name) || '';
+          return new THREE.MeshPhongMaterial({
+            color: WC[nm.indexOf('wpn_') === 0 ? nm : 'wpn_' + nm] || 0x6b6f73,
+            specular: 0x9aa3ab, shininess: 38,
+          });
         });
+        o2.material = Array.isArray(o2.material) ? out : out[0];
         o2.frustumCulled = false;
       });
       GLB.set(k, root); n++; res();
@@ -499,6 +504,61 @@ function _kindOf(name) {
   if (n.indexOf('skin') >= 0 || n.indexOf('sleeve') >= 0 || n.indexOf('glove') >= 0) return 'smooth';
   return 'metal';
 }
+/* ===== ١٦:٠٠: موديل GLB حقيقي معاه خرائط PBR =====
+   قبل كده preload كان بيستبدل خامة الموديل بـMeshPhongMaterial لون فلات، فالموديل
+   الحقيقي كان بيطلع بلاستيك مهما كانت خرائطه. دلوقتي: لو الخامة معاها أي خريطة
+   (map/normalMap/roughnessMap/metalnessMap/aoMap) بنسيبها زي ما هي وبنظبط
+   colorSpace بس — map و emissiveMap على sRGB، والباقي linear (بيانات مش ألوان).
+   الموديلات الإجرائية اللي مش معاها خرائط بترجع للسلوك القديم (WSTYLE / Phong). */
+export function isPBRMaterial(m) {
+  return !!(m && m.isMeshStandardMaterial && (m.map || m.normalMap || m.roughnessMap || m.metalnessMap || m.aoMap));
+}
+/* خريطة لون للموديلات الحقيقية اللي جاية من غير albedo (موديل assault_rifle عنده
+   normal + metallicRoughness مدمجين، بس مفيش لون). بنحمّل الخريطة مرة واحدة. */
+const ALBEDO_URL = 'assets/wpn/tex/metal_plate_02_albedo.jpg';
+let _ALB = null, _ALB_LOADED = false;
+function _albedo() {
+  if (_ALB_LOADED) return _ALB;
+  _ALB_LOADED = true;
+  try {
+    _ALB = new THREE.TextureLoader().load(ALBEDO_URL, undefined, undefined, () => { _ALB = null; _ALB_LOADED = false; });
+    _ALB.flipY = false;                                   // شرط glTF
+    _ALB.colorSpace = THREE.SRGBColorSpace;
+    _ALB.wrapS = _ALB.wrapT = THREE.RepeatWrapping;
+    _ALB.repeat.set(1, 1);                                // UV الموديل مضروب عليه
+    _ALB.anisotropy = 4;
+  } catch (e) { _ALB = null; }
+  return _ALB;
+}
+const ALBEDO_TINT = { black: 0x3a3d42, steel: 0xa8b0b8, gunmetal: 0x8a9298 };
+
+export function keepPBRMaps(m, env) {
+  if (!m) return m;
+  const NO = THREE.NoColorSpace;
+  try {
+    if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
+    if (m.emissiveMap) m.emissiveMap.colorSpace = THREE.SRGBColorSpace;
+    if (NO !== undefined) {
+      if (m.normalMap) m.normalMap.colorSpace = NO;
+      if (m.roughnessMap) m.roughnessMap.colorSpace = NO;
+      if (m.metalnessMap) m.metalnessMap.colorSpace = NO;
+      if (m.aoMap) m.aoMap.colorSpace = NO;
+    }
+  } catch (e) {}
+  /* مفيش خريطة لون في الموديل؟ نحط الخريطة الخارجية، والـnormal/rough المدمجين يفضلوا */
+  /* لون أفتح للخامات الحقيقية: موديل assault_rifle خاماته baseColor غامق جدًا
+     (0.038 أسود) وبتبان بلوك أسود من غير albedo. لو الخريطة مش موجودة بنلوّن بالتنت. */
+  const _tint = ALBEDO_TINT[String(m.name || '').toLowerCase()] || 0x9aa2aa;
+  if (!m.map) {
+    const a = _albedo();
+    if (a) m.map = a;
+  }
+  if (m.map || (m.color && m.color.getHex() < 0x404040)) m.color = new THREE.Color(_tint);
+  if (m.metalnessMap) m.metalness = 1.0;
+  if (env) { m.envMap = env; m.envMapIntensity = 1.0; }
+  return m;
+}
+
 export function styleGun(root, renderer) {
   if (!root || typeof root.traverse !== 'function') return 0;
   const env = gunEnv(renderer);
@@ -507,6 +567,7 @@ export function styleGun(root, renderer) {
     if (!(o.isMesh || o.isSkinnedMesh)) return;
     const src = Array.isArray(o.material) ? o.material : [o.material];
     const out = src.map(m => {
+      if (isPBRMaterial(m)) return keepPBRMaps(m, env);   // موديل حقيقي: منلمسش خرائطه
       const name = String((m && m.name) || '').toLowerCase();
       const st = WSTYLE[name] || WSTYLE[name.replace(/^wpn_/, '')] || null;
       const kind = _kindOf(name);

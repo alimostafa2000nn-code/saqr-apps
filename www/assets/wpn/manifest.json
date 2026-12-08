@@ -1,9 +1,9 @@
 {
  "akm": {
-  "file": "weapons/wpn_akm.glb",
-  "triangles": 3212,
-  "bytes": 356704,
-  "length_m": 0.971,
+  "file": "../models/weapons/assault_rifle.glb",
+  "triangles": 49828,
+  "bytes": 1941492,
+  "length_m": 0.88,
   "bbox": {
    "min": [
     -0.021,
@@ -16,7 +16,7 @@
     0.326
    ]
   },
-  "origin": "grip/receiver; barrel along -Z; up +Y; metres; 1:1 real size (scale in engine)",
+  "origin": "GLB origin = model root; barrel along +Z in the file (stock at -Z) → yaw_fix π; up +Y",
   "muzzle_point": [
    0.0,
    0.013,
@@ -26,6 +26,15 @@
    0,
    0,
    -1
+  ],
+  "yaw_fix": 3.14159,
+  "anims": [
+   "magazine-open",
+   "magazine-close",
+   "bolt-open",
+   "bolt-close",
+   "stock-open",
+   "stock-close"
   ]
  },
  "m416": {

@@ -1135,7 +1135,9 @@ function putGunInHand(pm) {
       g.scale.setScalar(k);
       const c = new THREE.Vector3(); bb.getCenter(c);
       // الماسورة في الموديل على -Z؛ اللاعب بيبص على +Z بتاع الموديل
-      g.rotation.set(0, 0, 0);   // الدوران بقى على الـwrap من الكاميرا (aimHeldGun) — أي دوران هنا بيزيح الماسورة
+      /* الدوران بقى على الـwrap من الكاميرا (aimHeldGun). اللي هنا تصحيح محاور الموديل بس:
+       موديلات بعضها ماسورتها على +Z، فبنلفها ١٨٠° من المانيفست (yaw_fix). */
+    g.rotation.set(0, (md && +md.yaw_fix) || 0, 0);
       g.position.set(-c.x * k, -c.y * k, -c.z * k);
       // الجروب بيحمل الأوفست كل فريم، والسنترة بتاعت السلاح جوّه تفضل مكانها
       const wrap = new THREE.Group();
@@ -1167,11 +1169,8 @@ function putGunInHandModel(pm, src) {
     pm.traverse(o => { if (!hand && o.isBone && /hand_r|handR|hand_R/i.test(o.name)) hand = o; });
     if (!hand) return;
     const g = src.clone(true);
-    g.traverse(o => { if (o.isMesh) {
-      o.castShadow = true; o.frustumCulled = false;
-      const n = (o.material && o.material.name) || '';
-      o.material = wpnMat(n);
-    } });
+    g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+    try { styleGun(g, R); } catch (e) {}   // نفس خامات الموديل (PBR) مش wpnMat المسطّح
     const bb = new THREE.Box3().setFromObject(g);
     const sz = new THREE.Vector3(); bb.getSize(sz);
     const L = Math.max(sz.x, sz.y, sz.z) || 1;
@@ -1180,13 +1179,14 @@ function putGunInHandModel(pm, src) {
     const k = (0.78 / L) * GUN_TUNE.s / pAvg;
     g.scale.setScalar(k);
     const c = new THREE.Vector3(); bb.getCenter(c);
-    g.rotation.set(GUN_TUNE.rx, GUN_TUNE.ry, GUN_TUNE.rz);
+    g.rotation.set(0, (MAN && MAN[W.id] && +MAN[W.id].yaw_fix) || 0, 0);
     g.position.set(-c.x * k, -c.y * k, -c.z * k);
     const wrap = new THREE.Group();
     wrap.add(g); pm.add(wrap);
     pm.userData.heldGun = wrap; pm.userData.heldHand = hand;
     pm.userData.heldOff = new THREE.Vector3(GUN_TUNE.px, GUN_TUNE.py, GUN_TUNE.pz);
     if (heldModels.indexOf(pm) < 0) heldModels.push(pm);
+    if (pm === playerModel) { window.__GUN = wrap; window.__GUNHAND = hand; window.__GUNINFO2 = { id: W.id, k: +k.toFixed(5), L: +L.toFixed(3) }; }
   } catch (e) {}
 }
 /* السلاح بياخد اتجاهه من الكاميرا كل فريم، مش من راحة الإيد:
