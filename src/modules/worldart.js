@@ -1826,14 +1826,16 @@ export async function loadAndBuild() {
     if (!r.ok) throw new Error('map ' + id);
     // world.js بينشر نسخة الخريطة بعد المقياس (__clusters + المقاسات) — نستخدمها لو موجودة
     const shared = (typeof window !== 'undefined' && window.__SCALED_MAP && window.__SCALED_MAP.__clusters) ? window.__SCALED_MAP : null;
-    S.json = shared || await r.json();
+    const raw = await r.json();                       // ٩٦٠: نص الخريطة الأصلي — __SCALED_MAP مش نسخة كاملة (مفيهوش meta)
+    S.json = shared || raw;
+    S.offRaw = (raw && raw.meta && raw.meta.scatter_off) || (shared && shared.meta && shared.meta.scatter_off) || null;
     S.mapId = id;
   } catch (e) {
     S.json = null; S.mapId = id;
     return 0;
   }
   /* ٩٤٤: قائمة الأنواع المستثناة من النثر لهذه الخريطة (meta.scatter_off) */
-  { const off = (S.json && S.json.meta && S.json.meta.scatter_off) || [];
+  { const off = S.offRaw || (S.json && S.json.meta && S.json.meta.scatter_off) || [];
     S.off = (Array.isArray(off) && off.length) ? new Set(off.map(String)) : null; }
   const r2 = S.enabled ? build() : 0;
   /* ٩٤٦: الأرض كانت بتترسم رمل لحد ما تايمر ١٨٠٠مّ يشتغل — الجيتكيبر قاسها:
