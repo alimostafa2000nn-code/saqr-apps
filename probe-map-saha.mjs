@@ -23,7 +23,8 @@ try {
     const bs = (sm && sm.buildings) || [];
     return { map: m && m.id, houses: m && m.houses, n: bs.length, ids: bs.map(b => b.id).join(','),
       pre: sm && sm.__pre ? sm.__pre.buildings : null, space: sm && sm.__spaceSkipped,
-      path: sm && sm.__path, scale: sm && sm.__mapScale };
+      path: sm && sm.__path, scale: sm && sm.__mapScale,
+      ground: sm && sm.ground ? sm.ground.map(g=>g.id+':'+g.material).join(',') : null };
   });
   await sleep(6000);
   console.log('T6 ' + JSON.stringify(await sample()));
