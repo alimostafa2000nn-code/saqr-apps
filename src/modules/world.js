@@ -2669,6 +2669,12 @@ export function dressMeshPBR(m, list, nmIn) {
       }
     } catch (e) {}
   }
+  /* ٩٨٦: ميشات الدمج كانت بتاخد مادة PBR من غير map لما بروب الـPBR ميجيبش
+     تكستشر للنوع ده، فبتطلع صفيحة رمادية فلات (#7e8087). لو الخامة خرجت من غير
+     map، بنلبّسها كانفس النوع نفسه — نفس اللي كانت هتاخده الجيومتري الأصلية. */
+  if (!bm.map && FLAT_KINDS[k] == null) {
+    try { const cm = mapFor(k, 1); if (cm) { bm.map = cm; if (bm.color) bm.color.setHex(0xffffff); } } catch (e) {}
+  }
   m.material = bm; m.material.needsUpdate = true;
   m.userData.pbrDressed = true;
   return true;

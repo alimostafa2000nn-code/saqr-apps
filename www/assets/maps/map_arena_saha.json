@@ -249,9 +249,10 @@
    ],
    "rotation_y": 0,
    "floors": 2,
-   "material": "wall_concrete",
+   "material": "brick_wall",
    "roof": true,
-   "__cluster": 0
+   "__cluster": 0,
+   "dress_material": true
   },
   {
    "id": "house_2",
@@ -267,9 +268,10 @@
    ],
    "rotation_y": 90,
    "floors": 2,
-   "material": "mud_brick",
+   "material": "plaster_orange",
    "roof": true,
-   "__cluster": 0
+   "__cluster": 0,
+   "dress_material": true
   },
   {
    "id": "house_3",
@@ -285,9 +287,10 @@
    ],
    "rotation_y": 180,
    "floors": 2,
-   "material": "block_beige",
+   "material": "mud_brick",
    "roof": true,
-   "__cluster": 0
+   "__cluster": 0,
+   "dress_material": true
   },
   {
    "id": "house_4",
@@ -303,9 +306,10 @@
    ],
    "rotation_y": 270,
    "floors": 2,
-   "material": "stone",
+   "material": "block_beige",
    "roof": true,
-   "__cluster": 0
+   "__cluster": 0,
+   "dress_material": true
   },
   {
    "id": "house_5",
@@ -321,9 +325,10 @@
    ],
    "rotation_y": 0,
    "floors": 2,
-   "material": "wood_dark",
+   "material": "stone",
    "roof": true,
-   "__cluster": 0
+   "__cluster": 0,
+   "dress_material": true
   },
   {
    "id": "house_6",
@@ -339,9 +344,10 @@
    ],
    "rotation_y": 90,
    "floors": 2,
-   "material": "metal_blue",
+   "material": "brick_wall",
    "roof": true,
-   "__cluster": 0
+   "__cluster": 0,
+   "dress_material": true
   },
   {
    "id": "house_7",
@@ -359,7 +365,8 @@
    "floors": 2,
    "material": "plaster_orange",
    "roof": true,
-   "__cluster": 0
+   "__cluster": 0,
+   "dress_material": true
   },
   {
    "id": "house_8",
@@ -375,9 +382,10 @@
    ],
    "rotation_y": 270,
    "floors": 2,
-   "material": "brick_wall",
+   "material": "mud_brick",
    "roof": true,
-   "__cluster": 0
+   "__cluster": 0,
+   "dress_material": true
   },
   {
    "id": "house_9",
@@ -393,9 +401,10 @@
    ],
    "rotation_y": 0,
    "floors": 2,
-   "material": "wall_concrete",
+   "material": "brick_wall",
    "roof": true,
-   "__cluster": 0
+   "__cluster": 0,
+   "dress_material": true
   },
   {
    "id": "house_10",
@@ -411,9 +420,10 @@
    ],
    "rotation_y": 90,
    "floors": 2,
-   "material": "mud_brick",
+   "material": "plaster_orange",
    "roof": true,
-   "__cluster": 0
+   "__cluster": 0,
+   "dress_material": true
   },
   {
    "id": "house_11",
@@ -429,9 +439,10 @@
    ],
    "rotation_y": 180,
    "floors": 2,
-   "material": "block_beige",
+   "material": "mud_brick",
    "roof": true,
-   "__cluster": 0
+   "__cluster": 0,
+   "dress_material": true
   },
   {
    "id": "store_1",
@@ -447,9 +458,10 @@
    ],
    "rotation_y": 0,
    "floors": 1,
-   "material": "wood_dark",
+   "material": "block_beige",
    "roof": true,
-   "__cluster": 0
+   "__cluster": 0,
+   "dress_material": true
   },
   {
    "id": "store_2",
@@ -465,9 +477,10 @@
    ],
    "rotation_y": 45,
    "floors": 1,
-   "material": "container_green",
+   "material": "block_beige",
    "roof": true,
-   "__cluster": 0
+   "__cluster": 0,
+   "dress_material": true
   },
   {
    "id": "store_3",
@@ -483,9 +496,10 @@
    ],
    "rotation_y": 90,
    "floors": 1,
-   "material": "metal_blue",
+   "material": "block_beige",
    "roof": true,
-   "__cluster": 0
+   "__cluster": 0,
+   "dress_material": true
   }
  ],
  "walls": [
