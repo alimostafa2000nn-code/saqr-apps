@@ -1204,6 +1204,9 @@ function build(ctx) {
     placed.push(sp);
   }
   const townDressed = dressTown(ctx, all);
+  // ٩١٦: عدّاد الليستة اللي اتبنى عليها — update()/dressTownNow بيقارنوا بيه عشان يعرفوا
+  // إن بيوت البلدة وصلت بعد البناء (وصلت متأخرة = الهيكل وقع على fallback الخمسة).
+  S.townWant = (ctx.townHouses || []).length;
   if (!all.length) { S.info = { buildings: 0, townDressed }; return; }
 
   const geo = new THREE.BoxGeometry(1, 1, 1);
@@ -1408,10 +1411,21 @@ function ready(ctx) {
 }
 
 function teardown() {
+  // ٩١٦: البناء بيعيد تسجيل ميشاته في worldMeshes، فلازم يشيل اللي بناه هو — وإلا القايمة
+  // بتكبر كل rebuild وpass المواد بيمسك ميشات متشالة من المشهد.
+  {
+    const L = S.ctx && S.ctx.worldMeshes;
+    if (L) {
+      if (S.root) for (const ch of S.root.children) { const i = L.indexOf(ch); if (i >= 0) L.splice(i, 1); }
+      for (const d of S.doors) if (d.mesh) { const i = L.indexOf(d.mesh); if (i >= 0) L.splice(i, 1); }
+    }
+  }
   if (S.root && S.root.parent) S.root.parent.remove(S.root);
   for (const d of S.doors) { if (d.mesh && d.mesh.parent) d.mesh.parent.remove(d.mesh); }
   S.doors.length = 0; S.breaks.length = 0;
   S.townGlass = []; S.townDoorSpecs = []; S.roofStairInfo = [];
+  // ٩١٦: الهياكل المبنيّة جزء من البناء ده — إعادة البناء بتبدأ من صفر مش بتضيف فوق القديم
+  S.townHousesParts = []; S.townSpots = []; S.facades = 0;
   S.root = null; S.built = false; S.info = null; S.spots = [];
   window.__FLOORS = []; window.__DOORS = [];
 }
@@ -1489,14 +1503,31 @@ register('interiors', {
       S.built = true;
     } catch (e) { console.warn('[interiors] build failed', e); }
   },
+  /* ٩١٦: نقطة الدخول المتزامنة — world.js بينادي هنا بعد ما ctx.townHouses يتحدد، جوّه
+     loadMapInto وقبل أي متابعة async. كده الهيكل بيبقى مبني قبل ما worldart (اللي بيبني على
+     fetch) تشوف البيوت، ومفيش اعتماد على ترتيب فريمات. */
+  dressTownNow(ctx) {
+    if (!ctx) return 0;
+    S.ctx = ctx;
+    const want = (ctx.townHouses || []).length;
+    if (!want || want === S.townWant || !ready(ctx)) return 0;
+    S.townWant = want;
+    try { teardown(); build(ctx); S.built = true; return want; }
+    catch (e) { try { console.warn('[interiors] reddress failed', e); } catch (x) {} return 0; }
+  },
   update(dt, now) {
     const ctx = S.ctx;
     if (!ctx || !ctx.boxes) return;
     S.frames = (S.frames || 0) + 1;
     const empty = !S.info || !S.info.buildings;
-    if (!S.built || empty) {
+    // ٩١٦: بيوت البلدة بتتحدد في world.js بعد ما إحنا بنينا (كانت بتوصل بعدنا فبنقع على
+    // fallback أقرب ٥ مبانٍ، و٣٥ بيت يفضلوا صناديق فاضية). لو الليستة اتغيّرت نعيد التلبيس.
+    const townNow = (ctx.townHouses || []).length;
+    const townStale = townNow > 0 && townNow !== S.townWant;
+    if (!S.built || empty || townStale) {
       if (!ready(ctx)) return;
-      if (empty && S.built && ctx.boxes.length === S.triedCount && (S.frames % 10)) return;
+      if (townStale) S.townWant = townNow;
+      if (empty && !townStale && S.built && ctx.boxes.length === S.triedCount && (S.frames % 10)) return;
       S.triedCount = ctx.boxes.length;
       try { teardown(); build(ctx); S.built = true; } catch (e) { console.warn('[interiors] build failed', e); }
       return;

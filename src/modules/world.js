@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { on, EV } from '../shared.js';
+import { on, EV, get } from '../shared.js';
 
 // ---- procedural textures (no image files, offline) ----
 function noiseCanvas(base,spots,alpha,size=256){   // ٢٥٦ بدل ١٢٨: التكستشر كان بيتبلط ٣٠٠ مرة على أرض ٩٠٠م وبيعمل حلقات في الرمل
@@ -2845,6 +2845,22 @@ export async function loadMapInto(ctx, id) {
   applyMapScale(ctx);
   scaleMapJson(j, ctx.mapScale, ctx.mapVariant);   // النسخة من الـctx مش من global — مصدر واحد
   const g = buildMapGeometry(ctx, j);
+  /* ٩١٦: بيوت البلدة (٤٠) بتتحدد جوّه buildMapGeometry، وworld.js بيشيل تفاصيل واجهتها كلها
+     على أساس إن interiors هيبني هيكلها. لو interiors بنت قبل كده (قبل ما الليستة تتحدد) كانت
+     بتقع على fallback أقرب ٥ مبانٍ، فـ٣٥ بيت بيفضلوا صناديق فاضية بلا شبابيك ولا باب ولا حيطة.
+     النداء ده متزامن، بعد ما الليستة والصناديق وworldMeshes جاهزين، وقبل أي متابعة async —
+     وworldart بيبني على fetch فمستحيل يسبقه. */
+  try {
+    const I = get('interiors');
+    if (I && I.dressTownNow) I.dressTownNow(ctx);
+  } catch (e) { try { console.warn('[world] interiors reddress:', e && e.message || e); } catch (x) {} }
+  if (typeof window !== 'undefined') {
+    const th = ctx.townHouses || [];
+    window.__TOWN_SHELLS = { want: th.length, dressed: th.filter(t => t.dressed).length };
+    if (th.length && window.__TOWN_SHELLS.dressed < th.length) {
+      try { console.warn('[world] town shells: ' + window.__TOWN_SHELLS.dressed + '/' + th.length + ' — ' + (th.length - window.__TOWN_SHELLS.dressed) + ' بيت بلا هيكل'); } catch (e) {}
+    }
+  }
   return { json: j, BND: g.BND, groundMat: g.groundMat, url };
 }
 
