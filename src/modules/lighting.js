@@ -892,7 +892,11 @@ function fogQ() { return 1.0; }   // ٧٩٥: الهيز بقى من لون ال�
    وأي خريطة تانية (البلدة) ×١ بالحرف. دالة نقية عشان تتختبر من غير متصفح. */
 export function litKFor(mapId) {
   const saha = /arena_saha/.test(String(mapId || ''));
-  return { saha, ambK: saha ? 0.19 : 1, sunK: saha ? 1.15 : 1 };
+  /* ٩٥٤: ٠٫١٩ خلّى الوشوش الرأسية اللي مش في الشمس تترندر ~٥/٢٥٥ (سودة مش رمادي).
+     الرفع موزّع: محيط ٠٫٤٠ (أرضية)، هيمي ٠٫٧٥ (سما/أرض = تدرّج مش مسطّح)،
+     والفيل الاتجاهي (S.fill، مش بياخد ظل) ×٦ عشان الوشوش الرأسية يبقى فيها شكل مش فلات.
+     الإجمالي مع المالئ ~١٫٠٧ — لسه أقل من ١٫٩٧٨ اللي كان مسطّح. */
+  return { saha, ambK: saha ? 0.40 : 1, hemiK: saha ? 0.75 : 1, sunK: saha ? 1.15 : 1, fillK: saha ? 6.0 : 1 };
 }
 function applyTOD(h) {
   S.hour = h;
@@ -917,6 +921,8 @@ function applyTOD(h) {
   const _lit = litKFor(mapIdFromGlobals(typeof window !== 'undefined' ? window : null));
   const _ambK = _lit.ambK;
   const _sunK = _lit.sunK;
+  const _hemiK = _lit.hemiK;
+  const _fillK = _lit.fillK;
   if (S.sun) {
     // ٨٦٥: الشمس أدفأ ١٦٪ ناحية #ffd2a0 — كانت أبيض تقريباً (#fff5e9) فكل حاجة نفس القيمة
     S.sun.color.copy(p.sun).lerp(_cA.setHex(0xffd2a0), 0.16);
@@ -938,12 +944,12 @@ function applyTOD(h) {
   if (S.amb) { S.amb.color.setHex(0x8A7E6C); S.amb.intensity = 1.10 * (p.hemiI || 1) * _ambK; }   // ٨٦٥: ٠٫٢٢ ← ٠٫١٥   // ٨٤٦: كان ٠٫٥٩ × hemiI بلون بارد  // ٧٩٦: الظل يبقى رمادي مزرق مش أسود
   // ٩١٩: ٠.٢٠ ← ٠.٦٠. القياس: إطفاء الظل كله حرّك الضل ١٢ نقطة بس، والمحيط اترفع ٧.٣× وحرّك الـmean ١٦٪ —
   // يعني الضل بيتغذى من الهيمي والبيئة مش من S.amb. الهدف: أبيض في الضل ٩٠–١٢٠.
-  if (S.hemi) { S.hemi.color.copy(p.hemiSky); S.hemi.groundColor.copy(p.hemiGnd); S.hemi.intensity = p.hemiI * 0.60 * _ambK; }
+  if (S.hemi) { S.hemi.color.copy(p.hemiSky); S.hemi.groundColor.copy(p.hemiGnd); S.hemi.intensity = p.hemiI * 0.60 * _hemiK; }
   // ٩١٩و: المحيط ممكن يكون أكتر من لايت واحد (S.amb هنا + FILL_AMBIENT في main.js:1575)،
   // وأي قياس بياخد آخر واحد بيطلع رقم غلط (تقرير ٠٩:٢٢ طبع ٠.٠٨ بدل ١.٣١). الملخّص بيجمعهم.
   if (S.scene && !window.__LIGHTS) window.__LIGHTS = () => summarizeLights(S.scene);   // ٨٦٥: ٠٫٣٠ ← ٠٫٢٠   // ٨٤٦: ٠٫٤٨ ← ٠٫٣٠   // ٧٦٠: ظل أغمق = كونتراست
   // أرضية للوش المظلوم: ضوء مالئ بارد من ناحية عكس الشمس، عشان الحيطة اللي في الضل تفضل حيطة مش فاضي
-  if (S.fill) { S.fill.intensity = 0.06 + p.hemiI * 0.05; try { S.fill.color.setHex(0xC8CFD8); } catch (e) {} }   // ٨٤٦: كان 0x8fb0d8 بقوة ٠٫٣١
+  if (S.fill) { S.fill.intensity = (0.06 + p.hemiI * 0.05) * _fillK; try { S.fill.color.setHex(0xC8CFD8); } catch (e) {} }   // ٨٤٦: كان 0x8fb0d8 بقوة ٠٫٣١
   if (S.scene) {
     // ٨٧٦: الضباب بقى ملك hazeLock وحده (FogExp2 + كثافة ٠٫٠٠٣٢ + لون أفق السما).
     // السطرين اللي كانوا هنا بيعملوا Fog خطي (40, 520) كل فريم، وhazeLock بعدهم كان بيرجّع

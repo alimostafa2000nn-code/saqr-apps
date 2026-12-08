@@ -12,12 +12,15 @@ const ok = (c, m) => { c ? (pass++, console.log('PASS', m)) : (fail++, console.l
 
 /* ---------- فحص بنيوي ---------- */
 ok(/export function litKFor\(mapId\)/.test(L), 'في دالة litKFor(معرّف الخريطة) للتفريع');
-ok(/ambK: saha \? 0\.19 : 1/.test(L), 'معامل المحيط ٠٫١٩ للساحة و١ لغيرها');
+ok(/ambK: saha \? 0\.40 : 1/.test(L), 'معامل المحيط ٠٫٤٠ للساحة و١ لغيرها');
+ok(/hemiK: saha \? 0\.75 : 1/.test(L), 'الهيمي معامل مستقل ٠٫٧٥ للساحة');
+ok(/fillK: saha \? 6\.0 : 1/.test(L), 'الفيل الاتجاهي ×٦ للساحة');
 ok(/sunK: saha \? 1\.15 : 1/.test(L), 'الشمس ×١٫١٥ للساحة و١ لغيرها');
 // ٩٥٣: applyTOD بيتنده قبل تحميل الخريطة، فلازم update يعيد النداء لما الـmap id يتغيّر
 ok(/if \(_mid && _mid !== S\.litMapId\) \{ S\.litMapId = _mid; applyTOD\(S\.hour\); \}/.test(L), 'update بيعيد applyTOD أول ما الـmap id يتغيّر');
 ok(/S\.amb\.intensity = 1\.10 \* \(p\.hemiI \|\| 1\) \* _ambK;/.test(L), 'S.amb مضروب في _ambK');
-ok(/S\.hemi\.intensity = p\.hemiI \* 0\.60 \* _ambK;/.test(L), 'S.hemi مضروب في _ambK');
+ok(/S\.hemi\.intensity = p\.hemiI \* 0\.60 \* _hemiK;/.test(L), 'S.hemi مضروب في _hemiK');
+ok(/S\.fill\.intensity = \(0\.06 \+ p\.hemiI \* 0\.05\) \* _fillK;/.test(L), 'S.fill مضروب في _fillK');
 ok(/S\.sun\.intensity = p\.sunI \* 3\.40 \* sunF \* _sunK;/.test(L), 'الشمس مضروبة في _sunK');
 
 /* ---------- تنفيذ applyTOD فعلياً ---------- */
@@ -50,6 +53,12 @@ const mkLight = () => ({ intensity: 0, color: mkColor(), groundColor: mkColor(),
 const SUN_I = 5.212 / 3.40, HEMI_I = 0.67 / 0.60;
 const FILL = 0.08;   // FILL_AMBIENT من main.js:1575 — مش بتاعي، بيتجمع في __LIGHTS
 
+function litKOf(mapId) {
+  const base = { mapIdFromGlobals: () => mapId, String, Math, JSON, Number, Object, Array, Boolean, Error };
+  const sandbox = new Proxy(base, { has: () => true, get: (t, k) => (k in t ? t[k] : undefined) });
+  vm.createContext(sandbox);
+  return vm.runInContext(extractFn(L, 'litKFor') + '\n;litKFor(' + JSON.stringify(mapId) + ');', sandbox);
+}
 function runApplyTOD(mapId) {
   const S = { sun: mkLight(), amb: mkLight(), hemi: mkLight(), fill: null, scene: null, renderer: null,
     preset: { exposure: 0.997, shadow: true, shadowSize: 2048 }, sunDir: mkVec() };
@@ -83,6 +92,8 @@ function runApplyTOD(mapId) {
   return { sun: S.sun.intensity, amb: S.amb.intensity, hemi: S.hemi.intensity };
 }
 
+const sahaK = litKOf('map_arena_saha'), townK = litKOf('map_classic_falcon');
+ok(townK.ambK === 1 && townK.hemiK === 1 && townK.sunK === 1 && townK.fillK === 1, 'البلدة كل معاملاتها ١');
 let saha = null, town = null, threw = null;
 try { saha = runApplyTOD('map_arena_saha'); } catch (e) { threw = String(e && e.message || e); }
 ok(threw === null, 'applyTOD بتشتغل على الساحة من غير استثناء' + (threw ? ' — رمى: ' + threw : ''));
@@ -93,11 +104,11 @@ if (saha && town) {
   console.log('  saha', JSON.stringify(saha), 'town', JSON.stringify(town));
   const near = (a, b, t = 1e-6) => Math.abs(a - b) <= t;
   ok(Number.isFinite(saha.sun) && Number.isFinite(saha.amb) && Number.isFinite(saha.hemi), 'أرقام الساحة كلها أرقام حقيقية (مش NaN)');
-  ok(near(saha.sun, 5.212 * 1.15, 1e-6), 'شمس الساحة = ٥٫٢١٢ × ١٫١٥ = ٥٫٩٩٤ → ' + saha.sun.toFixed(4));
-  ok(near(saha.amb, 1.2283 * 0.19, 1e-3), 'محيط الساحة = ١٫٢٢٨ × ٠٫١٩ → ' + saha.amb.toFixed(4));
-  ok(near(saha.hemi, 0.67 * 0.19, 1e-6), 'هيمي الساحة = ٠٫٦٧ × ٠٫١٩ → ' + saha.hemi.toFixed(4));
+  ok(near(saha.sun, 5.212 * sahaK.sunK, 1e-6), 'شمس الساحة = ٥٫٢١٢ × ١٫١٥ = ٥٫٩٩٤ → ' + saha.sun.toFixed(4));
+  ok(near(saha.amb, 1.2283 * sahaK.ambK, 1e-3), 'محيط الساحة = ١٫٢٢٨ × ' + sahaK.ambK + ' → ' + saha.amb.toFixed(4));
+  ok(near(saha.hemi, 0.67 * sahaK.hemiK, 1e-6), 'هيمي الساحة = ٠٫٦٧ × ' + sahaK.hemiK + ' → ' + saha.hemi.toFixed(4));
   const total = saha.amb + saha.hemi + FILL;
-  ok(total >= 0.40 && total <= 0.50, 'إجمالي محيط الساحة مع المالئ في المدى ٠٫٤٠–٠٫٥٠: ' + total.toFixed(3));
+  ok(total >= 0.85 && total <= 1.20, 'إجمالي محيط الساحة مع المالئ في المدى ٠٫٨٥–١٫٢٠ (تفاصيل في الظل، مش فلات ١٫٩٧٨): ' + total.toFixed(3));
   // البلدة: نفس أرقام ما قبل التعديل بالحرف
   ok(near(town.sun, 5.212, 1e-6), 'شمس البلدة ما اتغيرتش: ' + town.sun.toFixed(4));
   ok(near(town.amb, 1.2283, 1e-3), 'محيط البلدة ما اتغيرش: ' + town.amb.toFixed(4));
