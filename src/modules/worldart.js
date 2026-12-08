@@ -1118,6 +1118,18 @@ function breakTiling(mat, o) {
 }
 
 // تكستشر الأرض: بدل تكرار noise ٨٣ مرة على الخريطة، بلاطة ~٧م + طبقة تانية بمقياس مختلف
+/* ٩٠٨: الـpass ده بيكتب على المادة نفسها (color وmap). لو المادة مشتركة بين ميشين، الكتابة
+   كانت بتروح على الاتنين مرة واحدة. قبل أي كتابة الميش بياخد نسخته، مرة واحدة بس لكل ميش. */
+export function ownMaterial(m) {
+  if (!m || !m.material) return m && m.material;
+  if (m.userData && m.userData.matOwned) return m.material;
+  const old = m.material;
+  m.material = (old && typeof old.clone === 'function') ? old.clone() : old;
+  m.userData = m.userData || {};
+  m.userData.matOwned = true;
+  return m.material;
+}
+
 function applyGroundTextures(j) {
   const ms = (S.ctx && S.ctx.worldMeshes) || [];
   let n = 0;
@@ -1146,6 +1158,7 @@ function applyGroundTextures(j) {
     if (kind === 'water') S.waterHit = (S.waterHit || 0) + 1;
     const tile = g.id === 'ground_main' ? 14 : 9;
     const rep = Math.max(2, Math.round(Math.max(g.size[0], g.size[2]) / tile));
+    ownMaterial(m);   // ٩٠٨: نسخة خاصة بالميش قبل أي كتابة على اللون أو الخريطة
     // الرمل والطريق: مادة تفاصيل من grounddetail (حبيبات ٤م + ماكرو ٢٤٠م + ريبل).
     // الكانفس الناعم القديم (smoothSand) كان بيطلع لون واحد من غير أي حبيبات — ده بديله.
     if (kind === 'sand' || kind === 'dirt_road' || kind === 'default') {

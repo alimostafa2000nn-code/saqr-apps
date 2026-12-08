@@ -16,7 +16,7 @@ const replaced = (k) => !!(k && PBR_FOR[k]);
 const EXPECT = {
   wall: 'concrete',        // حيطة داخلية — خرسانة
   slab: 'concrete',        // بلاطة سقف — خرسانة
-  tile: 'concrete_floor',  // أرضية — النوع الأرضي الوحيد في القايمة
+  tile: null,              // ٩٠٨: البلاط بيرجع لكانفسه — الترويبة هي الشكل المقصود
   wood: 'wood',            // خشب
   crate: 'wood',
   lamp: null,              // MeshBasicMaterial بتاع إضاءة — مادته المكتوبة، ممنوع تتستبدل
@@ -31,7 +31,8 @@ const sites = {};
 for (const m of src.matchAll(/const (im\w+) = make\((.*?)\);/g)) {
   const args = m[2].split(',').map(a => a.trim());
   const tag = (args[2] || '').replace(/['"]/g, '');
-  const kind = args[4] ? args[4].replace(/['"]/g, '') : null;
+  const raw = args[4];
+  const kind = (!raw || raw === 'null') ? null : raw.replace(/['"]/g, '');
   sites[tag] = { varName: m[1], kind, raw: m[0] };
 }
 
@@ -50,7 +51,7 @@ for (const [tag, want] of Object.entries(EXPECT)) {
 }
 
 /* اللمبة والبلاطة والإطار: مادتهم المكتوبة لازم تفضل */
-for (const tag of ['lamp', 'plinth', 'trim']) {
+for (const tag of ['lamp', 'plinth', 'trim', 'tile']) {
   const k = sites[tag] && sites[tag].kind;
   ok(!replaced(k), tag + ': pass الـPBR مش هيستبدل مادته (' + (k === null ? 'من غير نوع' : k) + ')');
 }

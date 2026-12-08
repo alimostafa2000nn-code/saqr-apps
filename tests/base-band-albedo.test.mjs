@@ -10,7 +10,8 @@ const ok = (c, m) => { c ? (pass++, console.log('PASS', m)) : (fail++, console.l
 /* ---- ١) بلاطة الأساس: مادة فيها vertexColors على جيومتري من غير color attribute = ألابيدو × صفر ---- */
 const vcMats = [...I.matchAll(/const (\w+) = new THREE\.MeshLambertMaterial\(\{([^}]*vertexColors: true[^}]*)\}/g)].map(m => m[1]);
 ok(vcMats.length >= 1, 'فيه مواد بـvertexColors: ' + JSON.stringify(vcMats));
-const makeCalls = [...I.matchAll(/const (im\w+) = make\((\w+), (\w+), '(\w+)'(?:, (\w+))?\);/g)];
+// ٩٠٧: make بقت تاخد وسيط نوع خامس — الريجيكس بتقبل الشكلين (بخمس وسايط ومن غيرهم)
+const makeCalls = [...I.matchAll(/const (im\w+) = make\((\w+), (\w+), '(\w+)'(?:, (\w+))?(?:, '(\w+)')?\)/g)];
 ok(makeCalls.length >= 8, 'عدد ميشات interiors المقروءة: ' + makeCalls.length);
 const bad = makeCalls.filter(c => vcMats.includes(c[3]) && !c[5]);
 ok(bad.length === 0, 'كل ميش مادته vertexColors ليه جيومتري بلون: ' + (bad.length ? JSON.stringify(bad.map(b => b[1])) : 'مفيش ولا واحد'));

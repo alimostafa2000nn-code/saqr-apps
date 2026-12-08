@@ -1267,6 +1267,8 @@ function build(ctx) {
        اللمبة MeshBasicMaterial (إضاءة مش بتتأثر بنور) بقت خرسانة، وبلاطة الأساس خسرت ستوكو ٨٩٦،
        والإطار خسر تكستشر الرصيف، والبلاط خسر بلاطه. من غير نوع = الميش بيحتفظ بمادته. */
     if (kind) im.userData.kind = kind;
+    // ٩٠٨: من غير نوع = مادته المكتوبة مقصودة، فلازم lighting.js (upgradeMesh) تسيبه.
+    else im.userData.kindOwned = true;
     arr.forEach((p, i) => {
       q.setFromAxisAngle(up, p.r || 0);
       pos.set(p.x, p.y, p.z); sc.set(p.w, p.h, p.d);
@@ -1294,7 +1296,9 @@ function build(ctx) {
   // فيه vertexColors: true → الشيدر بيقري اللون صفر، فالألابيدو بيتضرب في صفر = شريطة سودة
   // حوالي متر حوالين كل مبنى. دلوقتي بتاخد wallGeo اللي شايل الـcolor attribute.
   const imPl = make(plinthArr, plinthMat, 'plinth', wallGeo);   // ٩٠٧: من غير نوع — ستوكو ٨٩٦
-  const imTi = make(tileArr, tileMat, 'tile', null, 'concrete_floor');
+  // ٩٠٨: البلاط بيرجع لكانفسه — الكانفس فيه خطوط ترويبة وده الشكل المقصود، والفرق الوحيد
+  // اللي كان concrete_floor بيضيفه هو repeat ١ بدل ٢. من غير نوع = مادته المكتوبة تفضل.
+  const imTi = make(tileArr, tileMat, 'tile', null, null);
   const imWd = make(woodArr, woodMat, 'wood', null, 'wood');
   const imGw = make(gwinArr, gwinMat, 'gwin');
 
