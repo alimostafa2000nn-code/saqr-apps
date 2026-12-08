@@ -1554,6 +1554,38 @@ function ensureDriven(rig) {
   try { a.reset(); a.setEffectiveWeight(1); a.play(); if (!rig.cur) rig.cur = a === rig.actions.idle ? 'idle' : (a === rig.actions.aim ? 'aim' : rig.cur); } catch (e) {}
 }
 
+// ---- إحساس الحركة (ببجي): سرعة الخطوة + ميل الجسم ----
+// الكليب معمول لسرعة معيّنة؛ لو الأرض أسرع/أبطأ بنعدّل زمن التشغيل بدل ما نغيّر
+// الكليب نفسه. الأرقام م/ث: مشي ~١.٩، جري ~٥.٢. الحدود ٠.٧–١.٥ عشان ما يبقاش
+// فيلم سريع ولا زحف.
+const MOVE_REF = { walk: 1.9, run: 5.2, crouch_walk: 1.1, prone_crawl: 0.55 };
+const MOVE_FAM = { crouch: ['crouch_idle', 'crouch_walk'], prone: ['prone_idle', 'prone_crawl'] };
+const MOVE_CLAMP = [0.7, 1.5];
+// القيم دي مضافة على ميل الكليب نفسه (الكليب بيميل لورا ~-0.02 مشي و~-0.10 جري)،
+// فالنتيجة الصافية اللي بتتشاف: مشي ~0.06، جري ~0.16 راديان لقدام.
+const LEAN = { walk: 0.078, run: 0.259, crouch: 0.09 };
+function spineBone(rig) {
+  if (rig.spine !== undefined) return rig.spine;
+  let b = null;
+  try {
+    rig.root.traverse(o => {
+      if (b || !o.isBone) return;
+      const n = String(o.name || '').toLowerCase();
+      if (n === 'spine1' || n === 'spine_01' || n === 'spine' || n === 'chest') b = o;
+    });
+  } catch (e) {}
+  rig.spine = b;
+  return b;
+}
+function applyLean(rig, want, spd) {
+  const b = spineBone(rig);
+  if (!b) return;
+  const base = LEAN[want] || 0;
+  // الميل بيزيد مع السرعة الفعلية جوه نفس الحالة، وبيرجع صفر في الوقوف.
+  const k = want === 'run' ? base * Math.min(1, Math.max(0.5, spd / MOVE_REF.run)) : base;
+  b.rotation.x += k;
+}
+
 export function update(dt) {
   if (!rigs.length) return;
   const step = safeStep(dt);
@@ -1580,7 +1612,14 @@ export function update(dt) {
         continue;
       }
     }
-    const want = spd > 3.4 ? 'run' : spd > 0.3 ? 'walk' : 'idle';
+    // قرفصاء/انبطاح: الحالة بتيجي من برّه (main.js بيلعب crouch_* أو prone_*)،
+    // وupdate كان بيستبدلها بـ walk أول ما اللاعب يتحرك. دلوقتي بنحافظ على العائلة
+    // ونختار idle/حركة جواها، فالقرفصاء بتمشي قرفصاء مش واقفة.
+    const curName = String(rig.cur || '');
+    const fam = /^crouch/.test(curName) ? 'crouch' : (/^prone/.test(curName) ? 'prone' : null);
+    const want = fam
+      ? (MOVE_FAM[fam][spd > 0.25 ? 1 : 0] || MOVE_FAM[fam][0])
+      : (spd > 3.4 ? 'run' : spd > 0.3 ? 'walk' : 'idle');
     if (rig.actions[want] && rig.cur !== want) playRig(rig, want, 0.16);
     else if (!rig.actions[want] && rig.cur === null) playRig(rig, 'idle', 0);
     rig.mixer.update(step);
