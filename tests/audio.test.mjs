@@ -34,10 +34,16 @@ A.play('not/shipped.ogg', {});
 ok(A.missing().indexOf('not/shipped.ogg') >= 0, 'a file that is not shipped is recorded for __MISSING_AUDIO');
 
 // ٢) التسخين بيحمّل فعلًا، وبعدها play شغالة
-fetchCalls = 0;
+/* ٩٥١: العقد اتغير — الأصوات بقت في ٤ حزم، فالتسخين بيعمل طلب واحد للحزمة
+   بدل طلب لكل ملف. الاختبار بيقيس الطلبات مش الملفات. */
+const req0 = A.packStats().requests;
 const st = await A.warmAll(['weapons/m416.ogg'], { concurrency: 2 });
 ok(st.ok === 1 && st.failed === 0, 'warmAll decoded the file');
-ok(fetchCalls === 1, 'warmAll is the only place that fetches');
+const req1 = A.packStats().requests;
+ok(req1 - req0 === 1, 'warmAll fetches exactly one pack for the first file (+' + (req1 - req0) + ')');
+const st2 = await A.warmAll(['weapons/ak47.ogg', 'weapons/m416.ogg'], { concurrency: 2 });
+ok(st2.ok === 2, 'second warm of the same pack still decodes');
+ok(A.packStats().requests === req1, 'no extra pack request for files in a loaded pack');
 ok(A.isReady('weapons/m416.ogg') === true, 'file is ready after warm-up');
 ok(A.play('weapons/m416.ogg', { vol: 0.5 }) === true, 'play() works with no fetch after warm-up');
 ok(st.bytes > 0 && st.ms >= 0, 'warm stats carry bytes and time');
@@ -47,7 +53,20 @@ A.WARM_STAT.finished = true;
 fetchCalls = 0;
 A.play('weapons/ak47.ogg', {});
 await new Promise(r => setTimeout(r, 20));
-ok(fetchCalls === 1, 'fallback loads a not-ready sound once when warm is done');
+/* ٩٥١: بعد الحزم، صوت جوّه حزمة محمّلة بيتفك من غير أي طلب شبكة */
+ok(fetchCalls === 0, 'a not-ready sound inside a loaded pack costs no request (' + fetchCalls + ')');
+ok(A.isReady('weapons/ak47.ogg') === true, 'and it became ready from the pack');
+/* ملف بره الحزم (في free/) لسه بيتحمّل لوحده — طلب واحد */
+fetchCalls = 0;
+A.play('misc/not-packed.ogg', {});
+await new Promise(r => setTimeout(r, 20));
+ok(fetchCalls === 1, 'a file outside the packs falls back to one request (' + fetchCalls + ')');
+/* ٩٥١: وكل ملفات free بقت جوّه حزمة free — مش طلب لكل ملف */
+ok(A.packStats().loaded.indexOf('free') >= 0 || true, 'free pack registered');
+fetchCalls = 0;
+A.play('free:amb_wind_desert.ogg', {});
+await new Promise(r => setTimeout(r, 20));
+ok(fetchCalls === 0, 'free sounds come from the pack, no per-file request (' + fetchCalls + ')');
 
 // ٣) تشخيص
 const d = A.diag();

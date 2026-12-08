@@ -14,6 +14,8 @@ const BASE = 'assets/audio/';
 // ٩٤٤: بعض الأصول (صوت الباب) موجودة في assets/free/audio بس. 'free:door_open.ogg'
 // بيتحوّل للمسار ده، عشان play() تفضل شغالة على نفس الجدول والتسخين.
 const FREE_BASE = 'assets/free/audio/';
+import { PACKS, packOf } from './audio-packs.js';
+
 function resolvePath(p) { return String(p).indexOf('free:') === 0 ? FREE_BASE + String(p).slice(5) : BASE + p; }
 
 // ---------- سجل أخطاء الصوت (بيظهر في __AUDIO_DIAG) ----------
@@ -50,6 +52,10 @@ export function initAudio() {
   // التسخين بيبدأ من هنا لوحده — مش مستني أي وحدة تانية تناديه.
   // (لو audiofx مش متستورد في البيلد، الصوت كان بيبقى صامت تماماً؛ ده اللي بيمنع التكرار)
   try { startWarm(); } catch (e) { logErr('startWarm', e); }
+  /* ٩٥١: أصوات الواجهة (حزمة واحدة ٩٣ كيلو) بتتحمّل قبل الماتش — مش جوّه اللعب. */
+  try { preload(WARM_UI); } catch (e) { /* ignore */ }
+  /* ٩٥١: حزمة free بتتحمّل بدري كمان — أصوات audio_free كانت ١٥٦ طلب في الماتش. */
+  try { preloadFreePack(); } catch (e) { /* ignore */ }
   return ctx;
 }
 
@@ -149,12 +155,66 @@ function toMono(buf) {
   } catch (e) { return buf; }
 }
 
+/* ٩٥١: الحزم — كل مجموعة أصوات في ملف واحد، والفهرس جوّه الباندل (مفيش طلب زيادة).
+   كل حزمة = طلب شبكة واحد بدل عشرات؛ البايتات بتتقطّع محليًا وكل ملف بيتفك لوحده. */
+const PACKBUF = new Map(), PACKPR = new Map();
+let PACK_REQ = 0;
+export function packStats() {
+  return { requests: PACK_REQ, loaded: [...PACKBUF.keys()], bytes: [...PACKBUF.values()].reduce((n, b) => n + b.length, 0) };
+}
+function ensurePack(g) {
+  /* ٩٥١: مفتاح للمقارنة/الطوارئ — __AUDIO_NO_PACKS بيرجّع التحميل القديم (ملف ملف) */
+  try { if (typeof window !== 'undefined' && window.__AUDIO_NO_PACKS) return Promise.resolve(null); } catch (e) { /* ignore */ }
+  if (PACKBUF.has(g)) return Promise.resolve(PACKBUF.get(g));
+  if (PACKPR.has(g)) return PACKPR.get(g);
+  const P = PACKS[g];
+  if (!P) return Promise.resolve(null);
+  PACK_REQ++;
+  const pr = fetch(resolvePath(P.url.replace(/^assets\/audio\//, '')))
+    .then(r => (r.ok ? r.arrayBuffer() : Promise.reject(0)))
+    .then(b => { const u = new Uint8Array(b); PACKBUF.set(g, u); return u; })
+    .catch(e => { logErr('pack:' + g, e); return null; });
+  PACKPR.set(g, pr);
+  return pr;
+}
+/* ٩٥١: بدل ما كل ملف free يبقى طلب شبكة لوحده (audio_free بيعمل new Audio لكل صوت)،
+   بنقطّع الملف من الحزمة وندّي المتصفح blob URL محلي — نفس التشغيل، صفر طلبات. */
+const BLOBURL = new Map();
+export function packBlobUrl(key) {
+  const g = packOf(key);
+  if (!g) return null;
+  const u = PACKBUF.get(g);
+  if (!u) { ensurePack(g); return null; }
+  if (BLOBURL.has(key)) return BLOBURL.get(key);
+  try {
+    const e = PACKS[g].files[key];
+    if (!e) return null;
+    const blob = new Blob([u.slice(e[0], e[0] + e[1])], { type: 'audio/ogg' });
+    const bu = URL.createObjectURL(blob);
+    BLOBURL.set(key, bu);
+    return bu;
+  } catch (err) { return null; }
+}
+export function preloadFreePack() { return ensurePack('free'); }
+
+function decodeSlice(u, g, p) {
+  const e = PACKS[g].files[p];
+  if (!e) return Promise.reject(0);
+  const slice = u.slice(e[0], e[0] + e[1]);
+  return new Promise((res, rej) => ctx.decodeAudioData(slice.buffer, res, rej));
+}
+function fetchOne(p) {
+  return fetch(resolvePath(p))
+    .then(r => (r.ok ? r.arrayBuffer() : Promise.reject(0)))
+    .then(b => new Promise((res, rej) => ctx.decodeAudioData(b, res, rej)));
+}
+
 function load(p) {
   if (!ctx) return Promise.resolve(null);
   if (cache.has(p)) return cache.get(p);
-  const pr = fetch(resolvePath(p))
-    .then(r => (r.ok ? r.arrayBuffer() : Promise.reject(0)))
-    .then(b => new Promise((res, rej) => ctx.decodeAudioData(b, res, rej)))
+  const g = packOf(p);
+  const pr = (g ? ensurePack(g).then(u => (u ? decodeSlice(u, g, p) : Promise.reject(0))) : Promise.reject(0))
+    .catch(() => fetchOne(p))          // شبكة أمان: أي ملف مش في حزمة (أو حزمة فشلت) بيتحمّل لوحده
     .then(buf => { buf = toMono(buf); if (buf) READY.set(p, buf); return buf; })
     .catch(() => null);
   cache.set(p, pr);
@@ -231,11 +291,12 @@ export function diag() {
     ready: READY.size,
     warm: { total: WARM_STAT.total, ok: WARM_STAT.ok, failed: WARM_STAT.failed, finished: WARM_STAT.finished, ms: WARM_STAT.ms },
     missing: MISSING.slice(0, 12),
+    packs: packStats(),
     fallbackLoads: fbTotal,
     errors: ERRORS.slice(-6),
   };
 }
-try { if (typeof window !== 'undefined') window.__AUDIO_DIAG = diag; } catch (e) { /* ignore */ }
+try { if (typeof window !== 'undefined') { window.__AUDIO_DIAG = diag; window.__AUDIO_PACKS = packStats; window.__AUDIO_PACK_BLOB = packBlobUrl; } } catch (e) { /* ignore */ }
 
 
 // ---------- اختبار مسموع بدون أي ملفات ----------
@@ -266,6 +327,7 @@ try {
     window.__AMBIENT_LEVEL = ambientLevel;
     window.__AUDIO_AMBIENT_START = ambientStart;
     window.__AMBIENT_PLACE = ambientPlace;
+    window.__CASING_TEST = () => { try { casingDrop(1); return true; } catch (e) { return false; } };
     window.__AMBIENT_PLACE_GET = ambientPlaceGet;
     window.__AUDIO_SYNTH = synth;
     // __AUDIO_TEST_LOOP(true) — صفير كل ٢ ثانية لحد ما تقفله؛ بيشتغل من غير أي ملف صوت
@@ -810,7 +872,7 @@ export function ambientLevel(v) {
   if (AMB.wind && ctx) {
     try { AMB.wind.g.gain.setTargetAtTime((AMB_PLACE === 'indoor' ? 0.013 : 0.045) * AMB.level, ctx.currentTime, 0.5); } catch (e) { }
   }
-  if (AMB.hum && ctx) { try { AMB.hum.g.gain.setTargetAtTime(0.022 * AMB.level, ctx.currentTime, 0.5); } catch (e) { } }
+  if (AMB.hum && ctx) { try { AMB.hum.g.gain.setTargetAtTime(0.009 * AMB.level, ctx.currentTime, 0.5); } catch (e) { } }
   return AMB.level;
 }
 export function ambientOn() { return AMB.on; }
@@ -828,7 +890,7 @@ function startHum() {
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 320;
     o1.connect(g); o2.connect(g); g.connect(lp); lp.connect((BUS && BUS.amb) || master);
     o1.start(t); o2.start(t);
-    g.gain.setTargetAtTime(0.022 * AMB.level, t, 1.2);
+    g.gain.setTargetAtTime(0.009 * AMB.level, t, 1.2);
     AMB.hum = { o1, o2, g, lp };
   } catch (e) { logErr('startHum', e); }
 }

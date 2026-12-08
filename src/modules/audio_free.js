@@ -107,6 +107,14 @@ function isBrowser() {
 }
 
 function url(file) {
+  /* ٩٥١: الصوت من حزمة free كـblob محلي — بدل طلب شبكة لكل ملف (كانت ١٥٦ طلب في الماتش). */
+  try {
+    if (basePath === BASE && typeof URL !== 'undefined' && URL.createObjectURL
+      && typeof window !== 'undefined' && window.__AUDIO_PACK_BLOB) {
+      const b = window.__AUDIO_PACK_BLOB('free:' + file);
+      if (b) return b;
+    }
+  } catch (e) { /* ignore */ }
   return basePath + file;
 }
 
