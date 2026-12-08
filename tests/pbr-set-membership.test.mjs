@@ -39,9 +39,11 @@ if (typeof world.pbrOwnsKind === 'function') {
 }
 
 /* ٣) الـpass نفسه بيستخدم نفس القاعدة، مش نسخة منها */
+/* ٩١١: الحلقة بقت بتنادي دالة التلبيس المشتركة، والقاعدة جواها (needsPbrDress → pbrOwnsMesh) */
 const i = wsrc.indexOf('pbrProbe().then');
-const loop = wsrc.slice(i, wsrc.indexOf('\n  });', i));
-ok(/pbrOwnsKind\(k\)/.test(loop), 'حلقة الـPBR بتستخدم pbrOwnsKind (قاعدة واحدة للاتنين)');
+const loop = wsrc.slice(i, wsrc.indexOf('}).catch(', i));
+ok(/dressMeshPBR\(m, ctx\.worldMeshes\)/.test(loop), 'حلقة الـPBR بتستخدم دالة التلبيس المشتركة dressMeshPBR');
+ok(/return pbrOwnsMesh\(m, list\);/.test(wsrc), 'needsPbrDress بتحكم بـpbrOwnsMesh (قاعدة واحدة)');
 
 console.log('\n' + pass + ' نجح، ' + fail + ' فشل');
 if (fail) process.exit(1);

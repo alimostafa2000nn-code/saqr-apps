@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { on, EV } from '../shared.js';
 
 // ---- procedural textures (no image files, offline) ----
 function noiseCanvas(base,spots,alpha,size=256){   // ٢٥٦ بدل ١٢٨: التكستشر كان بيتبلط ٣٠٠ مرة على أرض ٩٠٠م وبيعمل حلقات في الرمل
@@ -2554,7 +2555,62 @@ function clearTreesInBuildings(j) {
   return moved + dropped;
 }
 
+/* ٩١١: التلبيس بقى دالة واحدة يستخدمها الـpass الأول والتلبيس المتأخر مع بعض.
+   المشكلة كانت وقت مش مادة: الـpass شغال مرة واحدة جوه pbrProbe().then، وأي ميش بيتدفع في
+   worldMeshes بعد كده (أبواب interiors بتبني على MAP_LOADED، العربيات، اللوت) عمره ما اتلبّس —
+   ٥٦ ميش خشب فضلوا بلا map. الحَكَم على التلبيس المزدوج: userData.pbrDressed، مرة واحدة في العمر. */
+let LAST_CTX = null;
+
+export function needsPbrDress(m, list) {
+  if (!m || !m.userData) return false;
+  if (m.userData.pbrDressed) return false;
+  return pbrOwnsMesh(m, list);
+}
+
+export function dressMeshPBR(m, list, nmIn) {
+  if (!needsPbrDress(m, list)) return false;
+  const k = m.userData.kind;
+  const nm = (nmIn !== undefined) ? nmIn : pbrMaterial(k);
+  if (!nm) return false;
+  const bm = nm.clone();
+  bm.vertexColors = geomHasColors(m.geometry);
+  if (GRIME_KINDS[k] && !(m.userData && m.userData.ground)) grimeHook(bm);
+  for (const slot of ['map', 'normalMap', 'roughnessMap']) {
+    if (bm[slot] && !(m.userData && m.userData.ground)) { bm[slot] = bm[slot].clone(); bm[slot].repeat.set(1, 1); bm[slot].needsUpdate = true; }
+  }
+  if (bm.normalScale) bm.normalScale.set(0.45, 0.45);
+  if (m.userData && m.userData.ground) {
+    try {
+      const gp = m.geometry && m.geometry.parameters;
+      if (gp) {
+        const wM = gp.width || 1, dM = gp.depth || gp.height || 1, TILE_G = 5;
+        for (const slot of ['map', 'normalMap', 'roughnessMap']) {
+          if (bm[slot]) {
+            bm[slot] = bm[slot].clone();
+            bm[slot].repeat.set(Math.max(1, Math.round(wM / TILE_G)), Math.max(1, Math.round(dM / TILE_G)));
+            bm[slot].needsUpdate = true;
+          }
+        }
+      }
+    } catch (e) {}
+  }
+  m.material = bm; m.material.needsUpdate = true;
+  m.userData.pbrDressed = true;
+  return true;
+}
+
+/* الميشات اللي بتوصل بعد الـpass الأول. نفس الدالة ونفس القاعدة (pbrOwnsMesh)، مش قاعدة تانية. */
+export function dressLateMeshes(list) {
+  const L = list || (LAST_CTX && LAST_CTX.worldMeshes);
+  if (!L || !L.length) return 0;
+  let n = 0;
+  for (const m of L) { try { if (dressMeshPBR(m, L)) n++; } catch (e) {} }
+  if (n) { try { console.log('[world] late PBR dressed:', n); } catch (e) {} }
+  return n;
+}
+
 export function buildMapGeometry(ctx, j) {
+  LAST_CTX = ctx;
   try { spaceOutBuildings(j); } catch (e) {}
   try { trimWallsOutOfBuildings(j); } catch (e) {}
   try { clearTreesInBuildings(j); } catch (e) {}
@@ -2734,45 +2790,11 @@ export function buildMapGeometry(ctx, j) {
     if (geos.length > 1) for (const g of geos) g.dispose();
   }
 
-  // ٧٨٦: لو خامات PBR موجودة، نرقّي ماتيريال الميشات المدمجة مرة واحدة
-  pbrProbe().then(on => {
-    if (!on) return;
+  // ٧٨٦ / ٩١١: الـpass الأول بيلفّ على القايمة كلها بنفس دالة التلبيس اللي التلبيس المتأخر بيستخدمها
+  pbrProbe().then(on2 => {
+    if (!on2) return;
     let n = 0;
-    for (const m of ctx.worldMeshes) {
-      const k = m && m.userData && m.userData.kind;
-      if (!k || !pbrOwnsKind(k)) continue;   // ٩١٠: نفس القاعدة اللي lighting بتستوردها   // ٨٩٥: الفتحات مادة مسطّحة مقصودة
-      const nm = pbrMaterial(k);
-      // ٨٨٠: نسخة للميش المدمج بس، مفعّل عليها vertexColors عشان تظليل التلامس يعدّي.
-      // اللون في الفيرتكس أبيض × المعامل، والـtint بيفضل في المادة زي ما هو — فاللون النهائي
-      // = تكستشر × tint × معامل، ومتوسطه زي الأول بالظبط.
-      // ٨٨٩: والأرض/الطرق كمان بتاخد clone، عشان repeat يتبلّط كل ٥م (كان repeat=1 على أرض ٢٠٠م).
-      if (nm) {
-        const bm = nm.clone();
-        bm.vertexColors = geomHasColors(m.geometry);   // ٩٠٢: مش true على العمى — الميش المفرد مالوش ألوان
-        if (GRIME_KINDS[k] && !(m.userData && m.userData.ground)) grimeHook(bm);   // ٨٩٤: نفس الهوك على مسار PBR
-        // ٨٨٨: الـUV بقى بالمتر في الميش المدمج، فتكستشر الحيطة repeat = 1
-        for (const slot of ['map', 'normalMap', 'roughnessMap']) {
-          if (bm[slot] && !(m.userData && m.userData.ground)) { bm[slot] = bm[slot].clone(); bm[slot].repeat.set(1, 1); bm[slot].needsUpdate = true; }
-        }
-        if (bm.normalScale) bm.normalScale.set(0.45, 0.45);
-        if (m.userData && m.userData.ground) {
-          try {
-            const gp = m.geometry && m.geometry.parameters;
-            if (gp) {
-              const wM = gp.width || 1, dM = gp.depth || gp.height || 1, TILE_G = 5;
-              for (const slot of ['map', 'normalMap', 'roughnessMap']) {
-                if (bm[slot]) {
-                  bm[slot] = bm[slot].clone();
-                  bm[slot].repeat.set(Math.max(1, Math.round(wM / TILE_G)), Math.max(1, Math.round(dM / TILE_G)));
-                  bm[slot].needsUpdate = true;
-                }
-              }
-            }
-          } catch (e) {}
-        }
-        m.material = bm; m.material.needsUpdate = true; n++;
-      }
-    }
+    for (const m of ctx.worldMeshes) { try { if (dressMeshPBR(m, ctx.worldMeshes)) n++; } catch (e) {} }
     try { console.log('[world] PBR materials applied:', n); } catch (e) {}
   }).catch(() => {});
 
@@ -2834,3 +2856,6 @@ export function surfaceAt(boxes, groundMat, x, z) {
   }
   return groundMat;
 }
+
+/* ٩١١: أبواب interiors (والعربيات واللوت) بتتدفع في worldMeshes بعد الـpass الأول — بنلبّسها هنا. */
+try { if (EV && EV.MAP_LOADED) on(EV.MAP_LOADED, () => { setTimeout(() => { try { dressLateMeshes(); } catch (e) {} }, 0); }); } catch (e) { /* ignore */ }
