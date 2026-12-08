@@ -400,7 +400,7 @@ const S = {
   // ٩١٩: ١٦:٢٤ ← ١٣:٣٠. عند ٢٥.٢° حيطة ٦.٨م كانت بترمي ١٤.٤م والشارع ٨.٥م — كل شارع في البلدة
   // كان في الضل بعد الظهر، والبلدة بتقرا داكنة ومسطحة رغم إن المباني بقت حقيقية. عند ٥٧.٣°
   // الظل ٤.٣٧م (٦٤٪ من ارتفاع الحيطة) وفيه ٤.١٣م مضيئة في نص الشارع: كتلة وشكل، وشارع يتشاف.
-  hour: 13.5, cycleMin: 0, hour0: 13.5, hdriSign: 1,
+  hour: 8.68, cycleMin: 0, hour0: 8.68, hdriSign: 1,
   sunDir: new THREE.Vector3(0, 1, 0),
   queue: [], processed: new WeakSet(),
   meshes: 0, texCount: 0,
@@ -906,7 +906,7 @@ export function litKFor(mapId) {
      الرفع موزّع: محيط ٠٫٤٠ (أرضية)، هيمي ٠٫٧٥ (سما/أرض = تدرّج مش مسطّح)،
      والفيل الاتجاهي (S.fill، مش بياخد ظل) ×٦ عشان الوشوش الرأسية يبقى فيها شكل مش فلات.
      الإجمالي مع المالئ ~١٫٠٧ — لسه أقل من ١٫٩٧٨ اللي كان مسطّح. */
-  return { saha, ambK: saha ? 0.34 : 1, hemiK: saha ? 0.60 : 1, sunK: saha ? 1.15 : 1, fillK: saha ? 6.0 : 1, sky: saha };
+  return { saha, ambK: saha ? 0.34 : 1, hemiK: saha ? 0.60 : 1, sunK: saha ? 1.15 : 1, fillK: saha ? 4.2 : 1, sky: saha };
 }
 function applyTOD(h) {
   S.hour = h;

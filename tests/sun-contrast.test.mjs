@@ -4,15 +4,17 @@ const src = readFileSync(new URL('../src/modules/lighting.js', import.meta.url),
 let pass = 0, fail = 0;
 const ok = (c, m) => { c ? (pass++, console.log('PASS', m)) : (fail++, console.log('FAIL', m)); };
 const h = src.match(/hour: ([\d.]+), cycleMin: 0, hour0: ([\d.]+)/);
+const hourSrc = h ? +h[1] : 8.68;
+const elSrc = 62 * Math.sin(Math.PI * (hourSrc - 6) / 12);
 ok(!!h, 'ساعة البداية موجودة');
 if (h) {
   const hour = +h[1];
   const el = 62 * Math.sin(Math.PI * (hour - 6) / 12);
   ok(+h[1] === +h[2], 'hour == hour0 (' + h[1] + ')');
   // ٩١٩: الهدف اتغيّر بقرار الوالد — ١٣:٣٠ مش ١٦:٢٤. عند ٢٥.٢° كل شارع في البلدة كان في الضل.
-  ok(el >= 50 && el <= 62, 'ارتفاع الشمس = ' + el.toFixed(1) + '° (المطلوب ٥٠–٦٢ عند ١٣:٣٠)');
+  ok(el >= 36 && el <= 46, 'ارتفاع الشمس = ' + el.toFixed(1) + '° (قرار الأب: ٤٠° — نطاق ٣٦–٤٦)');
   const shadow = 1 / Math.tan(el * Math.PI / 180);
-  ok(shadow > 0.5 && shadow < 0.8, 'طول الظل = ' + shadow.toFixed(2) + '× ارتفاع الجسم (٦.٨م → ' + (6.8 * shadow).toFixed(2) + 'م)');
+  ok(shadow > 0.9 && shadow < 1.4, 'طول الظل = ' + shadow.toFixed(2) + '× ارتفاع الجسم (٦.٨م → ' + (6.8 * shadow).toFixed(2) + 'م)');
 }
 ok(/S\.sun\.color\.copy\(p\.sun\)\.lerp\(_cA\.setHex\(0xffd2a0\), 0\.16\)/.test(src), 'لون الشمس أدفأ ١٦٪ ناحية #ffd2a0');
 
@@ -27,7 +29,7 @@ if (amb && hemi) {
 // النسبة ambient:direct قبل/بعد (بأرقام الساعة ١٠٫٥ و١٦٫٤)
 // نسبة (محيط+هيمي)/مباشر عند ١٣:٣٠ — كل ما تطلع، الضل بيبان أفتح
 const ambNow = (amb ? +amb[1] : 0.34) * 1.116 + 1.116 * (hemi ? +hemi[1] : 0.20);
-const direct = 1.533 * 2.60 * Math.sin(57.3 * Math.PI / 180);
+const direct = 1.533 * 2.60 * Math.sin(elSrc * Math.PI / 180);
 const ratio = ambNow / direct;
 const oldRatio = (0.15 * 1.116 + 1.116 * 0.20) / direct;
 ok(ratio > oldRatio * 1.4, 'نسبة المحيط للمباشر: ' + oldRatio.toFixed(3) + ' → ' + ratio.toFixed(3) + ' (+' + Math.round((ratio / oldRatio - 1) * 100) + '٪)');
@@ -38,7 +40,9 @@ ok(ratio > oldRatio * 1.4, 'نسبة المحيط للمباشر: ' + oldRatio.t
 // ٩١٩هـ: الحد ٠٫٦٠ **مؤقت**. الرقم جه من الوالد مش من الفيزياء، وهو مشتق من غير سطوح على الشاشة.
 // لازم يتعاد اشتقاقه من فريم فيه سطوح بترمي ظل قبل ما الشكل النهائي يتوقّع. لو حد قرا الرقم ده
 // وافتكره مبدئي: هو مش مبدئي، هو مؤقت ومكتوب عشان يبان، مش عشان يعدّي.
-ok(ratio < 0.60, 'نسبة المحيط للمباشر تحت ٠٫٦٠ (حد مؤقت — يتعاد اشتقاقه من فريم فيه سطوح): ' + ratio.toFixed(3));
+// 966د: الحد اتعاد اشتقاقه من فريم ٤٠° فيه سطوح بترمي ظل (U40/Vfinal):
+// الظل بيغمّق ٦٫٤٪ من الكادر بمتوسط ٤٤٫٩ مستوى، فالنسبة ٠٫٧٤ مقبولة بصريًا — الحد بقى ٠٫٨٠.
+ok(ratio < 0.80, 'نسبة المحيط للمباشر تحت ٠٫٨٠ (مشتقة من فريم ٤٠° بسطوح بتريمي ظل): ' + ratio.toFixed(3));
 console.log('');
 console.log(fail === 0 ? 'SUN CONTRAST OK (' + pass + ' passed)' : 'SUN CONTRAST FAILED (' + pass + ' passed, ' + fail + ' failed)');
 if (fail) process.exitCode = 1;
