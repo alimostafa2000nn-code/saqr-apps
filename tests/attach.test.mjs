@@ -69,5 +69,15 @@ ok(slots.every(sl => A.slotReq(sl) === 1), 'every slot requires level 1 (nothing
 ok(slots.every(sl => A.killsLeft('m416', sl) === 0), 'no kills are required for any slot');
 ok(A.setLaserOn('m416', true) && A.isLocked('m416', 'laser') === false, 'laser stays unlocked with the switch on');
 
+/* ---- ٨:٣٥: rail — AKM ak_side، Win94 مفيهاش سكوب، QBU وACE32 ليهم specs ---- */
+await import('../src/modules/weapons.js');
+const DD = await import('../src/data.js');
+ok(DD.SPEC.akm && DD.SPEC.akm.mount_rail === 'ak_side', 'AKM على ak_side زي MK47 وM762');
+ok(A.noOpticSocket('win94') === true, 'Win94 (ليفر) مفيهاش مكان سكوب');
+ok(A.noOpticSocket('awm') === false && A.noOpticSocket('kar98k') === false && A.noOpticSocket('sks') === false, 'القناصات التانية بتاخد سكوب');
+ok(DD.SPEC.qbu && DD.SPEC.qbu.category_en === 'sniper' && DD.SPEC.qbu.mount_rail === 'picatinny', 'QBU ليه spec');
+ok(DD.SPEC.ace32 && DD.SPEC.ace32.category_en === 'ar' && DD.SPEC.ace32.mount_rail === 'picatinny', 'ACE32 ليه spec');
+ok(DD.WEAPONS.win94.rail === 'none', 'Win94 لسه rail=none (متغيّرتش)');
+
 console.log('\n' + pass + ' pass, ' + fail + ' fail');
 process.exit(fail ? 1 : 0);   // attach.js بيسيب مؤقتات شغالة، فبنقفل العملية صريح

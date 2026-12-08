@@ -149,7 +149,9 @@ function effects(id) {
   if (_EC.key === key && _EC.val) return _EC.val;
   const sp = SPEC[id] || {};
   const cat = sp.category_en || '';
-  const bolt = sp.mount_rail === 'bolt_scope' || cat === 'sniper';
+  // ٨:٣٥: ليفر Win94 فئتها قناصة بس مفيهاش مكان تركيب (rail=none): مش بولت، فمرفقات البولت متتحسبش عليها
+  const rail = sp.mount_rail || base.rail || '';
+  const bolt = rail === 'bolt_scope' || (cat === 'sniper' && rail !== 'none');
   const tube = cat === 'shotgun' || bolt;
   const m = { spreadH: 1, spreadV: 1, recoil: 1, recoilH: 1, recover: 1, range: 1, magMul: 1, reloadMul: 1 };
   let flash = 1, flashOpacity = 1;
@@ -453,8 +455,17 @@ function countSpots() {
   return n;
 }
 
+export function noOpticSocket(id) {
+  const sp = SPEC[id] || {}, w = WEAPONS[id] || {};
+  const rail = sp.mount_rail || w.rail || 'none';
+  const cat = sp.category_en || w.cat || '';
+  return cat === 'sniper' && rail === 'none';
+}
+
 function fits(id, slot) {
   const list = fitsFor(SPEC[id] || {}, WEAPONS[id] || {});
+  // بندقية ليفر (قناصة من غير rail): مفيش سكوب ولا أي عدسة تتعرض عليها
+  if (slot === 'optic' && noOpticSocket(id)) return [];
   if (slot === 'optic') return OPTIC_ORDER.filter(o => list.indexOf(o) >= 0);
   if (slot === 'light') return ['flashlight'];          // الكشاف بيركب على أي سلاح
   return list.filter(a => SLOT_OF[a] === slot);
