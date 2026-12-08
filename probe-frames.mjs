@@ -26,7 +26,7 @@ try{
       if(MODE==='tps'){ try{ window.__VIEW.set('tps'); }catch(e){} }
       else { try{ window.__VIEW.set('fps'); }catch(e){} }
       out.ads=window.__PLAYER.P.ads;
-      const P=window.__PLAYER.P; out.pos=[Math.round(P.x),Math.round(P.z)]; out.chars=!!window.__CHARS; out.charsErr=window.__CHARSERR||null; out.mapinfo=(window.__MAPINFO?window.__MAPINFO():null); out.view=(window.__VIEW?window.__VIEW.get():null);
+      const P=window.__PLAYER.P; out.pos=[Math.round(P.x),Math.round(P.z)]; out.chars=!!window.__CHARS; out.charsErr=window.__CHARSERR||null; out.mapinfo=(window.__MAPINFO?window.__MAPINFO():null); out.nrmfix=(window.__NRMFIX||null); out.bots=(window.__BOTS?window.__BOTS.length:null); out.view=(window.__VIEW?window.__VIEW.get():null);
       const names=[]; window.__WS.traverse(o=>{ if(o.name && names.length<80) names.push(o.name); });
       out.names=names;
     }catch(e){ out.err=String(e).slice(0,120); }
