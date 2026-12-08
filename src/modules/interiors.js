@@ -273,7 +273,8 @@ function parts(b, out) {
     push(-W / 2 + out / 2, ly, 0, out, h, D + out, col, false, mat || 'trim');           // شمال
   };
   // ١) بلاطة الأساس — ٠.٤٨م داكنة حوالين المبنى، مقطوعة عند البابين
-  const plinth = (a, bb, lz, d) => push((a + bb) / 2, 0.24, lz, bb - a, 0.48, d, trimD, false, 'trim');
+  const plinthD = shade(color, 0.84);   // ٨٦٤: كان trimD = 0.62 → شريطة سودة
+  const plinth = (a, bb, lz, d) => push((a + bb) / 2, 0.24, lz, bb - a, 0.48, d, plinthD, false, 'plinth');
   const segF = (W - DOOR) / 2;
   plinth(-W / 2 - OUT, -DOOR / 2, D / 2 + OUT / 2, T + OUT);
   plinth(DOOR / 2, W / 2 + OUT, D / 2 + OUT / 2, T + OUT);
@@ -1182,7 +1183,10 @@ function build(ctx) {
     wallGeo.setAttribute('color', new THREE.Float32BufferAttribute(ca, 3));
   }
 // ٨٥٣: ٦×٣ على حيطة ١٠م كان بيصغّر الحبيبات لحد ما الوش يبان مسطح — بقى ٢×١
-  const wallMat = new THREE.MeshLambertMaterial({ map: tex(wallCanvas(), 2, 1), emissive: 0x000000, emissiveIntensity: 0, vertexColors: true });
+  const wallMat = new THREE.MeshLambertMaterial({ map: tex(wallCanvas(), 1, 1), emissive: 0x000000, emissiveIntensity: 0, vertexColors: true });
+  // ٨٦٤: بلاطة الأساس كانت بتستخدم trimMat (tex_pavement، تباين ١١٢ وحواف ٢٥٫٤) بلون trimD=0.62
+  // → ألابيدو ٠٫٣٣ بتباين عالي = الشريطة السودة اللي تحت كل حيطة. بقت مادة لوحدها بستوكو.
+  const plinthMat = new THREE.MeshLambertMaterial({ map: tex(wallCanvas(), 1, 1), emissive: 0x000000, emissiveIntensity: 0, vertexColors: true });
   const slabMat = new THREE.MeshLambertMaterial({ map: tex(slabCanvas(), 4, 4), emissive: 0x000000, emissiveIntensity: 0 });
   const lampMat = new THREE.MeshBasicMaterial({ color: 0xffe6b0 });
   const doorMat = new THREE.MeshLambertMaterial({ color: 0x8a5f36, emissive: 0x000000, emissiveIntensity: 0 });
@@ -1194,13 +1198,18 @@ function build(ctx) {
   const gwinMat = new THREE.MeshLambertMaterial({ color: 0x39434f, emissive: 0x000000, emissiveIntensity: 0 });
   const ld = new THREE.TextureLoader();
   const swap = (mat, url, rx, ry) => { try { ld.load(url, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace; mat.map = t; mat.needsUpdate = true; }, undefined, () => { }); } catch (e) { } };
-  swap(wallMat, 'assets/env/tex/tex_brick.jpg', 2, 1);   // ٨٥٣: نفس السبب — تكرار أقل = حبيبات أكبر
+  // ٨٦٤: الحيطة كانت tex_brick.jpg — تباين ١٨٨ (المونة شبه سودة) وحواف عالية التردد ١٦٫٦،
+  // وبـrepeat ٢×١ الطوب بيقرا صاج مموّج من مسافة اللاعب. tex_concrete: تباين ٤١، حواف ٧٫٧،
+  // متوسط (194,195,193) محايد. repeat ١×١ = نسخة واحدة لكل وش حيطة → مفيش تكرار باين.
+  swap(wallMat, 'assets/env/tex/tex_concrete.jpg', 1, 1);
+  swap(plinthMat, 'assets/env/tex/tex_brick_stucco.jpg', 1, 1);
   swap(slabMat, 'assets/env/tex/tex_concrete_worn.jpg', 6, 6);
   swap(trimMat, 'assets/env/tex/tex_pavement.jpg', 3, 3);
   swap(tileMat, 'assets/env/tex/tex_pavement.jpg', 6, 4);
   swap(woodMat, 'assets/env/tex/tex_wood_dark.jpg', 1, 1);
 
   const wallsArr = all.filter(p => (p.mat === 'wall' || p.mat === 'frame' || p.mat === 'furn') && !p.noVisual);
+  const plinthArr = all.filter(p => p.mat === 'plinth' && !p.noVisual);
   const slabsArr = all.filter(p => p.mat === 'slab');
   const trimArr = all.filter(p => p.mat === 'trim' && !p.noVisual);
   const tileArr = all.filter(p => p.mat === 'tile');
@@ -1224,7 +1233,12 @@ function build(ctx) {
       pos.set(p.x, p.y, p.z); sc.set(p.w, p.h, p.d);
       m.compose(pos, q, sc);
       im.setMatrixAt(i, m);
-      if (im.setColorAt) im.setColorAt(i, new THREE.Color(0xc08150).lerp(new THREE.Color(p.c), 0.35));
+      // ٨٦٤: كان 0xc08150 (برتقالي دافي) — ده اللي كان بيصبغ الحيطة طوب. بقى محايد فاتح،
+      // وتمويه ±٦٪ من موضع القطعة (نفس فكرة الماكرو في الرمل) عشان مفيش وشين متطابقين.
+      if (im.setColorAt) {
+        const _j = 0.94 + 0.12 * (Math.abs(Math.sin((p.x * 12.9898 + p.z * 78.233) + p.y * 3.7)) % 1);
+        im.setColorAt(i, new THREE.Color(0xd6d0c4).lerp(new THREE.Color(p.c), 0.30).multiplyScalar(_j));
+      }
     });
     im.instanceMatrix.needsUpdate = true;
     if (im.instanceColor) im.instanceColor.needsUpdate = true;
@@ -1238,6 +1252,7 @@ function build(ctx) {
   const imC = make(cratesArr, crateMat, 'crate');
   if (imC) imC.userData.kind = 'wood';
   const imT = make(trimArr, trimMat, 'trim');
+  const imPl = make(plinthArr, plinthMat, 'plinth');
   const imTi = make(tileArr, tileMat, 'tile');
   const imWd = make(woodArr, woodMat, 'wood');
   const imGw = make(gwinArr, gwinMat, 'gwin');
