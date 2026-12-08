@@ -26,15 +26,28 @@ const DOOR = 2.6;                              // فتحة الباب الأما
 const BDOOR = 1.5;                             // فتحة الباب الخلفي (المدخل التاني)
 const FLOOR_Y = 0.16;                          // سطح الأرضية من جوه
 const ROOF_Y = 3.4;                            // سطح السطح من فوق
-const STEPS = 10;
+const STEPS = 10;                              // ٩٠٥: لسه مستخدمة في ثوابت الموديول بس، السلم بقى مشتق
 const RISE = (ROOF_Y - FLOOR_Y) / STEPS;       // 0.324م — أقل من خطوة المحرك 0.45
 const TREAD = 0.45;
+/* ٩٠٥: خطوة المحرك — أقصى ارتفاع قايمة اللاعب بيطلعها. السلم الداخلي كان ١٠ درجات ثابتة،
+   فالقايمة = (ارتفاع السقف − ٠٫١٦)/١٠: البيت ٠٫٣٢٤ لكن البرج ٠٫٦٦٤ — يعني سلم البرج
+   (أطول مبنى في القرية، وله سلم فعلي) مستحيل يتطلع. العدد بقى مشتق من ارتفاع السقف
+   زي سلم الحريق (n = max(15, ceil(ROOF_Y2/0.45))) بدل ما يكون ثابت. */
+export const STEP_MAX = 0.45;
+export function stairSpec(V) {
+  const from = FLOOR_Y, to = V.h + 0.2;                    // ROOF_Y2 = H + 0.2
+  const n = Math.max(2, Math.ceil((to - from) / STEP_MAX));
+  const rise = (to - from) / n;
+  const zTop = 3.0, zHole = -1.5;                          // حدود فتحة السلم في السقف (hz1..hz0)
+  const tread = Math.min(TREAD, (zTop - zHole) / n);       // السلم لازم يخلص جوه الفتحة مش تحت السقف
+  return { n, rise, tread, roofY: to };
+}
 const MAX_HOUSES = 22;
 const MIN_SEP = 26;                            // أقل مسافة بين مجمعين
 
 /* أنواع المباني — كل نوع له مقاسه وبابه وشبابيكه وتفاصيله.
    النوع الأول هو الأساس اللي الاختبارات بتفترضه. */
-const VARIANTS = [
+export const VARIANTS = [
   { id: 'house2', w: 11, d: 8, h: 3.2, door: 2.6, bdoor: 1.5, part: true, stair: true, fire: true, win: [-1.9, 1.9] },
   { id: 'house1', w: 13, d: 9, h: 3.6, door: 2.8, bdoor: 1.6, part: false, stair: false, fire: false, win: [-2.4, 0, 2.4] },
   { id: 'store', w: 17, d: 11, h: 5.2, door: 4.2, bdoor: 2.2, part: false, stair: false, fire: false, win: [-3.6, -1.2, 1.2, 3.6] },
@@ -247,17 +260,18 @@ function parts(b, out) {
 
   // ---------------- السلم الداخلي ----------------
   if (V.stair) {
-    const rise = (ROOF_Y2 - FLOOR_Y) / STEPS;
+    const ST = stairSpec(V);
+    const rise = ST.rise, nSteps = ST.n, tread = ST.tread;
     const sx0 = -W / 2 + 1.2;
-    for (let i = 0; i < STEPS; i++) {
+    for (let i = 0; i < nSteps; i++) {
       const top = FLOOR_Y + (i + 1) * rise;
-      const z0 = 3.0 - i * TREAD;
-      push(sx0, top / 2, z0 - TREAD / 2, 2.4, top, TREAD, shade(color, C.floor * 0.94), false, 'slab', top);
+      const z0 = 3.0 - i * tread;
+      push(sx0, top / 2, z0 - tread / 2, 2.4, top, tread, shade(color, C.floor * 0.94), false, 'slab', top);
     }
-    for (let i = 0; i < STEPS; i += 2) {
+    for (let i = 0; i < nSteps; i += 2) {
       const top = FLOOR_Y + (i + 1) * rise;
-      const z0 = 3.0 - i * TREAD;
-      push(sx0 + 1.18, top + 0.45, z0 - TREAD / 2, 0.08, 0.9, 0.08, fc2, false, 'frame');
+      const z0 = 3.0 - i * tread;
+      push(sx0 + 1.18, top + 0.45, z0 - tread / 2, 0.08, 0.9, 0.08, fc2, false, 'frame');
     }
   }
 
