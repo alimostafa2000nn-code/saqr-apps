@@ -37,13 +37,13 @@ ok(d.filter(w => Math.abs(w.size[0] - 0.22) < 1e-6).length === 4, 'أعمدة ا
 const d15 = det([7.6, 3.4, 9.2], 1.5);
 ok(JSON.stringify(d15.map(w => w.size)) === JSON.stringify(d.map(w => w.size)), 'نفس مقاسات الفتحات على M=1.5');
 ok(/const wsh = 0\.18;/.test(src) && /put\(0, 1\.03, d \/ 2 - 0\.01/.test(src), 'الكود فيه الغمقين والباب');
-console.log('');
-console.log(fail === 0 ? 'FACADE OPENINGS OK (' + pass + ' passed)' : 'FACADE OPENINGS FAILED (' + pass + ' passed, ' + fail + ' failed)');
-if (fail) process.exitCode = 1;
-
 // ٨٨٨: الـUV بالمتر — بلاطة كل ٢٫٨م على مقاس الوش نفسه، مش ضرب واحد لكل الأوشّة
 ok(/const TILE = 2\.8;/.test(src), 'مقاس البلاطة 2.8م مكتوب في الكود');
 ok(/const dims = \[\[D_, H_\], \[D_, H_\], \[W_, D_\], \[W_, D_\], \[W_, H_\], \[W_, H_\]\];/.test(src), 'كل وش بياخد مقاسه هو (مش max(w,d) للكل)');
 ok(/map: mapFor\(kind, 1\)/.test(src), 'repeat الميش المدمج بقى 1 — الأرقام بالمتر');
 ok(/bm\.normalScale\.set\(0\.45, 0\.45\)/.test(src), 'نورمال ماب الحيطة اتخفّف');
 ok(/addBox\(ctx, batch, o, mcol\(o\.material\), o\.solid !== false, o\.material \|\| 'stone', o\.shade\)/.test(src), 'shade بيوصل للحيطان (كان بيتنسى)');
+
+console.log('');
+console.log(fail === 0 ? 'FACADE OPENINGS OK (' + pass + ' passed)' : 'FACADE OPENINGS FAILED (' + pass + ' passed, ' + fail + ' failed)');
+if (fail) process.exitCode = 1;
