@@ -16,6 +16,8 @@
 import * as THREE from 'three';
 import { register, clamp, lerp, on, EV } from '../shared.js';
 import { sandGround } from './grounddetail.js';
+// ٩٠٨: نفس تعريف world.js بالظبط — الـpassين (PBR وlighting) لازم يتفقوا على مين بيملك أي نوع.
+import { FLAT_KINDS, geomHasColors } from './world.js';
 
 // معامل التعريض: main.js بيحطه لما سماء HDRI تشتغل (بيئة HDRI بتحسب إضاءة زيادة)
 // ٨٦٩: التعريض بقى من مصدر واحد. كان فيه رقمين مختلفين لنفس الحاجة: ١٫٠٦ عند إنشاء الريندرer
@@ -460,11 +462,13 @@ function texFor(kind, size, which, repeat, aniso) {
   S.texCount++;
   return t;
 }
-function matKeyOf(kind, rep, tint) { return S.quality + '|' + kind + '|' + rep + '|' + tint; }
+// ٩٠٨: علم ألوان الفيرتكس بقى جزء من المفتاح — ميشين من نفس النوع وجيومتري مختلف
+// (واحد عنده color attribute والتاني لأ) مينفعش يتشاركوا مادة واحدة، لأن اللي بيوصل الأول بياخد الكاش.
+function matKeyOf(kind, rep, tint, vc) { return S.quality + '|' + kind + '|' + rep + '|' + tint + '|' + (vc ? 1 : 0); }
 
 // مادة واحدة بتتشارك بين كل الميشات اللي ليها نفس (النوع، التكرار، الصبغة).
 // قبل كده كل ميش كان بياخد مادة خاصة بيه = مئات المواد = تبديل حالة في كل draw call.
-function buildMat(kind, rep, surf, tint) {
+function buildMat(kind, rep, surf, tint, vc) {
   const size = S.preset.tex, aniso = S.preset.aniso;
   const map = texFor(kind, size, 'a', rep, aniso);
   let mat;
@@ -483,14 +487,17 @@ function buildMat(kind, rep, surf, tint) {
   } else {                                   // 'low': Lambert بسيط
     mat = new THREE.MeshLambertMaterial({ color: 0xffffff, map });
   }
+  // ٩٠٨: قبل كده buildMat ما كانش بيلمس vertexColors خالص، فكل ميش بيدخل هنا بيخسر تظليل
+  // التلامس اللي الـbatcher حطّه في الفيرتكس → ألابيدو مسطّح = شكل ورقي. العلم من الجيومتري نفسه.
+  mat.vertexColors = !!vc;
   if (tint) mat.color = new THREE.Color(tint);
   return mat;
 }
-function matFor(kind, rep, surf, tint) {
-  const key = matKeyOf(kind, rep, tint);
+function matFor(kind, rep, surf, tint, vc) {
+  const key = matKeyOf(kind, rep, tint, vc);
   const hit = matCache.get(key);
   if (hit) { S.matReuse++; return hit; }
-  const m = buildMat(kind, rep, surf, tint);
+  const m = buildMat(kind, rep, surf, tint, vc);
   matCache.set(key, m);
   S.newMats++;
   return m;
@@ -500,7 +507,7 @@ function clearMats() {
   matCache.clear();
 }
 // البديل الجاهز دايماً: مادة 'default' — بتتسخّن في init وبتستعمل وقت الماتش بدل ما نولّد في الفريم
-function fallbackMat() { return matFor('default', 1, SURF.default, null); }
+function fallbackMat() { return matFor('default', 1, SURF.default, null, false); }
 function nowMs() { return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(); }
 function scheduleIdle(fn) {
   if (typeof requestIdleCallback === 'function') requestIdleCallback(() => { try { fn(); } catch (e) {} }, { timeout: 900 });
@@ -530,6 +537,21 @@ function upgradeMesh(m) {
   m.castShadow = true;
   m.receiveShadow = true;
   if (m.userData && m.userData.ground) return;      // الأرض: مادتها ملك worldart/envar — بنقراها ومش بنكتبها
+  /* ٩٠٨: الميش المدمج (userData.batched من حلقة الدمج في world.js) والميش اللي مادته مكتوبة
+     ومقصودة (userData.kindOwned من interiors) — ممنوع lighting تستبدل موادهم.
+     قبل كده rescan() كان بيدفع كل worldMeshes، وupgradeMesh كان بيحطّ matFor(normKind(kind)) عليهم،
+     وnormKind بيرجّع 'default' لأي نوع مش في SURF (٩ أنواع بس). فالمظلة (awning_wood) والزجاج
+     والقماش وميش من غير نوع كانوا كلهم بياخدوا **نفس المادة** من الكاش: لون 0xffffff + كانفس
+     ALBEDO.default الحجري، وvertexColors مش متظبطة (false) — يعني ألابيدو باهت وتظليل التلامس
+     بيروح. ده كان «شكل كرتون». والـPBR pass بيتخطى FLAT_KINDS فمفيش حاجة بترجّع 0x8A6A45. */
+  if (m.userData && m.userData.kindOwned) return;   // مادة مكتوبة ومقصودة من موقع النداء (make() في interiors)
+  /* ٩٠٨: نفس قاعدة pass الـPBR (world.js:2743): الأنواع اللي في FLAT_KINDS ليها لون مسطّح
+     مقصود (المظلة، الزجاج، باب الخشب) وPBR بيتخطاها. lighting ما كانتش عارفة كده، فكانت
+     بتاخد awning_wood (بنّي 0x8A6A45) وتحوّلها 'default' حجري باهت بمادة مشتركة. */
+  {
+    const rawKind = m.userData && m.userData.kind;
+    if (rawKind && FLAT_KINDS[rawKind] != null) return;
+  }
   if (isAssetMesh(m)) return;                       // أصول GLB سايبينها زي ما هي
   const kind = normKind(m.userData && m.userData.kind, m);
   const old = m.material;
@@ -545,16 +567,17 @@ function upgradeMesh(m) {
   }
   // وقت الماتش ممنوع كانفس جديد ولا مادة جديدة على الفريم: بنحط البديل المسخّن
   // وبنأجل الترقية لوقت فراغ. ده كان سبب تجميد لحظة القتل (ميش جديد بيظهر فجأة).
+  const vc = geomHasColors(m.geometry);
   const hasCanvas = canvCache.has(kind + '|' + S.preset.tex + '|a') &&
     (S.preset.nScale <= 0 || canvCache.has(kind + '|' + S.preset.tex + '|n'));
-  if (S.live && (!hasCanvas || !matCache.has(matKeyOf(kind, rep, tint)))) {
+  if (S.live && (!hasCanvas || !matCache.has(matKeyOf(kind, rep, tint, vc)))) {
     m.material = fallbackMat();
     S.deferred.push(m);
     S.upgradesLive++;
     S.meshes++;
     return;
   }
-  const mat = matFor(kind, rep, surf, tint);
+  const mat = matFor(kind, rep, surf, tint, vc);
   m.material = mat;
   S.meshes++;
 }
