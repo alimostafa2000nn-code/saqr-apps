@@ -186,13 +186,16 @@ function aim(){   /* ٢٢:٠٣: الـADS القديم كان eA=(0,0,0) — د�
                      والموديل كان بيختفي من الفريم بالكامل (مقيس: نفس الموديل بيرجع يترسم
                      أول ما الدوران يبقى غير صفر). القيم دي اتظبطت بالقياس: الشعيرة الخلفية
                      (rear_sight_point من المانيفست) بتسقط على (206,457) = نص الشاشة بالظبط. */
-  eA.set(0.24,0.30,0.06);
-  pA.set(-0.002,-0.054,-0.55);
+  eA.set(0.18,0.22,0.06);
+  pA.set(-0.004,-0.049,-0.235);
 }
 
 
 /* ٢١:١٨: العدسة المركّبة فعلاً على السلاح (بصيغة scopemap) أو null.
    دي الحقيقة الوحيدة اللي فتح السكوب وإخفاء الموديل بيعتمدوا عليها. */
+/* ٢٣:١٥: red dot / holo مش سكوب مكبّر — في ببجي السلاح بيفضل ظاهر معاهم.
+   قبل كده كان أي عدسة بتخفي الموديل وتفتح طبقة سكوب، فالكادر كان بيطلع فاضي. */
+function opticMagnified(id){return !!id&&id!=='red_dot'&&id!=='holo'}
 function fittedOptic(id){
   try{const a=(typeof get==='function')?get('attach'):null;const g=a&&a.get?a.get(id):null;const o=g&&g.optic;
     if(!o)return null;const i=String(o).replace(/^scope_/,'');return (sm.has?sm.has(id,i):true)?i:null}catch(e){return null}
@@ -1192,7 +1195,7 @@ function step(dt){
      وفي ١٦:٩ (١٫٧٨) و٢٫٢٢. من غير كده السلاح بيقرب من النص في الكادر العريض. */
   const kAx=Math.min(3.0,Math.max(1,_asp/0.45));
   gun.position.lerpVectors(pH,pA,t);
-  gun.position.x*=kA*kAx; gun.position.y*=kA;
+  gun.position.x*=kA*(1+(kAx-1)*(1-t)); gun.position.y*=kA;
   gun.rotation.set(eH.x+(eA.x-eH.x)*t,eH.y+(eA.y-eH.y)*t,eH.z+(eA.z-eH.z)*t);
   gun.scale.setScalar((sH+(sA-sH)*t)*kA);
   try{
@@ -1221,10 +1224,10 @@ function step(dt){
   }catch(e){}
   if(W.reloading){const k=1-Math.max(0,(W.reloadEnd-now)/(W.reloadDur*1000||1));
     gun.position.y-=.09*Math.sin(k*Math.PI);gun.rotation.z+=.35*Math.sin(k*Math.PI)}
-  const _opt=fittedOptic(W.id);
+  const _opt=fittedOptic(W.id), _mag=opticMagnified(_opt);
   const _sc=scopes.isOpen();
-  if(_sc&&!_opt)scopes.close();              // مفيش عدسة ⇒ مفيش سكوب، مهما اللي فتحه
-  if(gun)gun.visible=!(_sc&&!!_opt) && !(VIEW==='tps' && !P.ads && !P.dead);
+  if(_sc&&!_mag)scopes.close();              // مفيش عدسة مكبّرة ⇒ مفيش سكوب، مهما اللي فتحه
+  if(gun)gun.visible=!(_sc&&_mag) && !(VIEW==='tps' && !P.ads && !P.dead);
   if(!_sc){let _fv=FOVBASE-t*10;try{const CB=CBAPI();if(CB&&CB.adsFov)_fv=CB.adsFov(FOVBASE,t)}catch(e){}cam.fov=_fv;cam.updateProjectionMatrix();}
   // ---- كاميرا الشخص الثالث (زي ببجي): الكاميرا ورا اللاعب، والتصويب بيرجّعها أول شخص ----
   const tpsOn = VIEW === 'tps' && !P.ads && !(function(){try{return scopes.isOpen()}catch(e){return false}})() && !P.dead;
@@ -1292,7 +1295,7 @@ function step(dt){
   if((P.ads?1:0)!==prevAds){prevAds=P.ads?1:0;sfx.ads(W.id,!!P.ads);
     /* ٢١:١٠: السكوب يفتح بس لما يكون فيه عدسة مركّبة فعلاً. قبل كده كان بيفتح على طول
        (adsScope بيرجّع أول عدسة بيدعمها السلاح) وده كان بيخفي الموديل حتى من غير عدسة. */
-    if(P.ads){const _fit=fittedOptic(W.id);if(_fit)scopes.open(_fit);else scopes.close()}else scopes.close()}
+    if(P.ads){const _fit=fittedOptic(W.id);if(_fit&&opticMagnified(_fit))scopes.open(_fit);else scopes.close()}else scopes.close()}
 }
 
 // ---------------- input ----------------
