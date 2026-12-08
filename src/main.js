@@ -68,7 +68,7 @@ import {setProgress as loadProgress} from './modules/loadingscreen.js';   // ش�
 // botselect: الملف عمره ما وصل الفرع (كان بيوقف الـbuild). شاشة البوتات موجودة أصلاً في menu.js (العدد 2-20 + 5 مستويات)
 // import './modules/botselect.js';
 import {initHud as initPhud, updateHud as updatePhud, pushKill, setScore as hudSetScore, setTimer as hudSetTimer} from './ui/hud.js';
-import {P, setup as setupPlayer, move as playerMove, tickRespawn, damage as damagePlayer, toggleCrouch, toggleProne, jump, holdAction} from './modules/player.js';
+import {P, PEEK, setup as setupPlayer, move as playerMove, tickRespawn, damage as damagePlayer, toggleCrouch, toggleProne, jump, holdAction} from './modules/player.js';
 import {W, setup as setupWeapons, equip, switchSlot, reload as wReload, giveAmmo, takeWeapon} from './modules/weapons.js';
 function reload(){ try{af.reload(W.id)}catch(e){} return wReload(); }
 
@@ -1445,6 +1445,8 @@ function step(dt){
     if (tpsOn) {
       pm.position.set(P.x, P.y - 1.7 - (pm.userData.baseY || 0), P.z);
       pm.rotation.y = P.yaw + Math.PI;
+      // الميل: الجسم بيلف حول رجليه (roll) فالصدر والراس يطلعوا من الغطا من غير ما القدمين تتزحلق
+      pm.rotation.z = -(P.peekK || 0) * PEEK.roll;
       // الكليب حسب الحالة: قرفصاء / تصويب / جري / مشي / وقوف
       const rig = pm.userData && pm.userData.rig;
       if (rig && rig.mixer) {
@@ -1486,9 +1488,14 @@ function step(dt){
     // فالـlerp ده بيمسك لحظة الخروج من التصويب والرجوع للكاميرا الخلفية.
     const SIDE = 0.45 * (1 - Math.max(0, Math.min(1, mix || 0))) + (_cd.side || 0);
     const _sy = Math.sin(P.yaw + _yo), _cw = Math.cos(P.yaw + _yo);
-    let cx = P.x + _sy * dist * Math.cos(P.pitch) + _cw * SIDE;
-    let cz = P.z + _cw * dist * Math.cos(P.pitch) - _sy * SIDE;
+    /* الميل: الكاميرا تتحرك مع الجسم يمين/شمال (نفس متجه يمين الكاميرا (_cw,-_sy))
+       وهدف النظر بيتزح معاها بنفس المقدار ⇒ اتجاه التصويب يفضل موازي والطلقة تطلع
+       من مكان الميل (shoot() بياخد الأصل والاتجاه من الكاميرا). */
+    const _pk = P.peekK || 0, _pkOff = _pk * PEEK.off;
+    let cx = P.x + _sy * dist * Math.cos(P.pitch) + _cw * (SIDE + _pkOff);
+    let cz = P.z + _cw * dist * Math.cos(P.pitch) - _sy * (SIDE + _pkOff);
     let cy = feet + 1.95 + (_cd.up || 0) - Math.sin(P.pitch) * dist;
+    if ((P.slideT || 0) > 0) cy -= 0.18;   // الكاميرا تنزل مع الزحلقة
     try {
       const hitD = camOccRay(P.x, headY, P.z, cx, cy, cz);
       if (hitD >= 0 && hitD < dist) {
@@ -1503,7 +1510,11 @@ function step(dt){
       cx = P.x + (cx - P.x) * 0.6; cz = P.z + (cz - P.z) * 0.6; cy = headY + (cy - headY) * 0.6;
     }
     cam.position.set(cx, cy, cz);
-    cam.lookAt(P.x - _sy * Math.cos(P.pitch) * 20, feet + 1.90 + Math.sin(P.pitch) * 20, P.z - _cw * Math.cos(P.pitch) * 20);
+    cam.lookAt(P.x - _sy * Math.cos(P.pitch) * 20 + _cw * _pkOff,
+                feet + 1.90 + Math.sin(P.pitch) * 20,
+                P.z - _cw * Math.cos(P.pitch) * 20 - _sy * _pkOff);
+    // لف خفيف للكاميرا مع الميل (ببجي بتميل الشاشة شوية) — بعد lookAt عشان ميتلغي
+    if (_pk) cam.rotateZ(-_pk * PEEK.camRoll);
     /* لزقت في اللاعب (حيطة وراه) ⇒ نخفي الموديل ونرجّع السلاح بدل ما الراس تغطي الشاشة */
     const _camD = Math.hypot(cx - P.x, cz - P.z);
     if (pm && _camD < 1.15) { pm.visible = false; if (gun && !_sc) gun.visible = true; }

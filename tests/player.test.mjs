@@ -148,7 +148,8 @@ ok('٧٦٠: الزرار بيبدأ التزحلق', slide() === 1);
 ok('٧٦٠: التزحلق في وضع القعود مش الانبطاح', P.crouch === 1 && P.prone === 0);
 const d0 = { x: P.x, z: P.z };
 let moved = 0;
-for (let i = 0; i < 40; i++) moved += move(0.016, env({}));
+/* ٩:٤٩: مدة الزحلقة بقت ٩٠٠ms (قرار المنتج) ⇒ ٦٠ فريم × ١٦ms = ٠٫٩٦ ثانية */
+for (let i = 0; i < 60; i++) moved += move(0.016, env({}));
 const dist = Math.hypot(P.x - d0.x, P.z - d0.z);
 ok('٧٦٠: الزحلقة بتتحرك من غير أي زرار (' + dist.toFixed(2) + ' م)', dist > 3);
 ok('٧٦٠: move بترجّع المسافة', moved > 3);

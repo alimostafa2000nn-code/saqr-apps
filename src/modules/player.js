@@ -76,6 +76,11 @@ function reviveHeld() { return holdActive() || squadReviving(); }
 export function toggleCrouch() {
   P.autoRun = 0;                                          // القعود بيلغي الجري التلقائي
   if (P.prone) { P.prone = 0; P.crouch = 0; return 0; }   // من الانبطاح: يقف على طول
+  /* ٩:٢٠ (طلب علي: «وانت بتجري وتقعد، خلي البتاع يتزحلق في الأرض»):
+     الزرار وانت بتجري = زحلقة، مش قعود. لازم سرعة جري فعلية مش شرط sprint flag. */
+  if (!P.crouch && P.grounded && !P.dead && (P.sprint || P.v >= MOVE.run * 0.85)) {
+    if (slide()) return 1;
+  }
   P.crouch = P.crouch ? 0 : 1;
   return P.crouch;
 }
@@ -173,7 +178,17 @@ function floorAt(x, z, feet) {
 
 // بترجّع المسافة اللي اتحركت فعلاً (عشان الخطوات)
 const DT_MIN = 0.001, DT_MAX = 0.05;
-const SLIDE = { ms: 600, cd: 900, mul: 2.4, min: 0.3 };
+const SLIDE = { ms: 900, cd: 1100, mul: 2.4, min: 0.3 };   // ٠٫٩ث (قرار ٩:٤٩)
+/* ٩:١٠ — الميل من ورا الغطا (peek). الواجهة بتكتب window.__PEEK = 'l' | 'r' | null.
+   PEEK.off = إزاحة الكاميرا والجسم بالمتر · PEEK.roll = لف الموديل بالراديان ·
+   PEEK.rate = سرعة الدخول/الرجوع (١/ث) — الرجوع ناعم مش فجأة. */
+export const PEEK = { off: 0.55, roll: 0.34, camRoll: 0.14, rate: 11 };
+export function peekTarget() {
+  const v = (typeof window !== 'undefined') ? window.__PEEK : null;
+  if (v === 'l') return -1;
+  if (v === 'r') return 1;
+  return 0;
+}
 export function move(dt, env) {
   env = env || {};
   const keys = env.keys || {}, boxes = env.boxes || [], BND = env.BND || 125;
@@ -186,6 +201,14 @@ export function move(dt, env) {
   if (!isFinite(dt) || dt <= 0) dt = DT_MIN;
   else if (dt > DT_MAX) dt = DT_MAX;
   const x0 = P.x, z0 = P.z;
+  /* الميل: مسموح واقف أو قاعد، ممنوع منبطح أو في الهوا أو ميت. */
+  {
+    let pk = peekTarget();
+    if (P.prone || !P.grounded || P.dead) pk = 0;
+    const k = P.peekK || 0;
+    const nk = k + (pk - k) * Math.min(1, dt * PEEK.rate);
+    P.peekK = (Math.abs(nk) < 0.002 && pk === 0) ? 0 : nk;
+  }
   // وزن السلاح (speedMul) + الزحف لما تكون مصاب (downSpeed)
   if (P.prone) P.crouch = 1;
   /* السرعة المستهدفة: مشي/هرولة/جري حسب مقدار العصا، وبعدها سقف الحالة (قعود/انبطاح/تصويب).
@@ -226,7 +249,7 @@ export function move(dt, env) {
     const sz = P.z - Math.cos(P.yaw) * sv * dt;
     if (isFinite(sx) && !blocked(boxes, BND, sx, P.z)) P.x = sx;
     if (isFinite(sz) && !blocked(boxes, BND, P.x, sz)) P.z = sz;
-    // خلصت الزحلقة: رجّع القعود زي ما كان (كان بيفضل قاعد للأبد)
+    // خلصت الزحلقة: يرجّع الوضع اللي كان عليه قبلها (تست ٧٦٠)
     if (P.slideT <= 0) P.crouch = P.slideCrouch0 ? 1 : 0;
     return Math.hypot(P.x - x0, P.z - z0);
   }
