@@ -37,7 +37,8 @@ const PX = arg('px', null), PZ = arg('pz', null), YAW = arg('yaw', null), PITCH 
 const LOOKAT = arg('lookat', null);            // "x,z" — نفس اصطلاح probe-tps
 const CAMYAW = arg('camyaw', null);            // درجات: الكاميرا تلف حوالي اللاعب (مش اللاعب)
 const CAMDIST = arg('camdist', null);
-const HOLD = arg('hold', null);                // ثواني إمساك W في وضعية الجري قبل التصوير          // متر: يتزاد على 3.4 — سالب = أقرب (السلاح يبان أكبر)
+const HOLD = arg('hold', null);
+const ADS = has('ads');                         // تصويب: P.ads = 1 قبل الفريم                // ثواني إمساك W في وضعية الجري قبل التصوير          // متر: يتزاد على 3.4 — سالب = أقرب (السلاح يبان أكبر)
 const LK = LOOKAT ? LOOKAT.split(',').map(Number) : null;
 if (has('help') || has('h') || (!A.length)) {
   console.log(`tools/shot.mjs — أداة التصوير الرسمية
@@ -56,6 +57,7 @@ if (has('help') || has('h') || (!A.length)) {
              0 = بص ناحية -Z (جنوب حسب محور الماب: x شرق، z شمال)
              +90 = بص ناحية -X (غرب) · -90 = +X (شرق) · 180 = +Z (شمال)
              القيمة بتزيد = لف مع عقارب الساعة من فوق.
+  --ads      يخلي اللاعب في وضع التصويب (P.ads = 1) — الكليب aim والماسورة في النص
   --pitch    زاوية الكاميرا بالدرجات (سالب = تحت)
   --camyaw   درجات: تلف الكاميرا حوالي اللاعب من غير ما تلفه هو (٠ = من ورا بالظبط).
              +30 = الكاميرا تطلع على جنب فتشوف السلاح مايل ~٣٠° بدل ما يدخل في العمق.
@@ -130,13 +132,14 @@ try {
     else if (a.yaw != null) P.yaw = +a.yaw * Math.PI / 180;
     if (a.camyaw != null) window.__CAMDBG = Object.assign(window.__CAMDBG || {}, { yaw: +a.camyaw * Math.PI / 180 });
     if (a.camdist != null) window.__CAMDBG = Object.assign(window.__CAMDBG || {}, { dist: +a.camdist });
+    if (a.ads) { try { P.ads = 1; } catch (e) {} }
     if (a.pitch != null) { const v = +a.pitch * Math.PI / 180; if ('pitch' in P) P.pitch = v; if ('pitchCam' in P) P.pitchCam = v; if ('vPitch' in P) P.vPitch = v; }
     try { if (a.pose === 'crouch' || a.pose === 'prone') window.__PLAYER.toggleCrouch(); if (a.pose === 'prone') window.__PLAYER.toggleProne(); } catch (e) {}
     try { if (a.pose === 'run') window.__DBG.keys['KeyW'] = 1; } catch (e) {}
     return { pose: a.pose, x: +P.x.toFixed(2), z: +P.z.toFixed(2), yawDeg: +(P.yaw * 180 / Math.PI).toFixed(1),
       facing: a.lx != null ? ('lookat ' + a.lx + ',' + a.lz) : ('yaw ' + (a.yaw == null ? 'default' : a.yaw)),
       camyaw: a.camyaw == null ? 0 : +a.camyaw, camdist: a.camdist == null ? 0 : +a.camdist };
-  }, { pose: POSE, px: PX, pz: PZ, yaw: YAW, pitch: PITCH, camyaw: CAMYAW, camdist: CAMDIST, lx: LK ? LK[0] : null, lz: LK ? LK[1] : null });
+  }, { pose: POSE, px: PX, pz: PZ, yaw: YAW, pitch: PITCH, camyaw: CAMYAW, camdist: CAMDIST, ads: ADS, lx: LK ? LK[0] : null, lz: LK ? LK[1] : null });
   log('pose', pose);
   /* الريندر الهيدلس بطيء واللعبة بتحصر dt عند ٥٠ مللي، فالزمن الجيم بيجري أبطأ
      من الزمن الحقيقي: ٢.٥ ثانية مش كفاية إن P.v توصل سرعة الجري (٦) والكليب يتغيّر. */
@@ -147,6 +150,7 @@ try {
     let fired = false; const fin = v => { if (!fired) { fired = true; done(v); } };
     setTimeout(() => fin({ err: 'watchdog' }), 90000);
     requestAnimationFrame(() => { try {
+      if (a.ads) { try { window.__PLAYER.P.ads = 1; } catch (e) {} }
       const R = window.__REN, cw = R.domElement.width, ch = R.domElement.height;
       const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
       const g = cv.getContext('2d', { willReadFrequently: true });
@@ -157,7 +161,7 @@ try {
       for (let i = 0; i < d.length; i += 16) { const l = d[i] * 0.3 + d[i + 1] * 0.6 + d[i + 2] * 0.1; if (l < mn) mn = l; if (l > mx) mx = l; if (l < 10) black++; }
       const total = Math.floor(d.length / 16), range = Math.round(mx - mn);
       const pl = window.__PLAYER.P, w = (window.__WPN && window.__WPN.state) ? window.__WPN.state().id : '?';
-      const label = a.map + ' · ' + w + ' · ' + a.pose + ' · cam' + (a.camyaw == null ? 0 : a.camyaw) + '° d' + (3.4 + Number(a.camdist || 0)).toFixed(1) + ' · ' + cw + 'x' + ch + (a.stamp ? ' · ' + a.stamp : '');
+      const label = a.map + ' · ' + w + ' · ' + a.pose + (a.ads ? ' · ADS' : '') + ' · cam' + (a.camyaw == null ? 0 : a.camyaw) + '° d' + (3.4 + Number(a.camdist || 0)).toFixed(1) + ' · ' + cw + 'x' + ch + (a.stamp ? ' · ' + a.stamp : '');
       g.textBaseline = 'top'; g.font = 'bold 14px monospace';
       const tw = g.measureText(label).width;
       g.fillStyle = 'rgba(0,0,0,0.85)'; g.fillRect(6, 6, tw + 12, 22);
@@ -168,7 +172,7 @@ try {
         move: (window.__MOVESTATE ? window.__MOVESTATE() : null),
         pm: (window.__PM ? window.__PM() : null), tps: (window.__T && window.__T.tpsinfo) ? window.__T.tpsinfo() : null });
     } catch (e) { fin({ err: String((e && e.message) || e) }); } });
-  }), { map: MAP, pose: POSE, stamp: STAMP, camyaw: CAMYAW, camdist: CAMDIST });
+  }), { map: MAP, pose: POSE, stamp: STAMP, camyaw: CAMYAW, camdist: CAMDIST, ads: ADS });
   if (shot.err) throw new Error('التصوير فشل: ' + shot.err);
   const buf = Buffer.from(shot.img.split(',')[1], 'base64');
   if (shot.blackFrac > 0.9 || shot.range < 18) throw new Error('الفريم فاضي (سواد=' + shot.blackFrac + ' مدى=' + shot.range + ')');
