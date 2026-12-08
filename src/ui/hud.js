@@ -212,8 +212,8 @@ html.lefty #ph-fl{right:33vmin;left:auto}
 #ph #ph-a-prone{left:${L.stance.prone}%!important;right:auto!important;top:${L.stance.y}%!important;width:${L.stance.d}vw!important;height:${L.stance.d}vw!important;transform:translate(-50%,-50%)!important}
 #ph #ph-a-jump.on,#ph #ph-a-crouch.on,#ph #ph-a-prone.on,#ph-autorun.run{border-color:#d8b45a!important;background:#d8b45a30!important;color:#ffd76a!important;box-shadow:0 0 0 1px #d8b45a66 inset,0 0 8px #d8b45a44!important}
 /* زرار الجري التلقائي جنب العصا (ببجي): بيدوس عليه فيشتغل/يقف، وبيتلوّن لما شغال */
-#ph .ph-voice{position:fixed;left:2vw;top:19vh;display:flex;flex-direction:column;gap:1vh;z-index:46;pointer-events:auto}
-#ph .ph-voice .vb{width:6.4vmin;height:6.4vmin;border-radius:50%;background:#000000b3;border:2.5px solid #000000e6;display:flex;align-items:center;justify-content:center;touch-action:manipulation;user-select:none;transition:transform .07s ease,background .12s linear}
+#ph .ph-voice{position:fixed;left:2vw;top:19vh;display:flex;flex-direction:column;gap:.8vh;z-index:46;pointer-events:auto}
+#ph .ph-voice .vb{width:6vmin;height:6vmin;border-radius:50%;background:#000000b3;border:2.5px solid #000000e6;display:flex;align-items:center;justify-content:center;touch-action:manipulation;user-select:none;transition:transform .07s ease,background .12s linear}
 #ph .ph-voice .vb:active{transform:scale(.92)}
 #ph .ph-voice .vb svg{width:58%;height:58%}
 #ph .ph-voice .vb.off{background:#7a1414cc;border-color:#000000e6}
