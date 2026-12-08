@@ -6,16 +6,18 @@ let pass = 0, fail = 0;
 const ok = (c, m) => { c ? (pass++, console.log('PASS', m)) : (fail++, console.log('FAIL', m)); };
 ok(!/0x93A6B5/.test(L), 'لون الضباب الثابت #93A6B5 اتشال');
 ok(/haze\.copy\(atmU\.uBase\.value\)/.test(L), 'لون الضباب = أفق السما (atmU.uBase)');
-const d = L.match(/const FAR = (\d+), NEAR = (\d+)/);
-ok(!!d, 'المدى معرّف');
-if (d) {
-  const far = +d[1], near = +d[2];
-  ok(far < 600, 'far الضباب أقصر من cam.far=600 عشان حد القص يبقى مغطّى ١٠٠٪: ' + far);
-  ok(far >= 480, 'far مش قصير لدرجة إن البلدة تختفي: ' + far);
-  ok((600 - near) / (far - near) >= 1, 'التغطية عند ٦٠٠م = ' + Math.round((600 - near) / (far - near) * 100) + '٪');
-  ok(near >= 40, 'near مش قريب زيادة: ' + near);
+const dm = L.match(/const FOG_D = ([\d.]+)/);
+ok(!!dm, 'كثافة الضباب ثابت واحد');
+if (dm) {
+  const D = +dm[1];
+  const f = (x) => Math.round((1 - Math.exp(-(D * x) * (D * x))) * 100);
+  ok(!/new THREE\.Fog\(/.test(L), 'مفيش Fog خطي — نظام ضباب واحد بس');
+  ok(/isFogExp2/.test(L), 'بيوحّد على FogExp2');
+  ok(f(280) >= 45 && f(280) <= 65, 'الحلقة الداخلية ٢٨٠م: ضباب ' + f(280) + '٪');
+  ok(f(340) >= 60 && f(340) <= 78, 'الحلقة الخارجية ٣٤٠م: ضباب ' + f(340) + '٪');
+  ok(f(600) >= 95, 'حد القص ٦٠٠م: ضباب ' + f(600) + '٪');
 }
-ok(/S\.scene\.fog\.near = NEAR; S\.scene\.fog\.far = FAR/.test(L), 'القيم بتتطبق على الضباب');
+ok(/S\.scene\.fog\.density = FOG_D/.test(L), 'الكثافة بتتطبق كل فريم');
 ok(/color: lay\.col, fog: true/.test(W), 'طبقات الجبال بقت بتاخد ضباب');
 ok(!/color: lay\.col, fog: false/.test(W), 'fog:false اتشال من الجبال');
 console.log('');

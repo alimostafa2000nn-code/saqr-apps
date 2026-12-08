@@ -851,10 +851,9 @@ function applyTOD(h) {
   // أرضية للوش المظلوم: ضوء مالئ بارد من ناحية عكس الشمس، عشان الحيطة اللي في الضل تفضل حيطة مش فاضي
   if (S.fill) { S.fill.intensity = 0.06 + p.hemiI * 0.05; try { S.fill.color.setHex(0xC8CFD8); } catch (e) {} }   // ٨٤٦: كان 0x8fb0d8 بقوة ٠٫٣١
   if (S.scene) {
-    if (!S.scene.fog || !S.scene.fog.isFog) S.scene.fog = new THREE.Fog(p.hor.clone().lerp(_cA.setHex(0x86C8EE), 0.62), 40, 520);
-    // ٨٤٢: كان بياخد p.hor (رمادي) → الأفق طلع (155,154,154) رمادي محايد
-    else S.scene.fog.color.copy(p.hor).lerp(_cA.setHex(0x86C8EE), 0.62);
-    /* ضباب خطي */
+    // ٨٧٦: الضباب بقى ملك hazeLock وحده (FogExp2 + كثافة ٠٫٠٠٣٢ + لون أفق السما).
+    // السطرين اللي كانوا هنا بيعملوا Fog خطي (40, 520) كل فريم، وhazeLock بعدهم كان بيرجّع
+    // FogExp2 — يعني كل فريم كان بيتبني كائن ضباب جديد، وكانت التلات أنظمة بتتناوب.
     if (S.scene.background && S.scene.background.isTexture) { /* سماء HDRI هي المسؤولة */ }
     else if (S.scene.background && S.scene.background.isColor) S.scene.background.copy(p.hor);
     else S.scene.background = p.hor.clone();
@@ -1000,10 +999,17 @@ function hazeLock() {
   try { haze.copy(atmU.uBase.value); } catch (e) { haze.setHex(0xA6D6F6); }
   // ٨٧١: ٦٢٠ ← ٥٦٠. عند حد القص ٦٠٠م كان الضباب بيغطي ٩٦٫٤٪ بس ((600−60)/(620−60))
   // فـ٣٫٦٪ من لون الأرض كان لسه باين = الحرف المستقيم عند الأفق. بـ٥٦٠ التغطية ١٠٨٪ (بتتقصّ عند ١٠٠٪).
-  const FAR = 560, NEAR = 60;
-  if (!S.scene.fog || !S.scene.fog.isFog) { try { S.scene.fog = new THREE.Fog(haze.getHex(), NEAR, FAR); } catch (e) {} }
-  try { S.scene.fog.color.copy(haze); } catch (e) {}
-  try { S.scene.fog.near = NEAR; S.scene.fog.far = FAR; if (S.scene.fog.density == null) S.scene.fog.density = 0; } catch (e) {}
+  // ٨٧٦: الضباب كان ليه نظامين في نفس الملف: FogExp2 بكثافة ٠٫٠٠٢٥ في سطر ٧٩٠،
+  // وFog خطي هنا — وأي واحد بيشتغل بيوقف على مين اتنفّذ آخر مرة. دلوقتي واحد بس:
+  // FogExp2 بكثافة واحدة، والكثافة هي الرافعة الوحيدة.
+  // حلقات الجبال على ٢٨٠/٣١٠/٣٤٠م (camera.far ٦٠٠ × farMul) — الأرقام اللي وصلتني ٥٦٠/٦٢٠/٦٨٠
+  // دي القطر مش نصف القطر. عند ٠٫٠٠٣٢: ضباب ٥٥٪ / ٦٢٪ / ٦٩٪ على التلات حلقات.
+  const FOG_D = 0.0032;
+  try {
+    if (!S.scene.fog || !S.scene.fog.isFogExp2) S.scene.fog = new THREE.FogExp2(haze.getHex(), FOG_D);
+    S.scene.fog.color.copy(haze);
+    S.scene.fog.density = FOG_D;
+  } catch (e) {}
   if (S.scene.background && S.scene.background.isColor) S.scene.background.copy(haze);
 }
 function applyAtmos(p) {
