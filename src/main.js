@@ -399,6 +399,13 @@ async function startMatch(cfg){
   if (GFX_NEXT) { const q = GFX_NEXT; GFX_NEXT = null; try { applyGfx(q); } catch (e) {} }
   /* شاشة الاختيار بتبعت map_valley / map_coast — مفيش ملفات بالاسم ده؛ بيتبنوا من نفس الأساس بـvariant (٣ وادي · ٤ ساحل). */
   const id = ({ map_valley: 'map_classic_falcon', map_coast: 'map_classic_falcon' })[cfg.map] || cfg.map || 'map_classic_falcon';
+  /* ٨٧٩: النسخة بتتحدد من الـid اللي اتحل فعلاً، مش من cfg.map.
+     «العب» من غير كارت بيحل لـmap_classic_falcon وكان بياخد variant ١ → بيتبني ملف الخريطة
+     الأساسي بـscaleSmall بدل بلدة الساحل (buildCoastMap). دلوقتي بياخد ٤ = نفس اللي كارت «واو» بيديه. */
+  { const VBY_ID = { map_classic_falcon: 4 };
+    const _vv = VBY_ID[id];
+    /* شرط `!cfg.variant` مهم: كارت «واو» و«الوادي» بيحددوا نسختهم فوق في VAR_MAP، منسيبهمش ناكلهم. */
+    if (_vv && !(cfg.variant > 0)) { cfg = Object.assign({}, cfg, { variant: _vv }); NEXT_VARIANT = _vv; try { window.__MAP_VARIANT = _vv; } catch (e) {} } }
   const j = await loadMap(id);
   const mid = MENU_MODE[cfg.mode || ''] || mapMode(id);
   /* باج قديم: كان بيتبعت كائن ملخّص التحميل ({b,w,c,...}) بدل JSON الخريطة نفسه،
