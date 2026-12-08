@@ -421,13 +421,16 @@ function townShell(ctx, out, b, idx) {
      والبلكونة والسور كلهم mat 'concrete'، وكانوا بيتجمعوا في ميش واحد بمادة السقف، فالطين
      كان بيصبغ الأرضيات والسلالم كمان. */
   const push = (lx, ly, lz, ww, hh, dd, col, mat, solid, walk, noVisual, role) => {
+    const _wOrig = mat;
+    // تكستشر حيطة من الماب: كل قطع 'wall' بتتحول لمفتاح نوعها (wall@wood_dark) — والساحة بس، لأن WK='wall' لو الماب ماحددش
+    const _wMat = (mat === 'wall' && typeof WK === 'string' && WK !== 'wall') ? WK : mat;
     const p = {
       x: b.x + lx * c + lz * s, y: ly, z: b.z - lx * s + lz * c,
-      w: ww, h: hh, d: dd, r: ry, c: col, solid: !!solid, mat: mat || 'trim', walk: walk || 0
+      w: ww, h: hh, d: dd, r: ry, c: col, solid: !!solid, mat: _wMat || 'trim', walk: walk || 0
     };
     if (role) p.role = role;
     if (noVisual) p.noVisual = true;
-    if (p.mat === 'wall') p.townWall = true;
+    if (_wOrig === 'wall') p.townWall = true;
     p.townProp = true;
     out.push(p);
   };
@@ -470,6 +473,8 @@ function townShell(ctx, out, b, idx) {
   const pal = MATPAL[b.mat] || MATPAL[PALKEYS[idx % PALKEYS.length]];
   // ٨٥٦: تفاوت ±١٠٪ لكل مبنى — مبنى جنب مبنى مايبقوش نفس الدرجة بالظبط (كسر إحساس الكرتون)
   const bTint = 0.90 + 0.20 * (((Math.sin((b.x || 0) * 12.9898 + (b.z || 0) * 78.233) * 43758.5453) % 1) + 1) % 1;
+  const _wt = (S.ctx && S.ctx.wallTex && S.ctx.wallTex[b.mat]) ? S.ctx.wallTex[b.mat] : null;   // تكستشر حيطة من الماب (tex_wood_dark / tex_corrugated)
+  const WK = _wt ? ('wall@' + b.mat) : 'wall';
   const wallCol = shade(pal.wall, bTint), roofCol = clayRoof(b.x || 0, b.z || 0), trim = 0xb9a98f, trimL = 0xd8cbb0, wood = 0x6f4a2c, floorCol = 0x9c8f78;
   const sgn = (face === '+z' || face === '+x') ? 1 : -1;
   const along = (face === '+z' || face === '-z');   // وش الباب على z؟ (الحيطة بتتقاس على x)
@@ -526,10 +531,10 @@ function townShell(ctx, out, b, idx) {
       cur = it[1];
     }
     if (len / 2 - T - cur > 0.05) spans.push([cur, len / 2 - T]);
-    for (const [a0, a1] of spans) put(a0, a1, 0, h, 'wall', true);          // قطع كاملة (تصادم)
+    for (const [a0, a1] of spans) put(a0, a1, 0, h, WK, true);          // قطع كاملة (تصادم)
     for (const [a0, a1, hy0, hy1] of list) {
-      if (hy0 > 0.05) put(a0, a1, 0, hy0, 'wall', hy0 > 1.5);               // تحت الفتحة: صلد لو حيطة دور، مفتوح لو عتب شباك
-      if (hy1 < h - 0.05) put(a0, a1, hy1, h, 'wall', false);               // عتب فوق
+      if (hy0 > 0.05) put(a0, a1, 0, hy0, WK, hy0 > 1.5);               // تحت الفتحة: صلد لو حيطة دور، مفتوح لو عتب شباك
+      if (hy1 < h - 0.05) put(a0, a1, hy1, h, WK, false);               // عتب فوق
     }
     for (const [a0, a1, wy0, wy1] of list) {
       if (wy0 < 0.2) continue;                       // دي فتحة الباب — ليها حلق لوحده
@@ -1345,7 +1350,8 @@ S.buildN = (S.buildN || 0) + 1;   // ٩٣٠: رقم البناء — بيربط 
       // وتمويه ±٦٪ من موضع القطعة (نفس فكرة الماكرو في الرمل) عشان مفيش وشين متطابقين.
       if (im.setColorAt) {
         const _j = 0.94 + 0.12 * (Math.abs(Math.sin((p.x * 12.9898 + p.z * 78.233) + p.y * 3.7)) % 1);
-        im.setColorAt(i, new THREE.Color(0xd6d0c4).lerp(new THREE.Color(p.c), blendFor(tag)).multiplyScalar(_j));   // 924: weight per role - wall 0.30, roof 0.85
+        const _tw = (tag === 'wall' && S.ctx && typeof S.ctx.tintWall === 'number') ? S.ctx.tintWall : blendFor(tag);   // وزن الحيطة: من الماب لو حطه، وإلا ٠٫٣٠ زي الأصل
+        im.setColorAt(i, new THREE.Color(0xd6d0c4).lerp(new THREE.Color(p.c), _tw).multiplyScalar(_j));   // 924: weight per role - wall 0.30, roof 0.85
       }
     });
     im.instanceMatrix.needsUpdate = true;
@@ -1355,6 +1361,18 @@ S.buildN = (S.buildN || 0) + 1;   // ٩٣٠: رقم البناء — بيربط 
     return im;
   };
   const imW = make(wallsArr, wallMat, 'wall', wallGeo, 'concrete');
+  /* تكستشر حيطة لكل نوع مبنى من إعدادات الماب (meta.wall_tex) — الساحة بس.
+     من غير kind = المادة دي مقصودة، فـPBR وlighting بيسيبوها. */
+  {
+    const keys = [...new Set(all.filter(p => typeof p.mat === 'string' && p.mat.indexOf('wall@') === 0).map(p => p.mat.slice(5)))];
+    for (const k of keys) {
+      const arr = all.filter(p => p.mat === 'wall@' + k && !p.noVisual);
+      if (!arr.length) continue;
+      const wm = wallMat.clone(); wm.map = null;
+      swap(wm, 'assets/env/tex/' + ((S.ctx && S.ctx.wallTex && S.ctx.wallTex[k]) || 'tex_concrete.jpg'), 1, 1);
+      make(arr, wm, 'wall_' + k, wallGeo, null);
+    }
+  }
   const imS = make(slabsArr, slabMat, 'slab', null, 'concrete');
   /* ٩٢٣: السقف كان بيتختم 'concrete'، وconcrete في PBR_FOR، فpass الـPBR في world.js كان
      بيستبدل roofMat (كانفس البلاطة + لون لكل نسخة) بخرسانة الحيطة الفاتحة — وده اللي خلّى

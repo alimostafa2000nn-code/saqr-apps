@@ -1,995 +1,853 @@
 {
- "meta": {
-  "game": "حرب صقر",
-  "map_id": "map_arena_saha",
-  "mode_id": "mode_arena",
-  "name_ar": "ساحة صقر",
-  "name_en": "Saqr Arena",
-  "scatter_off": ["rock"],
-  "version": "1.1",
-  "format": "maydan-saqr-map-layout/1",
-  "units": "meters",
-  "axis": "x east, z north, y up",
-  "anchor": "position is the box centre in x/z and the bottom face in y; size is full extents",
-  "ref": "Ali's four Livik reference videos: wooden barn with vertical plank siding, shipping containers as the main cover, red-brown paved floor, pergola, green grass beyond (no grass material exists)."
- },
- "bounds": {
-  "size_m": [
-   64,
-   64
+  "meta": {
+    "game": "حرب صقر",
+    "map_id": "map_arena_saha",
+    "mode_id": "mode_arena",
+    "name_ar": "ساحة صقر",
+    "name_en": "Saqr Arena",
+    "version": "1.1",
+    "format": "maydan-saqr-map-layout/1",
+    "units": "meters",
+    "axis": "x east, z north, y up",
+    "anchor": "position is the box centre in x/z and the bottom face in y; size is full extents",
+    "ref": "Ali's four Livik reference videos: wooden barn with vertical plank siding, shipping containers as the main cover, red-brown paved floor, pergola, green grass beyond (no grass material exists).",
+    "scatter_off": [
+      "rock"
+    ],
+    "tint_wall": 0.8,
+    "wall_tex": {
+      "wood_dark": "tex_wood_dark.jpg",
+      "metal_blue": "tex_corrugated.jpg"
+    },
+    "ground_look": "sand"
+  },
+  "bounds": {
+    "size_m": [
+      64,
+      64
+    ],
+    "min": [
+      -32,
+      -32
+    ],
+    "max": [
+      32,
+      32
+    ],
+    "hard_wall": true,
+    "ceiling_m": 40
+  },
+  "ground": [
+    {
+      "id": "ground_main",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        64,
+        0.4,
+        64
+      ],
+      "rotation_y": 0,
+      "type": "ground",
+      "material": "concrete"
+    }
   ],
-  "min": [
-   -32,
-   -32
+  "areas": [
+    {
+      "id": "zone_warehouse",
+      "name_ar": "المخزن",
+      "name_en": "Warehouse",
+      "kind": "zone",
+      "center": [
+        0,
+        0
+      ],
+      "size": [
+        26,
+        18
+      ]
+    },
+    {
+      "id": "zone_north",
+      "name_ar": "ناحية أ",
+      "name_en": "North Yard",
+      "kind": "zone",
+      "center": [
+        0,
+        -20
+      ],
+      "size": [
+        64,
+        24
+      ]
+    },
+    {
+      "id": "zone_south",
+      "name_ar": "ناحية ب",
+      "name_en": "South Yard",
+      "kind": "zone",
+      "center": [
+        0,
+        20
+      ],
+      "size": [
+        64,
+        24
+      ]
+    }
   ],
-  "max": [
-   32,
-   32
+  "buildings": [
+    {
+      "id": "wh_main",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        18,
+        7.4,
+        12
+      ],
+      "rotation_y": 0,
+      "material": "wood_dark",
+      "dress_material": true,
+      "type": "workshop",
+      "note": "الورشة مبنى واحد 18x12 (قرار الوالد: 26x18 كبير على ساحة 64x64). interiors بتبني الحيطة والسقف والأرضية والباب."
+    },
+    {
+      "id": "shed_ne",
+      "position": [
+        23,
+        0,
+        -23
+      ],
+      "size": [
+        7,
+        4.2,
+        6
+      ],
+      "rotation_y": 0,
+      "material": "wood_dark",
+      "zone": "arena",
+      "floors": 1,
+      "roof": true,
+      "enterable": true,
+      "cluster": 2,
+      "dress_material": true
+    },
+    {
+      "id": "shed_sw",
+      "position": [
+        -23,
+        0,
+        23
+      ],
+      "size": [
+        7,
+        4.2,
+        6
+      ],
+      "rotation_y": 0,
+      "material": "wood_dark",
+      "zone": "arena",
+      "floors": 1,
+      "roof": true,
+      "enterable": true,
+      "cluster": 2,
+      "dress_material": true
+    }
   ],
-  "hard_wall": true,
-  "ceiling_m": 40
- },
- "ground": [
-  {
-   "id": "ground_main",
-   "position": [
-    0,
-    0,
-    0
-   ],
-   "size": [
-    64,
-    0.4,
-    64
-   ],
-   "rotation_y": 0,
-   "type": "ground",
-   "material": "sand"
-  }
- ],
- "areas": [
-  {
-   "id": "zone_warehouse",
-   "name_ar": "المخزن",
-   "name_en": "Warehouse",
-   "kind": "zone",
-   "center": [
-    0,
-    0
-   ],
-   "size": [
-    26,
-    18
-   ]
-  },
-  {
-   "id": "zone_north",
-   "name_ar": "ناحية أ",
-   "name_en": "North Yard",
-   "kind": "zone",
-   "center": [
-    0,
-    -20
-   ],
-   "size": [
-    64,
-    24
-   ]
-  },
-  {
-   "id": "zone_south",
-   "name_ar": "ناحية ب",
-   "name_en": "South Yard",
-   "kind": "zone",
-   "center": [
-    0,
-    20
-   ],
-   "size": [
-    64,
-    24
-   ]
-  }
- ],
- "buildings": [
-  {
-   "id": "wh_wall_w",
-   "position": [
-    -11,
-    0,
-    0
-   ],
-   "size": [
-    4,
-    7.4,
-    18
-   ],
-   "rotation_y": 0,
-   "material": "wood_dark",
-   "zone": "arena",
-   "floors": 1,
-   "roof": false,
-   "enterable": false,
-   "cluster": 1,
-   "dress_material": true
-  },
-  {
-   "id": "wh_wall_e",
-   "position": [
-    11,
-    0,
-    0
-   ],
-   "size": [
-    4,
-    7.4,
-    18
-   ],
-   "rotation_y": 0,
-   "material": "metal_blue",
-   "zone": "arena",
-   "floors": 1,
-   "roof": false,
-   "enterable": false,
-   "cluster": 1,
-   "dress_material": true
-  },
-  {
-   "id": "wh_wall_n_l",
-   "position": [
-    -4.5,
-    0,
-    7
-   ],
-   "size": [
-    5,
-    7.4,
-    4
-   ],
-   "rotation_y": 0,
-   "material": "wood_dark",
-   "zone": "arena",
-   "floors": 1,
-   "roof": false,
-   "enterable": false,
-   "cluster": 1,
-   "dress_material": true
-  },
-  {
-   "id": "wh_wall_n_r",
-   "position": [
-    4.5,
-    0,
-    7
-   ],
-   "size": [
-    5,
-    7.4,
-    4
-   ],
-   "rotation_y": 0,
-   "material": "metal_blue",
-   "zone": "arena",
-   "floors": 1,
-   "roof": false,
-   "enterable": false,
-   "cluster": 1,
-   "dress_material": true
-  },
-  {
-   "id": "wh_wall_s_l",
-   "position": [
-    -4.5,
-    0,
-    -7
-   ],
-   "size": [
-    5,
-    7.4,
-    4
-   ],
-   "rotation_y": 0,
-   "material": "wood_dark",
-   "zone": "arena",
-   "floors": 1,
-   "roof": false,
-   "enterable": false,
-   "cluster": 1,
-   "dress_material": true
-  },
-  {
-   "id": "wh_wall_s_r",
-   "position": [
-    4.5,
-    0,
-    -7
-   ],
-   "size": [
-    5,
-    7.4,
-    4
-   ],
-   "rotation_y": 0,
-   "material": "metal_blue",
-   "zone": "arena",
-   "floors": 1,
-   "roof": false,
-   "enterable": false,
-   "cluster": 1,
-   "dress_material": true
-  },
-  {
-   "id": "wh_roof",
-   "position": [
-    0,
-    7.4,
-    0
-   ],
-   "size": [
-    26,
-    0.5,
-    18
-   ],
-   "rotation_y": 0,
-   "material": "wood_dark",
-   "zone": "arena",
-   "floors": 1,
-   "roof": false,
-   "enterable": false,
-   "cluster": 1,
-   "dress_material": true
-  },
-  {
-   "id": "wh_core",
-   "position": [
-    5,
-    0,
-    0
-   ],
-   "size": [
-    6,
-    7.4,
-    6
-   ],
-   "rotation_y": 0,
-   "material": "stone",
-   "zone": "arena",
-   "floors": 2,
-   "roof": true,
-   "enterable": true,
-   "cluster": 1,
-   "dress_material": true
-  },
-  {
-   "id": "shed_ne",
-   "position": [
-    23,
-    0,
-    -23
-   ],
-   "size": [
-    7,
-    4.2,
-    6
-   ],
-   "rotation_y": 0,
-   "material": "wood_dark",
-   "zone": "arena",
-   "floors": 1,
-   "roof": true,
-   "enterable": true,
-   "cluster": 2,
-   "dress_material": true
-  },
-  {
-   "id": "shed_sw",
-   "position": [
-    -23,
-    0,
-    23
-   ],
-   "size": [
-    7,
-    4.2,
-    6
-   ],
-   "rotation_y": 0,
-   "material": "wood_dark",
-   "zone": "arena",
-   "floors": 1,
-   "roof": true,
-   "enterable": true,
-   "cluster": 2,
-   "dress_material": true
-  }
- ],
- "walls": [],
- "cover": [
-  {
-   "id": "ring_block_0",
-   "type": "block",
-   "position": [
-    18.48,
-    0,
-    7.65
-   ],
-   "size": [
-    2.4,
-    1.2,
-    1.2
-   ],
-   "rotation_y": 22.5,
-   "material": "concrete"
-  },
-  {
-   "id": "ring_block_1",
-   "type": "block",
-   "position": [
-    7.65,
-    0,
-    18.48
-   ],
-   "size": [
-    2.4,
-    1.2,
-    1.2
-   ],
-   "rotation_y": 67.5,
-   "material": "concrete"
-  },
-  {
-   "id": "ring_block_2",
-   "type": "block",
-   "position": [
-    -7.65,
-    0,
-    18.48
-   ],
-   "size": [
-    2.4,
-    1.2,
-    1.2
-   ],
-   "rotation_y": 112.5,
-   "material": "concrete"
-  },
-  {
-   "id": "ring_block_3",
-   "type": "block",
-   "position": [
-    -18.48,
-    0,
-    7.65
-   ],
-   "size": [
-    2.4,
-    1.2,
-    1.2
-   ],
-   "rotation_y": 157.5,
-   "material": "concrete"
-  },
-  {
-   "id": "ring_block_4",
-   "type": "block",
-   "position": [
-    -18.48,
-    0,
-    -7.65
-   ],
-   "size": [
-    2.4,
-    1.2,
-    1.2
-   ],
-   "rotation_y": 22.5,
-   "material": "concrete"
-  },
-  {
-   "id": "ring_block_5",
-   "type": "block",
-   "position": [
-    -7.65,
-    0,
-    -18.48
-   ],
-   "size": [
-    2.4,
-    1.2,
-    1.2
-   ],
-   "rotation_y": 67.5,
-   "material": "concrete"
-  },
-  {
-   "id": "ring_block_6",
-   "type": "block",
-   "position": [
-    7.65,
-    0,
-    -18.48
-   ],
-   "size": [
-    2.4,
-    1.2,
-    1.2
-   ],
-   "rotation_y": 112.5,
-   "material": "concrete"
-  },
-  {
-   "id": "ring_block_7",
-   "type": "block",
-   "position": [
-    18.48,
-    0,
-    -7.65
-   ],
-   "size": [
-    2.4,
-    1.2,
-    1.2
-   ],
-   "rotation_y": 157.5,
-   "material": "concrete"
-  },
-  {
-   "id": "ring_container_0",
-   "type": "container",
-   "position": [
-    16.26,
-    0,
-    16.26
-   ],
-   "size": [
-    6,
-    2.6,
-    2.5
-   ],
-   "rotation_y": 45,
-   "material": "wood_dark"
-  },
-  {
-   "id": "ring_container_1",
-   "type": "container",
-   "position": [
-    -16.26,
-    0,
-    16.26
-   ],
-   "size": [
-    6,
-    2.6,
-    2.5
-   ],
-   "rotation_y": 135,
-   "material": "metal_blue"
-  },
-  {
-   "id": "ring_container_2",
-   "type": "container",
-   "position": [
-    -16.26,
-    0,
-    -16.26
-   ],
-   "size": [
-    6,
-    2.6,
-    2.5
-   ],
-   "rotation_y": 45,
-   "material": "wood_dark"
-  },
-  {
-   "id": "ring_container_3",
-   "type": "container",
-   "position": [
-    16.26,
-    0,
-    -16.26
-   ],
-   "size": [
-    6,
-    2.6,
-    2.5
-   ],
-   "rotation_y": 135,
-   "material": "metal_blue"
-  },
-  {
-   "id": "ring_jersey_0",
-   "type": "jersey",
-   "position": [
-    -11,
-    0,
-    -12
-   ],
-   "size": [
-    4,
-    1.0,
-    0.6
-   ],
-   "rotation_y": 0,
-   "material": "concrete"
-  },
-  {
-   "id": "ring_jersey_1",
-   "type": "jersey",
-   "position": [
-    11,
-    0,
-    -12
-   ],
-   "size": [
-    4,
-    1.0,
-    0.6
-   ],
-   "rotation_y": 0,
-   "material": "concrete"
-  },
-  {
-   "id": "ring_jersey_2",
-   "type": "jersey",
-   "position": [
-    -11,
-    0,
-    12
-   ],
-   "size": [
-    4,
-    1.0,
-    0.6
-   ],
-   "rotation_y": 0,
-   "material": "concrete"
-  },
-  {
-   "id": "ring_jersey_3",
-   "type": "jersey",
-   "position": [
-    11,
-    0,
-    12
-   ],
-   "size": [
-    4,
-    1.0,
-    0.6
-   ],
-   "rotation_y": 0,
-   "material": "concrete"
-  },
-  {
-   "id": "lane_wall_0",
-   "type": "wall",
-   "position": [
-    -16,
-    0,
-    0
-   ],
-   "size": [
-    5,
-    1.9,
-    0.45
-   ],
-   "rotation_y": 90,
-   "material": "mud_brick"
-  },
-  {
-   "id": "lane_wall_1",
-   "type": "wall",
-   "position": [
-    16,
-    0,
-    0
-   ],
-   "size": [
-    5,
-    1.9,
-    0.45
-   ],
-   "rotation_y": 90,
-   "material": "mud_brick"
-  },
-  {
-   "id": "sandbag_0",
-   "type": "sandbag",
-   "position": [
-    0,
-    0,
-    -13
-   ],
-   "size": [
-    3,
-    1.1,
-    1.0
-   ],
-   "rotation_y": 0,
-   "material": "sand"
-  },
-  {
-   "id": "sandbag_1",
-   "type": "sandbag",
-   "position": [
-    0,
-    0,
-    13
-   ],
-   "size": [
-    3,
-    1.1,
-    1.0
-   ],
-   "rotation_y": 0,
-   "material": "sand"
-  },
-  {
-   "id": "crates_0",
-   "type": "crates",
-   "position": [
-    -6,
-    0,
-    -20
-   ],
-   "size": [
-    1.6,
-    1.4,
-    1.6
-   ],
-   "rotation_y": 0,
-   "material": "wood"
-  },
-  {
-   "id": "crates_1",
-   "type": "crates",
-   "position": [
-    6,
-    0,
-    -20
-   ],
-   "size": [
-    1.6,
-    1.4,
-    1.6
-   ],
-   "rotation_y": 30,
-   "material": "wood"
-  },
-  {
-   "id": "crates_2",
-   "type": "crates",
-   "position": [
-    -6,
-    0,
-    20
-   ],
-   "size": [
-    1.6,
-    1.4,
-    1.6
-   ],
-   "rotation_y": 60,
-   "material": "wood"
-  },
-  {
-   "id": "crates_3",
-   "type": "crates",
-   "position": [
-    6,
-    0,
-    20
-   ],
-   "size": [
-    1.6,
-    1.4,
-    1.6
-   ],
-   "rotation_y": 90,
-   "material": "wood"
-  }
- ],
- "trees": [],
- "tall_grass": [],
- "spawns": {
-  "team_a": [
-   {
-    "id": "spawn_a_0",
-    "position": [
-     -2.5,
-     0,
-     -26
-    ],
-    "rotation_y": 0
-   },
-   {
-    "id": "spawn_a_1",
-    "position": [
-     0,
-     0,
-     -26
-    ],
-    "rotation_y": 0
-   },
-   {
-    "id": "spawn_a_2",
-    "position": [
-     2.5,
-     0,
-     -26
-    ],
-    "rotation_y": 0
-   }
+  "walls": [],
+  "cover": [
+    {
+      "id": "ring_block_0",
+      "type": "block",
+      "position": [
+        18.48,
+        0,
+        7.65
+      ],
+      "size": [
+        2.4,
+        1.2,
+        1.2
+      ],
+      "rotation_y": 22.5,
+      "material": "concrete"
+    },
+    {
+      "id": "ring_block_1",
+      "type": "block",
+      "position": [
+        7.65,
+        0,
+        18.48
+      ],
+      "size": [
+        2.4,
+        1.2,
+        1.2
+      ],
+      "rotation_y": 67.5,
+      "material": "concrete"
+    },
+    {
+      "id": "ring_block_2",
+      "type": "block",
+      "position": [
+        -7.65,
+        0,
+        18.48
+      ],
+      "size": [
+        2.4,
+        1.2,
+        1.2
+      ],
+      "rotation_y": 112.5,
+      "material": "concrete"
+    },
+    {
+      "id": "ring_block_3",
+      "type": "block",
+      "position": [
+        -18.48,
+        0,
+        7.65
+      ],
+      "size": [
+        2.4,
+        1.2,
+        1.2
+      ],
+      "rotation_y": 157.5,
+      "material": "concrete"
+    },
+    {
+      "id": "ring_block_4",
+      "type": "block",
+      "position": [
+        -18.48,
+        0,
+        -7.65
+      ],
+      "size": [
+        2.4,
+        1.2,
+        1.2
+      ],
+      "rotation_y": 22.5,
+      "material": "concrete"
+    },
+    {
+      "id": "ring_block_5",
+      "type": "block",
+      "position": [
+        -7.65,
+        0,
+        -18.48
+      ],
+      "size": [
+        2.4,
+        1.2,
+        1.2
+      ],
+      "rotation_y": 67.5,
+      "material": "concrete"
+    },
+    {
+      "id": "ring_block_6",
+      "type": "block",
+      "position": [
+        7.65,
+        0,
+        -18.48
+      ],
+      "size": [
+        2.4,
+        1.2,
+        1.2
+      ],
+      "rotation_y": 112.5,
+      "material": "concrete"
+    },
+    {
+      "id": "ring_block_7",
+      "type": "block",
+      "position": [
+        18.48,
+        0,
+        -7.65
+      ],
+      "size": [
+        2.4,
+        1.2,
+        1.2
+      ],
+      "rotation_y": 157.5,
+      "material": "concrete"
+    },
+    {
+      "id": "ring_container_0",
+      "type": "container",
+      "position": [
+        16.26,
+        0,
+        16.26
+      ],
+      "size": [
+        6,
+        2.6,
+        2.5
+      ],
+      "rotation_y": 45,
+      "material": "wood_dark"
+    },
+    {
+      "id": "ring_container_1",
+      "type": "container",
+      "position": [
+        -16.26,
+        0,
+        16.26
+      ],
+      "size": [
+        6,
+        2.6,
+        2.5
+      ],
+      "rotation_y": 135,
+      "material": "metal_blue"
+    },
+    {
+      "id": "ring_container_2",
+      "type": "container",
+      "position": [
+        -16.26,
+        0,
+        -16.26
+      ],
+      "size": [
+        6,
+        2.6,
+        2.5
+      ],
+      "rotation_y": 45,
+      "material": "wood_dark"
+    },
+    {
+      "id": "ring_container_3",
+      "type": "container",
+      "position": [
+        16.26,
+        0,
+        -16.26
+      ],
+      "size": [
+        6,
+        2.6,
+        2.5
+      ],
+      "rotation_y": 135,
+      "material": "metal_blue"
+    },
+    {
+      "id": "ring_jersey_0",
+      "type": "jersey",
+      "position": [
+        -11,
+        0,
+        -12
+      ],
+      "size": [
+        4,
+        1.0,
+        0.6
+      ],
+      "rotation_y": 0,
+      "material": "concrete"
+    },
+    {
+      "id": "ring_jersey_1",
+      "type": "jersey",
+      "position": [
+        11,
+        0,
+        -12
+      ],
+      "size": [
+        4,
+        1.0,
+        0.6
+      ],
+      "rotation_y": 0,
+      "material": "concrete"
+    },
+    {
+      "id": "ring_jersey_2",
+      "type": "jersey",
+      "position": [
+        -11,
+        0,
+        12
+      ],
+      "size": [
+        4,
+        1.0,
+        0.6
+      ],
+      "rotation_y": 0,
+      "material": "concrete"
+    },
+    {
+      "id": "ring_jersey_3",
+      "type": "jersey",
+      "position": [
+        11,
+        0,
+        12
+      ],
+      "size": [
+        4,
+        1.0,
+        0.6
+      ],
+      "rotation_y": 0,
+      "material": "concrete"
+    },
+    {
+      "id": "lane_wall_0",
+      "type": "wall",
+      "position": [
+        -16,
+        0,
+        0
+      ],
+      "size": [
+        5,
+        1.9,
+        0.45
+      ],
+      "rotation_y": 90,
+      "material": "mud_brick"
+    },
+    {
+      "id": "lane_wall_1",
+      "type": "wall",
+      "position": [
+        16,
+        0,
+        0
+      ],
+      "size": [
+        5,
+        1.9,
+        0.45
+      ],
+      "rotation_y": 90,
+      "material": "mud_brick"
+    },
+    {
+      "id": "sandbag_0",
+      "type": "sandbag",
+      "position": [
+        0,
+        0,
+        -13
+      ],
+      "size": [
+        3,
+        1.1,
+        1.0
+      ],
+      "rotation_y": 0,
+      "material": "sand"
+    },
+    {
+      "id": "sandbag_1",
+      "type": "sandbag",
+      "position": [
+        0,
+        0,
+        13
+      ],
+      "size": [
+        3,
+        1.1,
+        1.0
+      ],
+      "rotation_y": 0,
+      "material": "sand"
+    },
+    {
+      "id": "crates_0",
+      "type": "crates",
+      "position": [
+        -6,
+        0,
+        -20
+      ],
+      "size": [
+        1.6,
+        1.4,
+        1.6
+      ],
+      "rotation_y": 0,
+      "material": "wood"
+    },
+    {
+      "id": "crates_1",
+      "type": "crates",
+      "position": [
+        6,
+        0,
+        -20
+      ],
+      "size": [
+        1.6,
+        1.4,
+        1.6
+      ],
+      "rotation_y": 30,
+      "material": "wood"
+    },
+    {
+      "id": "crates_2",
+      "type": "crates",
+      "position": [
+        -6,
+        0,
+        20
+      ],
+      "size": [
+        1.6,
+        1.4,
+        1.6
+      ],
+      "rotation_y": 60,
+      "material": "wood"
+    },
+    {
+      "id": "crates_3",
+      "type": "crates",
+      "position": [
+        6,
+        0,
+        20
+      ],
+      "size": [
+        1.6,
+        1.4,
+        1.6
+      ],
+      "rotation_y": 90,
+      "material": "wood"
+    }
   ],
-  "team_b": [
-   {
-    "id": "spawn_b_0",
-    "position": [
-     -2.5,
-     0,
-     26
+  "trees": [],
+  "tall_grass": [],
+  "spawns": {
+    "team_a": [
+      {
+        "id": "spawn_a_0",
+        "position": [
+          -2.5,
+          0,
+          -26
+        ],
+        "rotation_y": 0
+      },
+      {
+        "id": "spawn_a_1",
+        "position": [
+          0,
+          0,
+          -26
+        ],
+        "rotation_y": 0
+      },
+      {
+        "id": "spawn_a_2",
+        "position": [
+          2.5,
+          0,
+          -26
+        ],
+        "rotation_y": 0
+      }
     ],
-    "rotation_y": 180
-   },
-   {
-    "id": "spawn_b_1",
-    "position": [
-     0,
-     0,
-     26
+    "team_b": [
+      {
+        "id": "spawn_b_0",
+        "position": [
+          -2.5,
+          0,
+          26
+        ],
+        "rotation_y": 180
+      },
+      {
+        "id": "spawn_b_1",
+        "position": [
+          0,
+          0,
+          26
+        ],
+        "rotation_y": 180
+      },
+      {
+        "id": "spawn_b_2",
+        "position": [
+          2.5,
+          0,
+          26
+        ],
+        "rotation_y": 180
+      }
     ],
-    "rotation_y": 180
-   },
-   {
-    "id": "spawn_b_2",
-    "position": [
-     2.5,
-     0,
-     26
-    ],
-    "rotation_y": 180
-   }
+    "solo_drop_zones": [
+      {
+        "id": "drop_0",
+        "position": [
+          0,
+          45,
+          0
+        ],
+        "radius_m": 10
+      },
+      {
+        "id": "drop_1",
+        "position": [
+          0,
+          45,
+          -18
+        ],
+        "radius_m": 8
+      },
+      {
+        "id": "drop_2",
+        "position": [
+          0,
+          45,
+          18
+        ],
+        "radius_m": 8
+      },
+      {
+        "id": "drop_3",
+        "position": [
+          18,
+          45,
+          0
+        ],
+        "radius_m": 8
+      }
+    ]
+  },
+  "loot_points": [
+    {
+      "id": "loot_wh_0",
+      "position": [
+        -7,
+        0,
+        -4
+      ],
+      "tier": "rare",
+      "kind": "crate"
+    },
+    {
+      "id": "loot_wh_1",
+      "position": [
+        7,
+        0,
+        -4
+      ],
+      "tier": "rare",
+      "kind": "crate"
+    },
+    {
+      "id": "loot_wh_2",
+      "position": [
+        -7,
+        0,
+        4
+      ],
+      "tier": "rare",
+      "kind": "crate"
+    },
+    {
+      "id": "loot_wh_3",
+      "position": [
+        7,
+        0,
+        4
+      ],
+      "tier": "rare",
+      "kind": "crate"
+    },
+    {
+      "id": "loot_wh_4",
+      "position": [
+        -7,
+        0,
+        0
+      ],
+      "tier": "rare",
+      "kind": "crate"
+    },
+    {
+      "id": "loot_wh_5",
+      "position": [
+        7,
+        0,
+        0
+      ],
+      "tier": "rare",
+      "kind": "crate"
+    },
+    {
+      "id": "loot_yard_0",
+      "position": [
+        0,
+        0,
+        -20
+      ],
+      "tier": "common",
+      "kind": "crate"
+    },
+    {
+      "id": "loot_yard_1",
+      "position": [
+        0,
+        0,
+        20
+      ],
+      "tier": "common",
+      "kind": "ground"
+    },
+    {
+      "id": "loot_yard_2",
+      "position": [
+        22,
+        0,
+        10
+      ],
+      "tier": "common",
+      "kind": "crate"
+    },
+    {
+      "id": "loot_yard_3",
+      "position": [
+        -22,
+        0,
+        10
+      ],
+      "tier": "common",
+      "kind": "ground"
+    },
+    {
+      "id": "loot_yard_4",
+      "position": [
+        22,
+        0,
+        -10
+      ],
+      "tier": "common",
+      "kind": "crate"
+    },
+    {
+      "id": "loot_yard_5",
+      "position": [
+        -22,
+        0,
+        -10
+      ],
+      "tier": "common",
+      "kind": "ground"
+    },
+    {
+      "id": "loot_yard_6",
+      "position": [
+        0,
+        0,
+        -12
+      ],
+      "tier": "common",
+      "kind": "crate"
+    },
+    {
+      "id": "loot_yard_7",
+      "position": [
+        0,
+        0,
+        12
+      ],
+      "tier": "common",
+      "kind": "ground"
+    },
+    {
+      "id": "loot_yard_8",
+      "position": [
+        -21,
+        0,
+        0
+      ],
+      "tier": "common",
+      "kind": "crate"
+    },
+    {
+      "id": "loot_yard_9",
+      "position": [
+        21,
+        0,
+        0
+      ],
+      "tier": "common",
+      "kind": "ground"
+    }
   ],
-  "solo_drop_zones": [
-   {
-    "id": "drop_0",
-    "position": [
-     0,
-     45,
-     0
-    ],
-    "radius_m": 10
-   },
-   {
-    "id": "drop_1",
-    "position": [
-     0,
-     45,
-     -18
-    ],
-    "radius_m": 8
-   },
-   {
-    "id": "drop_2",
-    "position": [
-     0,
-     45,
-     18
-    ],
-    "radius_m": 8
-   },
-   {
-    "id": "drop_3",
-    "position": [
-     18,
-     45,
-     0
-    ],
-    "radius_m": 8
-   }
+  "control_flags": [],
+  "safe_zones": [
+    {
+      "id": "safe_map_edge",
+      "type": "safe",
+      "center": [
+        0,
+        0
+      ],
+      "radius_m": 33
+    },
+    {
+      "id": "safe_team_a",
+      "type": "safe",
+      "center": [
+        0,
+        -26
+      ],
+      "radius_m": 7
+    },
+    {
+      "id": "safe_team_b",
+      "type": "safe",
+      "center": [
+        0,
+        26
+      ],
+      "radius_m": 7
+    }
+  ],
+  "vehicle_spawns": [],
+  "routes": [],
+  "notes": [
+    "الأرضية سطر واحد: ground_main بـmaterial dirt_road - تتبدّل لـ grass لما مادة النجيلة تخلص، من غير أي تغيير تاني في الخريطة.",
+    "ساحة ٦٤×٦٤، الحيط المحيط والبوابات مسؤولية arenaRing في اللودر - مفيش perimeter ولا spawn walls هنا بقرار من ميدان.",
+    "الورشة جناحين خشب ١٠×١٨ كل واحد بدورين، بينهم ممر ٤ متر مفتوح من -z لـ+z: تدخلها من ناحية الفريقين وتعدّي منها.",
+    "اللودر بيرمي أي مبنى فوق حد معيّن على المسار الصغير (١٢ مبني نزلوا ٥)، فالهيكل ٤ مباني بس عشان مايتكسّرش.",
+    "الغطا كله بأنواع المحرك: container, jersey, block, wall, sandbag, crates. الكونتينرات هي الغطا الأساسي زي الفيديوهات.",
+    "سبان أ في الجنوب (z = -26) وسبان ب في الشمال (z = +26)، الفريقين متقابلين ومفصولين ٥٢ متر."
   ]
- },
- "loot_points": [
-  {
-   "id": "loot_wh_0",
-   "position": [
-    -7,
-    0,
-    -4
-   ],
-   "tier": "rare",
-   "kind": "crate"
-  },
-  {
-   "id": "loot_wh_1",
-   "position": [
-    7,
-    0,
-    -4
-   ],
-   "tier": "rare",
-   "kind": "crate"
-  },
-  {
-   "id": "loot_wh_2",
-   "position": [
-    -7,
-    0,
-    4
-   ],
-   "tier": "rare",
-   "kind": "crate"
-  },
-  {
-   "id": "loot_wh_3",
-   "position": [
-    7,
-    0,
-    4
-   ],
-   "tier": "rare",
-   "kind": "crate"
-  },
-  {
-   "id": "loot_wh_4",
-   "position": [
-    -7,
-    0,
-    0
-   ],
-   "tier": "rare",
-   "kind": "crate"
-  },
-  {
-   "id": "loot_wh_5",
-   "position": [
-    7,
-    0,
-    0
-   ],
-   "tier": "rare",
-   "kind": "crate"
-  },
-  {
-   "id": "loot_yard_0",
-   "position": [
-    0,
-    0,
-    -20
-   ],
-   "tier": "common",
-   "kind": "crate"
-  },
-  {
-   "id": "loot_yard_1",
-   "position": [
-    0,
-    0,
-    20
-   ],
-   "tier": "common",
-   "kind": "ground"
-  },
-  {
-   "id": "loot_yard_2",
-   "position": [
-    22,
-    0,
-    10
-   ],
-   "tier": "common",
-   "kind": "crate"
-  },
-  {
-   "id": "loot_yard_3",
-   "position": [
-    -22,
-    0,
-    10
-   ],
-   "tier": "common",
-   "kind": "ground"
-  },
-  {
-   "id": "loot_yard_4",
-   "position": [
-    22,
-    0,
-    -10
-   ],
-   "tier": "common",
-   "kind": "crate"
-  },
-  {
-   "id": "loot_yard_5",
-   "position": [
-    -22,
-    0,
-    -10
-   ],
-   "tier": "common",
-   "kind": "ground"
-  },
-  {
-   "id": "loot_yard_6",
-   "position": [
-    0,
-    0,
-    -12
-   ],
-   "tier": "common",
-   "kind": "crate"
-  },
-  {
-   "id": "loot_yard_7",
-   "position": [
-    0,
-    0,
-    12
-   ],
-   "tier": "common",
-   "kind": "ground"
-  },
-  {
-   "id": "loot_yard_8",
-   "position": [
-    -21,
-    0,
-    0
-   ],
-   "tier": "common",
-   "kind": "crate"
-  },
-  {
-   "id": "loot_yard_9",
-   "position": [
-    21,
-    0,
-    0
-   ],
-   "tier": "common",
-   "kind": "ground"
-  }
- ],
- "control_flags": [],
- "safe_zones": [
-  {
-   "id": "safe_map_edge",
-   "type": "safe",
-   "center": [
-    0,
-    0
-   ],
-   "radius_m": 33
-  },
-  {
-   "id": "safe_team_a",
-   "type": "safe",
-   "center": [
-    0,
-    -26
-   ],
-   "radius_m": 7
-  },
-  {
-   "id": "safe_team_b",
-   "type": "safe",
-   "center": [
-    0,
-    26
-   ],
-   "radius_m": 7
-  }
- ],
- "vehicle_spawns": [],
- "routes": [],
- "notes": [
-  "الأرضية سطر واحد: ground_main بـmaterial dirt_road - تتبدّل لـ grass لما مادة النجيلة تخلص، من غير أي تغيير تاني في الخريطة.",
-  "ساحة ٦٤×٦٤، الحيط المحيط والبوابات مسؤولية arenaRing في اللودر - مفيش perimeter ولا spawn walls هنا بقرار من ميدان.",
-  "الورشة جناحين خشب ١٠×١٨ كل واحد بدورين، بينهم ممر ٤ متر مفتوح من -z لـ+z: تدخلها من ناحية الفريقين وتعدّي منها.",
-  "اللودر بيرمي أي مبنى فوق حد معيّن على المسار الصغير (١٢ مبني نزلوا ٥)، فالهيكل ٤ مباني بس عشان مايتكسّرش.",
-  "الغطا كله بأنواع المحرك: container, jersey, block, wall, sandbag, crates. الكونتينرات هي الغطا الأساسي زي الفيديوهات.",
-  "سبان أ في الجنوب (z = -26) وسبان ب في الشمال (z = +26)، الفريقين متقابلين ومفصولين ٥٢ متر."
- ]
 }

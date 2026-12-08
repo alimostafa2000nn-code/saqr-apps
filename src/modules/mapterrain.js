@@ -39,11 +39,16 @@ export function groundMeshMatches(gp, g, pos) {
   return Math.abs(pos.x - g.position[0]) < 0.7 && Math.abs(pos.z - g.position[2]) < 0.7;
 }
 
+let GROUND_OVERRIDE = null;   // من meta.ground_look في الماب
+export function setGroundLook(v) { GROUND_OVERRIDE = (v === 'grass' || v === 'sand' || v === 'dirt') ? v : null; }
+
 export function groundLook(mapId, kind, id) {
   /* ٩٤٣: arena_floor هي البلاطة اللي arenaRing بيحطها فوق ground_main (world.js:742، نوعها
      concrete ومقاسها ٦١×٦١م على الساحة). كانت بتتكسّر smoothSand أبيض وتغطي النجيلة كلها —
      ده اللي كان بيمنع الأرض الخضرا من الظهور في الكادر. بقت أرضية أساسية برضه. */
   const main = id === 'ground_main' || id === 'arena_floor';
+  // لو الماب حدد شكل الأرض (meta.ground_look) — نستخدمه بدل قاعدة الساحة. ماب تاني = زي الأصل.
+  if (GROUND_OVERRIDE) return { look: GROUND_OVERRIDE, sat: GROUND_OVERRIDE === 'grass' ? GRASS_LOOK.sat : SAND_LOOK.sat, tint: (GROUND_OVERRIDE === 'grass' ? GRASS_LOOK.tint : SAND_LOOK.tint).slice() };
   const grass = isSahaMap(mapId) && (kind === 'sand' || kind === 'default' || main);
   return grass ? { look: 'grass', sat: GRASS_LOOK.sat, tint: GRASS_LOOK.tint.slice() }
                : { look: 'sand', sat: SAND_LOOK.sat, tint: SAND_LOOK.tint.slice() };

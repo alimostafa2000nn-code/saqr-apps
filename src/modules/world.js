@@ -4,6 +4,7 @@
 //   mapFor(kind, rep) -> THREE.CanvasTexture
 //   MAT / mcol(m)     -> ألوان المواد
 // المراحل الجاية: تحميل الخريطة، البروبس، الحشيش (نفس الملف).
+import { setGroundLook } from './mapterrain.js';   // شكل الأرض من إعدادات الماب
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -141,6 +142,10 @@ export const MAT = {
   rock: 0xbcb4a6, water: 0x3d7d99, default: 0xcfcbc2,
   concrete_floor: 0xbfbab0, brick_wall: 0xd9c9ae, container_blue: 0x5a6470, plaster_orange: 0xb07a58,
   dirt: 0xa08f7e, paint_blue: 0x7d8894, block_beige: 0xcfc6b4, tile_grey: 0xbfbab0, paint_orange: 0xb07a58,
+  // ٩٤٦: مواد الساحة — كانت مضافة في MAT المعلّق تحت (سطر ~٣٠١) ومش موجودة في الـMAT الحقيقي،
+  // فـkeepMat() كانت بترجع false وdressBuildings بتستبدل مادة كل مبنى بجص.
+  wood_dark: 0x6b4a2f, metal_blue: 0x3f5c73,
+  container_red: 0x8a3a2e, container_green: 0x3f5a3a, container_grey: 0x7d8288,
 };
 
 // ٨١٣: خامات PBR مصوّرة (ambientCG, CC0) — www/textures/pbr/<set>_<slot>.jpg
@@ -297,11 +302,7 @@ export const PLASTER_NORM = (() => {
 })();
 
 /* ===========================================================================
-export const MAT = {sand:0xc2a878,paving:0xb9b0a0,stone:0xc9b48a,mud_brick:0xb5936a,concrete:0xbfbcb4,
- dirt_road:0xc0a878,metal:0x8f9498,wood:0x9a6f43,rock:0xa89a86,water:0x3d7d99,default:0xb8a27a,
- wood_dark:0x6b4a2f,metal_blue:0x3f5c73};
-export const mcol = m => MAT[m] || MAT.default;
-
+// ٩٤٧: تعريف MAT الميت اللي كان جوه التعليق اتشال — أي مفتاح يتضاف فيه كان بيضيع.
 /* ===========================================================================
    المرحلة ٢: بناء هندسة الخريطة
    buildMapGeometry(ctx, j) -> {BND, groundMat}
@@ -1041,6 +1042,8 @@ export function buildArena55(j, s) {
     C(x, z, w, h, d, type, r, y0); j.cover[j.cover.length - 1].material = mat;
   };
   const det = (fn) => { const c0 = j.cover.length, w0 = j.walls.length; fn(); mirrorNew(c0, w0); };
+  // عناصر مطفية من الماب (meta.scatter_off) — ماب بيقول شيل إيه، والكود المشترك مايتغيرش
+  const _OFF = new Set((j.meta && j.meta.scatter_off) || []);
   const FENCE = (x, z, len) => {                          // سور خشب: قوائم + عارضتين
     const n = Math.max(2, Math.round(len / 1.6) + 1);
     for (let i = 0; i < n; i++) DC(x, z - len / 2 + i * (len / (n - 1)), 0.14, 1.15, 0.14, 'crate', 'wood');
@@ -1060,7 +1063,7 @@ export function buildArena55(j, s) {
   det(() => { for (const [bx, bz] of [[-13.2, 8.0], [-14.1, 8.9], [-12.3, 9.0]]) DC(bx, bz, 0.9, 1.0, 0.9, 'barrel', 'metal'); });
   det(() => { for (const [bx, bz] of [[-11.0, -30.0], [-11.0, -28.8], [-12.2, -29.4]]) DC(bx, bz, 0.9, 1.0, 0.9, 'barrel', 'metal'); });
   det(() => { DC(-16.0, -2.5, 1.2, 1.0, 1.2, 'crate', 'wood'); DC(-16.0, -2.5, 1.2, 1.0, 1.2, 'crate', 'sand', 0, 1.0); DC(-14.8, -2.5, 1.2, 1.0, 1.2, 'crate', 'wood'); });
-  det(() => { DC(-19.0, 12.5, 1.6, 0.9, 1.6, 'concrete', 'rock'); DC(-20.2, 13.4, 1.2, 0.7, 1.2, 'concrete', 'rock'); });
+  if (!_OFF.has('rock')) det(() => { DC(-19.0, 12.5, 1.6, 0.9, 1.6, 'concrete', 'rock'); DC(-20.2, 13.4, 1.2, 0.7, 1.2, 'concrete', 'rock'); });
   det(() => { DC(-12.0, 26.0, 1.2, 1.0, 1.2, 'crate', 'wood'); DC(-12.0, 27.2, 1.2, 1.0, 1.2, 'crate', 'sand'); });
   // ---------- كثافة: بقع غطا صغيرة موزّعة على المساحات الفاضية (حارس التقاطع بيرفض أي تعارض) ----------
   const SC = [
@@ -1073,6 +1076,7 @@ export function buildArena55(j, s) {
       if (Math.abs(z) < 11.5 && Math.abs(sx) < 9.2) continue;        // جوّه المستودع
       if (Math.abs(z) > 30) continue;                                 // القواعد
       const t = SC[(sci++) % SC.length];
+      if (t[0] === 'rock' && _OFF.has('rock')) continue;   // صخور الكومباوند من الماب
       const jx = ((sci * 37) % 9) / 10 - 0.4, jz = ((sci * 53) % 9) / 10 - 0.4;
       const mat = t[0] === 'barrel' || t[0] === 'tire' ? 'metal' : t[0] === 'rock' ? 'rock' : 'wood';
       const ty = t[0] === 'pallet' ? 'crate' : t[0] === 'rock' ? 'concrete' : t[0] === 'tire' ? 'crate' : t[0];
@@ -2727,6 +2731,8 @@ export function buildMapGeometry(ctx, j) {
   // مباني البلدة اللي اللاعب هيدخلها: interiors.js بتبنيها كهيكل كامل (حوائط بباب + سقف + أرضية)
   // بنفس البصمة بالحرف. الباقي بيفضل صندوق زي ما هو.
   {
+    ctx.tintWall = (j.meta && typeof j.meta.tint_wall === 'number') ? j.meta.tint_wall : null;
+    ctx.wallTex = (j.meta && j.meta.wall_tex) || null;   // تكستشر حيطة لكل نوع مبنى — من الماب بس   // وزن لون الحيطة من الماب (مش من tintweights العالمية)
     const cand = (j.buildings || []).filter(o => o.size[1] >= 2.6 && o.size[0] >= 6 && o.size[2] >= 6);
     cand.sort((a, b) => Math.hypot(a.position[0], a.position[2]) - Math.hypot(b.position[0], b.position[2]));
     const TOWN_HOUSES_N = 40;   // عدد المباني اللي اللاعب يدخلها
@@ -2986,6 +2992,7 @@ export async function loadMapInto(ctx, id) {
   const res = await fetch(url);
   if (!res.ok) throw new Error('map ' + id + ': HTTP ' + res.status);
   const j = await res.json();
+  setGroundLook(j.meta && j.meta.ground_look);   // الأرض: الماب بيقول شكلها، وإلا قاعدة الساحة زي الأصل
   // نحتفظ بالأصل عشان نقدر نصغّر/نكبّر الخريطة بعد كده من غير ما نعيد التحميل
   ctx.mapJsonRaw = JSON.parse(JSON.stringify(j));
   try { normalizeTrees(ctx.mapJsonRaw); } catch (e) {}

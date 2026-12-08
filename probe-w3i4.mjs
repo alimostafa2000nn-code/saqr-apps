@@ -16,7 +16,13 @@ try{
  await E(p,async()=>{await Promise.race([window.__START_MATCH('map_arena_saha',{bots:2}),new Promise(r=>setTimeout(r,12000))]);return 1;});
  for(let i=0;i<40;i++){const id=await E(p,()=>(window.__MAPLOADED&&window.__MAPLOADED.id)||null);if(id==='map_arena_saha')break;await sleep(400);}
  await E(p,()=>{window.__VIEW&&window.__VIEW.set&&window.__VIEW.set('tps');return 1;});
- const sw=await E(p,async()=>{let r='none';try{ if(window.__T&&window.__T.setWeapon) r=await Promise.race([window.__T.setWeapon('akm'),new Promise(z=>setTimeout(()=>z('timeout'),9000))]); else if(window.__WPN&&window.__WPN.takeWeapon){window.__WPN.takeWeapon('akm');r='wpn';} }catch(e){r='err '+e.message;} return r;});
+ let sw='none';
+ for(let k=0;k<6;k++){
+   sw=await E(p,async()=>{try{return await Promise.race([window.__T.setWeapon('akm'),new Promise(z=>setTimeout(()=>z('timeout'),6000))]);}catch(e){return 'err '+e.message;}});
+   const cur=await E(p,()=>(window.__WPN&&window.__WPN.state)?window.__WPN.state().id:null);
+   if(cur==='akm'){sw='ok';break;}
+   await sleep(1200);
+ }
  console.log('switch',JSON.stringify(sw));
  await sleep(2500);
  const d=await E(p,()=>({id:(window.__MAPLOADED&&window.__MAPLOADED.id)||null,st:(window.__WPN&&window.__WPN.state)?window.__WPN.state():null,
