@@ -68,7 +68,10 @@ try {
   cdp.on('Network.responseReceived', e => { try { meta[e.requestId] = { url: e.response.url, type: e.type, mime: e.response.mimeType, status: e.response.status }; } catch (x) {} });
   try { await cdp.send('Page.enable'); cdp.on('Page.loadEventFired', () => { loads++; }); } catch (e) {}
   cdp.on('Network.loadingFinished', e => { const n = e.encodedDataLength || 0; bytes += n; reqs++;
-    const m = meta[e.requestId] || {}; reqLog.push({ url: m.url || '?', type: m.type || '?', mime: m.mime || '', status: m.status || 0, bytes: n, t: ms() }); });
+    const m = meta[e.requestId] || {}; const u = m.url || '?';
+    /* ٩٩٨: blob:/data: مش طلبات شبكة — مفيش RTT. عدّهم كان بيضخّم العدد (١٨٣ طلب وهمي). */
+    if (u.startsWith('blob:') || u.startsWith('data:')) { reqLog.push({ url: u.slice(0, 40), type: 'local', mime: m.mime || '', status: m.status || 0, bytes: 0, t: ms() }); return; }
+    reqLog.push({ url: u, type: m.type || '?', mime: m.mime || '', status: m.status || 0, bytes: n, t: ms() }); });
   p.on('framenavigated', f => { if (f === p.mainFrame()) { navs++; navUrls.push(f.url().slice(0, 90)); } });
   p.on('pageerror', e => { out.pageerror = String(e).slice(0, 200); });
 
