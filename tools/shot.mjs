@@ -32,6 +32,31 @@ const POSE = arg('pose', 'idle');
 const OUT = arg('out', '/downloads/shot.png');
 const [W, H] = arg('size', '960x540').split('x').map(n => +n || 0);
 const PX = arg('px', null), PZ = arg('pz', null), YAW = arg('yaw', null), PITCH = arg('pitch', null);
+const LOOKAT = arg('lookat', null);            // "x,z" — نفس اصطلاح probe-tps
+const LK = LOOKAT ? LOOKAT.split(',').map(Number) : null;
+if (has('help') || has('h') || (!A.length)) {
+  console.log(`tools/shot.mjs — أداة التصوير الرسمية
+
+  node tools/shot.mjs --map map_arena_saha --weapon akm --pose idle --out /downloads/shot.png
+
+  --map      خريطة (افتراضي map_arena_saha)
+  --weapon   سلاح يتسلّم قبل التصوير (takeWeapon ثم setWeapon)
+  --pose     idle | run | crouch | prone
+  --out      مسار PNG
+  --size     WxH (افتراضي 960x540)
+  --px --pz  مكان اللاعب بالمتر
+  --lookat   "x,z" — اللاعب يبص على النقطة دي. نفس اصطلاح probe-tps (LOOKAT).
+             ده اللي تفضّله: انت بتقول فين تبص، مش بتخمّن زاوية.
+  --yaw      زاوية خام بالدرجات لو مش عايز --lookat:
+             0 = بص ناحية -Z (جنوب حسب محور الماب: x شرق، z شمال)
+             +90 = بص ناحية -X (غرب) · -90 = +X (شرق) · 180 = +Z (شمال)
+             القيمة بتزيد = لف مع عقارب الساعة من فوق.
+  --pitch    زاوية الكاميرا بالدرجات (سالب = تحت)
+  --settle   ثواني استقرار (افتراضي 8 بعد start، 2.5 بعد السلاح)
+  --stamp    سطر زيادة على الفريم
+  --keep     يسيب البراوزر مفتوح (تشخيص)`);
+  process.exit(0);
+}
 const SETTLE0 = +arg('settle', 8) * 1000, SETTLE1 = 2500;
 const STAMP = arg('stamp', '');
 const PORT = 11000 + Math.floor(Math.random() * 400);
@@ -93,12 +118,14 @@ try {
   const pose = await p.evaluate((a) => {
     const P = window.__PLAYER.P;
     if (a.px != null) P.x = +a.px; if (a.pz != null) P.z = +a.pz;
-    if (a.yaw != null) P.yaw = +a.yaw * Math.PI / 180;
+    if (a.lx != null && a.lz != null) P.yaw = Math.atan2(-(a.lx - P.x), -(a.lz - P.z));   // نفس probe-tps
+    else if (a.yaw != null) P.yaw = +a.yaw * Math.PI / 180;
     if (a.pitch != null) { const v = +a.pitch * Math.PI / 180; if ('pitch' in P) P.pitch = v; if ('pitchCam' in P) P.pitchCam = v; if ('vPitch' in P) P.vPitch = v; }
     try { if (a.pose === 'crouch' || a.pose === 'prone') window.__PLAYER.toggleCrouch(); if (a.pose === 'prone') window.__PLAYER.toggleProne(); } catch (e) {}
     try { if (a.pose === 'run') window.__DBG.keys['KeyW'] = 1; } catch (e) {}
-    return { pose: a.pose, x: +P.x.toFixed(2), z: +P.z.toFixed(2), yawDeg: +(P.yaw * 180 / Math.PI).toFixed(1) };
-  }, { pose: POSE, px: PX, pz: PZ, yaw: YAW, pitch: PITCH });
+    return { pose: a.pose, x: +P.x.toFixed(2), z: +P.z.toFixed(2), yawDeg: +(P.yaw * 180 / Math.PI).toFixed(1),
+      facing: a.lx != null ? ('lookat ' + a.lx + ',' + a.lz) : ('yaw ' + (a.yaw == null ? 'default' : a.yaw)) };
+  }, { pose: POSE, px: PX, pz: PZ, yaw: YAW, pitch: PITCH, lx: LK ? LK[0] : null, lz: LK ? LK[1] : null });
   log('pose', pose);
   await sleep(POSE === 'run' ? 2500 : 800);
   await p.setViewport({ width: W, height: H, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
