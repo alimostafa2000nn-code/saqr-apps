@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
-import {styleGun, buildAR, ARSPEC, attachHands} from './modules/wpnmesh.js';
+import {styleGun, buildAR, ARSPEC, attachHands, preloadFPHand} from './modules/wpnmesh.js';
+try{preloadFPHand();}catch(e){}
 import {RGBELoader} from 'three/examples/jsm/loaders/RGBELoader.js';
 import {EffectComposer} from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/examples/jsm/postprocessing/RenderPass.js';

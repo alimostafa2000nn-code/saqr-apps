@@ -743,6 +743,24 @@ function _mergeParts(parts) {
   out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   return out;
 }
+/* ٨ ديسمبر: إيد الأول-شخص من ريج الشخصية نفسه — مش بدائيات.
+   tools/mk-fphand.mjs بيعمل bake للسكينينج بعد لفّ الصوابع على قبضة، وبيصدّر
+   www/assets/models/char/fp_hand_r.glb (٣٣٩ تراينجل). نفس ستايل الشخصية. */
+let FPHAND = null, FPHAND_TRY = false;
+export function fpHandReady() { return !!FPHAND; }
+export async function preloadFPHand() {
+  if (FPHAND || FPHAND_TRY || typeof fetch !== 'function') return FPHAND;
+  FPHAND_TRY = true;
+  try {
+    const g = await new Promise((res, rej) => new GLTFLoader().load('assets/models/char/fp_hand_r.glb', res, undefined, rej));
+    let m = null; g.scene.traverse(o => { if (o.isMesh && !m) m = o; });
+    if (m && m.geometry) {
+      m.geometry.computeBoundingBox(); m.geometry.computeBoundingSphere();
+      FPHAND = m.geometry;
+    }
+  } catch (e) {}
+  return FPHAND;
+}
 export function attachHands(parent, md, opts) {
   const o = opts || {};
   /* الموضع من الموديل نفسه مش من المانيڤست: بنقيس الـbbox الحقيقي للسلاح جوّه
@@ -787,19 +805,21 @@ export function attachHands(parent, md, opts) {
   const HL = M(-0.004, hgY, hgZ, 0, 0);             // الشمال على الحاضن
   const put = (arr, H, geo, px, py, pz, rx, rz, tint) => arr.push({ geo, m: new THREE.Matrix4().multiplyMatrices(H, M(px, py, pz, rx, rz)), t: tint });
   const SPH = (r, sx, sy, sz) => { const g = new THREE.SphereGeometry(r, 10, 8); g.scale(sx || 1, sy || 1, sz || 1); return g; };
-  /* ===== الإيد اليمين: السيلويت الأول — كف مستدير وصوابع ملفوفة حوالين المقبض ===== */
-  put(glove, HR, bev(0.044, 0.086, 0.056, 0.020), 0.008, 0, 0.000, 0, 0, 0.90);        // جسم الكف
-  put(glove, HR, SPH(0.030, 1.0, 1.30, 0.95), 0.004, -0.008, -0.008, 0, 0, 1.0);        // بروز راحة اليد
-  put(glove, HR, SPH(0.026, 1.10, 0.80, 1.05), -0.012, 0.032, 0.006, 0, 0, 1.08);       // كتلة المفاصل
-  for (let i = 0; i < 4; i++) {
-    const y = 0.030 - i * 0.021;
-    put(glove, HR, _tube([[0.026, y, -0.004], [0.008, y - 0.002, -0.034], [-0.018, y - 0.006, -0.042], [-0.034, y - 0.010, -0.020]], 0.0098, 0.0074, 10, 8), 0, 0, 0, 0, 0, i % 2 ? 0.86 : 1.0);
-    put(glove, HR, SPH(0.0074, 1, 1, 1), -0.034, y - 0.010, -0.020, 0, 0, 0.80);
+  if (!FPHAND) {
+    /* ===== الإيد اليمين: السيلويت الأول — كف مستدير وصوابع ملفوفة حوالين المقبض ===== */
+    put(glove, HR, bev(0.044, 0.086, 0.056, 0.020), 0.008, 0, 0.000, 0, 0, 0.90);        // جسم الكف
+    put(glove, HR, SPH(0.030, 1.0, 1.30, 0.95), 0.004, -0.008, -0.008, 0, 0, 1.0);        // بروز راحة اليد
+    put(glove, HR, SPH(0.026, 1.10, 0.80, 1.05), -0.012, 0.032, 0.006, 0, 0, 1.08);       // كتلة المفاصل
+    for (let i = 0; i < 4; i++) {
+      const y = 0.030 - i * 0.021;
+      put(glove, HR, _tube([[0.026, y, -0.004], [0.008, y - 0.002, -0.034], [-0.018, y - 0.006, -0.042], [-0.034, y - 0.010, -0.020]], 0.0098, 0.0074, 10, 8), 0, 0, 0, 0, 0, i % 2 ? 0.86 : 1.0);
+      put(glove, HR, SPH(0.0074, 1, 1, 1), -0.034, y - 0.010, -0.020, 0, 0, 0.80);
+    }
+    put(glove, HR, _tube([[0.020, 0.041, -0.008], [0.006, 0.041, -0.052], [0.000, 0.035, -0.088]], 0.0092, 0.0070, 8, 8), 0, 0, 0, 0, 0, 1.0);
+    put(glove, HR, _tube([[0.010, 0.043, 0.014], [-0.014, 0.047, 0.006], [-0.032, 0.041, -0.014]], 0.0110, 0.0084, 8, 8), 0, 0, 0, 0, 0, 0.95);
+    put(sleeve, HR, _tube([[0.004, -0.040, 0.006], [0.012, -0.070, 0.062], [0.020, -0.092, 0.140]], 0.038, 0.052, 8, 12), 0, 0, 0, 0, 0, 0.92);
+    put(sleeve, HR, _tube([[0.002, -0.036, 0.004], [0.006, -0.048, 0.024]], 0.041, 0.043, 4, 12), 0, 0, 0, 0, 0, 0.52);
   }
-  put(glove, HR, _tube([[0.020, 0.041, -0.008], [0.006, 0.041, -0.052], [0.000, 0.035, -0.088]], 0.0092, 0.0070, 8, 8), 0, 0, 0, 0, 0, 1.0);
-  put(glove, HR, _tube([[0.010, 0.043, 0.014], [-0.014, 0.047, 0.006], [-0.032, 0.041, -0.014]], 0.0110, 0.0084, 8, 8), 0, 0, 0, 0, 0, 0.95);
-  put(sleeve, HR, _tube([[0.004, -0.040, 0.006], [0.012, -0.070, 0.062], [0.020, -0.092, 0.140]], 0.038, 0.052, 8, 12), 0, 0, 0, 0, 0, 0.92);
-  put(sleeve, HR, _tube([[0.002, -0.036, 0.004], [0.006, -0.048, 0.024]], 0.041, 0.043, 4, 12), 0, 0, 0, 0, 0, 0.52);
   /* ===== الإيد الشمال: كف تحت الحاضن، الصوابع بتركب فوقه وتلف عليه ===== */
   put(glove, HL, bev(0.058, 0.070, 0.100, 0.022), 0, 0, 0, 0, 0, 0.90);
   put(glove, HL, SPH(0.032, 1.10, 1.0, 1.55), 0.004, -0.004, 0.004, 0, 0, 1.0);
@@ -821,7 +841,20 @@ export function attachHands(parent, md, opts) {
     mesh.frustumCulled = true;
     parent.add(mesh); return mesh;
   };
-  return { hands: mk(glove, 'fp_hands', 'glove'), cuffs: mk(sleeve, 'fp_cuffs', 'sleeve') };
+  const out = { hands: mk(glove, 'fp_hands', 'glove'), cuffs: mk(sleeve, 'fp_cuffs', 'sleeve') };
+  /* الإيد اليمنى من الريج: نفس نقطة القبضة (HR) مع تصحيح اتجاه/مقياس. */
+  if (FPHAND) {
+    const mat = new THREE.MeshStandardMaterial({ name: 'wpn_glove', color: 0x2f3338, roughness: 0.9, metalness: 0.05 });
+    const hm = new THREE.Mesh(FPHAND, mat);
+    hm.name = 'fp_hand_r_rig'; hm.castShadow = false; hm.frustumCulled = true;
+    const FIX = new THREE.Matrix4().compose(
+      new THREE.Vector3(0.000, -0.012, -0.030),
+      new THREE.Quaternion().setFromEuler(new THREE.Euler(1.2445, -0.0105, 1.5411)),
+      new THREE.Vector3(1, 1, 1));
+    hm.applyMatrix4(new THREE.Matrix4().multiplyMatrices(HR, FIX));
+    parent.add(hm); out.rigHand = hm;
+  }
+  return out;
 }
 
 export function buildAR(id, o = {}) {
