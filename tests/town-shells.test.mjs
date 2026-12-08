@@ -112,6 +112,9 @@ scene.traverse(o => { if (o.isMesh && o.name === 'in_roof') roofMesh = o; });
 ok(concParts > 0, 'الهيكل بيرمي قطع concrete (سقف/أرضية/سور): ' + concParts);
 ok(!!roofMesh, 'في ميش مرسوم للقطع دي (in_roof)');
 ok(!!roofMesh && roofMesh.count === concParts, 'كل قطع concrete مرسومة: ' + (roofMesh ? roofMesh.count : 'مفيش') + ' من ' + concParts);
+/* ٩٢٣: السقف مايتختمش بنوع الـPBR بيملكه — وإلا roofMat بتتبدل بخرسانة الحيطة والسقف يقرا لوح أبيض */
+ok(!!roofMesh && roofMesh.userData.kind === undefined && roofMesh.userData.kindOwned === true,
+  'ميش السقف مالك مادته بنفسه (kindOwned): ' + (roofMesh ? JSON.stringify({ kind: roofMesh.userData.kind, kindOwned: roofMesh.userData.kindOwned }) : 'مفيش'));
 // ---- ٩٢١: السبان بيتختبر مش بيتفتكر ----
 const { snapSpawnsToOpen } = await import('../src/modules/world.js');
 const room = (cx, cz, half) => ([
