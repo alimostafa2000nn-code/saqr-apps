@@ -764,6 +764,80 @@ export async function preloadFPHand() {
   } catch (e) {}
   return FPHAND;
 }
+/* ٨ ديسمبر: أذرع أول-شخص جاهزة (fp_arms.glb) — نفس هيكل الشخصية ٢٢ عظمة،
+   بدون عظام صوابع (الكفوف مفرودة)، وكليب aim بيحط الإيد على المقبض. */
+let FPARMS = null, FP_TRY = false, FP_MIX = null, FP_ACT = null;
+export function fpArmsReady() { return !!FPARMS; }
+export async function preloadFPArms() {
+  if (FPARMS || FP_TRY || typeof fetch !== 'function') return FPARMS;
+  FP_TRY = true;
+  try {
+    const g = await new Promise((res, rej) => new GLTFLoader().load('assets/models/char/fp_arms.glb', res, undefined, rej));
+    if (g && g.scene) { FPARMS = g; }
+  } catch (e) {}
+  return FPARMS;
+}
+/** بيركّب الأذرع على الـviewmodel ويحط عظمة hand_r على نقطة القبضة. */
+export function attachFPArms(parent, md, opts) {
+  if (!FPARMS) return null;
+  const o = opts || {};
+  const root = FPARMS.scene;
+  if (root.parent) root.parent.remove(root);
+  root.position.set(0, 0, 0); root.rotation.set(0, 0, 0); root.scale.set(1, 1, 1);
+  /* كليب aim — ثابت، مش محتاج تحديث كل فريم */
+  try {
+    const clips = FPARMS.animations || [];
+    const clip = clips.find(c => /aim/i.test(c.name)) || clips[0];
+    if (clip) {
+      FP_MIX = new THREE.AnimationMixer(root);
+      FP_ACT = FP_MIX.clipAction(clip); FP_ACT.play();
+      FP_MIX.update(0.35);
+    }
+  } catch (e) {}
+  root.updateMatrixWorld(true);
+  const hand = root.getObjectByName('hand_r') || root.getObjectByName('hand_l');
+  /* نقطة القبضة: نفس حساب attachHands من bbox السلاح */
+  let zA = null, zB = null, yLo = null, yHi = null, muzzleZ = null, stockZ = null;
+  try {
+    const g = parent && parent.children && parent.children.find(c => c && (c.isMesh || c.isGroup));
+    if (g) {
+      parent.updateMatrixWorld(true);
+      const wb = new THREE.Box3().setFromObject(g);
+      if (!wb.isEmpty()) {
+        const a = parent.worldToLocal(wb.min.clone()), c2 = parent.worldToLocal(wb.max.clone());
+        zA = Math.min(a.z, c2.z); zB = Math.max(a.z, c2.z);
+        yLo = Math.min(a.y, c2.y); yHi = Math.max(a.y, c2.y);
+        if (md && md.muzzle_point) {
+          const mp = new THREE.Vector3(+md.muzzle_point[0] || 0, +md.muzzle_point[1] || 0, +md.muzzle_point[2] || 0);
+          mp.applyMatrix4(g.matrix);
+          const l = parent.worldToLocal(mp.clone());
+          if (isFinite(l.z)) muzzleZ = l.z;
+        }
+        if (muzzleZ == null) muzzleZ = zA;
+        stockZ = (Math.abs(muzzleZ - zA) < Math.abs(muzzleZ - zB)) ? zB : zA;
+      }
+    }
+  } catch (e) {}
+  const L = (zA != null && zB != null) ? Math.abs(zB - zA) : 0.97;
+  const dir = (muzzleZ != null && stockZ != null && stockZ !== muzzleZ) ? Math.sign(stockZ - muzzleZ) : -1;
+  const gripZ = o.gripZ != null ? o.gripZ : (stockZ != null ? stockZ - dir * L * 0.20 : 0.042);
+  const gripY = o.gripY != null ? o.gripY : (yLo != null ? yLo + (yHi - yLo) * 0.30 : -0.048);
+  /* تطبيع المقياس: طول الساعد (forearm_r → hand_r) ≈ ٢٨ سم في الإنسان */
+  const target = new THREE.Vector3(0, gripY, gripZ);
+  const elbow = root.getObjectByName('forearm_r') || root.getObjectByName('forearm_l');
+  if (hand && elbow) {
+    const d = hand.getWorldPosition(new THREE.Vector3()).distanceTo(elbow.getWorldPosition(new THREE.Vector3()));
+    if (d > 1e-4 && isFinite(d)) { root.scale.multiplyScalar(0.28 / d); root.updateMatrixWorld(true); }
+  }
+  if (hand) {
+    const hp = hand.getWorldPosition(new THREE.Vector3());
+    root.position.copy(target).sub(hp);
+  }
+  root.traverse(o2 => { if (o2.isMesh) { o2.frustumCulled = false; o2.castShadow = false; } });
+  parent.add(root);
+  root.updateMatrixWorld(true);
+  return root;
+}
 export function attachHands(parent, md, opts) {
   const o = opts || {};
   /* الموضع من الموديل نفسه مش من المانيڤست: بنقيس الـbbox الحقيقي للسلاح جوّه

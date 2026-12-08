@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
-import {styleGun, buildAR, ARSPEC, attachHands, preloadFPHand} from './modules/wpnmesh.js';
+import {styleGun, buildAR, ARSPEC, attachHands, preloadFPHand, preloadFPArms, attachFPArms} from './modules/wpnmesh.js';
 try{preloadFPHand();}catch(e){}
+try{preloadFPArms();}catch(e){}
 import {RGBELoader} from 'three/examples/jsm/loaders/RGBELoader.js';
 import {EffectComposer} from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/examples/jsm/postprocessing/RenderPass.js';
@@ -327,7 +328,7 @@ async function setWeapon(id){
      الإيدين الإجرائية اتشالت من سلاح اللاعب. */
   /* إيدين الأول-شخص: ميش واحد مدموج (كانت ٢٦) — بيركّبوا على الـviewmodel
      اللي بيختفي في التالت-شخص، فمفيش إيدين فوق بعض. */
-  try{ if(fromGLB) attachHands(gun, md); }catch(e){}
+  try{ if(fromGLB && !attachFPArms(gun, md)) attachHands(gun, md); }catch(e){}
   try{
     g.updateMatrixWorld(true);
     const inv=gun.matrixWorld.clone().invert();
@@ -1407,6 +1408,8 @@ function step(dt){
   gun.position.lerpVectors(pH,pA,t);
   gun.position.x*=kA*(1+(kAx-1)*(1-t)); gun.position.y*=kA;
   gun.rotation.set(eH.x+(eA.x-eH.x)*t,eH.y+(eA.y-eH.y)*t,eH.z+(eA.z-eH.z)*t);
+  /* تشخيص: بروفايل من الجنب — لف مجموعة السلاح حول نفسها بعد ما اللعبة تظبط زاويتها */
+  if(typeof window!=='undefined'&&window.__GUNROT){const GR=window.__GUNROT;gun.rotation.set(+GR[0]||0,+GR[1]||0,+GR[2]||0);}
   gun.scale.setScalar((sH+(sA-sH)*t)*kA);
   try{
     const bb=gun.userData&&gun.userData.bbLocal;
