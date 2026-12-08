@@ -1101,7 +1101,8 @@ function build(ctx) {
   if (!all.length) { S.info = { buildings: 0, townDressed }; return; }
 
   const geo = new THREE.BoxGeometry(1, 1, 1);
-  const wallMat = new THREE.MeshLambertMaterial({ map: tex(wallCanvas(), 6, 3), emissive: 0x000000, emissiveIntensity: 0 });
+// ٨٥٣: ٦×٣ على حيطة ١٠م كان بيصغّر الحبيبات لحد ما الوش يبان مسطح — بقى ٢×١
+  const wallMat = new THREE.MeshLambertMaterial({ map: tex(wallCanvas(), 2, 1), emissive: 0x000000, emissiveIntensity: 0 });
   const slabMat = new THREE.MeshLambertMaterial({ map: tex(slabCanvas(), 4, 4), emissive: 0x000000, emissiveIntensity: 0 });
   const lampMat = new THREE.MeshBasicMaterial({ color: 0xffe6b0 });
   const doorMat = new THREE.MeshLambertMaterial({ color: 0x8a5f36, emissive: 0x000000, emissiveIntensity: 0 });
@@ -1113,7 +1114,7 @@ function build(ctx) {
   const gwinMat = new THREE.MeshLambertMaterial({ color: 0x39434f, emissive: 0x000000, emissiveIntensity: 0 });
   const ld = new THREE.TextureLoader();
   const swap = (mat, url, rx, ry) => { try { ld.load(url, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace; mat.map = t; mat.needsUpdate = true; }, undefined, () => { }); } catch (e) { } };
-  swap(wallMat, 'assets/env/tex/tex_brick.jpg', 6, 3);
+  swap(wallMat, 'assets/env/tex/tex_brick.jpg', 2, 1);   // ٨٥٣: نفس السبب — تكرار أقل = حبيبات أكبر
   swap(slabMat, 'assets/env/tex/tex_concrete_worn.jpg', 6, 6);
   swap(trimMat, 'assets/env/tex/tex_pavement.jpg', 3, 3);
   swap(tileMat, 'assets/env/tex/tex_pavement.jpg', 6, 4);

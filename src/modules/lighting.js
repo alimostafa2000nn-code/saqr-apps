@@ -618,7 +618,8 @@ function buildDunes() {
   geo.setIndex(idx);
   geo.computeVertexNormals();
   const mat = new THREE.MeshStandardMaterial({
-    color: 0xd8bd90, roughness: 1.0, metalness: 0, map: texFor('sand', S.preset.tex, 'a', 64, S.preset.aniso),
+    // ٨٥٣: الرمل كان 0xd8bd90 (B−R −72) وبيقرا برتقالي زي صندوق لعبة. بقى باهت ممحي (B−R ≈ −22)
+    color: 0xc2b9a8, roughness: 1.0, metalness: 0, map: texFor('sand', S.preset.tex, 'a', 64, S.preset.aniso),
   });
   const m = new THREE.Mesh(geo, mat);
   m.name = 'lighting_dunes';
