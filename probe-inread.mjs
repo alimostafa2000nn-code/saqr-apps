@@ -26,7 +26,7 @@ try {
       const g = o.geometry, m = Array.isArray(o.material) ? o.material[0] : o.material;
       rows.push({ name: o.name, kind: (o.userData && o.userData.kind) || null,
         hasColorAttr: !!(g && g.attributes && g.attributes.color), vc: !!(m && m.vertexColors),
-        matType: m ? m.type : null, hasMap: !!(m && m.map), col: m && m.color ? '#' + m.color.getHexString() : null, count: o.count || 0 });
+        matType: m ? m.type : null, hasMap: !!(m && m.map), col: m && m.color ? '#' + m.color.getHexString() : null, uuid: m ? String(m.uuid).slice(0, 8) : null, count: o.count || 0 });
     });
     return rows;
   });
