@@ -509,9 +509,19 @@ const COLOR = {
   vest: 0x607d8b, backpack: 0x795548, ghillie: 0x4c6b3c, pan: 0x9e9e9e, ballistic: 0x546e7a,
   weapon: 0x9a9a9a, bag: 0x2f2f2f, drop: 0xd32f2f,
 };
+// ٨٥٢: التشبّع نزل ٤٠٪ والتدرج ناحية معدني باهت — التصنيف (٣ ذهبي / ٢ بنفسجي / ١ رمادي / بوست سماوي)
+// زي ما هو، بس البقعة النيون اللي كانت في الكادر بقت لون باهت يتقرا من بعيد.
+export function mute(c) {
+  const k = c | 0, r = (k >> 16) & 255, g = (k >> 8) & 255, bl = k & 255;
+  const m = (r + g + bl) / 3, K = 0.60, LIFT = 22;
+  const nr = Math.min(255, Math.round(m + (r - m) * K + LIFT));
+  const ng = Math.min(255, Math.round(m + (g - m) * K + LIFT));
+  const nb = Math.min(255, Math.round(m + (bl - m) * K + LIFT));
+  return (nr << 16) | (ng << 8) | nb;
+}
 function mat(color) {
   const k = color | 0;
-  if (!S.mats[k]) S.mats[k] = new THREE.MeshLambertMaterial({ color: k });
+  if (!S.mats[k]) S.mats[k] = new THREE.MeshLambertMaterial({ color: mute(k) });
   return S.mats[k];
 }
 
@@ -1740,7 +1750,7 @@ function renderNear() {
   for (const { it, d } of top) {
     const row = el('div', 'row', UI.near);
     const l = el('div', 'l', row);
-    const dot = el('div', 'dot', l); dot.style.background = '#' + (COLOR[it.kind] || 0x9a9a9a).toString(16).padStart(6, '0');
+    const dot = el('div', 'dot', l); dot.style.background = '#' + mute(COLOR[it.kind] || 0x9a9a9a).toString(16).padStart(6, '0');
     const sp = el('span', '', l);
     const np = itemParts(it);
     sp.textContent = np.name;
