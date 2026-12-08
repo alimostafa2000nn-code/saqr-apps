@@ -1372,6 +1372,9 @@ export function vehiclePaint() {
    المكان بيتحسب في مساحة الموديل (مش مساحة العظمة) عشان يبان على الكتف مهما كانت
    العظمة ملفوفة إزاي. */
 const BADGE = { mesh: null, owner: null, bone: null };
+// فلاج بصري بس: الشارة بتتبني وبتتربط بالعظمة وبياناتها زي ما هي، بس مش بتترسم.
+// رجّعها بـ true عشان تظهر تاني — سطر واحد.
+const BADGE_VISIBLE = false;
 const BADGE_SIZE = [0.008, 0.052, 0.075];   // متر: ٥.٢ × ٧.٥ سم، سُمك ٨ مم — الوش لبره
 const BADGE_OFF = [-0.189, 0.002, 0];       // من أصل عظمة shoulder_r لكاب الكتف الظاهر
 const BADGE_TILT = -0.10;                   // ميل ٦° بس، عشان تلتصق بالقماش مش تطفو
@@ -1460,6 +1463,7 @@ export function applyBadge(obj) {
   const mat = new THREE.MeshStandardMaterial({ color: 0x0e141d, roughness: 0.95, metalness: 0.02 });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.name = 'eco_shoulder_badge';
+  mesh.visible = BADGE_VISIBLE;
   try { obj.updateMatrixWorld(true); } catch (e) {}
   // أصل shoulder_r جوّه الصدر (على ٥ سم من العمود الفقري)، فبنتحرك منه لكاب الكتف
   // في مساحة الموديل، وبعدها نحوّل النقطة لمساحة العظمة عشان الشارة تفضل مربوطة بيها.
@@ -1480,6 +1484,7 @@ export function applyBadge(obj) {
       new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, metalness: 0.05 })
     );
     face.name = 'eco_shoulder_badge_face';
+    face.visible = BADGE_VISIBLE;
     face.rotation.y = -Math.PI / 2;                       // الوش لبره (-X)
     face.position.x = -BADGE_SIZE[0] / 2 - 0.0004;
     mesh.add(face);
