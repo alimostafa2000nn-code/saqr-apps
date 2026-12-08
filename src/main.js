@@ -1224,7 +1224,14 @@ function followHeldGuns() {
     /* السلاح في إيد اللاعب لازم يتبع السلاح المختار: قبل كده كان بيتبني مرة واحدة
        أول ما الموديل يتعمل، فلو غيّر سلاحه كان بيفضل شايل الأول. */
     if (m === playerModel && m.userData.heldId && m.userData.heldId !== W.id && W.model) {
-      try { holdGun(m, W.model, W.id); } catch (e) {}
+      /* التبديل: بنعيد التركيب بموديل السلاح الجديد، وبعد ما ينجح بنشيل القديم.
+         قبل كده كان النداء لدالة مش موجودة (holdGun) والاستثناء بيتبلع في صمت،
+         فالسلاح فضل موديل m416 الافتراضي مهما غيّرنا. */
+      const _old = m.userData.heldGun;
+      try { putGunInHandModel(m, W.model); }
+      catch (e) { console.warn('[gun] remount', (e && e.stack) || e); }
+      if (m.userData.heldGun && m.userData.heldGun !== _old && _old && _old.parent) _old.parent.remove(_old);
+      if (m.userData.heldId !== W.id) console.warn('[gun] remount failed', m.userData.heldId, W.id);
       continue;
     }
     try {
