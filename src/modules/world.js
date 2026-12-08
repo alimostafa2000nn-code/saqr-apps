@@ -135,6 +135,28 @@ export const PBR_FOR = {
   plaster_orange: { file: 'metal',    tile: 2, tint: 0xc98a4a, rough: 1.0, metal: 1.00, metalMap: true },
   dirt:           { file: 'ground',   tile: 6, tint: 0xffffff, rough: 1.0, metal: 0.00 },
 };
+// ٨٧٦: خشب مبيّض. wood_color.jpg متوسطه (89,51,19) ولمعانه ٥٧ — جوزي غامق، والـtint الأبيض
+// هو أقصى حاجة ممكنة (الـtint بيضرب فمستحيل يفتّح). فبنعيد رسم الصورة على كانفس بمنحنى رفع
+// (gamma ٠٫٥٥) + تقليل تشبّع (٠٫٥٥) + ضغط تباين حوالين ١٥٠ (٠٫٦٢) — الخشب يفتح والعروق تهدى.
+// المقاس: (89,51,19) L=57 → (134,121,105) L=123، والتباين 44 → 34.
+function bleachCanvas(img) {
+  try {
+    const cv = document.createElement('canvas');
+    cv.width = img.width || img.naturalWidth || 512;
+    cv.height = img.height || img.naturalHeight || 512;
+    const x = cv.getContext('2d');
+    x.drawImage(img, 0, 0, cv.width, cv.height);
+    const d = x.getImageData(0, 0, cv.width, cv.height), a = d.data;
+    for (let i = 0; i < a.length; i += 4) {
+      let r = 255 * Math.pow(a[i] / 255, 0.55), g = 255 * Math.pow(a[i + 1] / 255, 0.55), b = 255 * Math.pow(a[i + 2] / 255, 0.55);
+      const m = (r + g + b) / 3;
+      r = m + (r - m) * 0.55; g = m + (g - m) * 0.55; b = m + (b - m) * 0.55;
+      a[i] = 150 + (r - 150) * 0.62; a[i + 1] = 150 + (g - 150) * 0.62; a[i + 2] = 150 + (b - 150) * 0.62;
+    }
+    x.putImageData(d, 0, 0);
+    return cv;
+  } catch (e) { return img; }
+}
 const ASSET_PBR = 'textures/pbr/';
 const PBR_CACHE = {};
 function pbrFile(kind, slot) { const c = PBR_FOR[kind]; return ASSET_PBR + ((c && c.file) || kind) + '_' + slot + '.jpg'; }
@@ -144,7 +166,9 @@ function pbrTextures(kind) {
   const L = new THREE.TextureLoader();
   const rep = cfg.rep || 1;
   const mk = (slot, srgb) => {
-    const t = L.load(pbrFile(kind, slot));
+    const t = L.load(pbrFile(kind, slot), (tex) => {
+      if (kind === 'wood' && slot === 'color') { try { tex.image = bleachCanvas(tex.image); tex.needsUpdate = true; } catch (e) {} }
+    });
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.repeat.set(rep, rep);
     if (srgb && THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
