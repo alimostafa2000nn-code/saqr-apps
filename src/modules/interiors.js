@@ -335,22 +335,23 @@ function parts(b, out) {
       const top = (i + 1) * fr;
       const z = FS_Z0 - i * TR;
       push(fx, top / 2, z - TR / 2, FS_W, top, TR, shade(color, C.floor * 0.9), false, 'slab', top);
-      push(xOut + 0.05, top + 0.95, z - TR / 2, 0.05, 0.05, TR + 0.02, fc2, false, 'frame');      // إيد السلم
-      if (i % 2 === 0) push(xOut + 0.05, top + 0.50, z - TR / 2, 0.06, 1.00, 0.06, fc2, false, 'frame');
+      push(xOut + 0.05, top + 0.95, z - TR / 2, 0.05, 0.05, TR + 0.02, fc2, false, 'frame');      // إيد السلم — خط واحد
+      if (i === 0 || i === n - 1) push(xOut + 0.05, top + 0.48, z - TR / 2, 0.06, 0.96, 0.06, fc2, false, 'frame');
     }
     /* البسطة: سقف 0.20م + عارضتين + عمود للأرض + سور */
     const lx = -W / 2 - FS_LW / 2 - 0.10, lz = FS_LZ, lw = FS_LW, ld = FS_LD;
-    const lTop = ROOF_Y2, lBot = lTop - 0.20;
-    push(lx, lTop - 0.10, lz, lw, 0.20, ld, shade(color, C.floor), false, 'slab', lTop);
-    push(lx - lw / 2 + 0.08, lBot - 0.11, lz, 0.10, 0.22, ld, shade(color, C.floor * 0.7), false, 'frame');
-    push(lx + lw / 2 - 0.08, lBot - 0.11, lz, 0.10, 0.22, ld, shade(color, C.floor * 0.7), false, 'frame');
-    push(lx - lw / 2 + 0.07, lBot / 2, lz, 0.14, lBot, 0.14, shade(color, C.floor * 0.7), true, 'frame');   // العمود
-    push(lx - lw / 2 + 0.03, lTop + 1.00, lz, 0.05, 0.05, ld, fc2, false, 'frame');                 // سور غربي
-    push(lx - lw / 2 + 0.03, lTop + 0.55, lz, 0.04, 0.05, ld, fc2, false, 'frame');
-    push(lx, lTop + 1.00, lz - ld / 2 + 0.03, lw, 0.05, 0.05, fc2, false, 'frame');                 // سور شمالي
-    push(lx, lTop + 0.55, lz - ld / 2 + 0.03, lw, 0.04, 0.05, fc2, false, 'frame');
-    for (const pz of [lz - ld / 2 + 0.05, lz, lz + ld / 2 - 0.05])
-      push(lx - lw / 2 + 0.03, lTop + 0.50, pz, 0.06, 1.00, 0.06, fc2, false, 'frame');
+    /* ٨٩٠: البلاطة 0.12 مش 0.20 (كانت بتتقري صندوق ملزوق بالسطح)، والسور خط واحد فوق
+       وقوايم أركان بس بدل إيد + وسط + ٣ قوايم اللي كانوا بيعملوا قفص. */
+    const lTop = ROOF_Y2, lBot = lTop - 0.12;
+    push(lx, lTop - 0.06, lz, lw, 0.12, ld, shade(color, C.floor), false, 'slab', lTop);
+    push(lx - lw / 2 + 0.08, lBot - 0.08, lz, 0.09, 0.16, ld, shade(color, C.floor * 0.7), false, 'frame');
+    push(lx + lw / 2 - 0.08, lBot - 0.08, lz, 0.09, 0.16, ld, shade(color, C.floor * 0.7), false, 'frame');
+    push(lx - lw / 2 + 0.07, lBot / 2, lz, 0.12, lBot, 0.12, shade(color, C.floor * 0.7), true, 'frame');   // العمود
+    push(lx - lw / 2 + 0.03, lTop + 0.95, lz, 0.05, 0.05, ld, fc2, false, 'frame');                 // إيد غربي
+    push(lx, lTop + 0.95, lz - ld / 2 + 0.03, lw, 0.05, 0.05, fc2, false, 'frame');                 // إيد شمالي
+    push(lx - lw / 2 + 0.03, lTop + 0.47, lz - ld / 2 + 0.03, 0.06, 0.95, 0.06, fc2, false, 'frame');
+    push(lx - lw / 2 + 0.03, lTop + 0.47, lz + ld / 2 - 0.03, 0.06, 0.95, 0.06, fc2, false, 'frame');
+    push(lx + lw / 2 - 0.03, lTop + 0.47, lz - ld / 2 + 0.03, 0.06, 0.95, 0.06, fc2, false, 'frame');
   }
 
   // ---------------- أثاث: طربيزة + صناديق (غطاء واطي) ----------------
