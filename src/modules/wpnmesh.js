@@ -192,7 +192,9 @@ function cyl(r, len, mat, x, y, z, seg) {
 export function build(id, o = {}) {
   const key = String(id || 'rifle');
   try {
-    const gk = glbKeyFor(key);
+    /* البوتات لازم تفضل إجرائية دايمًا: لو الكاش فيه GLB للسلاح، البوت كان
+       بياخد نسخة منه (٣٨–٤٩ ألف تراينجل لكل بوت). العلم ده بيقفل الباب نهائيًا. */
+    const gk = o && o.proceduralOnly ? null : glbKeyFor(key);
     const proto = gk && GLB.get(gk);
     if (proto) {                                 // ميش حقيقي: geometry/material مشتركة
       const g = proto.clone(true);
@@ -532,6 +534,55 @@ function _albedo() {
 }
 const ALBEDO_TINT = { black: 0x3a3d42, steel: 0xa8b0b8, gunmetal: 0x8a9298 };
 
+/* ٨ ديسمبر: تفاصيل سطحية للسلاح — خطوط لحام، براغي، خدوش، وتآكل على الحواف.
+   بتتولد على كانفس (مفيش ملفات جديدة) وبتتحط كـbumpMap فوق خرائط الموديل،
+   فبتضيف «مستعمل» من غير ما نلمس الهندسة ولا الـnormal map الأصلي. */
+let _GDT = null;
+function _gunDetail() {
+  if (_GDT !== null) return _GDT;
+  try {
+    const S = 256, cv = document.createElement('canvas'); cv.width = cv.height = S;
+    const c = cv.getContext('2d');
+    c.fillStyle = '#808080'; c.fillRect(0, 0, S, S);
+    let seed = 1337; const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+    // خطوط لحام أفقية بعرض متغيّر
+    for (let i = 0; i < 3; i++) {
+      const y = 40 + i * 78 + rnd() * 10;
+      c.strokeStyle = 'rgba(40,40,40,0.55)'; c.lineWidth = 2 + rnd() * 1.5;
+      c.beginPath(); c.moveTo(0, y);
+      for (let x = 0; x <= S; x += 16) c.lineTo(x, y + Math.sin(x * 0.05 + i) * 1.5);
+      c.stroke();
+      c.strokeStyle = 'rgba(200,200,200,0.35)'; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(0, y + 3); c.lineTo(S, y + 3); c.stroke();
+    }
+    // براغي: دايرة غامقة + لمعة على حرف
+    for (let i = 0; i < 14; i++) {
+      const x = rnd() * S, y = rnd() * S, r = 3 + rnd() * 2.5;
+      c.fillStyle = 'rgba(60,60,60,0.7)'; c.beginPath(); c.arc(x, y, r, 0, 6.283); c.fill();
+      c.strokeStyle = 'rgba(220,220,220,0.5)'; c.lineWidth = 1;
+      c.beginPath(); c.arc(x, y, r * 0.55, 0, 6.283); c.stroke();
+    }
+    // خدوش
+    for (let i = 0; i < 60; i++) {
+      const x = rnd() * S, y = rnd() * S, l = 6 + rnd() * 26, a = rnd() * 3.14;
+      c.strokeStyle = rnd() > 0.5 ? 'rgba(230,230,230,0.28)' : 'rgba(30,30,30,0.30)';
+      c.lineWidth = 0.8 + rnd() * 0.8;
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); c.stroke();
+    }
+    // تآكل على الحواف: تعتيم وإضاءة على الحدود
+    const g = c.createLinearGradient(0, 0, 0, S);
+    g.addColorStop(0, 'rgba(240,240,240,0.35)'); g.addColorStop(0.08, 'rgba(128,128,128,0)');
+    g.addColorStop(0.92, 'rgba(128,128,128,0)'); g.addColorStop(1, 'rgba(20,20,20,0.35)');
+    c.fillStyle = g; c.fillRect(0, 0, S, S);
+    const t = new THREE.CanvasTexture(cv);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(2.5, 2.5);
+    t.colorSpace = THREE.NoColorSpace;
+    _GDT = t;
+  } catch (e) { _GDT = null; }
+  return _GDT;
+}
+
 export function keepPBRMaps(m, env, nodeName) {
   if (!m) return m;
   const NO = THREE.NoColorSpace;
@@ -567,8 +618,8 @@ export function keepPBRMaps(m, env, nodeName) {
   if (env) { m.envMap = env; m.envMapIntensity = 1.6; }   // المعدن يعكس البيئة
   /* خدوش دقيقة كـbumpMap إجرائي — بتضيف «مستعمل» من غير ملفات ولا خرائط جديدة */
   if (!m.bumpMap) {
-    const bt = _surfTex('metal', 'rough');
-    if (bt) { m.bumpMap = bt; m.bumpScale = 0.0007; }
+    const bt = _gunDetail() || _surfTex('metal', 'rough');
+    if (bt) { m.bumpMap = bt; m.bumpScale = 0.0016; }
   }
   return m;
 }

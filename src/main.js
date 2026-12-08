@@ -1105,7 +1105,11 @@ function ensurePlayerModel() {
         g.userData.baseY = bb2.min.y; // لو الأرجل مش على 0
       } catch (e) {}
       try { chars.forget(g); } catch (e) {}   // إحنا اللي بنختار الكليب للاعب (وقوف/قرفصاء/تصويب)
-      g.position.set(P.x, P.y - 1.7, P.z); scene.add(g); playerModel = g; playerModelIdx = idx; playerModelTeam = teamHex; putGunInHand(g);
+      g.position.set(P.x, P.y - 1.7, P.z); scene.add(g); playerModel = g; playerModelIdx = idx; playerModelTeam = teamHex;
+    /* ٨ ديسمبر: كان هنا putGunInHand(g) اللي بتحمّل wpn_m416.glb (٢ ميجا/٤٩٬٨٢٨
+       تراينجل) عند السبان وبعدها تتبدل بـtevy. بنسجّل الموديل بس، والسلاح
+       بيتركّب من W.model في followHeldGuns أول ما يكون فيه سلاح مختار. */
+    if (heldModels.indexOf(g) < 0) heldModels.push(g);
     }
   } catch (e) { console.warn('[tps] model', e); }
   return playerModel;
@@ -1236,10 +1240,14 @@ const _hgA = new THREE.Vector3();
 function followHeldGuns() {
   for (let i = 0; i < heldModels.length; i++) {
     const m = heldModels[i];
-    if (!m || !m.parent || !m.userData || !m.userData.heldGun || !m.visible) continue;
+    if (!m || !m.parent || !m.userData || !m.visible) continue;
+    /* موديل اللاعب ممكن يبقى مسجل قبل ما يكون شايل سلاح (مفيش تحميل مسبق) —
+       أول ما يبقى فيه سلاح مختار بنركّبه. */
+    const _has = !!m.userData.heldGun;
+    if (!_has && !(m === playerModel && W.model)) continue;
     /* السلاح في إيد اللاعب لازم يتبع السلاح المختار: قبل كده كان بيتبني مرة واحدة
        أول ما الموديل يتعمل، فلو غيّر سلاحه كان بيفضل شايل الأول. */
-    if (m === playerModel && m.userData.heldId && m.userData.heldId !== W.id && W.model) {
+    if (m === playerModel && W.model && (!_has || (m.userData.heldId && m.userData.heldId !== W.id))) {
       /* التبديل: بنعيد التركيب بموديل السلاح الجديد، وبعد ما ينجح بنشيل القديم.
          قبل كده كان النداء لدالة مش موجودة (holdGun) والاستثناء بيتبلع في صمت،
          فالسلاح فضل موديل m416 الافتراضي مهما غيّرنا. */
@@ -1250,6 +1258,7 @@ function followHeldGuns() {
       if (m.userData.heldId !== W.id) console.warn('[gun] remount failed', m.userData.heldId, W.id);
       continue;
     }
+    if (!m.userData.heldGun) continue;         // التركيب فشل — منكملش من غيره
     try {
       m.updateMatrixWorld(true);
       m.userData.heldHand.getWorldPosition(_hgA);

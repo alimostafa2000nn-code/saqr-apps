@@ -331,7 +331,7 @@ function botGunMesh(gunId) {
   try { wm = (typeof get === 'function') ? get('wpnmesh') : null; } catch (e) { wm = null; }
   if (!wm && typeof window !== 'undefined') wm = window.__WPNMESH || null;
   if (wm && typeof wm.build === 'function') {
-    try { const g = wm.build(gunId, { clone: true }); if (g) return g; } catch (e) { /* بنرجع الإجرائي */ }
+    try { const g = wm.build(gunId, { clone: true, proceduralOnly: true }); if (g) return g; } catch (e) { /* بنرجع الإجرائي */ }
   }
   return new THREE.Mesh(GUN_GEO, new THREE.MeshLambertMaterial({ color: 0x24241f }));
 }
