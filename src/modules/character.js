@@ -204,6 +204,12 @@ export function preload() {
     // ملف الأنيميشن بناخد منه الكليبات بس — ميشه وتكستشراته بتترمي (الكليبات بتتربط بالاسم مش بالكائن)
     if (anims && anims.scene && anims.scene !== base) disposeScene(anims.scene);
     try { upgradeBodyMaterials(base); } catch (e) { console.warn('[character] upgrade mats', e); }
+    // ضغط الكم شعاعيًا على الجيومتري الأصلي (الكلونات بتشارك نفس الجيومتري)
+    try {
+      const sw0 = slimSleeves(base, SLEEVE_SLIM);
+      window.__SLEEVE = sw0;
+      console.log('[character] sleeve', JSON.stringify(sw0));
+    } catch (e) { console.warn('[character] sleeve slim', e); }
     baseHeight = measure(base);
     // البوت نفسه (الكابسولة) هي اللي بترمي الظل، فالجلد ما يرميش ظل تاني (توفير draw calls)
     base.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
@@ -948,6 +954,11 @@ export function attachGearVisual(root, gear) {
 // ليه دي موجودة: التلوين في paintVariant بيتم على مشهد التنويعة قبل أي كلون،
 // ولما التنويعة بتبقى طقم فريق (teamVariant) بتتولد من غير تدرجات، فالجسم
 // كان بيرجع أبيض ويفضل غامق جدًا مهما اتغيّر في variants.json.
+// لون عسكري ثابت لأي ميش بييجي من الـGLB بـbaseColorFactor قريب من الأبيض.
+// اللاعب (سكن desert) مكانش بياخد صبغة فريق، فكان color بتاعه #efecdf/#ffffdd
+// والتكستشر بيطلع مغسول وأبيض. البوتات بتاخد صبغة فريق فمكانتش بتتأثر.
+const MIL_BASE = { mil_body: 0x9a8a63, mil_equip: 0x8a8a72, mil_helmet: 0x8a7c5c };
+
 function toneBody(root, v, skinId) {
   if (!root) return 0;
   const sk = skinOf(v, skinId);
@@ -962,11 +973,16 @@ function toneBody(root, v, skinId) {
       const tt = t[k];
       if (!Array.isArray(tt) || !m.color) return m;
       const c = m.clone();
-      c.color = new THREE.Color(tt[0], tt[1], tt[2]);
+      // صبغة محايدة (كل المكوّنات ≈ ١) = مفيش لون فريق → لون عسكري ثابت
+      const neutral = (Math.max(tt[0], tt[1], tt[2]) - Math.min(tt[0], tt[1], tt[2]) < 0.18)
+        && Math.max(tt[0], tt[1], tt[2]) > 0.75;
+      if (neutral && MIL_BASE[k] !== undefined) c.color = new THREE.Color(MIL_BASE[k]);
+      else c.color = new THREE.Color(tt[0], tt[1], tt[2]);
       // الخوذة زيتونية مطفية دايمًا مهما كان السكن (علي: «ببجي level 2 زيتوني مطفي،
       // مش كروم»). صبغة السكن بتتطبق بعد upgradeBodyMaterials فبتغلب لونه، فبنعيد
       // الزيتوني هنا كمان.
-      if (k === 'mil_helmet') { c.color.lerp(new THREE.Color('#4A4A32'), 0.72); c.color.multiplyScalar(0.95); }
+      // الخوذة: زيتوني غامق للبوتات، ورملي فاتح للاعب (سكن محايد) زي البودي
+      if (k === 'mil_helmet') { c.color.lerp(new THREE.Color('#4A4A32'), neutral ? 0.12 : 0.72); c.color.multiplyScalar(0.95); }
       // الكلون بيفقد onBeforeCompile بتاع الريم (الـuserData بيتنسخ فالحراسة بتمنعه)
       if (c.userData) c.userData.__rim = false;
       try { addRim(c); } catch (e) {}
@@ -1111,6 +1127,110 @@ function paintedScene(v, skinId) {
   return sc;
 }
 
+/* ---------- باد الكتف التكتيكي ---------- */
+/* ---------- ضغط الكم شعاعيًا ---------- */
+// ليه دي موجودة: الكم مبني واسع على شكل مخروط مفتوح حوالين عظمة العضد، فلما
+// الدراع بيلف للأمام بنشوفه من الحرف فيبان "لوح" مسطّح. مفيش أوزان هتصلّح ده —
+// التشخيص أثبت إن الفيرتكس كلها upperarm أصلًا. الحل: نقرّب جدار الكم من محور
+// العظمة (ضغط عمودي على المحور بس) — الطول على المحور زي ما هو عشان الكم يفضل
+// بنفس الطوله وميفصلش عند الكوع.
+// k = نسبة الضغط (٠٫٣ = ٣٠٪). التدرّج: كامل عند وزن ٠٫٧٥+، بيخفّ لحد صفر عند ٠٫٥
+// عشان ميبقاش في درجة (step) عند الكوع.
+export const SLEEVE_SLIM = 0.60;
+export const SLEEVE_STATS = { before: 0, after: 0, verts: 0, meshes: 0, k: 0 };
+const SLEEVE_DONE = new WeakSet();
+
+export function slimSleeves(root, k) {
+  const F = (k === undefined || k === null) ? SLEEVE_SLIM : k;
+  const st = { before: 0, after: 0, verts: 0, meshes: 0, k: F };
+  if (!root) return st;
+  try {
+    root.updateMatrixWorld(true);
+    const bones = {};
+    root.traverse(o => { if (o.isBone && o.name) bones[o.name] = o; });
+    const axes = {};
+    const wpos = n => bones[n] ? new THREE.Vector3().setFromMatrixPosition(bones[n].matrixWorld) : null;
+    for (const side of ['l', 'r']) {
+      const pu = wpos('upperarm_' + side), pf = wpos('forearm_' + side), ph = wpos('hand_' + side);
+      if (!pu) continue;
+      let d = pf ? pf.clone().sub(pu) : null;
+      if (!d || d.lengthSq() < 1e-9) d = new THREE.Vector3(side === 'l' ? 1 : -1, 0, 0);
+      const Larm = (pf ? pu.distanceTo(pf) : 0) + ((pf && ph) ? pf.distanceTo(ph) : 0);
+      axes['upperarm_' + side] = { a: pu, d: d.normalize(), L: Larm || 0.3 };
+    }
+    if (!axes.upperarm_l && !axes.upperarm_r) return st;
+    const tmp = new THREE.Vector3();
+    const ss = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+    root.traverse(o => {
+      if (!o.isSkinnedMesh || !o.geometry || !o.skeleton) return;
+      const g = o.geometry;
+      const pos = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+      if (!pos || !si || !sw) return;
+      if (SLEEVE_DONE.has(g)) return;
+      const names = o.skeleton.bones.map(b => (b && b.name) || '');
+      let touched = 0;
+      for (let i = 0; i < pos.count; i++) {
+        // وزن السلسلة كلها (عضد + ساعد + ترقوة) لكل ناحية — مش العضد لوحده.
+        // الكم مش كله على عظمة واحدة: أوسع فيرتكس فيه وزن عضد ٠٫٥-٠٫٧ والباقي على
+        // الترقوة، فلما ضغطنا العضد لوحده الفيرتكس التانية فضلت مكانها وطلعت
+        // شرائح مدبّبة. المجموع ده بيتغيّر بسلاسة على الميش فمفيش خطوة.
+        let side = null, wt = 0;
+        const acc = { l: 0, r: 0 };
+        for (let c = 0; c < 4; c++) {
+          const wv = sw.getComponent(i, c);
+          if (!(wv > 0)) continue;
+          const bn = names[si.getComponent(i, c)] || '';
+          const m = /^(upperarm|forearm|shoulder)_([lr])$/i.exec(bn);
+          if (!m) continue;
+          acc[m[2].toLowerCase()] += wv;
+        }
+        if (acc.l >= acc.r) { side = 'l'; wt = acc.l; } else { side = 'r'; wt = acc.r; }
+        if (wt <= 0.10) continue;
+        const ax = axes['upperarm_' + side];
+        if (!ax) continue;
+        tmp.fromBufferAttribute(pos, i);
+        o.localToWorld(tmp);                 // الموديل في الرست، فمفيش تشوه سكينينج
+        const rel = tmp.clone().sub(ax.a);
+        const axial = rel.dot(ax.d);
+        const perp = rel.clone().addScaledVector(ax.d, -axial);
+        const r = perp.length();
+        const t = ax.L > 1e-6 ? axial / ax.L : 0;
+        // الضغط بيتحكم فيه المكان على طول الدراع، مش مقدار الوزن: البوابة على الوزن
+        // بتشبع بسرعة (٠٫١→٠٫٤٥) والمنحدر على المحور ناعم (٠→٠٫٢٢ و٠٫٧٢→١).
+        // الاعتماد على الوزن لوحده كان بيعمل خطوة بين فيرتكس ٠٫٥ و٠٫٤٩ فنفس الحلقة.
+        const gate = ss(0.05, 0.55, wt);
+        // أول ١٢٪ من طول الدراع بضغط أقل عشان قمة الكم تفضل مغطّية مفصل الكتف
+        const ramp = (1 - ss(0.72, 1.02, t)) * (1 - 0.45 * (1 - ss(0.00, 0.12, t)));
+        const f = F * gate * ramp;
+        if (f <= 0.002) continue;
+        // القياس على مقطع الكم نفسه (وزن > ٠٫٥ والنص الأوسط من العضد)
+        if (wt > 0.5 && t > 0.2 && t < 0.7) {
+          if (r > st.before) st.before = r;
+          const ra = r * (1 - f);
+          if (ra > st.after) st.after = ra;
+        }
+        perp.multiplyScalar(1 - f);
+        tmp.copy(ax.a).addScaledVector(ax.d, axial).add(perp);
+        o.worldToLocal(tmp);
+        pos.setXYZ(i, tmp.x, tmp.y, tmp.z);
+        touched++;
+      }
+      if (touched) {
+        pos.needsUpdate = true;
+        SLEEVE_DONE.add(g);
+        st.verts += touched; st.meshes++;
+        if (g.boundingSphere) g.computeBoundingSphere();
+      }
+    });
+    // العرض المقطعي = القطر (٢ × أقصى بعد عن المحور)
+    st.before = +(st.before * 2).toFixed(4);
+    st.after = +(st.after * 2).toFixed(4);
+    SLEEVE_STATS.before = st.before; SLEEVE_STATS.after = st.after;
+    SLEEVE_STATS.verts = st.verts; SLEEVE_STATS.meshes = st.meshes; SLEEVE_STATS.k = F;
+  } catch (e) { console.warn('[character] slimSleeves', e); }
+  return st;
+}
+
 export function make(index, opts) {
   const o = opts || {};
   if (!base) return null;
@@ -1173,6 +1293,7 @@ export function make(index, opts) {
   try { chargear.setSleeveColor(sleeveColorOf(root), sleeveColorOf(root, LEG_GAIN)); } catch (e) {}
   setTimeout(() => { try { hideBrokenDecals(root); } catch (e) {} }, 2500);
   try { attachGear(root, v, skinId); } catch (e) { console.warn('[character] gear', e); }
+  // قبل setEnemy عشان الباد ياخد صبغة العدو زي باقي الزي
   if (o.enemy) { try { setEnemy(root, true, o.enemyStrength); } catch (e) {} }
   // دمج الـ11 مادة اتجرب وطلع بيكسر الـskinning (البوت بيظهر كابسولة) — مرجوع لحد ما نلاقي طريقة آمنة
   // الدمج اتجرب: بينزل 88 skinned mesh لـ8 وdraw calls 297→206، بس التشوه بيطلع blob من قريب. متوقف لحد ما يتظبط
