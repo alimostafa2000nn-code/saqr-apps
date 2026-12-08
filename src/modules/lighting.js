@@ -896,7 +896,7 @@ export function litKFor(mapId) {
      الرفع موزّع: محيط ٠٫٤٠ (أرضية)، هيمي ٠٫٧٥ (سما/أرض = تدرّج مش مسطّح)،
      والفيل الاتجاهي (S.fill، مش بياخد ظل) ×٦ عشان الوشوش الرأسية يبقى فيها شكل مش فلات.
      الإجمالي مع المالئ ~١٫٠٧ — لسه أقل من ١٫٩٧٨ اللي كان مسطّح. */
-  return { saha, ambK: saha ? 0.40 : 1, hemiK: saha ? 0.75 : 1, sunK: saha ? 1.15 : 1, fillK: saha ? 6.0 : 1 };
+  return { saha, ambK: saha ? 0.40 : 1, hemiK: saha ? 0.75 : 1, sunK: saha ? 1.15 : 1, fillK: saha ? 6.0 : 1, sky: saha };
 }
 function applyTOD(h) {
   S.hour = h;
@@ -1131,6 +1131,11 @@ function hazeLock() {
 }
 function applyAtmos(p) {
   buildAtmos();
+  /* ٩٥٥: سما الساحة — كانت رملية من فوق لتحت لأن قبة الأزرق (uBaseA) كانت بتشتغل
+     بس لما الشمس تعدّي ٢٠° (dayK من ٠٫٣٥ لـ٠٫٧)، وساعتها ٦١٪ من الكادر كان HDRI رملي.
+     الساحة بس: القبة الزرقا من أول ~٥° فوق الأفق، والأفق دافي دايماً (warmW ≥ ٠٫٣) مش أبيض.
+     البلدة على نفس الأرقام القديمة بالحرف — السما مشتركة، فأي تغيير هنا per-map. */
+  const _skySaha = litKFor(mapIdFromGlobals(typeof window !== 'undefined' ? window : null)).sky === true;
   const sd = S.sunDir;
   atmU.uSunDir.value.copy(sd);
   const k = clamp(1 - sd.y * 2.6, 0, 1);            // ١ = الشمس على الأفق
@@ -1144,7 +1149,7 @@ function applyAtmos(p) {
   atmU.uHazeK.value = 24;
   // شمس عالية = خلفية الـHDRI (سما ليل + نجوم) مش مناسبة للنهار. الدوم بيغطيها بلون السما
   // النهاري لما الشمس تعدي ٢٠°، وصفر عند golden hour فالشكل المعتمد مش بيتغير.
-  const dayK = clamp((sd.y - 0.35) / 0.35, 0, 1);
+  const dayK = _skySaha ? clamp((sd.y - 0.08) / 0.20, 0, 1) : clamp((sd.y - 0.35) / 0.35, 0, 1);
   // ٨٢٩: كان ٠٫٩٦ = طبقة شبه معتمة بتغطي تدرّج السما بالكامل (عشان كده السما كانت لون واحد)
   atmU.uBaseA.value = dayK * 0.92;   // ٨٦٧: ٠٫٥٥ ← ٠٫٩٢ — كان ٤٥٪ من الـHDRI المسطح بيبان من تحت التدرّج
   // ٨٩١: سما تحت الأفق بتاخد لون الضباب الحقيقي (نفس لون S.scene.fog) بدل ما تفضل لون واحد
@@ -1157,7 +1162,7 @@ function applyAtmos(p) {
     atmU.uBase.value.setHex(0xA6D6F6);      // ٨٣٤: أزرق فاتح واضح — الفلتر saturate(.65) بياكل التشبّع
     atmU.uBaseZen.value.setHex(0x0A3F8F);   // ٨٣٤: زنيت غامق جدًا عشان يعدّي الفلتر
     atmU.uHazeK.value = 26 - 8.0 * dayK;   // ٨٣٠: نطاق أضيق — كان بيمسح نص السما
-    atmU.uHazeA.value = 0.40 - 0.12 * dayK;  // ٨٣٠: كان ٠٫٧٠ = طبقة معتمة فوق التدرّج
+    atmU.uHazeA.value = _skySaha ? (0.58 - 0.14 * dayK) : (0.40 - 0.12 * dayK);  // ٨٣٠: كان ٠٫٧٠ = طبقة معتمة فوق التدرّج
     atmU.uWarm.value.copy(p.hor).lerp(_cWh.setHex(0xfff2e0), 0.0);   // ٨٤٥: وقفنا سحب الأفق ناحية أبيض الشمس — كان بياكل السيان
   }
   /* ٨٩٧: لون الأفق/الهالة — منسوب الشمس هو اللي بيحدد دفء الغروب.
@@ -1167,7 +1172,7 @@ function applyAtmos(p) {
      hazeLock بالظبط)، والدفء (0.08 → 0.55) بيتحرّك مع k اللي معمول بنفس منحنى باقي الجدول.
      النتيجة بالحساب (ACES + grade): الظهر (103,137,176) L=133، والغروب (179,138,127) L=146. */
   const warmK = clamp(1 - sd.y * 2.6, 0, 1);
-  const warmW = 0.08 + 0.47 * warmK;
+  const warmW = _skySaha ? (0.30 + 0.30 * warmK) : (0.08 + 0.47 * warmK);
   if (dayK > 0.001) atmU.uHor.value.copy(atmU.uBase.value).lerp(atmU.uBaseZen.value, 0.55);
   else atmU.uHor.value.copy(p.hor);
   atmU.uHaze.value.copy(atmU.uHor.value).lerp(_cOr.setHex(0xf0a050), warmW);

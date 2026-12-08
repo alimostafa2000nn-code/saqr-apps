@@ -17,8 +17,13 @@ ok(uBaseZen === 0x0A3F8F, 'uBaseZen = 0x0A3F8F');
 const fogMix = +(src.match(/atmU\.uHor\.value\.copy\(atmU\.uBase\.value\)\.lerp\(atmU\.uBaseZen\.value, ([\d.]+)\)/) || [])[1];
 ok(fogMix === 0.55, 'خلطة الأفق/الضباب ٠٫٥٥ (مقروءة: ' + fogMix + ')');
 ok(/S\.scene\.fog\.color\.copy\(atmU\.uBase\.value\)\.lerp\(atmU\.uBaseZen\.value, 0\.55\)/.test(src), 'الضباب بيستخدم نفس الخلطة — رقم واحد مش اتنين');
-const warm = (src.match(/const warmW = ([\d.]+) \+ ([\d.]+) \* warmK;/) || []);
+/* ٩٥٥: الدفء بقى فرعين — الساحة وغيرها. الحارسة دي بتحسب المسار المشترك (غير الساحة)،
+   وفرع الساحة ليه تأكيد لوحده تحتها. لو الشكل اتغيّر تاني، الاتنين بيقعوا. */
+const warmBoth = src.match(/const warmW = _skySaha \? \(([\d.]+) \+ ([\d.]+) \* warmK\) : \(([\d.]+) \+ ([\d.]+) \* warmK\);/);
+const warm = warmBoth ? [null, warmBoth[3], warmBoth[4]]
+  : (src.match(/const warmW = ([\d.]+) \+ ([\d.]+) \* warmK;/) || []);
 ok(warm.length === 3, 'الدفء معادلة مش رقم: warmW = ' + warm[1] + ' + ' + warm[2] + ' × k');
+ok(!!warmBoth && +warmBoth[1] === 0.30 && +warmBoth[2] === 0.30, 'فرع الساحة: ٠٫٣٠ + ٠٫٣٠ × k (مقروء: ' + (warmBoth ? warmBoth[1] + ' + ' + warmBoth[2] : 'مفيش فرع') + ')');
 const presetExp = +(src.match(/high: \{[^}]*exposure: ([\d.]+)/) || [])[1];
 const midExp = +(src.match(/\{ h: 12\.0,[^}]*exp: ([\d.]+) \}/) || [])[1];
 const EXPO_K = +(src.match(/const EXPO_K = ([\d.]+);/) || [])[1];

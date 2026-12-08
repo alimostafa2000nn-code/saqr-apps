@@ -15,6 +15,8 @@ ok(/export function litKFor\(mapId\)/.test(L), 'في دالة litKFor(معرّف
 ok(/ambK: saha \? 0\.40 : 1/.test(L), 'معامل المحيط ٠٫٤٠ للساحة و١ لغيرها');
 ok(/hemiK: saha \? 0\.75 : 1/.test(L), 'الهيمي معامل مستقل ٠٫٧٥ للساحة');
 ok(/fillK: saha \? 6\.0 : 1/.test(L), 'الفيل الاتجاهي ×٦ للساحة');
+ok(/_skySaha \? clamp\(\(sd\.y - 0\.08\) \/ 0\.20, 0, 1\)/.test(L), 'قبة الأزرق في الساحة من ~٥° مش من ٢٠°');
+ok(/_skySaha \? \(0\.30 \+ 0\.30 \* warmK\)/.test(L), 'أفق الساحة دافي دايماً (٠٫٣+)');
 ok(/sunK: saha \? 1\.15 : 1/.test(L), 'الشمس ×١٫١٥ للساحة و١ لغيرها');
 // ٩٥٣: applyTOD بيتنده قبل تحميل الخريطة، فلازم update يعيد النداء لما الـmap id يتغيّر
 ok(/if \(_mid && _mid !== S\.litMapId\) \{ S\.litMapId = _mid; applyTOD\(S\.hour\); \}/.test(L), 'update بيعيد applyTOD أول ما الـmap id يتغيّر');
@@ -94,6 +96,7 @@ function runApplyTOD(mapId) {
 
 const sahaK = litKOf('map_arena_saha'), townK = litKOf('map_classic_falcon');
 ok(townK.ambK === 1 && townK.hemiK === 1 && townK.sunK === 1 && townK.fillK === 1, 'البلدة كل معاملاتها ١');
+ok(sahaK.sky === true && townK.sky === false, 'علم سما الساحة true والبلدة false');
 let saha = null, town = null, threw = null;
 try { saha = runApplyTOD('map_arena_saha'); } catch (e) { threw = String(e && e.message || e); }
 ok(threw === null, 'applyTOD بتشتغل على الساحة من غير استثناء' + (threw ? ' — رمى: ' + threw : ''));

@@ -104,23 +104,36 @@ scene.add(sun.target);
 const fill=new THREE.DirectionalLight(0x9db8d8,0.45);fill.position.set(-40,30,-30);scene.add(fill);
 
 /* ================= visual pass: HDRI + ACES + post chain ================= */
-const SKYHDR='assets/env/sky_desert_2k.hdr';
+/* ٩٥٦: مسار السما الواحد. الأصل المختار بيتحط في www/assets/env/hdri/sky.hdr وبيشتغل
+   من غير كود جديد (أو سمّي ملف تاني في window.__SKY.file قبل التحميل).
+   المفتاح الوحيد: window.__SKY.mode = 'hdri' (سما حقيقية) أو 'color' (لون من lighting.js).
+   الـHDRI إضاءة محيطية بس: scene.environment. الظل الاتجاهي لسه من sun لوحده (castShadow
+   على sun بس، وشوف lighting.js:929) — الـHDRI مش بيعمل ظل، فمافيش مصدر تاني للظل.
+   لو الملف مش موجود بيرجع للـHDRI القديم، ولو الاتنين فشلوا السما بتفضل لون. */
+const SKYCFG=Object.assign({mode:'hdri',file:'assets/env/hdri/sky.hdr'},(typeof window!=='undefined'&&window.__SKY)||{});
+const SKYHDRS=[SKYCFG.file,'assets/env/sky_desert_2k.hdr'];
 let ENVOK=false;
 const PMREM=new THREE.PMREMGenerator(R);PMREM.compileEquirectangularShader();
-new RGBELoader().load(SKYHDR,tex=>{
+const _hdrLoader=new RGBELoader();
+function _applyHdr(tex,file){
   tex.mapping=THREE.EquirectangularReflectionMapping;
   try{
     const rt=PMREM.fromEquirectangular(tex);
     scene.environment=rt.texture;
     scene.environmentIntensity=0.55;
-    scene.background=tex;
-    scene.backgroundIntensity=0.55;
-    sky.visible=false;
+    if(SKYCFG.mode!=='color'){scene.background=tex;scene.backgroundIntensity=0.55;sky.visible=false;}
     // سماء HDRI بتضيف إضاءة محيطية فوق اللي lighting.js بيحسبه: نقلل التعريض مرة واحدة
     window.__EXPO_K=0.72;   // مدخل لفريق الجرافيكس: lighting.js بيقراه في معادلته — الكتابة المباشرة للتعريض اتشالت
     ENVOK=true;
-  }catch(e){console.warn('[hdr]',e&&e.message||e)}
-},undefined,e=>console.warn('[hdr] load',e&&e.message||e));
+    window.__SKYOK={mode:SKYCFG.mode,file:file,env:!!(scene.environment&&scene.environment.isTexture),
+      bg:!!(scene.background&&scene.background.isTexture),expoK:window.__EXPO_K};
+  }catch(e){console.warn('[hdr]',e&&e.message||e);window.__SKYOK={mode:SKYCFG.mode,file:file,err:String(e&&e.message||e)};}
+}
+(function _tryHdr(i){
+  if(i>=SKYHDRS.length){console.warn('[hdr] مفيش ملف — السما هتفضل لون');window.__SKYOK={mode:SKYCFG.mode,file:null,env:false,bg:false};return;}
+  _hdrLoader.load(SKYHDRS[i],tex=>_applyHdr(tex,SKYHDRS[i]),undefined,e=>{
+    console.warn('[hdr] load',SKYHDRS[i],e&&e.message||e);_tryHdr(i+1);});
+})(0);
 
 const composer=new EffectComposer(R);
 composer.setPixelRatio(Math.min(devicePixelRatio||1,1));
