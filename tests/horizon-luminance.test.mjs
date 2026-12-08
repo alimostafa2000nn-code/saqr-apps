@@ -8,6 +8,9 @@ const ok = (c, m) => { c ? (pass++, console.log('PASS', m)) : (fail++, console.l
 
 /* ---- ١) الأرقام من الملف نفسه ---- */
 const hexOf = (name) => {
+  // ٩٧٥: الرقم بقى فرعين (ساحة/غير ساحة). التست ده بيقيس مسار البلد، فبياخد فرع else.
+  const t = src.match(new RegExp('atmU\\.' + name + '\\.value\\.setHex\\(_skySaha \\? (0x[0-9A-Fa-f]+) : (0x[0-9A-Fa-f]+)\\)'));
+  if (t) return parseInt(t[2], 16);
   const m = src.match(new RegExp('atmU\\.' + name + '\\.value\\.setHex\\((0x[0-9A-Fa-f]+)\\)'));
   return m ? parseInt(m[1], 16) : null;
 };

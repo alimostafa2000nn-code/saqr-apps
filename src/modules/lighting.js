@@ -569,10 +569,19 @@ function _shadowFloor(m) {
   if (typeof mat.envMapIntensity === 'number') mat.envMapIntensity = Math.max(mat.envMapIntensity, 1.3);
   // 971: المادة الغامقة اللي ملهاش تكستشر (الكونتينرات: 0x3d4a63) بتفضل كتلة سودة مهما رفعنا المحيط،
   // فبتتفتح هي نفسها شوية + أرضية emissive أعلى. اللي له تكستشر مابيتلمسش لونه.
+  // 973: الأرضية كانت بلون المادة كامل، فالمباني البيضا (color=0xffffff) كانت بتاخد emissive ٠٫١٨ أبيض
+  // = +46 مستوى → كل حاجة مغسولة. الأرضية بقت متدرجة حسب سطوع المادة.
+  // والكونتينرات الغامقة كانت بتتفتح ناحية الأبيض فتطلع زرقا مشبعة: بقت تتقفل ناحية الرمادي (صاج مستعمل).
   let emit = SHADOW_FLOOR_EMIT;
-  if (mat.color && mat.color.isColor && !mat.map) {
+  if (mat.color && mat.color.isColor) {
     const lum = 0.299 * mat.color.r + 0.587 * mat.color.g + 0.114 * mat.color.b;
-    if (lum < 0.35) { mat.color.lerp(_ASSET_WHITE, 0.22); emit = 0.35; }
+    if (lum > 0.55) emit = 0.05;
+    else if (lum > 0.35) emit = 0.10;
+    if (!mat.map && lum < 0.35) {
+      const grey = new THREE.Color(lum, lum, lum);
+      mat.color.copy(mat.color.clone().lerp(grey, 0.45).lerp(_ASSET_WHITE, 0.16));
+      emit = 0.30;
+    }
   }
   if (mat.emissive && mat.color && mat.color.isColor && !mat.emissiveMap) {
     mat.emissive.copy(mat.color).multiplyScalar(emit);
@@ -1225,10 +1234,10 @@ function applyAtmos(p) {
     // ٨٢٨: الأفق والسما كانوا رماديين ثابتين (0x9aa3a8 / 0x6e7f8c) — ده اللي كان بيمسح
     // تدرّج الـpreset خالص. دلوقتي بيمشوا مع p.hor / p.zen
     // ٨٣٤: شريط الأفق كان (110,126,143) والهدف ~(105,145,170) — رحنا ناحية السيان
-    atmU.uBase.value.setHex(0xA6D6F6);      // ٨٣٤: أزرق فاتح واضح — الفلتر saturate(.65) بياكل التشبّع
+    atmU.uBase.value.setHex(_skySaha ? 0x8FB8E8 : 0xA6D6F6);   // 975: الساحة أزرق أقل سيان — A6D6F6 (١٦٦,٢١٤,٢٤٦) مع الهوا الدافي بيدّي رمادي زيتوني
     atmU.uBaseZen.value.setHex(0x0A3F8F);   // ٨٣٤: زنيت غامق جدًا عشان يعدّي الفلتر
-    atmU.uHazeK.value = 26 - 8.0 * dayK;   // ٨٣٠: نطاق أضيق — كان بيمسح نص السما
-    atmU.uHazeA.value = _skySaha ? (0.58 - 0.14 * dayK) : (0.40 - 0.12 * dayK);  // ٨٣٠: كان ٠٫٧٠ = طبقة معتمة فوق التدرّج
+    atmU.uHazeK.value = (_skySaha ? 40 : 26) - 8.0 * dayK;   // 975: الساحة ٤٠ — الهوا يلزق في الأفق مش يفرش شريط
+    atmU.uHazeA.value = _skySaha ? (0.44 - 0.11 * dayK) : (0.40 - 0.12 * dayK);   // 973: ٠٫٥٨ ← ٠٫٤٤  // ٨٣٠: كان ٠٫٧٠ = طبقة معتمة فوق التدرّج
     atmU.uWarm.value.copy(p.hor).lerp(_cWh.setHex(0xfff2e0), 0.0);   // ٨٤٥: وقفنا سحب الأفق ناحية أبيض الشمس — كان بياكل السيان
   }
   /* ٨٩٧: لون الأفق/الهالة — منسوب الشمس هو اللي بيحدد دفء الغروب.
@@ -1241,7 +1250,9 @@ function applyAtmos(p) {
   const warmW = _skySaha ? (0.30 + 0.30 * warmK) : (0.08 + 0.47 * warmK);
   if (dayK > 0.001) atmU.uHor.value.copy(atmU.uBase.value).lerp(atmU.uBaseZen.value, 0.55);
   else atmU.uHor.value.copy(p.hor);
-  atmU.uHaze.value.copy(atmU.uHor.value).lerp(_cOr.setHex(0xf0a050), warmW);
+  // 974: في الساحة uHaze كان = ٣٠٪ برتقالي فوق أزرق الأفق → خليط زيتوني (الشريط الباهت عند الأفق).
+  if (_skySaha) atmU.uHaze.value.setHex(0xe8c08a).lerp(_cOr.setHex(0xf0a050), clamp(warmK * 0.6, 0, 1));
+  else atmU.uHaze.value.copy(atmU.uHor.value).lerp(_cOr.setHex(0xf0a050), warmW);
 
   // لون الضباب = لون السما عند الأفق بالظبط، عشان مفيش خط فاصل بين الأرض والسما
   if (S.scene && S.scene.fog) {

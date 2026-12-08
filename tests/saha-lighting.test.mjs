@@ -42,6 +42,12 @@ ok(/function _shadowFloor\(m\)/.test(L), 'shadow floor for meshes lighting does 
 ok(/if \(mat\.color && mat\.color\.isColor && !mat\.map\) mat\.color\.lerp\(_ASSET_WHITE, ASSET_LIFT\);/.test(L), 'textured asset keeps its own color');
 ok(/mat\.emissive\.setScalar\(ASSET_EMIT \* 0\.6\)/.test(L), 'textured asset gets a flat emissive floor only');
 ok(/c\.g = min\(c\.g, max\(c\.r, c\.b\) \* 0\.99\);/.test(L), 'no olive/teal band in the sky gradient');
+// 973-975: faded containers, emissive floor by luminance, warm desert haze without an olive band
+ok(/if \(lum > 0\.55\) emit = 0\.05;/.test(L), 'emissive floor scales down for bright materials');
+ok(/mat\.color\.clone\(\)\.lerp\(grey, 0\.45\)/.test(L), 'dark map-less materials desaturate toward grey (used steel)');
+ok(/atmU\.uBase\.value\.setHex\(_skySaha \? 0x8FB8E8 : 0xA6D6F6\)/.test(L), 'saha sky base is less cyan');
+ok(/atmU\.uHazeK\.value = \(_skySaha \? 40 : 26\)/.test(L), 'saha haze hugs the horizon');
+ok(/if \(_skySaha\) atmU\.uHaze\.value\.setHex\(0xe8c08a\)/.test(L), 'saha haze starts from warm sand, not blue');
 ok(/if \(_mid && _mid !== S\.litMapId\) \{\s*\n\s*S\.litMapId = _mid;\s*\n\s*applyTOD\(S\.hour\);/.test(L), 'update بيعيد applyTOD أول ما الـmap id يتغيّر');
 ok(/S\.amb\.intensity = 1\.10 \* \(p\.hemiI \|\| 1\) \* _ambK;/.test(L), 'S.amb مضروب في _ambK');
 ok(/S\.hemi\.intensity = p\.hemiI \* 0\.60 \* _hemiK;/.test(L), 'S.hemi مضروب في _hemiK');
