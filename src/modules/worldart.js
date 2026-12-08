@@ -8,6 +8,7 @@
 //
 // اللي بيستخدمها من بره: window.__WORLDART.stats() / rebuild() / setEnabled(bool)
 import * as THREE from 'three';
+import { mtnRing } from './mtnring.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { register, registry } from '../shared.js';
 import { mapFor } from './world.js';
@@ -1416,33 +1417,14 @@ function horizonMountains(size) {
   const grp = new THREE.Group(); grp.name = 'wa_mountains';
   for (const lay of L) {
     const rnd = rngOf(lay.seed);
-    const ph = [rnd() * 6.28, rnd() * 6.28, rnd() * 6.28];
-    const amp = (lay.hMax - lay.hMin) * 0.5, mid = (lay.hMax + lay.hMin) * 0.5;
-    const n = lay.seg;
-    const verts = new Float32Array((n + 1) * 2 * 3);
-    const idx = [];
-    for (let i = 0; i <= n; i++) {
-      const a = (i / n) * Math.PI * 2;
-      // ٨٤٩: كانت ٣ جيوب جيبية بس → كل قمة مثلث متساوي. ضفنا قمم ثانوية حادة + عشوائية
-      const jag = (rnd() - 0.5) * 0.30;
-      const sharp = Math.pow(Math.abs(Math.sin(a * 7 + ph[1] * 1.7)), 3) * 0.28;
-      const h = mid + amp * (Math.sin(a * 3 + ph[0]) * 0.42 + Math.sin(a * 5 + ph[1]) * 0.24 + Math.sin(a * 11 + ph[2]) * 0.10 + sharp + jag);
-      const x = Math.cos(a) * lay.r, z = Math.sin(a) * lay.r;
-      verts[i * 6 + 0] = x; verts[i * 6 + 1] = -80; verts[i * 6 + 2] = z;
-      verts[i * 6 + 3] = x; verts[i * 6 + 4] = h;   verts[i * 6 + 5] = z;
-    }
-    for (let i = 0; i < n; i++) {
-      const b0 = i * 2, t0 = i * 2 + 1, b1 = (i + 1) * 2, t1 = (i + 1) * 2 + 1;
-      idx.push(b0, b1, t1, b0, t1, t0);
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(verts, 3));
-    g.setIndex(idx);
+    // ٨٩٥: الهندسة بقت في mtnring.js — ٣ صفوف، الصف العلوي ألفاه صفر فالحدّ بيدوب في السما
+    const g = mtnRing(lay, rnd);
     // ٨١٧: renderOrder ٦ = بعد lighting_atmos (٥) وقبل مفيش — depthTest شغال عشان المباني تغطّيها
     // ٨١٨: transparent=true عشان تدخل pass الشفاف وتترسم بعد lighting_atmos (٥) — الأوبيك بيتحسب قبل الشفاف دايمًا
     // ٨٦٦: fog:false كانت بتخلي الجبال شريحة حادة ملزوقة في السما — مفيش أي perspective جوي
     // بين البلد والجبل. مع الضباب بلون الأفق، الطبقات البعيدة بتدوب في السما وبتدي عمق.
-    const m = new THREE.MeshBasicMaterial({ color: lay.col, fog: true, side: THREE.DoubleSide, depthWrite: false, transparent: true, opacity: 1 });
+    // ٨٩٥: vertexColors عشان ألفا الصف العلوي (itemSize ٤) تشتغل — USE_COLOR_ALPHA
+    const m = new THREE.MeshBasicMaterial({ color: lay.col, fog: true, side: THREE.DoubleSide, depthWrite: false, transparent: true, opacity: 1, vertexColors: true });
     const mesh = new THREE.Mesh(g, m);
     mesh.frustumCulled = false; mesh.renderOrder = 6; mesh.name = 'wa_mtn';
     grp.add(mesh);

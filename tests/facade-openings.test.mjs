@@ -16,7 +16,11 @@ ok(win.length === 12, '١٢ شباك على 7.6×9.2 (٣ لكل وش): ' + win.l
 ok(door.length === 1, 'باب واحد: ' + door.length);
 ok(win.every(w => Math.abs(w.size[1] - 0.95) < 1e-6) && win.every(w => Math.abs(w.size[0] - 0.85) < 1e-6 || Math.abs(w.size[2] - 0.85) < 1e-6), 'مقاس الشباك 0.85×0.95م');
 ok(win.every(w => Math.abs(w.position[1] - 1.75) < 1e-6), 'صف الشبابيك على 1.75م');
-ok(win.every(w => w.material === 'mud_brick'), 'كلهم بنفس مادة المبنى (887: كل المباني بقت جصّية) — مفيش مادة جديدة');
+// ٨٩٥: الفتحات بقت ليها مادة مسطّحة بلونها (كانت نفس مادة المبنى × ٠٫١٨ وده اللي طلّعها سودا).
+// بدل «مفيش مادة جديدة» بقى عندنا مادتين بس مقصودتين: glass للشبابيك و door_wood للباب.
+ok(win.every(w => w.material === 'glass'), 'كل الشبابيك مادة glass');
+ok(door.every(w => w.material === 'door_wood'), 'الباب مادة door_wood');
+ok(new Set(win.map(w => w.material)).size === 1 && new Set(door.map(w => w.material)).size === 1, 'مادتين بس للفتحات — مش مادة لكل شباك');
 // الوش الخارجي للشباك ١سم برّه الحيطة بالظبط، مش رف
 const proud = win.map(w => {
   const nearX = Math.abs(Math.abs(w.position[0]) - 7.6 / 2) < 0.3;
