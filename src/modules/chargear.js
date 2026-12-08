@@ -409,9 +409,12 @@ function legGear(p, out) {
   // فضل على لون الجلد — ده مش جزء من الجزم.
   const boot = BOOT_BLACK;
   const knee = shadeHex(p.leather || '#4a3c30', 0.86);
+  // (علي ٨:٢٣ م) الرجل بقت أنحف بـ٠٫٧٢ فالجزم كانت أكبر منها — بنصغّرها ٠٫٩٤
+  // في نفس العملية عشان تفضل متناسبة مع الرجل.
+  const BS = 0.94;
   for (const sgn of [1, -1]) {
-    out.rest.push(box(0.090, 0.135, 0.150, sgn * 0.095, 0.070, 0.010, boot));
-    out.rest.push(box(0.100, 0.040, 0.195, sgn * 0.095, 0.024, 0.042, boot));
+    out.rest.push(box(0.090 * BS, 0.135 * BS, 0.150 * BS, sgn * 0.095 * BS, 0.070, 0.010 * BS, boot));
+    out.rest.push(box(0.100 * BS, 0.040 * BS, 0.195 * BS, sgn * 0.095 * BS, 0.024, 0.042 * BS, boot));
     // واقي الركبة كان بارز ٧٫٥ سم قدام الرجل — قربناه على المفصل وخليته أنحف
     out.rest.push(box(0.100, 0.110, 0.052, sgn * 0.098, 0.505, 0.048, knee));
   }

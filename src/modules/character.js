@@ -1284,6 +1284,160 @@ export function fixShape(root) {
   return st;
 }
 
+/* ---------- تضييق الرجل (البنطلون الواسع) ---------- */
+// المشكلة: بنطلون mil_body كيس — عند الفخذ ٢٠ سم عرض × ٢٣ سم عمق (مقطع مربع)
+// فبيتقري منفوخ. الحل: ضغط الفيرتكسات ناحية محور الرجل بمعامل بيتغيّر بنعومة مع
+// الارتفاع (مش خطوات): ١٫٠ عند الوسط، ٠٫٧٢ عند الفخذ والسمانة، ٠٫٧٨ عند الركبة
+// (انتفاخ)، ٠٫٨٥ عند الكاحل — بنطلون ماسك على الجزم مش كيس (علي ٨:٢٣ م). وارتفاع الركبة أقل ضغط شوية فبيبان انتفاخ.
+// المحور من عظام الرجل نفسها (thigh → shin → foot) مش رقم مخترع.
+// بيشتغل على كل الميشات المسكّنة بنفس التحويل (الجسم + العتاد) فالقطع تفضل
+// ملزوقة على سطح الرجل. كل جيومتري بيتضغط مرة واحدة (WeakSet) — الكلونات بتشاركها.
+export const LEG_STATS = { verts: 0, meshes: 0 };
+const LEG_DONE = new WeakSet();
+const LEG_ANCHORS = [[1.02, 1.00], [0.78, 0.72], [0.62, 0.78], [0.45, 0.72], [0.28, 0.72], [0.16, 0.85], [0.00, 0.85]];
+
+export function slimLegs(root) {
+  const st = { verts: 0, meshes: 0 };
+  if (!root) return st;
+  try {
+    root.updateMatrixWorld(true);
+    const ss = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+    const factorAt = y => {
+      if (y >= LEG_ANCHORS[0][0] || y <= LEG_ANCHORS[LEG_ANCHORS.length - 1][0]) return 1;
+      for (let i = 0; i < LEG_ANCHORS.length - 1; i++) {
+        const [y0, f0] = LEG_ANCHORS[i], [y1, f1] = LEG_ANCHORS[i + 1];
+        if (y <= y0 && y >= y1) return f0 + (f1 - f0) * ss(y0, y1, y);
+      }
+      return 1;
+    };
+    // محور الرجل من العظام (فضاء الموديل)
+    const bones = {};
+    root.traverse(o => { if (o.isBone && o.name) bones[o.name] = o; });
+    const bp = n => (bones[n] ? root.worldToLocal(new THREE.Vector3().setFromMatrixPosition(bones[n].matrixWorld)) : null);
+    const axis = {};
+    for (const side of ['l', 'r']) {
+      const pts = ['thigh_' + side, 'shin_' + side, 'foot_' + side].map(bp).filter(Boolean);
+      if (pts.length) axis[side] = pts;
+    }
+    const axisAt = (side, y) => {
+      const p = axis[side];
+      if (!p || !p.length) return { x: side === 'l' ? 0.11 : -0.11, z: 0.01 };
+      for (let i = 0; i < p.length - 1; i++) {
+        const a = p[i], b = p[i + 1];
+        const lo = Math.min(a.y, b.y), hi = Math.max(a.y, b.y);
+        if (y <= hi && y >= lo) {
+          const t = (y - a.y) / ((b.y - a.y) || 1e-6);
+          return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t };
+        }
+      }
+      const near = p.reduce((m, q) => (Math.abs(q.y - y) < Math.abs(m.y - y) ? q : m), p[0]);
+      return { x: near.x, z: near.z };
+    };
+    const tmp = new THREE.Vector3();
+    root.traverse(o => {
+      if (!o.isSkinnedMesh || !o.geometry || !o.skeleton) return;
+      const g = o.geometry, pos = g.attributes.position;
+      if (!pos || LEG_DONE.has(g)) return;
+      let touched = 0;
+      for (let i = 0; i < pos.count; i++) {
+        tmp.fromBufferAttribute(pos, i);
+        o.localToWorld(tmp); root.worldToLocal(tmp);
+        const y = tmp.y;
+        const f = factorAt(y);
+        if (f >= 0.999) continue;
+        // قريب من محور الجسم: من غير ضغط، وانتقال ناعم (مافيش قطع في المنفرج)
+        const w = ss(0.015, 0.075, Math.abs(tmp.x));
+        if (w <= 0) continue;
+        const side = tmp.x >= 0 ? 'l' : 'r';
+        const ax = axisAt(side, y);
+        const k = 1 - (1 - f) * w;
+        tmp.x = ax.x + (tmp.x - ax.x) * k;
+        tmp.z = ax.z + (tmp.z - ax.z) * k;
+        root.localToWorld(tmp); o.worldToLocal(tmp);
+        pos.setXYZ(i, tmp.x, tmp.y, tmp.z);
+        touched++;
+      }
+      if (touched) {
+        pos.needsUpdate = true;
+        g.computeBoundingBox(); g.computeBoundingSphere();
+        st.verts += touched; st.meshes++;
+      }
+      LEG_DONE.add(g);
+    });
+    LEG_STATS.verts = st.verts; LEG_STATS.meshes = st.meshes;
+  } catch (e) { console.warn('[character] slimLegs', e); }
+  return st;
+}
+
+/* ---------- الجزم الحقيقية: سواد على ميش الموديل + تصغير ---------- */
+// (علي ٨:٢٣ م) بوكسات الجزم اللي في chargear هي قطع عتاد زيادة، مش الجزمة اللي
+// اللاعب شايفها. الجزمة نفسها فيرتكسات mil_body تحت الكاحل، ولونها جاي من
+// التكستشر (زيتوني 128,132,104). عشان تبقى سودة لازم لون على الفيرتكس نفسه،
+// وبنفس الحركة بنصغّرها ٠٫٩٣ حوالين محور القدم عشان تبقى متناسبة مع الرجل الأنحف.
+export const BOOT_DARK = 0.055;      // قيمة الفيرتكس (خطّية) — بتضرب في التكستشر
+export const BOOT_SHRINK = 0.93;
+export const BOOT_TOP = 0.165;       // أعلى نقطة في الجزمة في فضاء الموديل
+const BOOT_DONE = new WeakSet();
+export const BOOT_STATS = { verts: 0, meshes: 0 };
+
+export function darkBoots(root) {
+  const st = { verts: 0, meshes: 0 };
+  if (!root) return st;
+  try {
+    root.updateMatrixWorld(true);
+    const bones = {};
+    root.traverse(o => { if (o.isBone && o.name) bones[o.name] = o; });
+    const tmp = new THREE.Vector3();
+    root.traverse(o => {
+      if (!o.isSkinnedMesh || !o.geometry || !o.skeleton) return;
+      const mat = (o.material && o.material.name) || '';
+      if (mat !== 'mil_body') return;
+      const g = o.geometry, pos = g.attributes.position;
+      if (!pos || BOOT_DONE.has(g)) return;
+      // محور القدم في فضاء الموديل
+      const faxis = {};
+      for (const side of ['l', 'r']) {
+        const b = bones['foot_' + side];
+        faxis[side] = b ? root.worldToLocal(new THREE.Vector3().setFromMatrixPosition(b.matrixWorld)) : null;
+      }
+      let col = g.attributes.color;
+      if (!col) {
+        col = new THREE.BufferAttribute(new Float32Array(pos.count * 3).fill(1), 3);
+        g.setAttribute('color', col);
+      }
+      let touched = 0;
+      for (let i = 0; i < pos.count; i++) {
+        tmp.fromBufferAttribute(pos, i);
+        o.localToWorld(tmp); root.worldToLocal(tmp);
+        if (tmp.y > BOOT_TOP) continue;
+        const side = tmp.x >= 0 ? 'l' : 'r';
+        const ax = faxis[side];
+        if (ax) {
+          tmp.x = ax.x + (tmp.x - ax.x) * BOOT_SHRINK;
+          tmp.z = ax.z + (tmp.z - ax.z) * BOOT_SHRINK;
+        }
+        root.localToWorld(tmp); o.worldToLocal(tmp);
+        pos.setXYZ(i, tmp.x, tmp.y, tmp.z);
+        // الجوانتي (fixShape) بيلوّن الكفوف بني — ما ندهسش عليه
+        const c0 = col.getX(i), c1 = col.getY(i), c2 = col.getZ(i);
+        const isGlove = Math.abs(c0 - 0.34) < 0.02 && Math.abs(c1 - 0.26) < 0.02;
+        if (!isGlove) col.setXYZ(i, BOOT_DARK, BOOT_DARK, BOOT_DARK);
+        touched++;
+      }
+      if (touched) {
+        pos.needsUpdate = true; col.needsUpdate = true;
+        g.computeBoundingBox(); g.computeBoundingSphere();
+        const ms = Array.isArray(o.material) ? o.material : [o.material];
+        for (const m of ms) if (m) { m.vertexColors = true; m.needsUpdate = true; }
+        st.verts += touched; st.meshes++;
+      }
+      BOOT_DONE.add(g);
+    });
+    BOOT_STATS.verts = st.verts; BOOT_STATS.meshes = st.meshes;
+  } catch (e) { console.warn('[character] darkBoots', e); }
+  return st;
+}
+
 export function slimSleeves(root, k) {
   const F = (k === undefined || k === null) ? SLEEVE_SLIM : k;
   const st = { before: 0, after: 0, verts: 0, meshes: 0, k: F };
@@ -1387,6 +1541,11 @@ export const EXTRA_STATS = { models: 0, fingers: 0, boots: 0 };
 const FINGER_BOXES = false;
 const FINGER_MAT = new THREE.MeshLambertMaterial({ color: 0x7d6d4d, roughness: 1, metalness: 0 });
 const SOLE_MAT = new THREE.MeshLambertMaterial({ color: 0x1d1f22, roughness: 0.95, metalness: 0 });   // أسود فحمي بدل البني البرتقالي
+// (علي ٨:٢٨ م) لوح النعل الإضافي كان بيبان مستطيل أسود فلات تحت/ورا الكعب —
+// قِسته في اللعبة: بوكس ٠٫٢٩×٠٫٢٤ م (الجزمة نفسها ٠٫١٠ عرض × ٠٫٢٠ عمق)،
+// يعني أوسع من الجزمة بأكتر من الضعف وطالع منها ورا. الجزمة بقت سودة في
+// ميش الموديل نفسها (darkBoots)، فالنعل الإضافي مش محتاجينه أصلاً.
+const SOLE_PLATES = false;
 
 export function upgradeBodyExtras(root) {
   if (!root || (root.userData && root.userData.__extras)) return 0;
@@ -1465,7 +1624,7 @@ export function upgradeBodyExtras(root) {
       }
     }
     // ---- النعل: من بصمة الجزمة نفسها، جوه الحدود، مش صندوق حوالين القدم كلها ----
-    const fv = vertsOf('foot_' + side, 0.5).concat(vertsOf('toe_' + side, 0.5));
+    const fv = SOLE_PLATES ? vertsOf('foot_' + side, 0.5).concat(vertsOf('toe_' + side, 0.5)) : [];
     if (fv.length > 8) {
       let ymin = Infinity; for (const p of fv) if (p[1] < ymin) ymin = p[1];
       // الفيرتكس اللي فوق الكاحل بتتشال — دي اللي كانت بتخلي النعل أوسع وأطول من الجزمة
@@ -1610,6 +1769,8 @@ export function make(index, opts) {
   try { chargear.setSleeveColor(sleeveColorOf(root), sleeveColorOf(root, LEG_GAIN)); } catch (e) {}
   setTimeout(() => { try { hideBrokenDecals(root); } catch (e) {} }, 2500);
   try { attachGear(root, v, skinId); } catch (e) { console.warn('[character] gear', e); }
+  if (!(typeof window !== 'undefined' && window.__LEGSLIM_OFF)) { try { slimLegs(root); } catch (e) { console.warn('[character] legs', e); } }
+  if (!(typeof window !== 'undefined' && window.__LEGSLIM_OFF)) { try { darkBoots(root); } catch (e) { console.warn('[character] boots', e); } }
   // قبل setEnemy عشان الباد ياخد صبغة العدو زي باقي الزي
   if (o.enemy) { try { setEnemy(root, true, o.enemyStrength); } catch (e) {} }
   // دمج الـ11 مادة اتجرب وطلع بيكسر الـskinning (البوت بيظهر كابسولة) — مرجوع لحد ما نلاقي طريقة آمنة
@@ -1795,6 +1956,8 @@ function repaint(obj, v, skinId) {
   try { applyCleanHead(obj); } catch (e) {}
   try { addFaceShell(obj, v); } catch (e) {}
   try { attachGear(obj, v, skinId); } catch (e) {}
+  if (!(typeof window !== 'undefined' && window.__LEGSLIM_OFF)) { try { slimLegs(obj); } catch (e) {} }
+  if (!(typeof window !== 'undefined' && window.__LEGSLIM_OFF)) { try { darkBoots(obj); } catch (e) {} }
   obj.userData.skin = skinId;
 }
 
@@ -1850,6 +2013,6 @@ export const MOD = {
   playEmote, stopEmote, emotes, emoteLabel
 };
 try { register('character', MOD); } catch (e) {}
-try { if (typeof window !== 'undefined') window.__CHARACTER = MOD; } catch (e) {}
+try { if (typeof window !== 'undefined') { window.__CHARACTER = MOD; window.__LEGSLIM = slimLegs; window.__BOOTDARK = darkBoots; } } catch (e) {}
 
 // السمّاع اتحوّل لـchargear.js (v14): مكان واحد بس للـcharacter:skin
