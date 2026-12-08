@@ -1227,6 +1227,17 @@ function build(ctx) {
     for (let i = 0; i < nv; i++) { const v = 0.86 + (pp.getY(i) + 0.5) * 0.20; ca.push(v, v, v); }
     wallGeo.setAttribute('color', new THREE.Float32BufferAttribute(ca, 3));
   }
+  /* ٩٢٨: السقف محتاج جيومتري خاص فيه color attribute بقيم ١٫٠. في three الـvColor بيتضرب
+     في instanceColor، بس الفراجمنت بيقرا vColor تحت USE_COLOR اللي بيتفتح بـvertexColors.
+     فـ«vertexColors مقفولة» = instanceColor مابيوصلش للفراجمنت (سطوح بيضا ٢٤٠/٢٢٤/٢٠٨)،
+     و«vertexColors مفتوحة على جيومتري من غير color» = أسود. الاتنين مع بعض بس هما الصح:
+     اللون = instanceColor × ١٫٠ × كانفس البلاطة. */
+  const roofGeo = geo.clone();
+  {
+    const nvr = roofGeo.attributes.position.count, car = [];
+    for (let i = 0; i < nvr; i++) car.push(1, 1, 1);
+    roofGeo.setAttribute('color', new THREE.Float32BufferAttribute(car, 3));
+  }
 // ٨٥٣: ٦×٣ على حيطة ١٠م كان بيصغّر الحبيبات لحد ما الوش يبان مسطح — بقى ٢×١
   const wallMat = new THREE.MeshLambertMaterial({ map: tex(wallCanvas(), 1, 1), emissive: 0x000000, emissiveIntensity: 0, vertexColors: true });
   // ٨٦٤: بلاطة الأساس كانت بتستخدم trimMat (tex_pavement، تباين ١١٢ وحواف ٢٥٫٤) بلون trimD=0.62
@@ -1240,7 +1251,7 @@ function build(ctx) {
      ضربات، والنتيجة على الشاشة ٢٠٨/١٩٢/١٧٦ بدل ١٥٣/١٠٨/٨٠ اللي الحساب وعد بيهم.
      دلوقتي السقف بياخد البوكس العريان (من غير color attribute) وvertexColors مقفولة،
      فلونه = instanceColor × كانفس البلاطة بس. */
-  const roofMat = new THREE.MeshLambertMaterial({ map: tex(slabCanvas(), 3, 3), emissive: 0x000000, emissiveIntensity: 0 });
+  const roofMat = new THREE.MeshLambertMaterial({ map: tex(slabCanvas(), 3, 3), emissive: 0x000000, emissiveIntensity: 0, vertexColors: true });
   const lampMat = new THREE.MeshBasicMaterial({ color: 0xffe6b0 });
   const doorMat = new THREE.MeshLambertMaterial({ color: 0x8a5f36, emissive: 0x000000, emissiveIntensity: 0 });
   const crateMat = new THREE.MeshLambertMaterial({ color: 0xa4783f, emissive: 0x000000, emissiveIntensity: 0 });
@@ -1317,7 +1328,7 @@ function build(ctx) {
      كل واحدة على spot.h - 0.15)؛ اللي كان غلط المادة. النوع بقى roof_clay: مسجّل في FLAT_KINDS
      ومش في PBR_FOR، فالـPBR وlighting بيسيبوا roofMat اللي بانيها كتبها، والاسم بيقول
      العيلة (roof_timber بعدين من غير إعادة تسمية). */
-  const imRf = make(concArr, roofMat, 'roof', null, 'roof_clay');   // ٩٢٦: جيومتري السقف مش جيومتري الحيطة
+  const imRf = make(concArr, roofMat, 'roof', roofGeo, 'roof_clay');   // ٩٢٨: جيومتري السقف مش جيومتري الحيطة (لون رؤوس ١٫٠)
   const imL = make(lampsArr, lampMat, 'lamp');            // ٩٠٧: من غير نوع — MeshBasicMaterial بتاع إضاءة
   const imC = make(cratesArr, crateMat, 'crate', null, 'wood');
   const imT = make(trimArr, trimMat, 'trim');              // ٩٠٧: من غير نوع — تكستشر الرصيف

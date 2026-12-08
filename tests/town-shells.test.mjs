@@ -120,9 +120,17 @@ ok(W.FLAT_KINDS.roof_clay != null && W.PBR_FOR.roof_clay == null,
   'roof_clay في FLAT_KINDS ومش في PBR_FOR: flat=' + (W.FLAT_KINDS.roof_clay != null) + ' pbr=' + (W.PBR_FOR.roof_clay != null));
 
 /* ٩٢٦: السقف مايشاركش جيومتري الحيطة — وإلا تدرّج ألوان رؤوس الحيطة بيتضرب في لون السقف */
-ok(!!roofMesh && roofMesh.material && roofMesh.material.vertexColors === false, 'مادة السقف من غير vertexColors');
-ok(!!roofMesh && (!roofMesh.geometry || !roofMesh.geometry.attributes || roofMesh.geometry.attributes.color === undefined),
-  'جيومتري السقف من غير color attribute (مش جيومتري الحيطة)');
+/* ٩٢٨: السقف محتاج الاتنين مع بعض — color attribute بقيم ١٫٠ وvertexColors مفتوحة —
+   وإلا instanceColor مابيوصلش للفراجمنت (أبيض) أو الجيومتري بيقرا أسود. الاختبار بيقيس
+   اللي الجيومتري والمادة بيرجعوه، مش نص السورس. */
+const _rc = roofMesh && roofMesh.geometry && roofMesh.geometry.attributes ? roofMesh.geometry.attributes.color : null;
+ok(!!_rc, 'جيومتري السقف فيه color attribute');
+if (_rc) {
+  let _bad = 0;
+  for (let i = 0; i < _rc.count; i++) { if (Math.abs(_rc.getX(i) - 1) > 1e-6 || Math.abs(_rc.getY(i) - 1) > 1e-6 || Math.abs(_rc.getZ(i) - 1) > 1e-6) _bad++; }
+  ok(_bad === 0, 'كل قيم color في جيومتري السقف = ١٫٠ (مفيش تدرّج حيطة ولا صفر أسود): ' + _bad + ' رأس غلط من ' + _rc.count);
+}
+ok(!!roofMesh && !!roofMesh.material && roofMesh.material.vertexColors === true, 'مادة السقف vertexColors مفتوحة (USE_COLOR)');
 ok(!!roofMesh && !!roofMesh.instanceColor, 'السقف محتفظ بلون لكل بيت (instanceColor)');// ---- ٩٢١: السبان بيتختبر مش بيتفتكر ----
 const { snapSpawnsToOpen } = await import('../src/modules/world.js');
 const room = (cx, cz, half) => ([
