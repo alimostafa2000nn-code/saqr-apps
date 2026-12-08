@@ -85,9 +85,13 @@ export function midDunesFor(mapId) { return isSahaExact(mapId) ? MID_DUNES : [];
 /* ٩٤٣: مخاريط وتلال props.js (props.js:645-667) — ٤٤ مخروط + ٢٢ تل بحدود ٤٤م ارتفاع
    و١٦٥م نصف قطر. شكلها الهرمي المسطح هو اللي بيخلّي الكادر يبان لعبة تانية. الوالد:
    تتشال خالص من map_arena_saha، والأفق كله يبقى wa_mtn. البلدة والحوش زي ما هم. */
+/* ٩٦٠: نفس قرار الساحة بيتطبّق على صقر. الفريم أثبت إن الـ٦٦ مخروط على saqr
+   حافتها الداخلية على ٥٧-٦١م من المركز (جوّه البلدة، حيطها على ٥٠.٨)، والكاميرا
+   على ٢٠م فوق النص طلعت جوّه مخروط. */
+export const NO_PEAKS_RE = /^map_arena_(saha|saqr)$/;
 export function peaksOnMap(mapId, half) {
   if (!(half <= 320)) return false;          // نفس شرط props.js الأصلي
-  return !isSahaExact(mapId);
+  return !NO_PEAKS_RE.test(String(mapId || ''));
 }
 
 // ضباب الصحرا: لون الهوا الترابي بدل الأزرق (0x749bc6 كان بيحوّل كل البعيد موف).

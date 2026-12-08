@@ -1093,6 +1093,10 @@ function dressTown(ctx, out) {
     : (ctx.boxes || []).filter(b => !done.has(b.x + '|' + b.z) && (b.w || 0) >= 4 && (b.d || 0) >= 4 && (b.h || 0) >= 2.2 && b.k !== 'wood' && !b.townWall);
   for (const b of targets) {
     if ((b.w || 0) < 4 || (b.d || 0) < 4 || (b.h || 0) < 2.2) continue;
+    /* ٩٦٠: صخور المحيط بتعدّي الفلتر (w 20-36، h 9-16.87) فكانت بتاخد وش كامل:
+       حرف فوق على h-0.14 وكرنيش على h×0.52، يعني ألواح ٢٩×١٠م طايرة على ١٦م
+       من غير حاجة تحتها (الصخرة نفسها مجسم مش صندوق). مفيش وش على صخرة. */
+    if (b.k === 'rock') continue;
     dressFacade(ctx, out, b);
     facades++;
   }
