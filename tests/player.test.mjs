@@ -18,11 +18,22 @@ const reset = (o) => {
   if (o) Object.assign(P, o);
 };
 const env = (keys) => ({ keys: keys || {}, boxes: [], BND: 125 });
+/* ٨ ديسمبر: الحركة بقت بتتسارع (MOVE.accel) فالفريم الأول مش بيمثل السرعة.
+   settled(): ٢٠ فريم استقرار وبعدها ١٠ فريم قياس — المسافة/زمن المحاكاة = السرعة الحقيقية. */
+const settled = (keys, setup) => {
+  if (setup) setup();
+  for (let i = 0; i < 20; i++) move(1 / 60, env(keys));
+  const x0 = P.x, z0 = P.z;
+  for (let i = 0; i < 10; i++) move(1 / 60, env(keys));
+  return Math.hypot(P.x - x0, P.z - z0);
+};
 
 /* ١) الرياضة سليمة: واقف حي بيتحرك */
 reset();
 const d1 = move(0.05, env({ KeyW: 1 }));
-ok('حي بيتحرك للأمام', d1 > 0.1 && Math.abs(P.z + MOVE.base * 0.05) < 0.01, { d1, z: P.z });
+// ٨ ديسمبر: الحركة بقت بتتسارع (MOVE.accel) مش بسرعة ثابتة من أول فريم — الفريم الأول بيقطع مسافة أصغر.
+// الشرط: تحرك فعلاً، كله في اتجاه z، والمسافة في حدود التسارع (٠.٥·a·dt²).
+ok('حي بيتحرك للأمام', d1 > 0.02 && Math.abs(P.z + d1) < 1e-9 && d1 <= MOVE.accel * 0.05 * 0.05 + 1e-9, { d1, z: P.z });
 
 /* ٢) الميّت ما بيتحركش */
 reset({ dead: 1 });
@@ -78,7 +89,7 @@ reset();
 
 /* ١٠) بعد الرجوع بيتحرك تاني */
 const d3 = move(0.05, env({ KeyW: 1 }));
-ok('بيتحرك بعد الإحياء', d3 > 0.1, { d3 });
+ok('بيتحرك بعد الإحياء', settled({ KeyW: 1 }) > 0.5, { d3 });
 
 
 /* ١١) 889: التصويب بيبطّأ الحركة */
@@ -93,9 +104,10 @@ reset();
 globalThis.__T = { W: { reloading: 1 } };
 ok('بيقرا حالة التلقيم (882)', reloading() === true);
 const dReload = move(0.05, env({ KeyW: 1 }));
-ok('وانت بتلقّم بتبقى أبطأ (882)', dReload < dRun * 0.85, { dRun, dReload });
+const vReload = settled({ KeyW: 1 });   // التلقيم شغال من __T فوق
+ok('وانت بتلقّم بتبقى أبطأ (882)', vReload < MOVE.run * 0.85, { vReload });
 globalThis.__T = { W: { reloading: 0 } };
-ok('بعد التلقيم سرعتك ترجع', reloading() === false && move(0.05, env({ KeyW: 1 })) > dReload);
+ok('بعد التلقيم سرعتك ترجع', reloading() === false && settled({ KeyW: 1 }) > vReload * 1.1);
 delete globalThis.__T;
 
 /* ١٣) 759: الإنعاش بيوقف الحركة */
