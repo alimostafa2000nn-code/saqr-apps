@@ -294,7 +294,11 @@ export function pbrOwnsKind(kind) {
   return !!(kind && PBR_FOR[kind] && FLAT_KINDS[kind] == null);
 }
 export function pbrOwnsMesh(m, list) {
-  if (!m || !m.userData || !pbrOwnsKind(m.userData.kind)) return false;
+  /* ٩٩٥: ميش الباني اللي حطّ userData.kindOwned مابيتلمسش — كان lighting بس هي اللي بتحترم
+     العلم ده، فالـPBR كان بيستبدل مادة العشب (Lambert + vertexColors + DoubleSide) بـ
+     Standard side:0 فيختفي. القاعدة بقت في مكان واحد بيستوردوه الاتنين. */
+  if (!m || !m.userData || m.userData.kindOwned) return false;
+  if (!pbrOwnsKind(m.userData.kind)) return false;
   const L = list || [];
   for (let i = 0; i < L.length; i++) if (L[i] === m) return true;
   return false;

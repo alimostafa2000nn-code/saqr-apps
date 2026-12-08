@@ -24,7 +24,13 @@
   "tint_wall": 0.8,
   "wall_tex": {
    "wood_dark": "wood_planks_dirt_color.jpg",
-   "metal_blue": "tex_corrugated.jpg"
+   "metal_blue": "tex_corrugated.jpg",
+   "brick_wall": "tex_brick_stucco.jpg",
+   "plaster_orange": "tex_brick_stucco.jpg",
+   "mud_brick": "sand_01_color.jpg",
+   "block_beige": "tex_concrete.jpg",
+   "stone": "concrete_wall_006_color.jpg",
+   "concrete": "tex_concrete.jpg"
   },
   "ground_look": "paving",
   "env_props": [
