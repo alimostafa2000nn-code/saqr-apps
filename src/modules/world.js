@@ -1559,10 +1559,25 @@ export function buildCoastMap(j, s) {
   // صخور الشط
   for (let i = 0; i < 10; i++) rockCluster(-70 + i * 16, 44 + (i % 3) * 2, 4 + (i % 3), 2.2 + (i % 2), 3.4, (i * 29) % 180);
 
-  // ---------- الميناء: رصيف ٣×٣٠ + مراكب + مخازن ----------
-  deck(-2, 58, 4, 30, 1.0, 'wood');
-  wall(-4.2, 58, 0.4, 1.1, 30, 'wood', 0); wall(0.2, 58, 0.4, 1.1, 30, 'wood', 0);
-  for (let i = 0; i < 6; i++) wall(-4.2 + (i % 2) * 4.4, 45 + i * 5, 0.3, 1.1, 0.3, 'wood', 0);
+  // ---------- الميناء: رصيف خشب بدعامات ودرابزين ----------
+  // كان الرصيف ٤×٣٠ على ارتفاع متر ومفيش تحته غير ٦ قوائم — بيقرا كترابيزة خشب
+  // طايرة على الرمل. دلوقتي: دعامات كل ٣٫٥م + كمرات عرض + درابزين قوائم مش حيطة.
+  const pier = (x, z, w, h, d, mat, y, solid) => {
+    const o = { id: 'cw_' + j.walls.length, position: [X(x), SZ(y), X(z)], size: [SZ(w), SZ(h), SZ(d)], rotation_y: 0, material: mat || 'wood' };
+    if (solid === false) o.solid = false;
+    j.walls.push(o);
+  };
+  const PX = -2, PW = 3.4, PZ0 = 44, PZ1 = 72, PDECK = 1.0;
+  deck(PX, (PZ0 + PZ1) / 2, PW, PZ1 - PZ0, PDECK, 'wood');
+  for (let z = PZ0; z <= PZ1; z += 3.5) {
+    for (const sx of [-1, 1]) pier(PX + sx * (PW / 2 - 0.22), z, 0.26, PDECK, 0.26, 'wood', 0, false);
+    pier(PX, z, PW + 0.3, 0.16, 0.22, 'wood', PDECK - 0.2, false);
+  }
+  for (const sx of [-1, 1]) {
+    const rx = PX + sx * (PW / 2 - 0.06);
+    for (let z = PZ0; z <= PZ1; z += 1.6) pier(rx, z, 0.12, 0.95, 0.12, 'wood', PDECK + 0.12, false);
+    pier(rx, (PZ0 + PZ1) / 2, 0.14, 0.14, PZ1 - PZ0, 'wood', PDECK + 1.0, false);
+  }
   // مراكب: بدن + كابينة + مقدمة — كانت بوكس معدني غامق ٣×١.٤×٨ طايح في المية
   // وبتقرا من بعيد كلوح أسود فلات (شكوى البوابة: «البلاط الأسود»)
   const boat = (cx, cz, rot) => {
