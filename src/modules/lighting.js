@@ -615,11 +615,21 @@ function buildDunes() {
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  // ٨٥٤: تدرّج قاعدة — الرمل عند الأرض أغمق (تلامس) وبيفتح مع الارتفاع، عشان السطح مايبقاش لوح مسطح
+  {
+    const shade = [0.70, 0.84, 0.93, 1.0], col = [];
+    for (let r = 0; r < rows.length; r++) for (let i = 0; i < AN; i++) {
+      const j = 0.97 + 0.06 * Math.sin(i * 1.7 + r * 2.3);
+      const v = shade[r] * j;
+      col.push(v, v, v * 0.996);
+    }
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  }
   geo.setIndex(idx);
   geo.computeVertexNormals();
   const mat = new THREE.MeshStandardMaterial({
     // ٨٥٣: الرمل كان 0xd8bd90 (B−R −72) وبيقرا برتقالي زي صندوق لعبة. بقى باهت ممحي (B−R ≈ −22)
-    color: 0xc2b9a8, roughness: 1.0, metalness: 0, map: texFor('sand', S.preset.tex, 'a', 64, S.preset.aniso),
+    color: 0xc2b9a8, roughness: 1.0, metalness: 0, vertexColors: true, map: texFor('sand', S.preset.tex, 'a', 64, S.preset.aniso),
   });
   const m = new THREE.Mesh(geo, mat);
   m.name = 'lighting_dunes';
