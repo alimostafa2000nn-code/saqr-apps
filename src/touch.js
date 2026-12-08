@@ -38,6 +38,11 @@ function sens(){
   return {g:+s.g||1,s:+s.s||1};
 }
 function isLefty(){try{return document.documentElement.classList.contains('lefty')}catch(e){return false}}
+// ٨ ديسمبر: أرقام الحركة بتتقرأ من player.js (MOVE) مش مكررة هنا — لو اتغيّرت هناك بتتغيّر هنا معاها.
+function moveCfg(){
+  const m=(typeof window!=='undefined'&&window.__MOVE)||{};
+  return { dead:isFinite(m.stickDead)?m.stickDead:.12, sprint:isFinite(m.stickSprint)?m.stickSprint:.88 };
+}
 export function initTouch(P,keys,shoot,reload,onSwitch){
   if(!('ontouchstart' in window)&&!/Android|iPhone/i.test(navigator.userAgent)&&!location.search.includes('touch'))return;
   const root=document.createElement('div');root.id='tc';
@@ -224,12 +229,24 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
     clearTimeout(e._pt);
     e._pt=setTimeout(()=>{e.style.transform=''},110);
   };
-  let mid=null,lid=null,mo,lp,fid=null,drag=null,cid=null,cp=null;
+  let mid=null,lid=null,mo,lp,fid=null,drag=null,cid=null,cp=null,lastStickTap=0;
+  const inStick=t=>{const r=base.getBoundingClientRect();return t.clientX>=r.left&&t.clientX<=r.right&&t.clientY>=r.top&&t.clientY<=r.bottom};
   root.addEventListener('touchstart',e=>{e.preventDefault();
     for(const t of e.changedTouches){
       if(editing){
         const b=hit(t);
         if(b){select(b);seedXY(b);drag={b,t0:{x:t.clientX,y:t.clientY},orig:{x:b.x,y:b.y}};continue}
+      }
+      /* ٨ ديسمبر: لمسة على العصا نفسها كانت بتضيع — hit() كانت بتلقط زرار العصا وتعمل continue،
+         فالإصبع اللي بيتحط على العصا (زي أي لاعب على الموبايل) مكانش بيحرك اللاعب خالص.
+         ودبل تابات على العصا = قفل الجري التلقائي (زي زرار الجري في ببجي). */
+      if(inStick(t)){
+        if(mid===null){ mid=t.identifier; mo={x:t.clientX,y:t.clientY};
+          const nw=Date.now();
+          if(nw-(lastStickTap||0)<300){ if(P.autoRun){P.autoRun=0}else{P.autoRun=1; P.stick=1; P.sx=0; P.sz=-1} }
+          lastStickTap=nw;
+        }
+        continue;
       }
       const b=hit(t);
       if(b&&b.act==='cam'){press(b);cid=t.identifier;cp={x:t.clientX,y:t.clientY};continue}
@@ -249,22 +266,33 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
         b.x=Math.max(.05,Math.min(.95,b.x));b.y=Math.max(.05,Math.min(.95,b.y));
         place(b,els[b.id]);continue;
       }
-      if(t.identifier===mid){const dx=(t.clientX-mo.x)/50,dy=(t.clientY-mo.y)/50;
-        keys.KeyD=dx>.3;keys.KeyA=dx<-.3;keys.KeyS=dy>.3;keys.KeyW=dy<-.3;
-        const l=Math.min(1,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);
-        knob.style.transform=`translate(${Math.cos(a)*l*30}px,${Math.sin(a)*l*30}px)`}
-      else if(t.identifier===cid){const k=P.ads?.0025*SS.s:.005*SS.g;
+      if(t.identifier===mid){
+        /* ٨ ديسمبر: العصا بقت تناظرية. قبل كده كانت Boolean بعتبة ١٥px من مركز العصا
+           (٣٣٪ من نصف قطرها) والسرعة ثابتة مهما كان المقدار — يعني مفيش تحكم ناعم خالص.
+           دلوقتي: مقدار ٠..١ نسبة لنصف القطر، منطقة ميتة ١٢٪، والسرعة من player.js (MOVE). */
+        const CFG=moveCfg();
+        const R=Math.max(20,(base.getBoundingClientRect().width||90)/2);
+        const ux=(t.clientX-mo.x)/R, uy=(t.clientY-mo.y)/R;
+        const mag=Math.min(1,Math.hypot(ux,uy));
+        const a=mag>CFG.dead?Math.min(1,(mag-CFG.dead)/(1-CFG.dead)):0;
+        P.stick=a; P.autoRun=0;
+        if(a>0){ const l=Math.hypot(ux,uy)||1; P.sx=ux/l; P.sz=uy/l; } else { P.sx=0; P.sz=0; }
+        // الاتجاه لسه بيتكتب في keys — أنظمة تانية (قتال/خطوات/بوتات) بتقرأ منه
+        keys.KeyD=ux>.25;keys.KeyA=ux<-.25;keys.KeyS=uy>.25;keys.KeyW=uy<-.25;
+        const l=mag,an=Math.atan2(uy,ux);
+        knob.style.transform=`translate(${Math.cos(an)*l*30}px,${Math.sin(an)*l*30}px)`}
+      else if(t.identifier===cid){const k=P.ads?.0018*SS.s:.0035*SS.g;
         P.yaw-=(t.clientX-cp.x)*k;
         P.pitch=Math.max(-1.4,Math.min(1.4,P.pitch-(t.clientY-cp.y)*k));
         cp={x:t.clientX,y:t.clientY}}
-      else if(t.identifier===lid){const k=P.ads?.0025*SS.s:.005*SS.g;
+      else if(t.identifier===lid){const k=P.ads?.0018*SS.s:.0035*SS.g;
         P.yaw-=(t.clientX-lp.x)*k;
         P.pitch=Math.max(-1.4,Math.min(1.4,P.pitch-(t.clientY-lp.y)*k));
         lp={x:t.clientX,y:t.clientY}}
     }},{passive:false});
   const end=e=>{for(const t of e.changedTouches){
     if(drag){saveLayout(layout);drag=null}
-    if(t.identifier===mid){mid=null;keys.KeyW=keys.KeyA=keys.KeyS=keys.KeyD=0;knob.style.transform=''}
+    if(t.identifier===mid){mid=null;keys.KeyW=keys.KeyA=keys.KeyS=keys.KeyD=0;P.stick=0;P.sx=0;P.sz=0;knob.style.transform=''}
     if(t.identifier===lid)lid=null;
     if(t.identifier===cid){cid=null;cp=null}
     if(t.identifier===fid){fid=null;P.firing=0;for(const b of layout)if(b.act==='fire')
@@ -282,7 +310,7 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
       if(t.identifier===cid)hasCid=true;
       if(t.identifier===fid)hasFid=true;
     }
-    if(mid!==null&&!hasMid){mid=null;keys.KeyW=keys.KeyA=keys.KeyS=keys.KeyD=0;knob.style.transform=''}
+    if(mid!==null&&!hasMid){mid=null;keys.KeyW=keys.KeyA=keys.KeyS=keys.KeyD=0;P.stick=0;P.sx=0;P.sz=0;knob.style.transform=''}
     if(lid!==null&&!hasLid)lid=null;
     if(cid!==null&&!hasCid){cid=null;cp=null}
     if(fid!==null&&!hasFid){fid=null;P.firing=0}
@@ -291,6 +319,7 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
   const clearAll=()=>{
     mid=null;lid=null;cid=null;fid=null;cp=null;lp=null;drag=null;
     keys.KeyW=keys.KeyA=keys.KeyS=keys.KeyD=0;
+    P.stick=0;P.sx=0;P.sz=0;
     P.firing=0;
     knob.style.transform='';
   };

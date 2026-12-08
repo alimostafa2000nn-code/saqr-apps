@@ -4,10 +4,35 @@ import { register, EV, emit, get } from '../shared.js';
 import { pointBoxes } from '../spatial.js';
 
 export const P = { x: 0, z: 0, y: 1.7, yaw: 0, pitch: 0, ads: 0, fire: 0, firing: 0, hp: 100, dead: 0, respawnAt: 0,
-  crouch: 0, prone: 0, vy: 0, grounded: 1, jumpLock: 0, floorY: 0 };
+  crouch: 0, prone: 0, vy: 0, grounded: 1, jumpLock: 0, floorY: 0,
+  // إحساس الحركة (٨ ديسمبر): السرعة الحالية، مقدار العصا 0..1، قفل الجري، ووضع الجري التلقائي
+  v: 0, stick: 0, sprint: 0, autoRun: 0, dx: 0, dz: 0 };
 const EYE_STAND = 1.7, EYE_CROUCH = 1.15, EYE_PRONE = 0.55, GRAV = 13.5;
-// 889/882: أرقام الحركة في مكان واحد — التصويب بيبطّأ (889)، والتلقيم بيوقف الجري (882)
-export const MOVE = { base: 5.2, ads: 0.6, reload: 0.72 };   // علي ٥:٤٩: «خليها تجري شوية» — ٤.٥ ← ٥.٢ (+١٥٪)
+/* ٨ ديسمبر — إحساس الحركة زي ببجي موبايل، بأرقام مقيسة مش بتقدير:
+   مصدر أرقام ببجي (r/PUBGMobile, قياس ٢٠٠م في ساحة التدريب، النسخة العالمية 0.7):
+   جري بالبندقية 6.0 م/ث · مشي 4.8 · قعود 3.4 · انبطاح (زحف) 1.2 · تصويب أثناء الحركة 1.75.
+   الأرقام القديمة كانت سرعة واحدة 5.2 مضروبة في معامل لكل حالة (قعود 0.48 = 2.50، انبطاح 0.32×0.48 = 0.80)،
+   يعني القعود والانبطاح كانوا أبطأ من ببجي، والتصويب أسرع منها بمرتين. كل رقم هنا مقيس بـ measure-move-feel.mjs. */
+export const MOVE = {
+  run: 6.0,        // جري كامل (عصا لآخرها أو W)
+  jog: 4.8,        // هرولة (Shift مع W، أو عصا في النص)
+  crouch: 3.4,     // سقف القعود
+  prone: 1.2,      // سقف الانبطاح
+  ads: 1.75,       // سقف التصويب
+  reload: 0.72,    // التلقيم بيبطّأ (882)
+  accel: 26,       // م/ث² — من السكون للجري الكامل في ٠.٢٣ ث (كان فوري: ١٧مللي = فريم واحد)
+  decel: 32,       // م/ث² — من الجري للوقوف في ٠.١٩ ث
+  stickDead: 0.12, // منطقة ميتة للعصا = ١٢٪ من نصف القطر (كانت ٣٣٪: ١٥px من ٤٥px)
+  stickSprint: 0.88, // فوق ٨٨٪ من نصف القطر = جري كامل (زي «حساسية الجري» في ببجي)
+};
+/* touch.js بيقرا نفس الأرقام من هنا — مصدر واحد للمنطقة الميتة وعتبة الجري.
+   وبيتضاف عليهم autoRun و stance كـgetters حيّة عشان زرار الواجهة يعرف حالته من غير ما يخزّن نسخة. */
+if (typeof window !== 'undefined') {
+  window.__MOVE = MOVE;
+  Object.defineProperty(window.__MOVE, 'autoRun', { get: () => P.autoRun, configurable: true, enumerable: true });
+  Object.defineProperty(window.__MOVE, 'stance', { get: () => stance(), configurable: true, enumerable: true });
+  window.__MOVESTATE = () => ({ stance: stance(), autoRun: P.autoRun, sprint: P.sprint, v: +(+P.v).toFixed(2), stick: +(+P.stick).toFixed(2) });
+}
 
 // 882: وحدة الأسلحة مابتـexportش W، فبنقرا التلقيم من غير ربط جامد (نفس طريقة bots.js)
 export function reloading() {
@@ -49,9 +74,37 @@ export function isHolding() { return holdActive(); }
 function reviveHeld() { return holdActive() || squadReviving(); }
 
 export function toggleCrouch() {
+  P.autoRun = 0;                                          // القعود بيلغي الجري التلقائي
   if (P.prone) { P.prone = 0; P.crouch = 0; return 0; }   // من الانبطاح: يقف على طول
   P.crouch = P.crouch ? 0 : 1;
   return P.crouch;
+}
+/* ٨ ديسمبر — واجهة الوضعية للأزرار (علي عايز كل حاجة بزر مش إيماءة):
+   setStance('stand'|'crouch'|'prone') بتضبط الحالة مرة واحدة وترجّع الاسم،
+   وstance() بترجّع الحالة الحالية. الواجهة ما بتكتبش في P.prone/P.crouch على طول. */
+export function stance() {
+  if (P.dead) return 'dead';
+  return P.prone ? 'prone' : P.crouch ? 'crouch' : 'stand';
+}
+export function setStance(s) {
+  const w = String(s || '').toLowerCase();
+  P.autoRun = 0;
+  if (P.dead) return stance();
+  if (w === 'prone') {
+    if (!P.grounded) return stance();   // الانبطاح في الهوا ممنوع (نفس شرط toggleProne)
+    P.prone = 1; P.crouch = 1;
+  } else if (w === 'crouch') {
+    P.prone = 0; P.crouch = 1;
+  } else {
+    P.prone = 0; P.crouch = 0;
+  }
+  return stance();
+}
+/* ٨ ديسمبر: الجري التلقائي (زرار الجري المقفول في ببجي) — بتقفله أي لمسة عصا أو قعود/انبطاح/موت. */
+export function toggleAutoRun() {
+  if (P.dead) { P.autoRun = 0; return 0; }
+  P.autoRun = P.autoRun ? 0 : 1;
+  return P.autoRun;
 }
 // 886: الانبطاح — أبطأ وأثبت. combat.js بيقلل بيه الارتداد والانتشار.
 export function toggleProne() {
@@ -122,6 +175,7 @@ export function move(dt, env) {
   env = env || {};
   const keys = env.keys || {}, boxes = env.boxes || [], BND = env.BND || 125;
   if (P.dead) return 0;
+  if (P.firing) P.autoRun = 0;   // الضرب بيلغي الجري التلقائي (زي ببجي)
   // 759: طول ما انت بتعمل حاجة بالضغط المستمر (إنعاش/شيل) مابتتحركش خالص
   if (reviveHeld()) return 0;
   // حاجز dt: أول فريم أو لما التبويب يتجمّد dt بيبقى ٠ أو NaN، وساعتها السرعة تبقى صفر
@@ -131,25 +185,59 @@ export function move(dt, env) {
   const x0 = P.x, z0 = P.z;
   // وزن السلاح (speedMul) + الزحف لما تكون مصاب (downSpeed)
   if (P.prone) P.crouch = 1;
-  const sp = MOVE.base * (P.ads ? MOVE.ads : 1) * (P.crouch ? .48 : 1) * (P.prone ? .32 : 1)
-    * (P.speedMul || 1) * (P.downSpeed || 1) * (reloading() ? MOVE.reload : 1);
+  /* السرعة المستهدفة: مشي/هرولة/جري حسب مقدار العصا، وبعدها سقف الحالة (قعود/انبطاح/تصويب).
+     كل السقوف مطلقة (م/ث) من MOVE، مش معاملات متراكبة — التراكب القديم كان بيطلع ٠.٨٠ في الانبطاح. */
+  const stick = isFinite(P.stick) ? Math.max(0, Math.min(1, P.stick)) : 0;
+  const moving = stick > 0 || !!(keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD);
+  let want = 0;
+  if (moving) {
+    // العصا: من ٠ لسقف الهرولة، وفوق عتبة الجري تبقى جري كامل. الكيبورد: W = جري، Shift+W = هرولة.
+    const kbWalk = !!(keys.ShiftLeft || keys.ShiftRight);
+    const sprintOn = P.autoRun ? 1 : (stick ? (stick >= MOVE.stickSprint ? 1 : 0) : (kbWalk ? 0 : 1));
+    want = sprintOn ? MOVE.run : MOVE.jog * (stick ? Math.min(1, stick / MOVE.stickSprint) : 1);
+    if (P.crouch) want = Math.min(want, MOVE.crouch);
+    if (P.prone) want = Math.min(want, MOVE.prone);
+    if (P.ads) want = Math.min(want, MOVE.ads);
+    want *= (P.speedMul || 1) * (P.downSpeed || 1) * (reloading() ? MOVE.reload : 1);
+  }
+  P.sprint = (want >= MOVE.run * 0.95) ? 1 : 0;
+  // تسارع/تباطؤ حقيقي: السرعة الحالية بتقرب من المستهدفة بمعدل م/ث² بدل ما تقفز في فريم واحد
+  const rate = (want > P.v ? MOVE.accel : MOVE.decel) * dt;
+  P.v = want > P.v ? Math.min(want, P.v + rate) : Math.max(want, P.v - rate);
+  const sp = P.v;
   // التزحلق: بيتحرك في اتجاه النظر بسرعة أعلى، والزخم بيقلّ لحد ما يخلص
   if (P.slideT > 0) {
     P.slideT = Math.max(0, P.slideT - dt * 1000);
     P.crouch = 1;
     const k = Math.max(SLIDE.min, P.slideT / SLIDE.ms);
-    const sv = MOVE.base * SLIDE.mul * k * (P.speedMul || 1) * (P.downSpeed || 1);
+    const sv = MOVE.run * SLIDE.mul * k * (P.speedMul || 1) * (P.downSpeed || 1);
+    P.v = sv;
     const sx = P.x - Math.sin(P.yaw) * sv * dt;
     const sz = P.z - Math.cos(P.yaw) * sv * dt;
     if (isFinite(sx) && !blocked(boxes, BND, sx, P.z)) P.x = sx;
     if (isFinite(sz) && !blocked(boxes, BND, P.x, sz)) P.z = sz;
     return Math.hypot(P.x - x0, P.z - z0);
   }
-  const f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0);
-  const r = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
+  let f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0);
+  let r = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
+  // العصا التناظرية: الاتجاه ٣٦٠° من touch.js (P.sx/P.sz)، والمقدار في P.stick
+  if (stick > 0 && (P.sx || P.sz)) { f = -P.sz; r = P.sx; }
+  // الجري التلقائي بيمشي لوحده للأمام لحد ما اللاعب يلمس العصا أو يضرب
+  if (!f && !r && P.autoRun && !P.dead) f = 1;
+  let dx = 0, dz = 0;
   if (f || r) {
-    const nx = P.x + (Math.sin(P.yaw) * -f + Math.cos(P.yaw) * r) * sp * dt;
-    const nz = P.z + (Math.cos(P.yaw) * -f - Math.sin(P.yaw) * r) * sp * dt;
+    /* تطبيع الاتجاه: قبل كده W+D كانت بتطلع ٧.٣٥ م/ث بدل ٥.٢ لأن الاتجاه مكانش متطبع (√٢ زيادة). */
+    const L = Math.hypot(f, r); f /= L; r /= L;
+    dx = Math.sin(P.yaw) * -f + Math.cos(P.yaw) * r;
+    dz = Math.cos(P.yaw) * -f - Math.sin(P.yaw) * r;
+    P.dx = dx; P.dz = dz;
+  } else if (P.v > 0.02 && (P.dx || P.dz)) {
+    // زحلقة التوقف: الزخم بيمشي في آخر اتجاه لحد ما السرعة تقرب من الصفر (كان بيقف في فريم واحد)
+    dx = P.dx; dz = P.dz;
+  }
+  if (dx || dz) {
+    const nx = P.x + dx * sp * dt;
+    const nz = P.z + dz * sp * dt;
     // فحص isFinite: أي NaN في المتجه بيوقف اللاعب تمامًا من غير أي error
     if (isFinite(nx) && !blocked(boxes, BND, nx, P.z)) P.x = nx;
     if (isFinite(nz) && !blocked(boxes, BND, P.x, nz)) P.z = nz;
@@ -193,6 +281,7 @@ export function tickRespawn(now, spawn) {
 // إحياء كامل: الصحة والفلاج مع بعض. ممنوع أي مسار يرجّع واحدة منهم بس.
 function revive(now, spawn) {
   P.dead = 0; P.hp = 100; P.vy = 0; P.grounded = 1; P.respawnAt = 0; P.prone = 0; P.crouch = 0;
+  P.v = 0; P.stick = 0; P.autoRun = 0; P.sprint = 0; P.dx = 0; P.dz = 0;
   const sp = spawn || lastSpawn;
   if (sp) { P.x = sp[0]; P.z = sp[1]; }
   hud();
@@ -293,7 +382,7 @@ register('player', {
     try { import('../ui/hud.js').then((m) => hookSlideButton(m)).catch(() => {}); } catch (e) {}
   },
   update() { guardDead(performance.now()); },
-  heal, isDead, toggleProne, slide,
+  heal, isDead, toggleProne, slide, toggleAutoRun, setStance, stance,
 });
 
 // للاختبارات من غير متصفح (tests/player.test.mjs)
