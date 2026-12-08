@@ -390,7 +390,7 @@ const S = {
   sunDir: new THREE.Vector3(0, 1, 0),
   queue: [], processed: new WeakSet(),
   meshes: 0, texCount: 0,
-  floor: null, dunes: null, dust: null, dustGeo: null, stars: null, starsGeo: null, rim: null, rimI: 1.2,
+  floor: null, dunes: null, dust: null, dustGeo: null, stars: null, starsGeo: null, rim: null, rimI: 0.35,   // ٨٦٨: ١٫٢ ← ٠٫٣٥ — كان ٣٧٪ من الشمس بلا ظل على الوش المظلوم = بيمسح الكونتراست
   fps: 0, frames: 0, acc: 0, lastSync: 0, frame: 0,
   shadowExt: 90, canvThisFrame: 0, lastWorldLen: -1,
   // عدّادات الأداء: كل ماتيريال/تكستشر جديد بيتولد وقت اللعب = خطر تجميد، فبنعدّهم

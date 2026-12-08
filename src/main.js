@@ -1503,7 +1503,7 @@ try{initPhud({onSlot:(i)=>switchSlot(i), onCrouch:()=>toggleCrouch(), onProne:()
 try{localStorage.setItem('maydan_view',VIEW)}catch(e){}
 try{window.dispatchEvent(new CustomEvent('saqr:view',{detail:{mode:VIEW}}))}catch(e){}
 /* ضوء محيط خفيف: يمنع الظل إنه يبقى أسود تقريباً (كان بيخلي أرضية الحوش تبان زيتي غامق) */
-const FILL_AMBIENT=new THREE.AmbientLight(0xd9c8b0,0.32);scene.add(FILL_AMBIENT);
+const FILL_AMBIENT=new THREE.AmbientLight(0xd9c8b0,0.08);scene.add(FILL_AMBIENT);   /* ٨٦٨: ٠٫٣٢ ← ٠٫٠٨ — أرضية الحوش الزيتي كانت ألابيدو الرمل القديم (vis-57/58)، فمش محتاجين ٠٫٣٢؛ سقب صغير بس عشان مفيش حاجة تبقى أسود مطلق */
 /* عدادات الجهاز (266/571/574/578): وقت الجلسة + البطارية + ذاكرة الجهاز */
 const SESSION_START=(typeof performance!=='undefined'?performance.now():Date.now());
 const BATT={level:null,charging:null};
