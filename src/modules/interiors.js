@@ -1350,7 +1350,8 @@ S.buildN = (S.buildN || 0) + 1;   // ٩٣٠: رقم البناء — بيربط 
       // وتمويه ±٦٪ من موضع القطعة (نفس فكرة الماكرو في الرمل) عشان مفيش وشين متطابقين.
       if (im.setColorAt) {
         const _j = 0.94 + 0.12 * (Math.abs(Math.sin((p.x * 12.9898 + p.z * 78.233) + p.y * 3.7)) % 1);
-        const _tw = (tag === 'wall' && S.ctx && typeof S.ctx.tintWall === 'number') ? S.ctx.tintWall : blendFor(tag);   // وزن الحيطة: من الماب لو حطه، وإلا ٠٫٣٠ زي الأصل
+        const _isWallTag = tag === 'wall' || String(tag).indexOf('wall_') === 0;   // wall وwall_<material> الاتنين حيطة
+        const _tw = (_isWallTag && S.ctx && typeof S.ctx.tintWall === 'number') ? S.ctx.tintWall : blendFor(tag);   // وزن الحيطة: من الماب لو حطه، وإلا ٠٫٣٠ زي الأصل
         im.setColorAt(i, new THREE.Color(0xd6d0c4).lerp(new THREE.Color(p.c), _tw).multiplyScalar(_j));   // 924: weight per role - wall 0.30, roof 0.85
       }
     });
@@ -1361,6 +1362,7 @@ S.buildN = (S.buildN || 0) + 1;   // ٩٣٠: رقم البناء — بيربط 
     return im;
   };
   const imW = make(wallsArr, wallMat, 'wall', wallGeo, 'concrete');
+  const imWX = [];   // ميشات الحيطة بالتكستشر — لازم تتضاف لـroot مع الباقي (كانت بتتبني وتضيع)
   /* تكستشر حيطة لكل نوع مبنى من إعدادات الماب (meta.wall_tex) — الساحة بس.
      من غير kind = المادة دي مقصودة، فـPBR وlighting بيسيبوها. */
   {
@@ -1370,7 +1372,7 @@ S.buildN = (S.buildN || 0) + 1;   // ٩٣٠: رقم البناء — بيربط 
       if (!arr.length) continue;
       const wm = wallMat.clone(); wm.map = null;
       swap(wm, 'assets/env/tex/' + ((S.ctx && S.ctx.wallTex && S.ctx.wallTex[k]) || 'tex_concrete.jpg'), 1, 1);
-      make(arr, wm, 'wall_' + k, wallGeo, null);
+      imWX.push(make(arr, wm, 'wall_' + k, wallGeo, null));
     }
   }
   const imS = make(slabsArr, slabMat, 'slab', null, 'concrete');
@@ -1422,7 +1424,7 @@ S.buildN = (S.buildN || 0) + 1;   // ٩٣٠: رقم البناء — بيربط 
 
   const root = new THREE.Group();
   root.name = 'interiors';   // ٨٤٨: كان من غير اسم فمفيش حد عارف مين مالك الميشات
-  for (const im of [imW, imS, imRf, imFl, imSt, imBa, imPa, imMs, imL, imC, imG, imT, imTi, imWd, imGw]) if (im) { root.add(im); if (ctx.worldMeshes) ctx.worldMeshes.push(im); }
+  for (const im of [imW, imS, imRf, imFl, imSt, imBa, imPa, imMs, imL, imC, imG, imT, imTi, imWd, imGw, ...imWX]) if (im) { root.add(im); if (ctx.worldMeshes) ctx.worldMeshes.push(im); }
   ctx.scene.add(root);
   S.root = root;
 
