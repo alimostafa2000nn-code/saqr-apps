@@ -206,7 +206,15 @@ try {
     } catch (e) { return { err: String(e && e.message || e) }; } }, MIXPUMP);
     log('mixerpump', mp);
   }
-  if (CAMPOS && CAMLOOK) await sleep(1400);   /* فريمين تلاتة بالوضعية الجديدة قبل التصوير */
+  if (CAMPOS && CAMLOOK) {
+    /* إثبات إن الكاميرا اتحركت فعلاً: __CAM() بيقرا نفس الكاميرا اللي بترندر.
+       من غير السطر ده أي حد بيقول «الهوك مش شغال» ومحدش عنده دليل. */
+    const cb = await p.evaluate(() => { try { return window.__CAM ? window.__CAM() : null; } catch (e) { return null; } });
+    await sleep(1400);
+    const ca = await p.evaluate(() => { try { return window.__CAM ? window.__CAM() : null; } catch (e) { return null; } });
+    log('cam before/after', { before: cb, after: ca });
+    if (ca && cb && Math.abs(ca.x - cb.x) + Math.abs(ca.y - cb.y) + Math.abs(ca.z - cb.z) < 0.01) log('CAM WARN', 'الكاميرا ما اتحركتش — __POSE مش بيأثر');
+  }   /* فريمين تلاتة بالوضعية الجديدة قبل التصوير */
   if (has('loot')) {
     /* --loot: ٣ عناصر لوت (common/rare/epic) قدام اللاعب مباشرة — للقطة قريبة لصندوق اللوت */
     const r = await p.evaluate(() => { const A = (window.__WPN && window.__WPN.addLoot) || (window.__T && window.__T.addLoot); if (!A) return 'no addLoot';
