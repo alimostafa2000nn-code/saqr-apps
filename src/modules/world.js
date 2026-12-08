@@ -298,7 +298,8 @@ export const PLASTER_NORM = (() => {
 
 /* ===========================================================================
 export const MAT = {sand:0xc2a878,paving:0xb9b0a0,stone:0xc9b48a,mud_brick:0xb5936a,concrete:0xbfbcb4,
- dirt_road:0xc0a878,metal:0x8f9498,wood:0x9a6f43,rock:0xa89a86,water:0x3d7d99,default:0xb8a27a};
+ dirt_road:0xc0a878,metal:0x8f9498,wood:0x9a6f43,rock:0xa89a86,water:0x3d7d99,default:0xb8a27a,
+ wood_dark:0x6b4a2f,metal_blue:0x3f5c73};
 export const mcol = m => MAT[m] || MAT.default;
 
 /* ===========================================================================
@@ -2009,7 +2010,9 @@ export function dressBuildings(j) {
   const bs = all.filter(b => !all.some(o => o !== b && o.size[1] > b.size[1] + 0.5 && inside(o, b)));
   // ٨٩٣: بالِت جص — كريمي، أوكر، رمادي فاتح، أبيض وسخ، رملي دافي، رمادي مزرق.
   const PLASTER = PLASTER_PALETTE;
-  j.__bTint = bs.map((b, i) => {
+  const keepMat = (b) => !!(b && b.dress_material === true && b.material && MAT[b.material] != null);
+  const tinted = bs.filter(b => !keepMat(b));
+  j.__bTint = tinted.map((b, i) => {
     // ٨٩٣: لون لكل مبنى على حدة. الخطوة ٥ متبادلة مع ٦ (٦ ألوان)، يعني كل مبنيين ورا بعض
     // مستحيل ياخدوا نفس اللون، والستة ألوان كلها بتظهر في أول ٦ مباني — أهون وأضمن من الهاش
     // اللي كان بيدي ٤ ألوان من ٨.
@@ -2020,7 +2023,7 @@ export function dressBuildings(j) {
   const S = (v) => +(v * M).toFixed(2);
   const mats = ['mud_brick', 'concrete', 'stone', 'mud_brick'];
   bs.forEach((b, i) => {
-    b.material = mats[i % mats.length];   // ٨٨٨: كل المباني جصّية — ١٤ مبنى كانوا خشب وبيتقروا ألواح رأسية
+    b.material = keepMat(b) ? b.material : mats[i % mats.length];   // ٨٨٨: كل المباني جصّية — ١٤ مبنى كانوا خشب وبيتقروا ألواح رأسية
     const w = b.size[0], h = b.size[1], d = b.size[2];
     const ry = (b.rotation_y || 0) * Math.PI / 180, cs = Math.cos(ry), sn = Math.sin(ry);
     // put() بيمرّر كل مقاس على S() (×M) والمواضع لأ، وb.size أصلاً بالمتر النهائي — فالـW()
