@@ -31,10 +31,44 @@ const OPTICS = {
   '4x':    { ar: '٤×', ret: 'reticle_4x.png', zmin: 3,    zmax: 4, z: 4 },
   '6x':    { ar: '٦×', ret: 'reticle_6x.png', zmin: 4.5,  zmax: 6, z: 6 },
   '8x':    { ar: '٨×', ret: 'reticle_8x.png', zmin: 6,    zmax: 8, z: 8 },
-  // ١٥× للسنايبر الثقيل، و٤× حراري: نفس شبكة الـ٨× والـ٦× لأن مفيش أصل شبكة جديد
-  '15x':   { ar: '١٥×', ret: 'reticle_8x.png', zmin: 11,   zmax: 15, z: 15 },
-  '4x_thermal': { ar: '٤× حراري', ret: 'reticle_6x.png', zmin: 3, zmax: 4, z: 4, thermal: 1 },
+  // ١٥× للأوم (AWM) بس، وشبكتها مرسومة في الكود (gen15x) لأن مفيش أصل PNG ليها
+  '15x':   { ar: '١٥×', ret: 'gen15x', zmin: 11,   zmax: 15, z: 15 },
 };
+
+// شبكة ١٥×: مرسومة على كانفس (مفيش أصل PNG) — صليب رفيع + نقط ميل + شجرة تحت المركز
+function genReticle(kind) {
+  if (typeof document === 'undefined') return '';
+  const N = 512, c = document.createElement('canvas'); c.width = c.height = N;
+  const x = c.getContext('2d'); if (!x) return '';
+  const m = N / 2;
+  x.clearRect(0, 0, N, N);
+  x.strokeStyle = 'rgba(8,10,8,.95)'; x.fillStyle = 'rgba(8,10,8,.95)';
+  // صليب رفيع كامل
+  x.lineWidth = 1.6;
+  x.beginPath(); x.moveTo(m, 8); x.lineTo(m, N - 8); x.moveTo(8, m); x.lineTo(N - 8, m); x.stroke();
+  // أعمدة تخينة من الحواف للمنتصف
+  x.lineWidth = 4.5;
+  x.beginPath();
+  x.moveTo(m, 8); x.lineTo(m, m * 0.42); x.moveTo(m, N - 8); x.lineTo(m, m * 1.58);
+  x.moveTo(8, m); x.lineTo(m * 0.42, m); x.moveTo(N - 8, m); x.lineTo(m * 1.58, m);
+  x.stroke();
+  // نقط ميل على المحورين كل ٣٢ بكسل
+  for (let i = 1; i <= 6; i++) {
+    const d = i * 32;
+    for (const [px, py] of [[m, m - d], [m, m + d], [m - d, m], [m + d, m]]) {
+      x.beginPath(); x.arc(px, py, 1.9, 0, 6.284); x.fill();
+    }
+  }
+  // شجرة تحت المركز (هاش أفقي بيتوسّع)
+  x.lineWidth = 1.3;
+  for (let i = 1; i <= 5; i++) {
+    const dy = m + 40 + i * 30, w = i * 13;
+    x.beginPath(); x.moveTo(m - w, dy); x.lineTo(m + w, dy); x.stroke();
+    for (const px of [m - w, m - w / 2, m + w / 2, m + w]) { x.beginPath(); x.arc(px, dy, 1.6, 0, 6.284); x.fill(); }
+  }
+  return c.toDataURL('image/png');
+}
+
 const ZERO_STEPS = [100, 200, 300, 400, 500, 600, 700, 800];
 
 const S = {
@@ -147,7 +181,7 @@ function build() {
 function paint() {
   if (!S.ready) return;
   const o = S.optic || OPTICS['4x'];
-  S.R.ret.src = S.base + 'reticles/' + o.ret;
+  S.R.ret.src = /^gen/.test(o.ret) ? genReticle(o.ret) : S.base + 'reticles/' + o.ret;
   const multi = o.zmax > o.zmin;
   S.R.zoom.classList.toggle('off', !multi);
   S.R.zlbl.textContent = fmt(S.zShown) + '×';
