@@ -923,12 +923,10 @@ function attachGear(root, v, skinId) {
   let body = null;
   root.traverse(o => { if (!body && o.isSkinnedMesh && o.skeleton && o.geometry && o.geometry.attributes.skinWeight) body = o; });
   if (!body || !body.skeleton) return null;
-  let material = gearMat;
-  if (built.teamGroup >= 0) {
-    const tm = material.clone();
-    tm.color = new THREE.Color(v.team_color || '#1F6FE0');
-    material = [material, tm];
-  }
+  // صفر أخضر (طلب علي): مجموعة العتاد اللي كانت بتاخد لون الفريق المسطّح
+  // (شنطة/جوانتي/واقي ركبة) بقت بتاخد نفس مادة العتاد المنسوجة. تمييز الفريق
+  // بقى على شريط mil_team الصغير والعلامة اللي فوق الراس بس.
+  const material = gearMat;
   const mesh = new THREE.SkinnedMesh(built.geometry, material);
   mesh.bindMode = body.bindMode || 'attached';
   try { mesh.bind(body.skeleton, IDENTITY4); } catch (e) {}
@@ -1119,11 +1117,9 @@ export function setTeam(root, hex) {
   root.traverse(o => {
     if (!o.isMesh || !o.material) return;
     const mats = Array.isArray(o.material) ? o.material : [o.material];
-    if (o.userData && o.userData.gearTeam) {
-      const outT = mats.map(m => { if (!m || !m.color) return m; const c = m.clone(); c.color = col.clone(); c.needsUpdate = true; return c; });
-      o.material = Array.isArray(o.material) ? outT : outT[0];
-      return;
-    }
+    // العتاد (شنطة/جوانتي/واقي ركبة) مش بيتلوّن بلون الفريق خلاص: اللون المسطّح
+    // كان بيطلّع الشنطة والإيدين أخضر فسفوري. التمييز من mil_team والعلامة فوق الراس.
+    if (o.userData && o.userData.gearTeam) return;
     const out = mats.map(m => {
       if (!m || !/team/i.test(m.name || '')) return m;
       const c = m.clone();
@@ -1533,6 +1529,23 @@ export function make(index, opts) {
   root.scale.set(s * w, s, s * w);
   if (!vScene) applyVariant(root, v);
   try { toneBody(root, v, skinId); } catch (e) { console.warn('[character] tone', e); }
+  // حماية من الأخضر الفسفوري: أي مادة لونها أخضر مشبع (g أعلى بكتير من r و b)
+  // بترجع للخامة الأصلية (أبيض = التكستشر زي ما هي) أو خاكي محايد لو مفيش map.
+  // علي: «شخصية رمادي/بيج عادية أحسن ميت مرة من شخصية خضراء فسفورية».
+  try {
+    root.traverse(o2 => {
+      if (!o2.isMesh) return;
+      const ms = Array.isArray(o2.material) ? o2.material : [o2.material];
+      for (const m of ms) {
+        if (!m || !m.color) continue;
+        const c = m.color;
+        if (c.g > c.r * 1.18 && c.g > c.b * 1.18) {
+          c.setHex(m.map ? 0xffffff : 0x7a7666);
+          m.needsUpdate = true;
+        }
+      }
+    });
+  } catch (e) { console.warn('[character] green guard', e); }
   fixNormals(root);
   // نسب الجسم: راس أصغر شوية + صدر أعرض (بون سكيل، مش تعديل ميش) — الفرق بين
   // دمية كرتونية وجندي. الأنيميشن بيلف العظام بس، مش بيغيّر مقاساتها، فمفيش كليب بيتكسر.
