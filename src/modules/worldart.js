@@ -307,7 +307,7 @@ function buildSets() {
   newSet('fence', new THREE.BoxGeometry(2.2, 0.95, 0.09), 0xa98457, { kind: 'wood', cast: false, tex: 'wood' });
   newSet('silo', new THREE.CylinderGeometry(2.1, 2.1, 1, 10), 0x9aa0a4, { kind: 'metal' });
   // كثافة بصرية: سنط (شجر صحراوي)، حشيش ناشف، شجيرة صغيرة، شجرة ميتة
-  newSet('acaciaTrunk', new THREE.CylinderGeometry(0.07, 0.11, 1, 12), 0x6b4f33, { kind: 'wood' });
+  newSet('acaciaTrunk', new THREE.CylinderGeometry(0.17, 0.26, 1, 12), 0x6b4f33, { kind: 'wood' });
   newSet('acaciaCrown', acaciaCrownGeo(), 0xffffff, { kind: 'foliage', leaf: true });
   newSet('roofGable', gableGeo(), 0xa98457, { kind: 'wood', tex: 'wood' });
   newSet('post', new THREE.BoxGeometry(1, 1, 1), 0x8b6b4a, { kind: 'wood', tex: 'wood' });
@@ -785,7 +785,7 @@ function build() {
           const hgt = rr(3.4, 5.2), ry2 = rr(0, 6.28);
           put(S.sets.acaciaTrunk, x, hgt / 2, zz, ry2, 1, hgt, 1);
           put(S.sets.acaciaCrown, x, hgt * 0.92, zz, ry2, rr(2.0, 2.9), rr(.75, 1.05), rr(2.0, 2.9));
-          put(S.sets.acaciaCrown, x + rr(-.6, .6), hgt * 1.12, zz + rr(-.6, .6), ry2 + 0.7, rr(1.1, 1.7), rr(.5, .8), rr(1.1, 1.7));
+          put(S.sets.acaciaCrown, x + rr(-.3, .3), hgt * 1.12, zz + rr(-.3, .3), ry2 + 0.7, rr(1.1, 1.7), rr(.5, .8), rr(1.1, 1.7));
         } else put(S.sets.dryShrub, x, 0.3, zz, rr(0, 6.28), rr(.8, 1.3), rr(.6, 1), rr(.8, 1.3));
       } else if (roll < 0.30) {
         if (!inCluster(x, zz)) continue;
@@ -804,7 +804,7 @@ function build() {
         const hgt = rr(3.6, 5.6), ry2 = rr(0, 6.28);
         put(S.sets.acaciaTrunk, x, hgt / 2, zz, ry2, 1.1, hgt, 1.1);
         put(S.sets.acaciaCrown, x, hgt * 0.92, zz, ry2, rr(2.2, 3.2), rr(.8, 1.15), rr(2.2, 3.2));
-        put(S.sets.acaciaCrown, x + rr(-.7, .7), hgt * 1.15, zz + rr(-.7, .7), ry2 + 1.1, rr(1.2, 1.9), rr(.55, .85), rr(1.2, 1.9));
+        put(S.sets.acaciaCrown, x + rr(-.35, .35), hgt * 1.15, zz + rr(-.35, .35), ry2 + 1.1, rr(1.2, 1.9), rr(.55, .85), rr(1.2, 1.9));
       } else if (roll < 0.94) {
         // مجموعة نخل: ٢-٣ نخلات جنب بعض (زي الواحات)
         const k = 2 + Math.floor(R.r() * 2);

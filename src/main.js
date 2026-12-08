@@ -402,6 +402,11 @@ function applyMapScale(players){ try {
   const s = rescaleMap(MAPCTX, players);
   if(MAPCTX.BND) BND = MAPCTX.BND;
   if(MAPCTX.groundMat) GROUND_MAT = MAPCTX.groundMat;
+  /* ٨٧٥: إعادة بناء الغرف والبروبس بعد أي rebuild. قبل كده الچيومتري بيتغيّر والبروبس
+     بتفضل على خريطة تانية (worldart بيقرا __SCALED_MAP مرة واحدة عند init) → حتت
+     طايرة في الهوا وحيطان مش بتاعة البيوت. */
+  try { const im = get('interiors'); if (im && im.init) im.init(game); } catch(e){ logErr(e,'rescale:interiors'); }
+  try { const wa = get('worldart'); if (wa && wa.init) wa.init(game); } catch(e){ logErr(e,'rescale:worldart'); }
   return s;
 } catch(e){ logErr(e,'map_scale'); return null; } }
 on('map_scale', d => { if(d && d.players) applyMapScale(d.players); });
