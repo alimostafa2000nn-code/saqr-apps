@@ -34,7 +34,11 @@ ok(W.geomHasColors(merged) === true, 'الميش المدمج بعد push عند
 /* ---- ٣) الفرق بالأرقام: الألابيدو قبل وبعد ---- */
 // خامة الرمل في PBR_FOR: tint 0xffffff، يعني عامل ١٫٠ خطي. الألابيدو = متوسط التكستشر × التلوينة × عامل الرأس.
 const sandTint = new THREE.Color(0xffffff);              // = (1,1,1) خطي
-const texMean = 0.62;                                     // متوسط مشخّص لتكستشر الرمل (تقدير محافظ، مش مقيس هنا)
+/* مقيس مش مفترض: www/textures/pbr/ground_color.jpg، ٥١٢×٥١٢، كل قناة بتتحوّل من sRGB لخطي
+   (EOTF: c<=0.04045 ? c/12.92 : ((c+0.055)/1.055)^2.4) وبعدين المتوسط على كل البيكسلات.
+   المتوسط الخطي [0.3307, 0.2571, 0.1565]، واللومينانس الخطي 0.2655.
+   (متوسط sRGB للعرض 0.6098/0.5435/0.4314 — لو حسبت بيه بتغلط ٢٫٣×، لأن الشيدر بيشتغل خطي.) */
+const texMean = 0.2655;                                   // لومينانس خطي مقيس من الملف
 // الشيدر: عامل الرأس = ٠ لو vertexColors مفعّلة والأتربيوت غايب (بيقري ٠٬٠٬٠)، وغير كده ١.
 const vFactor = (vc) => (vc && !bare.getAttribute('color')) ? 0 : 1;
 const factorOld = vFactor(true);                          // الكود القديم: true على العمى → ٠
@@ -44,8 +48,8 @@ const albedoOld = [sandTint.r, sandTint.g, sandTint.b].map(v => v * texMean * fa
 const albedoNew = [sandTint.r, sandTint.g, sandTint.b].map(v => v * texMean * factorNew);
 const LOld = lum(albedoOld), LNew = lum(albedoNew);
 ok(LOld === 0, 'قبل: ألابيدو الساتر = ٠ بالظبط (أسود) — L = ' + LOld.toFixed(3));
-ok(Math.abs(LNew - texMean) < 1e-9, 'بعد: ألابيدو الساتر = متوسط التكستشر — L = ' + LNew.toFixed(3));
-ok(LNew / Math.max(LOld, 1e-6) > 100, 'الفرق مش نسبة صغيرة: من ٠ لـ' + LNew.toFixed(3) + ' (النسبة > ١٠٠×)');
+ok(Math.abs(LNew - 0.2655) < 1e-4, 'بعد: ألابيدو الساتر = متوسط التكستشر المقيس (0.2655 خطي) — L = ' + LNew.toFixed(4));
+ok(LNew / Math.max(LOld, 1e-6) > 100, 'الفرق مش نسبة صغيرة: من ٠ لـ' + LNew.toFixed(4) + ' (النسبة > ١٠٠×)');
 
 /* ---- ٤) الربط في الكود: الجارد مستخدم، مش موجود كلام ---- */
 ok(/bm\.vertexColors\s*=\s*geomHasColors\(m\.geometry\)/.test(src), 'السطر بقى bm.vertexColors = geomHasColors(m.geometry)');
