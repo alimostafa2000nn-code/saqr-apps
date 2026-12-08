@@ -812,6 +812,7 @@ function listenerNode() {
   return LISTENER;
 }
 /** setListener({x,y,z}, {x,y,z}=قدام, {x,y,z}=فوق) — بينادي كل فريم من main/audiofx */
+let LAST_LISTENER = null;   // ٩٤٨: آخر قيمة اتبعتت، للفحص (قراية AudioParam.value مش موثوقة وقت الأتمتة)
 export function setListener(pos, forward, up) {
   const L = listenerNode();
   if (!L || !pos) return false;
@@ -827,14 +828,20 @@ export function setListener(pos, forward, up) {
     } else {
       L.setPosition(p.x, p.y, p.z); L.setOrientation(f.x, f.y, f.z, u.x, u.y, u.z);
     }
+    LAST_LISTENER = { x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2), fx: +f.x.toFixed(3), fy: +f.y.toFixed(3), fz: +f.z.toFixed(3) };
     return true;
   } catch (e) { logErr('setListener', e); return false; }
 }
 export function listenerState() {
+  if (LAST_LISTENER) return Object.assign({}, LAST_LISTENER);
   const L = listenerNode();
   if (!L) return null;
   try {
-    return L.positionX ? { x: +L.positionX.value.toFixed(2), y: +L.positionY.value.toFixed(2), z: +L.positionZ.value.toFixed(2) }
+    /* ٩٤٨: بنرجّع الاتجاه كمان عشان نقدر نتحقق إن اللف ١٨٠° بيتنقل للمستمع */
+    return L.positionX ? {
+      x: +L.positionX.value.toFixed(2), y: +L.positionY.value.toFixed(2), z: +L.positionZ.value.toFixed(2),
+      fx: +L.forwardX.value.toFixed(3), fy: +L.forwardY.value.toFixed(3), fz: +L.forwardZ.value.toFixed(3),
+    }
       : { x: null, legacy: true };
   } catch (e) { return null; }
 }
