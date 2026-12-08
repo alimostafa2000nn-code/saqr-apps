@@ -263,6 +263,9 @@ function bakeList(ref, meshes) {
 }
 
 const WHEEL_NAMES = ['wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr', 'wheel_front', 'wheel_rear'];
+/* موديلات إجرائية عربية طريق: بتاخد كيت الوش الأمامي/الخلفي البارز.
+   (البيك اب/النقل GLB وبياخدوا الكيت العام.) */
+const CAR_PROC = { dacia: 1, mirado: 1, van: 1, uaz_open: 1, uaz_closed: 1, rony: 1, tukshai: 1, snowmobile: 1, amphibious: 1 };
 
 /* ---------- تفاصيل الشكل (١١٣١) ----------
    الشكوى: العربية شكلها صندوق فلات بلون واحد. الكلام ده كان صح: البودي بيتعمل من مقطع
@@ -277,7 +280,8 @@ const DET = {
 function addDetailKit(src, spec) {
   try {
     if (!spec || spec.noDetail) return 0;
-    if (spec.bike || spec.cls === 'bike' || spec.cls === 'armored') return 0;
+    /* البرمائية كلاسها armored بس شكلها عربية طريق — بتاخد الكيت زي الباقي. */
+    if (spec.bike || spec.cls === 'bike' || (spec.cls === 'armored' && spec.proc !== 'amphibious')) return 0;
     const bb = new THREE.Box3().setFromObject(src);
     if (!isFinite(bb.min.x) || !isFinite(bb.max.z)) return 0;
     const W = bb.max.x - bb.min.x, L = bb.max.z - bb.min.z;
@@ -350,7 +354,8 @@ function addDetailKit(src, spec) {
     }
     /* تفاصيل بودي للعربيات الصغيرة (روني/توكساي): حواف رفارف، فتحات هواء، خط كبوت، خط حزام.
        الأماكن كلها من bbox الموديل وbbox الزجاج — مفيش تقديرات طايرة في الهوا. */
-    if (L < 3.4) {
+    /* عربيات الطريق الإجرائية بس (مش قوارب/طيارات/مدفع) — دول ليهم شكلهم. */
+    if (CAR_PROC[spec.proc]) {
       const flareCol = paint.clone().multiplyScalar(0.70).getHex();
       for (const wn of WHEEL_NAMES) {
         const w = src.getObjectByName(wn);
