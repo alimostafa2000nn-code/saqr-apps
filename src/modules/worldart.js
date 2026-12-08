@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { mtnRing } from './mtnring.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { register, registry } from '../shared.js';
-import { mapFor, SHELL_OWNS, shellOwns } from './world.js';
+import { mapFor, SHELL_OWNS, shellOwns, dressLateMeshes } from './world.js';
 import { sandGround } from './grounddetail.js';
 
 const CFG = 'maydan_match_cfg_v1';
@@ -518,10 +518,37 @@ function buildPoiWell(B) {
   return { x: cx, z: cz };
 }
 
+/* ٩١٤: كل ميش worldart بيتسجّل في ctx.worldMeshes وقت بنائه.
+   القايمة دي هي اللي نظام المواد كله متفق عليه: pass الـPBR بيلفّ عليها وrescan في lighting
+   بياخد منها. أي ميش برّاها مش موجود بالنسبة للاتنين، مهما كانت قواعد الملكية صح — وده اللي
+   خلّى ميشات worldart (بير، صومعة، برميل، صخر، نبات) تفضل بلا تكستشر.
+   ليه تسجيل وقت البناء مش rescan بيلفّ الشجرة؟ لأن اللفّ الشامل بيلمّ اللاعب والديكالز والسما
+   والجبال كمان — ٥١٤ ميش مسطّح بالقصد ومش المفروض يتلبّس. التسجيل عند البناء إعلان نيّة
+   من اللي بيبني، مش تخمين من اللي بيلبّس. */
+function registerWorldMesh(m) {
+  const L = S.ctx && S.ctx.worldMeshes;
+  if (!L || !m) return false;
+  if (L.indexOf(m) < 0) L.push(m);
+  return true;
+}
+/* إعادة البناء بتعمل dispose للجروب القديم، فميشاته بتبقى جثث — بنشيلها من القايمة قبل ما
+   نمسكها من pass المواد. */
+function unregisterWorldArtMeshes() {
+  const L = S.ctx && S.ctx.worldMeshes;
+  if (!L) return 0;
+  let n = 0;
+  for (let i = L.length - 1; i >= 0; i--) {
+    const m = L[i];
+    if (m && typeof m.name === 'string' && m.name.indexOf('wa_') === 0) { L.splice(i, 1); n++; }
+  }
+  return n;
+}
+
 function build() {
   const j = S.json; if (!j || !S.scene) return 0;
   R.r = rngOf(hash(S.mapId || 'map'));
   buildSets();
+  unregisterWorldArtMeshes();
   if (S.group) { S.scene.remove(S.group); disposeGroup(S.group); }
   const group = new THREE.Group();
   group.name = 'worldart';
@@ -988,10 +1015,15 @@ function build() {
     if (im.instanceColor) im.instanceColor.needsUpdate = true;
     im.computeBoundingSphere();
     group.add(im);
+    registerWorldMesh(im);
     draws++;
     counts[name] = s.items.length;
   }
   S.scene.add(group);
+  // ٩١٤: لو pass الـPBR خلص قبل ما نخلص بناء (الترتيب مش مضمون: هو على بروميس تكستشرات،
+  // وإحنا على fetch خريطة)، الميشات المسجّلة فوق عمرها ما هتتلبّس. نفس دالة التلبيس المتأخر
+  // ونفس القاعدة — مش قاعدة تانية. لو التكستشرات لسه مش جاهزة بترجع ٠ بهدوء والـpass بيلحقها.
+  try { dressLateMeshes(S.ctx && S.ctx.worldMeshes); } catch (e) {}
   // ===== ٦) الأرض: تكستشرات حقيقية + طبقة تدرّج + ديكالز =====
   try { applyGroundTextures(j); } catch (e) {}
   try { buildGroundOverlay(j, B); draws++; } catch (e) {}
