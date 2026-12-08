@@ -1797,7 +1797,9 @@ export async function loadAndBuild() {
     _kicks++;
     if (_kicks < 6 || (dn === 0 && _kicks < 40)) requestAnimationFrame(kick);
   };
-  requestAnimationFrame(kick);
+  /* ٩٤٦ب (بوابة الدمج): requestAnimationFrame مش موجودة في بيئة التست (Node)،
+     وكانت بترمي ReferenceError وتوقّف loadAndBuild. الحراسة زي مراقب الخريطة تحت. */
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(kick);
   // الإضاءة بترتّب تكستشرات البيئة بعدنا، فبنعيد تثبيت تكستشر الأرض بعد ما تخلص
   setTimeout(() => { try { if (S.json && S.enabled) applyGroundTextures(S.json); } catch (e) {} }, 1800);
   setTimeout(() => { try { if (S.json && S.enabled) applyGroundTextures(S.json); } catch (e) {} }, 5000);
