@@ -149,6 +149,16 @@ try {
       camyaw: a.camyaw == null ? 0 : +a.camyaw, camdist: a.camdist == null ? 0 : +a.camdist };
   }, { pose: POSE, px: PX, pz: PZ, yaw: YAW, pitch: PITCH, camyaw: CAMYAW, camdist: CAMDIST, ads: ADS, lx: LK ? LK[0] : null, lz: LK ? LK[1] : null });
   log('pose', pose);
+  if (has('perf')) {
+    const pf = await p.evaluate(() => {
+      const out = {};
+      try { out.calls = window.__CALLS ? window.__CALLS() : null; } catch (e) { out.callsErr = String(e && e.message || e); }
+      try { out.perf = (window.__PERF && window.__PERF.state) ? window.__PERF.state() : null; } catch (e) { out.perfErr = String(e && e.message || e); }
+      try { out.scene = (typeof window.__SCENESTATS === 'function') ? window.__SCENESTATS() : null; } catch (e) {}
+      return out;
+    });
+    log('perf', pf);
+  }
   if (has('hide')) {
     const pat = arg('hide', '');
     const hn = await p.evaluate((pat) => {
