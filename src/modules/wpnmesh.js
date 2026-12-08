@@ -584,7 +584,9 @@ export function attachHands(parent, md, opts) {
   }
   const thumbR = new THREE.Mesh(bev(0.026, 0.062, 0.030, 0.012), mtl('glove')); thumbR.position.set(-0.040, 0.014, -0.020); thumbR.rotation.z = 0.35; handR.add(thumbR);
   const thumbR2 = new THREE.Mesh(bev(0.024, 0.026, 0.042, 0.010), mtl('glove')); thumbR2.position.set(-0.020, 0.020, 0.006); thumbR2.rotation.z = -0.6; handR.add(thumbR2);
-  const armR = new THREE.Mesh(_cyl(0.030, 0.037, 0.22, 12), mtl('sleeve')); armR.rotation.x = 2.60; armR.position.set(0.020, -0.124, 0.085); handR.add(armR);
+  // ١٤:٢٠ (قرار الميدان عند دمج w3g/w3i): الدراع الإجرائي armR كان مدّي الكمين لفوق
+  // (rotation.x = 2.60) والإيدين بقوا من IK الريج في chars-hands، فالميش مش بيركب خلاص.
+  //   const armR = new THREE.Mesh(_cyl(0.030, 0.037, 0.22, 12), mtl('sleeve')); armR.rotation.x = 2.60; armR.position.set(0.020, -0.124, 0.085); handR.add(armR);
   const cuffR = new THREE.Mesh(_cyl(0.041, 0.041, 0.055, 12), mtl('sleeve')); cuffR.rotation.x = 2.60; cuffR.position.set(0.010, -0.058, 0.046); handR.add(cuffR);
   parent.add(handR);
   const handL = new THREE.Group();
@@ -599,7 +601,8 @@ export function attachHands(parent, md, opts) {
     b.position.set(-0.004, y - 0.012, 0); b.rotation.z = -0.55; handL.add(b);
   }
   const thumbL = new THREE.Mesh(bev(0.022, 0.058, 0.062, 0.012), mtl('glove')); thumbL.position.set(0.034, 0.028, 0.010); handL.add(thumbL);
-  const armL = new THREE.Mesh(_cyl(0.028, 0.035, 0.22, 12), mtl('sleeve')); armL.rotation.x = 2.57; armL.rotation.z = 0.25; armL.position.set(-0.032, -0.098, 0.060); handL.add(armL);
+  // نفس الحاجة للدراع الشمال (كان rotation.x = 2.57) — الإيدين من الـIK.
+  //   const armL = new THREE.Mesh(_cyl(0.028, 0.035, 0.22, 12), mtl('sleeve')); armL.rotation.x = 2.57; armL.rotation.z = 0.25; armL.position.set(-0.032, -0.098, 0.060); handL.add(armL);
   const cuffL = new THREE.Mesh(_cyl(0.038, 0.038, 0.052, 12), mtl('sleeve')); cuffL.rotation.x = 2.57; cuffL.rotation.z = 0.25; cuffL.position.set(-0.014, -0.048, 0.036); handL.add(cuffL);
   parent.add(handL);
   return { handR, handL };
