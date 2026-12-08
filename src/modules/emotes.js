@@ -41,14 +41,22 @@ export const EMOTES = {
   dance_hiphop: {
     ar: 'هيب هوب', dur: 4.0, loop: true,
     keys: [
-      K(0, { thigh_l: [-48, 0, 0], shin_l: [58, 0, 0], thigh_r: [-8, 0, 0], spine: [8, -14, 0], chest: [4, -8, 0], upperarm_l: [0, 0, -20], forearm_l: [0, 0, -95], upperarm_r: [0, 0, 62], forearm_r: [0, 0, 100], head: [0, -16, 0] }),
-      K(1, { thigh_l: [0, 0, 0], shin_l: [0, 0, 0], thigh_r: [-12, 0, 0], spine: [4, 14, 0], chest: [2, 8, 0], upperarm_l: [0, 0, 62], forearm_l: [0, 0, -100], upperarm_r: [0, 0, -20], forearm_r: [0, 0, 95], head: [0, 16, 0] }),
-      K(2, { thigh_l: [0, 0, 0], shin_l: [0, 0, 0], thigh_r: [-48, 0, 0], shin_r: [58, 0, 0], spine: [8, 14, 0], chest: [4, 8, 0], upperarm_l: [0, 0, 20], forearm_l: [0, 0, -110], upperarm_r: [0, 0, 20], forearm_r: [0, 0, 110], head: [10, 14, 0] }),
-      K(3, { thigh_l: [0, 0, 0], thigh_r: [0, 0, 0], spine: [4, -14, 0], chest: [2, -8, 0], upperarm_l: [0, 0, 75], forearm_l: [0, 0, -40], upperarm_r: [0, 0, 62], forearm_r: [0, 0, 100], head: [0, -16, 0] }),
-      K(4, { thigh_l: [-48, 0, 0], shin_l: [58, 0, 0], thigh_r: [-8, 0, 0], spine: [8, -14, 0], chest: [4, -8, 0], upperarm_l: [0, 0, -20], forearm_l: [0, 0, -95], upperarm_r: [0, 0, 62], forearm_r: [0, 0, 100], head: [0, -16, 0] }),
-      K(5, { thigh_l: [0, 0, 0], shin_l: [0, 0, 0], thigh_r: [-12, 0, 0], spine: [12, 0, 0], chest: [6, 0, 0], upperarm_l: [0, 0, 88], forearm_l: [0, 0, -20], upperarm_r: [0, 0, 70], forearm_r: [0, 0, 60], head: [-12, 0, 0] }),
-      K(6, { thigh_l: [0, 0, 0], thigh_r: [-48, 0, 0], shin_r: [58, 0, 0], spine: [8, 14, 0], chest: [4, 8, 0], upperarm_l: [0, 0, 20], forearm_l: [0, 0, -110], upperarm_r: [0, 0, 20], forearm_r: [0, 0, 110], head: [10, 14, 0] }),
-      K(7, { thigh_l: [-48, 0, 0], shin_l: [58, 0, 0], thigh_r: [-8, 0, 0], spine: [8, -14, 0], chest: [4, -8, 0], upperarm_l: [0, 0, -20], forearm_l: [0, 0, -95], upperarm_r: [0, 0, 62], forearm_r: [0, 0, 100], head: [0, -16, 0] }),
+      // نزلة (bounce) + ميل لليسار، الكوعين مقفولين قدام الصدر
+      K(0, { thigh_l: [-16, 0, 0], shin_l: [32, 0, 0], thigh_r: [-16, 0, 0], shin_r: [32, 0, 0], spine: [4, 10, 0], chest: [0, -8, 0], head: [-4, -10, 0], upperarm_l: [0, 0, 40], forearm_l: [0, 0, -75], upperarm_r: [0, 0, -12], forearm_r: [0, 0, 95] }),
+      // طلعة + رفع الدراع الشمال
+      K(1, { thigh_l: [-4, 0, 0], shin_l: [9, 0, 0], thigh_r: [-4, 0, 0], shin_r: [9, 0, 0], spine: [-3, 4, 0], chest: [0, -3, 0], head: [3, -4, 0], upperarm_l: [0, 0, 58], forearm_l: [0, 0, -52], upperarm_r: [0, 0, -18], forearm_r: [0, 0, 78] }),
+      // نزلة + ميل لليمين
+      K(2, { thigh_l: [-16, 0, 0], shin_l: [32, 0, 0], thigh_r: [-16, 0, 0], shin_r: [32, 0, 0], spine: [4, -10, 0], chest: [0, 8, 0], head: [-4, 10, 0], upperarm_l: [0, 0, 12], forearm_l: [0, 0, -95], upperarm_r: [0, 0, -40], forearm_r: [0, 0, 75] }),
+      // طلعة + رفع الدراع اليمين
+      K(3, { thigh_l: [-4, 0, 0], shin_l: [9, 0, 0], thigh_r: [-4, 0, 0], shin_r: [9, 0, 0], spine: [-3, -4, 0], chest: [0, 3, 0], head: [3, 4, 0], upperarm_l: [0, 0, 18], forearm_l: [0, 0, -78], upperarm_r: [0, 0, -58], forearm_r: [0, 0, 52] }),
+      // رفعة ركبة شمال + ضربة دراع
+      K(4, { thigh_l: [-30, 0, 0], shin_l: [46, 0, 0], thigh_r: [-6, 0, 0], shin_r: [14, 0, 0], spine: [2, 12, 0], chest: [0, -10, 0], head: [-2, -12, 0], upperarm_l: [0, 0, 46], forearm_l: [0, 0, -68], upperarm_r: [0, 0, -8], forearm_r: [0, 0, 100] }),
+      // الاتنين فوق (raise the roof) — فرق واضح عن باقي المفاتيح
+      K(5, { thigh_l: [-6, 0, 0], shin_l: [12, 0, 0], thigh_r: [-6, 0, 0], shin_r: [12, 0, 0], spine: [-2, 0, 0], chest: [0, 0, 0], head: [4, 0, 0], upperarm_l: [0, 0, 72], forearm_l: [0, 0, -34], upperarm_r: [0, 0, -72], forearm_r: [0, 0, 34] }),
+      // رفعة ركبة يمين + ضربة الدراع التاني
+      K(6, { thigh_l: [-6, 0, 0], shin_l: [14, 0, 0], thigh_r: [-30, 0, 0], shin_r: [46, 0, 0], spine: [2, -12, 0], chest: [0, 10, 0], head: [-2, 12, 0], upperarm_l: [0, 0, 8], forearm_l: [0, 0, -100], upperarm_r: [0, 0, -46], forearm_r: [0, 0, 68] }),
+      // استقرار قبل اللفة — دراعين على الوسط بزاوية مختلفة
+      K(7, { thigh_l: [-10, 0, 0], shin_l: [20, 0, 0], thigh_r: [-10, 0, 0], shin_r: [20, 0, 0], spine: [2, 0, 0], chest: [0, 0, 0], head: [0, 6, 0], upperarm_l: [0, 0, 28], forearm_l: [0, 0, -88], upperarm_r: [0, 0, -28], forearm_r: [0, 0, 88] }),
     ],
   },
   // فلوس: الدراعين بيتأرجحوا واطي يمين وشمال والورك في العكس
