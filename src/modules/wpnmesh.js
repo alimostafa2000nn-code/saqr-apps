@@ -633,18 +633,26 @@ export function buildAR(id, o = {}) {
   // ===== ٢٠:١٧: إيدين — يمين على المقبض، شمال على الحاضن، بأكمام =====
   // (بلوكات بسيطة: كف + إبهام + ساعد؛ بتتحرك مع السلاح لأنها جواه)
   const handR = new THREE.Group();
-  /* ٢٣:٠٥: الإيدين كانت تحت محور الماسورة فبتطلع برّه الكادر في الـADS — اترفعت ٢سم
-     والكف اتكبّر ١٫٢× عشان يبان ماسك. */
-  handR.position.set(0.008, -0.052, 0.040); handR.rotation.x = -0.24;
-  const fistR = new THREE.Mesh(bev(0.062, 0.090, 0.074, 0.014), mtl('skin')); handR.add(fistR);
-  const thumbR = new THREE.Mesh(bev(0.022, 0.06, 0.024, 0.010), mtl('skin')); thumbR.position.set(-0.036, 0.014, -0.014); handR.add(thumbR);
-  const armR = new THREE.Mesh(_cyl(0.026, 0.024, 0.24, 10), mtl('sleeve')); armR.rotation.x = 0.62; armR.position.set(0.012, -0.048, 0.125); handR.add(armR);
+  handR.position.set(0.006, -0.048, 0.042); handR.rotation.x = -0.20;
+  const fistR = new THREE.Mesh(bev(0.070, 0.100, 0.086, 0.016), mtl('skin')); handR.add(fistR);
+  for (let i = 0; i < 4; i++) {
+    const f = new THREE.Mesh(bev(0.050, 0.018, 0.026, 0.007), mtl('skin'));
+    f.position.set(-0.008, 0.030 - i * 0.026, -0.042); handR.add(f);
+  }
+  const thumbR = new THREE.Mesh(bev(0.026, 0.062, 0.030, 0.012), mtl('skin')); thumbR.position.set(-0.040, 0.014, -0.020); thumbR.rotation.z = 0.35; handR.add(thumbR);
+  const armR = new THREE.Mesh(_cyl(0.030, 0.037, 0.22, 12), mtl('sleeve')); armR.rotation.x = 2.60; armR.position.set(0.020, -0.124, 0.085); handR.add(armR);
+  const cuffR = new THREE.Mesh(_cyl(0.039, 0.039, 0.05, 12), mtl('sleeve')); cuffR.rotation.x = 2.60; cuffR.position.set(0.010, -0.060, 0.048); handR.add(cuffR);
   g.add(handR);
   const handL = new THREE.Group();
-  handL.position.set(-0.004, -0.008, hgZ - 0.02);
-  const fistL = new THREE.Mesh(bev(0.058, 0.072, 0.115, 0.014), mtl('skin')); handL.add(fistL);
-  const thumbL = new THREE.Mesh(bev(0.019, 0.052, 0.058, 0.010), mtl('skin')); thumbL.position.set(0.032, 0.026, 0.0); handL.add(thumbL);
-  const armL = new THREE.Mesh(_cyl(0.024, 0.022, 0.26, 10), mtl('sleeve')); armL.rotation.x = -0.95; armL.rotation.z = 0.22; armL.position.set(-0.052, -0.032, 0.135); handL.add(armL);
+  handL.position.set(-0.004, -0.004, hgZ - 0.02);
+  const fistL = new THREE.Mesh(bev(0.064, 0.080, 0.120, 0.016), mtl('skin')); handL.add(fistL);
+  for (let i = 0; i < 4; i++) {
+    const f = new THREE.Mesh(bev(0.020, 0.020, 0.100, 0.007), mtl('skin'));
+    f.position.set(0.030, 0.036 - i * 0.022, 0); handL.add(f);
+  }
+  const thumbL = new THREE.Mesh(bev(0.022, 0.058, 0.062, 0.012), mtl('skin')); thumbL.position.set(0.034, 0.028, 0.010); handL.add(thumbL);
+  const armL = new THREE.Mesh(_cyl(0.028, 0.035, 0.22, 12), mtl('sleeve')); armL.rotation.x = 2.57; armL.rotation.z = 0.25; armL.position.set(-0.032, -0.098, 0.060); handL.add(armL);
+  const cuffL = new THREE.Mesh(_cyl(0.036, 0.036, 0.048, 12), mtl('sleeve')); cuffL.rotation.x = 2.57; cuffL.rotation.z = 0.25; cuffL.position.set(-0.014, -0.048, 0.036); handL.add(cuffL);
   g.add(handL);
   // نقطة الفوهة في إطار الموديل (قبل التطبيع) — الليزر بيرمي منها بالظبط
   g.userData.muzzleLocal = new THREE.Vector3(0, 0.006, zBar1 - 0.03);
