@@ -146,7 +146,10 @@ export async function preload(o = {}) {
           });
         });
         o2.material = Array.isArray(o2.material) ? out : out[0];
-        o2.frustumCulled = false;
+        /* الأداء: الميش ده بيتحرك مع الـviewmodel كل فريم — بنحسب له كرة إحاطة صحيحة
+           ونسيبه يتقصّ (cull) زي أي ميش تاني بدل ما يتحسب وهو بره الكادر. */
+        o2.geometry.computeBoundingBox(); o2.geometry.computeBoundingSphere();
+        o2.frustumCulled = true;
       });
       GLB.set(k, root); n++; res();
     }, undefined, () => res());
@@ -655,7 +658,8 @@ export function styleGun(root, renderer) {
       return mat;
     });
     o.material = Array.isArray(o.material) ? out : out[0];
-    o.frustumCulled = false;
+    o.geometry.computeBoundingBox(); o.geometry.computeBoundingSphere();
+    o.frustumCulled = true;
     n++;
   });
   return n;
@@ -783,7 +787,9 @@ export function attachHands(parent, md, opts) {
     const mtl = new THREE.MeshStandardMaterial({ name: MATN[matKey], color: MATC[MATN[matKey]] });
     if (matKey === 'glove') mtl.vertexColors = true;   // تظليل لكل جزء = الصوابع بتبان
     const mesh = new THREE.Mesh(_mergeParts(arr), mtl);
-    mesh.name = name; mesh.frustumCulled = false; mesh.castShadow = false;
+    mesh.name = name; mesh.castShadow = false;
+    mesh.geometry.computeBoundingBox(); mesh.geometry.computeBoundingSphere();
+    mesh.frustumCulled = true;
     parent.add(mesh); return mesh;
   };
   return { hands: mk(glove, 'fp_hands', 'glove'), cuffs: mk(sleeve, 'fp_cuffs', 'sleeve') };
