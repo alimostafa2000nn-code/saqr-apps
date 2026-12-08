@@ -30,6 +30,31 @@ export function voiceGate() {
 }
 try { if (typeof window !== 'undefined') window.__VOICE_GATE = voiceGate; } catch (e) { /* ignore */ }
 
+/* ٩٥٠: الجسر الحقيقي — أزرار الواجهة (window.__VOICE) بتتحوّل لنداء على __NET
+   (mic('off') بيكتم المايك بمسار الصوت، وear('off') بيكتم السماع)، مش فلاج في الكود وبس.
+   كل ٢٥٠ مللي، وبيتحرك بس لما الحالة تتغير. */
+let BR_LAST = { mic: null, spk: null, mode: null };
+function bridgeVoice() {
+  try {
+    if (typeof window === 'undefined' || !window.__NET) return;
+    const N = window.__NET, g = voiceGate();
+    if (g.mic !== BR_LAST.mic) {
+      BR_LAST.mic = g.mic;
+      try {
+        const st = N.micState ? N.micState() : null;
+        const mode = (st && st.mode) || BR_LAST.mode || 'all';
+        BR_LAST.mode = mode;
+        if (N.mic) N.mic(g.mic ? mode : 'off');
+      } catch (e) { /* ignore */ }
+    }
+    if (g.spk !== BR_LAST.spk) {
+      BR_LAST.spk = g.spk;
+      try { if (N.ear) N.ear(g.spk ? 'on' : 'off'); } catch (e) { /* ignore */ }
+    }
+  } catch (e) { /* ignore */ }
+}
+try { if (typeof window !== 'undefined' && typeof setInterval === 'function') setInterval(bridgeVoice, 250); } catch (e) { /* ignore */ }
+
 /* ------------------------------------------------------------------ */
 /* التسجيل                                                             */
 /* ------------------------------------------------------------------ */

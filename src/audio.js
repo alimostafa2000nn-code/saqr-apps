@@ -265,6 +265,8 @@ try {
     window.__AMBIENT_ON = ambientOn;
     window.__AMBIENT_LEVEL = ambientLevel;
     window.__AUDIO_AMBIENT_START = ambientStart;
+    window.__AMBIENT_PLACE = ambientPlace;
+    window.__AMBIENT_PLACE_GET = ambientPlaceGet;
     window.__AUDIO_SYNTH = synth;
     // __AUDIO_TEST_LOOP(true) — صفير كل ٢ ثانية لحد ما تقفله؛ بيشتغل من غير أي ملف صوت
     window.__AUDIO_TEST_LOOP = (on) => {
@@ -736,7 +738,8 @@ export function playFootstep(material, running = false, opts = {}) { return sfx.
 // ---------------------------------------------------------------------------
 // ٩٤٦ — الصوت المحيطي: هوا + طيور بعيدة + صرير معدن/مدينة، كله على قناة amb
 // ---------------------------------------------------------------------------
-const AMB = { on: false, level: 0.5, wind: null, timers: [], birdT: 0, creakT: 0 };
+const AMB = { on: false, level: 0.5, wind: null, hum: null, timers: [], birdT: 0, creakT: 0 };
+let AMB_PLACE = 'outdoor';   // ٩٤٩: برّه = ريح وطيور · جوّه = ريح مكتومة + همهمة غرفة
 export function ambientStart(level) {
   if (!initAudio() || muted) return false;
   if (typeof level === 'number') AMB.level = clamp01(level);
@@ -756,13 +759,17 @@ export function ambientStart(level) {
       if (!AMB.on || !ctx) return;
       const t = ctx.currentTime;
       try {
-        f.frequency.setTargetAtTime(300 + Math.random() * 320, t, 2.5);
-        g.gain.setTargetAtTime(0.045 * AMB.level * (0.7 + Math.random() * 0.6), t, 2.0);
+        /* ٩٤٩: الـLFO كان بيرجّع الريح لمستوى الشارع كل ٧ ثواني ويمسح أثر «جوّه».
+           بقى بيقرا المكان: جوّه = فلتر ١٥٠ هرتز وثلث المستوى. */
+        const inNow = AMB_PLACE === 'indoor';
+        f.frequency.setTargetAtTime(inNow ? 150 : 300 + Math.random() * 320, t, 2.5);
+        g.gain.setTargetAtTime((inNow ? 0.013 : 0.045) * AMB.level * (0.7 + Math.random() * 0.6), t, 2.0);
       } catch (e) { /* ignore */ }
     }, 7000);
     AMB.wind = { src, f, g }; AMB.timers.push(lfo);
     const bird = () => {
       if (!AMB.on || !ctx) return;
+      if (AMB_PLACE === 'indoor') { AMB.birdT = setTimeout(bird, 20000 + Math.random() * 20000); return; }
       try {
         const t = ctx.currentTime, pan = (Math.random() - 0.5) * 1.4;
         const n2 = 2 + Math.floor(Math.random() * 3);
@@ -781,11 +788,13 @@ export function ambientStart(level) {
       AMB.creakT = setTimeout(creak, 15000 + Math.random() * 30000);
     };
     AMB.creakT = setTimeout(creak, 12000 + Math.random() * 15000);
+    if (AMB_PLACE === 'indoor') startHum();
   } catch (e) { logErr('ambientStart', e); AMB.on = false; return false; }
   return true;
 }
 export function ambientStop() {
   AMB.on = false;
+  stopHum();
   for (const t of AMB.timers) { try { clearInterval(t); } catch (e) { } }
   AMB.timers = [];
   if (AMB.birdT) { try { clearTimeout(AMB.birdT); } catch (e) { } AMB.birdT = 0; }
@@ -796,8 +805,57 @@ export function ambientStop() {
   }
   return true;
 }
-export function ambientLevel(v) { AMB.level = clamp01(v); if (AMB.wind && ctx) { try { AMB.wind.g.gain.setTargetAtTime(0.045 * AMB.level, ctx.currentTime, 0.5); } catch (e) { } } return AMB.level; }
+export function ambientLevel(v) {
+  AMB.level = clamp01(v);
+  if (AMB.wind && ctx) {
+    try { AMB.wind.g.gain.setTargetAtTime((AMB_PLACE === 'indoor' ? 0.013 : 0.045) * AMB.level, ctx.currentTime, 0.5); } catch (e) { }
+  }
+  if (AMB.hum && ctx) { try { AMB.hum.g.gain.setTargetAtTime(0.022 * AMB.level, ctx.currentTime, 0.5); } catch (e) { } }
+  return AMB.level;
+}
 export function ambientOn() { return AMB.on; }
+
+/* ٩٤٩ (طلب علي): الطبقة المحيطية بتتغير حسب المكان.
+   برّه = ريح عالية + طيور · جوّه مبنى = ريح مكتومة (lowpass ١٥٠ هرتز) + همهمة غرفة، والطيور تقف.
+   مش مكانية: بتروح على BUS.amb مباشرة، فمش بتتحرك مع الكاميرا. */
+function startHum() {
+  if (AMB.hum || !ctx) return;
+  try {
+    const t = ctx.currentTime;
+    const o1 = ctx.createOscillator(); o1.type = 'sine'; o1.frequency.value = 68;
+    const o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.value = 137;
+    const g = ctx.createGain(); g.gain.value = 0;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 320;
+    o1.connect(g); o2.connect(g); g.connect(lp); lp.connect((BUS && BUS.amb) || master);
+    o1.start(t); o2.start(t);
+    g.gain.setTargetAtTime(0.022 * AMB.level, t, 1.2);
+    AMB.hum = { o1, o2, g, lp };
+  } catch (e) { logErr('startHum', e); }
+}
+function stopHum() {
+  if (!AMB.hum) return;
+  const h = AMB.hum; AMB.hum = null;
+  try {
+    const t = ctx ? ctx.currentTime : 0;
+    h.g.gain.setTargetAtTime(0, t, 0.4);
+    h.o1.stop(t + 1.6); h.o2.stop(t + 1.6);
+  } catch (e) { /* ignore */ }
+}
+export function ambientPlace(place) {
+  const p = place === 'indoor' ? 'indoor' : 'outdoor';
+  if (p === AMB_PLACE) return AMB_PLACE;
+  AMB_PLACE = p;
+  try {
+    const t = ctx ? ctx.currentTime : 0;
+    if (AMB.wind && ctx) {
+      AMB.wind.f.frequency.setTargetAtTime(p === 'indoor' ? 150 : 420, t, 0.8);
+      AMB.wind.g.gain.setTargetAtTime((p === 'indoor' ? 0.013 : 0.045) * AMB.level, t, 0.8);
+    }
+    if (p === 'indoor') { if (AMB.on) startHum(); } else stopHum();
+  } catch (e) { /* ignore */ }
+  return AMB_PLACE;
+}
+export function ambientPlaceGet() { return AMB_PLACE; }
 
 
 
@@ -867,6 +925,23 @@ export function playAt(p, at, opts = {}) {
   return play(p, Object.assign({}, opts, { at }));
 }
 
+/* ٩٤٩: صوت الفارغة وهي بتقع — مكانه عند رجل اللاعب، مش عند الكاميرا.
+   مش بنستخدم عيّنة جديدة: نقرتين معدنيّتين قصيرتين (bandpass عالي) بعد الطلقة بشوية. */
+function casingDrop(volMul) {
+  if (!ctx || muted) return;
+  const vol = (volMul == null ? 1 : volMul);
+  const L = LAST_LISTENER;
+  const at = L ? { x: L.x + (Math.random() - 0.5) * 0.8, y: Math.max(0.08, L.y - 1.35), z: L.z + (Math.random() - 0.5) * 0.8 } : null;
+  const t0 = ctx.currentTime + 0.34 + Math.random() * 0.24;
+  const tick = (t, f, v) => {
+    const prev = CURRENT_AT; CURRENT_AT = at;
+    try { burst(t, 0.05, { f, q: 9, type: 'bandpass', vol: v * vol, pan: (Math.random() - 0.5) * 0.5, bus: 'fx', sweepTo: Math.round(f * 0.7) }); }
+    catch (e) { /* ignore */ } finally { CURRENT_AT = prev; }
+  };
+  tick(t0, 4200 + Math.random() * 1400, 0.05);
+  tick(t0 + 0.09 + Math.random() * 0.12, 3300 + Math.random() * 1200, 0.028);
+}
+
 export const sfx = {
   fire(id, suppressed, file, extra) {
     // حرس: لو وصل أوبجكت بدل id ميبنيش [object Object].ogg
@@ -882,11 +957,16 @@ export const sfx = {
     /* ٩٤١: كان بيدوّر على suppressed/suppressed_shot_1.ogg — الملف ده مش موجود خالص في
        assets/audio/suppressed (الموجود: shot_suppressed_rifle.ogg و shot_suppressed_pistol.ogg)،
        يعني كل ضربة بسلاح مكتّم كانت صامتة تمامًا. */
-    if (suppressed) { play('suppressed/shot_suppressed_' + (c === 'pistol' ? 'pistol' : 'rifle') + '.ogg', { vol: .8 * (o.vol ?? 1), pan, bus: o.bus || 'fx', lp: o.lp || 0, delay: o.delay || 0 }); return; }
+    if (suppressed) {
+      play('suppressed/shot_suppressed_' + (c === 'pistol' ? 'pistol' : 'rifle') + '.ogg', { vol: .8 * (o.vol ?? 1), pan, bus: o.bus || 'fx', lp: o.lp || 0, delay: o.delay || 0 });
+      if (!o.at) casingDrop(.8 * (o.vol ?? 1));
+      return;
+    }
     play(firePath(raw, file), {
       vol: (c === 'pistol' ? .75 : .95) * (o.vol ?? 1), rate: .97 + Math.random() * .06, pan,
       bus: o.bus || 'fx', lp: o.lp || 0, delay: o.delay || 0, echo: o.echo || 0,
     });
+    if (!o.at) casingDrop(.9 * (o.vol ?? 1));   // ٩٤٩: الفارغة بتقع بعد الطلقة
     // ٧٣٨: أسلحة الصندوق ليها ذيل مميز — اللاعب بيعرف من الصوت إن اللي قدامه شايل سلاح صندوق
     if (CRATE_WPN[id]) synth('crateTail', { pan, delay: (o.delay || 0) + 0.02, vol: o.vol ?? 1 });
   },

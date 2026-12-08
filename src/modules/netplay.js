@@ -1336,6 +1336,14 @@ try {
     micNode: () => S.ui.micBtn || null,
     roomStats: () => (S.room && S.room.stats ? S.room.stats() : null),
     earPeek: (b64) => (S.ear ? S.ear.peek(b64) : 0),
+    /* ٩٥٠ (طلب علي): مفتاح كتم السماع — كان فيه ear.state() بس، فزرار السماعة مكانش بيكتم حاجة.
+       ear('off') = كتم كل صوت اللاعبين الواصل · ear('on') = فتح · من غير باراميتر = الحالة. */
+    ear: (k) => {
+      if (!S.ear) return k === 'off' ? 'none' : { muted: false, state: 'none' };
+      if (k === 'off') { S.ear.setMuted(true); return { muted: true, state: S.ear.state() }; }
+      if (k === 'on') { S.ear.setMuted(false); return { muted: false, state: S.ear.state() }; }
+      return { muted: !!S.ear.muted, state: S.ear.state(), played: S.ear.stats ? S.ear.stats().played : 0 };
+    },
     /* لون شريط الفريق المرسوم فعلاً في لافتة اللاعب (تشخيص) */
     tagPx: (id) => {
       const r = S.remotes.get(id | 0);

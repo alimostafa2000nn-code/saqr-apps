@@ -42,6 +42,11 @@ let enabled = true;
 const log = [];            // آخر الأصوات (للاختبار)
 const LOG_MAX = 64;
 
+/* ٩٤٩: جوّه مبنى ولا برّه — الدور العلوي = جوّه (سقف فوق دماغك)، الأرضي/السطح = برّه. */
+export function placeAt(P) {
+  try { return floorAt(P) === 'upper' ? 'indoor' : 'outdoor'; } catch (e) { return 'outdoor'; }
+}
+
 export function normalize(surface) {
   const s = String(surface || 'sand').toLowerCase();
   if (PROFILES[s]) return s;
@@ -135,6 +140,6 @@ register('surfacesfx', {
   },
 });
 
-try { if (typeof window !== 'undefined') window.__SURFACEFX = { step, normalize, floorAt, log, PROFILES, FLOOR_PROFILES, FAMILY }; } catch (e) { /* ignore */ }
+try { if (typeof window !== 'undefined') window.__SURFACEFX = { step, normalize, floorAt, placeAt, log, PROFILES, FLOOR_PROFILES, FAMILY }; } catch (e) { /* ignore */ }
 export const surfacesfx = { step, normalize, floorAt, setEnabled: v => { enabled = !!v; }, log, PROFILES, FLOOR_PROFILES };
 export default surfacesfx;

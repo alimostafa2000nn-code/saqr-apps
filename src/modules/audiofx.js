@@ -541,6 +541,12 @@ register('audiofx', {
           { x: 0, y: 1, z: 0 });
       }
     } catch (e) { /* ignore */ }
+    /* ٩٤٩: الطبقة المحيطية بتتغير حسب المكان (جوّه/برّه) — مرة واحدة عند التغيير */
+    try {
+      if (typeof window !== 'undefined' && window.__SURFACEFX && window.__SURFACEFX.placeAt) {
+        A.ambientPlace(window.__SURFACEFX.placeAt(P()));
+      }
+    } catch (e) { /* ignore */ }
     if (!S.ready) return;
     if (now - S.settingsAt > 1500) { S.settingsAt = now; readSettings(); }
     if (S.t - S.acc < 0.1) return;            // ١٠ هرتز كفاية للأصوات
