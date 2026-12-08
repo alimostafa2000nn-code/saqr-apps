@@ -840,12 +840,31 @@ function build() {
   // ٧٧٣: الخريطة الصغيرة عندها زون واحد بس — S.zones[2] كان undefined وbuild() بيموت من هنا
   const poleA = S.zones[2] || S.zones[0], poleB = S.zones[0];
   if (!poleA || !poleB) { /* مفيش زون = مفيش أعمدة */ } else {
+  // ٨٩٣: خط الأعمدة كان بيمشي مستقيم بين مركز زونين، يعني في نص الحارة بالظبط (wa_pole وسط
+  // الطريق في اللقطات). بنزيح الخط عمودي على الشارع لعرض الحارة/٢ + هامش، وبنشيّك مستطيل
+  // الحارة نفسه كمان (لو الشارع ملتوي)، فالأعمدة تمشي على حرف الطريق.
+  const _dxs = poleB.x - poleA.x, _dzs = poleB.z - poleA.z;
+  const _L = Math.hypot(_dxs, _dzs) || 1;
+  const _nx = -_dzs / _L, _nz = _dxs / _L;
+  const _side = 4.6;
+  const _zs = S.zones || [];
+  const _segs = _zs.map((a, i) => { const b = _zs[(i + 1) % _zs.length]; return [a.x, a.z, b.x, b.z]; });
+  const inLane = (x, z) => {
+    for (let i = 0; i < _segs.length; i++) {
+      const s2 = _segs[i], vx = s2[2] - s2[0], vz = s2[3] - s2[1];
+      const l2 = vx * vx + vz * vz || 1;
+      let tt = ((x - s2[0]) * vx + (z - s2[1]) * vz) / l2;
+      tt = Math.max(0, Math.min(1, tt));
+      if (Math.hypot(x - (s2[0] + vx * tt), z - (s2[1] + vz * tt)) < 3.4) return true;
+    }
+    return false;
+  };
   const nP = 7, pts = [];
   for (let i = 0; i < nP; i++) {
     const t = i / (nP - 1);
-    const x = poleA.x + (poleB.x - poleA.x) * t + rr(-2, 2);
-    const zz = poleA.z + (poleB.z - poleA.z) * t + rr(-2, 2);
-    if (blocked(x, zz, 1.5)) { pts.push(null); continue; }
+    const x = poleA.x + _dxs * t + _nx * _side + rr(-1.2, 1.2);
+    const zz = poleA.z + _dzs * t + _nz * _side + rr(-1.2, 1.2);
+    if (blocked(x, zz, 1.5) || inLane(x, zz)) { pts.push(null); continue; }
     put(S.sets.pole, x, 3.6, zz, 0, 1, 7.2, 1);
     pts.push([x, zz]);
   }
