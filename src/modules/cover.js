@@ -5,7 +5,7 @@
 //   (عشان تصادم اللاعب/البوتات، خط النظر، وارتداد القنابل)، وكل الرسم في InstancedMesh واحد.
 import * as THREE from 'three';
 import { register } from '../shared.js';
-import { crateGeometry, barrelGeometry, palletGeometry } from './propgeo.js';
+import { crateGeometry, barrelGeometry, palletGeometry, sandbagGeometry } from './propgeo.js';
 
 const S = { ctx: null, root: null, built: false, baseBoxes: 0, info: null, sig: '' };
 
@@ -25,10 +25,14 @@ const CAT = {
       [1.35, 0.34, 0.8, 0.62, 0.68, 0.32, 0x1d2126], [1.35, 0.34, -0.8, 0.62, 0.68, 0.32, 0x1d2126],
       [-1.35, 0.34, 0.8, 0.62, 0.68, 0.32, 0x1d2126], [-1.35, 0.34, -0.8, 0.62, 0.68, 0.32, 0x1d2126]],
   },
+  // ٩٨٣: متراس أكياس رمل حقيقي — ٣ صفوف متبادلة (٣+٢+٣) من نموذج كيس مخدّة بعقدة، مش بلوك واحد.
   sandbag: {
     w: 2.9, d: 1.0, h: 1.15, k: 'default',
-    parts: [[0, 0.2, 0, 2.9, 0.4, 1.0, 0xa89372], [-0.1, 0.6, 0.03, 2.5, 0.4, 0.95, 0x9c8867],
-      [0.15, 1.0, -0.02, 2.0, 0.36, 0.9, 0xb09b78]],
+    parts: [
+      [-0.95, 0.19, 0, 1.0, 0.38, 0.62, 0xa89372, 'sandbag'], [0, 0.19, 0.02, 1.0, 0.38, 0.62, 0x9c8867, 'sandbag'], [0.95, 0.19, -0.02, 1.0, 0.38, 0.62, 0xb09b78, 'sandbag'],
+      [-0.5, 0.56, 0, 1.0, 0.38, 0.62, 0xb09b78, 'sandbag'], [0.5, 0.56, 0.02, 1.0, 0.38, 0.62, 0xa89372, 'sandbag'],
+      [-0.95, 0.92, 0, 1.0, 0.38, 0.62, 0x9c8867, 'sandbag'], [0, 0.92, -0.02, 1.0, 0.38, 0.62, 0xa89372, 'sandbag'], [0.95, 0.92, 0.02, 1.0, 0.38, 0.62, 0xb09b78, 'sandbag'],
+    ],
   },
   jersey: {
     w: 2.6, d: 0.7, h: 1.2, k: 'concrete',
@@ -53,13 +57,13 @@ const CAT = {
   // ٩٨٣: كوم مستودع بنماذج 3D حقيقية (propgeo.js): طبلية + صندوقين متكدسين + ٢ برميل بضلوع وحلقتين.
   // الجزء الـ٨ في الصف = اسم النموذج ('pallet'|'crate'|'barrel')، وكل نوع InstancedMesh واحد.
   crates: {
-    w: 2.5, d: 1.8, h: 1.9, k: 'wood',
+    w: 2.4, d: 1.3, h: 1.0, k: 'wood',
     parts: [
-      [-0.55, 0, 0, 1.2, 1, 1.0, 0xffffff, 'pallet'],
-      [-0.55, 0.13 + 0.5, 0, 1.0, 1.0, 0.9, 0xffffff, 'crate'],
-      [-0.55, 0.13 + 1.0 + 0.4 - 0.01, 0.02, 0.8, 0.8, 0.8, 0xe8d6b4, 'crate'],
-      [0.75, 0.46, 0.35, 0.58, 0.92, 0.58, 0xb4674a, 'barrel'],
-      [0.8, 0.46, -0.45, 0.58, 0.92, 0.58, 0x5b7d94, 'barrel'],
+      [-0.5, 0, 0, 1.2, 1, 1.0, 0xffffff, 'pallet'],
+      [-0.75, 0.13 + 0.4, 0, 0.8, 0.8, 0.8, 0xffffff, 'crate'],
+      [-0.1, 0.13 + 0.25, 0.1, 0.5, 0.5, 0.5, 0xe8d6b4, 'crate'],
+      [0.8, 0.42, 0.25, 0.58, 0.85, 0.58, 0xb4674a, 'barrel'],
+      [0.85, 0.42, -0.4, 0.58, 0.85, 0.58, 0x5b7d94, 'barrel'],
     ],
   },
 };
@@ -167,12 +171,12 @@ function texOf(kind) {
 const MATS = {};
 const MGEO = {};
 function modelGeo(n) {
-  return MGEO[n] || (MGEO[n] = n === 'crate' ? crateGeometry() : n === 'barrel' ? barrelGeometry() : palletGeometry());
+  return MGEO[n] || (MGEO[n] = n === 'sandbag' ? sandbagGeometry() : n === 'crate' ? crateGeometry() : n === 'barrel' ? barrelGeometry() : palletGeometry());
 }
 function matFor(kind) {
   if (MATS[kind]) return MATS[kind];
   const isModel = kind.startsWith('m_');
-  const map = texOf(isModel ? (kind === 'm_barrel' ? 'metal' : 'wood') : kind);
+  const map = kind === 'm_sandbag' ? null : texOf(isModel ? (kind === 'm_barrel' ? 'metal' : 'wood') : kind);
   const m = new THREE.MeshLambertMaterial({ color: 0xffffff, map: map || null, vertexColors: isModel });
   if (map) m.needsUpdate = true;
   MATS[kind] = m;

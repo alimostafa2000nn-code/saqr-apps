@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { register } from '../shared.js';
 // ٩٤٣: قرار المخاريط بيتاخد في mapterrain (أرقام صافية ومتستة في node) مش هنا.
-import { crateGeometry, barrelGeometry, palletGeometry } from './propgeo.js';
+import { crateGeometry, barrelGeometry, palletGeometry, sandbagGeometry } from './propgeo.js';
 import { mapIdFromGlobals, peaksOnMap } from './mapterrain.js';
 
 const S = { ctx: null, root: null, built: false, groundUuid: '', info: null, last: 0 };
@@ -488,7 +488,7 @@ function buildDecor(cfg) {
   const M = {
     barrel: new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, map: tex(barrelCanvas()) }),
     crate: new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, map: tex(woodCanvas()) }),
-    bag: new THREE.MeshLambertMaterial({ color: 0xffffff, map: tex(bagCanvas()) }),
+    bag: new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, map: tex(bagCanvas()) }),
     tire: new THREE.MeshLambertMaterial({ color: 0x1d1f22 }),
     rock: new THREE.MeshLambertMaterial({ color: 0xffffff }),
     bush: new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }),
@@ -498,7 +498,7 @@ function buildDecor(cfg) {
   batch('barrel', barrelGeometry(), M.barrel, false);
   batch('crate', crateGeometry(), M.crate, false);
   batch('pallet', palletGeometry(), M.crate, false);
-  batch('bag', GEO.box, M.bag, false);
+  batch('bag', sandbagGeometry(), M.bag, false);
   batch('tire', GEO.torus, M.tire, false);
   batch('rock', GEO.rock, M.rock, false);
   batch('bush', GEO.rock, M.bush, false);

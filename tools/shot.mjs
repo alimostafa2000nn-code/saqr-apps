@@ -161,6 +161,14 @@ try {
       camyaw: a.camyaw == null ? 0 : +a.camyaw, camdist: a.camdist == null ? 0 : +a.camdist };
   }, { pose: POSE, px: PX_ != null ? PX_ : PX, pz: PZ_ != null ? PZ_ : PZ, yaw: YAW, pitch: PITCH, camyaw: CAMYAW, camdist: CAMDIST, ads: ADS, lx: LK_ ? LK_[0] : (LK ? LK[0] : null), lz: LK_ ? LK_[1] : (LK ? LK[1] : null) });
   log('pose', pose);
+  if (has('loot')) {
+    /* --loot: ٣ عناصر لوت (common/rare/epic) قدام اللاعب مباشرة — للقطة قريبة لصندوق اللوت */
+    const r = await p.evaluate(() => { const A = (window.__WPN && window.__WPN.addLoot) || (window.__T && window.__T.addLoot); if (!A) return 'no addLoot';
+      const P = window.__PLAYER.P, fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), rx = -fz, rz = fx;
+      ['common', 'rare', 'epic'].forEach((t, i) => { const a = (i - 1) * 0.9; A('weapon', 'm416', P.x + fx * 2.4 + rx * a, P.z + fz * 2.4 + rz * a, t); });
+      return 'ok'; });
+    log('loot', { r }); await sleep(1500);
+  }
   if (has('perf')) {
     const pf = await p.evaluate(() => {
       const out = {};

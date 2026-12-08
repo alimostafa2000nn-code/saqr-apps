@@ -1,5 +1,5 @@
 // ٩٨٣: الصناديق والبراميل والطبالي نماذج 3D حقيقية مدموجة (مش box+تكستشر) وبميزانية تراينجل محدودة.
-import { crateGeometry, barrelGeometry, palletGeometry, triCount } from '../src/modules/propgeo.js';
+import { crateGeometry, barrelGeometry, palletGeometry, sandbagGeometry, triCount } from '../src/modules/propgeo.js';
 import { readFileSync } from 'node:fs';
 let fail = 0; const ok = (c, m) => { if (!c) fail++; console.log(c ? 'PASS' : 'FAIL', m); };
 const c = crateGeometry(), b = barrelGeometry(), p = palletGeometry();
@@ -11,4 +11,6 @@ const props = readFileSync(new URL('../src/modules/props.js', import.meta.url), 
 ok(/batch\('crate', crateGeometry\(\)/.test(props) && /batch\('barrel', barrelGeometry\(\)/.test(props), 'props بيستخدم النماذج');
 const cover = readFileSync(new URL('../src/modules/cover.js', import.meta.url), 'utf8');
 ok(/'pallet'\]/.test(cover) && /'barrel'\]/.test(cover), 'cover فيه طبلية وبراميل');
+const sb = sandbagGeometry();
+ok(triCount(sb) > 60 && triCount(sb) < 250 && sb.attributes.color && sb.attributes.uv, 'كيس الرمل مخدّة مش مكعب: ' + triCount(sb));
 process.exit(fail ? 1 : 0);

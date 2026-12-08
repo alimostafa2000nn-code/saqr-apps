@@ -131,3 +131,18 @@ export function palletGeometry() {
 }
 
 export function triCount(g) { return g.index ? g.index.count / 3 : g.attributes.position.count / 3; }
+
+/* كيس رمل: مخدّة متدلية — ١×١×١ متمركز (بيتحجّم بـ٠٫٨٢×٠٫٢٦×٠٫٤٤). الأطراف مقروصة وفيها عقدة، وخط تماس على الضهر. */
+export function sandbagGeometry() {
+  const g0 = new THREE.SphereGeometry(0.5, 10, 6);
+  const p = g0.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), t = Math.abs(x) / 0.5;
+    p.setXYZ(i, x * 1.0, y * (1 - 0.45 * t * t) * 1.0, z * (1 - 0.4 * t * t * t));
+  }
+  const L = [finishSack(g0, 0xffffff)];
+  for (const s of [-1, 1]) L.push(bevBox(0.1, 0.22, 0.2, 0.02, s * 0.5, -0.02, 0, 0xb0a58c));
+  L.push(bevBox(0.7, 0.05, 0.05, 0.02, 0, 0.5 * 0.82, 0, 0xcfc4a8));
+  return merge(L);
+}
+function finishSack(g0, color) { return finish(g0, 0, 0, 0, color); }
