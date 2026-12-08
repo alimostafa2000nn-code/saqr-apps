@@ -540,6 +540,23 @@ ok(LI.worldLoot().length === 1 && scene.kids.length === 1, 'لوت: بعد ال�
 LI.resetMatch();
 
 
+/* ---- ٥:٠٧: مفيش لافتة ٣D في العالم (طلب علي: «شيل اللافتة الـ٣D خالص») ---- */
+{
+  LI.resetMatch();
+  const plain = addWorld('ammo', 'ammo_762', 6, 6, { n: 30 });
+  const gear = addWorld('vest', null, 7, 6, { lvl: 2 });
+  const bag = addWorld('bag', null, 8, 6, {});
+  for (const pair of [['ذخيرة', plain], ['عتاد', gear], ['شنطة', bag]]) {
+    const name = pair[0], it = pair[1];
+    const kids = (it && it.m && it.m.children) || [];
+    ok(it && it.label === null, name + ': مالوش label');
+    ok(!kids.some(k => k.type === 'Sprite'), name + ': مفيش Sprite طاير');
+    ok(!kids.some(k => k.geometry && k.geometry.type === 'PlaneGeometry'), name + ': مفيش لوح نص 3D');
+  }
+  LI.resetMatch();
+}
+
+
 /* ---- ٧٦٠: حالة الخوذة/السترة والبوست للـHUD ---- */
 LI.resetMatch();
 ok(LI.armorState().helmet === null && LI.armorState().vest === null, 'من غير عتاد: الحالتين null');

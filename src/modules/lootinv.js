@@ -567,27 +567,9 @@ function mat(color) {
 
 // شكل العنصر على الأرض: صندوق صغير + شريط ملوّن حسب النوع (427: يتقرا من مسافة)
 const G_ITEM = new THREE.BoxGeometry(0.34, 0.22, 0.34);
-const G_LABEL = new THREE.PlaneGeometry(0.9, 0.24);
 const G_BEAM = new THREE.CylinderGeometry(0.035, 0.035, 0.95, 6, 1, true);   // 427: عمود ضوء
 const G_BAG = new THREE.BoxGeometry(0.62, 0.34, 0.46);                      // شنطة الموت
 const BAG_KINDS = { bag: 1, drop: 1, box: 1 };
-
-function labelTex(text, color) {
-  // ٧٩١: اللافتة كانت شيب أسود صغير عايم — علي شافها «صندوق أسود». في ببجي النص
-  // بيبقى على الأرض جنب الحاجة من غير خلفية. فشلنا الخلفية خلاص: نص أبيض + حد غامق.
-  const c = document.createElement('canvas'); c.width = 512; c.height = 80;
-  const x = c.getContext('2d');
-  x.clearRect(0, 0, 512, 80);
-  x.font = '700 40px system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.direction = 'rtl';
-  x.lineWidth = 4; x.strokeStyle = 'rgba(6,8,12,.9)'; x.lineJoin = 'round';
-  x.strokeText(text, 256, 41, 492);
-  x.fillStyle = '#' + (color | 0).toString(16).padStart(6, '0');
-  x.fillText(text, 256, 41, 492);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
 
 // 427: لون العتاد على الأرض بيقول مستواه من بعيد (٣ = دهبي، ٢ = بنفسجي، ١ = رمادي)
 export function levelColor(kind, lvl) {
@@ -646,29 +628,16 @@ export function addWorld(kind, id, x, z, opts) {
   box.position.y = isBag ? 0.2 : 0.18;
   g.add(box);
   if (armor) box.scale.set(1.25, 1.25, 1.25);
-  let label = null;
+  /* ٥:٠٧ (طلب علي): مفيش نص طاير في الـ3D خالص — كان تكرار سيئ للافتة الـHUD.
+     الاسم بيتقري من لافتة الـHUD بس. عمود الضوء بتاع العتاد سايبه زي ما هو
+     (مش جزء من الطلب ده، وله باندل تاني). */
+  const label = null;
   try {
-    const tex = labelTex(itemLabel({ kind, id, n }), color);
     if (armor) {
-      // لافتة بتلف على الكاميرا (Sprite) عشان تبان من أي زاوية
-      label = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
-      label.scale.set(1.7, 0.27, 1);
-      // ارتفاع متبادل عشان لافتات العتاد اللي جنب بعض ما تتراكبش من بعيد
-      label.position.set(0, (S.loot || []).length % 2 ? 0.72 : 0.5, 0);
-      g.add(label);
-      // عمود ضوء رفيع فوق العتاد — أسهل حاجة تتشاف من بعيد
       const beam = new THREE.Mesh(G_BEAM,
         new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.45, depthWrite: false, blending: THREE.AdditiveBlending }));
       beam.position.y = 0.55;
       g.add(beam);
-    } else if (isBag) {
-      label = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
-      label.scale.set(1.7, 0.27, 1);
-      label.position.set(0, 0.52, 0);
-      g.add(label);
-    } else {
-      label = new THREE.Mesh(G_LABEL, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
-      label.position.set(0, 0.34, 0); label.rotation.x = -0.55; g.add(label);
     }
   } catch (e) {}
   const y = opts.y || 0;
