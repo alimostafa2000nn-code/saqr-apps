@@ -47,10 +47,12 @@ const tiny = new THREE.Group(); tiny.add(new THREE.Mesh(new THREE.BoxGeometry(0.
 ok(T.addDetailKit(tiny, spec) === 0, 'موديل صغير (سكوتر) مش بيتشوه بتفاصيل عربيات');
 
 // الشكل: الصندم جوّه عرض البودي
-const car2 = mkCar(false); T.addDetailKit(car2, spec);
-let maxX = 0;
-car2.traverse((o) => { if (o.isMesh) { o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox; maxX = Math.max(maxX, Math.abs(o.position.x) + b.max.x); } });
-ok(maxX < 1.35, 'مفيش حاجة بارزة برّه العربية (أقصى عرض ' + maxX.toFixed(2) + ' < 1.35)');
+const bare = mkCar(false); bare.updateMatrixWorld(true);
+const bb0 = new THREE.Box3().setFromObject(bare);
+const car2 = mkCar(false); T.addDetailKit(car2, spec); car2.updateMatrixWorld(true);
+const bb1 = new THREE.Box3().setFromObject(car2);
+const growX = Math.max(bb1.max.x - bb0.max.x, bb0.min.x - bb1.min.x);
+ok(growX < 0.06, 'الكيت مش بارز برّه عرض العربية (الزيادة ' + growX.toFixed(3) + ' م لكل ناحية)');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

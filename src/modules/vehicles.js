@@ -318,10 +318,26 @@ function addDetailKit(src, spec) {
     box(bumpW, 0.10, 0.085, cx, y0 + 0.36, zr - 0.11, DET.trim); n++;
     box(W * 0.40, 0.15, 0.045, cx, y0 + 0.60, zf + 0.02, DET.trim); n++;
     for (let i = 0; i < 3; i++) { box(W * 0.36, 0.016, 0.035, cx, y0 + 0.535 + i * 0.048, zf + 0.015, DET.trim2); n++; }
-    box(0.22, 0.10, 0.05, cx - W * 0.29, y0 + 0.60, zf + 0.03, DET.head); n++;
-    box(0.22, 0.10, 0.05, cx + W * 0.29, y0 + 0.60, zf + 0.03, DET.head); n++;
-    box(0.16, 0.09, 0.04, cx - W * 0.33, y0 + 0.62, zr - 0.03, DET.tail); n++;
-    box(0.16, 0.09, 0.04, cx + W * 0.33, y0 + 0.62, zr - 0.03, DET.tail); n++;
+    const light = (w, h, d, x, y, z, c) => { const m = box(w, h, d, x, y, z, c); m.userData.light = 1; return m; };
+    light(0.22, 0.10, 0.05, cx - W * 0.29, y0 + 0.60, zf + 0.03, DET.head); n++;
+    light(0.22, 0.10, 0.05, cx + W * 0.29, y0 + 0.60, zf + 0.03, DET.head); n++;
+    light(0.16, 0.09, 0.04, cx - W * 0.33, y0 + 0.62, zr - 0.03, DET.tail); n++;
+    light(0.16, 0.09, 0.04, cx + W * 0.33, y0 + 0.62, zr - 0.03, DET.tail); n++;
+    /* ٧) أقواس عجل مستديرة (نص طارة) فوق فتحة العجل المربعة — بتكسر الحدّة */
+    for (const wn of WHEEL_NAMES) {
+      const w = src.getObjectByName(wn);
+      if (!w) continue;
+      const wr = Math.max(0.30, Math.min(0.62, (w.position.y || 0.42) * 1.12));
+      for (const sgn of [-1, 1]) {
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(wr, 0.055, 6, 14, Math.PI),
+          new THREE.MeshLambertMaterial({ color: DET.trim }));
+        ring.position.set(cx + sgn * (bw + 0.012), y0 + (w.position.y || 0.42), cz + w.position.z);
+        ring.rotation.y = Math.PI / 2;
+        ring.castShadow = false; ring.receiveShadow = false;
+        src.add(ring); n++;
+      }
+    }
     const seamH = Math.max(0.16, (cabBot - y0) * 0.72);
     const seamY = cabBot - seamH * 0.5;
     const cabL = gb ? Math.max(0.6, gb.max.z - gb.min.z) : L * 0.30;
@@ -354,14 +370,16 @@ function buildModel(src, spec) {
   for (const n of WHEEL_NAMES) { const w = src.getObjectByName(n); if (w) wheels.push(w); }
   const wheelMeshes = new Set();
   for (const w of wheels) w.traverse((o) => { if (o.isMesh) wheelMeshes.add(o); });
-  const bodyMeshes = [], glassMeshes = [];
+  const bodyMeshes = [], glassMeshes = [], lightMeshes = [];
   src.traverse((o) => {
     if (!o.isMesh || wheelMeshes.has(o)) return;
-    if (o.material && o.material.transparent) glassMeshes.push(o); else bodyMeshes.push(o);
+    if (o.userData && o.userData.light) lightMeshes.push(o);
+    else if (o.material && o.material.transparent) glassMeshes.push(o); else bodyMeshes.push(o);
   });
   const gBody = bakeList(src, bodyMeshes);
   const gGlass = bakeList(src, glassMeshes);
-  const kill = bodyMeshes.concat(glassMeshes);
+  const gLights = bakeList(src, lightMeshes);
+  const kill = bodyMeshes.concat(glassMeshes).concat(lightMeshes);
   for (const m of kill) { if (m.parent) m.parent.remove(m); try { m.geometry.dispose(); } catch (e) {} }
   if (gBody) {
     // ٨٦٢: نورمالز الجسم بعد الدمج مكسورة — قياس على المشهد: median 0° بس p90 ١٠٩°
@@ -372,8 +390,32 @@ function buildModel(src, spec) {
     src.add(m);
   }
   if (gGlass) {
-    const m = new THREE.Mesh(gGlass, new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.5, depthWrite: false }));
+    /* تلوين الزجاج: لون المادة الأصلي غامق جدًا (0.09) فبيبان شبكة سودا مهما كانت الشفافية.
+       بنرفعه لرمادي مزرق فاتح — الشفافية واللمعة بعد كده بيبانوا. */
+    try {
+      const ca = gGlass.attributes.color;
+      if (ca) { for (let i = 0; i < ca.count; i++) ca.setXYZ(i, 0.62, 0.71, 0.80); ca.needsUpdate = true; }
+    } catch (e) { }
+    /* ١١٣٢: الزجاج كان لمبرت معتم (opacity 0.5) فكان بيبان شبكة. بقى فونج شفاف
+       بلمعة — بيدّي انعكاس، ومقدمة الزجاج ليه إطار غامق مكرر بحجم أكبر شوية. */
+    const gm = new THREE.MeshPhongMaterial({
+      vertexColors: true, transparent: true, opacity: 0.28,
+      shininess: 110, specular: 0xbfd0e0, depthWrite: false, side: THREE.DoubleSide,
+    });
+    const m = new THREE.Mesh(gGlass, gm);
     m.renderOrder = 2; m.name = 'veh_glass'; m.castShadow = false;
+    src.add(m);
+    try {
+      const fr = new THREE.Mesh(gGlass, new THREE.MeshLambertMaterial({ color: 0x0a0c10, side: THREE.BackSide, depthWrite: false }));
+      fr.scale.set(1.03, 1.03, 1.02);
+      fr.renderOrder = 1; fr.name = 'veh_glass_frame'; fr.castShadow = false; fr.receiveShadow = false;
+      src.add(fr);
+    } catch (e) { }
+  }
+  if (gLights) {
+    /* مصابيح: مادة بلا إضاءة (basic) = دايمًا منوّرة، ميش واحد لكل عربية */
+    const m = new THREE.Mesh(gLights, new THREE.MeshBasicMaterial({ vertexColors: true }));
+    m.name = 'veh_lights'; m.castShadow = false; m.receiveShadow = false;
     src.add(m);
   }
   // العجلات: ميش واحد لكل عجلة (كاوتش + جنط)
