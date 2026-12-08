@@ -32,7 +32,9 @@ function mapIdNow() {
     const j = JSON.parse(localStorage.getItem(CFG) || '{}');
     if (typeof j.map === 'string' && /^map_/.test(j.map)) return j.map;
   } catch (e) {}
-  return 'map_arena_yard';
+  /* ٩٢٧: كان بيرجع 'map_arena_yard' — اسم خريطة كـfallback بيقرا كأنه قياس.
+     الاسم الحقيقي بقى من __MAPLOADED (world.js بيكتبه وقت التحميل). مفيش حاجة = null. */
+  return null;
 }
 
 // ---------- تعريف مجموعات البروبس ----------
