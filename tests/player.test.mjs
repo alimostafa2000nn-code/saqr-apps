@@ -81,8 +81,9 @@ const dStand = move(0.05, env({ KeyW: 1 }));
 reset();
 toggleProne();
 ok('الانبطاح بيقفل القعدة', P.prone === 1 && P.crouch === 1, { prone: P.prone, crouch: P.crouch });
-const dProne = move(0.05, env({ KeyW: 1 }));
-ok('الانبطاح أبطأ من الوقوف', dProne < dStand, { dStand, dProne });
+// ٨ ديسمبر: بعد ما بقى فيه تسارع، الفريم الأول مش بيمثل السرعة — بنقيس السرعة المستقرة
+const vProne = settled({ KeyW: 1 }) / (10 / 60);
+ok('الانبطاح أبطأ من الوقوف', vProne < MOVE.crouch && vProne >= MOVE.prone * 0.95, { vProne });
 for (let i = 0; i < 8; i++) move(1 / 60, env({}));   // الانتقال لوضع الانبطاح بيتم بالتدريج
 ok('عين المنبطح أوطى', Math.abs(P.y - 0.55) < 0.08, P.y);
 reset();
@@ -94,10 +95,11 @@ ok('بيتحرك بعد الإحياء', settled({ KeyW: 1 }) > 0.5, { d3 });
 
 /* ١١) 889: التصويب بيبطّأ الحركة */
 reset();
-const dRun = move(0.05, env({ KeyW: 1 }));
+const vRun = settled({ KeyW: 1 }) / (10 / 60);
 reset({ ads: 1 });
-const dAds = move(0.05, env({ KeyW: 1 }));
-ok('التصويب أبطأ من الجري (889)', dAds < dRun * 0.75 && dAds > dRun * 0.45, { dRun, dAds });
+const vAds = settled({ KeyW: 1 }) / (10 / 60);
+// ببجي: تصويب 1.75 مقابل جري 6.0 = ٠.٢٩ — قبل كده كان المعامل ٠.٦
+ok('التصويب أبطأ من الجري (889)', vAds < vRun * 0.4 && vAds > vRun * 0.2, { vRun, vAds });
 
 /* ١٢) 882: التلقيم بيوقف الجري */
 reset();
