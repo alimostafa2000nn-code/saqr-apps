@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { register, on } from '../shared.js';
 
 const S = {
-  ctx: null, root: null, built: false, info: null,
+  ctx: null, root: null, built: false, info: null, epoch: 0,
   lod: [], lodAt: 0, lodPos: new THREE.Vector3(1e9, 1e9, 1e9), groups: 0,
   // قياس وتكيّف
   device: null, frames: [], lastT: 0, p50: 0, p95: 0, fps: 0,
@@ -51,6 +51,24 @@ function ready(ctx) {
   return !!(ctx && ctx.scene && ctx.worldMeshes && ctx.worldMeshes.length > 3);
 }
 
+/* ٩٠١: تصفير الدفعات. قبل كده build كان بيشتغل مرة واحدة على خريطة الإقلاع وبيفضل في المشهد،
+   فالخريطة الجديدة (clearMapGeometry) بتتشال وهي بتسيب الدفعات القديمة عايمة في الهوا. */
+function reset(reason) {
+  const root = S.root;
+  if (root) {
+    for (const im of root.children.slice()) {
+      try { root.remove(im); } catch (e) {}
+      try { if (im.geometry && im.geometry.userData && im.geometry.userData.perfClone) im.geometry.dispose(); } catch (e) {}
+      try { if (im.dispose) im.dispose(); } catch (e) {}
+    }
+    try { if (root.parent) root.parent.remove(root); } catch (e) {}
+  }
+  S.root = null; S.built = false; S.groups = 0; S.info = null;
+  S.lod.length = 0; S.lodPos.set(1e9, 1e9, 1e9);
+  S.epoch = S.ctx ? (S.ctx.mapEpoch || 0) : 0;
+  try { console.log('[perf] reset: ' + (reason || '')); } catch (e) {}
+}
+
 function build(ctx) {
   const root = new THREE.Group();
   root.name = 'perf_root';
@@ -70,7 +88,7 @@ function build(ctx) {
     a.push(m);
   }
 
-  let inst = 0, hidden = 0, tris = 0, unified = 0;
+  let inst = 0, hidden = 0, tris = 0, unified = 0, skipped = 0;
   for (const all of buckets.values()) {
     if (all.length < 2) continue;
     const g0 = all[0];
@@ -78,7 +96,12 @@ function build(ctx) {
     const list = all.filter(m => sameLook(m.material, mat0));
     if (list.length < 2) continue;
     if (list.length !== all.length) unified += all.length - list.length;
-    const geo = g0.geometry;
+    let im = null;
+    try {
+    /* ٩٠١: الدفعة بتمتلك نسخة من الجيومتري — clearMapGeometry بيعمل dispose لجيومتري المشهد،
+       ولو الدفعة كانت شايلاه كانت هتفضل بحاجة ميتة. */
+    const geo = g0.geometry.clone();
+    geo.userData.perfClone = true;
     geo.computeBoundingBox();
     const bb = geo.boundingBox;
     const size = bb ? Math.max(bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z) : 99;
@@ -97,10 +120,12 @@ function build(ctx) {
       m.updateWorldMatrix(true, false);
       im.setMatrixAt(i, m.matrixWorld);
       mats.push(m.matrixWorld.clone());
-      m.visible = false;
     });
     im.instanceMatrix.needsUpdate = true;
     root.add(im);
+    /* ٩٠١: الإخفاء بعد ما الدفعة بقت في المشهد. لو حاجة رمت في النص، الأصل بيفضل ظاهر —
+       دفعة نص-مبنية ما بتخفيش حاجة. */
+    list.forEach(m => { m.visible = false; });
     inst++; hidden += list.length;
     const idx = geo.index ? geo.index.count / 3 : (geo.attributes.position.count / 3);
     tris += Math.round(idx) * list.length;
@@ -108,6 +133,11 @@ function build(ctx) {
     // LOD: الديكور الصغير بس (أقل من 2.5 متر) بيتشال بعد 85 متر
     if (size < 2.5) {
       S.lod.push({ im, mats, pts: mats.map(mx => new THREE.Vector3().setFromMatrixPosition(mx)) });
+    }
+    } catch (e) {
+      skipped++;
+      try { if (im) { root.remove(im); if (im.geometry && im.geometry.userData && im.geometry.userData.perfClone) im.geometry.dispose(); if (im.dispose) im.dispose(); } } catch (e2) {}
+      try { console.warn('[perf] batch skipped: ' + (e && e.message)); } catch (e3) {}
     }
   }
 
@@ -301,6 +331,7 @@ register('perf', {
     try { on('gfx_change', q => { if (q) setQuality(q); }); } catch (e) {}
     if (ctx && ctx.renderer) applyScale(ctx.renderer, S.scale);
     S.built = false;
+    S.epoch = (ctx && ctx.mapEpoch) || 0;
     S.lod.length = 0;
     S.lodPos.set(1e9, 1e9, 1e9);
     try {
@@ -315,6 +346,8 @@ register('perf', {
   update(dt, now) {
     const ctx = S.ctx;
     if (!ctx) return;
+    // ٩٠١: الخريطة اتغيّرت → الدفعات القديمة تتشال قبل أي فريم جديد
+    if ((ctx.mapEpoch || 0) !== S.epoch) reset('map rebuild');
     sample(dt, now);
   // القرار بيتأكد كل ثانية: main.js بيعيد تفعيل البوست بعد الإقلاع في بعض المسارات
   S.frameNo = (S.frameNo || 0) + 1;

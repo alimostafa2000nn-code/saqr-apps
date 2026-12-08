@@ -1487,6 +1487,23 @@ export function buildValleyMap(j, s) {
     }
   };
 
+  /* ٨٩٩: البلاطة المرتفعة (deck) كانت عايمة في الهوا — برج مراقبة بلا كتلة تحته.
+     أربع دعامات لحد قاع البلاطة (y − 0.28 سماكة البلاطة)، مش solid عشان اللاعب يمشي تحتها. */
+  const deckLegs = (x, z, w, d, y, mat) => {
+    const h = y - 0.28;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      wall(x + sx * (w / 2 - 0.4), z + sz * (d / 2 - 0.4), 0.35, h, 0.35, mat || 'stone', 0, false);
+    }
+  };
+  /* ٨٩٩: قوائم درابزين على جانبي السلم — الصندوق محوري (rotation_y بس) فمفيش درابزين مايل،
+     قائمة كل ٣ درجات بارتفاع الدرجة + ١م. */
+  const stairRail = (x, z, steps, rise, run, dir, halfW) => {
+    for (let i = 0; i < steps; i += 3) {
+      const y = rise * (i + 1), zz = z + dir * run * i;
+      for (const sgn of [-1, 1]) wall(x + sgn * (halfW || 0.8), zz, 0.09, y + 1.0, 0.09, 'wood', 0, false);
+    }
+  };
+
   // ---------- الأرض: رمل + ممر مائي ٨م + طرق ترابية ----------
   j.ground = [
     { id: 'ground_main', position: [0, 0, 0], size: [SZ(240), SZ(0.4), SZ(240)], rotation_y: 0, type: 'ground', material: 'sand' },
@@ -1532,6 +1549,7 @@ export function buildValleyMap(j, s) {
   house(10, 82, 9, 7.0, 7, 4); house(10, 69, 10, 4.4, 8, 0);
   house(22, 78, 8, 13.0, 7, -12); house(22, 66, 8, 3.8, 6, 6);
   deck(24, 55, 8, 8, 4.2, 'stone'); stair(24, 58.6, 11, 0.38, 0.7, -1);
+  deckLegs(24, 55, 8, 8, 4.2, 'stone'); stairRail(24, 58.6, 11, 0.38, 0.7, -1, 0.8);   // ٨٩٩: برج المراقبة بقى له دعامات ودرابزين
   wall(24, 55, 8, 1.0, 0.3, 'wood', 0); wall(24, 51.2, 8, 1.0, 0.3, 'wood', 0);
   wall(20.2, 55, 0.3, 1.0, 8, 'wood', 0); wall(27.8, 55, 0.3, 1.0, 8, 'wood', 0);
   // حبال غسيل بين البيوت (بصري، مش كوليدر)
@@ -1554,6 +1572,7 @@ export function buildValleyMap(j, s) {
   house(12, -70, 8, 3.6, 7, 12); house(22, -84, 9, 4.0, 7, 0);
   house(-22, -88, 8, 3.6, 6, -8);
   deck(-24, -52, 7, 7, 6.0, 'stone'); stair(-24, -48.4, 16, 0.37, 0.62, -1);
+  deckLegs(-24, -52, 7, 7, 6.0, 'stone'); stairRail(-24, -48.4, 16, 0.37, 0.62, -1, 0.8);   // ٨٩٩: نفس الحاجة في المخيم
   wall(-24, -52, 7, 1.0, 0.3, 'wood', 0); wall(-20.6, -52, 0.3, 1.0, 7, 'wood', 0); wall(-27.4, -52, 0.3, 1.0, 7, 'wood', 0);
   // أسوار مكسورة حوالين المخيم
   for (let i = 0; i < 10; i++) { if (i % 4 === 3) continue; wall(-28 + i * 6.4, -40, 5.6, 1.1, 0.35, 'wood', (i % 2) * 4); }
@@ -1818,11 +1837,34 @@ export function buildCoastMap(j, s) {
   house(-38, -50, 8, 3.8, 7, 0);
   house(34, -52, 9, 4.0, 7, -12);
   // المنارة: برج ١٢م + منصة مشي ٩م + درج
+  /* ٨٩٩: قوائم درابزين للسلم ودعامات تحت البلاطة + كسوة حجرية تحت سلم المنارة (٢٤ درجة، ٩م)
+     اللي كان بيقف على الهوا. مش solid عشان اللعب ما يتغيّرش. */
+  const stairLegs = (x, z, steps, rise, run, dir, w) => {
+    for (let i = 3; i < steps; i += 4) {
+      const y = rise * (i + 1), zz = z + dir * run * i;
+      if (y < 0.4) continue;
+      wall(x, zz, w || 1.5, y - 0.05, 0.3, 'stone', 0, false);
+    }
+  };
+  const deckLegs = (x, z, w, d, y, mat) => {
+    const h = y - 0.28;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      wall(x + sx * (w / 2 - 0.4), z + sz * (d / 2 - 0.4), 0.35, h, 0.35, mat || 'stone', 0, false);
+    }
+  };
+  const stairRail = (x, z, steps, rise, run, dir, halfW) => {
+    for (let i = 0; i < steps; i += 3) {
+      const y = rise * (i + 1), zz = z + dir * run * i;
+      for (const sgn of [-1, 1]) wall(x + sgn * (halfW || 0.8), zz, 0.09, y + 1.0, 0.09, 'wood', 0, false);
+    }
+  };
+
   wall(0, -52, 5, 12, 5, 'concrete', 0);
   deck(0, -52, 7.4, 7.4, 9.0, 'stone');
   wall(0, -48.4, 7.4, 1.1, 0.3, 'metal', 0); wall(0, -55.6, 7.4, 1.1, 0.3, 'metal', 0);
   wall(-3.6, -52, 0.3, 1.1, 7.4, 'metal', 0); wall(3.6, -52, 0.3, 1.1, 7.4, 'metal', 0);
   stair(6, -45, 24, 0.375, 0.62, -1);
+  stairLegs(6, -45, 24, 0.375, 0.62, -1); stairRail(6, -45, 24, 0.375, 0.62, -1, 0.8);   // ٨٩٩: السلم اللي في الكادر بقى له كسوة حجرية وقوائم
   /* ٨٨٠: صخور التل كانت ٨ كتل ٣٫٤–٥٫٤م على خط z=-40..-48 — جوه الميدان (z -30..-74)
      نفسه، يعني ٨ حجارة واقفة في نص الشارع. اتشالت. */
 
@@ -2755,6 +2797,8 @@ export async function loadMapInto(ctx, id) {
 }
 
 export function clearMapGeometry(ctx) {
+  // ٩٠٠: نمرّة الخريطة — perf بيشوفها وبيفكّي دفعاته القديمة (كانت بتفضل عايمة في المشهد)
+  ctx.mapEpoch = (ctx.mapEpoch || 0) + 1;
   for (const m of ctx.worldMeshes) { ctx.scene.remove(m); if (m.geometry) m.geometry.dispose(); }
   for (const m of (ctx.boulderMeshes || [])) { ctx.scene.remove(m); if (m.geometry) m.geometry.dispose(); }
   ctx.worldMeshes.length = 0; ctx.boxes.length = 0; if (ctx.boulderMeshes) ctx.boulderMeshes.length = 0;
