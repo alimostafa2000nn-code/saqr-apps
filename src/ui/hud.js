@@ -221,6 +221,7 @@ html.lefty #ph-fl{right:33vmin;left:auto}
 #ph .ph-voice .vb svg{width:58%;height:58%}
 #ph .ph-voice .vb.off{background:#7a1414cc;border-color:#000000e6}
 #ph .ph-voice .vb.off svg{opacity:.55}
+#ph .ph-voice .vb.na{display:none}
 #ph-autorun{position:fixed;left:24.2vw;top:47.6vh;width:8.2vh;height:8.2vh;border-radius:50%;background:#000000b3;border:2.5px solid #000000e6;display:flex;align-items:center;justify-content:center;pointer-events:auto;z-index:45;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform .07s ease,background .12s linear}
 #ph-autorun.on{display:flex}
 #ph-autorun:active{transform:scale(.92)}
@@ -501,8 +502,42 @@ export function initHud(opts) {
     spk: '<svg viewBox="0 0 24 24"><path d="M4 9.5h3.2L12 5.5v13L7.2 14.5H4z" stroke="#fff" stroke-width="2" fill="none" stroke-linejoin="round"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
     all: '<svg viewBox="0 0 24 24"><path d="M4 9.5h3.2L12 5.5v13L7.2 14.5H4z" stroke="#fff" stroke-width="2" fill="none" stroke-linejoin="round"/><path d="M16 9.5l5 5M21 9.5l-5 5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>',
   };
-  const vstate = { mic: 1, spk: 1, all: 0 };
-  try { window.__VOICE = vstate; } catch (e) {}
+  /* ٨ ديسمبر (طلب علي): الزرار بيكلّم netplay الحقيقي — __NET.mic('off'|'all') — والحالة بتتقرا
+     من __NET.micState().muted مش من تخمين محلي. السماعة/الكتم الكل مش بيظهروا غير لما
+     __NET.ear موجود، عشان مفيش زرار بيوعد بحاجة مش بيعملها. */
+  const netMic = v => { try { const N = window.__NET; if (N && typeof N.mic === 'function') return N.mic(v); } catch (e) {} return null; };
+  const netEar = v => { try { const N = window.__NET; if (N && typeof N.ear === 'function') return N.ear(v); } catch (e) {} return null; };
+  const hasEar = () => { try { return !!(window.__NET && typeof window.__NET.ear === 'function'); } catch (e) { return false; } };
+  const micMutedNow = () => { try { const N = window.__NET; const st = N && N.micState && N.micState(); if (st) return !!st.muted; } catch (e) {} return null; };
+  const earOffNow = () => {
+    try {
+      const N = window.__NET; if (!N || typeof N.ear !== 'function') return null;
+      const st = N.ear(); if (!st) return null;
+      if (typeof st === 'object') return !!(st.muted != null ? st.muted : st.off);
+    } catch (e) {}
+    return null;
+  };
+  /* بنكتب في كائن window.__VOICE الموجود نفسه — لو جسر الـ٢٥٠ مللي استبدله، بنلاقي الجديد
+     ونكتب فيه، فمفيش كتابة على كائن ميت. القيم كلها من netplay، فالطرفين متفقين. */
+  const voiceState = () => {
+    let o = null;
+    try { o = window.__VOICE; } catch (e) {}
+    if (!o || typeof o !== 'object') { o = { mic: 1, spk: 1, all: 0 }; try { window.__VOICE = o; } catch (e) {} }
+    const mm = micMutedNow(); if (mm != null) o.mic = mm ? 0 : 1;
+    const eo = earOffNow(); if (eo != null) o.spk = eo ? 0 : 1;
+    o.all = (o.mic === 0 && o.spk === 0) ? 1 : 0;
+    return o;
+  };
+  const paintVoice = () => {
+    const st = voiceState(); const ear = hasEar();
+    ['mic', 'spk', 'all'].forEach(k => {
+      const e2 = document.getElementById('ph-v-' + k);
+      if (!e2) return;
+      e2.classList.toggle('off', !st[k]);
+      e2.classList.toggle('na', k !== 'mic' && !ear);
+    });
+    return st;
+  };
   ['mic', 'spk', 'all'].forEach(k => {
     const b = document.createElement('div');
     b.className = 'vb';
@@ -512,20 +547,30 @@ export function initHud(opts) {
     vbox.appendChild(b);
   });
   root.appendChild(vbox); el.voice = vbox;
+  try { paintVoice(); } catch (e) {}
   if (!window.__VOICEHOOK) {
     window.__VOICEHOOK = 1;
     const vTap = e => {
       const t = e.target && e.target.closest && e.target.closest('#ph-v-mic,#ph-v-spk,#ph-v-all');
       if (!t) return;
       try { if (e.cancelable) e.preventDefault(); } catch (er) {}
-      const k = t.dataset.vk; const st = window.__VOICE;
-      if (!st) return;
-      st[k] = st[k] ? 0 : 1;
-      if (k === 'all') { st.mic = st.all ? 0 : 1; st.spk = st.all ? 0 : 1; }
-      ['mic', 'spk', 'all'].forEach(kk => {
-        const el2 = document.getElementById('ph-v-' + kk);
-        if (el2) el2.classList.toggle('off', !st[kk]);
-      });
+      const k = t.dataset.vk;
+      if (k === 'mic') {
+        const st = (() => { try { return window.__NET && window.__NET.micState ? window.__NET.micState() : null; } catch (er) { return null; } })();
+        const m = st ? !!st.muted : false;
+        const mode = (st && st.mode && st.mode !== 'off') ? st.mode : 'team';   // رجّع نفس نطاق اللي يسمعك، متوسّعش لحد
+        netMic(m ? mode : 'off');
+      }
+      else if (k === 'spk') { if (!hasEar()) return; netEar(earOffNow() ? 'on' : 'off'); }
+      else {
+        const vs = voiceState();
+        const allOn = vs.mic === 1 && vs.spk === 1;
+        const st2 = (() => { try { return window.__NET && window.__NET.micState ? window.__NET.micState() : null; } catch (er) { return null; } })();
+        const md = (st2 && st2.mode && st2.mode !== 'off') ? st2.mode : 'team';
+        netMic(allOn ? 'off' : md);
+        if (hasEar()) netEar(allOn ? 'off' : 'on');
+      }
+      try { paintVoice(); } catch (er) {}
     };
     document.addEventListener('click', vTap, true);
     document.addEventListener('touchstart', vTap, { capture: true, passive: false });
