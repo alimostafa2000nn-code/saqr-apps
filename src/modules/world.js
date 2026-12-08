@@ -77,6 +77,37 @@ function tileCanvas(){
   }
   return c;
 }
+// ٨٩٤: وسخ عند قاعدة الحيطة — تدرّج رأسي في الـshader مش في التكستشر.
+// التكستشر بيتكرر كل ٢٫٨م، فأي تدرّج جوّاه بيرسم حزام كل ٢٫٨م؛ الهوك ده بيشتغل على
+// world-Y، فالحزام بيقع عند الأرض مرة واحدة على كل مبنى مهما كان ارتفاع الحيطة.
+export const GRIME = { y0: 0.0, y1: 1.2, dark: 0.72, nLo: 0.30, nHi: 0.70 };
+export const GRIME_KINDS = { mud_brick: 1, concrete: 1, stone: 1 };
+export function grimePatch(vs, fs) {
+  const DECL = '\nvarying float vGrimeY;\nvarying float vGrimeN;';
+  const V_BODY = '\n  vGrimeY = (modelMatrix * vec4(transformed, 1.0)).y;\n  vGrimeN = normalize(mat3(modelMatrix) * objectNormal).y;';
+  const F_BODY = '\n  { float gk = smoothstep(' + GRIME.y0.toFixed(2) + ', ' + GRIME.y1.toFixed(2) + ', vGrimeY);\n' +
+    '    float vf = 1.0 - smoothstep(' + GRIME.nLo.toFixed(2) + ', ' + GRIME.nHi.toFixed(2) + ', abs(vGrimeN));\n' +
+    '    diffuseColor.rgb *= mix(1.0, mix(' + GRIME.dark.toFixed(2) + ', 1.0, gk), vf); }';
+  const hasV = typeof vs === 'string' && vs.includes('#include <common>') && vs.includes('#include <begin_vertex>');
+  const hasF = typeof fs === 'string' && fs.includes('#include <common>') && fs.includes('#include <color_fragment>');
+  if (!hasV || !hasF) return null;
+  const v = vs.replace('#include <common>', '#include <common>' + DECL).replace('#include <begin_vertex>', '#include <begin_vertex>' + V_BODY);
+  const f = fs.replace('#include <common>', '#include <common>' + DECL).replace('#include <color_fragment>', '#include <color_fragment>' + F_BODY);
+  if (!v.includes('vGrimeY') || !f.includes('diffuseColor.rgb *=')) return null;
+  return { v, f };
+}
+export function grimeHook(mat) {
+  if (!mat) return mat;
+  const prev = mat.onBeforeCompile;
+  mat.onBeforeCompile = function (sh, r) {
+    if (prev) prev.call(this, sh, r);
+    const p = grimePatch(sh.vertexShader, sh.fragmentShader);
+    if (!p) { try { console.warn('[world] grime hook: anchors missing, skipped'); } catch (e) {} return; }
+    sh.vertexShader = p.v; sh.fragmentShader = p.f;
+  };
+  mat.userData.grime = true;
+  return mat;
+}
 export const TEXCACHE = {};
 export function mapFor(kind,rep){
   const k=kind+'|'+Math.round(rep);
@@ -2598,7 +2629,9 @@ export function buildMapGeometry(ctx, j) {
     if (!geos.length) continue;
     const merged = geos.length === 1 ? geos[0] : mergeGeometries(geos, false);
     if (!merged) continue;
-    const mesh = new THREE.Mesh(merged, new THREE.MeshLambertMaterial({ vertexColors: true, map: mapFor(kind, 1) }));
+    const lam = new THREE.MeshLambertMaterial({ vertexColors: true, map: mapFor(kind, 1) });
+    if (GRIME_KINDS[kind]) grimeHook(lam);   // ٨٩٤: الحيطة بس، والأرض/الطرق معدّية النورمال فمش بتاخد حاجة
+    const mesh = new THREE.Mesh(merged, lam);
     mesh.castShadow = true; mesh.receiveShadow = true; mesh.userData.kind = kind; mesh.userData.batched = true;
     ctx.worldMeshes.push(mesh); ctx.scene.add(mesh);
     if (geos.length > 1) for (const g of geos) g.dispose();
@@ -2619,6 +2652,7 @@ export function buildMapGeometry(ctx, j) {
       if (nm) {
         const bm = nm.clone();
         bm.vertexColors = true;
+        if (GRIME_KINDS[k] && !(m.userData && m.userData.ground)) grimeHook(bm);   // ٨٩٤: نفس الهوك على مسار PBR
         // ٨٨٨: الـUV بقى بالمتر في الميش المدمج، فتكستشر الحيطة repeat = 1
         for (const slot of ['map', 'normalMap', 'roughnessMap']) {
           if (bm[slot] && !(m.userData && m.userData.ground)) { bm[slot] = bm[slot].clone(); bm[slot].repeat.set(1, 1); bm[slot].needsUpdate = true; }
