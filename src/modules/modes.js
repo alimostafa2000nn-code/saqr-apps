@@ -150,15 +150,19 @@ const MODES = {
     times: [5, 10, 15], time: 10, respawn: 'infinite', tickets: 0,
     zone: false, zoneDps: 0, scoreLimit: 20, win: 'score', record: false
   },
-  /* ساحة: خريطة صغيرة ومباراة سريعة، رجوع فوري */
+  /* ساحة = تيم ديث ماتش زي ببجي أرينا: ٤ ضد ٤ على خريطة صغيرة مغلقة، أول فريق
+     يوصل ٤٠ قتلة يكسب، ولو الوقت (١٠ دقايق) خلص اللي عنده قتلات أكتر يكسب،
+     ورجوع فوري تقريبًا. المصادر: مركز مساعدة ببجي (٤ ضد ٤ وعدد قتلات في وقت محدد)
+     وأدلة ببجي أرينا (٤٠ قتلة / ١٠ دقايق / رجوع فوري). */
   arena: {
     id: 'arena', key: 'mode_arena', name: 'ساحة', short: 'سريع',
-    desc: 'خريطة صغيرة مغلقة ومباراة سريعة. كل مرة تموت فيها تعود إلى المعركة.',
+    desc: '٤ ضد ٤ على خريطة صغيرة. أول فريق يوصل ٤٠ قتلة يكسب، ولو الوقت خلص اللي عنده قتلات أكتر يكسب.',
     descKey: 'mode_arena_desc',
     teamBased: true, teams: 2, teamsAllowed: [2, 4],
-    times: [3, 5], time: 4, respawn: 'infinite', tickets: 0,
-    zone: false, zoneDps: 0, scoreLimit: 25, win: 'score', record: false,
-    squad: 4, bots: 0, mapSize: 'small',   // ٨ لاعبين ٤×٤ على خريطة صغيرة — قرار ٣:٥٢
+    times: [5, 10], time: 10, respawn: 'infinite', tickets: 0,
+    zone: false, zoneDps: 0, scoreLimit: 40, win: 'score', record: false,
+    squad: 4, bots: 0, mapSize: 'small', players: 8,   // ٤×٤ على خريطة صغيرة
+    respawnDelay: 1000,                     // ببجي أرينا: ترجع تقريبًا على طول
     difficulty: 1,                          // «سهل» (DIFF[1] في bots.js) — قرار علي ٥:٠٠: اللعبة سهلة مش صعبة
   },
   /* سيطرة: نقط بتتجمع */
@@ -454,7 +458,9 @@ function presetFor(n) {
 
 function normalize(cfg) {
   cfg = (cfg && typeof cfg === 'object') ? cfg : {};
-  const modeId = MODES[cfg.mode] ? cfg.mode : 'classic';
+  /* الوضع الافتراضي بقى الساحة (تيم ديث ماتش زي ببجي أرينا). أي منادي مابيبعتش
+     mode بياخد ساحة؛ اللي بيسيب الخريطة تحدد الوضع (المنيو واللوبي) زي ما هو. */
+  const modeId = MODES[cfg.mode] ? cfg.mode : 'arena';
   const def = MODES[modeId];
 
   const presetId = PRESETS[cfg.preset] ? cfg.preset : presetFor(clamp(num(cfg.playerCount, PRESETS.medium.def), 2, 10));
@@ -502,6 +508,8 @@ function normalize(cfg) {
     difficulty: clamp(Math.round(num(cfg.difficulty, 1)), 0, 4),
     timeMinutes,
     respawn, tickets, scoreLimit,
+    /* تأخير الرجوع: ببجي أرينا فوري تقريبًا — consumed by: reportKill (respawnAt) */
+    respawnDelay: clamp(Math.round(num(cfg.respawnDelay, def.respawnDelay !== undefined ? def.respawnDelay : 3000)), 0, 10000),
     host: cfg.host !== false,
     friendlyFire: !!cfg.friendlyFire,
     zone: cfg.zone === undefined ? !!def.zone : !!cfg.zone,
@@ -1198,7 +1206,12 @@ function create(ctx) {
     const tm = team(v.team);
     if (tm) tm.deaths++;
     if (S.cfg.respawn === 'tickets' && tm) tm.tickets = Math.max(0, tm.tickets - 1);
-    if (S.cfg.respawn !== 'none') v.respawnAt = S.t + (info.respawnDelay !== undefined ? info.respawnDelay : 3000);
+    if (S.cfg.respawn !== 'none') {
+      /* consumed by: update() — لوب الرجوع بيقرا respawnAt. التأخير من cfg (الساحة ١ ثانية) */
+      const rdelay = info.respawnDelay !== undefined ? info.respawnDelay
+        : (S.cfg.respawnDelay !== undefined ? S.cfg.respawnDelay : 3000);
+      v.respawnAt = S.t + rdelay;
+    }
     if (v.wave && S.waves) S.waves.alive = Math.max(0, S.waves.alive - 1);
 
     let teamkill = false;
@@ -1423,6 +1436,12 @@ function create(ctx) {
         return endMatch(l.tie ? -1 : l.team.id, 'time');
       }
       if (mode === 'defend') return endMatch(-1, 'time');
+      /* الساحة زي ببجي: لو الوقت خلص ومحدش وصل ٤٠، الفريق اللي عنده قتلات أكتر
+         يكسب — مش فريق أفضل لاعب. consumed by: endMatch (winnerTeam) */
+      if (mode === 'arena') {
+        const l = leaderByScore();
+        return endMatch(l.tie ? -1 : l.team.id, 'time');
+      }
       /* آخر الوقت: القتلات هي الحكم — اللي عنده أكتر قتلات فريقه يكسب (طلب علي).
          consumed by: endMatch (winnerTeam) */
       const tk = topKiller();
@@ -1603,6 +1622,7 @@ function create(ctx) {
       teams: S.cfg.teams, teamCount: S.cfg.teamCount,
       timeMinutes: S.cfg.timeMinutes, times: def.times.slice(),
       respawn: S.cfg.respawn, tickets: S.cfg.tickets,
+      respawnDelay: S.cfg.respawnDelay,   // consumed by: اللوبي (عرض زمن الرجوع)
       difficulty: S.cfg.difficulty,
       scoreLimit: S.cfg.scoreLimit,
       canEdit: !!S.cfg.host && S.phase !== 'live' && S.phase !== 'countdown'
@@ -3892,7 +3912,7 @@ function create(ctx) {
     airstrike, ladderState, ladderAdvance, zoneTimeline, zonePlan: ZONE_PLAN, flare, openCrate, applyNvg, buildMarks, clearMarks, tickMarks, marksDebug: () => ({ mesh: !!MARKS.mesh, phase: S.phase, human: S.humanId, team: (S.players.find(p => p.id === S.humanId) || {}).team, ents: (typeof ctx.entities === 'function' ? (ctx.entities() || []).length : -1), scene: !!sceneOf(), blocks: MARKS.boxes ? MARKS.boxes.length : -1, last: MARKS.last || null }),
     namesState: () => ({ shown: NAMES.pool.filter(e => e.style.display === 'block').length, cam: !!camOf() }),
     marksState: () => ({ count: MARKS.mesh ? MARKS.mesh.count : 0, max: MARKS.max, range: MARK_RANGE }),
-    MODE_ORDER, maxPlayersFor,
+    MODE_ORDER, maxPlayersFor, ARENA_CFG,
     points: () => S.points, waves: () => S.waves,
     on, off, destroy,
     botCustomAt, setBotName, setBotVariant, botLook, playerName, setPlayerName, setLobbyRoster, setRoomInfo, roomInfo: () => LOBBY3D.room, renderLobbyTeam, TEAM_COLORS, TEAM_ORDER, TEAM_VISIBLE, teamColorOf, rivalColorOf, teamPick: () => TEAM_PICK.color,
@@ -3969,6 +3989,15 @@ export function canRespawn(t) { return INST ? INST.canRespawn(t) : false; }
 export function on(ev, fn) { return INST ? INST.on(ev, fn) : () => {}; }
 export function off(ev, fn) { return INST ? INST.off(ev, fn) : null; }
 export function zone() { return INST ? INST.zone() : null; }
+/* إعداد جاهز لمباراة ساحة زي ببجي أرينا — ٤×٤ على خريطة الساحة، ١٠ دقايق، ٤٠ قتلة.
+   البوتات مش جوّاه: اللي بينادي بيحدد botCount/botSide (لاعب لوحده = ٧ بوتات).
+   consumed by: — لسه مفيش مستهلك. المنادي الحالي (menu.js) بيشتق الوضع من الخريطة
+   (map_classic_falcon = كلاسيك) واللوبي (#modes-flow) افتراضه كلاسيك كمان. */
+export const ARENA_CFG = {
+  mode: 'arena', map: 'map_arena_yard', teams: 2, teamCounts: [4, 4], squadSize: 4,
+  timeMinutes: 10, scoreLimit: 40, respawn: 'infinite', respawnDelay: 1000
+};
+
 export { MODES, PRESETS, TIMES };
 
 export default {

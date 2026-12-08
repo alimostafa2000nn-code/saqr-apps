@@ -421,10 +421,30 @@ if (fail) process.exit(1);
 ok(api.MODES.classic.bots === 0, 'افتراضي كلاسيك: صفر بوت');
 ok(api.MODES.miniZone.bots === 0, 'افتراضي ميني: صفر بوت');
 
-/* الساحة: ٨ لاعبين (٢ فريق × ٤) ووقت ٣–٥ دقايق */
+/* الساحة = تيم ديث ماتش زي ببجي أرينا: ٢ فريق × ٤، ١٠ دقايق، ٤٠ قتلة، رجوع فوري */
 ok(api.MODES.arena.bots === 0, 'الساحة: افتراضي صفر بوت');
 ok(api.MODES.arena.teams === 2 && api.MODES.arena.squad === 4, 'الساحة: فريقين × ٤');
-ok(api.MODES.arena.time >= 3 && api.MODES.arena.time <= 5, 'الساحة: جولة ٣–٥ دقايق');
+ok(api.MODES.arena.time === 10 && api.MODES.arena.times.indexOf(10) >= 0, 'الساحة: ١٠ دقايق زي ببجي أرينا');
+ok(api.MODES.arena.scoreLimit === 40, 'الساحة: أول فريق ٤٠ قتلة');
+ok(api.MODES.arena.respawn === 'infinite' && api.MODES.arena.respawnDelay === 1000, 'الساحة: رجوع فوري (١ ثانية)');
+ok(api.ARENA_CFG && api.ARENA_CFG.mode === 'arena' && api.ARENA_CFG.map === 'map_arena_yard' && api.ARENA_CFG.scoreLimit === 40 && api.ARENA_CFG.timeMinutes === 10, 'ARENA_CFG جاهز للوبي/المنيو');
+ok(api.preview({ mode: 'arena' }).scoreLimit === 40 && api.preview({ mode: 'arena' }).timeMinutes === 10, 'preview الساحة: ٤٠ قتلة / ١٠ دقايق');
+ok(api.start({ map: 'map_arena_yard' }).mode === 'arena', 'الافتراضي بقى الساحة لما مفيش mode');
+
+/* الساحة: الرجوع فوري (١ ثانية) مش ٣ ثواني زي باقي الأوضاع */
+M.start({ mode: 'arena', playerCount: 6, countdown: 0 });
+const aliveA0 = M.state().alive;
+const vA = M.scoreboard().find(r => !r.human).id;
+M.reportKill('player', vA, { head: false });
+ok(M.state().alive === aliveA0 - 1, 'الساحة: القتيل بيخرج من الأحياء');
+for (let i = 0; i < 14; i++) M.update(0.1);
+ok(M.state().alive === aliveA0, 'الساحة: رجع تاني بعد ~١٫٤ ثانية (respawnDelay 1000)');
+M.start({ mode: 'classic', playerCount: 6, countdown: 0, squadSize: 0 });
+const aliveC0 = M.state().alive;
+const vC = M.scoreboard().find(r => !r.human).id;
+M.reportKill('player', vC, { head: false });
+for (let i = 0; i < 14; i++) M.update(0.1);
+ok(M.state().alive === aliveC0 - 1, 'الكلاسيك: لسه ميت بعد ١٫٤ ثانية (٣ ثواني رجوع)');
 
 /* لوبي ٣D: ٤ شخصيات و٤ ألوان مختلفة (٣:٥٣) */
 const lp = api.lobbyPlan();
