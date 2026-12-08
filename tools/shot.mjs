@@ -149,6 +149,17 @@ try {
       camyaw: a.camyaw == null ? 0 : +a.camyaw, camdist: a.camdist == null ? 0 : +a.camdist };
   }, { pose: POSE, px: PX, pz: PZ, yaw: YAW, pitch: PITCH, camyaw: CAMYAW, camdist: CAMDIST, ads: ADS, lx: LK ? LK[0] : null, lz: LK ? LK[1] : null });
   log('pose', pose);
+  if (has('hide')) {
+    const pat = arg('hide', '');
+    const hn = await p.evaluate((pat) => {
+      const cam = window.__CAMOBJ; const sc = window.__WS || (cam && cam.parent) || null;
+      if (!sc) return -1;
+      let k = 0;
+      sc.traverse(o => { if (o.name && o.name.includes(pat) && o.visible) { o.visible = false; k++; } });
+      return k;
+    }, pat);
+    log('hide', { pat, n: hn });
+  }
   if (has('pick')) {
     const pk = (arg('pick', '') || '').split(',').map(Number);
     const res = await p.evaluate(([TX, TY, W2, H2]) => {
@@ -182,6 +193,131 @@ hits.sort((a, b) => a.d - b.d);
 return { n: hits.length, hits: hits.slice(0, 6) };
     }, [pk[0], pk[1], W, H]);
     log('pick', res);
+  }
+  /* --ray "x,y;x,y": راي كاست حقيقي (تقاطع مثلثات) على البكسل — بيرجّع أقرب الميشات
+     بالاسم والخامة والمسافة. ده اللي بيقول «مين اللي بيعمل اللون ده» بالظبط. */
+  if (has('ray')) {
+    const pts = (arg('ray', '') || '').split(';').map(s => s.split(',').map(Number));
+    const res = await p.evaluate(([PTS, W2, H2]) => {
+      const cam = window.__CAMOBJ; const sc = window.__WS || (cam && cam.parent) || null;
+      if (!cam || !sc) return { err: 'no cam/scene' };
+      const V = cam.position.constructor;
+      sc.updateMatrixWorld(true);
+      const out = [];
+      for (const [TX, TY] of PTS) {
+        const origin = cam.position.clone();
+        const ndc = new V((TX / W2) * 2 - 1, -(TY / H2) * 2 + 1, 0.5);
+        const dir = ndc.unproject(cam).sub(origin).normalize();
+        const hits = [];
+        const o2 = new V(), d2 = new V();
+        sc.traverse(o => {
+          if (!o.isMesh || !o.visible) return;
+          const g = o.geometry, pos = g && g.attributes && g.attributes.position; if (!pos) return;
+          const mats = [];
+          if (o.isInstancedMesh) {
+            const M = o.matrixWorld.constructor; const im = new M();
+            const cnt = o.count || 0;
+            for (let k = 0; k < cnt; k++) { o.getMatrixAt(k, im); mats.push(im.clone().premultiply(o.matrixWorld)); }
+          } else mats.push(o.matrixWorld);
+          const idx = g.index ? g.index.array : null;
+          const n = idx ? idx.length : pos.count;
+          const a = new V(), b = new V(), c = new V(), e1 = new V(), e2 = new V(), pv = new V(), tv = new V(), qv = new V();
+          let best = null, bestW = null;
+          for (const wm of mats) {
+            const inv = wm.clone().invert();
+            o2.copy(origin).applyMatrix4(inv);
+            d2.copy(origin).add(dir).applyMatrix4(inv).sub(o2);
+            for (let i = 0; i < n; i += 3) {
+              const i0 = idx ? idx[i] : i, i1 = idx ? idx[i + 1] : i + 1, i2 = idx ? idx[i + 2] : i + 2;
+              a.fromBufferAttribute(pos, i0); b.fromBufferAttribute(pos, i1); c.fromBufferAttribute(pos, i2);
+              e1.subVectors(b, a); e2.subVectors(c, a);
+              pv.crossVectors(d2, e2);
+              const det = e1.dot(pv);
+              if (Math.abs(det) < 1e-8) continue;
+              const invd = 1 / det;
+              tv.subVectors(o2, a);
+              const u = tv.dot(pv) * invd;
+              if (u < -1e-5 || u > 1.00001) continue;
+              qv.crossVectors(tv, e1);
+              const vv = d2.dot(qv) * invd;
+              if (vv < -1e-5 || u + vv > 1.00001) continue;
+              const t = e2.dot(qv) * invd;
+              if (t > 1e-4 && (best === null || t < best)) { best = t; bestW = wm; }
+            }
+          }
+          if (best === null) return;
+          const mat = Array.isArray(o.material) ? o.material[0] : o.material;
+          const src = (mat && mat.map && mat.map.image && (mat.map.image.currentSrc || mat.map.image.src)) || '';
+          const wp = new V().setFromMatrixPosition(bestW);
+          hits.push({ name: o.name || null, inst: !!o.isInstancedMesh, mat: (mat && (mat.name || mat.type)) || '',
+            hex: mat && mat.color ? mat.color.getHexString() : null, tex: src.split('/').pop() || null,
+            side: mat ? mat.side : null, op: mat ? mat.opacity : null,
+            dist: +(best * d2.length()).toFixed(2), at: [+wp.x.toFixed(1), +wp.y.toFixed(2), +wp.z.toFixed(1)] });
+        });
+        hits.sort((a, b) => a.dist - b.dist);
+        out.push({ at: [TX, TY], n: hits.length, hits: hits.slice(0, 4) });
+      }
+      return out;
+    }, [pts, W, H]);
+    log('ray', res);
+  }
+  /* --why x,y: مين اللي بيعمل اللون عند البكسل ده — بالقياس مش بالتخمين.
+     بيجيب كل ميش بوكسه المتوقع على الشاشة شامل البكسل، بيرتّبهم بالقرب من الكاميرا،
+     وبعدين يخفي أول ٣ واحد ورا التاني ويقيس نسبة السواد في مربع حوالين البكسل بعد كل إخفاء.
+     اللي إخفاؤه بيرجّع المنطقة طبيعية = هو السبب. */
+  if (has('why')) {
+    const wy = (arg('why', '') || '').split(',').map(Number);
+    const res = await p.evaluate(async ([TX, TY, W2, H2]) => {
+      const cam = window.__CAMOBJ; const sc = window.__WS || (cam && cam.parent) || null;
+      if (!cam || !sc) return { err: 'no cam/scene' };
+      const R = window.__REN;
+      const grab = () => { const cw = R.domElement.width, ch = R.domElement.height;
+        const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+        const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(R.domElement, 0, 0, cw, ch); return g; };
+      const darkFrac = (g, cx, cy, half) => { let n = 0, d = 0;
+        const x0 = Math.max(0, Math.round(cx - half)), x1 = Math.min(g.canvas.width, Math.round(cx + half));
+        const y0 = Math.max(0, Math.round(cy - half)), y1 = Math.min(g.canvas.height, Math.round(cy + half));
+        const px = g.getImageData(x0, y0, x1 - x0, y1 - y0).data;
+        for (let i = 0; i < px.length; i += 4) { d++; if (px[i] * 0.3 + px[i + 1] * 0.6 + px[i + 2] * 0.1 < 32) n++; }
+        return +(n / Math.max(1, d)).toFixed(3); };
+      const frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      sc.updateMatrixWorld(true);
+      const V = cam.position.constructor; const cand = [];
+      sc.traverse(o => {
+        if (!o.isMesh || !o.visible) return;
+        const g = o.geometry; if (!g) return;
+        const mat = Array.isArray(o.material) ? o.material[0] : o.material; if (!mat) return;
+        try { if (!g.boundingBox) g.computeBoundingBox(); } catch (e) { return; }
+        const bb = g.boundingBox; if (!bb) return;
+        let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, behind = 0;
+        for (let k = 0; k < 8; k++) {
+          const v = new V(k & 1 ? bb.max.x : bb.min.x, k & 2 ? bb.max.y : bb.min.y, k & 4 ? bb.max.z : bb.min.z);
+          v.applyMatrix4(o.matrixWorld); v.project(cam);
+          if (v.z > 1) behind++;
+          const sx = (v.x * 0.5 + 0.5) * W2, sy = (-v.y * 0.5 + 0.5) * H2;
+          x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy);
+        }
+        if (behind >= 8) return;
+        if (TX < x0 - 1 || TX > x1 + 1 || TY < y0 - 1 || TY > y1 + 1) return;
+        const c = new V(); o.getWorldPosition(c);
+        const src = (mat.map && mat.map.image && (mat.map.image.currentSrc || mat.map.image.src)) || '';
+        cand.push({ o, name: o.name || null, mat: mat.name || mat.type, hex: mat.color ? mat.color.getHexString() : null,
+          tex: src.split('/').pop() || null, d: +cam.position.distanceTo(c).toFixed(1),
+          box: [Math.round(x0), Math.round(y0), Math.round(x1), Math.round(y1)] });
+      });
+      cand.sort((a, b) => a.d - b.d);
+      const darkBefore = darkFrac(grab(), TX, TY, 40);
+      const tried = [];
+      for (const c of cand.slice(0, 3)) {
+        c.o.visible = false; await frame();
+        tried.push({ name: c.name, mat: c.mat, hex: c.hex, tex: c.tex, d: c.d, box: c.box, darkAfter: darkFrac(grab(), TX, TY, 40) });
+        c.o.visible = true;
+      }
+      await frame();
+      return { at: [TX, TY], n: cand.length, darkBefore, tried,
+        top: cand.slice(0, 6).map(c => ({ name: c.name, mat: c.mat, hex: c.hex, tex: c.tex, d: c.d, box: c.box })) };
+    }, [wy[0], wy[1], W, H]);
+    log('why', res);
   }
   if (has('dump')) {
     const dump = await p.evaluate(() => {
