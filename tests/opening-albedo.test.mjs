@@ -42,7 +42,10 @@ ok(kinds.every(k => k.n === 12), 'عدد الشبابيك ما اتغيّرش (�
 
 // التوصيل في الكود
 ok(/FLAT_KINDS\[kind\] != null\s*\n\s*\? new THREE\.MeshLambertMaterial\(\{ vertexColors: true, color: FLAT_KINDS\[kind\] \}\)/.test(src), 'مادة مسطّحة من غير تكستشر للفتحات');
-ok(/FLAT_KINDS\[k\] != null\) continue;/.test(src), 'مسار PBR بيتخطّى الفتحات (مش بيستبدل اللون المسطّح بتكستشر)');
+/* ٩١٠: الشرط بقى دالة مشتركة (pbrOwnsKind) بدل حرف FLAT_KINDS — بنتحقق من السلوك نفسه */
+const { FLAT_KINDS, pbrOwnsKind } = await import('../src/modules/world.js');
+ok(/pbrOwnsKind\(k\)\) continue;/.test(src), 'مسار PBR بيتخطّى الفتحات عبر القاعدة المشتركة (pbrOwnsKind)');
+ok(Object.keys(FLAT_KINDS).every(k => pbrOwnsKind(k) === false), 'pbrOwnsKind بترجّع false لكل نوع مسطّح مقصود (' + Object.keys(FLAT_KINDS).join(',') + ')');
 ok(/put\(xx, yy, d \/ 2 - 0\.01, W\(0\.85\), W\(0\.95\), W\(0\.04\), 'glass', wsh, 1\)/.test(src), 'الشباك بيتمرّر بـ glass');
 ok(/put\(0, 1\.03, d \/ 2 - 0\.01, W\(0\.95\), W\(2\.05\), W\(0\.04\), 'door_wood', 0\.10, 1\)/.test(src), 'الباب بيتمرّر بـ door_wood');
 
