@@ -573,7 +573,7 @@ export function buildArena55(j, s) {
   j.bounds = { size_m: [HW * 2, HD * 2], min: [-HW, -HD], max: [HW, HD], hard_wall: true, ceiling_m: 30 };
   // position[1] = قاع الصندوق (addBox بيضيف h/2) — مش المركز
   const W = (x, z, w, h, d, mat, solid, r, y0) => j.walls.push({ id: 'ar_w' + j.walls.length, position: [+x.toFixed(2), +(y0 || 0).toFixed(2), +z.toFixed(2)], size: [w, h, d], rotation_y: r || 0, material: mat, solid: solid !== false });
-  const SLAB = (x, y, z, w, t, d, mat, solid) => j.walls.push({ id: 'ar_s' + j.walls.length, position: [+x.toFixed(2), +y.toFixed(2), +z.toFixed(2)], size: [w, t, d], rotation_y: 0, material: mat, solid: solid === true });
+  const SLAB = (x, y, z, w, t, d, mat, solid, r) => j.walls.push({ id: 'ar_s' + j.walls.length, position: [+x.toFixed(2), +y.toFixed(2), +z.toFixed(2)], size: [w, t, d], rotation_y: r || 0, material: mat, solid: solid === true });
   const C = (x, z, w, h, d, type, r, y0) => j.cover.push({ id: 'ar_c' + j.cover.length, position: [+x.toFixed(2), +(y0 || 0).toFixed(2), +z.toFixed(2)], size: [w, h, d], rotation_y: r || 0, type: type || 'crate' });
   const B = (id, x, z, w, h, d, mat, r, fl) => j.buildings.push({ id, position: [x, 0, z], size: [w, h, d], rotation_y: r || 0, floors: fl || 1, material: mat, roof: true, __cluster: 0 });
 
@@ -902,9 +902,11 @@ export function buildArena55(j, s) {
   // ---------- بره السور: تلال بس ----------
   // النخل الكرتوني (نجمة خضرا مسطّحة) اتشال بالكامل — نخل وحش أسوأ من مفيش نخل
   j.trees = [];
+  // كانت ١٤ بلاطة معلّقة على ٣م في الهوا بحجم ٢٤×٧-١٠×١٦ — دي اللي كانت بتبان
+  // «ألواح سقف طايرة من غير مبنى تحتها». اتثبتت على الأرض وبقت حجارة منخفضة.
   for (let i = 0; i < 14; i++) {
     const a = (i / 14) * Math.PI * 2 + 0.2;
-    SLAB(Math.cos(a) * (HW + 16), 3.0, Math.sin(a) * (HD + 14), 24, 7 + (i % 4), 16, 'rock', false);
+    SLAB(Math.cos(a) * (HW + 16), 0, Math.sin(a) * (HD + 14), 26, 3 + (i % 3), 18, 'rock', false, (i * 23) % 40);
   }
 
   // ---------- السبانات: ٤ جوه كل قاعدة، ووشّهم للنص ----------
