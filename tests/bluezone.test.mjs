@@ -68,5 +68,24 @@ const bz = combat.blueZone();
 ok('blueZone فيها active و r', 'active' in bz && 'r' in bz && 'cx' in bz && 'cz' in bz, bz);
 ok('resetZone بتشتغل', (() => { combat.resetZone(); const b = combat.blueZone(); return b.active === false && b.r === 0; })(), combat.blueZone());
 
+/* ٧٦٠: شكل الحاجز — لازق فيه مفيش جسم وتنت، وبعيد بيتشاف عادي (جوّه أو برّه) */
+const Z = { active: true, cx: 0, cz: 0, r: 50 };
+const far = combat.zoneWallVisual(80, 0, Z);
+ok('بعيد برّه: الحاجز باين بشفافيته', far.wallVisible === true && Math.abs(far.wallOpacity - combat.ZONE.wallAlpha) < 0.001, far);
+ok('بعيد برّه: مفيش تنت', far.tint === 0, far.tint);
+const midIn = combat.zoneWallVisual(0, 0, Z);
+ok('جوّه في النص: الحاجز لسه بيتشاف في البعد', midIn.wallVisible === true && midIn.tint === 0, midIn);
+ok('جوّه في النص: inside = true', midIn.inside === true);
+const edge = combat.zoneWallVisual(50, 0, Z);
+ok('لازق في الحاجز من جوّه: مفيش جسم', edge.wallVisible === false && edge.inside === true, edge);
+ok('لازق في الحاجز: تنت شغال', edge.tint >= combat.ZONE_VIEW.tintMax * 0.9, edge.tint);
+const edgeOut = combat.zoneWallVisual(51, 0, Z);
+ok('لازق فيه من برّه كمان: مفيش جسم', edgeOut.wallVisible === false && edgeOut.inside === false, edgeOut);
+const band = combat.zoneWallVisual(50 + 2.5 + 3, 0, Z);
+ok('بين الاتنين: الحاجز نص شفافية', band.wallVisible === true && band.wallOpacity > 0.01 && band.wallOpacity < combat.ZONE.wallAlpha, band);
+ok('بين الاتنين: تنت خفيف لسه موجود', band.tint > 0 && band.tint < combat.ZONE_VIEW.tintMax, band.tint);
+const off = combat.zoneWallVisual(0, 0, { active: false, r: 0 });
+ok('الزون مقفول: مفيش حاجز ولا تنت', off.wallVisible === false && off.tint === 0);
+
 console.log('bluezone: ' + pass + ' pass, ' + fail + ' fail');
 if (fail) process.exit(1);

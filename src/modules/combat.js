@@ -57,7 +57,7 @@ export const ZONE = {
 };
 
 const ZS = { active: false, t0: 0, cx: 0, cz: 0, half: 125, r: 0, dps: 0, phase: -1,
-  mesh: null, ring: null, acc: 0, lock: false, shrinking: false, nextIn: 0 };
+  mesh: null, ring: null, acc: 0, lock: false, shrinking: false, nextIn: 0, view: null };
 
 const easeIO = t => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 
@@ -96,6 +96,29 @@ export function zoneDamageStep(z, dt, outside) {
   return Math.max(0, (z.dps || 0) * Math.max(0, dt || 0));
 }
 
+// ٧٦٠ (فريم علي): الحاجز الأزرق كان بيترسم فوق اللاعب لما الكاميرا تبقى جوّاه أو لازقة فيه
+// (DoubleSide + depthWrite:false + renderOrder 4) فبيطلّع اللاعب أزرق شفاف.
+// القرار: من جوّه/قريب مفيش جسم خالص — تنت شاشة. من برّه زي ما هو، وبينهم تدرّج قصير.
+export const ZONE_VIEW = { near: 2.5, fade: 6, tintMax: 0.22 };
+
+export function zoneWallVisual(camX, camZ, zone) {
+  const r = zone && +zone.r > 0 ? +zone.r : 0;
+  if (!zone || !zone.active || !(r > 0)) return { wallVisible: false, wallOpacity: 0, tint: 0, inside: false, gap: null, dist: null };
+  const d = Math.hypot((+camX || 0) - (+zone.cx || 0), (+camZ || 0) - (+zone.cz || 0));
+  // المهم هو قربك من الحاجز نفسه (الغلاف)، مش إذا كنت جوّه الدايرة ولا برّاها:
+  // وانت بعيد في النص أو برّه بمسافة، الحاجز بيتشاف عادي زي ببجي.
+  const gap = Math.abs(d - r);
+  if (gap <= ZONE_VIEW.near) {
+    // لازق في الحاجز: مفيش جسم خالص (كان بيترسم فوق اللاعب) — تنت شاشة بداله
+    const k = gap / ZONE_VIEW.near;                    // ٠ = على الحاجز بالظبط
+    return { wallVisible: false, wallOpacity: 0,
+      tint: +(ZONE_VIEW.tintMax * (1 - 0.55 * k)).toFixed(3), inside: d <= r, gap: +gap.toFixed(2), dist: +d.toFixed(2) };
+  }
+  const k = Math.min(1, (gap - ZONE_VIEW.near) / ZONE_VIEW.fade);   // ٠ = لسه لازق، ١ = بعيد
+  return { wallVisible: true, wallOpacity: +(ZONE.wallAlpha * k).toFixed(3),
+    tint: +(ZONE_VIEW.tintMax * 0.4 * (1 - k)).toFixed(3), inside: d <= r, gap: +gap.toFixed(2), dist: +d.toFixed(2) };
+}
+
 export function blueZone() {
   return { active: ZS.active, cx: ZS.cx, cz: ZS.cz, r: ZS.r, dps: ZS.dps, phase: ZS.phase,
     shrinking: ZS.shrinking, nextIn: ZS.nextIn };
@@ -106,6 +129,24 @@ export function resetZone() {
   ZS.t0 = (typeof performance !== 'undefined' ? performance.now() : Date.now());
   if (ZS.mesh) ZS.mesh.visible = false;
   if (ZS.ring) ZS.ring.visible = false;
+  try { setZoneTint(0); } catch (e) {}
+}
+
+const ZT = { el: null };
+function zoneTint() {
+  if (ZT.el || typeof document === 'undefined' || !document.body) return ZT.el;
+  const d = document.createElement('div');
+  d.id = 'bz-tint';
+  d.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;transition:opacity .25s linear;'
+    + 'background:radial-gradient(ellipse at center,#2f8cff1a 0%,#2f8cff8c 100%)';
+  try { document.body.appendChild(d); ZT.el = d; } catch (e) { return null; }
+  return d;
+}
+function setZoneTint(v) {
+  const el = zoneTint();
+  if (!el) return;
+  const o = Math.max(0, Math.min(1, +v || 0)).toFixed(3);
+  if (el.style.opacity !== o) el.style.opacity = o;
 }
 
 function zoneMesh(ctx) {
@@ -149,7 +190,7 @@ function tickZone(dt, ctx, now) {
   { const per = ZONE.shrinkS + ZONE.holdS;
     const into = (sec - ZONE.startS) - Math.floor(Math.max(0, sec - ZONE.startS) / per) * per;
     ZS.nextIn = z.active ? Math.max(0, z.shrinking ? (ZONE.shrinkS - into) : (per - into)) : Math.max(0, ZONE.startS - sec); }
-  if (!z.active) { if (ZS.mesh) ZS.mesh.visible = false; return; }
+  if (!z.active) { if (ZS.mesh) ZS.mesh.visible = false; setZoneTint(0); return; }
 
   // الحاجز الأزرق الشفاف
   const m = zoneMesh(ctx);
@@ -157,8 +198,21 @@ function tickZone(dt, ctx, now) {
     m.visible = true;
     m.position.set(ZS.cx, ZONE.wallH * 0.5 - 1, ZS.cz);
     m.scale.set(z.r, 1, z.r);
-    m.material.opacity = ZONE.wallAlpha;
-    if (ZS.ring) { ZS.ring.visible = true; ZS.ring.position.y = -(ZONE.wallH * 0.5 - 1) + ZONE.ringH * 0.5; ZS.ring.material.opacity = ZONE.ringAlpha; }
+    const cam = (ctx && ctx.camera) || null;
+    const cp = cam && cam.position ? cam.position : null;
+    const vis = zoneWallVisual(cp ? cp.x : ZS.cx, cp ? cp.z : ZS.cz, { active: z.active, r: z.r, cx: ZS.cx, cz: ZS.cz });
+    // جسم الحاجز بيتقفل من جوّه، والحلقة الأرضية بتفضل (عيال الميش مش متأثرين بـmaterial.visible)
+    m.material.visible = vis.wallVisible;
+    m.material.opacity = vis.wallVisible ? vis.wallOpacity : 0;
+    setZoneTint(vis.tint);
+    if (ZS.ring) {
+      // الحلقة الأرضية نفس الحكاية: من جوّه/لازق بتبقى هي كمان حاجز بيغطّي الشاشة
+      ZS.ring.visible = true;
+      ZS.ring.position.y = -(ZONE.wallH * 0.5 - 1) + ZONE.ringH * 0.5;
+      ZS.ring.material.visible = vis.wallVisible;
+      ZS.ring.material.opacity = vis.wallVisible ? ZONE.ringAlpha : 0;
+    }
+    ZS.view = vis;
   }
 
   // ضرر بره الدايرة — على اللاعب بس (البوتات بره الحساب عشان الماتش ما يخلصش فجأة)
@@ -845,6 +899,7 @@ register('combat', {
     try { if (typeof window !== 'undefined') window.__ZONE = blueZone; } catch (e) {}
     // هوك للفرق والتشغيل: بنقدّم ساعة الماتش كأنه عدّى ثواني — عشان نختبر الدايرة من غير انتظار
     try { if (typeof window !== 'undefined') window.__ZONEWARP = (sec) => { ZS.lock = true; ZS.t0 = performance.now() - Math.max(0, +sec || 0) * 1000; return blueZone(); }; } catch (e) {}
+    try { if (typeof window !== 'undefined') window.__ZONEVIEW = () => ZS.view || null; window.__ZONE = () => blueZone(); } catch (e) {}
   },
   update(dt, now) { try { tick(dt, S_CTX, now || performance.now()); } catch (e) {} },
 });
