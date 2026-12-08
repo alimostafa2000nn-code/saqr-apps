@@ -390,9 +390,9 @@ async function startMatch(cfg){
   { const VAR_MAP = { map_valley: 3, map_coast: 4 };
     if (VAR_MAP[cfg.map]) cfg = Object.assign({}, cfg, { variant: VAR_MAP[cfg.map] });
     const _v=(cfg.variant|0);
-    /* الافتراضي بقى الوادي ٢٠٠×٢٠٠ (٣). الساحة/التدريب بس هي اللي بترجع للمقاس الصغير. */
-    const _isSmall = /arena|training|warehouse|yard/.test(String(cfg.map||''));
-    /* ٧٩٢: الافتراضي بقى الساحة (١) — الوادي مستخبي من شاشة الاختيار، ومفيش مسار بيبعت ٣. */
+    /* ٩٠٦: الافتراضي هنا ١ (الساحة)، لكن ٨٧٩ تحت بتحدد النسخة من الـid اللي اتحل،
+       فـ«العب» من غير كارت بتروح لبلدة الساحل (٤). التعليقين القديمين كانوا متضاربين
+       («الافتراضي الوادي ٣» فوق «الافتراضي الساحة ١») و`_isSmall` كان بيتحسب ومش بيتقرا. */
     NEXT_VARIANT = _v>0 ? _v : 1;
     try{ if(NEXT_VARIANT) window.__MAP_VARIANT=NEXT_VARIANT; else delete window.__MAP_VARIANT; }catch(e){} }
   /* تغيير الجودة بيتطبق هنا — أول الماتش. مفيش تبديل باسات وسط اللعب. */

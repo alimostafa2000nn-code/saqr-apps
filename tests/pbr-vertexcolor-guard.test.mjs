@@ -62,14 +62,15 @@ ok(!/bm\.vertexColors\s*=\s*true/.test(passSrc), 'جوه pass الـPBR مفيش
 ok((src.match(/geomHasColors/g) || []).length >= 2, 'geomHasColors معرّفة ومستخدمة في world.js');
 
 /* ---- ٥) نفس الفئة: ميشات مفردة تانية بتتبعت لـworldMeshes بنوع PBR ---- */
+// ميشات مفردة بتتبعت لـworldMeshes بنوع في PBR_FOR — البحث بالنص مش برقم سطر
+// (رقم السطر بيتحرك مع أي تعديل فوقه، والتيست ما ينفعش يفشل عشان كده).
 const singles = [
-  ['src/modules/economy.js', 757, 'deployCover: BoxGeometry(2.2, 1.1, 0.5) + kind sand'],
-  ['src/modules/interiors.js', 1148, 'باب: BoxGeometry(DOOR-0.12, 2.52, 0.09) + kind wood'],
+  ['src/modules/economy.js', /new THREE\.BoxGeometry\(2\.2, 1\.1, 0\.5\)[\s\S]{0,300}?userData\.kind = 'sand'/, 'deployCover: BoxGeometry(2.2, 1.1, 0.5) + kind sand'],
+  ['src/modules/interiors.js', /new THREE\.BoxGeometry\(DOOR - 0\.12, 2\.52, 0\.09\)/, 'باب: BoxGeometry(DOOR-0.12, 2.52, 0.09)'],
 ];
-for (const [f, line, label] of singles) {
-  const s = readFileSync(new URL('../' + f, import.meta.url), 'utf8').split('\n');
-  const has = /new THREE\.BoxGeometry\(/.test(s[line - 1] || '');
-  ok(has, label + ' — سطر ' + line + ' فيه BoxGeometry مباشر (يعني بلا ألوان، الجارد بيغطّيه)');
+for (const [f, re, label] of singles) {
+  const txt = readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+  ok(re.test(txt), label + ' — BoxGeometry مباشر بلا ألوان، الجارد بيغطّيه');
 }
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
