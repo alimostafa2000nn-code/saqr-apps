@@ -957,9 +957,14 @@ const SURF_FOR = {
 
 // ٧٧٤: الميه كانت بتترسم بلون الرمل (مفيش فرع ليها في applyGroundTextures) فمش باينة خالص.
 // دلوقتي: كانفس موجات أزرق + شفافية + لمعة عالية، وبيتحرك في update().
-let _waterMat = null;
-export function waterMat() {
-  if (_waterMat) return _waterMat;
+// ٨٧١: الميّة كانت مادة واحدة بـrepeat ثابت (٦٧×١٨) — ده كان مضبوط على صندوق ٢٠٠×٥٥م بس.
+// أي صندوق تاني كان بياخد نفس التكرار فبلاطته بتتمدّد: صندوق ١٢٠×٤٠ كان بيطلع ١٫٧٩×٢٫٢٢م
+// (نسبة ٠٫٨١) وصندوق ٤٠٠×٦٠ كان ٥٫٩٧×٣٫٣٣م (نسبة ١٫٧٩). دلوقتي التكرار بيتحسب من مقاس
+// الصندوق نفسه: بلاطة ٣م × ٣م على أي مقاس، ومادة لكل مقاس (الكاش بالمفتاح).
+const _waterMats = {};
+let _waterCv = null;
+function waterCanvas() {
+  if (_waterCv) return _waterCv;
   const N = 256, cv = document.createElement('canvas');
   cv.width = cv.height = N;
   const x = cv.getContext('2d');
@@ -977,18 +982,26 @@ export function waterMat() {
     x.strokeStyle = 'rgba(235,248,255,' + (0.10 + Math.random() * 0.18).toFixed(3) + ')';
     x.lineWidth = 1; x.beginPath(); x.moveTo(px, py); x.lineTo(px + 6 + Math.random() * 14, py); x.stroke();
   }
-  const t = new THREE.CanvasTexture(cv);
+  _waterCv = cv;
+  return cv;
+}
+export function waterMat(w, d) {
+  const W = Math.max(1, +w || 200), D = Math.max(1, +d || 55);
+  const rx = Math.max(1, Math.round(W / 3.0)), ry = Math.max(1, Math.round(D / 3.0));
+  const key = rx + 'x' + ry;
+  if (_waterMats[key]) return _waterMats[key];
+  const t = new THREE.CanvasTexture(waterCanvas());
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  // ٨٦١: كان repeat(2,12) — على صندوق بحر ٢٠٠×٥٥م ده بلاطة ١٠٠م × ٤٫٦م أي شد ٢١:١،
-  // والخطوط الأفقية اللي في الكانفس (٩٠ خط) كانت بتتحول لأشرطة قماش مخملية.
-  // ٦٧×١٨ = بلاطة ٢٫٩٩م × ٣٫٠٦م (نسبة ١٫٠٢ — مربعة تقريباً).
-  t.repeat.set(67, 18);
+  // ٨٦١: كان repeat(2,12) = شد ٢١:١. ٨٧١: بقى من مقاس الصندوق (بلاطة ٣م مربعة).
+  t.repeat.set(rx, ry);
+  t.userData = { tile: [Math.round(W / rx * 100) / 100, Math.round(D / ry * 100) / 100] };
   const m = new THREE.MeshStandardMaterial({
     map: t, color: 0xa8d4e8, transparent: true, opacity: 0.86,
     roughness: 0.06, metalness: 0.45, envMapIntensity: 1.7,
   });
   m.depthWrite = false;
-  _waterMat = m; S.waterMat = m;
+  m.userData.water = { w: W, d: D, rx, ry };
+  _waterMats[key] = m; S.waterMat = m; S.waterMats = _waterMats;
   return m;
 }
 
@@ -1036,7 +1049,7 @@ function applyGroundTextures(j) {
         sat: 0.15, tint: [1.68, 1.51, 1.23],
       });
     } else if (kind === 'water') {
-      m.material = waterMat();
+      m.material = waterMat(g.size && g.size[0], g.size && g.size[2]);   // ٨٧١: بمقاس الصندوق
       m.material.needsUpdate = true;
     } else if (kind === 'rock') {
       m.material.map = tex(ASSET_SURF + 'surf_stone_face.jpg', rep);
@@ -1604,14 +1617,23 @@ register('worldart', {
       for (const _m of _wm) {
         if (_m && _m.userData && _m.userData.kind === 'water') {
           _n++;
-          if (_m.material !== S.waterMat) { _m.material = waterMat(); _m.material.needsUpdate = true; }
+          let w = 200, d = 55;
+          try {
+            const gm = _m.geometry;
+            if (gm) { if (!gm.boundingBox) gm.computeBoundingBox(); const bb = gm.boundingBox;
+              if (bb) { w = (bb.max.x - bb.min.x) * Math.abs(_m.scale.x || 1); d = (bb.max.z - bb.min.z) * Math.abs(_m.scale.z || 1); } }
+          } catch (e) {}
+          const _want = waterMat(w, d);   // ٨٧١: المقاس من هندسة الميش نفسه
+          if (_m.material !== _want) { _m.material = _want; _want.needsUpdate = true; }
         }
       }
       S.waterMeshes = _n;
     }
     // ٧٧٤: حركة سطح الميه — إزاحة بطيئة على المحورين
-    if (S.waterMat && S.waterMat.map) {
-      const t = S.waterMat.map;
+    for (const _k in (S.waterMats || {})) {           // ٨٧١: كل مقاسات الميّة بتتحرك
+      const _mm = S.waterMats[_k];
+      if (!_mm || !_mm.map) continue;
+      const t = _mm.map;
       t.offset.y = (t.offset.y + 0.0016) % 1;
       t.offset.x = (t.offset.x + 0.0004) % 1;
     }
