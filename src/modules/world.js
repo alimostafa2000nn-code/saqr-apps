@@ -19,26 +19,29 @@ function noiseCanvas(base,spots,alpha,size=256){   // ٢٥٦ بدل ١٢٨: ال
   }
   return c;
 }
+// ٨٧٤: كان طوب أحمر (181,147,106) والـMAT بيضربه في 0x8f8074 → ألابيدو نهائي (96,69,45)
+// = بنّي نبيتي غامق. ده اللي كان بيخلي البلدة تبان زريبة. بقى طين/جص فاتح، التباين اتقلّم،
+// واللون بقى في MAT (مصدر واحد) مش مضروب مرتين.
 function brickCanvas(){
   const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
-  x.fillStyle='#8d7154';x.fillRect(0,0,128,128);
+  x.fillStyle='#c3b7a0';x.fillRect(0,0,128,128);
   const bh=16,bw=32;
   for(let r=0;r<8;r++)for(let col=-1;col<5;col++){
     const ox=(r%2)*bw/2;
-    const v=Math.random()*18-9;
-    x.fillStyle='rgb('+(181+v)+','+(147+v)+','+(106+v)+')';
+    const v=Math.random()*14-7;
+    x.fillStyle='rgb('+(200+v)+','+(190+v)+','+(172+v)+')';
     x.fillRect(col*bw+ox+1,r*bh+1,bw-2,bh-2);
   }
   return c;
 }
 function plankCanvas(){
   const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
-  x.fillStyle='#7a5632';x.fillRect(0,0,128,128);
+  x.fillStyle='#b9a689';x.fillRect(0,0,128,128);   // ٨٧٤: كان #7a5632 غامق
   for(let i=0;i<4;i++){
     const v=Math.random()*20-10;
-    x.fillStyle='rgb('+(154+v)+','+(111+v)+','+(67+v)+')';
+    x.fillStyle='rgb('+(188+v)+','+(170+v)+','+(146+v)+')';   // ٨٧٤: 154,111,67 ← شاحب
     x.fillRect(i*32+1,0,30,128);
-    x.strokeStyle='rgba(60,40,20,.5)';x.lineWidth=1;
+    x.strokeStyle='rgba(120,105,85,.35)';x.lineWidth=1;   // ٨٧٤: عروق أقل قتامة
     for(let g=0;g<5;g++){x.beginPath();x.moveTo(i*32+4+Math.random()*24,0);
       x.lineTo(i*32+4+Math.random()*24,128);x.stroke()}
   }
@@ -46,7 +49,7 @@ function plankCanvas(){
 }
 function metalCanvas(){
   const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
-  x.fillStyle='#8f9498';x.fillRect(0,0,128,128);
+  x.fillStyle='#a8adb2';x.fillRect(0,0,128,128);   // ٨٧٤: كان #8f9498
   for(let i=0;i<220;i++){const y=Math.random()*128;
     x.strokeStyle='rgba(255,255,255,'+(Math.random()*.12)+')';
     x.beginPath();x.moveTo(0,y);x.lineTo(128,y);x.stroke();
@@ -56,10 +59,10 @@ function metalCanvas(){
 }
 function rockCanvas(){
   const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
-  x.fillStyle='#a89a86';x.fillRect(0,0,128,128);
+  x.fillStyle='#c4baa6';x.fillRect(0,0,128,128);   // ٨٧٤: كان #a89a86
   for(let i=0;i<90;i++){
     const r=4+Math.random()*16,v=Math.random()*40-20;
-    x.fillStyle='rgba('+(168+v)+','+(154+v)+','+(134+v)+',.55)';
+    x.fillStyle='rgba('+(196+v)+','+(188+v)+','+(172+v)+',.40)';   // ٨٧٤
     x.beginPath();x.arc(Math.random()*128,Math.random()*128,r,0,6.3);x.fill();
   }
   return c;
@@ -98,11 +101,14 @@ export function mapFor(kind,rep){
 // ٧٨١: ألوان الحيطة كانت دافية ومشبّعة فكل حيطة بتبان لون واحد طيني. درجات أبرد/أفتح زي بلدات ميرامار.
 export const MAT = {
   // ٧٩٥: لوحة من فيديو ببجي (علي) — رمادي/باهت، مش مشبع
-  sand: 0xa58f66, paving: 0x9d979a, stone: 0xa09a96, mud_brick: 0x8f8074,
-  concrete: 0x8a8a84, dirt_road: 0xa08f7e, metal: 0x404755, wood: 0x7f6558,
-  rock: 0x8f8a86, water: 0x3d7d99, default: 0x8e8a82,
-  concrete_floor: 0x8b8683, brick_wall: 0x8f8074, container_blue: 0x404755, plaster_orange: 0xb07a58,
-  dirt: 0xa08f7e, paint_blue: 0x5a6470, block_beige: 0x86817a, tile_grey: 0x8b8683, paint_orange: 0xb07a58,
+  // ٨٧٤: عائلة قرية شمال-أفريقية: طين/جص/حجر مستنير — منخفض التباين، دافي، مش مشبع.
+  // قبل: الأساس كان بيضرب في تكستشر ملوّن (ضرب مرتين) فالألابيدو النهائي كان (96,69,45) لمادة
+  // mud_brick اللي هي ٦٠٪ من الحيطة في الخريطة. الأرقام في tests/wall-palette.test.mjs.
+  sand: 0xa58f66, paving: 0x9d979a, stone: 0xd2cbbd, mud_brick: 0xd9c9ae,
+  concrete: 0xc9c6bf, dirt_road: 0xa08f7e, metal: 0x8e9298, wood: 0xa88a68,
+  rock: 0xbcb4a6, water: 0x3d7d99, default: 0xcfcbc2,
+  concrete_floor: 0xbfbab0, brick_wall: 0xd9c9ae, container_blue: 0x5a6470, plaster_orange: 0xb07a58,
+  dirt: 0xa08f7e, paint_blue: 0x7d8894, block_beige: 0xcfc6b4, tile_grey: 0xbfbab0, paint_orange: 0xb07a58,
 };
 
 // ٨١٣: خامات PBR مصوّرة (ambientCG, CC0) — www/textures/pbr/<set>_<slot>.jpg

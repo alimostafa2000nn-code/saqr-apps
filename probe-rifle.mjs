@@ -27,7 +27,9 @@ const MEASFN=new Function('return ('+MEAS+')');
 const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',protocolTimeout:150000,
   args:['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader','--window-size=915,412']});
 try{
-  const p=await b.newPage(); await p.setViewport({width:915,height:412,hasTouch:true,isMobile:true});
+  const p=await b.newPage();
+  p.on('console',m=>{const t=m.text(); if(/shader|THREE|GLSL|error/i.test(t)) console.log('CONSOLE',t.slice(0,220));});
+  p.on('pageerror',e=>console.log('PAGEERR',String(e).slice(0,200))); await p.setViewport({width:915,height:412,hasTouch:true,isMobile:true});
   await p.evaluateOnNewDocument(()=>{try{localStorage.setItem('maydan_firstrun_v1',JSON.stringify({done:true,step:99}));localStorage.setItem('maydan_tutorial_v1',JSON.stringify({done:true,at:99}));localStorage.setItem('maydan_view','tps');}catch(e){}});
   await p.goto(`http://127.0.0.1:${PORT}/index.html`,{waitUntil:'domcontentloaded',timeout:50000});
   await p.waitForFunction('window.__START_MATCH',{timeout:50000,polling:300});
