@@ -1106,7 +1106,7 @@ try { window.addEventListener('charselect_change', () => { playerModelIdx = -1; 
 // الأوفست بقى بيحط المقبض في راحة الإيد: قبل كده السلاح كان سايب فراغ ٧٥ مم
 // جانب إيد مفتوحة. الأرقام دي مقاسة من هندسة السلاح نفسه (نقطة المقبض تحت
 // الماسورة عند z=+0.03 في فضاء السلاح) ومن سنتر جوانتي hand_r.
-const GUN_TUNE = { s: 1, px: 0.0858, py: 0.0263, pz: 0.0674, rx: -0.30, ry: 2.10, rz: 0.35, lift: 0.18 };
+const GUN_TUNE = { s: 1, px: 0.0858, py: 0.0263, pz: 0.0674, rx: -0.30, ry: 2.10, rz: 0.35, lift: 0.12 };
 let heldSrc = null, heldLoading = false;
 const gunWait = [];
 try { const j = localStorage.getItem('maydan_gun_tune2'); if (j) Object.assign(GUN_TUNE, JSON.parse(j)); } catch (e) {}
