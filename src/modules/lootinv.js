@@ -1117,7 +1117,9 @@ const CSS = `
 /* قائمة الغنيمة القريبة: جنب شمال فوق شريط الصحة — مش في النص.
    كانت left:50% + translateX(-50%) فوق جسم اللاعب مباشرة وبتحجب الرؤية في وضع التصويب.
    العرض ≤42vw/170px عشان مركزها يفضل بعيد عن مركز الشاشة >25% من العرض. */
-#li-near{position:absolute;left:3vmin;bottom:9vmin;transform:none;width:min(52vw,200px);display:none}
+#li-near{position:absolute;left:calc(4vmin + 22vw);bottom:9vmin;transform:none;width:min(52vw,200px);display:none}
+/* ٧٦٠ (استعجال علي): القايمة كانت على العصا تحت شمال وبتغطيها. العصا دايرة ١٩.٧vw
+   على 4vmin من الشمال، فبنقعد القايمة على يمينها (نفس الصف بس بره الدايرة) — مش فوقها. */
 #li-near .row{display:flex;align-items:center;justify-content:space-between;gap:8px;
   background:#0b0b0bd9;border:1px solid #ffffff33;border-radius:12px;padding:8px 12px;margin-bottom:5px;font-size:14px;
   pointer-events:auto}
