@@ -647,11 +647,22 @@ export function mapSizeScale(name) {
   return typeof v === 'number' ? v : null;
 }
 
-export function mapScaleFor(n) {
+/* ٩٣١: خريطة فيها بلدة مابتاخدش مقياس الميني ٦٥م. تحت ٠٫١٢ scaleTiny بتضغط الأحجام
+   كمان، وفلتر بيوت البلدة في buildMapGeometry بيتفلتر على وحدات العالم المطلقة
+   (size ≥ ٦م)، فبيرجع صفر → ctx.townHouses = [] → interiors بتقع على fallback أقرب
+   ٥ مبانٍ و٣٤ بيت بيفضلوا من غير هيكل وسقف (حلقات بارابيت والسماء جوّاها).
+   القرار: أي خريطة فيها بلدة أرضيتها ٢٠٠م، والميني بيفضل للخرايط اللي مافيهاش بلدة. */
+export function hasTownJson(j) {
+  const bs = (j && j.buildings) || [];
+  for (const o of bs) { const z = o && o.size; if (z && z[1] >= 2.6 && z[0] >= 6 && z[2] >= 6) return true; }
+  return false;
+}
+
+export function mapScaleFor(n, json) {
   if (n === null || n === undefined || n === '') return 1;
   const p = Number(n);
   if (!isFinite(p)) return 1;
-  if (p <= 6) return +(65 / 900).toFixed(4);      // الميني ٦٥م مقصود — مش بيتأثر بالأرضية
+  if (p <= 6) return +(hasTownJson(json) ? 200 / 900 : 65 / 900).toFixed(4);   // ٩٣١: بلدة = أرضية ٢٠٠م
   // أرضية ٢٠٠م: البلدة المؤلفة نصف قطرها ~٩٩م، فأي مقياس أصغر بيقصّها.
   // عدد البوتات مش المفروض يغيّر الخريطة اللي اللاعب بيشوفها (زي buildCoastMap: ٢٠٠/٩٠٠).
   return +(Math.max(200, sideForPlayers(p)) / 900).toFixed(4);   // ٩٠٠ = الخريطة الأصلية (bounds ±450)
@@ -2381,7 +2392,7 @@ export function applyMapScale(ctx) {
   const n = Number(ctx.maxPlayers);
   ctx.maxPlayers = isFinite(n) && n > 0 ? n : 20;
   const named = mapSizeScale(ctx.mapSize);
-  ctx.mapScale = named != null ? named : mapScaleFor(ctx.maxPlayers);
+  ctx.mapScale = named != null ? named : mapScaleFor(ctx.maxPlayers, ctx.mapJsonRaw);
   ctx.mapScaleFor = mapScaleFor;
   return ctx.mapScale;
 }
@@ -2705,6 +2716,15 @@ export function buildMapGeometry(ctx, j) {
       }
     }
     if (typeof window !== 'undefined') window.__TOWNHOUSE_STATS = { cand: cand.length, ordered: ordered.length, picked: picked.length, worst };
+    /* ٩٣١: لو الاختيار رجع فاضي على خريطة كان فيها بلدة، منسيبش الليستة تتفضّى —
+       بنرجع لنفس البيوت بالـid من النسخة الجديدة. العدّاد اللي بيكدب على الهندسة
+       أسوأ من مفيش عدّاد، وليستة فاضية بتشيل هيكل ٣٤ بيت. */
+    if (!picked.length && Array.isArray(ctx.townPickIds) && ctx.townPickIds.length) {
+      const byId = new Map(((j.buildings) || []).map(o => [o.id, o]));
+      for (const id of ctx.townPickIds) { const o = byId.get(id); if (o) picked.push(o); }
+      try { console.warn('[world] town pick empty at scale ' + ctx.mapScale + ' — رجعنا ' + picked.length + ' بيت بالـid'); } catch (e) {}
+    }
+    if (picked.length) ctx.townPickIds = picked.map(o => o.id);
     ctx.townHouses = picked.map(o => ({
       id: o.id, x: o.position[0], z: o.position[2], w: o.size[0], d: o.size[2], h: o.size[1],
       r: (o.rotation_y || 0) * Math.PI / 180, mat: o.material
