@@ -20,8 +20,10 @@ ok(/const tv = vertexTintRGB\(_b, tint\);/.test(src) && /col\[i \* 3\] = _f \* t
 ok(/shade == null \|\| !\(shade > 0\)\) \? 1 : shade/.test(src),
   'الغمق الاختياري (shade) بيتضرب في نفس المعامل، والافتراضي ١');
 ok(!/col\[i \* 3\] = c\.r \* _f/.test(src), 'لون المادة مابقاش بيتضرب في الفيرتكس');
-ok(/const bm = nm\.clone\(\);\s*\n\s*bm\.vertexColors = true;/.test(src),
-  'نسخة PBR للميش المدمج مفعّل عليها vertexColors (وإلا التظليل ميت في مسار اللعبة)');
+// ٩٠٢: كان بيفرض `= true` على العمى. النية صحيحة (المدمج لازم يفضل عنده تظليل تلامس)،
+// بس الميش المفرد مالوش color attribute فالشيدر بيقري صفر → أسود. الشرط بقى وجود الأتربيوت.
+ok(/const bm = nm\.clone\(\);\s*\n\s*bm\.vertexColors = geomHasColors\(m\.geometry\);/.test(src),
+  'نسخة PBR للميش المدمج: vertexColors بشرط وجود color attribute (تظليل التلامس شغال، والساتر المفرد مش أسود)');
 ok(/m\.material = bm/.test(src), 'الميش بياخد النسخة المفعّلة');
 ok(!/new THREE\.BoxGeometry\(w, h, d,/.test(src), 'الهندسة ما اتغيرتش (نفس BoxGeometry من غير تقسيم)');
 ok(/vertexColors: true/.test(src), 'الـvertexColors لسه مفعّل على المواد المجمّعة');

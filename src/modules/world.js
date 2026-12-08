@@ -210,6 +210,13 @@ function pbrTextures(kind) {
   if (cfg.metalMap) o.metal = mk('metal', false);
   PBR_CACHE[kind] = o; return o;
 }
+// ٩٠٢: vertexColors بس لو الجيومتري فيه color attribute فعلًا. الميش المفرد اللي بيتعمل مباشر
+// (زي ساتر economy.deployCover: BoxGeometry ٢٫٢×١٫١×٠٫٥) مالوش ألوان، والشيدر بيقري (٠٬٠٬٠)
+// فالألابيدو = تكستشر × صفر = شريط أسود. الميشات المدمجة كلها عندها الأتربيوت من push.
+export function geomHasColors(geom) {
+  try { return !!(geom && typeof geom.getAttribute === 'function' && geom.getAttribute('color')); } catch (e) { return false; }
+}
+
 export function pbrMaterial(kind) {
   if (PBR_ON !== true || PBR_MISS[kind]) return null;
   const p = pbrTextures(kind); if (!p) return null;
@@ -2727,7 +2734,7 @@ export function buildMapGeometry(ctx, j) {
       // ٨٨٩: والأرض/الطرق كمان بتاخد clone، عشان repeat يتبلّط كل ٥م (كان repeat=1 على أرض ٢٠٠م).
       if (nm) {
         const bm = nm.clone();
-        bm.vertexColors = true;
+        bm.vertexColors = geomHasColors(m.geometry);   // ٩٠٢: مش true على العمى — الميش المفرد مالوش ألوان
         if (GRIME_KINDS[k] && !(m.userData && m.userData.ground)) grimeHook(bm);   // ٨٩٤: نفس الهوك على مسار PBR
         // ٨٨٨: الـUV بقى بالمتر في الميش المدمج، فتكستشر الحيطة repeat = 1
         for (const slot of ['map', 'normalMap', 'roughnessMap']) {
