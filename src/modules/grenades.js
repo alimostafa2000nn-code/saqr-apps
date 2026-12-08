@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { register, EV, emit, on, get } from '../shared.js';
 import { play, preload } from '../audio.js';
+import * as IMPACT from './impactfx.js';
 
 const GRAV = -24, SPEED = 17, UP = 5.2, REST = 0.34, EYE = 1.7;
 
@@ -188,6 +189,7 @@ function explodeAt(p, spec) {
   const t = spec || TYPES.frag;
   const TF = teamFilter((spec && spec.team !== undefined) ? spec.team : null);
   try { play('explosions/explosion_1.ogg', { vol: 1, rate: 0.94 + Math.random() * 0.12 }); } catch (e) {}
+  try { IMPACT.playImpactAt(p, 1); } catch (e) {}   // ٩:٣٦ صوت الاصطدام بالسطح تحت الانفجار (غير صوت الانفجار فوق) — خامة الأرض من راي كاست لتحت، وإلا concrete
   fxSprite(p, { s0: 1.2, s1: 6.0, color: 0xffe08a, life: 240, opacity: 1.0, additive: true, rise: 0 });
   fxSprite(p, { s0: 0.9, s1: 5.0, color: 0xff7a1f, life: 480, opacity: 0.9, additive: true, rise: 0.5 });
   for (let i = 0; i < 6; i++) {
