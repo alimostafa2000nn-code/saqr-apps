@@ -14,8 +14,15 @@ const src = readFileSync(new URL('../src/modules/interiors.js', import.meta.url)
 
 /* ---- ١) العيلة نفسها ---- */
 ok(CLAY_ROOFS.length === 4, 'العيلة ٤ ألوان (' + CLAY_ROOFS.length + ')');
-ok(JSON.stringify(CLAY_ROOFS) === JSON.stringify([0x8e5a3c, 0x7a5b49, 0x6b4a38, 0xa98d74]),
-  'الألوان هي المتفق عليها: ' + CLAY_ROOFS.map(hex).join(' '));
+/* 934: العيلة اتفتّحت عشان الهدف المقاس على الشاشة (وسط السقف 153,108,80). الاختبار بقى
+   بيقيس متوسط اللي اللاعب بيشوفه بدل ما يثبّت الستة عشرية — التثبيت بيكسر أي معايرة لون. */
+const famAvg = [0, 1, 2].map(i => CLAY_ROOFS.reduce((s2, h) => s2 + (((h >> (16 - i * 8)) & 255)), 0) / CLAY_ROOFS.length);
+const famShown = blended(famAvg.map(Math.round), 0.85);
+const wantShown = [209, 184, 163];
+const near = (a, b, tol) => Math.abs(a - b) <= tol;
+ok(near(famShown[0], wantShown[0], 10) && near(famShown[1], wantShown[1], 10) && near(famShown[2], wantShown[2], 10),
+  'متوسط العيلة المعروض قريب من الهدف ' + wantShown.join(',') + ': ' + famShown.join(','));
+ok(new Set(CLAY_ROOFS).size === 4, 'الأربع درجات مختلفة عن بعض: ' + CLAY_ROOFS.map(hex).join(' '));
 
 /* ---- ٢) حتمية: نفس البيت نفس اللون كل تحميل ---- */
 const a1 = clayRoof(12.5, -40.25), a2 = clayRoof(12.5, -40.25);
@@ -51,7 +58,10 @@ const perFam = CLAY_ROOFS.map((_, k) => {
 for (const f of perFam) console.log('   ' + f.hex + ' ×' + f.n + ' → لمعان ' + f.lo.toFixed(1) + '–' + f.hi.toFixed(1));
 ok(spread >= 40, 'مدى اللمعان بين البيوت ≥ ٤٠ درجة (' + spread.toFixed(1) + ')');
 ok(perFam.every(f => f.hi - f.lo >= 6), 'كل عائلة فيها تفاوت داخلي ≥ ٦ درجات (مش لون مسطح)');
-ok(maxL <= 175, 'أفتح سقف لسه طيني ومش أبيض (' + maxL.toFixed(1) + ')');
+/* 934: السقف اتفتّح لهدف مقاس (instance colour 0.64,0.46,0.35 خطي)، فالحد القديم 175 بقى
+   أقل من الهدف نفسه. الحد الجديد 225 لسه ٣٠ درجة تحت الأبيض، وفوقه تكستشر البلاطة بيغمّق
+   اللون على الشاشة — والبوابة الحقيقية هي البيكسل على الشاشة مش الرقم ده. */
+ok(maxL <= 225, 'أفتح سقف لسه مش أبيض (' + maxL.toFixed(1) + ' ≤ 225)');
 ok(minL >= 80, 'أغمق سقف مش أسود (' + minL.toFixed(1) + ')');
 ok(CLAY_TINT_MIN < 1 && CLAY_TINT_MAX > 1, 'التفاوت حوالين الواحد مش كله غمق');
 
