@@ -260,7 +260,7 @@ try {
       const sc = window.__WS || (window.__CAMOBJ && window.__CAMOBJ.parent) || null;
       if (!sc) return { err: 'no scene' };
       const PREF = ['char_', 'wpn_', 'in_', 'veh_', 'wa_', 'env_', 'map_', 'bot_', 'fp_', 'loot_'];
-      const sum = {}; const noPrefix = {}; let total = 0, meshes = 0, casters = 0, casterTri = 0;
+      const sum = {}; const noPrefix = {}; const npx = {}; let total = 0, meshes = 0, casters = 0, casterTri = 0;
       const triOf = (o) => { const g = o.geometry; if (!g) return 0; const t = g.index ? g.index.count / 3 : ((g.attributes && g.attributes.position) ? g.attributes.position.count / 3 : 0); return t * (o.isInstancedMesh ? (o.count || 1) : 1); };
       sc.traverse(o => {
         if (!o.isMesh && !o.isInstancedMesh) return;
@@ -273,9 +273,13 @@ try {
         const k = hit || 'NOPREFIX';
         sum[k] = sum[k] || { tri: 0, n: 0 };
         sum[k].tri += t; sum[k].n++;
-        if (!hit) { const k2 = nm || '(unnamed)'; noPrefix[k2] = (noPrefix[k2] || 0) + t; }
+        if (!hit) { const k2 = nm || '(unnamed)'; noPrefix[k2] = (noPrefix[k2] || 0) + t;
+          npx[k2] = npx[k2] || { tri: 0, n: 0, x: null, z: null, y: null, r: null };
+          const rec = npx[k2]; rec.tri += t; rec.n++;
+          if (rec.x === null) { const e = o.matrixWorld.elements; rec.x = Math.round(e[12]); rec.y = Math.round(e[13]); rec.z = Math.round(e[14]);
+            const gg = o.geometry; let rr = null; if (gg) { if (!gg.boundingSphere) { try { gg.computeBoundingSphere(); } catch (err) {} } rr = gg && gg.boundingSphere ? gg.boundingSphere.radius : null; } rec.r = rr === null ? null : Math.round(rr * 10) / 10; } }
       });
-      const top = Object.entries(noPrefix).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, v]) => ({ k: k.slice(0, 40), tri: v }));
+      const top = Object.entries(noPrefix).sort((a, b) => b[1] - a[1]).slice(0, 20).map(([k]) => ({ k: k.slice(0, 34), tri: npx[k].tri, n: npx[k].n, x: npx[k].x, y: npx[k].y, z: npx[k].z, r: npx[k].r }));
       const rows = Object.entries(sum).sort((a, b) => b[1].tri - a[1].tri).map(([k, v]) => ({ k, tri: v.tri, n: v.n }));
       return { meshes, casters, casterTri, total, rows, top };
     });
