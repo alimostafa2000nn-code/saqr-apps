@@ -609,6 +609,23 @@ function envPump() {
   if (typeof setTimeout === 'function') setTimeout(step, 0); else step();
 }
 
+/* ٩٨١: UV بالـbox projection — كل فيرتكس بياخد إحداثي من المستوى اللي نورمهال أكتر مايل عليه،
+   بالمتر الحقيقي مقسوم على مقاس التكسيل. مفيش تشويه على الحيطان الرأسية ولا على الأسطح الأفقية،
+   ومحتاجش TEXCOORD_0 من الـGLB. */
+const ENV_UV_TILE = 1.6;
+function _boxUV(g, tile) {
+  const p = g.attributes.position, n = g.attributes.normal;
+  const cnt = p.count, uv = new Float32Array(cnt * 2);
+  for (let i = 0; i < cnt; i++) {
+    const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i));
+    let u, v;
+    if (ay >= ax && ay >= az) { u = p.getX(i); v = p.getZ(i); }        // سقف/أرضية
+    else if (ax >= az) { u = p.getZ(i); v = p.getY(i); }               // حيطة على المحور X
+    else { u = p.getX(i); v = p.getY(i); }                             // حيطة على المحور Z
+    uv[i * 2] = u / tile; uv[i * 2 + 1] = v / tile;
+  }
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+}
 /* ٩٦٣: أصول البيئة (GLB) من meta.env_props — كل أصل بيتدمج في ميش واحد (draw call واحد)،
    قاعدته بتتحط على الأرض من الـbbox الحقيقي، وبيتسجّل صندوق تصادم في ctx.boxes. */
 /* ٩٧٩: LOD للأصول الثقيلة — تجميع رؤوس على شبكة (vertex clustering)، بلا مكتبات وبتنفّذ
@@ -725,8 +742,18 @@ function buildEnvProps(ctx, group) {
             g.applyMatrix4(o.matrixWorld);
             for (const k of Object.keys(g.attributes)) if (!/^(position|normal|uv)$/.test(k)) g.deleteAttribute(k);
             if (!g.attributes.normal) g.computeVertexNormals();
-            if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
-            geoms.push(g); mats.push(o.material);
+            /* ٩٨١: البديل القديم كان بيحطّ uv كله أصفار (texel واحد) — فكل prim من غير UV
+               بيترسم بلون مسطّح واحد مهما كانت خامته: ده اللي كان بيخلّي المصنع والمخزن
+               كتلة رمادية من غير أي تفاصيل سطح. بقى box projection من الموضع في العالم
+               (الـgeometry متحوّلة بالـmatrixWorld قبل السطر ده) بمعدّل ENV_UV_TILE متر للتكسيل،
+               فالتكسيل ثابت على أي سطح مهما كان مقاس المبنى. */
+            if (!g.attributes.uv) _boxUV(g, ENV_UV_TILE);
+            geoms.push(g);
+            const _mm = o.material;
+            if (_mm && !Array.isArray(_mm) && _mm.map) {
+              if (_mm.map.wrapS !== THREE.RepeatWrapping) { _mm.map.wrapS = _mm.map.wrapT = THREE.RepeatWrapping; _mm.map.needsUpdate = true; }
+            }
+            mats.push(o.material);
           });
           if (geoms.length > 1) {
             const anyIndexed = geoms.some(g => g.index);
