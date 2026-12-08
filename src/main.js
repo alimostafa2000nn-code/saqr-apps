@@ -1447,6 +1447,7 @@ function step(dt){
         const spd = (pm.userData.spd = Math.hypot(P.x - _ox, P.z - _oz) / Math.max(dt, 1e-3));
         let want = 'idle';
         if (P.dead) want = 'death';
+        else if (P.prone) want = 'prone_idle';
         else if (P.crouch) want = spd > 0.5 ? 'crouch_walk' : 'crouch_idle';
         else if (P.ads) want = 'aim';
         else if (spd > 3.2) want = 'run';

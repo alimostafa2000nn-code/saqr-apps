@@ -64,6 +64,47 @@ function breathe(base, k) {
   return o;
 }
 
+/* ---------- الوضعيات الأرضية: قعود · زحف قعود · انبطاح ----------
+   نفس أسماء الكليبات اللي main.js بيطلبها (crouch_idle / crouch_walk) + prone_idle.
+   اصطلاح الإشارات من emotes.js: thigh_* x موجب يرفع الفخذ لقدام، shin_* x سالب
+   يثني الركبة، chest/spine x موجب ميل لقدام، head x موجب يوطّي الراس.
+   الجذر بينزل لوحده مع الوضعية (player.js: P.y = ارتفاع العين ١٫٧ / ١٫١٥ / ٠٫٥٥)
+   فالكليب بيقفل الفرق بانثناء الرجلين — مش بتحريك الشخصية لتحت. */
+const CROUCH_BASE = {
+  hips: [5, 0, 0],
+  thigh_l: [58, 0, 5], shin_l: [-104, 0, 0], foot_l: [46, 0, 0],
+  thigh_r: [58, 0, -5], shin_r: [-104, 0, 0], foot_r: [46, 0, 0],
+  spine: [5, 0, 0], chest: [10, 0, 0], head: [-10, 0, 0],
+  upperarm_l: [8, 0, -64], forearm_l: [44, 0, 0], hand_l: [0, 0, 6],
+  upperarm_r: [8, 0, 64], forearm_r: [52, 0, 0], hand_r: [0, 0, -6],
+};
+
+/* زحف القعود: نفس القعود بس الرجلين بتتبادل. الأرجل بتتحرك والفخذ بيتقدم
+   والفخذ التاني بيتراجع، والجسم بيعلى وينزل ٢° بس عشان ميبقاش آلي. */
+function crouchStep(k) {
+  const o = {};
+  for (const b in CROUCH_BASE) o[b] = CROUCH_BASE[b].slice();
+  o.thigh_l = [58 + 14 * k, 0, 5];
+  o.thigh_r = [58 - 14 * k, 0, -5];
+  o.shin_l = [-104 + 10 * k, 0, 0];
+  o.shin_r = [-104 - 10 * k, 0, 0];
+  o.chest = [10 - 1.5 * Math.abs(k), 0, 0];
+  return o;
+}
+
+/* انبطاح: الجسم بينام أفقي. الـhips بيلف لقدام ~٧٨° والفخذين بيرجعوا للخلف
+   عشان الرجلين تفضل ممدودة على الأرض، والراس بتترفع عشان يبص لقدام. */
+const PRONE_BASE = {
+  hips: [82, 0, 0],
+  /* الفخذ تابع للـhips، فلازم يرجع بمقدار لف الـhips نفسه عشان الرجلين
+     تفضل ممدودة على الأرض بدل ما تقف عمودي. */
+  thigh_l: [8, 0, 8], shin_l: [-10, 0, 0], foot_l: [40, 0, 0],
+  thigh_r: [8, 0, -8], shin_r: [-10, 0, 0], foot_r: [40, 0, 0],
+  spine: [4, 0, 0], chest: [-6, 0, 0], head: [-52, 0, 0],
+  upperarm_l: [-8, 0, -66], forearm_l: [46, 0, 0], hand_l: [0, 0, 6],
+  upperarm_r: [-8, 0, 66], forearm_r: [54, 0, 0], hand_r: [0, 0, -6],
+};
+
 export const POSES = {
   idle: {
     ar: 'وقوف',
@@ -74,6 +115,37 @@ export const POSES = {
       [1.8, breathe(IDLE_BASE, 0.15)],
       [2.6, breathe(IDLE_BASE, 0.75)],
       [3.2, IDLE_BASE],
+    ],
+  },
+  crouch_idle: {
+    ar: 'قعود',
+    dur: 2.6,
+    keys: [
+      [0.0, CROUCH_BASE],
+      [0.9, breathe(CROUCH_BASE, 1)],
+      [1.7, breathe(CROUCH_BASE, 0.2)],
+      [2.6, CROUCH_BASE],
+    ],
+  },
+  crouch_walk: {
+    ar: 'زحف قعود',
+    dur: 0.8,
+    keys: [
+      [0.0, crouchStep(1)],
+      [0.2, crouchStep(0)],
+      [0.4, crouchStep(-1)],
+      [0.6, crouchStep(0)],
+      [0.8, crouchStep(1)],
+    ],
+  },
+  prone_idle: {
+    ar: 'انبطاح',
+    dur: 2.8,
+    keys: [
+      [0.0, PRONE_BASE],
+      [1.0, breathe(PRONE_BASE, 0.8)],
+      [1.9, breathe(PRONE_BASE, 0.15)],
+      [2.8, PRONE_BASE],
     ],
   },
 };
