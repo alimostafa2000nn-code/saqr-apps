@@ -13,7 +13,8 @@ test('خامة PBR بخرائط بتفضل زي ما هي بعد styleGun', () =
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(), mat);
   const root = new THREE.Group(); root.add(mesh);
   styleGun(root, null);
-  assert.equal(mesh.material, mat, 'الخامة اتستبدلت — خرائط الموديل ضاعت');
+  /* الخامة بقت نسخة لكل ميش (عشان الخشونة تتغيّر بالجزء) — المهم الخرائط نفسها */
+  assert.equal(mesh.material.map, map, 'خريطة اللون ضاعت');
   assert.equal(mesh.material.map, map);
   assert.equal(mesh.material.map.colorSpace, THREE.SRGBColorSpace, 'map لازم sRGB');
   assert.equal(mesh.material.normalMap, nm);

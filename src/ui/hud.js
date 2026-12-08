@@ -27,13 +27,13 @@ try { const _v = localStorage.getItem('maydan_view'); if (_v === 'tps' || _v ===
 /* ===== مواقع ببجي موبايل (نسبة من عرض×ارتفاع الشاشة) — كل أرقام الـHUD في مكان واحد =====
    المصدر: جدول المرجع المبني على فريمات ببجي. تعديل هنا بس، مفيش أرقام مبثوثة تحت. */
 const L = {
-  stance: { d: 5.97, y: 91, prone: 68, crouch: 76, jump: 84 },   // صف أفقي: ٦٥–٩٣٪ × ٨٨–٩٤٪
-  inv:    { cx: 11, cy: 90, d: 8 },                                // ٨–١٤٪ × ٨٦–٩٤٪
+  stance: { d: 4.7, y: 92.7, yj: 70.5, prone: 94.7, crouch: 84.5, jump: 96.3 },   // صف أفقي: ٦٥–٩٣٪ × ٨٨–٩٤٪
+  inv:    { cx: 7.1, cy: 91.2, d: 7.6 },                                // ٨–١٤٪ × ٨٦–٩٤٪
   med:    { cx: 47, cy: 91, d: 12 },                               // ٤٠–٥٤٪ × ٨٥–٩٧٪
   map:    { x: 84, y: 5.5, w: 16, h: 17.5 },                       // ٨٤–١٠٠٪ × ٥٫٥–٢٣٪
-  comp:   { x: 34, w: 37, h: 5.5 },                                // ٣٤–٧١٪ × ٠–٥٫٥٪
-  slots:  { x: 55, y: 83 },                                        // بلوك السلاح ٥٥–٧٥٪ × ٨٣–٩٦٪
-  ammo:   { x: 55, y: 88.5, w: 11 },                               // تحت السلوتات، مش على صف القفز
+  comp:   { x: 30.55, w: 38.9, h: 4.6 },   // المرجع: مركز ٥٠٪ بالظبط · عرض ٣٨٫٩٪ = ٤٩٨px في ١٢٨٠
+  slots:  { x: 37.3, y: 90.3 },   // العرض ١١vw → المركزين ٤٢٫٨ و٥٥٫٩ على ٩٢٫٦                                        // بلوك السلاح ٥٥–٧٥٪ × ٨٣–٩٦٪
+  ammo:   { x: 33.5, y: 91.6, w: 11 },   // المرجع: مركز ٣٩٪ على ٩٤٫٣٪                               // تحت السلوتات، مش على صف القفز
 };
 const CSS = `@font-face{font-family:'Teko';src:url('assets/fonts/Teko-500.woff2') format('woff2');font-weight:400 700;font-display:swap}
 @font-face{font-family:'Almarai';src:url('assets/fonts/Almarai-700.woff2') format('woff2');font-weight:700;font-display:swap}
@@ -70,7 +70,7 @@ position:fixed;inset:0;pointer-events:none;z-index:6;font-family:'Cairo',system-
 #ph-kf .row i.hs::before{content:"";position:absolute;inset:.42vmin;border-radius:50%;background:#ff6a4a}
 #ph-w2{margin-top:.5vmin;font:700 2.2vmin/1.15 'Cairo',system-ui;color:#ffffff8f;display:flex;align-items:center;gap:.6vmin;justify-content:center}
 #ph-w2 b{color:#ffffffb0;font-weight:800}
-#ph-zone{position:absolute;left:50%;top:22.4vmin;transform:translateX(-50%);width:46vmin;display:none;align-items:center;justify-content:center;gap:1vmin;background:#1b4fd8e0;border:1px solid #7fa6ff99;border-radius:9px;padding:.8vmin 1.4vmin;font:700 2vmin/1.25 'Cairo',system-ui;color:#fff;text-shadow:0 1px 3px #000a;box-shadow:0 2px 10px #0006}
+#ph-zone{position:absolute;left:50%;top:22.4vmin;transform:translateX(-50%);width:46vmin;display:none;align-items:center;justify-content:center;gap:1vmin;background:#1b4fd8e0;border:1px solid #7fa6ff99;border-radius:9px;padding:.8vmin 1.4vmin;font:800 2.9vmin/1.3 'Cairo',system-ui;color:#fff;text-shadow:0 1px 3px #000a;box-shadow:0 2px 10px #0006}
 #ph-zone.on{display:flex}
 #ph-zone .zt{opacity:.95}
 /* وضع النار بقى مكتوب تحت الذخيرة — الشريحة العايمة اتشالت */
@@ -78,7 +78,7 @@ position:fixed;inset:0;pointer-events:none;z-index:6;font-family:'Cairo',system-
 /* نمط النار (ببجي): زرار صغير فوق زرار النار — بيدور بين الأنماط المتاحة، وبيختفي لو السلاح مالوش غير نمط واحد */
 body #wpnfm{position:fixed!important;left:80.6vw!important;right:auto!important;top:47.4vh!important;bottom:auto!important;display:none!important;align-items:center!important;justify-content:center!important;gap:.7vw!important;height:6.6vh!important;box-sizing:border-box!important;padding:0 1.1vw!important;border-radius:5px!important;background:#00000059!important;border:1px solid #ffffff33!important;color:#fff!important;font-size:0!important;line-height:0!important;direction:rtl!important;z-index:8!important;touch-action:manipulation!important;user-select:none!important;-webkit-user-select:none!important;font-family:'Teko','Almarai',system-ui!important;transition:transform .07s ease!important}
 body #wpnfm.on{display:flex!important}
-body #wpnfm b{font:800 2.8vh/1 'Teko','Almarai',system-ui!important;color:#fff!important;text-shadow:0 1px 2px #000!important;white-space:nowrap!important;letter-spacing:.2px!important}
+body #wpnfm b{font:800 3.5vh/1 'Almarai','Cairo',system-ui!important;color:#fff!important;text-shadow:0 1px 2px #000!important;white-space:nowrap!important;letter-spacing:.2px!important}
 body #wpnfm::before{content:"";flex:none;width:2.3vh;height:2.3vh;background-repeat:no-repeat;background-position:center;background-size:100% 100%;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'><path d='M6 .9 8.7 3.6v7.5H3.3V3.6z' fill='%23fff'/></svg>")}
 body #wpnfm:active{transform:scale(.94)!important;background:#ffffff26!important}
 html.lefty body #wpnfm{left:auto!important;right:80.6vw!important}
@@ -176,16 +176,16 @@ html.lefty #ph-fl{right:33vmin;left:auto}
 /* ميني-ماب فوق يمين */
 #ph #ph-map{left:${L.map.x}%!important;right:auto!important;top:${L.map.y}vh!important;width:${L.map.w}vw!important;height:${L.map.h}vh!important;border-radius:6px!important;border:1px solid #ffffff2e!important;box-shadow:0 0 0 1px #00000055!important;overflow:hidden!important}
 /* بوصلة فوق نص */
-#ph #ph-comp{top:0!important;left:${L.comp.x}%!important;transform:none!important;width:${L.comp.w}vw!important;height:${L.comp.h}vh!important}
+#ph #ph-comp{top:.7vh!important;left:${L.comp.x}%!important;transform:none!important;width:${L.comp.w}vw!important;height:${L.comp.h}vh!important}
 #ph #ph-time{right:auto!important;left:50%!important;transform:translateX(-50%)!important;top:5vh!important;font-size:2.2vh!important}
 /* ذخيرة تحت يمين */
 #ph #ph-ammo{left:${L.ammo.x}vw!important;right:auto!important;top:${L.ammo.y}vh!important;bottom:auto!important;min-width:0!important;padding:0!important;text-align:right!important;align-items:flex-end!important;background:none!important;border:0!important;gap:0!important}
 #ph #ph-ammo svg,#ph #ph-ammo img{display:none!important}
 #ph #ph-mag{font:800 5.4vh/1 'Teko','Almarai',system-ui!important;color:#fff!important;text-shadow:0 2px 0 #000,0 0 8px #000b!important}
-#ph #ph-wn{font:700 1.7vh/1 'Teko','Almarai',system-ui!important;color:#fff!important;text-shadow:0 1px 0 #000!important;margin-top:.3vh!important;opacity:.95!important}
+#ph #ph-wn{display:none!important;font:700 1.7vh/1 'Teko','Almarai',system-ui!important;color:#fff!important;text-shadow:0 1px 0 #000!important;margin-top:.3vh!important;opacity:.95!important}
 #ph #ph-w2{font:700 1.5vh/1 'Teko','Almarai',system-ui!important;color:#ffffffb0!important;max-width:20vw!important;overflow:hidden!important;white-space:nowrap!important;text-overflow:ellipsis!important}
 /* خانتين السلاح فوق الذخيرة على اليمين (ببجي) */
-#ph #ph-slots{left:${L.slots.x}vw!important;right:auto!important;top:${L.slots.y}vh!important;bottom:auto!important;flex-direction:row!important;gap:.9vw!important}
+#ph #ph-slots{left:${L.slots.x}vw!important;right:auto!important;top:${L.slots.y}vh!important;bottom:auto!important;flex-direction:row!important;gap:2.1vw!important}
 #ph #ph-slots .sl{width:11vw!important;height:4.6vh!important;border-radius:5px!important;font:800 2.4vh/1 'Teko','Almarai',system-ui!important;background:#00000059!important;border:1px solid #ffffff2e!important}
 #ph #ph-slots .sl{position:relative!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:.4vw!important}
 #ph #ph-slots .sl .sico{display:block;width:auto;height:2.4vh;line-height:0}
@@ -196,10 +196,12 @@ html.lefty #ph-fl{right:33vmin;left:auto}
 #ph #ph-sl2{display:none!important}
 /* قوس أزرار الحركة على اليمين: قفز أعلى النار، وانحناء وانبطاح شماله لفوق */
 #ph #ph-move{position:absolute!important;left:auto!important;right:0!important;top:0!important;width:0!important;height:0!important}
-#ph #ph-a-jump,#ph #ph-a-throw,#ph #ph-a-use,#ph #ph-a-crouch,#ph #ph-a-prone{position:fixed!important;border-radius:50%!important;background:#0000008c!important;border:1px solid #ffffff40!important;box-shadow:0 1px 4px #0006!important;display:flex!important;align-items:center!important;justify-content:center!important}
-#ph #ph-a-jump{left:${L.stance.jump}%!important;right:auto!important;top:${L.stance.y}%!important;width:${L.stance.d}vh!important;height:${L.stance.d}vh!important;transform:translate(-50%,-50%)!important}
-#ph #ph-a-crouch{left:${L.stance.crouch}%!important;right:auto!important;top:${L.stance.y}%!important;width:${L.stance.d}vh!important;height:${L.stance.d}vh!important;transform:translate(-50%,-50%)!important}
-#ph #ph-a-prone{left:${L.stance.prone}%!important;right:auto!important;top:${L.stance.y}%!important;width:${L.stance.d}vh!important;height:${L.stance.d}vh!important;transform:translate(-50%,-50%)!important}
+#ph #ph-a-jump,#ph #ph-a-throw,#ph #ph-a-use,#ph #ph-a-crouch,#ph #ph-a-prone{position:fixed!important;border-radius:50%!important;background:#00000080!important;border:1px solid #ffffffa6!important;box-shadow:0 1px 4px #0006!important;display:flex!important;align-items:center!important;justify-content:center!important}
+#ph #ph-a-jump{left:${L.stance.jump}%!important;right:auto!important;top:${L.stance.yj}%!important;width:${L.stance.d}vw!important;height:${L.stance.d}vw!important;transform:translate(-50%,-50%)!important}
+#ph #ph-a-crouch{left:${L.stance.crouch}%!important;right:auto!important;top:${L.stance.y}%!important;width:${L.stance.d}vw!important;height:${L.stance.d}vw!important;transform:translate(-50%,-50%)!important}
+/* الأيقونة÷الدايرة من شيت المرجع: إنفنتوري ٦٤٫٩٪ */
+#ph #ph-a-inventory svg{width:64.9%!important;height:64.9%!important}
+#ph #ph-a-prone{left:${L.stance.prone}%!important;right:auto!important;top:${L.stance.y}%!important;width:${L.stance.d}vw!important;height:${L.stance.d}vw!important;transform:translate(-50%,-50%)!important}
 #ph #ph-a-jump.on,#ph #ph-a-crouch.on,#ph #ph-a-prone.on,#ph-autorun.run{border-color:#d8b45a!important;background:#d8b45a30!important;color:#ffd76a!important;box-shadow:0 0 0 1px #d8b45a66 inset,0 0 8px #d8b45a44!important}
 /* زرار الجري التلقائي جنب العصا (ببجي): بيدوس عليه فيشتغل/يقف، وبيتلوّن لما شغال */
 #ph-autorun{position:fixed;left:24.2vw;top:47.6vh;width:7.4vh;height:7.4vh;border-radius:50%;background:#00000059;border:1px solid #ffffff33;display:none;align-items:center;justify-content:center;pointer-events:auto;z-index:45;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform .07s ease}
@@ -210,7 +212,7 @@ html.lefty #ph-fl{right:33vmin;left:auto}
 #ph #ph-a-throw{left:55.5vw!important;right:auto!important;top:52vh!important;width:9.5vh!important;height:9.5vh!important}
 /* الشنطة على الحرف الشمال فوق العصا، والدوا/القنبلة شمال النار */
 #ph #ph-aux{position:fixed!important;left:0!important;top:0!important;width:0!important;height:0!important;display:block!important;gap:0!important}
-#ph #ph-a-inventory{position:fixed!important;left:${L.inv.cx}%!important;right:auto!important;top:${L.inv.cy}%!important;bottom:auto!important;width:${L.inv.d}vh!important;height:${L.inv.d}vh!important;transform:translate(-50%,-50%)!important;background:#0000008c!important;border:1px solid #ffffff40!important}
+#ph #ph-a-inventory{position:fixed!important;left:${L.inv.cx}%!important;right:auto!important;top:${L.inv.cy}%!important;bottom:auto!important;width:${L.inv.d}vw!important;height:${L.inv.d}vw!important;transform:translate(-50%,-50%)!important;background:#000!important;border:1px solid #ffffffa6!important}   /* الإنفنتوري معتم ١٠٠٪ (شيت المرجع) */
 #ph #ph-a-med{position:fixed!important;left:${L.med.cx}%!important;right:auto!important;top:${L.med.cy}%!important;width:${L.med.d}vh!important;height:${L.med.d}vh!important;transform:translate(-50%,-50%)!important}
 #ph #ph-a-grenade{position:fixed!important;left:45.5vw!important;right:auto!important;top:50vh!important;width:9vh!important;height:9vh!important}
 /* الفريق فوق شمال (ببجي)، والكيل-فيد فوقه */
@@ -221,12 +223,15 @@ html.lefty #ph-fl{right:33vmin;left:auto}
 #ph, #ph *{-webkit-text-stroke:.32px #000000b3;text-shadow:0 1px 2px #000c,0 0 3px #0009}
 /* crosshair ثابت في نص الشاشة: ٤٦×٤٥ بكسل في 720p = ٣٫٦٪ عرض × ٦٫٢٪ ارتفاع.
    أبيض بحد أسود، فوق كل حاجة، وبيبان في كل الأوضاع (مش بس الـADS). */
+/* حد أسود ورا رسمة كل أيقونة (مش حوالين الزر) — الأيقونات البيضا بتضيع على الرمل.
+   السُمك هنا ١px مؤقت لحد ما شيت المرجع ٦× يحدد الرقم الصح. */
+#ph .ab svg, #ph #ph-slots .sl .sico svg, #tc svg{filter:drop-shadow(0 0 1px #000e) drop-shadow(0 0 1px #000a)}
 #ph-xh{position:fixed;left:50%;top:50%;width:3.6vw;height:6.2vh;transform:translate(-50%,-50%);
   pointer-events:none;z-index:70;display:block}
 #ph-xh svg{display:block;width:100%;height:100%;filter:drop-shadow(0 0 .6px #000) drop-shadow(0 0 1px #0009)}
 #ph #ph-kf{position:fixed!important;left:1.2vw!important;top:7vh!important;width:26vw!important;min-width:0!important}
 /* الصحة تحت النص (ببجي) */
-#sq-root #sq-hp{position:fixed!important;transform:none!important;left:50%!important;margin-left:-15vw!important;bottom:1.8vh!important;top:auto!important;width:30vw!important;height:1.5vh!important;border-radius:3px!important;background:#00000077!important;border:1px solid #00000099!important;padding:0!important}
+#sq-root #sq-hp{position:fixed!important;transform:none!important;left:50%!important;margin-left:-15vw!important;bottom:1.65vh!important;top:auto!important;width:30vw!important;height:1.5vh!important;border-radius:3px!important;background:#00000077!important;border:1px solid #00000099!important;padding:0!important}
 #sq-root #ph-hp{position:static!important;height:100%!important;width:100%!important;background:none!important;margin:0!important;padding:0!important}
 #sq-root #ph-hpfill{height:100%!important;width:100%!important;background:#57d75a!important;border-radius:3px!important}
 #sq-root #ph-hptx{display:none!important}
@@ -262,7 +267,7 @@ html.lefty #ph-fl{right:33vmin;left:auto}
 #ph-armtx{position:absolute;left:3vmin;bottom:39vmin;font:700 13px/1 'Cairo',system-ui;color:#fff;
  background:#000000b3;border:1px solid #ffffff2e;border-radius:5px;padding:.5vmin 1vmin;opacity:0;transition:opacity .18s linear}
 #ph-armtx.on{opacity:1}
-#ph-kfcnt{position:absolute;left:61%;top:68%;margin-left:1.2vmin;font:800 26px/1 'Cairo',system-ui;color:#E0662A;
+#ph-kfcnt{display:none!important;position:absolute;left:61%;top:68%;margin-left:1.2vmin;font:800 26px/1 'Cairo',system-ui;color:#E0662A;
  text-shadow:0 2px 6px #000a;pointer-events:none}
 `;
 
@@ -285,11 +290,33 @@ export function removeAction(id) { if (_el && _el.removeAction) _el.removeAction
 
 export function listActions() { return (_el && _el.listActions) ? _el.listActions() : []; }
 
+/* ===== نظام أيقونات واحد =====
+   كل أيقونات الـHUD بتمر من هنا: سُمك خط موحّد ٢٫٢، حجم ٧٠٪ جوه الزر، وحد أسود
+   (نسخة من نفس المسار بلون أسود وأتخن ١٫٢px ورا الأبيض) عشان تبان على أي خلفية. */
+const ICON_STROKE = 2.2, ICON_OUTLINE = 1.2, ICON_PCT = '70%';
+/* ألوان شيت المرجع ٦×: أبيض بارد للأيقونات، وأبيض دافي للرصاصة بس. */
+const ICON_WHITE = '#CDD4D4', ICON_BULLET = '#C8C6B8';
+function iconFix(html, pct) {
+  if (typeof html !== 'string' || html.indexOf('<svg') < 0) return html;
+  const m = html.match(/^\s*<svg([^>]*)>([\s\S]*)<\/svg>\s*$/);
+  if (!m) return html;
+  const size = pct ? (Math.round(pct * 1000) / 10) + '%' : ICON_PCT;
+  const attrs = m[1].replace(/\s(width|height)="[^"]*"/g, '');
+  const inner = m[2].replace(/stroke-width="[0-9.]+"/g, 'stroke-width="' + ICON_STROKE + '"')
+    .replace(/#fff/gi, ICON_WHITE);
+  const blk = inner.replace(/#cdd4d4|#c8c6b8/gi, '#000')
+    .replace(/stroke-width="[0-9.]+"/g, 'stroke-width="' + (ICON_STROKE + ICON_OUTLINE).toFixed(1) + '"')
+    .replace(/fill="#000"/g, 'fill="#000" stroke="#000" stroke-width="1.6"');
+  return '<svg' + attrs + ' width="' + size + '" height="' + size + '">' +
+    '<g stroke-linejoin="round" stroke-linecap="round">' + blk + '</g>' +
+    '<g stroke-linejoin="round" stroke-linecap="round">' + inner + '</g></svg>';
+}
+const PRONE_SVG = '<svg viewBox="0 0 40 15" width="70%" height="70%"><circle cx="6.4" cy="6.2" r="2.9" fill="#fff"/><path d="M10.4 7.3h15.4" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M25.8 7.3l6.4 4.1" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M13.2 7.6 16.8 12" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M3 13.3h34" stroke="#fff" stroke-width="1.7" stroke-linecap="round" opacity=".7"/></svg>';
 // زر الانبطاح: مخفي افتراضيًا، بيتفعّل من الإعدادات (settings.prone)
 export function setProneButton(on) {
   if (!_el) return null;
   if (on && !_el._proneBtn) {
-    const b = _el.registerAction('prone', 'انبطاح', () => { try { if (_el._hooks && _el._hooks.onProne) _el._hooks.onProne(); } catch (e) {} });
+    const b = _el.registerAction('prone', PRONE_SVG, () => { try { if (_el._hooks && _el._hooks.onProne) _el._hooks.onProne(); } catch (e) {} });
     if (b) { b.style.top = '-9.7vmin'; _el._proneBtn = b; }   // ١٠:٣٢ — كان ٣٨٫٨vmin فكان بيتحسب تحت الشاشة (y≈435 على 412)
     return b;
   }
@@ -514,7 +541,7 @@ export function initHud(opts) {
   const ACT_SVG = {
     jump: '<svg viewBox="0 0 24 24" width="70%" height="70%"><circle cx="12" cy="9.4" r="2.3" fill="#fff"/><path d="M12 12.4v4.4" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/><path d="M12 16.8 9.2 21M12 16.8 14.8 21" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/><path d="M7.4 6.4 12 1.8l4.6 4.6" stroke="#fff" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     crouch: '<svg viewBox="0 0 24 24" width="70%" height="70%"><circle cx="11.4" cy="6.2" r="2.3" fill="#fff"/><path d="M11.4 9.2v3.4l-3.6 1.6" stroke="#fff" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M11.4 12.6h4.2l2.2 4.2" stroke="#fff" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.4 20.6h13.2" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M7.6 2.4 12 .8l4.4 1.6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/></svg>',
-    prone: '<svg viewBox="0 0 24 24" width="70%" height="70%"><circle cx="6.2" cy="11.6" r="2.3" fill="#fff"/><path d="M9 13.6h9.4" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M18.4 13.6l3 3.6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M4.4 19.8h15.2" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M9.6 7.4 6.4 4.2M6.4 4.2h3.4M6.4 4.2v3.4" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".8"/></svg>',
+    prone: PRONE_SVG,
     use: '<svg viewBox="0 0 24 24" width="64%" height="64%"><path d="M12 3.4v9" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M8.3 9.2 12 13l3.7-3.8" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M4.6 16.5v3.4h14.8v-3.4" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>',
     throw: '<svg viewBox="0 0 24 24" width="66%" height="66%"><path d="M3.5 18.5C5.5 10.5 14 8 19.5 11.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none"/><circle cx="20" cy="12.4" r="2.4" fill="#fff"/><path d="M4 18.5h3.2" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>',
   };
@@ -527,7 +554,7 @@ export function initHud(opts) {
   for (const a of acts) {
     const b = mk('div', 'ph-a-' + a.id);
     b.className = 'ab';
-    b.innerHTML = ACT_SVG[a.id] || a.t;   // قرار ٨:٠٠: أيقونة مرسومة بدل الكلمة
+    b.innerHTML = iconFix(ACT_SVG[a.id]) || a.t;   // نظام أيقونات واحد (سُمك ٢٫٢ + حد أسود)
     b.style.top = a.top;
     b.addEventListener('touchstart', e => { e.preventDefault(); if (document.body && document.body.classList.contains('btnedit')) return; try{af.ui('click')}catch(_){} if (hooks[a.fn]) hooks[a.fn](); }, { passive: false });
     b.addEventListener('click', () => { if (hooks[a.fn]) hooks[a.fn](); });
@@ -542,7 +569,8 @@ export function initHud(opts) {
     const b = mk('div', 'ph-a-' + id);
     b.className = 'ab ab-reg';
     b.setAttribute('data-act', String(id));
-    if (typeof icon === 'string' && icon.indexOf('<') === 0) b.innerHTML = icon;
+    /* الإنبطاح شكله في المرجع ٥٠×١٩: صندوق الـsvg مربّع ٨٣٪ والـviewBox عريض (٤٠×١٥) فبيطلع ٥٠×١٩ بالظبط */
+    if (typeof icon === 'string' && icon.indexOf('<') === 0) b.innerHTML = iconFix(icon, id === 'prone' ? 0.83 : undefined);
     else if (icon) b.textContent = String(icon);
     // لافتة عربية تحت الأيقونة (قرار ٦:٣٣) — الأيقونة بتفضل، بنضيف الكلمة بس
     if (typeof icon === 'string' && icon.indexOf('<') === 0) {
@@ -1331,6 +1359,18 @@ function tickHurt(now) {
     } else if (el.arc.style.opacity !== '0') el.arc.style.opacity = '0';
   }
   if (el.kfcnt) {
+    /* قرار ٧:٤٠: العدّاد جوّه بانل الفريق جنب «البقاء»، مش طاير في الشاشة.
+       نقل مرة واحدة بس، وبأقل تعديل: العنصر بيتنقل زي ما هو والباقي مايتغيّرش. */
+    try {
+      const sq = document.querySelector('#sq-root #sq-rows > div') || document.querySelector('#sq-rows > div')
+        || document.querySelector('#sq-root #sq-squad') || document.querySelector('#sq-squad');
+      if (sq && el.kfcnt.parentElement !== sq) {
+        el.kfcnt.style.setProperty('display','inline-block','important'); el.kfcnt.style.position = 'static';
+        el.kfcnt.style.left = 'auto'; el.kfcnt.style.top = 'auto';
+        el.kfcnt.style.marginLeft = '.8vw'; el.kfcnt.style.fontSize = '2.1vh'; el.kfcnt.style.color = '#fff';
+        sq.appendChild(el.kfcnt);
+      }
+    } catch (e) {}
     const n = String(myKills);
     if (el.kfcnt.textContent !== n) el.kfcnt.textContent = n;
   }

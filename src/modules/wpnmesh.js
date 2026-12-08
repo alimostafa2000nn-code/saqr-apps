@@ -532,7 +532,7 @@ function _albedo() {
 }
 const ALBEDO_TINT = { black: 0x3a3d42, steel: 0xa8b0b8, gunmetal: 0x8a9298 };
 
-export function keepPBRMaps(m, env) {
+export function keepPBRMaps(m, env, nodeName) {
   if (!m) return m;
   const NO = THREE.NoColorSpace;
   try {
@@ -553,9 +553,23 @@ export function keepPBRMaps(m, env) {
     const a = _albedo();
     if (a) m.map = a;
   }
-  if (m.map || (m.color && m.color.getHex() < 0x404040)) m.color = new THREE.Color(_tint);
+  /* ٨ ديسمبر: التنت كان بيتحط حتى لو الموديل عنده خريطة لون — واللون بيتضرب في
+     الخريطة في PBR، فالـalbedo بيتغسل بلون رمادي فلات والتضارب والخدوش بتضيع
+     (ده اللي كان بيخلي سلاح tevy يبان بلاستيك). التنت بس لما مفيش خريطة لون. */
+  if (!m.map && m.color && m.color.getHex() < 0x404040) m.color = new THREE.Color(_tint);
   if (m.metalnessMap) m.metalness = 1.0;
-  if (env) { m.envMap = env; m.envMapIntensity = 1.0; }
+  /* ٨ ديسمبر: خشونة متغيّرة حسب الجزء — السلاح كله كان خشونة واحدة فبيبان بلاستيك.
+     الأخمص/المخزن/المقبض خشنين، البدن والماسورة والسكة ألمع. */
+  const nm = String(nodeName || '').toLowerCase();
+  if (/stock|grip|magazine|handle|trigger|selector/.test(nm)) m.roughness = 1.0;
+  else if (/body|barrel|rail|receiver/.test(nm)) m.roughness = 0.74;
+  else m.roughness = 0.9;
+  if (env) { m.envMap = env; m.envMapIntensity = 1.6; }   // المعدن يعكس البيئة
+  /* خدوش دقيقة كـbumpMap إجرائي — بتضيف «مستعمل» من غير ملفات ولا خرائط جديدة */
+  if (!m.bumpMap) {
+    const bt = _surfTex('metal', 'rough');
+    if (bt) { m.bumpMap = bt; m.bumpScale = 0.0007; }
+  }
   return m;
 }
 
@@ -567,7 +581,7 @@ export function styleGun(root, renderer) {
     if (!(o.isMesh || o.isSkinnedMesh)) return;
     const src = Array.isArray(o.material) ? o.material : [o.material];
     const out = src.map(m => {
-      if (isPBRMaterial(m)) return keepPBRMaps(m, env);   // موديل حقيقي: منلمسش خرائطه
+      if (isPBRMaterial(m)) return keepPBRMaps(m.clone(), env, o.name);   // نسخة لكل ميش عشان الخشونة تتغيّر بالجزء
       const name = String((m && m.name) || '').toLowerCase();
       const st = WSTYLE[name] || WSTYLE[name.replace(/^wpn_/, '')] || null;
       const kind = _kindOf(name);

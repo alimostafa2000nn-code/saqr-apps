@@ -6,10 +6,10 @@ const KEY='maydan_btns_v2';
 /* أرقام ببجي موبايل (نسبة من الشاشة، من فريمات مرجع): x,y = مركز الزر كنسبة،
    s = القطر كنسبة من أصغر ضلع. المصدر: جدول المرجع — أي تعديل هنا بس. */
 const PUBG = {
-  stick: { x: .10,  y: .79,  s: .355 },   // جويستيك ٠–٢٠٪ × ٦١–٩٧٪
-  fire:  { x: .95,  y: .705, s: .169 },   // نار ٩٠–١٠٠٪ × ٦٢–٧٩٪
-  ads:   { x: .955, y: .525, s: .110 },   // تصويب ٩٢–٩٩٪ × ٤٧–٥٨٪
-  reload:{ x: .915, y: .885, s: .075 },   // جوه بلوك الذخيرة/السلاح ٥٥–٧٥٪ × ٨٣–٩٦٪
+  stick: { x: .129, y: .717, s: .155 },   // جويستيك ٠–٢٠٪ × ٦١–٩٧٪
+  fire:  { x: .852, y: .750, s: .118 },   // نار ٩٠–١٠٠٪ × ٦٢–٧٩٪
+  ads:   { x: .952, y: .525, s: .043 },   // تصويب ٩٢–٩٩٪ × ٤٧–٥٨٪
+  reload:{ x: .064, y: .512, s: .113 },   // جوه بلوك الذخيرة/السلاح ٥٥–٧٥٪ × ٨٣–٩٦٪
   swap:  { x: .915, y: .955, s: .075 },
 };
 const DEF=[
@@ -19,15 +19,46 @@ const DEF=[
   {id:'reload',t:'تعمير', x:PUBG.reload.x, y:PUBG.reload.y, s:PUBG.reload.s, act:'reload'},
   {id:'swap',  t:'بدّل',  x:PUBG.swap.x,   y:PUBG.swap.y,   s:PUBG.swap.s,   act:'swap'},
 ];
+/* ===== نظام أيقونات واحد =====
+   كل أيقونات الـHUD بتمر من هنا: سُمك خط موحّد ٢٫٢، حجم ٧٠٪ جوه الزر، وحد أسود
+   (نسخة من نفس المسار بلون أسود وأتخن ١٫٢px ورا الأبيض) عشان تبان على أي خلفية. */
+const ICON_STROKE = 2.2, ICON_OUTLINE = 1.2, ICON_PCT = '70%';
+/* ألوان شيت المرجع ٦×: أبيض بارد للأيقونات، وأبيض دافي للرصاصة بس. */
+const ICON_WHITE = '#CDD4D4', ICON_BULLET = '#C8C6B8';
+function iconFix(html, pct) {
+  if (typeof html !== 'string' || html.indexOf('<svg') < 0) return html;
+  const m = html.match(/^\s*<svg([^>]*)>([\s\S]*)<\/svg>\s*$/);
+  if (!m) return html;
+  const size = pct ? (Math.round(pct * 1000) / 10) + '%' : ICON_PCT;
+  const attrs = m[1].replace(/\s(width|height)="[^"]*"/g, '');
+  const inner = m[2].replace(/stroke-width="[0-9.]+"/g, 'stroke-width="' + ICON_STROKE + '"')
+    .replace(/#fff/gi, ICON_WHITE);
+  const blk = inner.replace(/#cdd4d4|#c8c6b8/gi, '#000')
+    .replace(/stroke-width="[0-9.]+"/g, 'stroke-width="' + (ICON_STROKE + ICON_OUTLINE).toFixed(1) + '"')
+    .replace(/fill="#000"/g, 'fill="#000" stroke="#000" stroke-width="1.6"');
+  return '<svg' + attrs + ' width="' + size + '" height="' + size + '">' +
+    '<g stroke-linejoin="round" stroke-linecap="round">' + blk + '</g>' +
+    '<g stroke-linejoin="round" stroke-linecap="round">' + inner + '</g></svg>';
+}
 const ICON = {
-  fire: '<svg viewBox="0 0 24 24" width="56%" height="56%"><path d="M12 2.4c2.2 2 3.4 4.6 3.4 7.4v9.2c0 1.5-1.2 2.6-2.6 2.6h-1.6c-1.4 0-2.6-1.1-2.6-2.6V9.8c0-2.8 1.2-5.4 3.4-7.4Z" fill="#fff"/><path d="M10.4 21.6h3.2" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".7"/></svg>',
+  fire: '<svg viewBox="0 0 24 24" width="56%" height="56%"><path d="M12 2.4c2.2 2 3.4 4.6 3.4 7.4v9.2c0 1.5-1.2 2.6-2.6 2.6h-1.6c-1.4 0-2.6-1.1-2.6-2.6V9.8c0-2.8 1.2-5.4 3.4-7.4Z" fill="#C8C6B8"/><path d="M10.4 21.6h3.2" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".7"/></svg>',
   ads: '<svg viewBox="0 0 24 24" width="70%" height="70%"><circle cx="12" cy="12" r="6.4" stroke="#fff" stroke-width="2.2" fill="none"/><path d="M12 2.4v4M12 17.6v4M2.4 12h4M17.6 12h4" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="12" r="1.5" fill="#fff"/></svg>',
   reload: '<svg viewBox="0 0 24 24" width="70%" height="70%"><path d="M19.5 12a7.5 7.5 0 1 1-2.6-5.7" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M19.8 3.6v4.6h-4.6" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   swap: '<svg viewBox="0 0 24 24" width="70%" height="70%"><path d="M4 8.5h13" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M13.5 5 17 8.5 13.5 12" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 15.5H7" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M10.5 12 7 15.5 10.5 19" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
+/* الأيقونة÷الدايرة من شيت المرجع ٦×. اللي مش مذكور بيفضل ٧٠٪. */
+const ICON_PCT_BY={fire:.583,reload:.576,ads:.818};
 function loadLayout(){
   let saved={};
   try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){saved={}}
+  /* ترحيل: المقاسات بقت نسبة من عرض الشاشة بدل أصغر ضلع. اللي متسجل بنظام قديم
+     بيتضرب في (العرض/أصغر ضلع) مرة واحدة بس — ليّاوت اللاعب مايتضيّعش ومفيش reset. */
+  if(saved.__v!==2){
+    const k=innerWidth/Math.min(innerWidth,innerHeight);
+    for(const id in saved){const e=saved[id];if(e&&typeof e.s==='number')e.s*=k;}
+    saved.__v=2;
+    try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){}
+  }
   return DEF.map(b=>{
     const o=Object.assign({},b,saved[b.id]||{});
     // لو اللاعب سحب الزرار قبل كده، إحداثياته المحفوظة هي الحكم — مش تثبيت الركن (br/lt)
@@ -36,7 +67,7 @@ function loadLayout(){
   });
 }
 function saveLayout(list){
-  const o={};for(const b of list)o[b.id]={x:b.x,y:b.y,s:b.s,o:(b.o==null?1:b.o)};
+  const o={__v:2};for(const b of list)o[b.id]={x:b.x,y:b.y,s:b.s,o:(b.o==null?1:b.o)};
   try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}
 }
 // الحساسية (بند ٢٢١) واليد الشمال (بند ٢٢٥) جايين من settings.js عن طريق window.__SENS وكلاس lefty
@@ -72,10 +103,11 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
   // بند ٢٢٥: اليد الشمال بتعكس مكان كل زر (والعصا) على المحور الأفقي، والنص بيفضل مقروء.
   const place=(b,el)=>{
     if(b.ext){placeExt(b,el);return}
-    const m=Math.min(innerWidth,innerHeight);
+    const m=innerWidth;   // شيت المرجع: القطر نسبة من عرض الشاشة
     const sz=Math.max(40,Math.round(b.s*m));   // قرار: ممنوع زر يبقى أصغر من ٤٠px (مش قابل للمس)
     b.s=sz/m;
     el.style.width=el.style.height=sz+'px';
+    el.style.borderWidth=Math.max(1,Math.round(sz*.017))+'px';   // حلقة الدايرة ١٫٧٪ من قطرها
     el.style.opacity=String(b.o==null?1:b.o);
     if(b.id==='stick'){
       const cx=(isLefty()?1-b.x:b.x)*innerWidth, cy=b.y*innerHeight;
@@ -108,11 +140,11 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
     if(b.id==='stick'){els.stick=base;continue}
     if(b.ext)continue;
     const el=document.createElement('div');
-    el.innerHTML=ICON[b.id]||b.t;
+    el.innerHTML=iconFix(ICON[b.id], ICON_PCT_BY[b.id])||b.t;
     el.dataset.id=b.id;
     el.style.cssText='position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;'+
       'color:#fff;font:bold 4vmin sans-serif;user-select:none;text-shadow:0 1px 2px #0008;transition:transform .07s ease;'+
-      'background:'+(b.act==='fire'?'#0000003d':'#0000008c')+';border:2px solid '+(b.act==='fire'?'#ffffff59':'#ffffff47');
+      'background:'+(b.act==='fire'?'#00000080':'#00000080')+';border:2px solid '+(b.act==='fire'?'#ffffffb3':'#ffffffa6');
     root.appendChild(el);els[b.id]=el;place(b,el);
   }
   /* ===== هالة لمس أوسع من الشكل =====
@@ -186,7 +218,7 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
     b.auto=false; b.touched=true;
     b.w0=Math.max(9,r.width); b.h0=Math.max(9,r.height);
     b.x=(r.x+r.width/2)/innerWidth; b.y=(r.y+r.height/2)/innerHeight;
-    b.s=Math.max(40,Math.min(r.width,r.height))/Math.min(innerWidth,innerHeight);
+    b.s=Math.max(40,Math.min(r.width,r.height))/innerWidth;
     if(b.o==null)b.o=1;
   };
   const seedXY=b=>{

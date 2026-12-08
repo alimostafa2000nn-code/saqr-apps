@@ -556,6 +556,32 @@ export function normKind(k, mesh) {
 }
 
 // ---------- ٦. ترقية مادة شبكة: تكستشر + normal + ظل ----------
+// 970: أرضية الضل للميشات اللي lighting مش بتعمل لها ترقية (ملك PBR أو نوع مسطّح أو أصل GLB).
+// من غيرها بتفضل بألابيدو غامق + metalness عالي فبتقع سودة صريحة في الضل (p5 نزل ٣١ → ٨).
+const SHADOW_FLOOR_EMIT = 0.18;
+function _shadowFloor(m) {
+  const mat = m && m.material;
+  if (!mat || Array.isArray(mat) || !mat.isMeshStandardMaterial) return;
+  if (mat.userData && mat.userData._shFloor) return;
+  mat.userData._shFloor = 1;
+  if (typeof mat.metalness === 'number') mat.metalness = Math.min(mat.metalness, 0.10);
+  if (typeof mat.envMapIntensity === 'number') mat.envMapIntensity = Math.max(mat.envMapIntensity, 1.3);
+  // 971: المادة الغامقة اللي ملهاش تكستشر (الكونتينرات: 0x3d4a63) بتفضل كتلة سودة مهما رفعنا المحيط،
+  // فبتتفتح هي نفسها شوية + أرضية emissive أعلى. اللي له تكستشر مابيتلمسش لونه.
+  let emit = SHADOW_FLOOR_EMIT;
+  if (mat.color && mat.color.isColor && !mat.map) {
+    const lum = 0.299 * mat.color.r + 0.587 * mat.color.g + 0.114 * mat.color.b;
+    if (lum < 0.35) { mat.color.lerp(_ASSET_WHITE, 0.22); emit = 0.35; }
+  }
+  if (mat.emissive && mat.color && mat.color.isColor && !mat.emissiveMap) {
+    mat.emissive.copy(mat.color).multiplyScalar(emit);
+  }
+  mat.needsUpdate = true;
+}
+// 970: معاملات أرضية ضل الأصول — التكستشر بيفضل زي ما هو، الألوان بتتفتح والظل ميبقاش أسود صريح
+const ASSET_LIFT = 0.30;
+const ASSET_EMIT = 0.05;
+const _ASSET_WHITE = new THREE.Color(0xffffff);
 function isAssetMesh(m) {
   const mat = m.material;
   if (!mat || Array.isArray(mat)) return true;
@@ -581,7 +607,7 @@ function upgradeMesh(m) {
      بتاخد awning_wood (بنّي 0x8A6A45) وتحوّلها 'default' حجري باهت بمادة مشتركة. */
   {
     const rawKind = m.userData && m.userData.kind;
-    if (rawKind && FLAT_KINDS[rawKind] != null) return;
+    if (rawKind && FLAT_KINDS[rawKind] != null) { _shadowFloor(m); return; }
     /* ٩٠٩: النوع اللي في PBR_FOR ملك pass الـPBR (تكستشر حقيقي + نرمال + روغنيس).
        lighting كانت بتستبدله بكانفس ٢٥٦ بلا حبيبات — ده اللي خلّى الحيطة «كرتون مرسوم».
        القاعدة: lighting بتملك بس الأنواع اللي الـPBR مش بيملكها. الفحص على النوع الخام
@@ -589,9 +615,30 @@ function upgradeMesh(m) {
     /* ٩١٠: الملك بالعضوية في نفس القايمة اللي pass الـPBR بيلفّ عليها، مش بالنوع لوحده —
        الميش اللي نوعه من أنواع الـPBR بس بره القايمة (١٢ ميش: ٣ default، ٤ metal، ٢ stone،
        ٣ foliage) كان بيقع في الفراغ ويقعد على مادة الباني من غير تكستشر. */
-    if (pbrOwnsMesh(m, S.ctx && S.ctx.worldMeshes)) return;
+    if (pbrOwnsMesh(m, S.ctx && S.ctx.worldMeshes)) { _shadowFloor(m); return; }
   }
-  if (isAssetMesh(m)) return;                       // أصول GLB سايبينها زي ما هي
+  /* 970: أصول GLB كانت معفية تمامًا من الترقية، فبقت بألابيدو غامق وroughness عالي وبتقع سودة في الضل
+     (قياس: p5 نزل ٣١ → ٨ والأرض اللي تحت ١٦ بقت ١٨٫٨٪ من الكادر). مش بنستبدل تكستشرها — بنرفع أرضية
+     الضل بس: تفتيح لون المادة ناحية الأبيض + سقف للروغنيس والميتال + emissive صغير بلون المادة نفسها. */
+  if (isAssetMesh(m)) {
+    const mat = m.material;
+    if (mat && !Array.isArray(mat) && mat.isMeshStandardMaterial && !mat.userData._shAsset) {
+      mat.userData._shAsset = 1;
+      // 972: ممنوع نلمس color على أصل عنده خريطة ألبيدو — اللون بيتضرب في الخريطة فبيغسلها رمادي فلات.
+      // ده نفس باج keepPBRMaps في wpnmesh. الأصول اللي لها map بتاخد أرضية emissive ثابتة بس.
+      if (mat.color && mat.color.isColor && !mat.map) mat.color.lerp(_ASSET_WHITE, ASSET_LIFT);
+      if (typeof mat.roughness === 'number') mat.roughness = Math.min(mat.roughness, 0.9);
+      if (typeof mat.metalness === 'number') mat.metalness = Math.min(mat.metalness, 0.15);
+      if (mat.emissive) {
+        if (mat.map) mat.emissive.setScalar(ASSET_EMIT * 0.6);
+        else if (mat.color && mat.color.isColor) mat.emissive.copy(mat.color).multiplyScalar(ASSET_EMIT);
+      }
+      mat.needsUpdate = true;
+      S.assetLifted = (S.assetLifted || 0) + 1;
+      _shadowFloor(m);
+    }
+    return;
+  }
   const kind = normKind(m.userData && m.userData.kind, m);
   const old = m.material;
   const rep0 = old && old.map && old.map.repeat ? old.map.repeat.x : 1;
@@ -1008,6 +1055,9 @@ void main(){
   float ab = uBaseA * (1.0 - 0.5 * sd);
   float a = 1.0 - (1.0 - ab) * (1.0 - ah) * (1.0 - at) * (1.0 - ag);
   vec3 c = (base * ab + hz * ah * (1.0 - ab) + uWarm * at * (1.0 - ah) * (1.0 - ab) + uGlow * ag * (1.0 - ah) * (1.0 - at) * (1.0 - ab)) / max(a, 1e-4);
+  // 971: خليط الأزرق بالبيج كان بيمرّ بلون زيتوني/تركوازي (شريط عند الأفق). الأخضر ممنوع يعدي
+  // أكبر القناتين — الأزرق يفضل أزرق والبيج يفضل بيج، من غير لون تالت في النص.
+  c.g = min(c.g, max(c.r, c.b) * 0.99);
   gl_FragColor = vec4(c, a);
 }`;
 const atmU = {

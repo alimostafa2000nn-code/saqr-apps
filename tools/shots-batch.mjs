@@ -155,6 +155,38 @@ try {
       camyaw: a.camyaw == null ? 0 : +a.camyaw, camdist: a.camdist == null ? 0 : +a.camdist };
   }, { pose: POSE, px: (it.px == null ? null : +it.px), pz: (it.pz == null ? null : +it.pz), yaw: (it.yaw == null ? null : +it.yaw), pitch: (it.pitch == null ? null : +it.pitch), camyaw: (it.camyaw == null ? null : +it.camyaw), camdist: (it.camdist == null ? null : +it.camdist), ads: false, lx: (it.lookat ? +String(it.lookat).split(',')[0] : null), lz: (it.lookat ? +String(it.lookat).split(',')[1] : null) });
   log('pose', pose);
+  if (has('census')) {
+    const cen = await p.evaluate(() => {
+      const sc = window.__WS || (window.__CAMOBJ && window.__CAMOBJ.parent);
+      const rows = [];
+      if (sc) sc.traverse(o => {
+        if (!o.isMesh && !o.isInstancedMesh) return;
+        const g = o.geometry; if (!g) return;
+        const tri = g.index ? g.index.count / 3 : ((g.attributes && g.attributes.position) ? g.attributes.position.count / 3 : 0);
+        const inst = o.isInstancedMesh ? (o.count || 1) : 1;
+        let vis = o.visible !== false; let q = o.parent;
+        while (vis && q) { if (q.visible === false) vis = false; q = q.parent; }
+        const mat = Array.isArray(o.material) ? o.material.map(m => m && m.name).join('|') : ((o.material && o.material.name) || '?');
+        let chain = [], qq = o; for (let k = 0; k < 3 && qq; k++) { chain.push(qq.name || (qq.type || '?')); qq = qq.parent; }
+        rows.push({ n: o.name || '', p: chain.join('<'), t: o.isInstancedMesh ? 'inst' : 'mesh', tri: Math.round(tri), i: inst, cs: !!o.castShadow, v: vis, m: mat });
+      });
+      const agg = {};
+      for (const r of rows) {
+        const base = (r.n || 'anon').replace(/[0-9]+/g, '#').replace(/#+/g, '#');
+        const key = (r.t === 'inst' ? 'INST ' : 'MESH ') + base + ' [' + r.m + ']';
+        const a = agg[key] || (agg[key] = { k: key, n: 0, tri: 0, csN: 0, csTri: 0 });
+        a.n++; a.tri += r.tri * r.i; if (r.cs) { a.csN++; a.csTri += r.tri * r.i; }
+      }
+      let tot = 0, totTri = 0, csTri = 0, inst = 0, instN = 0;
+      for (const r of rows) { if (!r.v) continue; tot++; totTri += r.tri * r.i; if (r.cs) csTri += r.tri * r.i; if (r.t === 'inst') { inst++; instN += r.i; } }
+      const top = Object.values(agg).sort((x, y) => y.tri - x.tri).slice(0, 22).map(a => ({ k: a.k.slice(0, 70), n: a.n, tri: a.tri, csTri: a.csTri }));
+      const anon = rows.filter(r => r.v && !r.n).slice(0, 26).map(r => ({ p: r.p, m: r.m, tri: r.tri, i: r.i, cs: r.cs }));
+      return { visibleMeshes: tot, instancedMeshes: inst, instances: instN, totalTris: totTri, shadowTris: csTri, top, anon };
+    });
+    log('CENSUS', cen);
+    if (it.nocapture) continue;
+  }
+
   if (has('perf')) {
     const pf = await p.evaluate(() => {
       const out = {};

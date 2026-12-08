@@ -36,6 +36,11 @@ ok(/const k = clamp\(2\.34 \/ tanEl, 1, 2\.6\)/.test(L), 'shadow ext scales with
 ok(/S\.sun\.shadow\.normalBias = \+\(\(\(2 \* S\.shadowExt\) \/ ms\) \* 1\.5\)\.toFixed\(3\)/.test(L), 'normalBias recomputed after ext change');
 // 966c: casters = big meshes only (draw call budget)
 ok(/const big = rad >= 2\.0 && tri >= 500;/.test(L), 'casters = الميشات الكبيرة بس');
+// 970-972: shadow floor + textured assets keep their color + no olive band in the sky
+ok(/function _shadowFloor\(m\)/.test(L), 'shadow floor for meshes lighting does not upgrade');
+ok(/if \(mat\.color && mat\.color\.isColor && !mat\.map\) mat\.color\.lerp\(_ASSET_WHITE, ASSET_LIFT\);/.test(L), 'textured asset keeps its own color');
+ok(/mat\.emissive\.setScalar\(ASSET_EMIT \* 0\.6\)/.test(L), 'textured asset gets a flat emissive floor only');
+ok(/c\.g = min\(c\.g, max\(c\.r, c\.b\) \* 0\.99\);/.test(L), 'no olive/teal band in the sky gradient');
 ok(/if \(_mid && _mid !== S\.litMapId\) \{\s*\n\s*S\.litMapId = _mid;\s*\n\s*applyTOD\(S\.hour\);/.test(L), 'update بيعيد applyTOD أول ما الـmap id يتغيّر');
 ok(/S\.amb\.intensity = 1\.10 \* \(p\.hemiI \|\| 1\) \* _ambK;/.test(L), 'S.amb مضروب في _ambK');
 ok(/S\.hemi\.intensity = p\.hemiI \* 0\.60 \* _hemiK;/.test(L), 'S.hemi مضروب في _hemiK');
