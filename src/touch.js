@@ -3,15 +3,21 @@
 // حالة السلاح (W) عشان الأزرار تظهر وتختفي حسب اللي في إيدك — قراءة بس، مفيش أي كتابة هنا.
 import { W as WPN } from './modules/weapons.js';
 const KEY='maydan_btns_v2';
+/* أرقام ببجي موبايل (نسبة من الشاشة، من فريمات مرجع): x,y = مركز الزر كنسبة،
+   s = القطر كنسبة من أصغر ضلع. المصدر: جدول المرجع — أي تعديل هنا بس. */
+const PUBG = {
+  stick: { x: .10,  y: .79,  s: .355 },   // جويستيك ٠–٢٠٪ × ٦١–٩٧٪
+  fire:  { x: .95,  y: .705, s: .169 },   // نار ٩٠–١٠٠٪ × ٦٢–٧٩٪
+  ads:   { x: .955, y: .525, s: .110 },   // تصويب ٩٢–٩٩٪ × ٤٧–٥٨٪
+  reload:{ x: .915, y: .885, s: .075 },   // جوه بلوك الذخيرة/السلاح ٥٥–٧٥٪ × ٨٣–٩٦٪
+  swap:  { x: .915, y: .955, s: .075 },
+};
 const DEF=[
-  // أرقام ببجي المقاسة على ٩١٥×٤١٢: القطر نسبة من أصغر ضلع، والمركز نسبة من العرض/الارتفاع
-  {id:'stick', t:'العصا',  x:.145, y:.715, s:.36,  act:'stick'},
-  {id:'fire',  t:'نار',    x:.862, y:.695, s:.245, act:'fire'},
-  {id:'ads',   t:'تصويب',  x:.742, y:.752, s:.112, act:'ads'},
-  // ١+٢: «نظر» اتشال (كان تكرار لزرار الكاميرا #ph-eye)، و«بدّل»/«تعمير» بقوا مثبتين
-  // بإزاحة vmin ثابتة من الركن اليمين-تحت — مش نِسَب من الارتفاع (كانوا بيقعوا جوّه پانل الفريق).
-  {id:'reload',t:'تعمير', x:.705, y:.885, s:.09,  act:'reload'},
-  {id:'swap',  t:'بدّل',  x:.625, y:.885, s:.09,  act:'swap'},
+  {id:'stick', t:'العصا',  x:PUBG.stick.x,  y:PUBG.stick.y,  s:PUBG.stick.s,  act:'stick'},
+  {id:'fire',  t:'نار',    x:PUBG.fire.x,   y:PUBG.fire.y,   s:PUBG.fire.s,   act:'fire'},
+  {id:'ads',   t:'تصويب',  x:PUBG.ads.x,    y:PUBG.ads.y,    s:PUBG.ads.s,    act:'ads'},
+  {id:'reload',t:'تعمير', x:PUBG.reload.x, y:PUBG.reload.y, s:PUBG.reload.s, act:'reload'},
+  {id:'swap',  t:'بدّل',  x:PUBG.swap.x,   y:PUBG.swap.y,   s:PUBG.swap.s,   act:'swap'},
 ];
 const ICON = {
   fire: '<svg viewBox="0 0 24 24" width="56%" height="56%"><path d="M12 2.4c2.2 2 3.4 4.6 3.4 7.4v9.2c0 1.5-1.2 2.6-2.6 2.6h-1.6c-1.4 0-2.6-1.1-2.6-2.6V9.8c0-2.8 1.2-5.4 3.4-7.4Z" fill="#fff"/><path d="M10.4 21.6h3.2" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".7"/></svg>',
@@ -106,7 +112,7 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
     el.dataset.id=b.id;
     el.style.cssText='position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;'+
       'color:#fff;font:bold 4vmin sans-serif;user-select:none;text-shadow:0 1px 2px #0008;transition:transform .07s ease;'+
-      'background:'+(b.act==='fire'?'#ffffff1c':'#ffffff20')+';border:2px solid '+(b.act==='fire'?'#ffffff66':'#ffffff55');
+      'background:'+(b.act==='fire'?'#0000003d':'#0000008c')+';border:2px solid '+(b.act==='fire'?'#ffffff59':'#ffffff47');
     root.appendChild(el);els[b.id]=el;place(b,el);
   }
   /* ===== هالة لمس أوسع من الشكل =====
