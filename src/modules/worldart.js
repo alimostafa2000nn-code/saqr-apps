@@ -378,6 +378,45 @@ function tuftGeo() {
   return mergeParts(parts, 'tuft');
 }
 
+/* ٩٩٠: عشب طويل اللاعب يخش فيه ويختفي — بلوكات (مش billboard مسطح): ٧ سيقان صندوقية
+   بارتفاعات مختلفة، مجموعة واحدة مدموجة، فـInstancedMesh واحد = draw call واحد. */
+/* ٩٩٤: نفس حساب حارة الأعمدة (سطور ~١٢٧٣) بس على مستوى الموديول، عشان العشب ما يقعش على الطريق. */
+function laneHit(x, z, pad) {
+  const zs = S.zones || [];
+  for (let i = 0; i < zs.length; i++) {
+    const a = zs[i], b = zs[(i + 1) % zs.length];
+    const vx = b.x - a.x, vz = b.z - a.z, l2 = vx * vx + vz * vz || 1;
+    let t = ((x - a.x) * vx + (z - a.z) * vz) / l2;
+    t = Math.max(0, Math.min(1, t));
+    if (Math.hypot(x - (a.x + vx * t), z - (a.z + vz * t)) < (pad == null ? 3.4 : pad)) return true;
+  }
+  return false;
+}
+
+/* ٩٩٣: يونيفورم وقت واحد لكل العشب + لوب rAF واحد (مش لوب لكل مجموعة). */
+const _windU = { value: 0 };
+let _windOn = false;
+function startWind() {
+  if (_windOn || typeof requestAnimationFrame !== 'function') return;
+  _windOn = true;
+  const tick = (t) => { _windU.value = (t || 0) / 1000; requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
+
+function tallGrassGeo() {
+  const parts = [];
+  const rnd = rngOf(5150);
+  for (let i = 0; i < 8; i++) {
+    const h = 0.38 + rnd() * 0.22;                                   // ٩٩٤: ٠٫٣٨–٠٫٦٠م — تحت الركبة زي ببجي
+    const g = new THREE.ConeGeometry(0.045 + rnd() * 0.028, h, 4, 1, true); // ٤ تراينجل/شفرة، بلا قاعدة
+    g.translate((rnd() - 0.5) * 0.55, h / 2, (rnd() - 0.5) * 0.55);
+    g.rotateZ((rnd() - 0.5) * 0.45);
+    g.rotateY(rnd() * 3.14);
+    parts.push(g);
+  }
+  return mergeParts(parts, 'tallgrass');
+}
+
 function buildSets() {
   S.sets = {};
   // مفردات البير (POI): حجر الطوق + خشب القوائم + سقف قماش
@@ -388,7 +427,10 @@ function buildSets() {
   newSet('barrel', new THREE.CylinderGeometry(0.34, 0.34, 0.95, 8), 0x7a5c3a, { kind: 'metal' });
   newSet('sandbag', new THREE.BoxGeometry(1.0, 0.34, 0.5), 0xb8a074, { kind: 'default', cast: false });
   newSet('rock', new THREE.IcosahedronGeometry(1, 0), 0x9c9184, { kind: 'stone' });
-  newSet('bush', bushGeo(), 0x4A5A38, { kind: 'foliage' });   // ٨٤٩: أخضر باهت غامق زي ببجي
+  newSet('bush', bushGeo(), 0x4A5A38, { kind: 'foliage' });
+  newSet('tallGrass', tallGrassGeo(), 0x9fb356, { kind: 'foliage', cast: false });
+  // ٩٩٣: قاعدة خضرا فلات تحت كل بقعة عشب — بتقفل الفراغ تحت الشفرات
+  newSet('grassBase', new THREE.CircleGeometry(1, 10), 0x55632f, { kind: 'foliage', cast: false, flat: true });   // ٨٤٩: أخضر باهت غامق زي ببجي
   // ٨١٩: جذع نخلة حقيقي ٣٠–٤٠سم (كان ٣٤–٥٢سم وشكله ٢م في الكادر)
   newSet('palmTrunk', new THREE.CylinderGeometry(0.07, 0.11, 1, 12), 0x8a6844, { kind: 'wood' });
   newSet('palmFrond', palmFrondGeo(), 0x5d7f3c, { kind: 'foliage' });
@@ -1316,6 +1358,30 @@ function build() {
     else put(S.sets.rock, x, 0.05, zz, rr(0, 6.28), rr(.12, .30), rr(.10, .22), rr(.12, .30));
   }
 
+  /* ٩٩٠: بقع عشب طويل — ١٦ بقعة × ~٢٥ خصلة، كلها في InstancedMesh واحد. */
+  for (let p2 = -1; p2 < 40; p2++) {
+    const _fixed = p2 < 0;
+    /* ٩٩٤: البقع على حواف الشارع والحيشان والساحات — مش على الطريق. نجرب لحد ٢٤ موضع
+       ونقبل أول واحد بعيد عن الطريق (٤٫٨م) وعن المباني (pad ٤٫٨). مفيش موضع = مفيش بقعة. */
+    let cx = 0, cz = 0, ok = _fixed;
+    if (!_fixed) {
+      for (let k = 0; k < 24; k++) {
+        cx = rr(-B * 0.85, B * 0.85); cz = rr(-B * 0.85, B * 0.85);
+        if (!laneHit(cx, cz, 4.8) && !blocked(cx, cz, 4.8)) { ok = true; break; }
+      }
+    }
+    if (!ok) continue;
+    const _br = _fixed ? 3.6 : 4.6;
+    if (!blocked(cx, cz, 1.0) && !laneHit(cx, cz, _br)) put(S.sets.grassBase, cx, 0.035, cz, 0, _br, _br, 1, null, -Math.PI / 2);
+    const n = 80 + Math.floor(R.r() * 30);
+    for (let i = 0; i < n; i++) {
+      const x = cx + (R.r() - 0.5) * (_fixed ? 6.4 : 8.4), zz = cz + (R.r() - 0.5) * (_fixed ? 6.4 : 8.4);
+      if (blocked(x, zz, 0.5) || laneHit(x, zz, 3.6)) continue;
+      put(S.sets.tallGrass, x, 0, zz, rr(0, 6.28), rr(0.9, 1.3), rr(0.95, 1.2), rr(0.9, 1.3));
+    }
+  }
+
+  try { if (typeof window !== 'undefined') window.__GRASSN = (S.sets.tallGrass && S.sets.tallGrass.items.length) || 0; } catch (e) {}
   // ===== ٥) تحويل كل مجموعة لـInstancedMesh =====
   let draws = 0;
   const counts = {};
@@ -1332,6 +1398,23 @@ function build() {
       if (leafy) { mat.map = leafTexture(); mat.alphaTest = 0.45; mat.transparent = false; }
       if (texd) { mat.map = plankTexture(); const nm = plankNormal(); if (nm) { mat.normalMap = nm; mat.normalScale = new THREE.Vector2(0.85, 0.85); } }
     } catch (e) { try { console.warn('[worldart] tex:', name, e && e.message || e); } catch (x) {} }
+    /* ٩٩٣: ريح على العشب الطويل. إزاحة في الـvertex قبل ما instanceMatrix تتطبّق:
+       مربّع الارتفاع عشان القاعدة تثبت والطرف يتلوّح. مفيش تراينجل ولا draw call زيادة. */
+    if (s.name === 'tallGrass') {
+      mat.onBeforeCompile = (sh) => {
+        sh.uniforms.uTime = _windU;
+        sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+#ifdef USE_INSTANCING
+  float _wy = max(transformed.y, 0.0);
+  float _wox = instanceMatrix[3][0], _woz = instanceMatrix[3][2];
+  float _ws = sin(uTime * 1.6 + _wox * 0.55 + _woz * 0.75) * 0.055 + sin(uTime * 2.9 + _wox * 1.7) * 0.02;
+  transformed.x += _ws * _wy * _wy;
+  transformed.z += _ws * 0.55 * _wy * _wy;
+#endif`);
+      };
+      mat.customProgramCacheKey = () => 'tallgrass-wind';
+      startWind();
+    }
     // الشبابيك والأبواب المسطّحة: ضوء ذاتي بسيط عشان ما تطلعش بقع سودا لما الشمس تبقى في ضهرها
     if (s.name === 'window') {                                  // ٨٧٣: زجاج موحّد
       mat.color.setHex(GLASS.base); mat.emissive = new THREE.Color(GLASS.emissive);

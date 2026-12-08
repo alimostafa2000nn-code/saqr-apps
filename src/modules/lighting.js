@@ -602,6 +602,8 @@ function isAssetMesh(m) {
 function upgradeMesh(m) {
   if (!m || !m.isMesh || S.processed.has(m)) return;
   S.processed.add(m);
+  /* ٩٩١: ميشات الشيدر (قبة السما والأتموسفير) مش بتاخد ظل ولا بترميه */
+  if (m.material && m.material.isShaderMaterial) { m.castShadow = false; m.receiveShadow = false; return; }
   m.castShadow = true;
   m.receiveShadow = true;
   if (m.userData && m.userData.ground) return;      // الأرض: مادتها ملك worldart/envar — بنقراها ومش بنكتبها
@@ -1084,6 +1086,7 @@ function buildAtmos() {
     side: THREE.BackSide, transparent: true, depthWrite: false, depthTest: true, fog: false,
   }));
   m.name = 'lighting_atmos'; m.frustumCulled = false; m.renderOrder = 5;
+  m.castShadow = false; m.receiveShadow = false;   // ٩٩١: قبة ٥٨٠م مش بترمي ظل
   S.scene.add(m); S.atmos = m;
 }
 const _cOr = new THREE.Color(), _cWh = new THREE.Color();
