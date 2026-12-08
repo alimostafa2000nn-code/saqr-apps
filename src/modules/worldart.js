@@ -880,12 +880,15 @@ function build() {
   }
 
   // ٧٦٢: تفاصيل قريبة — حصى وحشيش صغير منتشر في الساحة كلها عشان الأرض ما تبقاش بلاطة
-  for (let i = 0; i < 4200; i++) {
+  /* ٨٨٠: كان ٤٢٠٠ عنصر و٥٥٪ منهم «grassTuft» — مخاريط خضرا واقفة في نص الشارع،
+     والحجارة الصغيرة (dryShrub/rock) مبعوترة على الأرض كلها. العدد ١٠٠٠
+     ونصيب الخضرة ٨٪ بس، والحصى الصغير هو اللي بيملا. */
+  for (let i = 0; i < 1000; i++) {
     const x = rr(-B * 0.95, B * 0.95), zz = rr(-B * 0.95, B * 0.95);
     if (blocked(x, zz, 0.6)) continue;
     const roll = R.r();
-    if (roll < 0.55) put(S.sets.grassTuft, x, 0.2, zz, rr(0, 6.28), rr(.5, 1.0), rr(.5, .9), rr(.5, 1.0));
-    else if (roll < 0.80) put(S.sets.dryShrub, x, 0.14, zz, rr(0, 6.28), rr(.4, .8), rr(.35, .6), rr(.4, .8));
+    if (roll < 0.08) put(S.sets.grassTuft, x, 0.2, zz, rr(0, 6.28), rr(.5, .9), rr(.4, .7), rr(.5, .9));
+    else if (roll < 0.40) put(S.sets.dryShrub, x, 0.14, zz, rr(0, 6.28), rr(.35, .6), rr(.3, .5), rr(.35, .6));
     else put(S.sets.rock, x, 0.05, zz, rr(0, 6.28), rr(.12, .30), rr(.10, .22), rr(.12, .30));
   }
 
