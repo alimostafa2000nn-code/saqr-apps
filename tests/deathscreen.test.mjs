@@ -59,5 +59,14 @@ P.dead = 1; P.respawnAt = 0;
 ds.__test.show();
 ok('موت تاني بيفتح', ds.isOpen() === true && ds.watching() === false);
 
+/* ٧٦٠: بيانات القاتل — السلاح والضرر والمسافة والهيدشوت */
+const ki = ds.noteKiller('شاهين', 3, 4, { weapon: 'AK', dmg: 34.6, dist: 12.4, head: true });
+ok('noteKiller خزّن السلاح', ki.weapon === 'AK');
+ok('الضرر اتقرّب ٣٥', ki.dmg === 35, ki.dmg);
+ok('المسافة اتقرّبت ١٢', ki.dist === 12, ki.dist);
+ok('هيدشوت اتسجل', ki.head === true);
+const ki2 = ds.noteKiller('شاهين', 0, 0);
+ok('من غير بيانات: الحقول null مش أصفار', ki2.weapon === null && ki2.dmg === null && ki2.dist === null && ki2.head === false);
+
 console.log('deathscreen: ' + pass + ' pass, ' + fail + ' fail');
 if (fail) process.exit(1);

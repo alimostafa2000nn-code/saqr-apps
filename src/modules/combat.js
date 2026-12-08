@@ -326,6 +326,19 @@ export function botArmor(b, zone) {
    راس من غير خوذة = موت فوري لأي بندقية، والخوذة (١/٢/٣) بتقلل ٣٠/٤٠/٥٥٪. */
 export const ZONE_MULT = { head: 2.5, chest: 1, belly: 1.1, arm: 0.9, leg: 0.9 };
 
+// ٧٦٠: بوابة الضرب — ممنوع تضرب وانت بتتعالج (ببجي). main.js بيسألها قبل ما يصرف طلقة.
+// مالك الحالة هو lootinv (INV.heal)، والبوابة هنا عشان مسار الضرر والقتال مكانها.
+export function canFire() {
+  try {
+    const li = get('lootinv');
+    if (li && typeof li.healing === 'function' && li.healing()) {
+      return { ok: false, why: 'healing', left: (typeof li.healTaskLeft === 'function' ? li.healTaskLeft() : 0) };
+    }
+  } catch (e) { /* ignore */ }
+  return { ok: true };
+}
+try { if (typeof window !== 'undefined') window.__CANFIRE = () => canFire(); } catch (e) {}
+
 // هل الإصابة دي هيدشوت على بوت من غير خوذة؟ (main.js بيسأل السؤال ده قبل الضرر)
 export function headLethal(bot, zone) {
   if (zone !== 'head') return false;

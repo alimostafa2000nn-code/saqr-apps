@@ -551,5 +551,19 @@ const nearCss = (LI_SRC.match(/#li-near\{[^}]*\}/) || [''])[0];
 ok(/left:calc\(4vmin \+ 22vw\)/.test(nearCss), 'القايمة على يمين العصا: ' + nearCss.slice(0, 60));
 ok(!/left:3vmin/.test(nearCss), 'مش عالقة على 3vmin (مكان العصا)');
 
+/* ٧٦٠: بوابة العلاج + كسر الدرع */
+LI.resetMatch();
+ok(LI.healing() === false, 'مش بتتعالج في الأساس');
+addItem('bandage'); INV.hp = 40;
+LI.useItem('bandage', 40);
+ok(LI.healing() === true, 'وانت بتتعالج: healing() بترجّع true');
+ok(LI.healTaskLeft() > 0, 'فاضل وقت للعلاج: ' + LI.healTaskLeft());
+LI.tickHeal(99);
+ok(LI.healing() === false, 'بعد ما خلص: healing() بترجع false');
+LI.equipArmor('vest', 'vest1', { instant: true });
+const brk = LI.absorb('chest', 200, {});
+ok(brk.broke === true && LI.armorState().vest.broken === true, 'السترة اتكسرت والفلاج اتسجل');
+ok(LI.ARMOR_BREAK_FADE_MS === 400, 'زمن ومضة الكسر ٠.٤ث');
+
 console.log('\n' + (fail ? 'FAILED ' + fail + ' / ' : 'ALL LOOTINV TESTS PASSED (') + (pass + fail) + (fail ? '' : ' passed)'));
 process.exit(fail ? 1 : 0);

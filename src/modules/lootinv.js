@@ -359,7 +359,10 @@ export function absorb(zone, dmg, opts) {
     red = Math.max(red, r);
     out.armor = kind;
     item.dur = Math.max(0, item.dur - Math.max(1, dmg * 0.5));
-    if (item.dur <= 0) { item.broken = true; out.broke = true; }
+    if (item.dur <= 0) {
+      item.broken = true; out.broke = true;
+      armorBreakFx(kind, item.lvl);      // ٧٦٠: صوت الكسر + ومضة الشاشة
+    }
   }
   const raw = dmg * (ZONE_MULT[zone] != null ? 1 : 1);  // مضاعف المنطقة بيتحسب قبل كده في combat
   out.reduced = Math.round(raw * red);
@@ -383,6 +386,26 @@ export function repairArmor(kind) {
 
 // حماية الخوذة من الهايلايت (424) — الضربة من فوق بتروح للخوذة
 // 217: شريط الدرع منفصل عن شريط الصحة — نسبة السترة اللي فاضلة
+// ٧٦٠: لحظة كسر الخوذة/السترة — صوت قصف + ومضة. الأصوات من audio_free (مفيش عيّنة كسر
+// مخصّصة، فبنلفّ طبقتين: هيتة غليظة + كليك). الاستيراد ديناميكي عشان التستات ماتحمّلش صوت.
+export const ARMOR_BREAK_FADE_MS = 400;
+function armorBreakFx(kind, lvl) {
+  try {
+    import('./audio_free.js').then(af => {
+      try { af.hit({ rate: 0.55, volume: 1 }); } catch (e) {}
+      try { af.ui('toggle', { rate: 0.72, volume: 0.9 }); } catch (e) {}
+    }).catch(() => {});
+  } catch (e) {}
+  try { if (typeof window !== 'undefined' && window.__PHARMORBREAK) window.__PHARMORBREAK(kind, lvl); } catch (e) {}
+}
+
+// ٧٦٠: بوابة «ممنوع تضرب وانت بتتعالج» — combat.js بيرجّع للـmain.js إن الضرب مقفول
+export function healing() { return !!INV.heal; }
+export function healTaskLeft() {
+  const h = INV.heal;
+  return h ? Math.max(0, +(h.dur - h.t).toFixed(2)) : 0;
+}
+
 // ٧٦٠ (طلب الواجهة): حالة الخوذة والسترة للـHUD — {lvl, dur} زي ما وكيل الواجهة محتاج.
 // dur = المتاح حاليًا، max = الأصل، pct = نسبة الباقي، broken = خلص أو اتكسر.
 export function armorState() {
@@ -2089,7 +2112,7 @@ export function tick(dt, now) {
 export const api = {
   ITEMS, INV, CFG, AUTO, AUTO_USED_AMMO_ONLY,
   capacity, used, free, addItem, removeItem, count, setBackpack, equipArmor, absorb, repairArmor,
-  kgOf, weightUsed, weightCap, overweight, wouldOverflow, overflowTag, splitStack, armorPct, armorText, armorState, toggleAuto, autoList, renderArmor, tickEquip, levelColor, tickLabels, syncGearVisual, teamNeeds,
+  kgOf, weightUsed, weightCap, overweight, wouldOverflow, overflowTag, splitStack, armorPct, armorText, armorState, healing, healTaskLeft, toggleAuto, autoList, renderArmor, tickEquip, levelColor, tickLabels, syncGearVisual, teamNeeds,
   callDrop, flareAt, medDropDue, makeMedDropContents, makeArmorDropContents,
   useItem, tickHeal, boostSpeed, canUse, itemLabel, buildingKind, rollItem,
   spawnMapLoot, addWorld, removeWorld, deathBag, airdropAt, dropSpot, makeDropContents,
