@@ -419,7 +419,7 @@ const WSTYLE = {
   wood_walnut_dark:    [0x7a5230, 0.05, 0.52],
   wood_light_worn:     [0x8a6437, 0.05, 0.62],
   wpn_skin:            [0x9c6b4e, 0.02, 0.78],
-  wpn_glove:           [0x3a4046, 0.10, 0.86],
+  wpn_glove:           [0x4a4744, 0.10, 0.86],
   wpn_sleeve:          [0x4a5238, 0.05, 0.90],
 };
 let _ENV = null, _ENV_TRIED = false;
@@ -671,7 +671,7 @@ export function styleGun(root, renderer) {
    مخزن منحني بقطاعات، أخمص أنبوبي، قبضة بزاوية، رِيل بفتحات، ومنظار حديدي.
    كل جزء بياخد اسم خامة (معدن/بوليمر/خشب/مطاط) وstyleGun بيلوّنه ويلمّعه. */
 const MATN = { metal: 'wpn_gunmetal', poly: 'wpn_polymer_black', wood: 'wpn_wood_walnut_dark', rubber: 'wpn_grip_rubber', steel: 'wpn_steel_polished', skin: 'wpn_skin', sleeve: 'wpn_sleeve', glove: 'wpn_glove' };
-const MATC = { wpn_gunmetal: 0x4e545a, wpn_polymer_black: 0x2a2d31, wpn_wood_walnut_dark: 0x4a2f1c, wpn_grip_rubber: 0x232529, wpn_steel_polished: 0x8b939b, wpn_skin: 0x9c6b4e, wpn_sleeve: 0x4a5238, wpn_glove: 0x3a4046 };
+const MATC = { wpn_gunmetal: 0x4e545a, wpn_polymer_black: 0x2a2d31, wpn_wood_walnut_dark: 0x4a2f1c, wpn_grip_rubber: 0x232529, wpn_steel_polished: 0x8b939b, wpn_skin: 0x9c6b4e, wpn_sleeve: 0x4a5238, wpn_glove: 0x4a4744 };
 function _rr(w, h, r) {
   const s = new THREE.Shape(), x = -w / 2, y = -h / 2;
   r = Math.min(r, w * 0.45, h * 0.45);
@@ -829,7 +829,8 @@ export function attachHands(parent, md, opts) {
     };
     for (let i = 0; i < 4; i++) {
       const y = 0.028 - i * 0.023;
-      const pts = chain(y, 0.030, 0.020, -Math.PI / 2, 1, -1);
+      const jitter = [0.05, -0.03, 0.06, -0.05][i];          // فرق بسيط في زاوية كل صابع
+      const pts = chain(y, 0.030, 0.020, -Math.PI / 2 + jitter, 1, -1);
       put(glove, HR, _tube(pts, THK * 0.55, THK * 0.42, 10, 8), 0, 0, 0, 0, 0, i % 2 ? 0.86 : 1.0);
       put(glove, HR, SPH(THK * 0.42, 1, 1, 1), pts[3][0], y, pts[3][2], 0, 0, 0.78);
     }
