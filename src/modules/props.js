@@ -4,6 +4,8 @@
 // اللي بتعمله: InstancedMesh لكل نوع (draw call واحد لكل نوع)، ومفيش أي تصادم جديد.
 import * as THREE from 'three';
 import { register } from '../shared.js';
+// ٩٤٣: قرار المخاريط بيتاخد في mapterrain (أرقام صافية ومتستة في node) مش هنا.
+import { mapIdFromGlobals, peaksOnMap } from './mapterrain.js';
 
 const S = { ctx: null, root: null, built: false, groundUuid: '', info: null, last: 0 };
 
@@ -643,7 +645,10 @@ function buildDecor(cfg) {
     }
   }
   let mountains = 0;
-  if (half <= 320) {
+  /* ٩٤٣: على map_arena_saha الـ٤٤ مخروط والـ٢٢ تل بيتشالوا خالص (قرار الوالد) — شكلهم
+     الهرمي المسطح بيخلّي الكادر يبان لعبة تانية. الأفق كله على wa_mtn. البلدة زي ما هي. */
+  const _mapId = mapIdFromGlobals(window);
+  if (peaksOnMap(_mapId, half)) {
     batch('mtn', GEO.cone, new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), false);
     const rock1 = new THREE.Color(0x827a6b), rock2 = new THREE.Color(0x736c5e), rock3 = new THREE.Color(0x8d8474);
     const hills = new THREE.Color(0x8e7f63);

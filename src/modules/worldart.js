@@ -9,7 +9,7 @@
 // اللي بيستخدمها من بره: window.__WORLDART.stats() / rebuild() / setEnabled(bool)
 import * as THREE from 'three';
 import { mtnRing } from './mtnring.js';
-import { groundLook, isSahaMap, SAHA_OVERLAY } from './mapterrain.js';
+import { groundLook, isSahaMap, isSahaExact, mtnLookFor, mapIdFromGlobals, groundMeshMatches, SAHA_OVERLAY } from './mapterrain.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { register, registry } from '../shared.js';
 import { mapFor, SHELL_OWNS, shellOwns, dressLateMeshes } from './world.js';
@@ -1207,9 +1207,9 @@ function applyGroundTextures(j) {
     let m = null;
     for (const x of ms) {
       if (!x.material || !x.position) continue;
-      const gp = x.geometry && x.geometry.parameters;
-      const okSize = gp && Math.abs((gp.width || 0) - g.size[0]) < 1.2 && Math.abs((gp.depth || 0) - g.size[2]) < 1.2;
-      if (okSize && Math.abs(x.position.x - g.position[0]) < 0.7 && Math.abs(x.position.z - g.position[2]) < 0.7) { m = x; break; }
+      /* ٩٤٣: المطابقة بقت في mapterrain (groundMeshMatches) عشان تتعامل مع PlaneGeometry
+         كمان — بلاطة arena_floor بتتبني Plane ومكانش ليها depth، فكانت بتتفوّت. */
+      if (groundMeshMatches(x.geometry && x.geometry.parameters, g, x.position)) { m = x; break; }
     }
     if (!m) {
       // ٧٧٧: الخريطة بتتغير بالحجم بعد التوليد فمطابقة المقاس بتفشل — للميه بنطابق بالمركز فقط
@@ -1262,8 +1262,21 @@ function applyGroundTextures(j) {
       m.material.roughness = 0.55; m.material.metalness = 0.45;
       m.material.needsUpdate = true;
     } else if (kind === 'paving' || kind === 'concrete') {
-      m.material.map = smoothSand('#b6ada0', Math.max(6, Math.round(Math.max(g.size[0], g.size[2]) / 4)));
-      m.material.color.setHex(0xffffff);
+      /* ٩٤٣: فرع البلاط كان بيكسّر أي أرضية نوعها concrete لـsmoothSand أبيض. بلاطة
+         arena_floor في الساحة نوعها concrete ومقاسها ٦١×٦١م فوق ground_main — يعني كانت
+         بتغطّي النجيلة بالكامل وده «السطح الأبيض» في الفريم. دلوقتي بيسأل groundLook الأول:
+         لو اللوك نجيلة، بتاخد نفس مادة التفاصيل الخضرا؛ وباقي البلاط زي ما هو. */
+      const _gc = groundLook((j && (j.id || (j.meta && j.meta.map_id))) || S.mapId, kind, g.id);
+      if (_gc.look === 'grass') {
+        m.material = sandGround({
+          sizeM: Math.max(g.size[0], g.size[2]), nearTile: 4.0, farTile: 26.47, macroTile: 240.0,
+          fade0: 45, fade1: 170, normalScale: 1.0, roughness: 0.97,
+          color: 0xffffff, sat: _gc.sat, tint: _gc.tint, grass: true,
+        });
+      } else {
+        m.material.map = smoothSand('#b6ada0', Math.max(6, Math.round(Math.max(g.size[0], g.size[2]) / 4)));
+        m.material.color.setHex(0xffffff);
+      }
     } else {
       m.material.map = tex(ASSET_SURF + (SURF_FOR[kind] || SURF_FOR.default), rep);
       m.material.color.setHex(0xfdf0d6);
@@ -1519,10 +1532,25 @@ export const MTN_LAYERS = [
 ];
 // جبال الأفق: ٣ طبقات silhouette باهتة (مرجع علي) — من غير ضباب عشان تفضل واضحة
 function horizonMountains(size) {
-  if (S.mountains) return S.mountains;
+  /* ٩٤٣: كانت بتتبني مرة واحدة وتتخزن، فأول خريطة وقت البوت (map_classic_falcon) هي اللي
+     كانت بتحدد أرقام الحلقة لكل الخرايط — يعني الساحة كانت بتاخد حلقة البلدة. دلوقتي لو
+     الـid اتغير بتبني تاني. */
+  const _mid = mapIdFromGlobals(window) || S.mapId || '';
+  if (S.mountains && S.mtnMapId === _mid) return S.mountains;
+  if (S.mountains) {
+    try {
+      S.scene.remove(S.mountains);
+      S.mountains.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
+    } catch (e) {}
+    S.mountains = null;
+  }
+  S.mtnMapId = _mid;
   const far = (S.camera && S.camera.far) || 600;
   // ٨١٦: مسافات ثابتة جوه الـfar plane (٦٠٠) — مش مربوطة بحجم الخريطة
-  const L = MTN_LAYERS.map(l => ({ r: Math.round(far * l.farMul), col: l.col, hMin: l.hMin, hMax: l.hMax, seg: l.seg, seed: l.seed }));
+  /* ٩٤٣: الساحة بتاخد جبال أفق أوطى وأبهت (mtnLookFor) — الوالد: جبال بعيدة باهتة، مش
+     كتلة بيج واقفة ورا السور. البلدة (×١ عتامة ١) ما اتلمستش. */
+  const _ml = mtnLookFor(_mid);
+  const L = MTN_LAYERS.map(l => ({ r: Math.round(far * l.farMul), col: l.col, hMin: l.hMin * _ml.hMul, hMax: l.hMax * _ml.hMul, seg: l.seg, seed: l.seed }));
   const grp = new THREE.Group(); grp.name = 'wa_mountains';
   for (const lay of L) {
     const rnd = rngOf(lay.seed);
@@ -1536,14 +1564,14 @@ function horizonMountains(size) {
     // ٩٣٦: fog:false رجع تاني — مش عشان ٨٦٦ غلط، عشان الضباب نفسه لونه أزرق (#749bc6)
     // فكل حاجة بعيدة بتتحوّل موف. الضباب الجوي اتحط في ألوان الطبقات نفسها (رمل دافي
     // بيفتح للبعيد)، والسما بتدوب فيها بالـalpha بتاعة الصف العلوي (MTN_FADE).
-    const m = new THREE.MeshBasicMaterial({ color: lay.col, fog: false, side: THREE.DoubleSide, depthWrite: false, transparent: true, opacity: 1, vertexColors: true });
+    const m = new THREE.MeshBasicMaterial({ color: lay.col, fog: false, side: THREE.DoubleSide, depthWrite: false, transparent: true, opacity: _ml.opacity, vertexColors: true });
     const mesh = new THREE.Mesh(g, m);
     mesh.frustumCulled = false; mesh.renderOrder = 6; mesh.name = 'wa_mtn';
     grp.add(mesh);
   }
   grp.renderOrder = 6;
   S.scene.add(grp); S.mountains = grp;
-  try { console.log('[worldart] mountains built', grp.children.length, L.map(l => l.r).join('/'), 'sceneKids', S.scene.children.length); } catch (e) {}
+  try { console.log('[worldart] mountains built', grp.children.length, 'map=' + _mid, 'hMul=' + _ml.hMul, 'op=' + _ml.opacity, L.map(l => l.r).join('/'), 'sceneKids', S.scene.children.length); } catch (e) {}
   return grp;
 }
 

@@ -1,6 +1,6 @@
 // ٩٣٧: الساحة بس اللي بتاخد نجيلة وضباب ترابي. البلدة (map_classic_falcon) أرضيتها
 // وألوانها وضبابها زي ما هم بالظبط — ده اللي الوالد طلبه صريح.
-import { isSahaMap, groundLook, fogMixFor, mapIdFromGlobals, SAHA_OVERLAY, SAND_LOOK, GRASS_LOOK, SAND_HAZE, SAHA_FOG_MIX } from '../src/modules/mapterrain.js';
+import { isSahaMap, isSahaExact, groundLook, fogMixFor, mapIdFromGlobals, peaksOnMap, mtnLookFor, groundMeshMatches, SAHA_OVERLAY, SAND_LOOK, GRASS_LOOK, SAND_HAZE, SAHA_FOG_MIX } from '../src/modules/mapterrain.js';
 let pass = 0, fail = 0;
 const ok = (c, m) => { c ? (pass++, console.log('PASS', m)) : (fail++, console.log('FAIL', m)); };
 
@@ -33,6 +33,25 @@ const c = parseInt(SAND_HAZE.toString(16), 16);
 const R = (c >> 16) & 255, B = c & 255;
 ok(R - B >= 40, 'هوا الصحرا دافي: R−B = ' + (R - B) + ' (الأزرق القديم 0x749bc6 كان −٥٨)');
 
+
+/* ٩٤٣: «السطح الأبيض» فوق ground_main في الساحة = بلاطة arena_floor اللي arenaRing
+   بيحطها فوق الأرضية (world.js:742) وapplyGroundTextures كانت بتكسّرها smoothSand أبيض.
+   الفريم أثبتها: إخفاؤها (probe-one hide-8) رجّع النجيلة (115,133,62). */
+const af = groundLook('map_arena_saha', 'concrete', 'arena_floor');
+ok(af.look === 'grass', 'بلاطة arena_floor في الساحة بقت نجيلة — دي اللي كانت بتعمل السطح الأبيض');
+ok(groundLook('map_classic_falcon', 'concrete', 'arena_floor').look === 'sand', 'نفس البلاطة على البلدة ما اتلمستش');
+
+/* ٩٤٣: قرار الوالد — المخاريط والتلال بتاعة props.js تتشال من map_arena_saha بالظبط. */
+ok(isSahaExact('map_arena_saha') && !isSahaExact('map_arena_yard'), 'الساحة بالاسم بالظبط، الحوش مش داخل');
+ok(peaksOnMap('map_arena_saha', 32) === false, '٤٤ مخروط + ٢٢ تل بيتشالوا من الساحة');
+ok(peaksOnMap('map_arena_saha', 400) === false, 'حتى لو نصف الخريطة كبير');
+ok(peaksOnMap('map_arena_yard', 32) === true, 'الحوش القديم زي ما هو');
+ok(peaksOnMap('map_classic_falcon', 300) === true, 'البلدة زي ما هي');
+const ml = mtnLookFor('map_arena_saha');
+ok(ml.hMul <= 0.6 && ml.opacity <= 0.7, 'جبال الأفق في الساحة اتخفضت: ارتفاع ×' + ml.hMul + ' عتامة ' + ml.opacity);
+const mt = mtnLookFor('map_classic_falcon');
+ok(mt.hMul === 1 && mt.opacity === 1, 'جبال البلدة ما اتلمستش (×1 عتامة ١)');
+
 // التوصيل
 import { readFileSync } from 'node:fs';
 const W = readFileSync(new URL('../src/modules/worldart.js', import.meta.url), 'utf8');
@@ -40,6 +59,22 @@ const L = readFileSync(new URL('../src/modules/lighting.js', import.meta.url), '
 ok(/groundLook\(\(j && \(j\.id/.test(W) && /kind, g\.id\)/.test(W), 'worldart بياخد لوك الأرض من id الخريطة ومن id الأرضية');
 ok(/sat: _gl\.sat, tint: _gl\.tint/.test(W), 'المادة بتاخد الأرقام من اللوك مش أرقام ثابتة');
 ok(/mapIdFromGlobals\(window\)/.test(L) && /fogMixFor\(_mid\)/.test(L) && /S\.scene\.fog\.color\.lerp\(_sandHaze, _mix\)/.test(L), 'lighting بتمزج لون الضباب حسب الخريطة');
+/* ٩٤٣: بلاطة arena_floor بتتبني PlaneGeometry (المقاس في width/height، مفيش depth)
+   ومطابقة applyGroundTextures كانت بتقرا gp.depth بس — يعني البلاطة عمرها ما اتلبست
+   خالص وفضلت مادة الخرسانة الافتراضية البيضا. الفريم أثبتها (البكسل 230,218,200). */
+ok(groundMeshMatches({ width: 60.8, height: 60.8 }, { size: [60.8, 0.1, 60.8], position: [0, 0.05, 0] }, { x: 0, z: 0 }) === true, 'بلاطة Plane بتتطابق مع مقاس الأرضية (height = المحور z)');
+ok(groundMeshMatches({ width: 64, depth: 64 }, { size: [64, 0.4, 64], position: [0, 0, 0] }, { x: 0, z: 0 }) === true, 'صندوق الأرضية لسه بيتطابق');
+ok(groundMeshMatches({ width: 60.8, height: 60.8 }, { size: [64, 0.4, 64], position: [0, 0, 0] }, { x: 0, z: 0 }) === false, 'مقاس مختلف ما بيتطابقش');
+ok(groundMeshMatches({ width: 60.8, height: 60.8 }, { size: [60.8, 0.1, 60.8], position: [0, 0.05, 0] }, { x: 30, z: 0 }) === false, 'مكان مختلف ما بيتطابقش');
+ok(/groundMeshMatches\(x\.geometry && x\.geometry\.parameters, g, x\.position\)/.test(W), 'worldart بيستخدم المطابقة الموحّدة');
+/* ٩٤٣: S.mountains كانت بتتبني مرة واحدة على أول خريطة (map_classic_falcon وقت البوت)
+   وتتخزن، فخريطة الساحة كانت بتاخد حلقة البلدة بأرقامها القديمة. */
+ok(/S\.mtnMapId === _mid\) return S\.mountains/.test(W) && /S\.mtnMapId = _mid/.test(W), 'حلقة الجبال بتتبني تاني لو الخريطة اتغيرت');
+const P = readFileSync(new URL('../src/modules/props.js', import.meta.url), 'utf8');
+ok(/const _mapId = mapIdFromGlobals\(window\)/.test(P) && /peaksOnMap\(_mapId, half\)/.test(P), 'props.js بيسأل mapterrain قبل ما يبني المخاريط');
+ok(/mtnLookFor\(_mid\)/.test(W) && /opacity: _ml\.opacity/.test(W) && /hMin: l\.hMin \* _ml\.hMul/.test(W), 'horizonMountains بياخد الارتفاع والعتامة من mtnLookFor');
+ok(/kind === 'paving' \|\| kind === 'concrete'\)[\s\S]{0,700}groundLook/.test(W), 'فرع البلاط في worldart بيسأل groundLook قبل ما يكسّر smoothSand');
+
 console.log('');
 console.log(fail ? 'MAP TERRAIN FAILED (' + pass + ' ok, ' + fail + ' fail)' : 'MAP TERRAIN OK (' + pass + ')');
 if (fail) process.exitCode = 1;

@@ -12,6 +12,12 @@ export function mapIdFromGlobals(w) {
 
 export function isSahaMap(id) { return SAHA_RE.test(String(id || '')); }
 
+// ٩٤٣: map_arena_saha بالاسم بالظبط. القرارات اللي الوالد حددها «على الساحة بس» (شيل
+// المخاريط وتخفيف جبال الأفق) بتمشي على الخريطة دي وحدها، والحوش القديم (map_arena_yard)
+// بيفضل زي ما هو لحد ما يطلب.
+export const SAHA_ONLY_RE = /^map_arena_saha$/;
+export function isSahaExact(id) { return SAHA_ONLY_RE.test(String(id || '')); }
+
 // أرضية الرمل الحالية (worldart.js): الخريطة بتتقري لومينانس وبتتلوّن بالهدف ده.
 export const SAND_LOOK = { sat: 0.15, tint: [1.68, 1.51, 1.23] };
 // النجيلة: نفس الحبيبات والماكرو بتاعة الرمل، بهدف أخضر. R وB أقل من G بـ٣ مرات تقريبًا
@@ -21,8 +27,23 @@ export const GRASS_LOOK = { sat: 0.42, tint: [0.40, 0.92, 0.26] };
 /* ٩٤١: خريطة map_arena_saha أرضيتها الوحيدة اسمها ground_main ونوعها dirt_road،
    فقاعدة «الرمل والافتراضي بس» كانت بتسيبها تراب. القاعدة الجديدة: على خرايط الساحة،
    الأرضية الأساسية (ground_main) نجيلة مهما كان نوعها — والرقاع المكتوبة (طرق/بلاكات) تفضل نوعها. */
+/* ٩٤٣: مطابقة ميش الأرضية بمدخل الـJSON. كانت بتقرا gp.depth بس، وبلاطة arena_floor
+   بتتبني PlaneGeometry (المقاس في width/height، مفيش depth) — يعني عمرها ما اتطابقت ولا
+   اتلبست، وفضلت مادة الخرسانة الافتراضية. الفريم أثبتها: البكسل 230,218,200. */
+export function groundMeshMatches(gp, g, pos) {
+  if (!gp || !g || !g.size) return false;
+  const gw = gp.width || 0;
+  const gd = gp.depth != null ? gp.depth : (gp.height || 0);
+  if (!(Math.abs(gw - g.size[0]) < 1.2 && Math.abs(gd - g.size[2]) < 1.2)) return false;
+  if (!pos) return true;
+  return Math.abs(pos.x - g.position[0]) < 0.7 && Math.abs(pos.z - g.position[2]) < 0.7;
+}
+
 export function groundLook(mapId, kind, id) {
-  const main = id === 'ground_main';
+  /* ٩٤٣: arena_floor هي البلاطة اللي arenaRing بيحطها فوق ground_main (world.js:742، نوعها
+     concrete ومقاسها ٦١×٦١م على الساحة). كانت بتتكسّر smoothSand أبيض وتغطي النجيلة كلها —
+     ده اللي كان بيمنع الأرض الخضرا من الظهور في الكادر. بقت أرضية أساسية برضه. */
+  const main = id === 'ground_main' || id === 'arena_floor';
   const grass = isSahaMap(mapId) && (kind === 'sand' || kind === 'default' || main);
   return grass ? { look: 'grass', sat: GRASS_LOOK.sat, tint: GRASS_LOOK.tint.slice() }
                : { look: 'sand', sat: SAND_LOOK.sat, tint: SAND_LOOK.tint.slice() };
@@ -31,6 +52,21 @@ export function groundLook(mapId, kind, id) {
 // ٩٤١: الـoverlay اللي فوق الأرضية في الساحة — قرار الوالد (ج): يفضل، بقع ترابية باهتة
 // أغمق من النجيلة، وشفافية ٠٫٤٠ عشان النجيلة تبان من تحته. البلدة ما بتستخدموش.
 export const SAHA_OVERLAY = { opacity: 0.40, base: [0.44, 0.62, 0.30], patch: [0.36, 0.32, 0.20] };
+
+// ٩٤٣: جبال الأفق (wa_mtn) في الساحة — الوالد: تبان جبال بعيدة باهتة، مش كتلة بيج واقفة
+// ورا السور. الارتفاع ×٠٫٥٥ والعتامة ٠٫٦. البلدة زي ما هي (×١ عتامة ١).
+export const SAHA_MTN = { hMul: 0.55, opacity: 0.6 };
+export function mtnLookFor(mapId) {
+  return isSahaExact(mapId) ? { hMul: SAHA_MTN.hMul, opacity: SAHA_MTN.opacity } : { hMul: 1, opacity: 1 };
+}
+
+/* ٩٤٣: مخاريط وتلال props.js (props.js:645-667) — ٤٤ مخروط + ٢٢ تل بحدود ٤٤م ارتفاع
+   و١٦٥م نصف قطر. شكلها الهرمي المسطح هو اللي بيخلّي الكادر يبان لعبة تانية. الوالد:
+   تتشال خالص من map_arena_saha، والأفق كله يبقى wa_mtn. البلدة والحوش زي ما هم. */
+export function peaksOnMap(mapId, half) {
+  if (!(half <= 320)) return false;          // نفس شرط props.js الأصلي
+  return !isSahaExact(mapId);
+}
 
 // ضباب الصحرا: لون الهوا الترابي بدل الأزرق (0x749bc6 كان بيحوّل كل البعيد موف).
 export const SAND_HAZE = 0xc9b08a;
