@@ -1797,7 +1797,7 @@ export function startUse(id) {
   const dur = useItem(id, S.ctx && S.ctx.P ? S.ctx.P.hp : INV.hp);
   if (!dur) { toast('مينفعش تستخدمه دلوقتي'); return 0; }
   try { const a = get('audio'); } catch (e) {}
-  try { import('../audio.js').then(m => m.play && m.play('ui/click.ogg', { vol: .5 })).catch(() => {}); } catch (e) {}
+  try { import('../audio.js').then(m => m.play && m.play('ui/ui_click.ogg', { vol: .5 })).catch(() => {}); } catch (e) {}
   return dur;
 }
 

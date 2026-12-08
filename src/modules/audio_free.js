@@ -96,7 +96,10 @@ let basePath = BASE;
 let volume = 0.9;
 let muted = false;
 let unlocked = false;
-let ctx = null;
+/* ٩٤٣: كان هنا AudioContext بيتعمل في unlockAudio وبيتشغل عليه بافر صامت واحد بس —
+   وكل التشغيل الفعلي في الملف ده HTMLAudioElement. على أندرويد السياق التاني ده كان
+   بياخد ستريم إضافي جنب سياق audio.js (ومعاهوش أي فايدة)، فاتشال خلاص. */
+let blockedRetry = [];      // طلبات اترفضت بـNotAllowedError ومستنية لمسة
 const warned = new Set();
 
 function isBrowser() {
@@ -149,7 +152,14 @@ function play(file, { vol = 1, rate = 1 } = {}) {
     audio.playbackRate = rate;
     audio.currentTime = 0;
     const p = audio.play();
-    if (p && typeof p.catch === 'function') p.catch(() => {});
+    if (p && typeof p.catch === 'function') p.catch((err) => {
+      const name = (err && err.name) || '';
+      if (name === 'NotAllowedError') {
+        // سياسة المتصفح منعت التشغيل من غير لمسة: نحفظه ونجربه على أول لمسة
+        if (blockedRetry.length < 6) blockedRetry.push({ file, opts: { vol, rate } });
+        if (!warned.has('blocked:' + file)) { warned.add('blocked:' + file); console.warn('[audio_free] المتصفح منع التشغيل لحد لمسة:', file); }
+      } else if (!warned.has(file)) { warned.add(file); console.warn('[audio_free] مش قادر يشغّل', file, err); }
+    });
   } catch (e) {
     if (!warned.has(file)) { warned.add(file); console.warn('[audio_free] مش قادر يشغّل', file, e); }
     return false;
@@ -320,29 +330,31 @@ export function currentAmbience() { return ambName; }
 /** يفتح الصوت بعد أول لمسة على الشاشة. بينشغّل لوحده من أول لمسة، بس ينفع تناديه يدوي. */
 export function unlockAudio() {
   if (!isBrowser()) return false;
-  if (ctx) {
-    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-    return true;
-  }
-  const AC = window.AudioContext || window.webkitAudioContext;
-  if (AC) {
+  // فك القفل هنا = تشغيل عنصر صامت واحد (iOS/أندرويد بيفتحوا قناة الميديا بالحركة دي)
+  if (!unlocked) {
     try {
-      ctx = new AC();
-      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-      // نغمة صامتة بتفتح قناة الصوت على iOS
-      const b = ctx.createBuffer(1, 1, 22050);
-      const s = ctx.createBufferSource();
-      s.buffer = b;
-      s.connect(ctx.destination);
-      s.start(0);
-    } catch (e) { ctx = null; }
+      const a = new window.Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQAAAAA=');
+      a.volume = 0; const pr = a.play(); if (pr && pr.catch) pr.catch(() => {});
+    } catch (e) { /* ignore */ }
   }
-  if (unlocked) return true;
+  if (unlocked) { retryBlocked(); return true; }
   unlocked = true;
   detachUnlock();
   preload();
+  retryBlocked();
   return true;
 }
+
+/* ٩٤٣: play() كان بيبلع NotAllowedError (سياسة المتصفح) — صوت مش بيطلع ومحدش عارف.
+   بقى بيتسجل، والطلب بيتحفظ ويتعاد على أول لمسة. */
+function retryBlocked() {
+  if (!blockedRetry.length) return 0;
+  const q = blockedRetry.splice(0, blockedRetry.length);
+  for (const it of q) { try { play(it.file, it.opts); } catch (e) { /* ignore */ } }
+  return q.length;
+}
+export function blockedCount() { return blockedRetry.length; }
+export function lastBlocked() { return blockedRetry.slice(-3).map(b => b.file); }
 
 /** هل الصوت اتفكّ؟ */
 export function isUnlocked() { return unlocked; }

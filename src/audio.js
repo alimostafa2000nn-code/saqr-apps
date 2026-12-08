@@ -41,6 +41,7 @@ export function initAudio() {
   const wet = ctx.createGain(); wet.gain.value = 0.5;
   din.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(BUS.fx);
   ECHO = { in: din, delay: dl, fb, wet };
+  try { ctx.addEventListener('statechange', () => { if (ctx.state === 'running') flushPending(); }); } catch (e) { /* ignore */ }
   armResume();
   // التسخين بيبدأ من هنا لوحده — مش مستني أي وحدة تانية تناديه.
   // (لو audiofx مش متستورد في البيلد، الصوت كان بيبقى صامت تماماً؛ ده اللي بيمنع التكرار)
@@ -58,7 +59,7 @@ function armResume() {
     // بنعمله هنا — إحنا جوه اللمسة نفسها، فالسياق بيبدأ running مش suspended.
     if (!ctx) { try { initAudio(); } catch (e) { logErr('initInGesture', e); } }
     if (!ctx) return;
-    if (ctx.state === 'running') { if (resumeTimer) { clearInterval(resumeTimer); resumeTimer = null; } return; }
+    if (ctx.state === 'running') { flushPending(); if (resumeTimer) { clearInterval(resumeTimer); resumeTimer = null; } return; }
     try {
       const pr = ctx.resume();
       if (pr && pr.catch) pr.catch(e => logErr('resume', e));
@@ -68,6 +69,11 @@ function armResume() {
     const evs = ['pointerdown', 'touchstart', 'touchend', 'mousedown', 'click', 'keydown'];
     for (const ev of evs) window.addEventListener(ev, tryIt, { passive: true, capture: true });
     document.addEventListener('visibilitychange', tryIt);
+    /* ٩٤١: تطبيق الأندرويد بيبعت 'maydan_resume' من onResume (MainActivity)، ومحدش كان سامعه
+       في الصوت — يعني لو الصوت اتوقف والتطبيق رجع، اللعبة تفضل صامتة لحد ما اللاعب يلمس. */
+    window.addEventListener('maydan_resume', tryIt);
+    window.addEventListener('pageshow', tryIt);
+    window.addEventListener('focus', tryIt);
     resumeTimer = setInterval(tryIt, 1500);
   } catch (e) { logErr('armResume', e); }
 }
@@ -101,6 +107,7 @@ export function setEchoTime(s) { if (!ECHO) return false; ECHO.delay.delayTime.v
 const ACTIVE = new Set();
 export function stopAll(fade = 0.12) {
   if (!ctx) return false;
+  PENDING.length = 0;
   const now = ctx.currentTime;
   let n = 0;
   for (const s of ACTIVE) {
@@ -297,7 +304,29 @@ export function liveVoices() { pruneVoices(); return LIVE.length; }
 export function voicesStat() { pruneVoices(); return { live: LIVE.length, max: MAX_VOICES }; }
 
 // play: نفس السلوك القديم + بان/فلاتر/تأخير/صدى/قناة.
-export function play(p, { vol = 1, rate = 1, pan = 0, delay = 0, bus = 'fx', lp = 0, echo = 0, attack = 0 } = {}) {
+// ٩٤١: على الأندرويد السياق بيتعمل suspended قبل أول لمسة. قبل كده كل صوت كان بيتعمل
+// ويبدأ على سياق مقفول = بيتضيع للأبد، واللعبة بترجع true كأنه اشتغل. بقى بيتحفظ في طابور
+// صغير وبيتنفّذ أول ما السياق يوصل running (أول لمسة).
+const PENDING = [];
+const PENDING_MAX = 12;
+export function pendingCount() { return PENDING.length; }
+function flushPending() {
+  if (!ctx || ctx.state !== 'running' || !PENDING.length) return 0;
+  const q = PENDING.splice(0, PENDING.length);
+  for (const it of q) { try { playNow(it.p, it.o); } catch (e) { logErr('flush', e); } }
+  return q.length;
+}
+export function play(p, opts = {}) {
+  if (!ctx || muted) return false;
+  if (ctx.state !== 'running') {
+    try { const pr = ctx.resume(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) { /* ignore */ }
+    if (PENDING.length >= PENDING_MAX) PENDING.shift();
+    PENDING.push({ p, o: opts });
+    return true;
+  }
+  return playNow(p, opts);
+}
+function playNow(p, { vol = 1, rate = 1, pan = 0, delay = 0, bus = 'fx', lp = 0, echo = 0, attack = 0 } = {}) {
   if (!ctx || muted) return false;
   pruneVoices();
   // سقف الأصوات الحية: بنفصل أقدم صوت بدل ما نرمي الصوت الجديد (مفيش صوت بيضيع، والعُقد بتفضل محدودة)
@@ -612,7 +641,10 @@ export const sfx = {
        ملاحظة مفتوحة: 0.0357 × 0.95 = ٣٫٤٪ من السوية الكاملة على ١٤٠م — على سبيكر موبايل ده ممكن
        يبقى سكوت مش بُعد. المنحنى: 1.0 عند ٥م · 0.25 عند ٢٠ · 0.111 عند ٤٥ · 0.0625 عند ٨٠.
        هل ٣٠-٦٠م لسه مسموعة؟ ده ودن على الجهاز، مش رقم. */
-    if (suppressed) { play('suppressed/suppressed_shot_1.ogg', { vol: .8 * (o.vol ?? 1), pan, bus: o.bus || 'fx', lp: o.lp || 0, delay: o.delay || 0 }); return; }
+    /* ٩٤١: كان بيدوّر على suppressed/suppressed_shot_1.ogg — الملف ده مش موجود خالص في
+       assets/audio/suppressed (الموجود: shot_suppressed_rifle.ogg و shot_suppressed_pistol.ogg)،
+       يعني كل ضربة بسلاح مكتّم كانت صامتة تمامًا. */
+    if (suppressed) { play('suppressed/shot_suppressed_' + (c === 'pistol' ? 'pistol' : 'rifle') + '.ogg', { vol: .8 * (o.vol ?? 1), pan, bus: o.bus || 'fx', lp: o.lp || 0, delay: o.delay || 0 }); return; }
     play(firePath(raw, file), {
       vol: (c === 'pistol' ? .75 : .95) * (o.vol ?? 1), rate: .97 + Math.random() * .06, pan,
       bus: o.bus || 'fx', lp: o.lp || 0, delay: o.delay || 0, echo: o.echo || 0,
@@ -620,7 +652,8 @@ export const sfx = {
     // ٧٣٨: أسلحة الصندوق ليها ذيل مميز — اللاعب بيعرف من الصوت إن اللي قدامه شايل سلاح صندوق
     if (CRATE_WPN[id]) synth('crateTail', { pan, delay: (o.delay || 0) + 0.02, vol: o.vol ?? 1 });
   },
-  dryFire() { play('handling/rifle_bolt_release.ogg', { vol: .5 }); },
+  // ٩٤١: rifle_bolt_release.ogg مش موجود — الموجود handling/dry_fire.ogg
+  dryFire() { play('handling/dry_fire.ogg', { vol: .5 }); },
   reload(id, quick, file) { play(reloadPath(id, quick, file), { vol: .85 }); },
   swap(id) { play(swapPath(id), { vol: .7 }); },
   ads(id, on) { play(adsPath(id, on), { vol: .55 }); },
