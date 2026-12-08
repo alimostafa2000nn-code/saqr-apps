@@ -2110,6 +2110,454 @@
       "material": "wood",
       "solid": false,
       "floor": true
+    },
+    {
+      "id": "stairbody_s0_0",
+      "position": [
+        -18.3,
+        0.155,
+        13.57
+      ],
+      "size": [
+        0.95,
+        0.31,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": false
+    },
+    {
+      "id": "stairbody_s0_1",
+      "position": [
+        -19.25,
+        0.34,
+        13.57
+      ],
+      "size": [
+        0.95,
+        0.68,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": false
+    },
+    {
+      "id": "stairbody_s0_2",
+      "position": [
+        -20.2,
+        0.525,
+        13.57
+      ],
+      "size": [
+        0.95,
+        1.05,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": false
+    },
+    {
+      "id": "stairbody_s0_3",
+      "position": [
+        -21.15,
+        0.71,
+        13.57
+      ],
+      "size": [
+        0.95,
+        1.42,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": false
+    },
+    {
+      "id": "stairbody_s0_4",
+      "position": [
+        -22.1,
+        0.895,
+        13.57
+      ],
+      "size": [
+        0.95,
+        1.79,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": false
+    },
+    {
+      "id": "stairbody_s0_5",
+      "position": [
+        -23.05,
+        1.08,
+        13.57
+      ],
+      "size": [
+        0.95,
+        2.16,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": false
+    },
+    {
+      "id": "stairbody_s0_6",
+      "position": [
+        -24.0,
+        1.265,
+        13.57
+      ],
+      "size": [
+        0.95,
+        2.53,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": false
+    },
+    {
+      "id": "stairbody_s1_0",
+      "position": [
+        9.7,
+        0.155,
+        13.57
+      ],
+      "size": [
+        0.95,
+        0.31,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": false
+    },
+    {
+      "id": "stairbody_s1_1",
+      "position": [
+        8.75,
+        0.34,
+        13.57
+      ],
+      "size": [
+        0.95,
+        0.68,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": false
+    },
+    {
+      "id": "stairbody_s1_2",
+      "position": [
+        7.799999999999999,
+        0.525,
+        13.57
+      ],
+      "size": [
+        0.95,
+        1.05,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": false
+    },
+    {
+      "id": "stairbody_s1_3",
+      "position": [
+        6.85,
+        0.71,
+        13.57
+      ],
+      "size": [
+        0.95,
+        1.42,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": false
+    },
+    {
+      "id": "stairbody_s1_4",
+      "position": [
+        5.8999999999999995,
+        0.895,
+        13.57
+      ],
+      "size": [
+        0.95,
+        1.79,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": false
+    },
+    {
+      "id": "stairbody_s1_5",
+      "position": [
+        4.949999999999999,
+        1.08,
+        13.57
+      ],
+      "size": [
+        0.95,
+        2.16,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": false
+    },
+    {
+      "id": "stairbody_s1_6",
+      "position": [
+        4.0,
+        1.265,
+        13.57
+      ],
+      "size": [
+        0.95,
+        2.53,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": false
+    },
+    {
+      "id": "stairbody_s2_0",
+      "position": [
+        -10.8,
+        0.155,
+        -13.57
+      ],
+      "size": [
+        0.95,
+        0.31,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": false
+    },
+    {
+      "id": "stairbody_s2_1",
+      "position": [
+        -11.75,
+        0.34,
+        -13.57
+      ],
+      "size": [
+        0.95,
+        0.68,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": false
+    },
+    {
+      "id": "stairbody_s2_2",
+      "position": [
+        -12.700000000000001,
+        0.525,
+        -13.57
+      ],
+      "size": [
+        0.95,
+        1.05,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": false
+    },
+    {
+      "id": "stairbody_s2_3",
+      "position": [
+        -13.65,
+        0.71,
+        -13.57
+      ],
+      "size": [
+        0.95,
+        1.42,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": false
+    },
+    {
+      "id": "stairbody_s2_4",
+      "position": [
+        -14.600000000000001,
+        0.895,
+        -13.57
+      ],
+      "size": [
+        0.95,
+        1.79,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": false
+    },
+    {
+      "id": "stairbody_s2_5",
+      "position": [
+        -15.55,
+        1.08,
+        -13.57
+      ],
+      "size": [
+        0.95,
+        2.16,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": false
+    },
+    {
+      "id": "stairbody_s2_6",
+      "position": [
+        -16.5,
+        1.265,
+        -13.57
+      ],
+      "size": [
+        0.95,
+        2.53,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": false
+    },
+    {
+      "id": "stairbody_s3_0",
+      "position": [
+        2.2,
+        0.155,
+        -13.57
+      ],
+      "size": [
+        0.95,
+        0.31,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": false
+    },
+    {
+      "id": "stairbody_s3_1",
+      "position": [
+        1.2500000000000002,
+        0.34,
+        -13.57
+      ],
+      "size": [
+        0.95,
+        0.68,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": false
+    },
+    {
+      "id": "stairbody_s3_2",
+      "position": [
+        0.30000000000000027,
+        0.525,
+        -13.57
+      ],
+      "size": [
+        0.95,
+        1.05,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": false
+    },
+    {
+      "id": "stairbody_s3_3",
+      "position": [
+        -0.6499999999999995,
+        0.71,
+        -13.57
+      ],
+      "size": [
+        0.95,
+        1.42,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": false
+    },
+    {
+      "id": "stairbody_s3_4",
+      "position": [
+        -1.5999999999999996,
+        0.895,
+        -13.57
+      ],
+      "size": [
+        0.95,
+        1.79,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": false
+    },
+    {
+      "id": "stairbody_s3_5",
+      "position": [
+        -2.55,
+        1.08,
+        -13.57
+      ],
+      "size": [
+        0.95,
+        2.16,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": false
+    },
+    {
+      "id": "stairbody_s3_6",
+      "position": [
+        -3.499999999999999,
+        1.265,
+        -13.57
+      ],
+      "size": [
+        0.95,
+        2.53,
+        1.7
+      ],
+      "material": "wood",
+      "solid": false,
+      "floor": false
     }
   ]
 }
