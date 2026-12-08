@@ -263,8 +263,10 @@ function fittedOptic(id){
 aim();cam.add(gun);
 /* ٢٠:١٦: وضع الورك (hip) ثابت ومضبوط بالعين — قبل كده كان مشتق من نقطتي المنظار
    في الموديل البدائي القديم، فكان بيلف السلاح بزاوية غلط بعد ما الموديلات اتغيّرت.
-   ADS لسه بيتحسب من aim(). */
-pH.set(0.330,-0.270,-0.900);
+   ADS لسه بيتحسب من aim().
+   ٨ ديسمبر: الورك كان على ٩٠ سم من الكاميرا فالسلاح بيبان صغير وبعيد عن النص.
+   قرّبناه لـ٦٠ سم (نفس مسافة viewmodel في ببجي) ورفعناه شوية. */
+pH.set(0.260,-0.225,-0.600);
 eH=new THREE.Euler(0.15,0.19,-0.08);
 const WC={wpn_grip_rubber:0x2e2e2e,wpn_gunmetal:0x6b6f73,wpn_polymer_black:0x3d4045,
  wpn_steel_blued:0x4a5a6e,wpn_steel_polished:0x9aa0a6,wpn_wood_light_worn:0xa9824f,wpn_wood_walnut_dark:0x5a3a22};

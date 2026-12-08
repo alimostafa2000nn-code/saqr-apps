@@ -916,7 +916,7 @@ export function attachFPArms(parent, md, opts) {
   const L = (zA != null && zB != null) ? Math.abs(zB - zA) : 0.97;
   const dir = (muzzleZ != null && stockZ != null && stockZ !== muzzleZ) ? Math.sign(stockZ - muzzleZ) : -1;
   const gripZ = o.gripZ != null ? o.gripZ : (stockZ != null ? stockZ - dir * L * 0.80 : -0.15);   /* ٨ ديسمبر: ٠٫٤٢ كانت بتطلع القبضة ورا مؤخرة السلاح (z=٠٫٢١٤ والمخزن ٠٫٠٨١) */
-  const gripY = o.gripY != null ? o.gripY : (yLo != null ? yLo + (yHi - yLo) * 0.28 : -0.13);
+  const gripY = o.gripY != null ? o.gripY : (yLo != null ? yLo + (yHi - yLo) * 0.43 : -0.076);
   /* تطبيع المقياس: طول الساعد (forearm_r → hand_r) ≈ ٢٨ سم في الإنسان */
   const target = new THREE.Vector3(0, gripY, gripZ);
   const elbow = root.getObjectByName('forearm_r') || root.getObjectByName('forearm_l');
@@ -937,7 +937,7 @@ export function attachFPArms(parent, md, opts) {
     parent.updateMatrixWorld(true); root.updateMatrixWorld(true);
     const rb = localBoxOf(parent, root);
     const depth = rb.isEmpty() ? 0 : (rb.max.z - rb.min.z);
-    if (depth > 1e-4) { root.scale.multiplyScalar(0.30 / depth); root.updateMatrixWorld(true); }
+    if (depth > 1e-4) { root.scale.multiplyScalar(0.34 / depth); root.updateMatrixWorld(true); }
     const rb2 = localBoxOf(parent, root);
     const bp0 = palm4 || hand;
     if (bp0) {
@@ -959,7 +959,7 @@ export function attachFPArms(parent, md, opts) {
     parent.updateMatrixWorld(true); root.updateMatrixWorld(true);
     const rb = localBoxOf(parent, root);
     const depth = rb.isEmpty() ? 0 : (rb.max.z - rb.min.z);
-    if (depth > 1e-4) { root.scale.multiplyScalar(0.30 / depth); root.updateMatrixWorld(true); }
+    if (depth > 1e-4) { root.scale.multiplyScalar(0.34 / depth); root.updateMatrixWorld(true); }
     const rb2 = localBoxOf(parent, root);
     if (!rb2.isEmpty()) {
       const c = rb2.getCenter(new THREE.Vector3());
@@ -1019,7 +1019,6 @@ export function attachFPArms(parent, md, opts) {
       rootParent: root.parent ? (root.parent.name || root.parent.type) : null,
       box: (() => { const b = localBoxOf(parent, root); return b.isEmpty() ? null : { c: b.getCenter(new THREE.Vector3()).toArray().map(v => +v.toFixed(3)), min: b.min.toArray().map(v => +v.toFixed(3)), max: b.max.toArray().map(v => +v.toFixed(3)) }; })()
 ,
-      kids: (() => { try { return parent.children.map(c => { let h = false; c.traverse(o3 => { if (o3 === root) h = true; }); const bb = localBoxOf(parent, c); return { n: (c.name || c.type), holdsRoot: h, z: bb.isEmpty() ? null : [+bb.min.z.toFixed(3), +bb.max.z.toFixed(3)], y: bb.isEmpty() ? null : [+bb.min.y.toFixed(3), +bb.max.y.toFixed(3)] }; }); } catch (e) { return null; } })()
     };
   } catch (e) {}
   /* ٨ ديسمبر: الجلد كان فاتح فلات (كتلة وردية). بنغمّقه من غير ما نلمس التيكستشر —
@@ -1280,17 +1279,6 @@ export function fpArmsTest(cam) {
   r.traverse(o => { o.visible = true; if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; } });
   cam.add(r);
   cam.updateMatrixWorld(true);
-  /* ٨ ديسمبر: كيوب أحمر كتحكّم — لو الكيوب ظهر والأذرع لأ، تبقى الأذرع؛ لو الاتنين
-     لأ، تبقى نقطة الاختبار/الأب غلط. */
-  try {
-    if (!window.__ARMTESTCUBE) {
-      const cb = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.12), new THREE.MeshBasicMaterial({ color: 0xff0000 }));
-      cb.name = 'armtest_cube';
-      cb.position.set(0.28, -0.18, -0.45);
-      cam.add(cb);
-      window.__ARMTESTCUBE = true;
-    }
-  } catch (e) {}
   let n = 0, mats = [];
   r.traverse(o => {
     if (!o.isMesh) return;
