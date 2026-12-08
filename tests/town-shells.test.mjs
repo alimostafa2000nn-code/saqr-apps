@@ -102,5 +102,34 @@ mod.init(ctx);
 const g1 = townGroups();
 ok(g1 === 1, 'بعد init مرتين: مجموعة interiors واحدة بس (كان ' + g0 + ' → ' + g1 + ')');
 ok(I.info().townGroups === 1, 'العدّاد بيقول واحدة: ' + I.info().townGroups);
+// ---- ٩٢٠: السقف والأرضية والسور جزء من الهيكل، ولازم يتعرضوا ----
+// العطل: townShell بيرمي السقف والأرضية والدور والدرج والبلكونات بـmat 'concrete'،
+// ومفيش أي مصفوفة بتفلتر 'concrete' — القطع بتتولد وتتسجّل في townParts وتتجاهل عند الرسم.
+// فبيت البلدة كان حيطة وشباك وباب بس: من فوق حيطة مفتوحة، ومن جوه أوضة من غير أرضية ولا سقف.
+const concParts = I.townParts().reduce((n, t) => n + t.parts.filter(p => p.mat === 'concrete' && !p.noVisual).length, 0);
+let roofMesh = null;
+scene.traverse(o => { if (o.isMesh && o.name === 'in_roof') roofMesh = o; });
+ok(concParts > 0, 'الهيكل بيرمي قطع concrete (سقف/أرضية/سور): ' + concParts);
+ok(!!roofMesh, 'في ميش مرسوم للقطع دي (in_roof)');
+ok(!!roofMesh && roofMesh.count === concParts, 'كل قطع concrete مرسومة: ' + (roofMesh ? roofMesh.count : 'مفيش') + ' من ' + concParts);
+// ---- ٩٢١: السبان بيتختبر مش بيتفتكر ----
+const { snapSpawnsToOpen } = await import('../src/modules/world.js');
+const room = (cx, cz, half) => ([
+  { x: cx, z: cz - half, w: 2 * half + 0.8, d: 0.4, r: 0, h: 3 },
+  { x: cx, z: cz + half, w: 2 * half + 0.8, d: 0.4, r: 0, h: 3 },
+  { x: cx - half, z: cz, w: 0.4, d: 2 * half, r: 0, h: 3 },
+  { x: cx + half, z: cz, w: 0.4, d: 2 * half, r: 0, h: 3 },
+]);
+const sp2 = { team_a: [{ position: [0, 0, 0] }, { position: [40, 0, 40] }], team_b: [{ position: [0, 0, 0] }] };
+const c2 = { boxes: room(0, 0, 6), spawns: sp2 };
+const r1 = snapSpawnsToOpen(c2, sp2);
+ok(r1.moved.length === 2, 'سبانين اتنقلوا من أوضة مقفولة: ' + r1.moved.length);
+ok(Math.hypot(sp2.team_a[0].position[0], sp2.team_a[0].position[2]) > 6.5, 'السبان خرج برّه الحوائط: ' +
+  Math.hypot(sp2.team_a[0].position[0], sp2.team_a[0].position[2]).toFixed(2) + 'م');
+ok(sp2.team_a[1].position[0] === 40 && sp2.team_a[1].position[2] === 40, 'السبان المفتوح مااتحركش');
+const p1 = [sp2.team_a[0].position[0], sp2.team_a[0].position[2]];
+const r2 = snapSpawnsToOpen(c2, sp2);
+ok(r2.moved.length === 0, 'idempotent: نداء تاني ما نقلش حاجة: ' + r2.moved.length);
+ok(sp2.team_a[0].position[0] === p1[0] && sp2.team_a[0].position[2] === p1[1], 'ونفس الإحداثيات بالحرف');
 console.log(`\n${pass} pass, ${fail} fail`);
 process.exit(fail ? 1 : 0);

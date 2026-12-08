@@ -2833,6 +2833,79 @@ export function normalizeTrees(j) {
   return { before: t.length, after: kept.length };
 }
 
+/* ٩٢١: السبان بيانات مؤلَّفة والبلدة إجرائية — البلدة تتنحى، والسبان بيتختبر مش بيتفتكر.
+   ثمانية أشعة على تلات مناسيب ضد صناديق التصادم. كام نقطة، مرة لكل تحميل، من غير فهرس مكاني. */
+const SPAWN_RAY = 12, SPAWN_KNEE = 0.6, SPAWN_CHEST = 1.4;
+function spawnRayHit(boxes, x, z, y, dx, dz) {
+  let best = SPAWN_RAY;
+  for (const b of boxes) {
+    if ((b.h || 0) < y) continue;
+    const r = -(b.r || 0), c = Math.cos(r), sn = Math.sin(r);
+    const ox = x - b.x, oz = z - b.z;
+    const lx = ox * c - oz * sn, lz = ox * sn + oz * c;
+    const ldx = dx * c - dz * sn, ldz = dx * sn + dz * c;
+    const hw = (b.w || 0) / 2, hd = (b.d || 0) / 2;
+    let t0 = 0, t1 = best, ok = true;
+    const slabs = [[lx, ldx, hw], [lz, ldz, hd]];
+    for (const sl of slabs) {
+      const o = sl[0], dd = sl[1], hh = sl[2];
+      if (Math.abs(dd) < 1e-6) { if (o < -hh || o > hh) { ok = false; break; } continue; }
+      let a = (-hh - o) / dd, bb = (hh - o) / dd;
+      if (a > bb) { const t = a; a = bb; bb = t; }
+      if (a > t0) t0 = a;
+      if (bb < t1) t1 = bb;
+      if (t0 > t1) { ok = false; break; }
+    }
+    if (ok && t0 < best) best = t0;
+  }
+  return best < SPAWN_RAY ? best : null;
+}
+function spawnRays(boxes, x, z, y) {
+  let blocked = 0;
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4;
+    if (spawnRayHit(boxes, x, z, y, Math.cos(a), Math.sin(a)) !== null) blocked++;
+  }
+  return blocked;
+}
+function spawnEnclosedAt(boxes, x, z) {
+  return spawnRays(boxes, x, z, SPAWN_KNEE) >= 7 && spawnRays(boxes, x, z, SPAWN_CHEST) >= 5;
+}
+function spawnOpenAt(boxes, x, z) {
+  return spawnRays(boxes, x, z, SPAWN_KNEE) <= 4 && spawnRays(boxes, x, z, SPAWN_CHEST) <= 3;
+}
+export function snapSpawnsToOpen(ctx, spawns) {
+  const out = { tested: 0, moved: [] };
+  const boxes = (ctx && ctx.boxes) || [];
+  if (!boxes.length || !spawns) return out;
+  for (const team of Object.keys(spawns)) {
+    for (const sp of (spawns[team] || [])) {
+      const p = sp && sp.position;
+      if (!p || typeof p[0] !== 'number') continue;
+      out.tested++;
+      if (!spawnEnclosedAt(boxes, p[0], p[2])) continue;   // مفتوح = مايتحركش بالحرف (idempotent)
+      let found = null;
+      for (let rr = 1; rr <= 30 && !found; rr += 1) {
+        for (let i = 0; i < 16; i++) {
+          const a = i * Math.PI / 8;
+          const nx = p[0] + Math.cos(a) * rr, nz = p[2] + Math.sin(a) * rr;
+          if (spawnOpenAt(boxes, nx, nz)) { found = [nx, nz]; break; }
+        }
+      }
+      if (!found) continue;
+      const d = Math.hypot(found[0] - p[0], found[1] - p[2]);
+      out.moved.push({ team: team, from: [+p[0].toFixed(2), +p[2].toFixed(2)], to: [+found[0].toFixed(2), +found[1].toFixed(2)], d: +d.toFixed(2) });
+      p[0] = +found[0].toFixed(2); p[2] = +found[1].toFixed(2);
+    }
+  }
+  if (typeof window !== 'undefined') window.__SPAWN_SNAP = out;
+  if (out.moved.length) {
+    const mx = Math.max.apply(null, out.moved.map(m => m.d));
+    console.log('[world] spawn snapped: ' + out.moved.length + '/' + out.tested + ' moved, max ' + mx.toFixed(1) + 'm');
+  }
+  return out;
+}
+
 export async function loadMapInto(ctx, id) {
   clearMapGeometry(ctx);
   const url = 'assets/maps/' + id + '.json';
@@ -2854,6 +2927,8 @@ export async function loadMapInto(ctx, id) {
     const I = get('interiors');
     if (I && I.dressTownNow) I.dressTownNow(ctx);
   } catch (e) { try { console.warn('[world] interiors reddress:', e && e.message || e); } catch (x) {} }
+  /* ٩٢١: آخر خطوة قبل الرجوع — بعد ما البلدة اتلبّست، السبان المحصور بيتنقل لأقرب نقطة مفتوحة. */
+  try { snapSpawnsToOpen(ctx, j.spawns); } catch (e) { try { console.warn('[world] spawn snap:', e && e.message || e); } catch (x) {} }
   if (typeof window !== 'undefined') {
     const th = ctx.townHouses || [];
     window.__TOWN_SHELLS = { want: th.length, dressed: th.filter(t => t.dressed).length };

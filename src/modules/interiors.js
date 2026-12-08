@@ -1229,6 +1229,9 @@ function build(ctx) {
   // → ألابيدو ٠٫٣٣ بتباين عالي = الشريطة السودة اللي تحت كل حيطة. بقت مادة لوحدها بستوكو.
   const plinthMat = new THREE.MeshLambertMaterial({ map: tex(wallCanvas(), 1, 1), emissive: 0x000000, emissiveIntensity: 0, vertexColors: true });
   const slabMat = new THREE.MeshLambertMaterial({ map: tex(slabCanvas(), 4, 4), emissive: 0x000000, emissiveIntensity: 0 });
+  /* ٩٢٠: مادة السقف/الأرضية/السور — القطع دي كانت بتتولد بـmat 'concrete' ومفيش مصفوفة بتفلتره،
+     فكانت بتترمي. بيت البلدة كان حيطة وشباك وباب بس: من فوق حيطة مفتوحة، ومن جوه من غير أرضية. */
+  const roofMat = new THREE.MeshLambertMaterial({ map: tex(slabCanvas(), 3, 3), emissive: 0x000000, emissiveIntensity: 0, vertexColors: true });
   const lampMat = new THREE.MeshBasicMaterial({ color: 0xffe6b0 });
   const doorMat = new THREE.MeshLambertMaterial({ color: 0x8a5f36, emissive: 0x000000, emissiveIntensity: 0 });
   const crateMat = new THREE.MeshLambertMaterial({ color: 0xa4783f, emissive: 0x000000, emissiveIntensity: 0 });
@@ -1255,6 +1258,7 @@ function build(ctx) {
   const wallsArr = all.filter(p => (p.mat === 'wall' || p.mat === 'frame' || p.mat === 'furn') && !p.noVisual);
   const plinthArr = all.filter(p => p.mat === 'plinth' && !p.noVisual);
   const slabsArr = all.filter(p => p.mat === 'slab');
+  const concArr = all.filter(p => p.mat === 'concrete' && !p.noVisual);
   const trimArr = all.filter(p => p.mat === 'trim' && !p.noVisual);
   const tileArr = all.filter(p => p.mat === 'tile');
   const woodArr = all.filter(p => p.mat === 'wood' && !p.noVisual);
@@ -1298,6 +1302,7 @@ function build(ctx) {
   };
   const imW = make(wallsArr, wallMat, 'wall', wallGeo, 'concrete');
   const imS = make(slabsArr, slabMat, 'slab', null, 'concrete');
+  const imRf = make(concArr, roofMat, 'roof', wallGeo, 'concrete');
   const imL = make(lampsArr, lampMat, 'lamp');            // ٩٠٧: من غير نوع — MeshBasicMaterial بتاع إضاءة
   const imC = make(cratesArr, crateMat, 'crate', null, 'wood');
   const imT = make(trimArr, trimMat, 'trim');              // ٩٠٧: من غير نوع — تكستشر الرصيف
@@ -1330,7 +1335,7 @@ function build(ctx) {
 
   const root = new THREE.Group();
   root.name = 'interiors';   // ٨٤٨: كان من غير اسم فمفيش حد عارف مين مالك الميشات
-  for (const im of [imW, imS, imL, imC, imG, imT, imTi, imWd, imGw]) if (im) { root.add(im); if (ctx.worldMeshes) ctx.worldMeshes.push(im); }
+  for (const im of [imW, imS, imRf, imL, imC, imG, imT, imTi, imWd, imGw]) if (im) { root.add(im); if (ctx.worldMeshes) ctx.worldMeshes.push(im); }
   ctx.scene.add(root);
   S.root = root;
 
@@ -1407,7 +1412,7 @@ function build(ctx) {
     townParts: all.filter(p => p.townWall || p.townProp).length,
     dressedSpots: (S.townSpots || []).map(b => ({ x: b.x, z: b.z, w: b.w, d: b.d, h: b.h, r: b.r || 0, face: b.face })),
     variants: placed.reduce((m, sp) => { const k = (sp.v || VARIANTS[0]).id; m[k] = (m[k] || 0) + 1; return m; }, {}),
-    drawCalls: (imW ? 1 : 0) + (imS ? 1 : 0) + (imL ? 1 : 0) + (imC ? 1 : 0) + (imG ? 1 : 0),
+    drawCalls: (imW ? 1 : 0) + (imS ? 1 : 0) + (imRf ? 1 : 0) + (imL ? 1 : 0) + (imC ? 1 : 0) + (imG ? 1 : 0),
     spots: placed.map(b => ({ id: b.id, x: +b.x.toFixed(1), z: +b.z.toFixed(1), near: b.near }))
   };
 }
