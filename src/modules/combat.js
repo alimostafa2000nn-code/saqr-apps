@@ -755,7 +755,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 /* ---------- فلاش الفوهة ---------- */
 // طلب علي (١٥:٤١): «فلاش فوهة + tracer». الفلاش سبرايت إضافي بيقعد ~٥٠ مللي،
 // بول ثابت (٨) فمفيش تخصيص وقت الطلق، ومفيش إضاءة جديدة (الإضاءة بتعيد ترجمة الشيدر على الموبايل).
-export const MUZZLE = { life: 0.05, size: 0.42, pool: [], live: [], tex: null };
+export const MUZZLE = { life: 0.045, size: 0.20, pool: [], live: [], tex: null };
 function muzzleTex() {
   if (MUZZLE.tex) return MUZZLE.tex;
   try {
@@ -789,9 +789,9 @@ export function muzzleFlash(d, ctx) {
   if (!ctx || !ctx.scene || !d || !d.origin || !d.dir) return null;
   const sp = muzzleSprite(ctx);
   if (!sp) return null;
-  const o = d.origin, v = d.dir, k = 0.62;
+  const o = d.origin, v = d.dir, k = 0.50;
   sp.position.set(o.x + v.x * k, o.y + v.y * k - 0.06, o.z + v.z * k);
-  const sc = MUZZLE.size * (0.85 + Math.random() * 0.3);
+  const sc = MUZZLE.size * (0.9 + Math.random() * 0.25);
   sp.scale.set(sc, sc, 1);
   sp.material.rotation = Math.random() * Math.PI;
   sp.material.opacity = 0.95;
@@ -961,6 +961,15 @@ register('combat', {
     try { on(EV.MATCH_START, () => { if (!ZS.lock) resetZone(); }); } catch (e) {}
     try { resetZone(); } catch (e) {}
     try { if (typeof window !== 'undefined') window.__ZONE = blueZone; } catch (e) {}
+    // هوك تشخيص لإحساس الضرب (أرقام من تشغيل حقيقي، مش من التستات)
+    try { if (typeof window !== 'undefined') window.__FEEL = {
+      muzzle: () => MUZZLE.live.length, tracer: () => TRACER.live.length,
+      heat: () => R.heat, idx: () => R.idx, pool: () => ({ m: MUZZLE.pool.length, t: TRACER.pool.length }),
+      pattern: (id) => pattern(id),
+      // للتشغيل البصري بس: الرندر الهيدلس بيعمل ~١ فريم/ثانية، فالفلاش (٥٠ مللي) مش بيتلقط.
+      // الهوك ده بيطوّل عمر الفلاش/الخط مؤقتاً عشان الكاميرا تلقطهم — مش بيغيّر أي منطق.
+      hold: (ml, tl) => { if (ml > 0) MUZZLE.life = ml; if (tl > 0) TRACER.life = tl; },
+      flash: (d, ctx) => muzzleFlash(d, ctx || S_CTX), line: (a, b, ctx) => tracer(a, b, ctx ? { ctx } : null) }; } catch (e) {}
     // هوك للفرق والتشغيل: بنقدّم ساعة الماتش كأنه عدّى ثواني — عشان نختبر الدايرة من غير انتظار
     try { if (typeof window !== 'undefined') window.__ZONEWARP = (sec) => { ZS.lock = true; ZS.t0 = performance.now() - Math.max(0, +sec || 0) * 1000; return blueZone(); }; } catch (e) {}
     try { if (typeof window !== 'undefined') window.__ZONEVIEW = () => ZS.view || null; window.__ZONE = () => blueZone(); } catch (e) {}
