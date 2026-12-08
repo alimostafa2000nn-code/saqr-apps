@@ -801,17 +801,31 @@ function addSteeringWheel(root, spec) {
   const g = new THREE.Group();
   g.name = 'steer_wheel';
   const dark = new THREE.MeshLambertMaterial({ color: 0x17181c });
+  /* ١١٣٠: الطارة كانت ٥ ميش منفصلين لكل عربية (جنت + هب + ٣ أذرع) = ٥ draw calls
+     × ١٨ عربية = ٩٠ call. بندمجهم في ميش واحد بفيرتكس كولور — الشكل نفسه بالظبط،
+     والمجموعة `steer_wheel` تفضل زي ما هي عشان تلف مع الطارة. */
+  const parts = [];
   const rim = new THREE.Mesh(new THREE.TorusGeometry(0.165, 0.026, 8, 22), dark);
-  g.add(rim);
+  parts.push(rim);
   const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.055, 10), new THREE.MeshLambertMaterial({ color: 0x2f3036 }));
   hub.rotation.x = Math.PI / 2;
-  g.add(hub);
+  parts.push(hub);
   for (let i = 0; i < 3; i++) {
     const a = i * (Math.PI * 2 / 3);
     const sp = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.135, 0.022), dark);
     sp.position.set(Math.cos(a) * 0.075, Math.sin(a) * 0.075, 0);
     sp.rotation.z = a - Math.PI / 2;
-    g.add(sp);
+    parts.push(sp);
+  }
+  for (const p of parts) g.add(p);
+  g.updateMatrixWorld(true);
+  const merged = bakeList(g, parts);
+  for (const p of parts) { g.remove(p); try { p.geometry.dispose(); } catch (e) { } }
+  if (merged) {
+    const one = new THREE.Mesh(merged, new THREE.MeshLambertMaterial({ vertexColors: true }));
+    one.name = 'steer_wheel_mesh';
+    one.castShadow = false; one.receiveShadow = false;
+    g.add(one);
   }
   g.position.set(eye[0], eye[1] - 0.30, eye[2] - 0.44);
   g.rotation.set(-0.32, 0, 0);
@@ -2602,7 +2616,7 @@ const MOD = {
 register('vehicles', MOD);
 
 /* هوك اختبار (مش بيتنادى في اللعب): يخلي الفيزيكس والتصادم قابلين للاختبار من غير متصفح */
-export const __test = { V, SPEC, PROC, buildSpots, mapBounds, mapLimit, inMap, ensureNearPlayer, recheckBounds, ensureWheel, driveCam, repaintVehicle, paintOfPlayer, fireRule, repairVehicle, stopRepair, placeParked, parkedCarMesh, parkedCarsMesh, addVehicle, buildModel, driveVehicle, collide, botStep, placeAll, applyManifest,
+export const __test = { V, SPEC, PROC, buildSpots, mapBounds, mapLimit, inMap, ensureNearPlayer, recheckBounds, ensureWheel, driveCam, repaintVehicle, paintOfPlayer, fireRule, repairVehicle, stopRepair, placeParked, parkedCarMesh, parkedCarsMesh, addSteeringWheel, addVehicle, buildModel, driveVehicle, collide, botStep, placeAll, applyManifest,
   seats, freeSeat, enter, exitVehicle, switchSeat, hurtVehicle, explodeVehicle, boomAt, rightSelf,
   shotDmgToCar, puncture, stepTracks, publishFloors, playerOn, stepBoxes, mantle, placeCans, stepCans, surfAt, seatWorld, nearest,
   parkedCarMesh };
