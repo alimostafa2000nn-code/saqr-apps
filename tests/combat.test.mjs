@@ -105,25 +105,59 @@ ok(CB.adsFov(70, 0) === 70 && CB.adsFov(70, 1) < 70, 'التصويب بيقلل 
 }
 
 
-/* ---- 54: رصاص متوهج كل تالت طلقة ---- */
+/* ---- 54 + طلب علي ١٥:٤١: رصاص متوهج على كل طلقة ---- */
 CB.resetCombat();
 const fakeScene = { add() {}, remove() {} };
 const shot = { origin: { x: 0, y: 1.6, z: 0 }, dir: { x: 0, y: 0, z: 1 }, hit: { distance: 20 } };
-ok(CB.shotTracer(shot, { scene: fakeScene }) === null, 'الطلقة ١ مش متوهجة');
-ok(CB.shotTracer(shot, { scene: fakeScene }) === null, 'الطلقة ٢ مش متوهجة');
-const tr3 = CB.shotTracer(shot, { scene: fakeScene });
-ok(!!tr3 && tr3.visible === true, 'الطلقة ٣ متوهجة (خط ضوء ظهر)');
-const tr4 = CB.shotTracer(shot, { scene: fakeScene });
-ok(tr4 === null, 'الطلقة ٤ رجعت عادية');
-ok(Math.abs(tr3.position.z - 10) < 0.5, 'الخط في نص المسافة: z=' + tr3.position.z.toFixed(1));
-ok(Math.abs(tr3.scale.y - 19.45) < 0.6, 'طول الخط = مسافة الإصابة: ' + tr3.scale.y.toFixed(2));
-ok(CB.TRACER.pool.length === 1, 'الميش بتتعاد من الـpool مش بتتعمل كل طلقة: ' + CB.TRACER.pool.length);
+const tr1 = CB.shotTracer(shot, { scene: fakeScene });
+ok(!!tr1 && tr1.visible === true, 'الطلقة ١ متوهجة (خط ضوء ظهر)');
+const tr2 = CB.shotTracer(shot, { scene: fakeScene });
+ok(!!tr2 && tr2.visible === true, 'الطلقة ٢ متوهجة كمان — كل طلقة ليها خط');
+ok(Math.abs(tr1.position.z - 10) < 0.5, 'الخط في نص المسافة: z=' + tr1.position.z.toFixed(1));
+ok(Math.abs(tr1.scale.y - 19.45) < 0.6, 'طول الخط = مسافة الإصابة: ' + tr1.scale.y.toFixed(2));
+ok(CB.TRACER.pool.length === 2, 'الميش بتتعاد من الـpool مش بتتعمل كل طلقة: ' + CB.TRACER.pool.length);
 CB.tick(0.02, { P: null, camera: null }, 0);
-ok(tr3.visible === true, 'الخط لسه ظاهر بعد ٢٠ مللي');
+ok(tr1.visible === true, 'الخط لسه ظاهر بعد ٢٠ مللي');
 CB.tick(0.06, { P: null, camera: null }, 0);
-ok(tr3.visible === false, 'الخط اختفى بعد ٨٠ مللي');
+ok(tr1.visible === false, 'الخط اختفى بعد ٨٠ مللي');
+const tr3 = CB.shotTracer(shot, { scene: fakeScene });
+ok(tr3 === tr1, 'بعد ما يختفي، نفس الميش بترجع من الـpool');
 CB.resetCombat();
 ok(CB.TRACER.n === 0, 'عدّاد التوهج بيرجع صفر مع الماتش');
+
+
+/* ---- طلب علي ١٥:٤١: شكل الارتداد — أول ٦ طلقات لفوق، بعدها يمين/شمال ---- */
+{
+  const pat = CB.pattern('m416');
+  ok(pat.length >= 12, 'المسار ١٦ خطوة على الأقل: ' + pat.length);
+  const up = pat.slice(0, 6), after = pat.slice(6, 12);
+  const maxUp = Math.max(...up.map(p => p.y));
+  const maxAfter = Math.max(...after.map(p => p.y));
+  ok(maxUp > maxAfter * 1.4, 'أول ٦ طلقات بترفع الكاميرا أكتر من اللي بعدهم: ' + maxUp.toFixed(4) + ' مقابل ' + maxAfter.toFixed(4));
+  const sideUp = Math.max(...up.map(p => Math.abs(p.x)));
+  const sideAfter = Math.max(...after.map(p => Math.abs(p.x)));
+  ok(sideAfter > sideUp * 1.5, 'التمايل يمين/شمال بيكبر بعد الطلقة السادسة: ' + sideUp.toFixed(4) + ' -> ' + sideAfter.toFixed(4));
+  const sign = after.map(p => Math.sign(p.x)).filter(v => v !== 0);
+  ok(sign.includes(1) && sign.includes(-1), 'بعد السادسة في يمين وشمال (شكل S)');
+  const again = CB.pattern('m416');
+  ok(again.every((p, i) => p.x === pat[i].x && p.y === pat[i].y), 'نفس السلاح = نفس المسار كل مرة (اللاعب بيتعلمه)');
+}
+
+/* ---- طلب علي ١٥:٤١: فلاش الفوهة ---- */
+{
+  CB.resetCombat();
+  const sc = { add(m) { this.last = m; }, remove() {} };
+  const f1 = CB.muzzleFlash(shot, { scene: sc });
+  ok(!!f1 && f1.visible === true, 'فلاش الفوهة ظهر');
+  ok(f1.position.z > 0.3 && f1.position.z < 1.0, 'الفلاش عند الفوهة مش عند الكاميرا: z=' + f1.position.z.toFixed(2));
+  CB.tick(0.02, { P: null, camera: null }, 0);
+  ok(f1.visible === true, 'الفلاش لسه ظاهر بعد ٢٠ مللي');
+  CB.tick(0.05, { P: null, camera: null }, 0);
+  ok(f1.visible === false, 'الفلاش اختفى في أقل من ٨٠ مللي');
+  const f2 = CB.muzzleFlash(shot, { scene: sc });
+  ok(f2 === f1, 'الفلاش بيتعاد من البول مش بيتعمل من أول وجديد');
+  CB.resetCombat();
+}
 
 
 /* ---- 361: الرمي من ورا ساتر واطي وانت قاعد ---- */

@@ -12,6 +12,7 @@
 // بيسمع EV.SHOT ({origin, dir, weapon, hit}) — نفس الحدث اللي decals.js بيستخدمه.
 import * as THREE from 'three';
 import { register, on, EV, game } from '../shared.js';
+import { play as playSnd } from '../audio.js';
 
 export const MAX = 64;                       // سقف الجزيئات كلها (غبار + شرر) — رقم علي طلبه
 // عدد الجزيئات بقى لكل سطح في PROF تحت (الخرسانة ٣ غبار + ٤ شرر، المعدن شرر بس، الرمل غبار بس)
@@ -22,6 +23,33 @@ const COL = {                          // لون الغبار حسب السطح
   concrete: 0xbdbab2, stone: 0xb8b5ad, rock: 0xa9a49b, mud_brick: 0xb59a76,
   paving: 0xb6b2a8, glass: 0xdfe9f2,
 };
+/* ---------- صوت الاصطدام بالسطح (طلب علي ١٥:٤١) ----------
+   الجسم (عدو) ليه صوته من combat.hitMarker، والسطح ليه صوته من هنا — الاتنين مختلفين.
+   الملفات موجودة في assets/audio/impacts/. */
+const SURF_SFX = {
+  metal: 'impacts/bullet_metal.ogg', glass: 'impacts/impact_glass.ogg',
+  wood: 'impacts/bullet_wood.ogg', sand: 'impacts/bullet_sand.ogg',
+  dirt_road: 'impacts/bullet_dirt.ogg', concrete: 'impacts/bullet_concrete.ogg',
+  stone: 'impacts/bullet_concrete.ogg', rock: 'impacts/bullet_concrete.ogg',
+  paving: 'impacts/bullet_concrete.ogg', mud_brick: 'impacts/bullet_concrete.ogg',
+};
+export function impactSoundFile(kind) {
+  const k = String(kind || '').toLowerCase();
+  return SURF_SFX[k] || SURF_SFX.concrete;
+}
+let _lastSfx = 0;
+function playImpactSound(kind, dist) {
+  const d = dist > 0 ? dist : 4;
+  if (d > 60) return;                                  // بعيد أوي: مش مستاهل
+  const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+  if (now - _lastSfx < 22) return;                     // سقف: مش أكتر من ~٤٥ صوت/ثانية
+  _lastSfx = now;
+  playSnd(impactSoundFile(kind), {
+    vol: clampVol(0.55 - d / 120), rate: 0.94 + Math.random() * 0.12, bus: 'fx',
+  });
+}
+function clampVol(v) { return v < 0.08 ? 0.08 : (v > 0.6 ? 0.6 : v); }
+
 export function surfaceColor(kind) {
   const k = String(kind || '').toLowerCase();
   return COL[k] || COL.concrete;
@@ -231,6 +259,7 @@ register('impactfx', {
       let dist = h.distance;
       if (!(dist > 0) && d && d.origin) { try { dist = h.point.distanceTo(d.origin); } catch (e) {} }
       burst(h.point, nrm, kind, dist);
+      try { playImpactSound(kind, dist); } catch (e) {}
     });
   },
   update(dt) {
@@ -255,7 +284,7 @@ register('impactfx', {
 });
 
 if (typeof window !== 'undefined') {
-  window.__IMPACTFX = { count, clear, burst, bloodCloud, stats, surfaceColor, profileOf, particleCount, MAX };
+  window.__IMPACTFX = { count, clear, burst, bloodCloud, stats, surfaceColor, profileOf, particleCount, MAX, impactSoundFile };
 }
 
 export default { burst, bloodCloud, clear, count };

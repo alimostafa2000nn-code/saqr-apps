@@ -96,5 +96,17 @@ ok(big >= 0.2, 'حجم سحابة الدم كبير (' + big + ' م)');
 F.clear();
 ok(F.count() === 0, 'clear بيفضّي كل حاجة');
 
+/* ---- طلب علي ١٥:٤١: صوت الاصطدام بالسطح مختلف عن صوت الجسم ---- */
+{
+  ok(F.impactSoundFile('metal') === 'impacts/bullet_metal.ogg', 'معدن → bullet_metal');
+  ok(F.impactSoundFile('sand') === 'impacts/bullet_sand.ogg', 'رمل → bullet_sand');
+  ok(F.impactSoundFile('wood') === 'impacts/bullet_wood.ogg', 'خشب → bullet_wood');
+  ok(F.impactSoundFile('concrete') === 'impacts/bullet_concrete.ogg', 'خرسانة → bullet_concrete');
+  ok(F.impactSoundFile('glass') === 'impacts/impact_glass.ogg', 'زجاج → impact_glass');
+  ok(F.impactSoundFile('حاجة-غريبة') === 'impacts/bullet_concrete.ogg', 'سطح مش معروف → خرسانة (مش صامت)');
+  const all = ['metal', 'sand', 'wood', 'concrete', 'glass'].map(k => F.impactSoundFile(k));
+  ok(new Set(all).size === all.length, 'كل سطح ليه ملفه الخاص');
+}
+
 console.log(fail ? '\n' + fail + ' FAILED' : '\nALL IMPACTFX TESTS PASSED', '(' + pass + ' passed)');
 process.exit(fail ? 1 : 0);

@@ -21,6 +21,7 @@
 import * as THREE from 'three';
 import { register, get, on, EV, clamp, hash } from '../shared.js';
 import { WEAPONS } from '../data.js';
+import { play as playSnd } from '../audio.js';
 
 export const CFG = {
   recoilRecover: 0.14,      // ثانية لرجوع الكاميرا
@@ -247,9 +248,11 @@ export function pattern(id) {
   const pts = [];
   for (let i = 0; i < 16; i++) {
     const t = i / 15;
-    // أول ٣ طلقات لفوق، بعدها بتبدأ تتمايل
-    const x = (i < 3 ? (rnd() - 0.5) * side * 0.5 : Math.sin(i * 1.7 + (seed % 7)) * side * (0.6 + rnd() * 0.8));
-    const y = climb * (i < 4 ? 1.15 - i * 0.05 : 0.62 + 0.38 * Math.cos(t * 2.2));
+    // طلب علي (١٥:٤١): أول ٥-٦ طلقات ارتداد رأسي واضح واللاعب بيتعلمه،
+    // بعد كده الرأسي بيهدى والتمايل يمين/شمال هو اللي بيكبر (شكل S ثابت لكل سلاح).
+    const x = (i < 6 ? (rnd() - 0.5) * side * 0.3
+                     : Math.sin((i - 6) * 1.15 + (seed % 7)) * side * (0.85 + rnd() * 0.5));
+    const y = climb * (i < 6 ? 1.22 - i * 0.07 : 0.40 + 0.20 * Math.cos(t * 2.2));
     pts.push({ x, y });
   }
   PATTERNS[id] = pts;
@@ -659,13 +662,15 @@ function currentWeaponId() {
 }
 
 let _markSeen = { k: '', t: 0 };
-export function hitMarker(kill, dmg, pos) {
+export function hitMarker(kill, dmg, pos, head) {
   // نفس الإصابة بتيجي من مسارين (main.js بينادي hitMarker وبيبعت EV.HIT كمان)
   // فبنعرضها مرة واحدة: نفس الضرر ونفس النقطة في أقل من ٨٠ مللي = مكررة
   const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
   const key = (dmg | 0) + '@' + (pos ? (Math.round(pos.x * 100) + ',' + Math.round(pos.y * 100) + ',' + Math.round(pos.z * 100)) : '-');
   if (_markSeen.k === key && now - _markSeen.t < 80) return;
   _markSeen = { k: key, t: now };
+  // صوت الإصابة: جسم عدو (hit_body/hit_headshot) — مختلف عن صوت الحيطة اللي في impactfx
+  try { playSnd(kill ? 'hitmarkers/kill_confirm.ogg' : (head ? 'hitmarkers/hit_headshot.ogg' : 'hitmarkers/hit_body.ogg'), { vol: kill ? 0.8 : 0.7, bus: 'ui' }); } catch (e) {}
   try {
     const li = get('lootinv');
     if (li) {
@@ -743,9 +748,67 @@ export function canThrowFromCover(P, boxes) {
 /* ---------- رصاص متوهج كل تالت طلقة (54) ---------- */
 // خط ضوء رفيع بيمشي من الفوهة لنقطة الإصابة، بيظهر كل تالت طلقة وبيقعد ~٥٥ مللي.
 // التكلفة ثابتة: مجموعة صغيرة بتتعاد (pool) ومفيش إنشاء جيومتري وقت اللعب.
-export const TRACER = { every: 3, n: 0, live: [], pool: [], life: 0.055, width: 0.011 };
+export const TRACER = { every: 1, n: 0, live: [], pool: [], life: 0.06, width: 0.012 };
 const TR_DIR = { x: 0, y: 0, z: 0 };
 const UP = new THREE.Vector3(0, 1, 0);
+
+/* ---------- فلاش الفوهة ---------- */
+// طلب علي (١٥:٤١): «فلاش فوهة + tracer». الفلاش سبرايت إضافي بيقعد ~٥٠ مللي،
+// بول ثابت (٨) فمفيش تخصيص وقت الطلق، ومفيش إضاءة جديدة (الإضاءة بتعيد ترجمة الشيدر على الموبايل).
+export const MUZZLE = { life: 0.05, size: 0.42, pool: [], live: [], tex: null };
+function muzzleTex() {
+  if (MUZZLE.tex) return MUZZLE.tex;
+  try {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d');
+    const gr = g.createRadialGradient(32, 32, 1, 32, 32, 31);
+    gr.addColorStop(0, 'rgba(255,248,214,1)');
+    gr.addColorStop(0.35, 'rgba(255,214,120,0.85)');
+    gr.addColorStop(1, 'rgba(255,170,60,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    const t = new THREE.CanvasTexture(c);
+    if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
+    MUZZLE.tex = t;
+  } catch (e) { MUZZLE.tex = null; }
+  return MUZZLE.tex;
+}
+function muzzleSprite(ctx) {
+  const free = MUZZLE.pool.find(sp => !sp.visible);
+  if (free) return free;
+  if (MUZZLE.pool.length >= 8) return null;
+  const mat = new THREE.SpriteMaterial({ map: muzzleTex(), color: 0xfff0c0, transparent: true,
+    opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending });
+  const sp = new THREE.Sprite(mat);
+  sp.frustumCulled = false; sp.visible = false;
+  try { ctx.scene.add(sp); } catch (e) { return null; }
+  MUZZLE.pool.push(sp);
+  return sp;
+}
+export function muzzleFlash(d, ctx) {
+  ctx = ctx || S_CTX;
+  if (!ctx || !ctx.scene || !d || !d.origin || !d.dir) return null;
+  const sp = muzzleSprite(ctx);
+  if (!sp) return null;
+  const o = d.origin, v = d.dir, k = 0.62;
+  sp.position.set(o.x + v.x * k, o.y + v.y * k - 0.06, o.z + v.z * k);
+  const sc = MUZZLE.size * (0.85 + Math.random() * 0.3);
+  sp.scale.set(sc, sc, 1);
+  sp.material.rotation = Math.random() * Math.PI;
+  sp.material.opacity = 0.95;
+  sp.visible = true;
+  sp.userData.life = MUZZLE.life;
+  if (MUZZLE.live.indexOf(sp) < 0) MUZZLE.live.push(sp);
+  return sp;
+}
+function tickMuzzle(dt) {
+  for (let i = MUZZLE.live.length - 1; i >= 0; i--) {
+    const sp = MUZZLE.live[i];
+    sp.userData.life -= dt;
+    const k = Math.max(0, sp.userData.life / MUZZLE.life);
+    if (k <= 0) { sp.visible = false; MUZZLE.live.splice(i, 1); continue; }
+    sp.material.opacity = 0.95 * k;
+  }
+}
 
 function tracerMesh(ctx) {
   const free = TRACER.pool.find(m => !m.visible);
@@ -824,6 +887,7 @@ export function tick(dt, ctx, now) {
   try { tickZone(dt, ctx, now); } catch (e) {}
   try { tickPools(now); } catch (e) {}
   tickTracers(dt);
+  tickMuzzle(dt);
   updateGlints(ctx);
   // اهتزاز الشاشة: بنشيل الاهتزاز القديم الأول وبعدها بنحط الجديد
   const cam = ctx && ctx.camera;
@@ -860,7 +924,7 @@ register('combat', {
   init(ctx) {
     S_CTX = ctx;
     if (typeof window !== 'undefined') window.__CB = api;
-    try { on(EV.SHOT, d => { shake('fire'); try { shotTracer(d); } catch (e) {} }); } catch (e) {}
+    try { on(EV.SHOT, d => { shake('fire'); try { muzzleFlash(d); } catch (e) {} try { shotTracer(d); } catch (e) {} }); } catch (e) {}
     // 54: لو فريق الأسلحة بعت player_shot بدل EV.SHOT، الرصاص المتوهج يشتغل برضه
     try {
       if (typeof window !== 'undefined' && window.addEventListener) {
@@ -881,7 +945,7 @@ register('combat', {
       on(EV.HIT, d => {
         const h = hitFeedback(d);
         if (!h) return;
-        hitMarker(h.kill, h.dmg, h.pos);
+        hitMarker(h.kill, h.dmg, h.pos, !!(d && d.head));
         // 57: البوت بيتلوى في اتجاه الإصابة
         const b = botForTarget(d && d.target);
         const bp = b && b.m && b.m.position;
