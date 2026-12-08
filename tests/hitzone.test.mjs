@@ -53,9 +53,9 @@ ok('headLethal صح على بوت من غير خوذة', headLethal(mkBot(0), 'h
 ok('headLethal غلط على بوت بخوذة ٣', headLethal({ level: 3, helmet: 3, m: { position: { x: 0, y: 0, z: 0 } } }, 'head') === false);
 ok('headLethal غلط على الصدر', headLethal(mkBot(0), 'chest') === false);
 
-// ---- كل سلاح ليه ضرره: ٣٤ سلاح وكلهم فيهم damage ----
+// ---- كل سلاح ليه ضرره: ٣٥ سلاح (زاد AKM) وكلهم فيهم damage ----
 const ids = Object.keys(WEAPONS);
-ok('٣٤ سلاح في الـspecs', ids.length === 34, ids.length);
+ok('٣٥ سلاح في القائمة', ids.length === 35, ids.length);
 const noDmg = ids.filter(id => !(typeof WEAPONS[id].dmg === 'number' && WEAPONS[id].dmg > 0));
 ok('كل السلاح عندها damage', noDmg.length === 0, noDmg);
 

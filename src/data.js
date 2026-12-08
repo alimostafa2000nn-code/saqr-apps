@@ -22,6 +22,7 @@ export const WEAPONS = {
   grenade: {ar:'قنبلة',         ammo:null,   dmg:90, rpm:30,  mag:1,  reload:0,   auto:false, tier:1},
   // --- assault rifles ---
   m416:    {ar:'M416',          ammo:'5.56', dmg:32, rpm:690, mag:30, reload:2.1, auto:true,  tier:2},
+  akm:     {ar:'AKM',           ammo:'7.62', dmg:47, rpm:600, mag:30, reload:2.5, auto:true,  tier:3},
   m16a4:   {ar:'M16A4',         ammo:'5.56', dmg:34, rpm:780, mag:30, reload:2.0, auto:false, tier:2},
   scar_l:  {ar:'SCAR-L',        ammo:'5.56', dmg:32, rpm:620, mag:30, reload:2.2, auto:true,  tier:2},
   qbz:     {ar:'QBZ',           ammo:'5.56', dmg:33, rpm:700, mag:30, reload:2.1, auto:true,  tier:2},
