@@ -258,7 +258,9 @@ export const mcol = m => MAT[m] || MAT.default;
 // دلوقتي للفتحات مادة مسطّحة بلونها هي، فالألابيدو = اللون × المعامل ومش تابع لنوع الحيطة:
 //   شباك: 0x6E7F92 × 0.18 → (٤٨,٥٦,٦٤) sRGB — رمادي غامق مايل للأزرق
 //   باب:  0xA78860 × 0.10 → (٥٦,٤٢,٢٨) sRGB — بني غامق دافي
-export const FLAT_KINDS = { glass: 0x6E7F92, door_wood: 0xA78860, awning_wood: 0x8A6A45 };
+/* ٩٢٤: roof_clay — عيلة السقف. مسجّل هنا (مش في PBR_FOR) فالـPBR وlighting بيسيبوا مادة الباني.
+   عيلة تانية بعدين = roof_timber من غير ما نغيّر اسم حاجة. */
+export const FLAT_KINDS = { glass: 0x6E7F92, door_wood: 0xA78860, awning_wood: 0x8A6A45, roof_clay: 0x8E5A3C };
 
 /* ٩١٠: قاعدة واحدة لملكية المادة، مستوردة من الاتنين بدل ما كل pass يكتبها بنفسه.
    الـPBR بيملك النوع **للميشات اللي هو بيلفّ عليها فعلاً** (ctx.worldMeshes). أي ميش بنوع

@@ -112,9 +112,12 @@ scene.traverse(o => { if (o.isMesh && o.name === 'in_roof') roofMesh = o; });
 ok(concParts > 0, 'الهيكل بيرمي قطع concrete (سقف/أرضية/سور): ' + concParts);
 ok(!!roofMesh, 'في ميش مرسوم للقطع دي (in_roof)');
 ok(!!roofMesh && roofMesh.count === concParts, 'كل قطع concrete مرسومة: ' + (roofMesh ? roofMesh.count : 'مفيش') + ' من ' + concParts);
-/* ٩٢٣: السقف مايتختمش بنوع الـPBR بيملكه — وإلا roofMat بتتبدل بخرسانة الحيطة والسقف يقرا لوح أبيض */
-ok(!!roofMesh && roofMesh.userData.kind === undefined && roofMesh.userData.kindOwned === true,
-  'ميش السقف مالك مادته بنفسه (kindOwned): ' + (roofMesh ? JSON.stringify({ kind: roofMesh.userData.kind, kindOwned: roofMesh.userData.kindOwned }) : 'مفيش'));
+/* ٩٢٤: السقف نوعه roof_clay — مسجّل في FLAT_KINDS ومش في PBR_FOR، وإلا roofMat بتتبدل
+   بخرسانة الحيطة والسقف يقرا لوح أبيض مسطح (ده كان عطل الصبح كله). */
+const W = await import('../src/modules/world.js');
+ok(!!roofMesh && roofMesh.userData.kind === 'roof_clay', 'نوع ميش السقف roof_clay: ' + (roofMesh ? String(roofMesh.userData.kind) : 'مفيش'));
+ok(W.FLAT_KINDS.roof_clay != null && W.PBR_FOR.roof_clay == null,
+  'roof_clay في FLAT_KINDS ومش في PBR_FOR: flat=' + (W.FLAT_KINDS.roof_clay != null) + ' pbr=' + (W.PBR_FOR.roof_clay != null));
 // ---- ٩٢١: السبان بيتختبر مش بيتفتكر ----
 const { snapSpawnsToOpen } = await import('../src/modules/world.js');
 const room = (cx, cz, half) => ([

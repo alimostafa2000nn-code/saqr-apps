@@ -1305,9 +1305,10 @@ function build(ctx) {
   /* ٩٢٣: السقف كان بيتختم 'concrete'، وconcrete في PBR_FOR، فpass الـPBR في world.js كان
      بيستبدل roofMat (كانفس البلاطة + لون لكل نسخة) بخرسانة الحيطة الفاتحة — وده اللي خلّى
      السطوح تقرا ألواح بيضا مسطحة في كل فريم. القطع كلها موجودة ومظبوطة (٤٠ بيت، ١٥٦ قطعة،
-     كل واحدة على spot.h - 0.15)؛ اللي كان غلط المادة. من غير نوع = مسار kindOwned،
-     فالـPBR وlighting بيسيبوا المادة اللي بانيها كتبها. */
-  const imRf = make(concArr, roofMat, 'roof', wallGeo);
+     كل واحدة على spot.h - 0.15)؛ اللي كان غلط المادة. النوع بقى roof_clay: مسجّل في FLAT_KINDS
+     ومش في PBR_FOR، فالـPBR وlighting بيسيبوا roofMat اللي بانيها كتبها، والاسم بيقول
+     العيلة (roof_timber بعدين من غير إعادة تسمية). */
+  const imRf = make(concArr, roofMat, 'roof', wallGeo, 'roof_clay');
   const imL = make(lampsArr, lampMat, 'lamp');            // ٩٠٧: من غير نوع — MeshBasicMaterial بتاع إضاءة
   const imC = make(cratesArr, crateMat, 'crate', null, 'wood');
   const imT = make(trimArr, trimMat, 'trim');              // ٩٠٧: من غير نوع — تكستشر الرصيف
