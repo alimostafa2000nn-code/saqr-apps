@@ -8,10 +8,10 @@ const srv = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split
 await new Promise(res => srv.listen(PORT, res));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', protocolTimeout: 60000,
-  args: ['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader','--window-size=640,360'] });
+  args: ['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader','--window-size='+(process.env.W||640)+','+(process.env.H||360)] });
 const te = async (p, fn, a) => { try { return await p.evaluate(fn, a); } catch (e) { return { __e: String(e).slice(0, 60) }; } };
 try {
-  const p = await b.newPage(); await p.setViewport({ width: 640, height: 360, hasTouch: true, isMobile: true });
+  const p = await b.newPage(); await p.setViewport({ width: +(process.env.W||640), height: +(process.env.H||360), hasTouch: true, isMobile: true });
   await p.evaluateOnNewDocument(() => { try { localStorage.setItem('maydan_firstrun_v1', JSON.stringify({ done:true, step:99 }));
     localStorage.setItem('maydan_tutorial_v1', JSON.stringify({ done:true, at:99 })); } catch(e){} });
   await p.goto('http://127.0.0.1:' + PORT + '/index.html', { waitUntil: 'domcontentloaded', timeout: 45000 });
@@ -30,7 +30,7 @@ try {
   console.log('T6 ' + JSON.stringify(await sample()));
   await sleep(6000);
   console.log('T12 ' + JSON.stringify(await sample()));
-  fs.writeFileSync('/downloads/saha-frame-640.png', Buffer.from(await p.screenshot({ encoding: 'base64' }), 'base64'));
+  fs.writeFileSync('/downloads/saha-frame-'+(process.env.W||640)+'x'+(process.env.H||360)+'.png', Buffer.from(await p.screenshot({ encoding: 'base64' }), 'base64'));
   console.log('shot ok');
 } catch (e) { console.log('FATAL', String(e).slice(0, 160)); }
 finally { try { await b.close(); } catch(e){} try { srv.close(); } catch(e){} }
