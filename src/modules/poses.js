@@ -212,6 +212,7 @@ export function buildClips(rest) {
 // عظام الدراع اللي بتتثبّت في كليبات الملف (walk/aim).
 // chest/spine1/hips اتضافوا عشان ميل الجسم والوزن على رجل واحدة في الوقفة.
 // أي وضعية مش حاطة لهم قيمة، الكليب بتاعها بيفضل زي ما هو (المشي والجري).
+const TORSO_LEG_BONES = ['spine1', 'chest', 'hips', 'thigh_l', 'thigh_r', 'shin_l', 'shin_r'];
 const ARM_BONES = ['shoulder_l', 'upperarm_l', 'forearm_l', 'hand_l',
                    'shoulder_r', 'upperarm_r', 'forearm_r', 'hand_r',
                    'spine1', 'chest', 'hips',
@@ -230,6 +231,9 @@ export function patchArms(clip, rest, name) {
   for (const t of clip.tracks) {
     const bone = String(t.name || '').split('.')[0];
     if (ARM_BONES.indexOf(bone) < 0) { keep.push(t); continue; }
+    // الحوض والجذع والرجلين: لو الوضعية نفسها (قعود/انبطاح) معرّفة العظمة دي، تراكها هو الصح.
+    // قبل كده كان بيتكتب فوقها بقيم الوقوف (hips 82° في الانبطاح بيرجع 2°) فالجسم يفضل واقف.
+    if (TORSO_LEG_BONES.indexOf(bone) >= 0 && POSES[name] && POSES[name].keys && POSES[name].keys[0][1][bone]) { keep.push(t); continue; }
     const e = src[bone];
     if (!e) { keep.push(t); continue; }   // الوضعية ملهاش عظمة الدراع دي — سيب تراك الملف
     const q = new THREE.Quaternion()
