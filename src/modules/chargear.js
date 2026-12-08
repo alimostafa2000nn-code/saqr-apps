@@ -789,12 +789,10 @@ export function applySkin(root, skin, spec) {
   const old = [];
   root.traverse(o => { if (o.isMesh && o.userData && o.userData.gear) old.push(o); });
   for (const m of old) { if (m.parent) m.parent.remove(m); if (m.geometry) m.geometry.dispose(); }
-  let material = SKIN_GEAR_MAT;
-  if (built.teamGroup >= 0) {
-    const tm = SKIN_GEAR_MAT.clone();
-    tm.color = new THREE.Color(sp.team_color || '#1F6FE0');
-    material = [SKIN_GEAR_MAT, tm];
-  }
+  // صفر أخضر (طلب علي): مجموعة العتاد اللي كانت بتاخد لون الفريق المسطّح
+  // (شنطة/جوانتي/واقي ركبة) بقت بتاخد نفس مادة العتاد المنسوجة، زي attachGear
+  // في character.js. تمييز الفريق من mil_team والعلامة فوق الراس بس.
+  const material = SKIN_GEAR_MAT;
   const mesh = new THREE.SkinnedMesh(built.geometry, material);
   mesh.bindMode = body.bindMode || 'attached';
   try { mesh.bind(body.skeleton, IDENTITY4); } catch (e) { return false; }
