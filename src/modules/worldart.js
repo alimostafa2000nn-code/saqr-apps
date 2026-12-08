@@ -1211,6 +1211,7 @@ function grassOpts(sizeM, sat, tint) {
 
 function applyGroundTextures(j) {
   const ms = (S.ctx && S.ctx.worldMeshes) || [];
+  const _gid = (j && (j.id || (j.meta && j.meta.map_id))) || S.mapId;
   let n = 0;
   for (const g of (j.ground || [])) {
     let m = null;
@@ -1234,6 +1235,12 @@ function applyGroundTextures(j) {
     }
     if (!m) { if ((g.material || '') === 'water') S.waterMiss = (S.waterMiss || 0) + 1; continue; }
     const kind = g.material || 'sand';
+    /* ٩٤٦: لو الميش متلبّس خلاص بنفس النوع وبنفس الخريطة، منعيدش نبني المادة.
+       كل نداء كان بيعمل sandGround جديد (مادة + uni) ويرمي القديمة، والنداءات
+       المتكررة كانت بتعمل churn على المادة كل فريم. العلامة على المادة نفسها مش
+       على الميش: لو باس الإضاءة بدّل المادة، العلامة تروح ونعيد التلبيس (صح). */
+    if (m.material && m.material.userData && m.material.userData.gdKind === kind
+        && m.material.userData.gdMap === _gid) { n++; continue; }
     if (kind === 'water') S.waterHit = (S.waterHit || 0) + 1;
     const tile = g.id === 'ground_main' ? 14 : 9;
     const rep = Math.max(2, Math.round(Math.max(g.size[0], g.size[2]) / tile));
@@ -1246,7 +1253,7 @@ function applyGroundTextures(j) {
          بهدف أخضر بدل الرمل. البلدة (map_classic_falcon) أرضيتها وألوانها زي ما هي. */
       /* ٩٣٧: الخريطة بتتبني قبل ما S.mapId يتكتب، فبناخد الـid من JSON الخريطة نفسه
          (وإلا اللوك بيرجع رمل على كل الخرايط). */
-      const _gl = groundLook((j && (j.id || (j.meta && j.meta.map_id))) || S.mapId, kind, g.id);
+      const _gl = groundLook(_gid, kind, g.id);
       m.material = _gl.look === 'grass' ? sandGround(grassOpts(sizeM, _gl.sat, _gl.tint)) : sandGround({
         sizeM: sizeM, nearTile: 4.0, farTile: 26.47, macroTile: 240.0,
         fade0: 45, fade1: 170, normalScale: 1.0, roughness: 0.97,
@@ -1275,7 +1282,7 @@ function applyGroundTextures(j) {
          arena_floor في الساحة نوعها concrete ومقاسها ٦١×٦١م فوق ground_main — يعني كانت
          بتغطّي النجيلة بالكامل وده «السطح الأبيض» في الفريم. دلوقتي بيسأل groundLook الأول:
          لو اللوك نجيلة، بتاخد نفس مادة التفاصيل الخضرا؛ وباقي البلاط زي ما هو. */
-      const _gc = groundLook((j && (j.id || (j.meta && j.meta.map_id))) || S.mapId, kind, g.id);
+      const _gc = groundLook(_gid, kind, g.id);
       if (_gc.look === 'grass') {
         m.material = sandGround(grassOpts(Math.max(g.size[0], g.size[2]), _gc.sat, _gc.tint));
       } else {
@@ -1287,6 +1294,7 @@ function applyGroundTextures(j) {
       m.material.color.setHex(0xfdf0d6);
     }
     m.material.needsUpdate = true;
+    if (m.material.userData) { m.material.userData.gdKind = kind; m.material.userData.gdMap = _gid; }
     n++;
   }
   S.groundMeshes = n;
@@ -1776,6 +1784,20 @@ export async function loadAndBuild() {
     return 0;
   }
   const r2 = S.enabled ? build() : 0;
+  /* ٩٤٦: الأرض كانت بتترسم رمل لحد ما تايمر ١٨٠٠مّ يشتغل — الجيتكيبر قاسها:
+     +١٢٫٥ث بعد __START_MATCH رمل، +١٥٫٥ث نجيلة. السبب إن applyGroundTextures
+     بترجع ٠ بهدوء لو الميشات لسه مش مسجّلة في worldMeshes، والتايمر هو اللي
+     كان بيلحقها. دلوقتي بنحاول كل فريم من أول فريم بعد البناء (التلبيس بقى
+     idempotent فمفيش churn)، والتايمرات فاضلة كشبكة أمان. */
+  let _kicks = 0;
+  const kick = () => {
+    if (!S.json || !S.enabled) return;
+    let dn = 0;
+    try { dn = applyGroundTextures(S.json); } catch (e) {}
+    _kicks++;
+    if (_kicks < 6 || (dn === 0 && _kicks < 40)) requestAnimationFrame(kick);
+  };
+  requestAnimationFrame(kick);
   // الإضاءة بترتّب تكستشرات البيئة بعدنا، فبنعيد تثبيت تكستشر الأرض بعد ما تخلص
   setTimeout(() => { try { if (S.json && S.enabled) applyGroundTextures(S.json); } catch (e) {} }, 1800);
   setTimeout(() => { try { if (S.json && S.enabled) applyGroundTextures(S.json); } catch (e) {} }, 5000);
@@ -1831,6 +1853,26 @@ register('worldart', {
     atmosphere();
     setTimeout(atmosphere, 1500); setTimeout(atmosphere, 4000);
     loadAndBuild();
+    /* ٩٤٦: مراقب تبديل الخريطة. أول ما __MAPLOADED.id يتغيّر، world.js بيكون عمل
+       ميشات الأرض الجديدة بمادة الرمل بتاعته، وإحنا لسه في debounce ٩٠٠مّ + fetch +
+       بناء — فالأرض بتترسم رمل لثواني (الجيتكيبر: +١٢٫٥ث رمل، +١٥٫٥ث نجيلة).
+       هنا بنلبّس الأرض فورًا من الخريطة المنشورة (__SCALED_MAP) من غير ما نستنى البناء. */
+    if (typeof requestAnimationFrame === 'function') {
+      let _lastMap = null;
+      const watchMap = () => {
+        let id = null; try { id = mapIdNow(); } catch (e) {}
+        if (id && id !== _lastMap) {
+          _lastMap = id;
+          const j = (typeof window !== 'undefined' && window.__SCALED_MAP) || null;
+          if (j && j.ground) {
+            try { applyGroundTextures(j); } catch (e) {}
+            requestAnimationFrame(() => { try { applyGroundTextures(j); } catch (e) {} });
+          }
+        }
+        requestAnimationFrame(watchMap);
+      };
+      requestAnimationFrame(watchMap);
+    }
     if (typeof window !== 'undefined') {
       window.__ENVART = { setLandmark, landmarkSlots, stats: () => window.__WORLDART && window.__WORLDART.stats() };
       window.__WORLDART = {
