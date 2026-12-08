@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { mtnRing } from './mtnring.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { register, registry } from '../shared.js';
-import { mapFor } from './world.js';
+import { mapFor, SHELL_OWNS, shellOwns } from './world.js';
 import { sandGround } from './grounddetail.js';
 
 const CFG = 'maydan_match_cfg_v1';
@@ -72,6 +72,57 @@ function put(s, x, y, z, ry, sx, sy, sz, col, rx) {
   // يعني ارتفاعه تلت عرضه. القاعدة: ارتفاع التاج ≥ عرضه. فبنصغّر العرض ونرفع الارتفاع.
   if (S.sets.acaciaCrown && s === S.sets.acaciaCrown) { ax *= 0.62; az *= 0.62; ay = Math.max(ay, ax * 1.05); }
   s.items.push({ x, y, z, ry: ry || 0, rx: rx || 0, sx: ax, sy: ay, sz: az, col: col == null ? 0xffffff : col });
+}
+
+/* ٩١٢: خطة واجهة البيت كدالة نقية — تتختبر من غير مشهد ولا كانفس.
+   العناصر اللي في SHELL_OWNS (شبابيك، باب، أعمدة أركان) interiors بيبنيها على نفس المستطيل
+   وبنفس الارتفاع، فباس الواجهة مايعيدهاش. الجمالون بيتحط زي ما هو.
+   ترتيب نداءات R() متسلسل زي الأول بالحرف (الميل، البروز، اتجاه التاج الأول)، فالجمالون
+   بيطلع بنفس الميل والبروز اللي كان بيطلع بيهم قبل التغيير — البصمة البصرية للبلدة ما اتغيرتش. */
+export function facadePlanFor(b) {
+  const out = [];
+  if (!b || b.flatRoof) return out;
+  const add = (set, x, y, z, ry, sx, sy, sz) => {
+    if (shellOwns(set)) return;
+    out.push({ set, x, y, z, ry: ry || 0, sx, sy, sz });
+  };
+  const c = Math.cos(b.r || 0), sn = Math.sin(b.r || 0);
+  const toW = (lx, lz) => [b.x + lx * c + lz * sn, b.z - lx * sn + lz * c];
+  const along = Math.max(b.w, b.d), across = Math.min(b.w, b.d);
+  const bs = ((typeof b.seed === 'number' ? b.seed : 0) ^ Math.round((b.x || 0) * 13.7)
+    ^ Math.round((b.z || 0) * 7.3) ^ Math.round((b.w || 0) * 31) ^ Math.round((b.d || 0) * 17)) >>> 0;
+  const R = rngOf(bs || 1);
+  let rot = (b.r || 0) + (b.d > b.w ? Math.PI / 2 : 0);
+  const pitch = 0.72 + 0.55 * R();       // ٠٫٧٢..١٫٢٧ من ارتفاع الجمالون الأصلي
+  const over = 0.55 + 1.35 * R();        // بروز ٠٫٥٥..١٫٩م
+  if (R() < 0.34) rot += Math.PI / 2;    // بعض البيوت تاجها بالاتجاه التاني
+  add('roofGable', b.x, b.h, b.z, rot, along + over, (across * 0.55 + 0.9) * pitch, across + over);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const [px, pz] = toW(sx * (b.w / 2 + 0.18), sz * (b.d / 2 + 0.18));
+    const ph = Math.max(0.5, b.h - 0.35);
+    add('post', px, ph / 2, pz, 0, 0.24, ph, 0.24);
+  }
+  const sides = [[b.w / 2 + 0.06, 0], [-(b.w / 2 + 0.06), Math.PI], [0, b.d / 2 + 0.06], [0, -(b.d / 2 + 0.06)]];
+  const dSide = Math.min(3, Math.floor(R() * 4));
+  for (let si = 0; si < sides.length; si++) {
+    const off = sides[si];
+    const isLong = si < 2 ? b.d : b.w;
+    let n = Math.max(1, Math.min(3, Math.round(isLong / 3.2)));
+    if (isLong > 7 && R() < 0.5) n = Math.min(3, n + 1);
+    const dIdx = (si === dSide) ? Math.floor(R() * n) : -1;
+    for (let i = 0; i < n; i++) {
+      const t = (i + 0.5) / n - 0.5;
+      const lx = si < 2 ? off[0] : t * b.w;
+      const lz = si < 2 ? t * b.d : off[1];
+      const [wx, wz] = toW(lx, lz);
+      const yawW = (b.r || 0) + (si < 2 ? Math.PI / 2 : 0);
+      if (i === dIdx) { add('doorWood', wx, 1.05, wz, yawW, 1.0, 2.1, 1); continue; }
+      if (R() < 0.18) continue;
+      const ws = 0.92 + 0.22 * R();
+      add('winFrame', wx, b.h * (0.52 + 0.10 * R()), wz, yawW, 1.05 * ws, 1.15 * ws, 1);
+    }
+  }
+  return out;
 }
 
 // ٧٥٢: mergeGeometries بيفشل لو خلطت indexed مع non-indexed (icosahedron مش مفهرس،
@@ -698,62 +749,15 @@ function build() {
     }
   } catch (e) { try { console.warn('[worldart] warehouses:', e && e.message || e); } catch (x) {} }
 
-  // ===== ٣ج) سقف جمالون + أعمدة + شبابيك على بيوت البلدة =====
+  // ===== ٣ج) جمالون على بيوت البلدة =====
+  // ٩١٢: الشبابيك والباب وأعمدة الأركان اتشالوا من هنا. interiors بيبنيها على نفس المستطيل
+  // وبنفس الارتفاع (حلق شباك ١٫١٥–٢٫٣٥ وأعمدة أركان ٠٫٣٤ بارتفاع الحيطة)، فكان على كل حيطة
+  // مجموعتين شبابيك بمستويين وبابين. الجمالون فضل: سقف الهيكل مسطّح، فالجمالون مش تكرار.
+  // العقد نفسه في SHELL_OWNS (world.js) — الباس ما بيكتبش قاعدة تانية من عنده.
   try {
     const th = (S.ctx && S.ctx.townHouses) || [];
     for (const b of th) {
-      // ٨٦٣: البيوت المسطحة (خرسانة/محل) — interiors بتبني واجهتها كاملة: سقف مسطح + بروز
-      // حيطة + بيت سلم + خزان مية. أي حاجة worldart بتضيفها فوقها (جمالون، أعمدة، شبابيك،
-      // باب خشب) تكرار خالص — والفريم كان بيبان فيه سقف خشب طاير فوق بلوك خرسانة.
-      if (b.flatRoof) continue;
-      const c = Math.cos(b.r || 0), sn = Math.sin(b.r || 0);
-      const toW = (lx, lz) => [b.x + lx * c + lz * sn, b.z - lx * sn + lz * c];
-      const along = Math.max(b.w, b.d), across = Math.min(b.w, b.d);
-      // ٨٥٩: البلدة كانت بتقرا مكررة لأن كل الـ٢٦ بيت واخدين نفس الجمالون بنفس الميل والبروز
-      // ونفس اتجاه التاج. بذرة البيت (b.seed لو الخريطة بتبعتها، وإلا من موضعه ومقاسه) بتحدد
-      // الميل والبروز واتجاه التاج — نفس الميش، scale/rotation مختلفين، صفر تكلفة.
-      const bs = ((typeof b.seed === 'number' ? b.seed : 0) ^ Math.round((b.x || 0) * 13.7)
-        ^ Math.round((b.z || 0) * 7.3) ^ Math.round((b.w || 0) * 31) ^ Math.round((b.d || 0) * 17)) >>> 0;
-      const R = rngOf(bs || 1);
-      // ٨٥٩: البيوت المسطحة (خرسانة/محل) بتيجي من الخرايط بـflatRoof — من غيرها بيتحطلها
-      // جمالون خشب فوق السقف المسطح والنتيجة أسوأ من الأصل.
-      const flat = !!b.flatRoof;
-      let rot = (b.r || 0) + (b.d > b.w ? Math.PI / 2 : 0);
-      if (!flat) {
-        const pitch = 0.72 + 0.55 * R();       // ٠٫٧٢..١٫٢٧ من ارتفاع الجمالون الأصلي
-        const over = 0.55 + 1.35 * R();        // بروز ٠٫٥٥..١٫٩م
-        if (R() < 0.34) rot += Math.PI / 2;    // بعض البيوت تاجها بالاتجاه التاني
-        put(S.sets.roofGable, b.x, b.h, b.z, rot, along + over,
-          (across * 0.55 + 0.9) * pitch, across + over);
-      }
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-        const [px, pz] = toW(sx * (b.w / 2 + 0.18), sz * (b.d / 2 + 0.18));
-        // ٨٩٠: العمود كان بيوصل لسطح المبنى بالظبط فبيقطع خط السقف. بقى أقصر ٣٥سم، وقاعدته على الأرض.
-        const ph = Math.max(0.5, b.h - 0.35);
-        put(S.sets.post, px, ph / 2, pz, 0, 0.24, ph, 0.24);
-      }
-      const sides = [[b.w / 2 + 0.06, 0], [-(b.w / 2 + 0.06), Math.PI], [0, b.d / 2 + 0.06], [0, -(b.d / 2 + 0.06)]];
-      // ٨٥٩: الشبابيك والأبواب من نفس البذرة: عدد الشبابيك، ارتفاعها، وحجمها، والجهة اللي فيها
-      // الباب ومكانه على الجهة (مش لازم في النص)، وبعض الفتحات مقفولة.
-      const dSide = Math.min(3, Math.floor(R() * 4));
-      for (let si = 0; si < sides.length; si++) {
-        const off = sides[si];
-        const isLong = si < 2 ? b.d : b.w;
-        let n = Math.max(1, Math.min(3, Math.round(isLong / 3.2)));
-        if (isLong > 7 && R() < 0.5) n = Math.min(3, n + 1);
-        const dIdx = (si === dSide) ? Math.floor(R() * n) : -1;
-        for (let i = 0; i < n; i++) {
-          const t = (i + 0.5) / n - 0.5;
-          const lx = si < 2 ? off[0] : t * b.w;
-          const lz = si < 2 ? t * b.d : off[1];
-          const [wx, wz] = toW(lx, lz);
-          const yawW = (b.r || 0) + (si < 2 ? Math.PI / 2 : 0);
-          if (i === dIdx) { put(S.sets.doorWood, wx, 1.05, wz, yawW, 1.0, 2.1, 1); continue; }
-          if (R() < 0.18) continue;
-          const ws = 0.92 + 0.22 * R();
-          put(S.sets.winFrame, wx, b.h * (0.52 + 0.10 * R()), wz, yawW, 1.05 * ws, 1.15 * ws, 1);
-        }
-      }
+      for (const p of facadePlanFor(b)) put(S.sets[p.set], p.x, p.y, p.z, p.ry, p.sx, p.sy, p.sz);
     }
   } catch (e) { try { console.warn('[worldart] roofs:', e && e.message || e); } catch (x) {} }
 

@@ -3,11 +3,12 @@ import { readFileSync } from 'node:fs';
 const src = readFileSync(new URL('../src/modules/worldart.js', import.meta.url), 'utf8');
 let pass = 0, fail = 0;
 const ok = (c, m) => { c ? (pass++, console.log('PASS', m)) : (fail++, console.log('FAIL', m)); };
-const blk = src.slice(src.indexOf('townHouses'), src.indexOf('٤) نثر الصحرا'));
+// ٩١٢: الخطة اتنقلت لدالة نقية (facadePlanFor) — الحارس بيتابع نفس الكود في مكانه الجديد.
+const blk = src.slice(src.indexOf('export function facadePlanFor'), src.indexOf('// ٧٥٢: mergeGeometries'));
 ok(blk.length > 500, 'بلوك بيوت البلدة اتلقى');
-ok(/if \(b\.flatRoof\) continue;/.test(blk), 'البيت المسطح بيتخطّى بالكامل (continue)');
-ok(blk.indexOf('if (b.flatRoof) continue;') < blk.indexOf('const flat = !!b.flatRoof'), 'التخطّي قبل أي إضافة');
-ok(/if \(!flat\) \{\s*\n\s*const pitch/.test(blk), 'الجمالون جوه if (!flat)');
+ok(/if \(!b \|\| b\.flatRoof\) return out;/.test(blk), 'البيت المسطح بيرجع خطة فاضية');
+ok(blk.indexOf('b.flatRoof') < blk.indexOf("add('roofGable'"), 'التخطّي قبل أي إضافة');
+ok(/const pitch = 0\.72 \+ 0\.55 \* R\(\)/.test(blk), 'الجمالون بيتحسب لكل بيت مش مسطّح');
 ok(/const bs = \(\(typeof b\.seed === 'number'/.test(blk), 'بذرة البيت من b.seed أو من موضعه');
 ok(/const R = rngOf\(bs \|\| 1\)/.test(blk), 'مولّد عشوائي مثبّت بالبذرة');
 const pitch = blk.match(/const pitch = ([\d.]+) \+ ([\d.]+) \* R\(\)/);

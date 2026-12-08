@@ -273,6 +273,13 @@ export function pbrOwnsMesh(m, list) {
   for (let i = 0; i < L.length; i++) if (L[i] === m) return true;
   return false;
 }
+/* ٩١٢: العقد بين باني الهيكل (interiors) وباس الواجهة (worldart) — مصدر واحد للاتنين.
+   العناصر دي interiors بيبنيها بنفسه على كل بيت بلدة (حلق الشباك عند ١٫١٥–٢٫٣٥، الباب،
+   وأعمدة الأركان ٠٫٣٤ بارتفاع الحيطة)، فباس الواجهة بيحطها = مجموعتين شبابيك على نفس الحيطة
+   بمستويين مختلفين، وبابين على نفس الوش. الجمالون **مش** هنا: سقف الهيكل مسطّح + درابزين،
+   فالجمالون حاجة worldart لوحدها. أي عنصر جديد: لو الهيكل بيبنيه، اسمه يدخل هنا وبس. */
+export const SHELL_OWNS = ['winFrame', 'doorWood', 'post'];
+export function shellOwns(setName) { return SHELL_OWNS.indexOf(setName) >= 0; }
 /* ٨٩٣/٨٩٨: بالِت الجص — كريمي، أوكر، رمادي فاتح، أبيض وسخ، رملي دافي، رمادي مزرق.
    مصدّر عشان التيست يحسب منه انتشار الألابيدو على مباني نوع واحد. */
 export const PLASTER_PALETTE = [0xfff3e0, 0xf0d9b0, 0xe8eaec, 0xf5f2ea, 0xead6b8, 0xdfe4e6];
