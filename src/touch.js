@@ -24,7 +24,7 @@ const DEF=[
    (نسخة من نفس المسار بلون أسود وأتخن ١٫٢px ورا الأبيض) عشان تبان على أي خلفية. */
 const ICON_STROKE = 2.2, ICON_OUTLINE = 1.2, ICON_PCT = '70%';
 /* ألوان شيت المرجع ٦×: أبيض بارد للأيقونات، وأبيض دافي للرصاصة بس. */
-const ICON_WHITE = '#CDD4D4', ICON_BULLET = '#C8C6B8';
+const ICON_WHITE = '#ffffff', ICON_BULLET = '#ffffff';
 function iconFix(html, pct) {
   if (typeof html !== 'string' || html.indexOf('<svg') < 0) return html;
   const m = html.match(/^\s*<svg([^>]*)>([\s\S]*)<\/svg>\s*$/);
@@ -32,7 +32,8 @@ function iconFix(html, pct) {
   const size = pct ? (Math.round(pct * 1000) / 10) + '%' : ICON_PCT;
   const attrs = m[1].replace(/\s(width|height)="[^"]*"/g, '');
   const inner = m[2].replace(/stroke-width="[0-9.]+"/g, 'stroke-width="' + ICON_STROKE + '"')
-    .replace(/#fff/gi, ICON_WHITE);
+    .replace(/#fff/gi, ICON_WHITE)
+    .replace(/#cdd4d4|#c8c6b8/gi, ICON_WHITE);
   const blk = inner.replace(/#cdd4d4|#c8c6b8/gi, '#000')
     .replace(/stroke-width="[0-9.]+"/g, 'stroke-width="' + (ICON_STROKE + ICON_OUTLINE).toFixed(1) + '"')
     .replace(/fill="#000"/g, 'fill="#000" stroke="#000" stroke-width="1.6"');
@@ -161,7 +162,7 @@ export function initTouch(P,keys,shoot,reload,onSwitch){
     el.dataset.id=b.id;
     el.style.cssText='position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;'+
       'color:#fff;font:bold 4vmin sans-serif;user-select:none;text-shadow:0 1px 2px #0008;transition:transform .07s ease;'+
-      'background:'+(b.act==='fire'?'#00000080':'#00000080')+';border:2px solid '+(b.act==='fire'?'#ffffffb3':'#ffffffa6');
+      'background:'+(b.act==='fire'?'#00000080':'#00000080')+';border:2.5px solid #000000e6';
     root.appendChild(el);els[b.id]=el;place(b,el);
   }
   /* ===== هالة لمس أوسع من الشكل =====

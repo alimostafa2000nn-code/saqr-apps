@@ -197,7 +197,7 @@ html.lefty #ph-fl{right:33vmin;left:auto}
 #ph #ph-sl2{display:none!important}
 /* قوس أزرار الحركة على اليمين: قفز أعلى النار، وانحناء وانبطاح شماله لفوق */
 #ph #ph-move{position:absolute!important;left:auto!important;right:0!important;top:0!important;width:0!important;height:0!important}
-#ph #ph-a-jump,#ph #ph-a-throw,#ph #ph-a-use,#ph #ph-a-crouch,#ph #ph-a-prone{position:fixed!important;border-radius:50%!important;background:#00000080!important;border:1px solid #ffffffa6!important;box-shadow:0 1px 4px #0006!important;display:flex!important;align-items:center!important;justify-content:center!important}
+#ph #ph-a-jump,#ph #ph-a-throw,#ph #ph-a-use,#ph #ph-a-crouch,#ph #ph-a-prone{position:fixed!important;border-radius:50%!important;background:#00000080!important;border:2.5px solid #000000e6!important;box-shadow:0 1px 4px #0006!important;display:flex!important;align-items:center!important;justify-content:center!important}
 #ph #ph-a-jump{left:${L.stance.jump}%!important;right:auto!important;top:${L.stance.yj}%!important;width:${L.stance.d}vw!important;height:${L.stance.d}vw!important;transform:translate(-50%,-50%)!important}
 #ph #ph-a-crouch{left:${L.stance.crouch}%!important;right:auto!important;top:${L.stance.y}%!important;width:${L.stance.d}vw!important;height:${L.stance.d}vw!important;transform:translate(-50%,-50%)!important}
 /* الأيقونة÷الدايرة من شيت المرجع: إنفنتوري ٦٤٫٩٪ */
@@ -213,7 +213,7 @@ html.lefty #ph-fl{right:33vmin;left:auto}
 #ph #ph-a-throw{left:55.5vw!important;right:auto!important;top:52vh!important;width:9.5vh!important;height:9.5vh!important}
 /* الشنطة على الحرف الشمال فوق العصا، والدوا/القنبلة شمال النار */
 #ph #ph-aux{position:fixed!important;left:0!important;top:0!important;width:0!important;height:0!important;display:block!important;gap:0!important}
-#ph #ph-a-inventory{position:fixed!important;left:${L.inv.cx}%!important;right:auto!important;top:${L.inv.cy}%!important;bottom:auto!important;width:${L.inv.d}vw!important;height:${L.inv.d}vw!important;transform:translate(-50%,-50%)!important;background:#000!important;border:1px solid #ffffffa6!important}   /* الإنفنتوري معتم ١٠٠٪ (شيت المرجع) */
+#ph #ph-a-inventory{position:fixed!important;left:${L.inv.cx}%!important;right:auto!important;top:${L.inv.cy}%!important;bottom:auto!important;width:${L.inv.d}vw!important;height:${L.inv.d}vw!important;transform:translate(-50%,-50%)!important;background:#000!important;border:2.5px solid #000000e6!important}   /* الإنفنتوري معتم ١٠٠٪ (شيت المرجع) */
 /* زرار الدوا: اتقاس في ماتش — الصحة ٤٠ وبعد الدوسة ٤٠، ومفيش handler.
    الشفاء كله في الإنفنتوري (باندج/إسعاف/شنطة). زر ميت أسوأ من مفيش زر — مخفي. */
 #ph #ph-a-med{display:none!important;position:fixed!important;left:${L.med.cx}%!important;right:auto!important;top:${L.med.cy}%!important;width:${L.med.d}vh!important;height:${L.med.d}vh!important;transform:translate(-50%,-50%)!important}
@@ -310,7 +310,7 @@ export function listActions() { return (_el && _el.listActions) ? _el.listAction
    (نسخة من نفس المسار بلون أسود وأتخن ١٫٢px ورا الأبيض) عشان تبان على أي خلفية. */
 const ICON_STROKE = 2.2, ICON_OUTLINE = 1.2, ICON_PCT = '70%';
 /* ألوان شيت المرجع ٦×: أبيض بارد للأيقونات، وأبيض دافي للرصاصة بس. */
-const ICON_WHITE = '#CDD4D4', ICON_BULLET = '#C8C6B8';
+const ICON_WHITE = '#ffffff', ICON_BULLET = '#ffffff';
 function iconFix(html, pct) {
   if (typeof html !== 'string' || html.indexOf('<svg') < 0) return html;
   const m = html.match(/^\s*<svg([^>]*)>([\s\S]*)<\/svg>\s*$/);
@@ -318,7 +318,8 @@ function iconFix(html, pct) {
   const size = pct ? (Math.round(pct * 1000) / 10) + '%' : ICON_PCT;
   const attrs = m[1].replace(/\s(width|height)="[^"]*"/g, '');
   const inner = m[2].replace(/stroke-width="[0-9.]+"/g, 'stroke-width="' + ICON_STROKE + '"')
-    .replace(/#fff/gi, ICON_WHITE);
+    .replace(/#fff/gi, ICON_WHITE)
+    .replace(/#cdd4d4|#c8c6b8/gi, ICON_WHITE);
   const blk = inner.replace(/#cdd4d4|#c8c6b8/gi, '#000')
     .replace(/stroke-width="[0-9.]+"/g, 'stroke-width="' + (ICON_STROKE + ICON_OUTLINE).toFixed(1) + '"')
     .replace(/fill="#000"/g, 'fill="#000" stroke="#000" stroke-width="1.6"');
