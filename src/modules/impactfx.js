@@ -12,6 +12,7 @@
 // بيسمع EV.SHOT ({origin, dir, weapon, hit}) — نفس الحدث اللي decals.js بيستخدمه.
 import * as THREE from 'three';
 import { register, on, EV, game } from '../shared.js';
+import * as AUDIO from '../audio.js';
 import { play as playSnd } from '../audio.js';
 
 export const MAX = 64;                       // سقف الجزيئات كلها (غبار + شرر) — رقم علي طلبه
@@ -37,13 +38,29 @@ export function impactSoundFile(kind) {
   const k = String(kind || '').toLowerCase();
   return SURF_SFX[k] || SURF_SFX.concrete;
 }
+/* ٩:٣٥: خامة السطح → خامة وكيل الصوت (metal|wood|concrete|stone|sand|dirt|glass|water).
+   audio.playImpact(material, {at, vol}) بيتنادى لو موجود. لو لسه مش في audio.js بنرجع للملف القديم
+   (SURF_SFX) من غير ما يبوّظ حاجة، فالوصلة شغالة أول ما الدالة توصل. */
+const MAT_OF = {
+  metal: 'metal', glass: 'glass', wood: 'wood', sand: 'sand', dirt_road: 'dirt', dirt: 'dirt', water: 'water',
+  concrete: 'concrete', paving: 'concrete', mud_brick: 'concrete', stone: 'stone', rock: 'stone',
+};
+export function materialOf(kind) { return MAT_OF[String(kind || '').toLowerCase()] || 'concrete'; }
+export function hasPlayImpact() { return typeof AUDIO.playImpact === 'function'; }
 let _lastSfx = 0;
-function playImpactSound(kind, dist) {
+function playImpactSound(kind, dist, at0) {
   const d = dist > 0 ? dist : 4;
   if (d > 60) return;                                  // بعيد أوي: مش مستاهل
   const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
   if (now - _lastSfx < 22) return;                     // سقف: مش أكتر من ~٤٥ صوت/ثانية
   _lastSfx = now;
+  if (hasPlayImpact()) {
+    try {
+      const at = at0 && at0.x != null ? { x: at0.x, y: at0.y, z: at0.z } : undefined;
+      AUDIO.playImpact(materialOf(kind), { at, vol: clampVol(0.55 - d / 120) });
+      return;
+    } catch (e) { /* نكمّل على الصوت القديم */ }
+  }
   playSnd(impactSoundFile(kind), {
     vol: clampVol(0.55 - d / 120), rate: 0.94 + Math.random() * 0.12, bus: 'fx',
   });
@@ -259,7 +276,7 @@ register('impactfx', {
       let dist = h.distance;
       if (!(dist > 0) && d && d.origin) { try { dist = h.point.distanceTo(d.origin); } catch (e) {} }
       burst(h.point, nrm, kind, dist);
-      try { playImpactSound(kind, dist); } catch (e) {}
+      try { playImpactSound(kind, dist, h.point); } catch (e) {}
     });
   },
   update(dt) {

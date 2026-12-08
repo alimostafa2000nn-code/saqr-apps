@@ -108,5 +108,19 @@ ok(F.count() === 0, 'clear بيفضّي كل حاجة');
   ok(new Set(all).size === all.length, 'كل سطح ليه ملفه الخاص');
 }
 
+/* ---- ٩:٣٥: وصلة audio.playImpact(material, {at}) ---- */
+{
+  const M = F.materialOf;
+  ok(M('metal') === 'metal' && M('wood') === 'wood' && M('glass') === 'glass' && M('sand') === 'sand' && M('water') === 'water', 'خامات مباشرة');
+  ok(M('dirt_road') === 'dirt' && M('stone') === 'stone' && M('rock') === 'stone', 'dirt_road → dirt، rock → stone');
+  ok(M('concrete') === 'concrete' && M('paving') === 'concrete' && M('mud_brick') === 'concrete', 'خرسانة وأخواتها');
+  ok(M('مش-معروف') === 'concrete' && M(undefined) === 'concrete', 'غير معروف → concrete (مش صامت)');
+  const okSet = new Set(['metal', 'wood', 'concrete', 'stone', 'sand', 'dirt', 'glass', 'water']);
+  ok(['metal', 'glass', 'wood', 'sand', 'dirt_road', 'concrete', 'stone', 'rock', 'paving', 'mud_brick'].every(k => okSet.has(M(k))), 'كل خامة بتطلع من الـ٨ المسموحة');
+  ok(typeof F.hasPlayImpact === 'function', 'hasPlayImpact موجودة (الوصلة بتتفعّل لو audio.js فيه playImpact)');
+  const src = (await import('node:fs')).readFileSync(new URL('../src/modules/impactfx.js', import.meta.url), 'utf8');
+  ok(/AUDIO\.playImpact\(materialOf\(kind\), \{ at,/.test(src) && /playImpactSound\(kind, dist, h\.point\)/.test(src), 'نقطة الاصطدام بتتبعت في at');
+}
+
 console.log(fail ? '\n' + fail + ' FAILED' : '\nALL IMPACTFX TESTS PASSED', '(' + pass + ' passed)');
 process.exit(fail ? 1 : 0);
