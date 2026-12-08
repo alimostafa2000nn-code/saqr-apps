@@ -35,9 +35,17 @@ const ARMS_AIM = {
   upperarm_r: [21, 59.7, 70], forearm_r: [66, -79.7, -72.2], hand_r: [0, 0, 0],
   head: [0, 0, 0],
 };
+// الوقوف: نفس الإيدين والميل، وزائد الرجلين — الكليب مبيحرّكش عظام الرجل خالص
+// (مقيس: thigh/shin/foot كلهم صفر في الـidle)، فالركبة المتقوّسة دي بوز الموديل نفسه.
+// −١٢° على الفخذ بتقرّب الركبتين وتخلي الرجلين شبه متوازية (اتاختارت من ٣ فريمات).
+const ARMS_STAND = {
+  ...ARMS_IDLE,
+  thigh_l: [0, 0, -12], thigh_r: [0, 0, 12],
+  shin_l: [0, 0, -6], shin_r: [0, 0, 6],
+};
 const IDLE_BASE = ARMS_IDLE;
 export const ARMS_BY_CLIP = {
-  idle: ARMS_IDLE, walk: ARMS_IDLE, aim: ARMS_AIM,
+  idle: ARMS_STAND, walk: ARMS_IDLE, aim: ARMS_AIM,
   run: ARMS_RUN,
   crouch_idle: ARMS_IDLE, crouch_walk: ARMS_IDLE,
   prone_idle: ARMS_IDLE, prone_crawl: ARMS_IDLE,
@@ -105,7 +113,8 @@ export function buildClips(rest) {
 // أي وضعية مش حاطة لهم قيمة، الكليب بتاعها بيفضل زي ما هو (المشي والجري).
 const ARM_BONES = ['shoulder_l', 'upperarm_l', 'forearm_l', 'hand_l',
                    'shoulder_r', 'upperarm_r', 'forearm_r', 'hand_r',
-                   'spine1', 'chest', 'hips'];
+                   'spine1', 'chest', 'hips',
+                   'thigh_l', 'thigh_r', 'shin_l', 'shin_r'];
 
 // كليب من ملف الأنيميشن (walk/aim) الأرجل فيه من الملف والدراعين من عندنا:
 // بنستبدل تراكات عظام الدراع بقيمة ثابتة من وضعية الوقوف. من غير كده الدراعين
