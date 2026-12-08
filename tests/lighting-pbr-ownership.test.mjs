@@ -22,13 +22,14 @@ function fnBody(s, name) {
   return s.slice(j);
 }
 
-ok(/import\s*\{[^}]*PBR_FOR[^}]*\}\s*from\s*'\.\/world\.js'/.test(src), 'lighting.js بتستورد PBR_FOR من world.js');
+ok(/import\s*\{[^}]*pbrOwnsMesh[^}]*\}\s*from\s*'\.\/world\.js'/.test(src), 'lighting.js بتستورد pbrOwnsMesh من world.js');
 ok(!/const\s+PBR_FOR\s*=/.test(src), 'مفيش تعريف تاني لـPBR_FOR جوه lighting.js');
+ok(!/PBR_FOR\[rawKind\]/.test(src), 'lighting.js مش بتسأل على النوع لوحده');
 
 const upRaw = fnBody(src, 'upgradeMesh');
 const up = upRaw.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
-const guard = up.search(/rawKind\s*&&\s*PBR_FOR\[rawKind\]/);
-ok(guard > 0, 'upgradeMesh فيها حارس PBR_FOR على النوع الخام');
+const guard = up.search(/pbrOwnsMesh\(m,/);
+ok(guard > 0, 'upgradeMesh بتحرس بـpbrOwnsMesh (النوع + العضوية في قايمة الـPBR)');
 const normAt = up.search(/normKind\(/);
 ok(normAt > 0 && guard < normAt, 'الحارس قبل normKind (normKind هي اللي كانت بتمحي التمييز)');
 const firstWrite = up.search(/m\.material\s*=\s*(mat|fallbackMat)/);

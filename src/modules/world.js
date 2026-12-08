@@ -258,6 +258,20 @@ export const mcol = m => MAT[m] || MAT.default;
 //   شباك: 0x6E7F92 × 0.18 → (٤٨,٥٦,٦٤) sRGB — رمادي غامق مايل للأزرق
 //   باب:  0xA78860 × 0.10 → (٥٦,٤٢,٢٨) sRGB — بني غامق دافي
 export const FLAT_KINDS = { glass: 0x6E7F92, door_wood: 0xA78860, awning_wood: 0x8A6A45 };
+
+/* ٩١٠: قاعدة واحدة لملكية المادة، مستوردة من الاتنين بدل ما كل pass يكتبها بنفسه.
+   الـPBR بيملك النوع **للميشات اللي هو بيلفّ عليها فعلاً** (ctx.worldMeshes). أي ميش بنوع
+   من أنواع الـPBR بس بره القايمة دي مالوش مالك غير lighting — ولو الحارس سأل على النوع لوحده
+   الميش بيقع في الفراغ: الـPBR مش شايفه، وlighting مسيباه بمادة الباني المسطحة. */
+export function pbrOwnsKind(kind) {
+  return !!(kind && PBR_FOR[kind] && FLAT_KINDS[kind] == null);
+}
+export function pbrOwnsMesh(m, list) {
+  if (!m || !m.userData || !pbrOwnsKind(m.userData.kind)) return false;
+  const L = list || [];
+  for (let i = 0; i < L.length; i++) if (L[i] === m) return true;
+  return false;
+}
 /* ٨٩٣/٨٩٨: بالِت الجص — كريمي، أوكر، رمادي فاتح، أبيض وسخ، رملي دافي، رمادي مزرق.
    مصدّر عشان التيست يحسب منه انتشار الألابيدو على مباني نوع واحد. */
 export const PLASTER_PALETTE = [0xfff3e0, 0xf0d9b0, 0xe8eaec, 0xf5f2ea, 0xead6b8, 0xdfe4e6];
@@ -2726,7 +2740,7 @@ export function buildMapGeometry(ctx, j) {
     let n = 0;
     for (const m of ctx.worldMeshes) {
       const k = m && m.userData && m.userData.kind;
-      if (!k || !PBR_FOR[k] || FLAT_KINDS[k] != null) continue;   // ٨٩٥: الفتحات مادة مسطّحة مقصودة
+      if (!k || !pbrOwnsKind(k)) continue;   // ٩١٠: نفس القاعدة اللي lighting بتستوردها   // ٨٩٥: الفتحات مادة مسطّحة مقصودة
       const nm = pbrMaterial(k);
       // ٨٨٠: نسخة للميش المدمج بس، مفعّل عليها vertexColors عشان تظليل التلامس يعدّي.
       // اللون في الفيرتكس أبيض × المعامل، والـtint بيفضل في المادة زي ما هو — فاللون النهائي
