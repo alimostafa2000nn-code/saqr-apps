@@ -274,6 +274,8 @@ function curvedPlate(hx, hz, h, halfAngle, y, thick, hex, segs, back) {
 
 // جسم شنطة الضهر (الصندوق البني) متشال من مكانه في الكود — راجع bodyGear/case 'pack'
 const PACK_BACK_OFF = true;
+// لون الجزم: نفس SOLE_MAT في character.js (0x1d1f22) بالظبط
+const BOOT_BLACK = '#1d1f22';
 const CHEST_Y = 1.235;   // كان ١٫٣٠ — الدرع والحمالة كانوا طالعين على الرقبة (علي ٥:٣٠)
 const HIP_Y = 1.03;
 
@@ -402,11 +404,14 @@ function legGear(p, out) {
   // واقي ركبة + بوت غامق: دول بيعملوا فرق في السيلويت من ٥م أكتر من أي تفصيلة صغيرة.
   // الألوان كانت بتطلع سودة تقريبًا فالبوت وواقي الركبة بيتقروا كمكعبات سودة
   // عايمة مش كعتاد (علي ٥:٢٢).
-  const boot = shadeHex(p.leather || '#4a3c30', 1.02);
+  // (علي ٨:١٣ م) بوكسات الجزم تتسوّد بنفس درجة نعل ميش الجسم (SOLE_MAT
+  // 0x1d1f22) عشان الجزم تبقى قطعة واحدة بلون واحد مش لونين. واقي الركبة
+  // فضل على لون الجلد — ده مش جزء من الجزم.
+  const boot = BOOT_BLACK;
   const knee = shadeHex(p.leather || '#4a3c30', 0.86);
   for (const sgn of [1, -1]) {
     out.rest.push(box(0.090, 0.135, 0.150, sgn * 0.095, 0.070, 0.010, boot));
-    out.rest.push(box(0.100, 0.040, 0.195, sgn * 0.095, 0.024, 0.042, shadeHex(boot, 0.80)));
+    out.rest.push(box(0.100, 0.040, 0.195, sgn * 0.095, 0.024, 0.042, boot));
     // واقي الركبة كان بارز ٧٫٥ سم قدام الرجل — قربناه على المفصل وخليته أنحف
     out.rest.push(box(0.100, 0.110, 0.052, sgn * 0.098, 0.505, 0.048, knee));
   }
