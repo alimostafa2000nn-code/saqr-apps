@@ -17,10 +17,29 @@ const D = Math.PI / 180;
 // الشمال على الحاضن (النقطة الأمامية)، والكوعين لتحت وورا مش مفرودين على الجنب.
 // الأرقام متحسوبة بالـIK على الريج نفسه (المرفق والكف لكل دراع)، مش تخمين:
 //   كف يمين (-0.07، 0.78، 0.20) · كف شمال (-0.11، 0.82، 0.50) · المسافة 0.34م
-const IDLE_BASE = {
+// وضعية الإيدين حسب الحالة (ببجي: السلاح في إيد واحدة وهو بيجري، والإيد
+// التانية بتروح على الحاضن لما يقف أو يصوّب) — مش وضعية واحدة لكل الكليبات.
+const ARMS_IDLE = {
   upperarm_l: [-20, 24.1, -98.1], forearm_l: [64.4, -38.8, 0], hand_l: [0, 0, 0],
   upperarm_r: [45, 59.7, 70], forearm_r: [70.3, -79.7, -72.2], hand_r: [0, 0, 0],
   chest: [0, 0, 0], head: [0, 0, 0],
+};
+const ARMS_RUN = {
+  upperarm_l: [-6, 0, -70], forearm_l: [24, 0, 0], hand_l: [0, 0, 6],
+  upperarm_r: [45, 59.7, 70], forearm_r: [70.3, -79.7, -72.2], hand_r: [0, 0, 0],
+  chest: [0, 0, 0], head: [0, 0, 0],
+};
+const ARMS_AIM = {
+  upperarm_l: [-44, 24.1, -98.1], forearm_l: [58, -38.8, 0], hand_l: [0, 0, 0],
+  upperarm_r: [21, 59.7, 70], forearm_r: [66, -79.7, -72.2], hand_r: [0, 0, 0],
+  chest: [0, 0, 0], head: [0, 0, 0],
+};
+const IDLE_BASE = ARMS_IDLE;
+export const ARMS_BY_CLIP = {
+  idle: ARMS_IDLE, walk: ARMS_IDLE, aim: ARMS_AIM,
+  run: ARMS_RUN,
+  crouch_idle: ARMS_IDLE, crouch_walk: ARMS_IDLE,
+  prone_idle: ARMS_IDLE, prone_crawl: ARMS_IDLE,
 };
 
 // تنفّس خفيف: بيمنع الوضعية تبان مجمّدة من غير ما تبقى رقصة.
@@ -90,7 +109,7 @@ const ARM_BONES = ['shoulder_l', 'upperarm_l', 'forearm_l', 'hand_l',
 // بدراع مرفوعة غلط. الكليب الأصلي بيتعدّل في مكانه وبيترجع.
 export function patchArms(clip, rest, name) {
   if (!clip || !clip.tracks) return clip;
-  const src = (POSES[name] && POSES[name].keys && POSES[name].keys[0] && POSES[name].keys[0][1]) || IDLE_BASE;
+  const src = ARMS_BY_CLIP[name] || (POSES[name] && POSES[name].keys && POSES[name].keys[0] && POSES[name].keys[0][1]) || IDLE_BASE;
   const dur = clip.duration || 1;
   const keep = [];
   const add = [];
