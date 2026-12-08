@@ -1103,6 +1103,15 @@ function tickHurt(now) {
 export function updateHud(s) {
   if (!s || !el.hpFill) return;
   if (s.P) lastP = s.P;
+  try { window.__HUDSTATE = s; } catch (e) {}
+  // حالة العتاد والطاقة: بتتحط في نفس الستيت اللي أي واجهة بتقراه
+  // (أيقونات الخوذة/السترة + شريط البوست). لو main.js بعتها بنفسها منبقاش نكتب فوقها.
+  try {
+    const li = get('lootinv');
+    if (li) {
+      if (!s.helmet && typeof li.armorState === 'function') { const a = li.armorState(); s.helmet = a.helmet; s.vest = a.vest; }
+    }
+  } catch (e) {}
   if (el.root && s.P) el.root.classList.toggle('ads', !!s.P.ads);
   // السكوب مفتوح؟ نخفي الـHUD كله ما عدا الصحة والذخيرة
   let _scoped = false;

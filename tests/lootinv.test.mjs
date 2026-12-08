@@ -534,5 +534,22 @@ addWorld('ammo', 'ammo_762', 5, 5, { n: 30 });
 ok(LI.worldLoot().length === 1 && scene.kids.length === 1, 'لوت: بعد التصفير عنصر واحد بس (' + LI.worldLoot().length + ')');
 LI.resetMatch();
 
+
+/* ---- ٧٦٠: حالة الخوذة/السترة والبوست للـHUD ---- */
+LI.resetMatch();
+ok(LI.armorState().helmet === null && LI.armorState().vest === null, 'من غير عتاد: الحالتين null');
+LI.equipArmor('vest', 'vest2', { instant: true });
+LI.equipArmor('helmet', 'helmet1', { instant: true });
+const AS = LI.armorState();
+ok(AS.vest && AS.vest.lvl === 2 && AS.vest.dur > 0, 'السترة: lvl=' + (AS.vest && AS.vest.lvl) + ' dur=' + (AS.vest && AS.vest.dur));
+ok(AS.helmet && AS.helmet.lvl === 1, 'الخوذة: lvl=' + (AS.helmet && AS.helmet.lvl));
+ok(AS.vest.max >= AS.vest.dur && AS.vest.pct > 0 && AS.vest.pct <= 1, 'نسبة السترة 0..1: ' + AS.vest.pct);
+ok(AS.vest.broken === false, 'السترة مش مكسورة');
+/* ---- ٧٦٠: قايمة اللوت القريبة مش على عصا الحركة ---- */
+const LI_SRC = (await import('node:fs')).readFileSync(new URL('../src/modules/lootinv.js', import.meta.url), 'utf8');
+const nearCss = (LI_SRC.match(/#li-near\{[^}]*\}/) || [''])[0];
+ok(/left:calc\(4vmin \+ 22vw\)/.test(nearCss), 'القايمة على يمين العصا: ' + nearCss.slice(0, 60));
+ok(!/left:3vmin/.test(nearCss), 'مش عالقة على 3vmin (مكان العصا)');
+
 console.log('\n' + (fail ? 'FAILED ' + fail + ' / ' : 'ALL LOOTINV TESTS PASSED (') + (pass + fail) + (fail ? '' : ' passed)'));
 process.exit(fail ? 1 : 0);

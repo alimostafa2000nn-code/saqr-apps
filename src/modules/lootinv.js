@@ -383,6 +383,21 @@ export function repairArmor(kind) {
 
 // حماية الخوذة من الهايلايت (424) — الضربة من فوق بتروح للخوذة
 // 217: شريط الدرع منفصل عن شريط الصحة — نسبة السترة اللي فاضلة
+// ٧٦٠ (طلب الواجهة): حالة الخوذة والسترة للـHUD — {lvl, dur} زي ما وكيل الواجهة محتاج.
+// dur = المتاح حاليًا، max = الأصل، pct = نسبة الباقي، broken = خلص أو اتكسر.
+export function armorState() {
+  const one = k => {
+    const a = INV.equip[k];
+    if (!a || !(a.lvl > 0)) return null;
+    const max = +(a.max || 0);
+    const dur = Math.max(0, +(a.dur || 0));
+    return { lvl: a.lvl | 0, dur: Math.round(dur), max: Math.round(max),
+             pct: max > 0 ? +(Math.max(0, Math.min(1, dur / max))).toFixed(3) : 0,
+             broken: !!a.broken || !(dur > 0) };
+  };
+  return { helmet: one('helmet'), vest: one('vest') };
+}
+
 export function armorPct() {
   const v = INV.equip.vest;
   if (!v || v.broken || !(v.max > 0)) return 0;
