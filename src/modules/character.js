@@ -1561,7 +1561,8 @@ function ensureDriven(rig) {
 // الكليب معمول لسرعة معيّنة؛ لو الأرض أسرع/أبطأ بنعدّل زمن التشغيل بدل ما نغيّر
 // الكليب نفسه. الأرقام م/ث: مشي ~١.٩، جري ~٥.٢. الحدود ٠.٧–١.٥ عشان ما يبقاش
 // فيلم سريع ولا زحف.
-const MOVE_REF = { walk: 1.9, run: 5.2, crouch_walk: 1.1, prone_crawl: 0.55 };
+// سرعات وكيل الحركة في player.js: جري 6.0 · هرولة 4.8 · قعود 3.4 · انبطاح 1.2 · تصويب 1.75
+const MOVE_REF = { walk: 4.8, run: 6.0, crouch_walk: 3.4, prone_crawl: 1.2 };
 const MOVE_FAM = { crouch: ['crouch_idle', 'crouch_walk'], prone: ['prone_idle', 'prone_crawl'] };
 const MOVE_CLAMP = [0.7, 1.5];
 // القيم دي مضافة على ميل الكليب نفسه (الكليب بيميل لورا ~-0.02 مشي و~-0.10 جري)،
@@ -1622,7 +1623,8 @@ export function update(dt) {
     const fam = /^crouch/.test(curName) ? 'crouch' : (/^prone/.test(curName) ? 'prone' : null);
     const want = fam
       ? (MOVE_FAM[fam][spd > 0.25 ? 1 : 0] || MOVE_FAM[fam][0])
-      : (spd > 3.4 ? 'run' : spd > 0.3 ? 'walk' : 'idle');
+      // الحد بين الهرولة (4.8) والجري (6.0) بقى 5.4 مش 3.4
+      : (spd > 5.4 ? 'run' : spd > 0.3 ? 'walk' : 'idle');
     if (rig.actions[want] && rig.cur !== want) playRig(rig, want, 0.16);
     else if (!rig.actions[want] && rig.cur === null) playRig(rig, 'idle', 0);
     rig.mixer.update(step);
