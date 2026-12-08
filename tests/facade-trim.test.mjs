@@ -42,11 +42,27 @@ const tall = run(1, [8, 3.0, 7]);
 ok(tall.length === 12, 'مبنى ٣٫٠م بياخد التلاتة كاملين: ' + tall.length);
 
 // الغمق بيتنقل من الـJSON للفيرتكس
-ok(/shade: sh \}\);/.test(src), 'put بيمرّر shade في الـwall');
+ok(/shade: sh \}/.test(src), 'put بيمرّر shade في الـwall');
 ok(/o\.material \|\| 'default', o\.shade\)/.test(src), 'البناء بيمرّر o.shade لـaddBox');
 ok(/const _b = \(shade == null \|\| !\(shade > 0\)\) \? 1 : shade;/.test(src), 'boxBatch بيفهم shade');
 ok(/const _v = _f \* _b;/.test(src), 'الفيرتكس = تظليل × غمق');
 ok(!/'trim'/.test(src) && !/trim_dark/.test(src), 'مفيش مادة جديدة اسمها trim');
+
+// كل تفصيل معرّف بمبناها، عشان يتشال لو المبنى له هيكل كامل من interiors
+ok(trim.every(w => w.det === 1 && w.bid === 'b1'), 'كل بوكس تفصيل معاه det و bid');
+
+// قصّ الحيشان الشاردة مابياكلش الأعمدة (العمود على الركن بالظبط = جوّه بصمة المبنى)
+{
+  const j = { bounds: { max: [100, 100] }, buildings: [{ id: 'b1', position: [0, 0, 0], size: [8, 3.4, 7], rotation_y: 0, material: 'concrete' }], walls: [] };
+  mod.dressBuildings(j);
+  const before = j.walls.filter(w => w.det).length;
+  mod.trimWallsOutOfBuildings(j);
+  const after = j.walls.filter(w => w.det).length;
+  ok(before === 12 && after === 12, 'الـ١٢ بوكس بيعدّوا من trimWallsOutOfBuildings زي ما هما: ' + before + ' → ' + after);
+  ok(j.walls.filter(w => w.det && Math.abs(w.size[0] - 0.22) < 1e-6).length === 4, 'الأعمدة الأربعة عايشة بعد القصّ');
+}
+// البيوت المسقوفة: التفاصيل بتتشال لأن interiors بيلبّسها أصلاً
+ok(/w\.det && shellIds\.has\(w\.bid\)/.test(src), 'تفاصيل الواجهة بتتشال من البيوت اللي ليها هيكل كامل');
 
 console.log('');
 console.log(fail === 0 ? 'FACADE TRIM OK (' + pass + ' passed)' : 'FACADE TRIM FAILED (' + pass + ' passed, ' + fail + ' failed)');

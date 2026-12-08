@@ -1821,9 +1821,11 @@ export function dressBuildings(j) {
     // put() بيمرّر كل مقاس على S() (×M) والمواضع لأ، وb.size أصلاً بالمتر النهائي — فالـW()
     // بتقسّم على M عشان الناتج يطلع بالمتر المضبوط مهما كان مقاس الخريطة.
     const W = (v) => v / M;
-    const put = (lx, ly, lz, ww, hh, dd, m, sh) => {
+    const put = (lx, ly, lz, ww, hh, dd, m, sh, det) => {
       const x = b.position[0] + lx * cs + lz * sn, z = b.position[2] - lx * sn + lz * cs;
-      j.walls.push({ id: 'dw_' + j.walls.length, position: [+x.toFixed(2), +ly.toFixed(2), +z.toFixed(2)], size: [S(ww), S(hh), S(dd)], rotation_y: b.rotation_y || 0, material: m, solid: false, shade: sh });
+      const w2 = { id: 'dw_' + j.walls.length, position: [+x.toFixed(2), +ly.toFixed(2), +z.toFixed(2)], size: [S(ww), S(hh), S(dd)], rotation_y: b.rotation_y || 0, material: m, solid: false, shade: sh };
+      if (det) { w2.det = 1; w2.bid = b.id; }   // ٨٨٦: تفاصيل واجهة — بتعرف مبنىها عشان تتشال لو المبنى له هيكل من interiors
+      j.walls.push(w2);
     };
     // ١) سور سطحي (parapet) على الأربع حواف
     // ٨٨٥: السور كان بيمرّر w خام على S() (×M) — طوله M × عرض المبنى وسمكه 0.22×M.
@@ -1857,21 +1859,21 @@ export function dressBuildings(j) {
     const trim = b.material, SH = 0.78;
     if (h >= 2.9) {
       const by = 2.5, bh = W(0.12), bo = W(0.06);
-      put(0, by, d / 2 + 0.03, W(w + 0.12), bh, bo, trim, SH);
-      put(0, by, -(d / 2 + 0.03), W(w + 0.12), bh, bo, trim, SH);
-      put(w / 2 + 0.03, by, 0, bo, bh, W(d + 0.12), trim, SH);
-      put(-(w / 2 + 0.03), by, 0, bo, bh, W(d + 0.12), trim, SH);
+      put(0, by, d / 2 + 0.03, W(w + 0.12), bh, bo, trim, SH, 1);
+      put(0, by, -(d / 2 + 0.03), W(w + 0.12), bh, bo, trim, SH, 1);
+      put(w / 2 + 0.03, by, 0, bo, bh, W(d + 0.12), trim, SH, 1);
+      put(-(w / 2 + 0.03), by, 0, bo, bh, W(d + 0.12), trim, SH, 1);
     }
     {
       const cy = h - 0.08, ch = W(0.16), co = W(0.12);
-      put(0, cy, d / 2 + 0.06, W(w + 0.24), ch, co, trim, SH);
-      put(0, cy, -(d / 2 + 0.06), W(w + 0.24), ch, co, trim, SH);
-      put(w / 2 + 0.06, cy, 0, co, ch, W(d + 0.24), trim, SH);
-      put(-(w / 2 + 0.06), cy, 0, co, ch, W(d + 0.24), trim, SH);
+      put(0, cy, d / 2 + 0.06, W(w + 0.24), ch, co, trim, SH, 1);
+      put(0, cy, -(d / 2 + 0.06), W(w + 0.24), ch, co, trim, SH, 1);
+      put(w / 2 + 0.06, cy, 0, co, ch, W(d + 0.24), trim, SH, 1);
+      put(-(w / 2 + 0.06), cy, 0, co, ch, W(d + 0.24), trim, SH, 1);
     }
     {
       const pw = W(0.22);
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) put(sx * w / 2, h / 2, sz * d / 2, pw, W(h), pw, trim, SH);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) put(sx * w / 2, h / 2, sz * d / 2, pw, W(h), pw, trim, SH, 1);
     }
   });
   return j;
@@ -2230,7 +2232,7 @@ function spaceOutBuildings(j, MIN, CAP) {
 
 // ٨٦١: حيطة بتتقاطع مع مبنى — بتتقصّ عند وش المبنى بدل ما تطلع من نص البيت.
 // قياس قبل: ٢٨ حيطة بتتقاطع، ١٤ منها باينة من برّه.
-function trimWallsOutOfBuildings(j) {
+export function trimWallsOutOfBuildings(j) {
   const B = j.buildings || [], W = j.walls || [];
   if (!B.length || !W.length) return 0;
   const inside = (px, pz, b, pad) => {
@@ -2242,6 +2244,8 @@ function trimWallsOutOfBuildings(j) {
   let fixed = 0, removed = 0;
   for (const w of W) {
     if (!w || !w.size || !w.position || w.size[1] < 1.2) { out.push(w); continue; }
+    // ٨٨٦: تفاصيل الواجهة معرّفة نسبةً لمبناها (العمود على الركن بالظبط) — مش حيطة شاردة، متتشالش
+    if (w.det) { out.push(w); continue; }
     const r = (w.rotation_y || 0) * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
     const alongX = w.size[0] >= w.size[2];
     const L = alongX ? w.size[0] : w.size[2];
@@ -2415,6 +2419,14 @@ export function buildMapGeometry(ctx, j) {
       r: (o.rotation_y || 0) * Math.PI / 180, mat: o.material
     }));
     const shelled = new Set(ctx.townHouses.map(t => t.x + '|' + t.z));
+    // ٨٨٦: البيوت اللي interiors بتبنيها هيكل كامل عندها أصلاً بلاطة أساس وكورنيش وأركان وشبابيك —
+    // تفاصيل الواجهة بتاعتنا عليها بتبقى مكرّرة (أو بتقطع شباك/باب). فبتتشال من دول بس.
+    {
+      const shellIds = new Set(picked.map(o => o.id));
+      const n0 = j.walls.length;
+      j.walls = j.walls.filter(w => !(w.det && shellIds.has(w.bid)));
+      if (typeof window !== 'undefined') window.__TRIMSKIP = n0 - j.walls.length;
+    }
     // الباقي: واجهة بس (solid:false) — مباني الخريطة مش الحيطان
     ctx.townFacades = (j.buildings || []).filter(o => !shelled.has(o.position[0] + '|' + o.position[2]))
       .map(o => ({ id: o.id, x: o.position[0], z: o.position[2], w: o.size[0], d: o.size[2], h: o.size[1], r: (o.rotation_y || 0) * Math.PI / 180 }));
