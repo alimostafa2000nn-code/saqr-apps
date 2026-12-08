@@ -9,7 +9,7 @@
 // اللي بيستخدمها من بره: window.__WORLDART.stats() / rebuild() / setEnabled(bool)
 import * as THREE from 'three';
 import { mtnRing } from './mtnring.js';
-import { groundLook } from './mapterrain.js';
+import { groundLook, isSahaMap, SAHA_OVERLAY } from './mapterrain.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { register, registry } from '../shared.js';
 import { mapFor, SHELL_OWNS, shellOwns, dressLateMeshes } from './world.js';
@@ -1237,7 +1237,7 @@ function applyGroundTextures(j) {
          بهدف أخضر بدل الرمل. البلدة (map_classic_falcon) أرضيتها وألوانها زي ما هي. */
       /* ٩٣٧: الخريطة بتتبني قبل ما S.mapId يتكتب، فبناخد الـid من JSON الخريطة نفسه
          (وإلا اللوك بيرجع رمل على كل الخرايط). */
-      const _gl = groundLook((j && (j.id || (j.meta && j.meta.map_id))) || S.mapId, kind);
+      const _gl = groundLook((j && (j.id || (j.meta && j.meta.map_id))) || S.mapId, kind, g.id);
       m.material = sandGround({
         sizeM: sizeM, nearTile: 4.0, farTile: 26.47, macroTile: 240.0,
         fade0: 45, fade1: 170, normalScale: 1.0, roughness: 0.97,
@@ -1369,15 +1369,21 @@ function buildGroundOverlay(j, B) {
   // وبتدهن الصحرا أخضر بـ٩٦٪ عتامة (المقاس على نفس البقعة: ٨٧,٧٩,٦١ من غيرها → ٦٩,٧٢,٥٣ معاها،
   // يعني G بقى فوق R). دلوقتي بتيجي من مادة الأرض بتاعة الخريطة نفسها: رمل→رمل، عشب→عشب.
   const _gk = ((j.ground || []).find(x => x.id === 'ground_main') || (j.ground || [])[0] || {}).material || 'sand';
-  const _green = /grass|foliage|green|moss/i.test(_gk);
+  /* ٩٤١: في الساحة الأرضية نفسها تراب (dirt_road) فـ_green كان بيطلع false والـoverlay
+     كان بيترسم رمل فاتح فوق كل حاجة. قرار الوالد (ج): في الساحة الـoverlay يفضل، بلون
+     مايل للأخضر وبقع ترابية أغمق، وشفافية ٠٫٤٠. البلدة زي ما هي. */
+  const _sahaOv = isSahaMap((j && (j.id || (j.meta && j.meta.map_id))) || S.mapId);
+  const _green = _sahaOv || /grass|foliage|green|moss/i.test(_gk);
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i);
     let lum = 1.00 + noise(x, z) * 0.16 + (rnd() - 0.5) * 0.05;   // ٨٧٠: ٠٫١٠ ← ٠٫١٦ (تفاوت أكبر بين البلاطات)
-    let r = _green ? 0.56 : 0.55, g = _green ? 0.78 : 0.50, bl = _green ? 0.38 : 0.39;   // ٨٧٥: ٠٨٠٢ عشب · رمل للخرايط الرملية
+    const _bc = _sahaOv ? SAHA_OVERLAY.base : (_green ? [0.56, 0.78, 0.38] : [0.55, 0.50, 0.39]);
+    let r = _bc[0], g = _bc[1], bl = _bc[2];   // ٨٧٥: ٠٨٠٢ عشب · رمل للخرايط الرملية · ٩٤١ ساحة
     const dn = noise(x * 0.22 + 3, z * 0.22 - 9);
     if (dn > 0.42) {                                        // بقع ترابية جوه العشب
       const k2 = Math.min(1, (dn - 0.42) * 2.4);
-      r = r * (1 - k2) + 0.90 * k2; g = g * (1 - k2) + 0.70 * k2; bl = bl * (1 - k2) + 0.42 * k2;
+      const pc = _sahaOv ? SAHA_OVERLAY.patch : [0.90, 0.70, 0.42];
+      r = r * (1 - k2) + pc[0] * k2; g = g * (1 - k2) + pc[1] * k2; bl = bl * (1 - k2) + pc[2] * k2;
     }
     const big = noise(x * 0.075 + 21, z * 0.075 - 13);      // ٨٠٤: بقع كبيرة تكسر التكرار
     lum *= 1 + big * 0.34;                                   // ٨١٥: تباين على مقياس ٢–٥م (مرجع علي)
@@ -1429,7 +1435,7 @@ function buildGroundOverlay(j, B) {
     roughness: 0.97, metalness: 0.0,
     // ٨٤٩: رفعة زيتونية بسيطة عشان العشب ما يفضلش غامق (الـmap بيضرب في اللون فمش ينفع نفتّح بالـcolor)
     emissive: new THREE.Color(_green ? 0x64665E : 0x6a6154), emissiveIntensity: _green ? 0.45 : 0.25,   // ٨٧٥
-    vertexColors: true, transparent: true, opacity: _green ? 0.96 : 0.50, color: 0xffffff,   // ٨٧٥: الرمل ٠٫٥٠ مش ٠٫٩٦
+    vertexColors: true, transparent: true, opacity: _sahaOv ? SAHA_OVERLAY.opacity : (_green ? 0.96 : 0.50), color: 0xffffff,   // ٨٧٥: الرمل ٠٫٥٠ · ٩٤١ الساحة ٠٫٤٠
     depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
   });
   breakTiling(mat, { seed: 3 });   // ٨٧٠: البلاطة ٨م مش هتبان كشبكة

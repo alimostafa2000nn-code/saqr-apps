@@ -18,11 +18,19 @@ export const SAND_LOOK = { sat: 0.15, tint: [1.68, 1.51, 1.23] };
 // عشان تفضل خضرا مش زيتوني، وsat أعلى شوية عشان بقع الخريطة تبان.
 export const GRASS_LOOK = { sat: 0.42, tint: [0.40, 0.92, 0.26] };
 
-export function groundLook(mapId, kind) {
-  const grass = isSahaMap(mapId) && (kind === 'sand' || kind === 'default');
+/* ٩٤١: خريطة map_arena_saha أرضيتها الوحيدة اسمها ground_main ونوعها dirt_road،
+   فقاعدة «الرمل والافتراضي بس» كانت بتسيبها تراب. القاعدة الجديدة: على خرايط الساحة،
+   الأرضية الأساسية (ground_main) نجيلة مهما كان نوعها — والرقاع المكتوبة (طرق/بلاكات) تفضل نوعها. */
+export function groundLook(mapId, kind, id) {
+  const main = id === 'ground_main';
+  const grass = isSahaMap(mapId) && (kind === 'sand' || kind === 'default' || main);
   return grass ? { look: 'grass', sat: GRASS_LOOK.sat, tint: GRASS_LOOK.tint.slice() }
                : { look: 'sand', sat: SAND_LOOK.sat, tint: SAND_LOOK.tint.slice() };
 }
+
+// ٩٤١: الـoverlay اللي فوق الأرضية في الساحة — قرار الوالد (ج): يفضل، بقع ترابية باهتة
+// أغمق من النجيلة، وشفافية ٠٫٤٠ عشان النجيلة تبان من تحته. البلدة ما بتستخدموش.
+export const SAHA_OVERLAY = { opacity: 0.40, base: [0.44, 0.62, 0.30], patch: [0.36, 0.32, 0.20] };
 
 // ضباب الصحرا: لون الهوا الترابي بدل الأزرق (0x749bc6 كان بيحوّل كل البعيد موف).
 export const SAND_HAZE = 0xc9b08a;
