@@ -42,7 +42,11 @@ ok(/const TILE = 2\.8;/.test(src), 'مقاس البلاطة 2.8م مكتوب ف�
 ok(/const dims = \[\[D_, H_\], \[D_, H_\], \[W_, D_\], \[W_, D_\], \[W_, H_\], \[W_, H_\]\];/.test(src), 'كل وش بياخد مقاسه هو (مش max(w,d) للكل)');
 ok(/map: mapFor\(kind, 1\)/.test(src), 'repeat الميش المدمج بقى 1 — الأرقام بالمتر');
 ok(/bm\.normalScale\.set\(0\.45, 0\.45\)/.test(src), 'نورمال ماب الحيطة اتخفّف');
-ok(/addBox\(ctx, batch, o, \w+, o\.solid !== false, o\.material \|\| 'stone', o\.shade\)/.test(src), 'shade بيوصل للحيطان (كان بيتنسى)');
+ok(/addBox\(ctx, batch, o, wcol, o\.solid !== false, o\.material \|\| 'stone', o\.shade\)/.test(src), 'shade بيوصل للحيطان (كان بيتنسى)');
+// ٨٩٤: التشديد اللي الـgatekeeper طلبه — \w+ كان بيعدّي أي لون، دلوقتي بنثبت إن اللون اسمه wcol
+// وإن wcol نفسه متولّد من mcol(o.material) × تلوينة المبنى، يعني اللون لسه جاي من الخامة
+ok(/const wcol = new THREE\.Color\(mcol\(o\.material\)\);/.test(src), 'wcol متولّد من mcol(o.material) — اللون لسه جاي من الخامة');
+ok(/const wt = tintAt\(j, o\.position\[0\], o\.position\[2\]\);\s*\n\s*if \(wt\) wcol\.multiply\(wt\);/.test(src), 'التلوينة بتتضرب في wcol مش بتستبدله');
 // ٨٩٣: تلوين كل مبنى بلون جص مختلف — الباتش بياخد لون لكل بوكس فالتنويع مجاني
 {
   const j = { bounds: { max: [100, 100] }, walls: [], buildings: [] };
