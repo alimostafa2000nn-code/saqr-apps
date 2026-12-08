@@ -34,6 +34,8 @@ ok(/S\.shadowExtBase = clamp\(Math\.ceil\(half \+ 6\), 60, 170\)/.test(L), 'shad
 // 966b: shadow camera extent follows the sun elevation
 ok(/const k = clamp\(2\.34 \/ tanEl, 1, 2\.6\)/.test(L), 'shadow ext scales with sun elevation');
 ok(/S\.sun\.shadow\.normalBias = \+\(\(\(2 \* S\.shadowExt\) \/ ms\) \* 1\.5\)\.toFixed\(3\)/.test(L), 'normalBias recomputed after ext change');
+// 966c: casters = big meshes only (draw call budget)
+ok(/const big = rad >= 2\.0 && tri >= 500;/.test(L), 'casters = الميشات الكبيرة بس');
 ok(/if \(_mid && _mid !== S\.litMapId\) \{\s*\n\s*S\.litMapId = _mid;\s*\n\s*applyTOD\(S\.hour\);/.test(L), 'update بيعيد applyTOD أول ما الـmap id يتغيّر');
 ok(/S\.amb\.intensity = 1\.10 \* \(p\.hemiI \|\| 1\) \* _ambK;/.test(L), 'S.amb مضروب في _ambK');
 ok(/S\.hemi\.intensity = p\.hemiI \* 0\.60 \* _hemiK;/.test(L), 'S.hemi مضروب في _hemiK');

@@ -1598,8 +1598,12 @@ function update(dt, now) {
         const g = o.geometry;
         if (!g.boundingSphere) { try { g.computeBoundingSphere(); } catch (e) { continue; } }
         const rad = (g.boundingSphere ? g.boundingSphere.radius : 0) * Math.max(o.scale.x || 1, o.scale.y || 1, o.scale.z || 1);
+        const tri = g.index ? (g.index.count / 3) : ((g.attributes && g.attributes.position) ? (g.attributes.position.count / 3) : 0);
         o.userData._shRad = rad;
-        if (rad > 1.0) { o.castShadow = true; cc++; }
+        // 966c: الـcasters = الميشات الكبيرة بس (≥٢م و≥٥٠٠ مثلث). كل caster = draw call في باس الظل،
+        // والبروب الصغيرة والقمامة مش اللاعب بياخد باله من ظلها.
+        const big = rad >= 2.0 && tri >= 500;
+        if (big) { o.castShadow = true; cc++; } else { o.castShadow = false; }
         o.receiveShadow = true; rr++;
       }
       S.shadowStats = { casters: cc, receivers: rr };
