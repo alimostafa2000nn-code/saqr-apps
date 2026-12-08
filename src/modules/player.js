@@ -118,6 +118,7 @@ export function slide() {
   const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
   if (P.dead || !P.grounded) return 0;
   if (P.slideT > 0 || (P.slideCd || 0) > now) return 0;
+  P.slideCrouch0 = P.crouch ? 1 : 0;   // عشان نرجّع الوضع اللي كان عليه بعد الزحلقة
   P.prone = 0; P.crouch = 1;
   P.slideT = SLIDE.ms; P.slideCd = now + SLIDE.cd;
   return 1;
@@ -216,6 +217,8 @@ export function move(dt, env) {
     const sz = P.z - Math.cos(P.yaw) * sv * dt;
     if (isFinite(sx) && !blocked(boxes, BND, sx, P.z)) P.x = sx;
     if (isFinite(sz) && !blocked(boxes, BND, P.x, sz)) P.z = sz;
+    // خلصت الزحلقة: رجّع القعود زي ما كان (كان بيفضل قاعد للأبد)
+    if (P.slideT <= 0) P.crouch = P.slideCrouch0 ? 1 : 0;
     return Math.hypot(P.x - x0, P.z - z0);
   }
   let f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0);
@@ -262,7 +265,10 @@ export function move(dt, env) {
     // درجتين ورا (١.١٩م في سلم منسوبه ٣.٦م) لأن الهدف بيطلع أسرع من اللحاق.
     P.y = target;
   } else {
-    P.y += (target - P.y) * Math.min(1, dt * 12);
+    /* ٨ ديسمبر: كان dt*12 ⇒ تغيير الوضعية (قعود/انبطاح) بياخد ~0.5 ثانية
+       الجسم فيها بيتحرك لتحت والركبة اتنت بالفعل ⇒ إحساس «بيتزحلق في الأرض».
+       dt*30 بيخلص الفرق في ~0.1 ثانية ولسه ناعم. */
+    P.y += (target - P.y) * Math.min(1, dt * 30);
     if (Math.abs(P.y - target) < .01) P.y = target;
   }
   P.floorY = floorY;

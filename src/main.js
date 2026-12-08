@@ -1448,6 +1448,7 @@ function step(dt){
         let want = 'idle';
         if (P.dead) want = 'death';
         else if (P.prone) want = 'prone_idle';
+        else if ((P.slideT || 0) > 0 && rig.actions.slide_idle) want = 'slide_idle';
         else if (P.crouch) want = spd > 0.5 ? 'crouch_walk' : 'crouch_idle';
         else if (P.ads) want = 'aim';
         else if (spd > 3.2) want = 'run';
