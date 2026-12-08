@@ -77,3 +77,31 @@ export function buildClips(rest) {
   }
   return out;
 }
+
+// عظام الدراع اللي بتتثبّت في كليبات الملف (walk/aim).
+const ARM_BONES = ['shoulder_l', 'upperarm_l', 'forearm_l', 'hand_l',
+                   'shoulder_r', 'upperarm_r', 'forearm_r', 'hand_r'];
+
+// كليب من ملف الأنيميشن (walk/aim) الأرجل فيه من الملف والدراعين من عندنا:
+// بنستبدل تراكات عظام الدراع بقيمة ثابتة من وضعية الوقوف. من غير كده الدراعين
+// بيرجعوا لوضعية الملف (دراع مفرود على الجنب) والشخصية بتبان ماسكة السلاح
+// بدراع مرفوعة غلط. الكليب الأصلي بيتعدّل في مكانه وبيترجع.
+export function patchArms(clip, rest, name) {
+  if (!clip || !clip.tracks) return clip;
+  const src = (POSES[name] && POSES[name].keys && POSES[name].keys[0] && POSES[name].keys[0][1]) || IDLE_BASE;
+  const dur = clip.duration || 1;
+  const keep = [];
+  const add = [];
+  for (const t of clip.tracks) {
+    const bone = String(t.name || '').split('.')[0];
+    if (ARM_BONES.indexOf(bone) < 0) { keep.push(t); continue; }
+    const e = src[bone];
+    if (!e) { keep.push(t); continue; }   // الوضعية ملهاش عظمة الدراع دي — سيب تراك الملف
+    const q = new THREE.Quaternion()
+      .setFromEuler(new THREE.Euler(e[0] * D, e[1] * D, e[2] * D, 'XYZ'))
+      .premultiply((rest && rest[bone]) || new THREE.Quaternion());
+    add.push(new THREE.QuaternionKeyframeTrack(bone + '.quaternion', [0, dur], [q.x, q.y, q.z, q.w, q.x, q.y, q.z, q.w]));
+  }
+  clip.tracks = keep.concat(add);
+  return clip;
+}

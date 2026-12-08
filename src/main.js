@@ -1304,7 +1304,8 @@ function step(dt){
         // واقفة T-Pose وهي ثابتة — وده أول حاجة بتتشاف في اللعبة.
         if (want === 'idle' && rig.actions.aim && !P.dead && P.ads) want = 'aim';
         if (rig.actions[want] && rig.cur !== want) { try { pm.userData.play(want, 0.15); } catch (e) {} }
-        try { rig.mixer.update(dt); } catch (e) {}
+        // الميكسر بيتحدّث في chars.update بس — التحديث التاني هنا كان بيخلي كل
+        // أنيميشن في المنظور التالت يمشي بضعف السرعة.
       }
     }
     // البوتات: وقفة حمل السلاح لما يقفوا، ومشي/جري عادي لما يتحركوا

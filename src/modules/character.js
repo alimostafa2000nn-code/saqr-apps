@@ -749,9 +749,18 @@ export function stopEmote(obj) {
 export function emotes() { return emoteLib.emoteIds(); }
 export function emoteLabel(id) { return emoteLib.emoteLabel(id); }
 
+// الحالات اللي بتقطع الإيموت غصب عنه: الموت، الضربة، النار، إعادة التذخير.
+// أي حالة تانية (idle/walk/run/aim/crouch) بتستنى الرقصة تخلص أو اللاعب يتحرك.
+export const EMOTE_PREEMPT = ['death', 'hit', 'fire', 'reload'];
+
 export function play(obj, name, fade) {
   const rig = findRig(obj);
   if (!rig) return null;
+  // إيموت شغال؟ الحالة العادية (idle/walk/run/aim/crouch) مبتلغيهوش. من غير
+  // الشرط ده main.js:1303 بينادي play('idle') كل فريم في المنظور التالت فبيقطع
+  // الرقصة في أول فريم. اللي مسموح له يقطع الإيموت هو اللي في EMOTE_PREEMPT
+  // بس — مكتوب بالاسم عشان اللي بعدي يشوف القرار مش يستنتجه.
+  if (rig.emote && EMOTE_PREEMPT.indexOf(name) < 0) return null;
   return playRig(rig, name, fade);
 }
 
@@ -1407,12 +1416,16 @@ export function update(dt) {
     // إيموت شغال؟ سيب اللعب يكمّل، بس أول حركة بتلغيه
     if (rig.emote) {
       rig.emoteT += step;
-      if (spd > 0.3 || rig.emoteT > rig.emoteDur * rig.emoteLoops) { rig.emote = null; rig.emoteT = 0; try { showHeldGun(rig); } catch (e) {} }
+      if (spd > 0.3 || rig.emoteT > rig.emoteDur * rig.emoteLoops) { rig.emote = null; rig.emoteT = 0; rig.__mt = undefined; try { showHeldGun(rig); } catch (e) {} }
       else {
         try { hideHeldGun(rig); } catch (e) {}
         const ea = rig.actions[rig.emote];
         if (ea && ea.isRunning() && rig.emoteT > 0.2 && ea.getEffectiveWeight() < 0.99) ea.setEffectiveWeight(1);
-        rig.mixer.update(step); continue;
+        // في المنظور التالت main.js بيحدّث نفس الميكسر كمان — لو حد تقدّمه
+        // من برّه في الفريم ده منقدّمُهوش تاني عشان الرقصة متبقاش بضعف السرعة.
+        if (rig.__mt === undefined || rig.mixer.time === rig.__mt) rig.mixer.update(step);
+        rig.__mt = rig.mixer.time;
+        continue;
       }
     }
     const want = spd > 3.4 ? 'run' : spd > 0.3 ? 'walk' : 'idle';
