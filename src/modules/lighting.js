@@ -17,7 +17,7 @@ import * as THREE from 'three';
 import { register, clamp, lerp, on, EV } from '../shared.js';
 import { sandGround } from './grounddetail.js';
 // ٩٠٨: نفس تعريف world.js بالظبط — الـpassين (PBR وlighting) لازم يتفقوا على مين بيملك أي نوع.
-import { FLAT_KINDS, geomHasColors } from './world.js';
+import { FLAT_KINDS, PBR_FOR, geomHasColors } from './world.js';
 
 // معامل التعريض: main.js بيحطه لما سماء HDRI تشتغل (بيئة HDRI بتحسب إضاءة زيادة)
 // ٨٦٩: التعريض بقى من مصدر واحد. كان فيه رقمين مختلفين لنفس الحاجة: ١٫٠٦ عند إنشاء الريندرer
@@ -551,6 +551,11 @@ function upgradeMesh(m) {
   {
     const rawKind = m.userData && m.userData.kind;
     if (rawKind && FLAT_KINDS[rawKind] != null) return;
+    /* ٩٠٩: النوع اللي في PBR_FOR ملك pass الـPBR (تكستشر حقيقي + نرمال + روغنيس).
+       lighting كانت بتستبدله بكانفس ٢٥٦ بلا حبيبات — ده اللي خلّى الحيطة «كرتون مرسوم».
+       القاعدة: lighting بتملك بس الأنواع اللي الـPBR مش بيملكها. الفحص على النوع الخام
+       قبل normKind، لأن normKind هي اللي كانت بتحوّل كل حاجة مش في SURF لـ'default'. */
+    if (rawKind && PBR_FOR[rawKind]) return;
   }
   if (isAssetMesh(m)) return;                       // أصول GLB سايبينها زي ما هي
   const kind = normKind(m.userData && m.userData.kind, m);
