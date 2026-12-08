@@ -15,6 +15,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { register, registry } from '../shared.js';
 import { mapFor, SHELL_OWNS, shellOwns, dressLateMeshes } from './world.js';
 import { sandGround } from './grounddetail.js';
+import { crateGeometry, barrelGeometry } from './propgeo.js';
 
 const CFG = 'maydan_match_cfg_v1';
 const S = {
@@ -423,8 +424,9 @@ function buildSets() {
   newSet('wellStone', new THREE.BoxGeometry(0.55, 0.7, 0.36), 0x9a9284);
   newSet('wellBeam', new THREE.BoxGeometry(1, 1, 1), 0x7a5330);
   newSet('wellRoof', new THREE.BoxGeometry(1, 1, 1), 0x8a3f2e);
-  newSet('crate', new THREE.BoxGeometry(1, 1, 1), 0xa98457, { kind: 'wood', tex: 'wood' });
-  newSet('barrel', new THREE.CylinderGeometry(0.34, 0.34, 0.95, 8), 0x7a5c3a, { kind: 'metal' });
+  /* ٩٨٨: كانوا مكعب فلات وأسطوانة ٨ أضلاع — بقوا نفس جيو propgeo اللي cover.js وprops.js بيستخدموه */
+  newSet('crate', crateGeometry(), 0xa98457, { kind: 'wood', tex: 'wood' });
+  newSet('barrel', barrelGeometry(), 0x7a5c3a, { kind: 'metal' });
   newSet('sandbag', new THREE.BoxGeometry(1.0, 0.34, 0.5), 0xb8a074, { kind: 'default', cast: false });
   newSet('rock', new THREE.IcosahedronGeometry(1, 0), 0x9c9184, { kind: 'stone' });
   newSet('bush', bushGeo(), 0x4A5A38, { kind: 'foliage' });
