@@ -9,6 +9,7 @@ import { register, on } from '../shared.js';
 const S = {
   ctx: null, root: null, built: false, info: null, epoch: 0,
   lod: [], lodAt: 0, lodPos: new THREE.Vector3(1e9, 1e9, 1e9), groups: 0,
+  hidden: [],   // ٩٠٢: الأصول اللي الدفعة خفتها — لازم ترجّع في reset
   // قياس وتكيّف
   device: null, frames: [], lastT: 0, p50: 0, p95: 0, fps: 0,
   worst: [], mark: null, markUntil: 0, scale: 1, post: true,
@@ -54,6 +55,11 @@ function ready(ctx) {
 /* ٩٠١: تصفير الدفعات. قبل كده build كان بيشتغل مرة واحدة على خريطة الإقلاع وبيفضل في المشهد،
    فالخريطة الجديدة (clearMapGeometry) بتتشال وهي بتسيب الدفعات القديمة عايمة في الهوا. */
 function reset(reason) {
+  /* ٩٠٢: الدفعة المخفية لازم ترجّع أصولها. على مسار loadMap من غير clearMapGeometry (الهارنس
+     والنت-پلاي) الأصول بتفضل في worldMeshes، وbuild بيفلتر على visible — يعني من غير السطور دي
+     كانت هتفضل مخفية للأبد والخريطة الجديدة تطلع ناقصة وهي شبه سليمة. */
+  for (const m of S.hidden) { try { m.visible = true; } catch (e) {} }
+  S.hidden.length = 0;
   const root = S.root;
   if (root) {
     for (const im of root.children.slice()) {
@@ -106,7 +112,7 @@ function build(ctx) {
     const bb = geo.boundingBox;
     const size = bb ? Math.max(bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z) : 99;
 
-    const im = new THREE.InstancedMesh(geo, mat0, list.length);
+    im = new THREE.InstancedMesh(geo, mat0, list.length);   // ٩٠٢: من غير const — كانت بتظلّل im الخارجي فالـcatch ما كانش بيوصل الدفعة النص-مبنية
     im.name = 'perf_inst';
     im.castShadow = g0.castShadow;
     im.receiveShadow = g0.receiveShadow;
@@ -123,9 +129,6 @@ function build(ctx) {
     });
     im.instanceMatrix.needsUpdate = true;
     root.add(im);
-    /* ٩٠١: الإخفاء بعد ما الدفعة بقت في المشهد. لو حاجة رمت في النص، الأصل بيفضل ظاهر —
-       دفعة نص-مبنية ما بتخفيش حاجة. */
-    list.forEach(m => { m.visible = false; });
     inst++; hidden += list.length;
     const idx = geo.index ? geo.index.count / 3 : (geo.attributes.position.count / 3);
     tris += Math.round(idx) * list.length;
@@ -134,8 +137,12 @@ function build(ctx) {
     if (size < 2.5) {
       S.lod.push({ im, mats, pts: mats.map(mx => new THREE.Vector3().setFromMatrixPosition(mx)) });
     }
+    /* ٩٠٢: الإخفاء آخر سطر في الدالة. كان قبل الـLOD، فأي رمية بعديه (الـLOD أو أي حاجة تتحط
+       هنا بعد كده) كانت بتسيب الأصول مخفية والدفعة اتشالت. القاعدة: اللي بيخفي هو آخر حاجة. */
+    for (const m of list) { m.visible = false; S.hidden.push(m); }
     } catch (e) {
       skipped++;
+      for (const m of list) { try { m.visible = true; } catch (e0) {} }   // ٩٠٢: الـcatch بيوصل list
       try { if (im) { root.remove(im); if (im.geometry && im.geometry.userData && im.geometry.userData.perfClone) im.geometry.dispose(); if (im.dispose) im.dispose(); } } catch (e2) {}
       try { console.warn('[perf] batch skipped: ' + (e && e.message)); } catch (e3) {}
     }
