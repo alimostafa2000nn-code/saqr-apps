@@ -1669,6 +1669,10 @@ function ensureDriven(rig) {
 const MOVE_REF = { walk: 4.8, run: 6.0, crouch_walk: 3.4, prone_crawl: 1.2 };
 const MOVE_FAM = { crouch: ['crouch_idle', 'crouch_walk'], prone: ['prone_idle', 'prone_crawl'] };
 const MOVE_CLAMP = [0.7, 1.5];
+/* سرعة الأرض الأصلية لكل كليب — مقيسة من الكليب نفسه (مسافة القدم في الخطوة ÷ مدة الدورة):
+   walk ٠٫٥٧٥م/خطوة × ٢ في ٠٫٨٧ث = ١٫٣٢م/ث · run ٠٫٧١٨م × ٢ في ٠٫٦ث = ٢٫٣٩م/ث. */
+const CLIP_GROUND = { walk: 1.32, run: 2.39, crouch_walk: 1.32, prone_crawl: 0.5 };
+const CLIP_TS = [0.75, 2.5];
 // القيم دي مضافة على ميل الكليب نفسه (الكليب بيميل لورا ~-0.02 مشي و~-0.10 جري)،
 // فالنتيجة الصافية اللي بتتشاف: مشي ~0.06، جري ~0.16 راديان لقدام.
 const LEAN = { walk: 0.078, run: 0.259, crouch: 0.09 };
@@ -1727,10 +1731,18 @@ export function update(dt) {
     const fam = /^crouch/.test(curName) ? 'crouch' : (/^prone/.test(curName) ? 'prone' : null);
     const want = fam
       ? (MOVE_FAM[fam][spd > 0.25 ? 1 : 0] || MOVE_FAM[fam][0])
-      // الحد بين الهرولة (4.8) والجري (6.0) بقى 5.4 مش 3.4
-      : (spd > 5.4 ? 'run' : spd > 0.3 ? 'walk' : 'idle');
+      // الحد بقى 2.6 مش 5.4: كليب المشي معمول لـ١٫٣٢م/ث بس، فالهرولة (4.8) والجري (6.0)
+      // لازم يستخدموا كليب الجري — قبل كده كانوا بيلعبوا كليب المشي فالرجلين بتتزحلق.
+      : (spd > 2.6 ? 'run' : spd > 0.3 ? 'walk' : 'idle');
     if (rig.actions[want] && rig.cur !== want) playRig(rig, want, 0.16);
     else if (!rig.actions[want] && rig.cur === null) playRig(rig, 'idle', 0);
+    // مزامنة الكليب مع السرعة الأرضية: كل كليب بيغطي مسافة معيّنة في الثانية عند
+    // timeScale=1، فبنعدّل الزمن بنسبة السرعة الفعلية/الأصلية عشان القدم تثبت على الأرض.
+    const _act = rig.actions[want];
+    if (_act) {
+      const nat = CLIP_GROUND[want] || 0;
+      _act.timeScale = (nat && spd > 0.05) ? Math.min(CLIP_TS[1], Math.max(CLIP_TS[0], spd / nat)) : 1;
+    }
     rig.mixer.update(step);
   }
 }
