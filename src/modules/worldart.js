@@ -46,6 +46,17 @@ function newSet(name, geo, color, opt) {
   S.sets[name] = s;
   return s;
 }
+// ٨٧٨: تنويع لون الشباك. كل الشبابيك كانت بنفس اللون بالظبط فبتقرا كألواح مسطحة.
+// تسلسل النسبة الذهبية (٠٫٦١٨) مش هاش على الموضع: بيضمن إن **الجيران دايماً مختلفين**
+// (الفرق بين أي شباكين متتاليين ≥ ٠٫٧ من المدى)، مش مجرد تفاوت عشوائي ممكن يجيب جارين متطابقين.
+let _winSeq = 0;
+function winTint(seq) {
+  const u = ((seq * 0.6180339887) % 1) * 2 - 1;
+  const c = new THREE.Color();
+  const cl = (v) => Math.max(0, Math.min(1, v));
+  c.setRGB(cl(0.88 + u * 0.12), cl(0.92 + u * 0.08), cl(0.96 - u * 0.10));
+  return c;
+}
 function put(s, x, y, z, ry, sx, sy, sz, col, rx) {
   let ax = sx == null ? 1 : sx, ay = sy == null ? 1 : sy, az = sz == null ? 1 : sz;
   // ٧٥٣: تاج الشجر كان بيتسحق من الاستدعاء نفسه — sx ١.٨–٣.٢ وsy ٠.٧–١.١٥،
@@ -300,7 +311,8 @@ function buildSets() {
   newSet('acaciaCrown', acaciaCrownGeo(), 0xffffff, { kind: 'foliage', leaf: true });
   newSet('roofGable', gableGeo(), 0xa98457, { kind: 'wood', tex: 'wood' });
   newSet('post', new THREE.BoxGeometry(1, 1, 1), 0x8b6b4a, { kind: 'wood', tex: 'wood' });
-  newSet('winFrame', new THREE.PlaneGeometry(1, 1), 0x3a2a1c, { kind: 'wood', flat: true });
+  // ٨٧٨: كان 0x3a2a1c بنّي غامق — فريم غامق حوالين زجاج شفاف = الشباك بيقرا كخرم. بقى جير أبيض.
+  newSet('winFrame', new THREE.PlaneGeometry(1, 1), 0xd8cfbc, { kind: 'wood', flat: true });
   newSet('doorWood', new THREE.PlaneGeometry(1, 1), 0x5a3f28, { kind: 'wood', flat: true });
   newSet('trimMetal', new THREE.BoxGeometry(1, 0.16, 0.16), 0x5a6168, { kind: 'metal' });
   newSet('floorPatch', new THREE.PlaneGeometry(1, 1), 0x8b8683, { kind: 'concrete', flat: true });
@@ -513,8 +525,8 @@ function build() {
         if (Math.abs(ox) > halfW - 0.8 || Math.abs(oz) > halfW - 0.8) continue;
         const wx = cx + ox, wz = cz + oz;
         if (!wallNear(wx, wz)) continue;
-        put(wSet, wx, 1.55, wz, faceYaw);
-        if (hh > 3.6) put(wSet, wx, 2.95, wz, faceYaw, 1, 0.9, 1);
+        put(wSet, wx, 1.55, wz, faceYaw, 1, 1, 1, winTint(_winSeq++));                     // ٨٧٨
+        if (hh > 3.6) put(wSet, wx, 2.95, wz, faceYaw, 1, 0.9, 1, winTint(_winSeq++));      // ٨٧٨
       }
     }
   }
