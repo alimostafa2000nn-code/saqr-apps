@@ -12,11 +12,13 @@
     "anchor": "position is the box centre in x/z and the bottom face in y; size is full extents",
     "ref": "Ali's four Livik reference videos: wooden barn with vertical plank siding, shipping containers as the main cover, red-brown paved floor, pergola, green grass beyond (no grass material exists).",
     "scatter_off": [
-      "rock"
+      "rock",
+      "grassTuft",
+      "dryShrub"
     ],
     "tint_wall": 0.8,
     "wall_tex": {
-      "wood_dark": "tex_wood_dark.jpg",
+      "wood_dark": "tex_plank_dark.jpg",
       "metal_blue": "tex_corrugated.jpg"
     },
     "ground_look": "sand"
