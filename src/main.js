@@ -2025,7 +2025,8 @@ let _ltick=0,_lhitDist=LASER_MAX;
 function laserFitted(){try{const a=get('attach');const g=a&&a.get?a.get(W.id):null;return !!(g&&g.laser)}catch(e){return false}}
 function updateLaser(force){
   const md=MAN&&MAN[W.id];
-  const show=!!(laserOnFor(W.id)&&md&&W.id&&gun.visible&&!W.reloading);
+  /* ٩ ديسمبر: البوّابة كانت بتسأل إعداد اللاعب بس، فالشعاع كان بيظهر على سلاح مفيهوش ليزر. */
+  const show=!!(laserOnFor(W.id)&&laserFitted()&&md&&W.id&&gun.visible&&!W.reloading);
   if(!show){laserLine.visible=false;laserDot.visible=false;return}
   gun.updateMatrixWorld(true);
   const ml=W.model&&W.model.userData&&W.model.userData.muzzleLocal;
