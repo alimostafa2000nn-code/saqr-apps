@@ -1181,7 +1181,15 @@ const OPTIC_SPEC = {
   scope_8x: { kind: 'scope', len: 0.220, r: 0.021, bell: 0.029 },
   scope_15x:{ kind: 'scope', len: 0.260, r: 0.023, bell: 0.033 },
 };
-export function mountOptic(parent, md, opticId) {
+/* ٩ ديسمبر: تصحيح محاذاة الشعيرة لكل سلاح.
+   الرصاصة بتطلع من محور الكاميرا (main.js shoot() → cam.getWorldDirection)، فأي إزاحة
+   للشعيرة = الرصاصة بتروح مكان تاني (٣٠ بكسل على P92 ≈ ١٠ متر تحت الهدف على ١٠٠ متر).
+   القيم مقيسة بالإسقاط في وضع ADS كامل، بالأمتار عند عمق النقطة:
+   [ +يمين على الشاشة ، +تحت على الشاشة ].
+   الرأسي بيتصحّح بحركة الكاميرا (opticY) عشان العدسة نفسها متتحركش على الريل،
+   والأفقي بيتصحّح بزحزحة مجموعة العدسة. مش على pA — pA مشترك بين كل الأسلحة. */
+export const OPTIC_AIM = { m416: [0.0525, 0.0387], uzi: [0.0022, -0.00935], p92: [-0.0115, -0.0478] };
+export function mountOptic(parent, md, opticId, wid) {
   const prev = parent.getObjectByName('fp_optic');
   if (prev) parent.remove(prev);
   const key = String(opticId || '').toLowerCase();
@@ -1240,9 +1248,20 @@ export function mountOptic(parent, md, opticId) {
     grp.position.set(0, baseY + sp.h * 0.30, railZ);
   }
   grp.traverse(o => { if (o.isMesh) { o.castShadow = false; o.frustumCulled = true; if (o.geometry) { o.geometry.computeBoundingBox(); o.geometry.computeBoundingSphere(); } } });
+  /* الأفقي: زحزحة العدسة على الريل. الموديلات المقلوبة (yaw_fix ≈ π زي AKM) محورها X معكوس. */
+  try {
+    const oa = OPTIC_AIM[String(wid || '').toLowerCase()];
+    if (oa && oa[0]) { const flip = Math.abs(+((md && md.yaw_fix) || 0)) > 1 ? -1 : 1; grp.position.x += oa[0] * flip; }
+  } catch (e) {}
   parent.add(grp);
   /* محور النظر في العدسة — aim() في main.js بيستخدمه يظبط الكاميرا على العدسة */
-  try { parent.userData.opticY = grp.position.y + (sp.kind === 'scope' ? 0 : sp.h * 0.16); } catch (e) {}
+  try {
+    let _oy = grp.position.y + (sp.kind === 'scope' ? 0 : sp.h * 0.16);
+    /* الرأسي: بنحرّك الكاميرا لمحور النقطة بدل ما نحرّك العدسة — صفر تغيير في الشكل. */
+    const _oa = OPTIC_AIM[String(wid || '').toLowerCase()];
+    if (_oa && _oa[1]) _oy += _oa[1];
+    parent.userData.opticY = _oy;
+  } catch (e) {}
   return grp;
 }
 export function attachHands(parent, md, opts) {

@@ -341,7 +341,7 @@ async function setWeapon(id){
   try{
     const forced=(typeof window!=='undefined'&&window.__OPTIC)?window.__OPTIC:null;
     const opt=forced||fittedOptic(id);
-    mountOptic(gun, md, opt||null);
+    mountOptic(gun, md, opt||null, id);   // id لجدول تصحيح الشعيرة (OPTIC_AIM)
   }catch(e){}
   try{
     g.updateMatrixWorld(true);
@@ -353,7 +353,10 @@ async function setWeapon(id){
       tmp.copy(gb); mm.multiplyMatrices(inv,o.matrixWorld); tmp.applyMatrix4(mm); b.union(tmp); });
     gun.userData.bbLocal=b;
   }catch(e){}
+  /* ٩ ديسمبر: السلاح اللي مالوش rear_sight_point (زي AKM) كان بيورّث شعيرة السلاح اللي
+     قبله، فالتصويب كان بيتغيّر حسب ترتيب التبديل. القيمة دي هي اللي pA اتظبط عليها. */
   if(md.rear_sight_point)REAR=new THREE.Vector3().fromArray(md.rear_sight_point);
+  else REAR.set(0,0.09,0.055);
   if(md.front_sight_point)FRONT=new THREE.Vector3().fromArray(md.front_sight_point);
   aim();
   W.id=id;W.def=def;
