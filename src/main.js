@@ -242,7 +242,7 @@ function aim(){   /* ٢٢:٠٣: الـADS القديم كان eA=(0,0,0) — د�
                      والموديل كان بيختفي من الفريم بالكامل (مقيس: نفس الموديل بيرجع يترسم
                      أول ما الدوران يبقى غير صفر). القيم دي اتظبطت بالقياس: الشعيرة الخلفية
                      (rear_sight_point من المانيفست) بتسقط على (206,457) = نص الشاشة بالظبط. */
-  eA.set(0.20,0.30,0.08);
+  eA.set(0.20,0.30,0.015);   // ٩ ديسمبر: الـroll كان ٠.٠٨ فالسلاح مايل لليمين/تحت — اتقرّب من الصفر
   pA.set(0.085,-0.107,-0.154);
   /* ٨ ديسمبر: لو فيه عدسة مركّبة على الريل، الكاميرا تطلع لمحورها — عشان ADS يبص
      من جوه العدسة مش من فوقها. محور العدسة بيتحسب من جيومترى السلاح في mountOptic. */
@@ -1247,7 +1247,7 @@ function putGunInHandModel(pm, src) {
 const _mq = new THREE.Quaternion(), _cq2 = new THREE.Quaternion(), _dq2 = new THREE.Quaternion();
 const _eu2 = new THREE.Euler(0, 0, 0, 'YXZ');
 const _DOWN_ADS = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.087, 0, 0));   // ٥°
-const _DOWN_HIP = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.157, 0, 0));   // ٩° (كانت ٢٢° — السلاح كان مدلدل)
+const _DOWN_HIP = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.45, 0, 0));   // ٢٦° وضع حمل (٩ ديسمبر: كانت ٩° والسلاح كان أفقي تمامًا)
 function aimHeldGun(m) {
   const g = m && m.userData && m.userData.heldGun;
   if (!g || !g.parent) return;
@@ -1308,12 +1308,23 @@ function hasHandguard(id) {
   try { const md = MAN && MAN[id]; if (md && (md.kind === 'melee' || md.kind === 'throwable')) return false; } catch (e) {}
   return !NO_HANDGUARD[String(id)];
 }
+function hasGrip(id) {   /* المقبض: أي سلاح غير السكينة والقنبلة (المسدسات ليها مقبض) */
+  try { const md = MAN && MAN[id]; if (md && (md.kind === 'melee' || md.kind === 'throwable')) return false; } catch (e) {}
+  return true;
+}
 function updateHandguardPoint() {
   try {
     const pm = playerModel;
     if (!pm || !pm.userData) return;
     const w = pm.userData.heldGun;
     if (!w) return;
+    /* نقطة القبض (grip) — نفس توقيت الحاضن بالظبط. أصل الـwrap هو نقطة القبضة بالبناء:
+       putGunInHandModel بيحط position = -k*R*grip، فالمقبض بيقع على (0,0,0) في فراغ الـwrap. */
+    if (hasGrip(pm.userData.heldId)) {
+      if (!pm.userData.gripW) pm.userData.gripW = new THREE.Vector3();
+      w.getWorldPosition(pm.userData.gripW);
+      w.userData.gripWorld = pm.userData.gripW;
+    } else { w.userData.gripWorld = null; pm.userData.gripW = null; }
     if (!pm.userData.hgLocal || pm.userData.hgNone) {
       /* سلاح ملهوش حاضن (سكينة/قنبلة/مسدس): لازم نمسح القيمة القديمة، وإلا هتفضل
          نقطة السلاح اللي قبله معلّقة — ده كان بيخلي المسدس يورّي نقطة AKM. */
@@ -1340,11 +1351,18 @@ function updateHandguardPoint() {
   } catch (e) {}
 }
 window.__saqrHG = () => {
+  /* ٩ ديسمبر: بقى بيرجّع كمان نقطة القبض (grip) للـIK بتاع الدراع اليمين.
+     وبيترجع object طول ما فيه سلاح في الإيد — point/axis بتبقى null لو السلاح ملوش حاضن
+     (سكينة/قنبلة/مسدس)، و grip بتبقى null لو ملوش مقبض (سكينة/قنبلة). */
   try {
     const pm = playerModel;
-    if (!pm || !pm.userData || !pm.userData.hgWorld) return null;
+    if (!pm || !pm.userData) return null;
     const w = pm.userData.heldGun;
-    return { point: pm.userData.hgWorld.clone(), axis: pm.userData.hgAxisW.clone(), right: new THREE.Vector3(1, 0, 0).transformDirection(w.matrixWorld).normalize(), id: pm.userData.heldId || null };
+    if (!w) return null;
+    const hp = pm.userData.hgWorld ? pm.userData.hgWorld.clone() : null;
+    const ha = (hp && pm.userData.hgAxisW) ? pm.userData.hgAxisW.clone() : null;
+    const gw = (w.userData && w.userData.gripWorld) ? w.userData.gripWorld.clone() : null;
+    return { point: hp, axis: ha, right: new THREE.Vector3(1, 0, 0).transformDirection(w.matrixWorld).normalize(), id: pm.userData.heldId || null, grip: gw };
   } catch (e) { return null; }
 };
 window.__HG = () => { try { const pm = playerModel; const h = pm && pm.userData && pm.userData.hgWorld; if (!h) return null; const l = pm.userData.hgLocal; return { id: pm.userData.heldId || null, world: [+h.x.toFixed(4), +h.y.toFixed(4), +h.z.toFixed(4)], local: l ? [+l.x.toFixed(4), +l.y.toFixed(4), +l.z.toFixed(4)] : null }; } catch (e) { return null; } };   // 414: موديل اللاعب عشان العتاد يبان عليه

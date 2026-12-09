@@ -1206,8 +1206,12 @@ export function mountOptic(parent, md, opticId) {
   const baseY = (railY != null ? railY : yTop);
   const grp = new THREE.Group(); grp.name = 'fp_optic';
   const metal = new THREE.MeshStandardMaterial({ name: 'optic_metal', color: 0x1b1e21, metalness: 0.85, roughness: 0.38 });
-  const glass = new THREE.MeshStandardMaterial({ name: 'optic_glass', color: 0x101c22, metalness: 0.2, roughness: 0.05, transparent: true, opacity: 0.55 });
-  const dot = new THREE.MeshStandardMaterial({ name: 'optic_dot', color: 0xff2a2a, emissive: 0xff1a1a, emissiveIntensity: 1.6 });
+  /* ٩ ديسمبر: الزجاج كان غامق جدًا (0x101c22 على ٠٫٥٥ شفافية) فالعين كانت بتبان
+     علبة سودة. بقى أزرق فاتح شفاف، وحلقة معدنية فاتحة حوالين العدسة، والنقطة الحمرا
+     أكبر وبإضاءة أقوى عشان تبان على شاشة التليفون. */
+  const glass = new THREE.MeshStandardMaterial({ name: 'optic_glass', color: 0x2f5d73, metalness: 0.1, roughness: 0.08, transparent: true, opacity: 0.42, side: THREE.DoubleSide });
+  const rim = new THREE.MeshStandardMaterial({ name: 'optic_rim', color: 0x9aa2a8, metalness: 0.9, roughness: 0.25 });
+  const dot = new THREE.MeshStandardMaterial({ name: 'optic_dot', color: 0xff3030, emissive: 0xff2020, emissiveIntensity: 3.2 });
   const add = (geo, mat, x, y, z, rx) => { const m = new THREE.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); if (rx) m.rotation.x = rx; grp.add(m); return m; };
   if (sp.kind === 'scope') {
     add(new THREE.CylinderGeometry(sp.r, sp.r, sp.len, 16).rotateX(Math.PI / 2), metal, 0, 0, 0);
@@ -1228,9 +1232,11 @@ export function mountOptic(parent, md, opticId) {
   } else {
     add(new THREE.CylinderGeometry(sp.w * 0.42, sp.w * 0.42, sp.len, 14).rotateX(Math.PI / 2), metal, 0, sp.h * 0.16, 0);
     add(new THREE.BoxGeometry(sp.w, sp.h * 0.40, sp.len * 0.72), metal, 0, -sp.h * 0.18, 0);
-    add(new THREE.TorusGeometry(sp.w * 0.40, sp.w * 0.06, 8, 16), metal, 0, sp.h * 0.16, -dir * sp.len * 0.5);
-    add(new THREE.CircleGeometry(sp.w * 0.34, 16), glass, 0, sp.h * 0.16, -dir * sp.len * 0.52);
-    add(new THREE.SphereGeometry(0.0022, 6, 6), dot, 0, sp.h * 0.16, -dir * sp.len * 0.50);
+    add(new THREE.TorusGeometry(sp.w * 0.40, sp.w * 0.055, 8, 18), metal, 0, sp.h * 0.16, -dir * sp.len * 0.5);
+    add(new THREE.TorusGeometry(sp.w * 0.40, sp.w * 0.022, 8, 18), rim, 0, sp.h * 0.16, -dir * sp.len * 0.5);
+    add(new THREE.CircleGeometry(sp.w * 0.38, 20), glass, 0, sp.h * 0.16, -dir * sp.len * 0.52);
+    add(new THREE.CircleGeometry(sp.w * 0.38, 20), glass, 0, sp.h * 0.16, -dir * sp.len * 0.47);
+    add(new THREE.SphereGeometry(0.0052, 16, 12), dot, 0, sp.h * 0.16, -dir * sp.len * 0.495);   // كورة ناعمة: تبان دايرة من أي زاوية
     grp.position.set(0, baseY + sp.h * 0.30, railZ);
   }
   grp.traverse(o => { if (o.isMesh) { o.castShadow = false; o.frustumCulled = true; if (o.geometry) { o.geometry.computeBoundingBox(); o.geometry.computeBoundingSphere(); } } });
