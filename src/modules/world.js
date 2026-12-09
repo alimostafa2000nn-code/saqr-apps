@@ -2893,8 +2893,19 @@ export function buildMapGeometry(ctx, j) {
       for (const o of stale) { ctx.scene.remove(o); if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }
       if (stale.length) { try { console.log('[world] boulders stale removed', stale.length); } catch (e0) {} }
     } catch (e1) {}
+    /* ٩٦٣: جدران الأرينا الأربعة (arena_wall_0..3) مادتها rock ومقاسها ١٠٤×٩×١.٦،
+       فكانت بتدخل مسار الصخور وتطلع صخرة واحدة بعرض ١٠٤م (scale = size×0.48 = ٤٩.٩)
+       واقفة على خط الجدار — مسطح رملي باهت بيقطع الكادر كله من (60,-60).
+       الجدار ليه صندوقه العادي، فبيتشال من مسار الصخور بالاسم، وكمان
+       بحاجز لأي عنصر طويل رفيع (أطول من ٤٠م أو نسبة أضلاعه فوق ١٠). */
+    const _wallRock = (o) => {
+      if (/^arena_wall/.test(String(o.id || ''))) return true;
+      const mx = Math.max(o.size[0], o.size[1], o.size[2]);
+      const mn = Math.min(o.size[0], o.size[1], o.size[2]);
+      return mx > 40 || (mn > 0 && mx / mn > 10);
+    };
     const rocks = (j.walls || []).filter(o => o && o.size && /rock|stone/i.test(o.material || '')
-      && Math.max(o.size[0], o.size[1], o.size[2]) >= 2);
+      && Math.max(o.size[0], o.size[1], o.size[2]) >= 2 && !_wallRock(o));
     if (rocks.length) {
       try {
         const rg = boulderGeo();
