@@ -2102,11 +2102,12 @@ function updateRightHandIK(rig, dt) {
   if (!arm || !fore || !hand || !chest) { rig.ikWR = 0; return; }
   let T = null;
   const h = ikHgOf(rig);
-  if (h && h.grip) T = _ikG.copy(h.grip);
-  else if (h && h.point) {
-    /* مفيش نقطة مقبض لسه: الكف اليمين على نقطة حمل نسبة للصدر، عشان السلاح
-       يبقى قدام الجسم والشمال تلاقي الحاضن. لو مفيش لا grip ولا point (سكينة/
-       قنبلة) → مفيش IK خالص. */
+  /* السلاح نفسه متثبّت على كف اليمين (followHeldGuns في main.js بيحط wrap.position من
+     hand_r + heldOff). يعني أي نقطة مشتقّة من السلاح (grip) بتتحرك مع الكف — لو
+     استخدمناها هدف للـIK بتبقى حلقة: الكف بيجرّ السلاح، والسلاح بيجرّ الكف، والنتيجة
+     انزلاق (مقيس: ١٨٦ مم في وضع الوقوف). فاليمين بتتحل على نقطة حمل ثابتة نسبة
+     للصدر، والسلاح بيلحقها. grip بتتحسب كقياس تحقّق بس (hand_r ↔ grip). */
+  if (h && h.point) {
     chest.updateWorldMatrix(true, false); chest.getWorldPosition(_ikC);
     rig.root.getWorldQuaternion(_ikQw);
     T = _ikG.copy(IK.carry).applyQuaternion(_ikQw).add(_ikC);
@@ -2133,13 +2134,32 @@ function updateRightHandIK(rig, dt) {
    بس الميكسر كان بيقف معاه، فالشخصية في المنظور التالت كانت واقفة في وضع واحد
    (مقيس: mixer.time ثابت ٠٫٠١٧ على ١١ فريم). الدالة دي بتقدّم ميكسر اللاعب مرة
    واحدة في الفريم + بتحل الإيد الشمال على الحاضن بعد ما السلاح ياخد مكانه. */
+let _ikWarn = null;
+/* أول استثناء من الـIK بيتسجّل ويتطبع مرة واحدة — عشان مايتبلعش في صمت.
+   الأنيميشن أهم من الـIK: لو الـIK وقع، اللعب يكمّل عادي. */
+function warnOnce(e) {
+  if (_ikWarn) return;
+  _ikWarn = String((e && (e.stack || e.message)) || e);
+  try { console.warn('[ik] فشل الـIK — الأنيميشن مكمّل:', _ikWarn); } catch (_) {}
+}
+export function ikDebug() { return _ikWarn; }
+
+function solvePlayerIK(rig, step) {
+  try { updateRightHandIK(rig, step); } catch (e) { warnOnce(e); }
+  try { updateLeftHandIK(rig, step); } catch (e) { warnOnce(e); }
+}
+
+/* خطوة اللاعب في المنظور التالت: الميكسر الأول وبمعزل تام (فشل الـIK مايوقفش
+   الأنيميشن أبدًا)، وبعده الـIK. اللاعب مش في rigs (main.js بيشيله بـforget)،
+   فلو الميكسر ماتشغّلش هنا، مايتشغّلش خالص. */
 export function tpsStep(root, dt) {
   const rig = root && root.userData && root.userData.rig;
   if (!rig || !rig.mixer) return null;
   const step = safeStep(dt);
-  if (rigs.indexOf(rig) < 0) { try { rig.mixer.update(step); } catch (e) {} }
-  try { updateRightHandIK(rig, step); } catch (e) {}
-  try { updateLeftHandIK(rig, step); } catch (e) {}
+  if (rigs.indexOf(rig) < 0) {
+    try { rig.mixer.update(step); } catch (e) { warnOnce(e); }
+  }
+  solvePlayerIK(rig, step);
   return rig.ikErr === undefined ? null : +rig.ikErr.toFixed(3);
 }
 
