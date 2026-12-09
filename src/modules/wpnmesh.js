@@ -1010,6 +1010,35 @@ export function attachFPArms(parent, md, opts) {
     parent.updateMatrixWorld(true);
     root.position.copy(target).sub(parent.worldToLocal(hp.clone()));
   }
+  /* ٩ ديسمبر: لفّ الصوابع حوالين المقبض. الموديل فيه ١٩ عظمة صوابع
+     (Thumb/Index/Middle/Ring/Little × سلاميات) وكانت مفرودة، فالإيد بتبان بلوك.
+     الزوايا تراكمية من الكف للطرف، وبتتظبط من window.__FINGER للتجربة. */
+  try {
+    const F = (typeof window !== 'undefined' && window.__FINGER) ? window.__FINGER : {};
+    const ax = String(F.axis || 'x');
+    const sg = (F.sign != null) ? +F.sign : 1;
+    const kk = (F.k != null) ? +F.k : 1;
+    const SEQ = {
+      Thumb:  [16, 34, 40, 28],
+      Index:  [12, 52, 62, 44, 18],
+      Middle: [12, 56, 66, 46, 18],
+      Ring:   [12, 56, 66, 46, 18],
+      Little: [12, 50, 60, 42, 18],
+    };
+    const ORD = ['Metacarpal', 'Proximal', 'Intermediate', 'Distal', 'Tip'];
+    const done = [];
+    Object.keys(SEQ).forEach(f => {
+      SEQ[f].forEach((deg, i) => {
+        const b = root.getObjectByName(f + '_' + ORD[i] + '_R');
+        if (!b) return;
+        const a = deg * kk * sg * Math.PI / 180;
+        if (!a) return;
+        b.rotation[ax] = (b.rotation[ax] || 0) + a;
+        done.push(f + '_' + ORD[i]);
+      });
+    });
+    window.__FINGERDBG = { ax, sg, kk, n: done.length, sample: done.slice(0, 4) };
+  } catch (e) { window.__FINGERDBG = { err: String((e && e.message) || e) }; }
   root.traverse(o2 => { if (o2.isMesh) { o2.frustumCulled = false; o2.castShadow = false; } });
   /* ٨ ديسمبر: خامة الموديل الأصلية مش بترسم (الجيومترى والهيكل سليمين — كيوب تحكّم
      أحمر ظهر، وخامة MeshBasic حمرا على الأذرع ظهرت). بنعمل خامة MeshStandard بسيطة

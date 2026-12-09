@@ -231,6 +231,7 @@ const prim=new THREE.Group();while(gun.children.length)prim.add(gun.children[0])
 gun.add(prim);W.prim=prim;
 let REAR=new THREE.Vector3(0,.075,.1),FRONT=new THREE.Vector3(0,.075,-.7);
 let dir=new THREE.Vector3(),q=new THREE.Quaternion(),eA=new THREE.Euler(),pA=new THREE.Vector3();
+const _sv=new THREE.Vector3();
 const sH=1,sA=1;                           // ٨٩٩: الـviewmodel سكيل ١.٠ — الميش متطبَّع بالمتر، فالحجم على الشاشة من المسافة والـFOV مش من السكيل (كان ٠.٣٦/٠.٤٦ = ضرب مزدوج)
 const pH=new THREE.Vector3(.22,-.17,-.80);
 let eH=new THREE.Euler(.45,.46,-.18);
@@ -1481,6 +1482,13 @@ function step(dt){
   if(typeof window!=='undefined'&&!window.__ARMSTEST_NOW)window.__ARMSTEST_NOW=()=>{window.__ARMSTEST_MODE=true;try{return fpArmsTest(cam);}catch(e){return 'err '+((e&&e.message)||e);}};
   if(typeof window!=='undefined'&&window.__ARMSTEST_MODE){try{fpArmsTest(cam);}catch(e){}}   // تشخيص: كل فريم، عشان أي إعادة تركيب متلغي الاختبار
   gun.scale.setScalar((sH+(sA-sH)*t)*kA);
+  /* ٩ ديسمبر: السلاح في الـADS كان على ٦ سم من الكاميرا فبياخد تلت الشاشة.
+     التصغير حوالين الشعيرة مش بينفع (الشعيرة قريبة جدًا من الكاميرا فالأجزاء
+     القريبة مش بتصغر). الحل الصح: بعّد السلاح على محور النظر نفسه — الشعيرة
+     بتبقى على نفس المحور فتفضل في نص الشاشة، والسلاح بيصغر بمسافة أكبر. */
+  try {
+    if (t > 0.001) gun.position.z -= 0.055 * t;
+  } catch (e) {}
   try{
     const bb=gun.userData&&gun.userData.bbLocal;
     if(bb){
