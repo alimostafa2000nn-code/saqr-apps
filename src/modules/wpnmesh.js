@@ -1039,6 +1039,30 @@ export function attachFPArms(parent, md, opts) {
     });
     window.__FINGERDBG = { ax, sg, kk, n: done.length, sample: done.slice(0, 4) };
   } catch (e) { window.__FINGERDBG = { err: String((e && e.message) || e) }; }
+  /* ٩ ديسمبر: الموديل ده كف + كم قصير بس (مفيش عظمة ساعد)، فالساعد مش بيبان
+     والدراع بتبان إيد عايمة. بنضيف ساعد إجرائي في فراغ الموديل نفسه (root) من
+     موضع الرسغ ناحية +Z (ناحية اللاعب) عشان الدراع تطلع من تحت يمين الشاشة. */
+  try {
+    if (!root.getObjectByName('fp_forearm_r')) {
+      const wr = root.getObjectByName('Wrist_R') || root.getObjectByName('Palm_R');
+      if (wr) {
+        root.updateMatrixWorld(true);
+        const wp = new THREE.Vector3();
+        wr.getWorldPosition(wp);
+        root.worldToLocal(wp);
+        const L = 0.30;
+        const geo = new THREE.CylinderGeometry(0.055, 0.044, L, 12, 1, true);
+        const mtl = new THREE.MeshStandardMaterial({ name: 'fp_forearm', color: 0x5d5b46, roughness: 0.93, metalness: 0.02, side: THREE.DoubleSide });
+        const m = new THREE.Mesh(geo, mtl);
+        m.name = 'fp_forearm_r';
+        m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1));
+        m.position.set(wp.x, wp.y, wp.z + L * 0.45);
+        m.castShadow = false; m.frustumCulled = false;
+        root.add(m);
+        window.__ARMDBG2 = { L, wrist: wr.name, wp: [+wp.x.toFixed(3), +wp.y.toFixed(3), +wp.z.toFixed(3)] };
+      }
+    }
+  } catch (e) { window.__ARMDBG2 = { err: String((e && e.message) || e) }; }
   root.traverse(o2 => { if (o2.isMesh) { o2.frustumCulled = false; o2.castShadow = false; } });
   /* ٨ ديسمبر: خامة الموديل الأصلية مش بترسم (الجيومترى والهيكل سليمين — كيوب تحكّم
      أحمر ظهر، وخامة MeshBasic حمرا على الأذرع ظهرت). بنعمل خامة MeshStandard بسيطة
