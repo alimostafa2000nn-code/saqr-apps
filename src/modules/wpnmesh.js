@@ -855,6 +855,40 @@ function geomFacts(parent, root, box) {
   } catch (e) {}
   return out;
 }
+/** نقطة الحاضن (handguard) في فراغ الـwrap بتاع السلاح — نفس قاعدة attachHands:
+    ٣٤٪ من الطول من ناحية الفوهة، ٤٥٪ فوق من قاع صندوق الميش، في نص العرض.
+    بترجع Vector3 أو null. بتتحسب مرة واحدة عند التركيب، والمشغّل بيحوّلها كل فريم
+    لفراغ العالم عشان IK الدراع الشمال. */
+export function handguardPoint(wrap) {
+  if (!wrap) return null;
+  try {
+    wrap.updateMatrixWorld(true);
+    const inv = wrap.matrixWorld.clone().invert();
+    const mn = new THREE.Vector3(1e9, 1e9, 1e9), mx = new THREE.Vector3(-1e9, -1e9, -1e9);
+    const v = new THREE.Vector3(), m = new THREE.Matrix4();
+    let any = false;
+    wrap.traverse(o => {
+      if (!o.isMesh || !o.geometry) return;
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      const bb = o.geometry.boundingBox;
+      if (!bb) return;
+      m.multiplyMatrices(inv, o.matrixWorld);
+      for (let i = 0; i < 8; i++) {
+        v.set(i & 1 ? bb.max.x : bb.min.x, i & 2 ? bb.max.y : bb.min.y, i & 4 ? bb.max.z : bb.min.z).applyMatrix4(m);
+        mn.min(v); mx.max(v); any = true;
+      }
+    });
+    if (!any) return null;
+    const sx = mx.x - mn.x, sy = mx.y - mn.y, sz = mx.z - mn.z;
+    const muzzleZ = Math.abs(mn.z) > Math.abs(mx.z) ? mn.z : mx.z;
+    const stockZ = (muzzleZ === mn.z) ? mx.z : mn.z;
+    const dir = Math.sign(stockZ - muzzleZ) || 1;
+    const point = new THREE.Vector3((mn.x + mx.x) / 2, mn.y + sy * 0.45, muzzleZ + dir * sz * 0.34);
+    /* المحور الطولي في فراغ الـwrap، ناحية الفوهة (عشان لفّ الكف) */
+    const axis = new THREE.Vector3(0, 0, Math.sign(muzzleZ - stockZ) || 1);
+    return { point, axis };
+  } catch (e) { return null; }
+}
 /** بيركّب الأذرع على الـviewmodel ويحط عظمة hand_r على نقطة القبضة. */
 export function attachFPArms(parent, md, opts) {
   if (!FPARMS) return null;

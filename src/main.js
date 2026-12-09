@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
-import {styleGun, buildAR, ARSPEC, attachHands, preloadFPHand, preloadFPArms, attachFPArms, mountOptic, fpArmsTest} from './modules/wpnmesh.js';
+import {styleGun, buildAR, ARSPEC, attachHands, preloadFPHand, preloadFPArms, attachFPArms, mountOptic, fpArmsTest, handguardPoint} from './modules/wpnmesh.js';
 try{preloadFPHand();}catch(e){}
 try{preloadFPArms();}catch(e){}
 import {RGBELoader} from 'three/examples/jsm/loaders/RGBELoader.js';
@@ -208,7 +208,7 @@ function perfTick(){
 }
 window.__FT=()=>({avg:+PERF.avg.toFixed(2),stage:PERF.stage,gtao:!!(gtao&&gtao.enabled),bloom:!!bloom.enabled,post:POST,env:ENVOK});
 window.__VP=(o)=>{o=o||{};if('post'in o)POST=!!o.post;if('gtao'in o&&gtao)gtao.enabled=!!o.gtao;if('bloom'in o)bloom.enabled=!!o.bloom;if('smaa'in o&&smaa)smaa.enabled=!!o.smaa;if('exp'in o)R.toneMappingExposure=o.exp;if('bs'in o)bloom.strength=o.bs;if('bt'in o)bloom.threshold=o.bt;if('br'in o)bloom.radius=o.br;if('grade'in o&&outPass&&outPass.uniforms&&outPass.uniforms.uGradeK)outPass.uniforms.uGradeK.value=Math.max(0,Math.min(1,+o.grade));return {post:POST,gtao:!!(gtao&&gtao.enabled),bloom:bloom.enabled,bs:bloom.strength,bt:bloom.threshold,exp:+R.toneMappingExposure.toFixed(2),grade:outPass&&outPass.uniforms&&outPass.uniforms.uGradeK?+outPass.uniforms.uGradeK.value:0}};
-function renderFrame(){if(POST){R.info.reset();composer.render()}else{R.info.reset();R.render(scene,cam)}}
+function renderFrame(){if(POST){R.info.reset();composer.render()}else{R.info.reset();R.render(scene,cam)}updateHandguardPoint()}
 function sunFollow(){
   sun.target.position.set(P.x,0,P.z);sun.target.updateMatrixWorld();
 }
@@ -1225,6 +1225,14 @@ function putGunInHandModel(pm, src) {
     const wrap = new THREE.Group();
     wrap.add(g); pm.add(wrap);
     pm.userData.heldGun = wrap; pm.userData.heldHand = hand; pm.userData.heldId = W.id;
+    /* نقطة الحاضن في فراغ الـwrap — بتتحسب مرة عند التركيب، والمشغّل بيحوّلها
+       لفراغ العالم كل فريم عشان IK الدراع الشمال (window.__HG). */
+    try {
+      const _hgi = handguardPoint(wrap);
+      pm.userData.hgNone = !hasHandguard(W.id);
+      pm.userData.hgLocal = (_hgi && !pm.userData.hgNone) ? _hgi.point : null;
+      pm.userData.hgAxisLocal = (_hgi && !pm.userData.hgNone) ? _hgi.axis : null;
+    } catch (e) {}
     pm.userData.heldOff = new THREE.Vector3(GUN_TUNE.px, GUN_TUNE.py, GUN_TUNE.pz);
     if (heldModels.indexOf(pm) < 0) heldModels.push(pm);
     if (pm === playerModel) { window.__GUN = wrap; window.__GUNHAND = hand; window.__GUNINFO2 = { id: W.id, k: +k.toFixed(5), L: +L.toFixed(3) }; }
@@ -1288,7 +1296,55 @@ function followHeldGuns() {
 
 window.__VIEW = { get: () => VIEW, set: m => { VIEW = m; try { localStorage.setItem('maydan_view', m); } catch (e) {} } };
 window.__POSE_RESET = () => { try { window.__POSE = null; window.__POSE_FREEZE = false; } catch (e) {} return {pose:null, freeze:false}; };
-window.__PMODEL = () => playerModel;   // 414: موديل اللاعب عشان العتاد يبان عليه
+window.__PMODEL = () => playerModel;
+/* ---- نقطة الحاضن (handguard) للدراع الشمال — لايف كل فريم ----
+   السلاح في الشخص الثالث لفّته بتتبع الكاميرا، فأوفست ثابت في فراغ hand_r بيغلط
+   أول ما الكاميرا تتحرك. الحساب هنا بعد الرندر: لفّة السلاح ومصفوفاته بتبقى مثبتة. */
+const NO_HANDGUARD = { knife: 1, grenade: 1, deagle: 1, p92: 1, p1911: 1, p18c: 1, skorpion: 1, r45: 1, r1895: 1, pistol: 1 };
+function hasHandguard(id) {
+  try { const md = MAN && MAN[id]; if (md && (md.kind === 'melee' || md.kind === 'throwable')) return false; } catch (e) {}
+  return !NO_HANDGUARD[String(id)];
+}
+function updateHandguardPoint() {
+  try {
+    const pm = playerModel;
+    if (!pm || !pm.userData) return;
+    const w = pm.userData.heldGun;
+    if (!w) return;
+    if (!pm.userData.hgLocal || pm.userData.hgNone) {
+      /* سلاح ملهوش حاضن (سكينة/قنبلة/مسدس): لازم نمسح القيمة القديمة، وإلا هتفضل
+         نقطة السلاح اللي قبله معلّقة — ده كان بيخلي المسدس يورّي نقطة AKM. */
+      w.userData.hgWorld = null; w.userData.hgAxis = null;
+      pm.userData.hgWorld = null; pm.userData.hgAxisW = null;
+      if (window.__HGMARK_MESH) window.__HGMARK_MESH.visible = false;
+      return;
+    }
+    if (!pm.userData.hgWorld) pm.userData.hgWorld = new THREE.Vector3();
+    if (!pm.userData.hgAxisW) pm.userData.hgAxisW = new THREE.Vector3();
+    pm.userData.hgWorld.copy(pm.userData.hgLocal).applyMatrix4(w.matrixWorld);
+    if (pm.userData.hgAxisLocal) pm.userData.hgAxisW.copy(pm.userData.hgAxisLocal).transformDirection(w.matrixWorld).normalize();
+    w.userData.hgWorld = pm.userData.hgWorld;
+    w.userData.hgAxis = pm.userData.hgAxisW;
+    /* علامة تشخيص على النقطة (مقفولة افتراضيًا) */
+    if (window.__HGMARK) {
+      let mk = window.__HGMARK_MESH;
+      if (!mk) {
+        mk = new THREE.Mesh(new THREE.SphereGeometry(0.055, 14, 12), new THREE.MeshBasicMaterial({ color: 0xff00ff, depthTest: false, transparent: true, opacity: 0.95 }));
+        mk.frustumCulled = false; mk.renderOrder = 999; scene.add(mk); window.__HGMARK_MESH = mk;
+      }
+      mk.position.copy(w.userData.hgWorld); mk.visible = true;
+    } else if (window.__HGMARK_MESH) window.__HGMARK_MESH.visible = false;
+  } catch (e) {}
+}
+window.__saqrHG = () => {
+  try {
+    const pm = playerModel;
+    if (!pm || !pm.userData || !pm.userData.hgWorld) return null;
+    const w = pm.userData.heldGun;
+    return { point: pm.userData.hgWorld.clone(), axis: pm.userData.hgAxisW.clone(), right: new THREE.Vector3(1, 0, 0).transformDirection(w.matrixWorld).normalize(), id: pm.userData.heldId || null };
+  } catch (e) { return null; }
+};
+window.__HG = () => { try { const pm = playerModel; const h = pm && pm.userData && pm.userData.hgWorld; if (!h) return null; const l = pm.userData.hgLocal; return { id: pm.userData.heldId || null, world: [+h.x.toFixed(4), +h.y.toFixed(4), +h.z.toFixed(4)], local: l ? [+l.x.toFixed(4), +l.y.toFixed(4), +l.z.toFixed(4)] : null }; } catch (e) { return null; } };   // 414: موديل اللاعب عشان العتاد يبان عليه
 window.__PM = () => ({ h: (function(){try{const b=new THREE.Box3().setFromObject(playerModel);return +(b.max.y-b.min.y).toFixed(2)}catch(e){return null}})(), faceDot: (function(){try{const v=new THREE.Vector3(0,0,1).applyQuaternion(playerModel.quaternion);const t=new THREE.Vector3(cam.position.x-playerModel.position.x,0,cam.position.z-playerModel.position.z).normalize();return +v.dot(t).toFixed(2)}catch(e){return null}})(), idx: playerModelIdx, cur: playerModel && playerModel.userData && playerModel.userData.rig ? playerModel.userData.rig.cur : null, vis: playerModel ? playerModel.visible : null, rot: playerModel ? +playerModel.rotation.y.toFixed(2) : null, yaw: +P.yaw.toFixed(2), clips: (chars.clipNames ? chars.clipNames().length : -1) });
 function surfaceAt(x,z){return worldSurfaceAt(boxes,GROUND_MAT,x,z)}
 let prevAds=0;
