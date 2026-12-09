@@ -1935,16 +1935,212 @@ function applyLean(rig, want, spd) {
   b.rotation.x += k;
 }
 
+// ---------- IK للإيد الشمال على حاضن السلاح ----------
+/* الأرقام الثابتة في poses.js مش هتعرف تحط الكف على الحاضن: السلاح نفسه بياخد
+   لفّته من الكاميرا كل فريم (aimHeldGun في main.js)، فمكان الحاضن بيتغيّر مع كل
+   وضع. الحل: نقطة الحاضن في الفراغ العالمي، وحل الذراع تحليليًا كل فريم بعد الميكسر.
+   ترتيب المصادر: window.__saqrHG().point (نقطة لايف من وكيل الأسلحة) ←
+   heldGun.userData.hgWorld ← hgLocal احتياطية من موديل السلاح.
+   الوزن بيتلاشى على ٠٫٢ ثانية عشان مفيش قفزة، ولما مفيش نقطة بنسيب الوضعية زي ما هي. */
+const IK = {
+  on: true,
+  pole: new THREE.Vector3(-0.55, -1.0, 0.35),   // فراغ الشخصية: شمال/تحت/ورا (الكوع)
+  poleR: new THREE.Vector3(0.75, -1.0, 0.25),   // الكوع اليمين: يمين/تحت/ورا
+  carry: new THREE.Vector3(0.11, -0.24, -0.28), // هدف كف اليمين نسبة لعظمة الصدر (لحد ما نقطة المقبض توصل)
+  handOffR: new THREE.Euler(0, 0, 0, 'YXZ'),
+  rightOn: true,
+  hgLocal: new THREE.Vector3(0, -0.01, -0.20),  // احتياطي: نقطة الحاضن في فراغ السلاح
+  handOff: new THREE.Euler(0, 0, 0, 'YXZ'),     // لفّة الكف نسبة للسلاح
+  fade: 4.5,
+  skip: ['prone_idle', 'prone_crawl', 'slide_idle'],
+  dbg: null,
+};
+const _ikS = new THREE.Vector3(), _ikE = new THREE.Vector3(), _ikW = new THREE.Vector3();
+const _ikD = new THREE.Vector3(), _ikP = new THREE.Vector3(), _ikT = new THREE.Vector3(), _ikX = new THREE.Vector3(), _ikG = new THREE.Vector3();
+const _ikC = new THREE.Vector3(), _ikC2 = new THREE.Vector3();
+const _ikQ = new THREE.Quaternion(), _ikQ2 = new THREE.Quaternion(), _ikQp = new THREE.Quaternion(), _ikQw = new THREE.Quaternion();
+
+
+export function ikBoneNames(rig) {
+  const g = n => rig.root.getObjectByName(n) || null;
+  rig.ikArm = g('upperarm_l'); rig.ikFore = g('forearm_l'); rig.ikHand = g('hand_l');
+  return !!(rig.ikArm && rig.ikFore && rig.ikHand);
+}
+
+/* يلفّ bone عشان الاتجاه من مكانه لـchild يبقى على اتجاه target، بوزن w. */
+function ikAim(bone, child, target, w) {
+  bone.updateWorldMatrix(true, false);
+  child.updateWorldMatrix(true, false);
+  bone.getWorldPosition(_ikS);
+  child.getWorldPosition(_ikE);
+  _ikD.copy(_ikE).sub(_ikS);
+  const L = _ikD.length();
+  if (L < 1e-6) return false;
+  _ikD.multiplyScalar(1 / L);
+  _ikT.copy(target).sub(_ikS);
+  if (_ikT.lengthSq() < 1e-8) return false;
+  _ikT.normalize();
+  _ikQ.setFromUnitVectors(_ikD, _ikT);
+  bone.getWorldQuaternion(_ikQw);
+  _ikQ2.copy(_ikQ).multiply(_ikQw);
+  bone.parent.getWorldQuaternion(_ikQp).invert();
+  _ikQ2.premultiply(_ikQp);
+  if (w >= 0.999) bone.quaternion.copy(_ikQ2); else bone.quaternion.slerp(_ikQ2, w);
+  bone.updateWorldMatrix(false, false);
+  return true;
+}
+
+function ikGunOf(root) {
+  // السلاح بيتركّب على جروب اللاعب (main.js: pm.add(wrap)) — والريج جوه الجروب ده،
+  // فبنطلع لفوق لحد ما نلاقي heldGun.
+  let a = root;
+  for (let i = 0; a && i < 4; i++, a = a.parent) {
+    const g = a.userData && a.userData.heldGun;
+    if (g) return g;
+  }
+  return null;
+}
+
+/* نقطة الوكيل اللايف للاعب بس: {point, axis, right, id, grip}. الـobject بيرجع
+   طول ما فيه سلاح في الإيد — point بيبقى null للمسدس، grip بيبقى null للسكينة
+   والقنبلة. فبنفحص النقطة نفسها، مش الـobject. */
+function ikHgOf(rig) {
+  const pm = (typeof window !== 'undefined' && window.__PMODEL) ? window.__PMODEL() : null;
+  if (!pm || (pm !== rig.root && pm !== rig.root.parent) || typeof window.__saqrHG !== 'function') return null;
+  try { return window.__saqrHG(); } catch (e) { return null; }
+}
+
+function ikTargetOf(rig) {
+  const root = rig.root, gun = ikGunOf(root);
+  if (!gun || !gun.visible || !gun.parent) return null;
+  const h = ikHgOf(rig);
+  if (h && h.point) return _ikG.copy(h.point);
+  const owner = gun.parent;
+  const ud = (owner && owner.userData) || {};
+  if (ud.hgNone) return null;
+  /* نقطة الحاضن بتتحسب في main.js بعد الرندر (updateHandguardPoint) — هنا بنحسبها
+     من جديد من hgLocal على مصفوفة السلاح الحالية، عشان الفريم ده مش الفريم اللي فات. */
+  if (ud.hgLocal && ud.hgLocal.isVector3) {
+    gun.updateWorldMatrix(true, false);
+    return _ikG.copy(ud.hgLocal).applyMatrix4(gun.matrixWorld);
+  }
+  if (gun.userData && gun.userData.hgWorld && gun.userData.hgWorld.isVector3) return _ikG.copy(gun.userData.hgWorld);
+  gun.updateWorldMatrix(true, false);
+  return gun.localToWorld(_ikG.copy(IK.hgLocal));
+}
+
+/* حل سلسلة من عظمتين (عضد/ساعد) عشان الكف يوصل target. دورتين: الأولى بتحل،
+   والتانية بتصحّح الخطأ المتبقي (الأولى بتقيس أطوال العظام على الوضعية اللي قبلها).
+   بترجع مسافة الكف عن الهدف بالمتر، أو null لو العظام مش موجودة. */
+function ikSolveChain(arm, fore, hand, T, poleLocal, w, rig) {
+  let L1 = 0, L2 = 0;
+  for (let it = 0; it < 2; it++) {
+    arm.updateWorldMatrix(true, false); arm.getWorldPosition(_ikS);
+    fore.updateWorldMatrix(true, false); fore.getWorldPosition(_ikE);
+    hand.updateWorldMatrix(true, false); hand.getWorldPosition(_ikW);
+    L1 = _ikS.distanceTo(_ikE); L2 = _ikE.distanceTo(_ikW);
+    if (!(L1 > 1e-4 && L2 > 1e-4)) return null;
+    const d = Math.min(Math.max(_ikS.distanceTo(T), 0.05), (L1 + L2) * 0.995);
+    _ikD.copy(T).sub(_ikS).normalize();
+    const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d);
+    const hh = Math.sqrt(Math.max(0, L1 * L1 - a * a));
+    rig.root.getWorldQuaternion(_ikQw);
+    _ikP.copy(poleLocal).applyQuaternion(_ikQw);
+    _ikP.addScaledVector(_ikD, -_ikP.dot(_ikD));
+    if (_ikP.lengthSq() < 1e-6) _ikP.set(0, -1, 0);
+    _ikP.normalize();
+    _ikX.copy(_ikS).addScaledVector(_ikD, a).addScaledVector(_ikP, hh);
+    ikAim(arm, fore, _ikX, w);
+    fore.updateWorldMatrix(true, false); fore.getWorldPosition(_ikE);
+    ikAim(fore, hand, T, w);
+  }
+  hand.updateWorldMatrix(true, false); hand.getWorldPosition(_ikW);
+  return _ikW.distanceTo(T);
+}
+
+function updateLeftHandIK(rig, dt) {
+  if (!IK.on) { rig.ikW = 0; return; }
+  const nm = String(rig.cur || '');
+  if (rig.emote || IK.skip.indexOf(nm) >= 0) { rig.ikW = 0; return; }
+  const T = ikTargetOf(rig);
+  if (!T) { rig.ikW = 0; return; }
+  if (!rig.ikArm) ikBoneNames(rig);
+  const arm = rig.ikArm, fore = rig.ikFore, hand = rig.ikHand;
+  if (!arm || !fore || !hand) { rig.ikW = 0; return; }
+  rig.ikW = Math.min(1, (rig.ikW || 0) + dt * IK.fade);
+  const w = rig.ikW;
+  const err = ikSolveChain(arm, fore, hand, T, IK.pole, w, rig);
+  if (err === null) { rig.ikW = 0; return; }
+  const gun = rig.root.userData.heldGun;
+  if (gun && gun.parent) {
+    gun.getWorldQuaternion(_ikQw);
+    _ikQ2.setFromEuler(IK.handOff);
+    _ikQw.multiply(_ikQ2);
+    hand.parent.getWorldQuaternion(_ikQp).invert();
+    _ikQ2.copy(_ikQp).multiply(_ikQw);
+    if (w >= 0.999) hand.quaternion.copy(_ikQ2); else hand.quaternion.slerp(_ikQ2, w);
+    hand.updateWorldMatrix(false, false);
+  }
+  hand.getWorldPosition(_ikW);
+  rig.ikErr = err;
+  rig.ikTgt = _ikG.toArray().map(v => +v.toFixed(3));
+}
+
+/* الإيد اليمين: بتتحل على نقطة المقبض اللايف لو الوكيل بيوفّرها (hg.grip)،
+   وإلا على نقطة حمل نسبة لعظمة الصدر. الهدف مش مجمّد في poses.js — بيتغيّر مع
+   الوضعية والسلاح، فأي تعديل في زاوية السلاح مش بيبوّظ أرقام. */
+function updateRightHandIK(rig, dt) {
+  if (!IK.on || !IK.rightOn) { rig.ikWR = 0; return; }
+  const nm = String(rig.cur || '');
+  if (rig.emote || IK.skip.indexOf(nm) >= 0) { rig.ikWR = 0; return; }
+  if (!rig.ikArmR) {
+    const g = n => rig.root.getObjectByName(n) || null;
+    rig.ikArmR = g('upperarm_r'); rig.ikForeR = g('forearm_r'); rig.ikHandR = g('hand_r');
+    rig.ikChest = g('chest') || g('spine1');
+  }
+  const arm = rig.ikArmR, fore = rig.ikForeR, hand = rig.ikHandR, chest = rig.ikChest;
+  if (!arm || !fore || !hand || !chest) { rig.ikWR = 0; return; }
+  let T = null;
+  const h = ikHgOf(rig);
+  if (h && h.grip) T = _ikG.copy(h.grip);
+  else if (h && h.point) {
+    /* مفيش نقطة مقبض لسه: الكف اليمين على نقطة حمل نسبة للصدر، عشان السلاح
+       يبقى قدام الجسم والشمال تلاقي الحاضن. لو مفيش لا grip ولا point (سكينة/
+       قنبلة) → مفيش IK خالص. */
+    chest.updateWorldMatrix(true, false); chest.getWorldPosition(_ikC);
+    rig.root.getWorldQuaternion(_ikQw);
+    T = _ikG.copy(IK.carry).applyQuaternion(_ikQw).add(_ikC);
+  }
+  if (!T) { rig.ikWR = 0; return; }
+  rig.ikWR = Math.min(1, (rig.ikWR || 0) + dt * IK.fade);
+  const w = rig.ikWR;
+  const err = ikSolveChain(arm, fore, hand, T, IK.poleR, w, rig);
+  if (err === null) { rig.ikWR = 0; return; }
+  rig.ikErrR = err;
+  const gun = ikGunOf(rig.root);
+  if (gun && gun.parent) {
+    gun.getWorldQuaternion(_ikQw);
+    _ikQ2.setFromEuler(IK.handOffR);
+    _ikQw.multiply(_ikQ2);
+    hand.parent.getWorldQuaternion(_ikQp).invert();
+    _ikQ2.copy(_ikQp).multiply(_ikQw);
+    if (w >= 0.999) hand.quaternion.copy(_ikQ2); else hand.quaternion.slerp(_ikQ2, w);
+    hand.updateWorldMatrix(false, false);
+  }
+}
+
 /* main.js بياخد موديل اللاعب من قائمة update (forget) عشان هو اللي بيختار الكليب —
-   بس مفيش حد كان بيقدّم ميكسره، فالشخصية في المنظور التالت كانت واقفة في وضع واحد
-   (مقيس: mixer.time ثابت على ٠٫٠١٧ و١١ فريم عدّوا، واللاعب بيتحرك ٣٫١ م).
-   الدالة دي بتقدّم ميكسر اللاعب مرة واحدة في الفريم. الحارس بيمنع الازدواج لو
-   الريج رجع لقائمة update يوم من الأيام. */
+   بس الميكسر كان بيقف معاه، فالشخصية في المنظور التالت كانت واقفة في وضع واحد
+   (مقيس: mixer.time ثابت ٠٫٠١٧ على ١١ فريم). الدالة دي بتقدّم ميكسر اللاعب مرة
+   واحدة في الفريم + بتحل الإيد الشمال على الحاضن بعد ما السلاح ياخد مكانه. */
 export function tpsStep(root, dt) {
   const rig = root && root.userData && root.userData.rig;
-  if (!rig || !rig.mixer) return;
-  if (rigs.indexOf(rig) >= 0) return;
-  try { rig.mixer.update(safeStep(dt)); } catch (e) {}
+  if (!rig || !rig.mixer) return null;
+  const step = safeStep(dt);
+  if (rigs.indexOf(rig) < 0) { try { rig.mixer.update(step); } catch (e) {} }
+  try { updateRightHandIK(rig, step); } catch (e) {}
+  try { updateLeftHandIK(rig, step); } catch (e) {}
+  return rig.ikErr === undefined ? null : +rig.ikErr.toFixed(3);
 }
 
 export function update(dt) {
@@ -1993,6 +2189,7 @@ export function update(dt) {
       _act.timeScale = (nat && spd > 0.05) ? Math.min(CLIP_TS[1], Math.max(CLIP_TS[0], spd / nat)) : 1;
     }
     rig.mixer.update(step);
+    try { updateLeftHandIK(rig, step); } catch (e) {}
   }
 }
 
