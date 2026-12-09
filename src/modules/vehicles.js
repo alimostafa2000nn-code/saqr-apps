@@ -2286,6 +2286,9 @@ function tracks(v) {
   mesh.renderOrder = 1;
   mesh.visible = false;
   mesh.name = 'veh_tracks';
+  /* ٩٧٦: آثار الكفرات ديكال مسطّح شفاف على الأرض — مش بتـرمي ظل. نصف قطره ٢٧م، يعني تحت
+     عتبة قاعدة shouldCast (٢×مدى الظل = ٩٠م)، فمحتاج فلاج صريح. ظلها كان بيرسم خطوط داكنة. */
+  mesh.userData = { noShadow: true }; mesh.castShadow = false;
   /* كل النقط على (0,0,0) لحد أول مقطع — مستحيل يترسم مثلث كبير */
   geo.setDrawRange(0, 0);
   V.ctx.scene.add(mesh);

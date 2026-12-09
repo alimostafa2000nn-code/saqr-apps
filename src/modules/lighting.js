@@ -1430,7 +1430,9 @@ function shouldCast(o) {
   return shadowCaster({
     name: (o.name || '') + '|' + ((o.material && o.material.name) || '') + '|' + ((o.parent && o.parent.name) || ''),
     h, w,
-    noShadow: !!(o.userData && (o.userData.noShadow || o.userData.ground)),
+    /* ٩٧٦: أي ميش أوسع من كاميرا الظل نفسها (٢×المدى) ميتحسبش caster — التضاريس والكثبان
+       والديكالات الأرضية كانت بترمي ظل حروفها على رمل الساحة كخطوط داكنة عريضة. */
+    noShadow: !!(o.userData && (o.userData.noShadow || o.userData.ground)) || w > 2 * (S.shadowExt || 45),
   });
 }
 function trimCasters() {
