@@ -1219,7 +1219,7 @@ export function mountOptic(parent, md, opticId, wid) {
      أكبر وبإضاءة أقوى عشان تبان على شاشة التليفون. */
   const glass = new THREE.MeshStandardMaterial({ name: 'optic_glass', color: 0x2f5d73, metalness: 0.1, roughness: 0.08, transparent: true, opacity: 0.42, side: THREE.DoubleSide });
   const rim = new THREE.MeshStandardMaterial({ name: 'optic_rim', color: 0x9aa2a8, metalness: 0.9, roughness: 0.25 });
-  const dot = new THREE.MeshStandardMaterial({ name: 'optic_dot', color: 0xff3030, emissive: 0xff2020, emissiveIntensity: 3.2 });
+  const dot = new THREE.MeshStandardMaterial({ name: 'optic_dot', color: 0xff3030, emissive: 0xff2020, emissiveIntensity: 1.0 });   // ٩ ديسمبر: 3.2 كانت بتحرق النقطة فتبقى خوخي فاتح (229,175,148) بدل أحمر. 1.0 = (249,46,42) وr-g=203
   const add = (geo, mat, x, y, z, rx) => { const m = new THREE.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); if (rx) m.rotation.x = rx; grp.add(m); return m; };
   if (sp.kind === 'scope') {
     add(new THREE.CylinderGeometry(sp.r, sp.r, sp.len, 16).rotateX(Math.PI / 2), metal, 0, 0, 0);
@@ -1244,7 +1244,7 @@ export function mountOptic(parent, md, opticId, wid) {
     add(new THREE.TorusGeometry(sp.w * 0.40, sp.w * 0.022, 8, 18), rim, 0, sp.h * 0.16, -dir * sp.len * 0.5);
     add(new THREE.CircleGeometry(sp.w * 0.38, 20), glass, 0, sp.h * 0.16, -dir * sp.len * 0.52);
     add(new THREE.CircleGeometry(sp.w * 0.38, 20), glass, 0, sp.h * 0.16, -dir * sp.len * 0.47);
-    add(new THREE.SphereGeometry(0.0052, 16, 12), dot, 0, sp.h * 0.16, -dir * sp.len * 0.495);   // كورة ناعمة: تبان دايرة من أي زاوية
+    add(new THREE.SphereGeometry(0.008, 16, 12), dot, 0, sp.h * 0.16, -dir * sp.len * 0.495);   // كورة ناعمة: تبان دايرة من أي زاوية — ٠٫٠٠٨ = ٨ بكسل على ٦٤٠×٣٦٠
     grp.position.set(0, baseY + sp.h * 0.30, railZ);
   }
   grp.traverse(o => { if (o.isMesh) { o.castShadow = false; o.frustumCulled = true; if (o.geometry) { o.geometry.computeBoundingBox(); o.geometry.computeBoundingSphere(); } } });
