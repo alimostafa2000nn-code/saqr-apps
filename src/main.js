@@ -1559,6 +1559,9 @@ function step(dt){
     // البوتات: وقفة حمل السلاح لما يقفوا، ومشي/جري عادي لما يتحركوا
     // (البوتات بتفضل على idle وهي واقفة — نفس سبب اللاعب فوق)
     followHeldGuns();
+    /* شخصيات: ميكسر اللاعب مش بيتقدّم من chars.update (main.js شال ريج اللاعب منها
+       بـforget عشان هو اللي بيختار الكليب)، فبيتقدّم هنا مرة واحدة في الفريم. */
+    try { chars.tpsStep(pm, dt); } catch (e) {}
   }
   if (tpsOn) {
     const feet = P.y - (P.prone ? eyeHeight() : 1.7);

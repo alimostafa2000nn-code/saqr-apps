@@ -1935,6 +1935,18 @@ function applyLean(rig, want, spd) {
   b.rotation.x += k;
 }
 
+/* main.js بياخد موديل اللاعب من قائمة update (forget) عشان هو اللي بيختار الكليب —
+   بس مفيش حد كان بيقدّم ميكسره، فالشخصية في المنظور التالت كانت واقفة في وضع واحد
+   (مقيس: mixer.time ثابت على ٠٫٠١٧ و١١ فريم عدّوا، واللاعب بيتحرك ٣٫١ م).
+   الدالة دي بتقدّم ميكسر اللاعب مرة واحدة في الفريم. الحارس بيمنع الازدواج لو
+   الريج رجع لقائمة update يوم من الأيام. */
+export function tpsStep(root, dt) {
+  const rig = root && root.userData && root.userData.rig;
+  if (!rig || !rig.mixer) return;
+  if (rigs.indexOf(rig) >= 0) return;
+  try { rig.mixer.update(safeStep(dt)); } catch (e) {}
+}
+
 export function update(dt) {
   if (!rigs.length) return;
   const step = safeStep(dt);
