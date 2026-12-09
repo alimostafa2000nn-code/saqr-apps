@@ -8,8 +8,10 @@
    "icon": "icon-maydan.png",
    "color": "#FFC65C",
    "short": "لعبة باتل رويال ثلاثية الأبعاد على الموبايل — لعب جماعي على الهوت سبوت من غير نت.",
-   "apk": "",
-   "status": "soon"
+   "ver": "1.1",
+   "date": "2026-12-09",
+   "apk": "apk/maydan-saqr-v1.1-vc38.apk",
+   "status": "live"
   },
   {
    "id": "game",
