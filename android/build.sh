@@ -16,9 +16,10 @@ javac -encoding UTF-8 --release 8 -nowarn -cp "$AJAR" -d build/classes $(find ja
 cp build/base.apk build/unsigned.apk
 cd build/dex && zip -q ../unsigned.apk classes.dex && cd ../..
 "$BT/zipalign" -f -p 4 build/unsigned.apk build/aligned.apk
-if [ ! -f debug.keystore ]; then
-  keytool -genkeypair -keystore debug.keystore -alias androiddebugkey -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US" >/dev/null 2>&1
-fi
-"$BT/apksigner" sign --ks debug.keystore --ks-pass pass:android --key-pass pass:android --out "$OUT/harb-saqr.apk" build/aligned.apk
+KS=${KS:-/home/sandbox/apk/saqr-maydan.keystore}
+KSPASS=${KSPASS:-/home/sandbox/apk/.saqr-maydan.pass}
+[ -f "$KS" ] || { echo "missing release keystore: $KS" >&2; exit 1; }
+[ -f "$KSPASS" ] || { echo "missing keystore password file: $KSPASS" >&2; exit 1; }
+"$BT/apksigner" sign --ks "$KS" --ks-pass "file:$KSPASS" --key-pass "file:$KSPASS" --out "$OUT/harb-saqr.apk" build/aligned.apk
 "$BT/apksigner" verify --print-certs "$OUT/harb-saqr.apk" | head -4
 ls -la "$OUT"
