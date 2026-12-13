@@ -4,165 +4,193 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#060f1c">
-<meta name="description" content="كل تطبيقات صقر في مكان واحد: نزّل أحدث نسخة من أي تطبيق، واقرأ الشرح الكامل لكل زرار وشاشة.">
 <title>تطبيقات صقر</title>
-<link rel="icon" href="icon-qibla.png">
+<meta name="description" content="كل تطبيقات صقر في مكان واحد: بوصلة القبلة، صقر متر، صقر تحميل، صقر وصلة، ميكروفون، لاسلكي، ريموت، العرض، ومحجر صقر — مع فيديو وشرح كامل لكل تطبيق.">
 <style>
 :root{
-  --bg:#060f1c; --panel:#0e2036; --panel2:#122a47; --line:#1e3a5f;
-  --muted:#93a9c7; --text:#eaf2ff; --accent:#8BE0C9; --ink:#06131f;
+  /* palette */
+  --bg:#060f1c; --bg2:#0a1830; --panel:#0e2036; --panel2:#122a47; --line:#22436b; --line2:#2c5585;
+  --text:#eef5ff; --body:#d5e3f4; --muted:#a8bdd8; --accent:#8BE0C9; --accent2:#bff0e4; --ink:#05131f;
+  --warn-bg:#2a1216; --warn-line:#5b2a2a; --warn-text:#ffd2d2;
+  /* spacing scale */
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:26px;
+  /* radii */
+  --r-sm:12px; --r-md:16px; --r-lg:20px; --r-pill:999px;
+  /* type */
+  --fs-xs:11.5px; --fs-sm:13px; --fs-md:14px; --fs-lg:15.5px;
+  /* motion */
+  --t:.14s ease;
 }
 *{box-sizing:border-box}
 html,body{margin:0}
 body{
   background:
-    radial-gradient(820px 420px at 50% -180px,#164a63 0%,rgba(9,26,44,0) 65%) no-repeat,
-    radial-gradient(600px 380px at 100% 0,#132a4d 0%,rgba(6,15,28,0) 60%) no-repeat,
+    radial-gradient(760px 380px at 50% -200px,#15455e 0%,rgba(9,26,44,0) 68%) no-repeat,
     var(--bg);
   color:var(--text);
   font-family:'Noto Sans Arabic','Segoe UI',Tahoma,system-ui,sans-serif;
-  padding:18px 13px 34px;line-height:1.7;
+  padding:var(--s4) var(--s3) var(--s6);
+  line-height:1.75;font-size:var(--fs-md);
   -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent
 }
 .wrap{max-width:640px;margin:0 auto}
 a{color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
 
-/* ---------- hero ---------- */
-.hero{text-align:center;padding:6px 4px 18px}
-.mark{width:56px;height:56px;margin:0 auto 11px;border-radius:18px;display:flex;align-items:center;
-  justify-content:center;font-size:26px;font-weight:900;line-height:1;color:var(--accent);
-  background:linear-gradient(160deg,#1b4460,#0c1e33);border:1px solid #2a5a7c;
+/* ---------- header ---------- */
+.hero{text-align:center;padding:var(--s2) var(--s1) var(--s5)}
+.mark{width:56px;height:56px;margin:0 auto var(--s3);border-radius:var(--r-md);display:flex;
+  align-items:center;justify-content:center;font-size:26px;font-weight:900;line-height:1;color:var(--accent);
+  background:linear-gradient(160deg,#1b4460,#0c1e33);border:1px solid var(--line2);
   box-shadow:0 16px 28px -18px #000,inset 0 1px 0 rgba(255,255,255,.07);
   text-shadow:0 1px 10px rgba(139,224,201,.35)}
-h1{font-size:27px;margin:0 0 7px;letter-spacing:-.4px}
-.sub{color:var(--muted);font-size:13px;margin:0 auto;max-width:420px;line-height:1.8}
-.chips{list-style:none;display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin:13px 0 0;padding:0}
-.chips li{font-size:11.5px;color:#b8cbe4;background:#0c1d33;border:1px solid var(--line);
-  border-radius:999px;padding:3px 10px;line-height:1.7}
+h1{font-size:clamp(24px,7vw,28px);margin:0 0 var(--s2);letter-spacing:-.4px;line-height:1.35}
+.sub{color:var(--muted);font-size:var(--fs-sm);margin:0 auto;max-width:420px;line-height:1.85}
+.chips{list-style:none;display:flex;flex-wrap:wrap;gap:var(--s2);justify-content:center;margin:var(--s4) 0 0;padding:0}
+.chips li{font-size:var(--fs-xs);color:#c2d3e9;background:var(--bg2);border:1px solid var(--line);
+  border-radius:var(--r-pill);padding:var(--s1) 10px;line-height:1.7}
 
-/* ---------- shared panel ---------- */
+/* ---------- sections ---------- */
 .panel{background:linear-gradient(180deg,var(--panel2) 0%,var(--panel) 100%);border:1px solid var(--line);
-  border-radius:20px;padding:14px;box-shadow:0 18px 34px -30px #000}
-section{margin:0 0 18px}
-h2{font-size:15.5px;margin:0 0 11px;display:flex;align-items:center;gap:8px;color:#e6f0fd;letter-spacing:-.1px}
-h2::before{content:"";width:3px;height:15px;border-radius:2px;background:var(--accent);opacity:.85;flex:0 0 auto}
-h2 .hint{color:var(--muted);font-weight:600;font-size:11.5px;letter-spacing:0}
-.new h2::before{display:none}
+  border-radius:var(--r-lg);padding:var(--s4);box-shadow:0 18px 34px -30px #000}
+section{margin:0 0 var(--s5)}
+h2{font-size:var(--fs-lg);margin:0 0 var(--s3);display:flex;align-items:center;gap:var(--s2);
+  color:#eaf3ff;letter-spacing:-.1px;line-height:1.5}
+h2::before{content:"";width:3px;height:16px;border-radius:2px;background:var(--accent);opacity:.9;flex:0 0 auto}
+h2 .hint{color:var(--muted);font-weight:600;font-size:var(--fs-xs);letter-spacing:0}
 
-/* ---------- what's new ---------- */
-.new{border-color:rgba(139,224,201,.34);background:
+/* ---------- featured card ---------- */
+.new{border-color:rgba(139,224,201,.4);background:
   linear-gradient(180deg,rgba(139,224,201,.10) 0%,rgba(139,224,201,.02) 42%,rgba(14,32,54,0) 100%),
   linear-gradient(180deg,var(--panel2) 0%,var(--panel) 100%)}
-.new-head{display:flex;align-items:center;gap:9px;margin-bottom:12px;flex-wrap:wrap}
-.badge{background:var(--accent);color:var(--ink);font-weight:900;font-size:11px;
-  border-radius:999px;padding:2px 10px;letter-spacing:.2px}
+.new-head{display:flex;align-items:center;gap:var(--s2);margin-bottom:var(--s3);flex-wrap:wrap}
+.badge{background:var(--accent);color:var(--ink);font-weight:900;font-size:var(--fs-xs);
+  border-radius:var(--r-pill);padding:2px 10px;letter-spacing:.2px;line-height:1.8}
 .new-head h2{margin:0;font-size:16px}
-.new-app{display:flex;align-items:center;gap:11px;padding-bottom:12px;border-bottom:1px solid rgba(139,224,201,.18)}
-.new-app img{width:48px;height:48px;border-radius:14px;flex:0 0 auto;
+.new-head h2::before{display:none}
+.new-app{display:flex;align-items:center;gap:var(--s3);padding-bottom:var(--s3);
+  border-bottom:1px solid rgba(139,224,201,.2)}
+.new-app img{width:48px;height:48px;border-radius:var(--r-sm);flex:0 0 auto;
   box-shadow:0 0 0 1px rgba(139,224,201,.35),0 10px 20px -14px #000;background:#0a1a2e}
-.new-app b{display:block;font-size:15px;color:var(--accent)}
-.new-app span{display:block;font-size:11.5px;color:var(--muted);margin-top:1px}
-.changes{list-style:none;margin:12px 0 0;padding:0}
-.changes li{position:relative;padding-inline-start:24px;margin:0 0 10px;font-size:13.5px;color:#d3e1f3;line-height:1.8}
+.new-app b{display:block;font-size:var(--fs-lg);color:var(--accent2);line-height:1.5}
+.new-app span{display:block;font-size:var(--fs-xs);color:var(--muted);margin-top:2px}
+.changes{list-style:none;margin:var(--s3) 0 0;padding:0}
+.changes li{position:relative;padding-inline-start:24px;margin:0 0 10px;font-size:13.5px;
+  color:var(--body);line-height:1.85}
 .changes li:last-child{margin-bottom:0}
 .changes li::before{content:"✓";position:absolute;inset-inline-start:0;top:0;color:var(--accent);font-weight:900}
-.changes b{color:#f2f8ff}
-.changes code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;background:#0a1830;
-  border:1px solid var(--line);border-radius:6px;padding:0 4px;color:#bcd4ee}
-.new-btns{display:grid;gap:9px;margin-top:14px}
+.changes b{color:#f5faff}
+.changes code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;background:var(--bg2);
+  border:1px solid var(--line);border-radius:6px;padding:0 4px;color:#cfe0f5}
+.new-btns{display:grid;gap:10px;margin-top:var(--s4)}
 @media (min-width:520px){.new-btns{grid-template-columns:1.1fr .9fr}}
+#new-vid{grid-column:1/-1}
 
 /* ---------- buttons ---------- */
-.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:47px;border-radius:14px;
-  text-decoration:none;font-weight:800;font-size:14.5px;border:1.5px solid transparent;transition:transform .12s}
+.btn{display:flex;align-items:center;justify-content:center;gap:var(--s2);min-height:48px;
+  padding:0 var(--s3);border-radius:var(--r-sm);text-decoration:none;font:inherit;font-weight:800;
+  font-size:14.5px;line-height:1.2;border:1.5px solid transparent;cursor:pointer;
+  transition:transform var(--t),background-color var(--t),border-color var(--t)}
 .btn:active{transform:scale(.985)}
-.btn.primary{background:var(--accent);color:var(--ink)}
-.btn.ghost{border-color:rgba(139,224,201,.45);color:var(--accent);background:rgba(139,224,201,.06)}
-.btn small{font-weight:700;opacity:.7;font-size:11.5px}
+.btn.primary{background:var(--accent);color:var(--ink);border-color:var(--accent);
+  box-shadow:0 10px 22px -16px rgba(139,224,201,.9)}
+.btn.ghost{border-color:rgba(139,224,201,.55);color:var(--accent2);background:rgba(139,224,201,.07)}
+.btn small{font-weight:700;opacity:.75;font-size:var(--fs-xs)}
 
-/* ---------- latest ---------- */
+/* ---------- updates list ---------- */
 .latest ul{list-style:none;margin:0;padding:0}
-.latest li{display:flex;align-items:center;gap:9px;padding:9px 2px;border-top:1px solid #16294a;font-size:13px;
-  cursor:pointer;border-radius:8px}
-.latest li[data-id]:active{background:#122744}
+.latest li{display:flex;align-items:center;gap:10px;padding:10px 2px;border-top:1px solid #172c4d;
+  font-size:var(--fs-sm);cursor:pointer;border-radius:10px;min-height:44px}
+.latest li[data-id]:active{background:#132a49}
 .latest li:first-child{border-top:0}
 .latest .dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto;box-shadow:0 0 9px currentColor}
-.latest .t{flex:1 1 auto;min-width:0;font-weight:700;color:#e8f1ff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.latest .t em{font-style:normal;font-weight:600;color:var(--muted);font-size:12px}
-.latest .d{flex:0 0 auto;font-size:11.5px;color:var(--muted)}
+.latest .t{flex:1 1 auto;min-width:0;font-weight:700;color:#eaf3ff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.latest .t em{font-style:normal;font-weight:600;color:var(--muted);font-size:var(--fs-xs)}
+.latest .d{flex:0 0 auto;font-size:var(--fs-xs);color:var(--muted)}
 
 /* ---------- grid ---------- */
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--s3)}
 @media (min-width:560px){.grid{grid-template-columns:repeat(3,1fr)}}
-.tile{display:flex;flex-direction:column;align-items:center;gap:7px;padding:15px 8px 12px;
-  background:linear-gradient(180deg,var(--panel2) 0%,var(--panel) 100%);
-  border:1px solid var(--line);border-radius:18px;cursor:pointer;font:inherit;color:inherit;
-  text-align:center;transition:transform .12s,border-color .12s;box-shadow:0 16px 28px -30px #000}
-.tile:active{transform:scale(.97)}
-.tile:focus-visible{outline:2px solid var(--c);outline-offset:2px}
-.tile img{width:58px;height:58px;border-radius:16px;display:block;background:#0a1830;
-  box-shadow:0 10px 18px -14px #000,0 0 0 1px var(--line)}
+.tile{display:flex;flex-direction:column;align-items:center;gap:var(--s2);padding:var(--s4) var(--s2) var(--s3);
+  min-height:172px;background:linear-gradient(180deg,var(--panel2) 0%,var(--panel) 100%);
+  border:1px solid var(--line);border-radius:var(--r-md);cursor:pointer;font:inherit;color:inherit;
+  text-align:center;transition:transform var(--t),border-color var(--t);box-shadow:0 16px 28px -30px #000}
+.tile:active{transform:scale(.975)}
+.tile.on{border-color:var(--c);box-shadow:0 0 0 1px var(--c) inset}
+.tile img{width:56px;height:56px;border-radius:var(--r-sm);display:block;background:var(--bg2);
+  box-shadow:0 10px 18px -14px #000,0 0 0 1px var(--line);flex:0 0 auto}
 .tile .tname{font-weight:800;font-size:13.5px;color:var(--c);line-height:1.45;min-height:2.9em;
   display:flex;align-items:center;justify-content:center}
-.tile .tver{font-size:11px;color:var(--muted);background:#0a1830;border:1px solid var(--line);
-  border-radius:999px;padding:0 9px;line-height:1.7}
-.tile.on{border-color:var(--c);box-shadow:0 0 0 1px var(--c) inset}
+.tile .tver{font-size:var(--fs-xs);color:var(--muted);background:var(--bg2);border:1px solid var(--line);
+  border-radius:var(--r-pill);padding:0 10px;line-height:1.75}
+.tvid{font-size:10.5px;color:var(--accent2);border:1px solid rgba(139,224,201,.5);border-radius:var(--r-pill);
+  padding:0 9px;line-height:1.7;background:rgba(139,224,201,.08)}
 .tile.soon img{filter:grayscale(.5) brightness(.85)}
-.tile.soon .tver{border-style:dashed;color:#a9bdd8}
-.tvid{font-size:10.5px;color:var(--accent);border:1px solid rgba(139,224,201,.45);border-radius:999px;padding:0 8px;line-height:1.65;background:rgba(139,224,201,.07)}
-.skel{height:132px;border-radius:18px;border:1px solid var(--line);background:
-  linear-gradient(100deg,#0e2036 30%,#142c4a 50%,#0e2036 70%) 0 0/300% 100%;
-  animation:sh 1.4s linear infinite}
+.tile.soon .tver{border-style:dashed;color:#b9cbe2}
+.skel{height:172px;border-radius:var(--r-md);border:1px solid var(--line);background:
+  linear-gradient(100deg,var(--panel) 30%,#16304f 50%,var(--panel) 70%) 0 0/300% 100%;
+  animation:sh 1.5s linear infinite}
 @keyframes sh{from{background-position:100% 0}to{background-position:-100% 0}}
-.msg{grid-column:1/-1;text-align:center;font-size:13px;color:var(--muted);margin:6px 0}
-.msg.err{color:#ffc9c9}
-.retry{margin-top:10px;display:inline-flex;align-items:center;justify-content:center;min-height:42px;
-  padding:0 18px;border-radius:12px;border:1.5px solid #3a5b8c;background:#0c1d33;color:#dbe8f8;
-  font:inherit;font-weight:700;font-size:13.5px;cursor:pointer}
+.msg{grid-column:1/-1;text-align:center;font-size:var(--fs-sm);color:var(--muted);margin:var(--s2) 0}
+.msg.err{color:var(--warn-text)}
+.retry{margin-top:var(--s3);display:inline-flex;align-items:center;justify-content:center;min-height:44px;
+  padding:0 18px;border-radius:var(--r-sm);border:1.5px solid var(--line2);background:var(--bg2);
+  color:#e3eefb;font:inherit;font-weight:700;font-size:13.5px;cursor:pointer}
 
 /* ---------- detail ---------- */
 .detail{grid-column:1/-1;position:relative;background:linear-gradient(180deg,var(--panel2) 0%,var(--panel) 100%);
-  border:1px solid var(--c);border-radius:20px;padding:15px;margin-top:2px;
+  border:1px solid var(--c);border-radius:var(--r-lg);padding:var(--s4);margin-top:2px;
   box-shadow:0 20px 34px -28px #000,0 0 0 1px rgba(255,255,255,.03) inset;animation:drop .18s ease-out}
 .detail[hidden]{display:none!important}
 @keyframes drop{from{opacity:.3;transform:translateY(-6px)}to{opacity:1;transform:none}}
-.close{position:absolute;inset-inline-start:11px;top:11px;width:34px;height:34px;border-radius:50%;
-  border:1px solid var(--line);background:#0a1830;color:var(--muted);font-size:19px;line-height:1;cursor:pointer}
-.dhead{display:flex;align-items:center;gap:10px;padding-inline-start:40px;margin-bottom:4px}
-.dicon{width:40px;height:40px;border-radius:12px;flex:0 0 auto;box-shadow:0 0 0 1px var(--line)}
+.close{position:absolute;inset-inline-start:var(--s3);top:var(--s3);width:40px;height:40px;border-radius:50%;
+  border:1px solid var(--line);background:var(--bg2);color:#cfdff2;font-size:20px;line-height:1;cursor:pointer}
+.dhead{display:flex;align-items:center;gap:10px;padding-inline-start:44px;margin-bottom:var(--s1);flex-wrap:wrap}
+.dicon{width:40px;height:40px;border-radius:var(--r-sm);flex:0 0 auto;box-shadow:0 0 0 1px var(--line)}
 .dname{font-weight:800;font-size:16.5px;color:var(--c);line-height:1.4}
-.verpill{display:inline-block;font-size:11.5px;color:var(--muted);background:#0a1830;
-  border:1px solid var(--line);border-radius:999px;padding:0 9px;margin-inline-start:auto;white-space:nowrap}
-.meta{font-size:11.5px;color:var(--muted);margin:7px 0 10px}
-.tag{white-space:pre-line;margin:10px 0 6px;font-weight:700;font-size:14.5px;color:#e8f1ff}
-.what{margin:0 0 8px;font-size:13.5px;color:#c7d7ec}
-.net{margin:8px 0 0;font-size:12.5px;font-weight:700;color:var(--c);opacity:.95}
-.btns{display:grid;gap:9px;margin-top:13px}
+.verpill{display:inline-block;font-size:var(--fs-xs);color:var(--muted);background:var(--bg2);
+  border:1px solid var(--line);border-radius:var(--r-pill);padding:0 10px;margin-inline-start:auto;white-space:nowrap;line-height:1.8}
+.meta{font-size:var(--fs-xs);color:var(--muted);margin:var(--s2) 0 var(--s3)}
+.tag{white-space:pre-line;margin:10px 0 6px;font-weight:700;font-size:14.5px;color:#eef5ff;line-height:1.7}
+.what{margin:0 0 var(--s2);font-size:13.5px;color:var(--body)}
+.net{margin:var(--s2) 0 0;font-size:12.5px;font-weight:700;color:var(--c)}
+.btns{display:grid;gap:10px;margin-top:var(--s3)}
 @media (min-width:520px){.btns{grid-template-columns:1fr 1.15fr}}
-.note{margin:11px 0 0;padding:10px 12px;border:1px dashed #3a5b8c;border-radius:12px;font-size:12.5px;color:#9fb6d6}
+.note{margin:var(--s3) 0 0;padding:10px 12px;border:1px dashed var(--line2);border-radius:var(--r-sm);
+  font-size:12.5px;color:#b7cbe3;line-height:1.8}
 .note[hidden]{display:none!important}
-.guide{margin-top:14px;border-top:1px solid var(--line);padding-top:4px}
-.guide h3{font-size:13.5px;margin:14px 0 6px;color:var(--c)}
+.guide{margin-top:var(--s4);border-top:1px solid var(--line);padding-top:var(--s1)}
+.guide h3{font-size:13.5px;margin:var(--s3) 0 6px;color:var(--c)}
 .guide ol,.guide ul{margin:0;padding-inline-start:18px}
-.guide li{margin:6px 0;font-size:13px;color:#c7d7ec;line-height:1.85}
-.guide li.hd{list-style:none;margin:14px 0 4px;font-weight:800;color:var(--c);font-size:13.5px}
-.guide li b{color:#e8f1ff}
-.warnbox{margin:14px 0 0;padding:10px 12px;border:1px solid #5b2a2a;background:#2a1216;
-  border-radius:12px;font-size:12.5px;color:#ffc9c9;line-height:1.8}
+.guide li{margin:6px 0;font-size:var(--fs-sm);color:var(--body);line-height:1.85}
+.guide li.hd{list-style:none;margin:var(--s3) 0 var(--s1);font-weight:800;color:var(--c);font-size:13.5px}
+.guide li b{color:#f2f8ff}
+.warnbox{margin:var(--s3) 0 0;padding:10px 12px;border:1px solid var(--warn-line);background:var(--warn-bg);
+  border-radius:var(--r-sm);font-size:12.5px;color:var(--warn-text);line-height:1.85}
 .warnbox[hidden]{display:none!important}
-.vidwrap{margin-top:12px}
+.vidwrap{margin-top:var(--s3)}
 .vidwrap[hidden]{display:none!important}
-.vidwrap video{display:block;width:100%;aspect-ratio:9/16;max-height:70vh;object-fit:contain;border-radius:14px;background:#000}
+.vidwrap video{display:block;width:100%;aspect-ratio:9/16;max-height:70vh;object-fit:contain;
+  border-radius:var(--r-sm);background:#000}
 #d-vid-btn{grid-column:1/-1}
-.vidmsg{margin:7px 0 0;text-align:center;font-size:12.5px;color:#9fb6d6}
+.vidmsg{margin:var(--s2) 0 0;text-align:center;font-size:12.5px;color:#b7cbe3}
 .vidmsg[hidden]{display:none!important}
+#d-vid-link{margin-top:10px}
 [hidden],.btn[hidden],a[hidden],button[hidden]{display:none!important}
 
 /* ---------- footer ---------- */
-footer{text-align:center;color:var(--muted);font-size:12px;line-height:1.9;margin-top:22px}
-footer .sig{color:#dbe8f8;font-weight:800;font-size:13px;margin-top:8px}
-.page-date{font-size:11px;color:#6f86a6;margin-top:4px}
-noscript ul{max-width:520px;margin:10px auto 0;padding-inline-start:18px;color:var(--muted);font-size:13px}
+footer{text-align:center;color:var(--muted);font-size:12px;line-height:1.9;margin-top:var(--s6)}
+footer .sig{color:#e3eefb;font-weight:800;font-size:var(--fs-sm);margin-top:var(--s2)}
+.page-date{font-size:var(--fs-xs);color:#7d93b1;margin-top:var(--s1)}
+noscript ul{max-width:520px;margin:10px auto 0;padding-inline-start:18px;color:var(--muted);font-size:var(--fs-sm)}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001s!important;transition-duration:.001s!important}
+}
+
+.banner{margin:0 0 var(--s4);padding:10px 12px;border-radius:var(--r-sm);border:1px solid var(--line2);
+  background:#10233c;color:#dbe8f8;font-size:var(--fs-sm);line-height:1.7}
+.banner.err{border-color:var(--warn-line);background:var(--warn-bg);color:var(--warn-text)}
 </style>
 </head>
 <body>
@@ -179,79 +207,21 @@ noscript ul{max-width:520px;margin:10px auto 0;padding-inline-start:18px;color:v
     </ul>
   </header>
 
-  <section class="panel new" aria-labelledby="new-h">
-    <div class="new-head">
-      <span class="badge">جديد</span>
-      <h2 id="new-h">إيه الجديد في النسخة 27</h2>
-    </div>
-    <div class="new-app">
-      <img src="icon-qibla.png" alt="" width="48" height="48">
-      <div>
-        <b>بوصلة القبلة والأذان</b>
-        <span>نسخة 27 · 12 ديسمبر 2026 · 94.9 ميجا</span>
-      </div>
-    </div>
-    <ul class="changes">
-      <li><b>شاشة اختيار المكان في أول تشغيل</b> — عشان المواقيت تبقى لمكانك إنت مش القاهرة.</li>
-      <li><b>المواقيت:</b> بعد العشاء «القادمة» بقت <b>«الفجر (بكرة)»</b> بدل ما كانت بتقول فجر النهاردة.</li>
-      <li><b>كارت «صليت اليوم» بقى «من خمس»</b> بالكلمة، بدل رقم ٥ اللي كان بيتقري صفر على الخط الصغير.</li>
-      <li><b>سطر «إذن الموقع مرفوض» مش بيظهر</b> لو عندك مكان محفوظ.</li>
-      <li><b>تاب «الإعدادات» اتظبط</b> — كان بيتقص على الشاشات الضيقة.</li>
-      <li><b>أيقونة «مكتبة الأحاديث» بقت كتاب</b> بدل ما كانت أيقونة الإعدادات.</li>
-      <li><b>رقم النسخة في «عن التطبيق» بقى متزامن</b> مع النسخة اللي مكتوبة فوق.</li>
-      <li><b>توحيد حساب التاريخ الميلادي</b> في دالة واحدة (كان ٣ دوال مختلفة).</li>
-    </ul>
-    <p class="note">لو لسه على نسخة قديمة من الصفحة، هتلاقي كمان: <b>مكتبة الأحاديث</b> (البخاري ومسلم كاملين)، و<b>منبه الفجر</b> اللي بيشتغل حتى لو الموبايل على الصامت، وإصلاح تقطيع الفيديو.</p>
-    <div class="new-btns">
-      <a class="btn primary" href="apk/qibla-v27.apk">نزّل النسخة 27 <small>94.9 ميجا</small></a>
-      <a class="btn ghost" href="qibla.pdf" download="الشرح - بوصلة القبلة والأذان.pdf">الشرح الكامل (PDF)</a>
-    <a class="btn ghost" id="new-vid" href="qibla-v27-guide.mp4" target="_blank" rel="noopener" style="grid-column:1/-1">▶ شاهد فيديو الشرح</a> </div>
+  <div id="banner" class="banner" role="status" hidden></div>
+
+  <section class="panel new" id="featured" aria-labelledby="new-h"></section>
+
+  <section aria-labelledby="apps-h">
+    <h2 id="apps-h">كل التطبيقات <span class="hint">— دوس على أي تطبيق تشوف شرحه</span></h2>
+    <div class="grid" id="grid"></div>
   </section>
 
   <section class="panel latest" aria-labelledby="latest-h">
     <h2 id="latest-h">آخر التحديثات</h2>
-    <ul id="latest-list"><li class="msg">بيحمّل…</li></ul>
+    <ul id="latest-list"></ul>
   </section>
 
-  <section aria-labelledby="apps-h">
-    <h2 id="apps-h">كل التطبيقات <span class="hint">— دوس على أي تطبيق تشوف شرحه</span></h2>
-    <div class="grid" id="grid">
-      <div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div>
-    </div>
-  </section>
-
-  <div class="detail" id="detail" hidden>
-    <button class="close" data-close aria-label="إغلاق">×</button>
-    <div class="dhead">
-      <img class="dicon" id="d-icon" src="" alt="" width="40" height="40">
-      <span class="dname" id="d-name"></span>
-      <span class="verpill" id="d-ver"></span>
-    </div>
-    <p class="meta" id="d-meta"></p>
-    <p class="tag" id="d-tag"></p>
-    <p class="what" id="d-what"></p>
-    <p class="net" id="d-net"></p>
-    <div class="btns">
-      <a class="btn primary" id="d-dl" href="#"></a>
-      <a class="btn ghost" id="d-pdf" href="#">الشرح الكامل (PDF)</a>
-      <button class="btn ghost" id="d-vid-btn" type="button" hidden>▶ شاهد فيديو الشرح</button>
-    </div>
-    <div class="vidwrap" id="d-vid-wrap" hidden>
-      <video id="d-vid" controls playsinline preload="metadata"></video>
-        <a class="btn ghost" id="d-vid-link" href="#" target="_blank" rel="noopener" hidden>افتح الفيديو في تاب جديد</a>
-      <p class="vidmsg" id="d-vid-msg" hidden></p>
-    </div>
-    <p class="note" id="d-note" hidden></p>
-    <div class="guide" id="d-guide">
-      <h3>إزاي تبدأ</h3>
-      <ol id="d-start"></ol>
-      <h3>الشاشات</h3>
-      <ul id="d-screens"></ul>
-      <h3>كل زرار وإيه اللي بيعمله</h3>
-      <ul id="d-buttons"></ul>
-      <div class="warnbox" id="d-warn" hidden></div>
-    </div>
-  </div>
+  <div class="detail" id="detail" hidden></div>
 
   <footer>
     كل التطبيقات من صنع صقر، من غير إعلانات.<br>
@@ -259,366 +229,418 @@ noscript ul{max-width:520px;margin:10px auto 0;padding-inline-start:18px;color:v
     <div class="page-date" id="page-date"></div>
     <div class="sig">صقر قيادة</div>
   </footer>
+
 </div>
-
-<noscript>
-  <div class="wrap">
-    <p class="msg">الصفحة دي محتاجة جافاسكريبت. اللينكات المباشرة:</p>
-    <ul>
-      <li>بوصلة القبلة والأذان: <a href="apk/qibla-v27.apk">تنزيل</a></li>
-      <li>محجر صقر: <a href="https://github.com/alimostafa2000nn-code/saqr-apps/releases/download/v1/quarry-saqr-52.apk">تنزيل</a></li>
-      <li>صقر متر: <a href="saqr-meter-2.1.apk">تنزيل</a></li>
-      <li>صقر تحميل: <a href="saqr-downloader-6.1.apk">تنزيل</a></li>
-      <li>صقر وصلة: <a href="saqr-send-2.1.apk">تنزيل</a></li>
-      <li>صقر ميكروفون: <a href="saqr-mic-1.3.apk">تنزيل</a></li>
-      <li>صقر لاسلكي: <a href="saqr-walkie-1.3.apk">تنزيل</a></li>
-      <li>صقر ريموت: <a href="saqr-remote-1.3.apk">تنزيل</a></li>
-      <li>صقر العرض: <a href="saqr-cast-1.3.apk">تنزيل</a></li>
-      <li>ميدان صقر: قريب</li>
-    </ul>
-  </div>
-</noscript>
-
-<script>
+<noscript><div class="wrap"><p class="msg">الصفحة دي محتاجة جافاسكريبت. اللينكات المباشرة:</p><ul><li>محجر صقر: <a href="https://github.com/alimostafa2000nn-code/saqr-apps/releases/download/v1/quarry-saqr-52.apk">تنزيل</a> · <a href="game.pdf">الشرح PDF</a> · <a href="video/mahjar-guide.mp4">فيديو الشرح</a></li><li>صقر متر: <a href="saqr-meter-2.1.apk">تنزيل</a> · <a href="meter.pdf">الشرح PDF</a> · <a href="video/meter-guide.mp4">فيديو الشرح</a></li><li>صقر تحميل: <a href="saqr-downloader-6.1.apk">تنزيل</a> · <a href="downloader.pdf">الشرح PDF</a> · <a href="video/downloader-guide.mp4">فيديو الشرح</a></li><li>بوصلة القبلة والأذان: <a href="apk/qibla-v27.apk">تنزيل</a> · <a href="qibla.pdf">الشرح PDF</a> · <a href="qibla-v27-guide.mp4">فيديو الشرح</a></li><li>صقر وصلة: <a href="saqr-send-2.1.apk">تنزيل</a> · <a href="send.pdf">الشرح PDF</a> · <a href="video/wasla-guide.mp4">فيديو الشرح</a></li><li>صقر ميكروفون: <a href="saqr-mic-1.3.apk">تنزيل</a> · <a href="mic.pdf">الشرح PDF</a> · <a href="video/mic-guide.mp4">فيديو الشرح</a></li><li>صقر لاسلكي: <a href="saqr-walkie-1.3.apk">تنزيل</a> · <a href="walkie.pdf">الشرح PDF</a> · <a href="video/walkie-guide.mp4">فيديو الشرح</a></li><li>صقر ريموت: <a href="saqr-remote-1.3.apk">تنزيل</a> · <a href="remote.pdf">الشرح PDF</a> · <a href="video/remote-guide.mp4">فيديو الشرح</a></li><li>صقر العرض: <a href="saqr-cast-1.3.apk">تنزيل</a> · <a href="cast.pdf">الشرح PDF</a> · <a href="video/cast-guide.mp4">فيديو الشرح</a></li></ul></div></noscript>
+<script>window.__SITE__ = {"updated":"2026-12-12","apps":[{"id":"maydan","name":"ميدان صقر","icon":"icon-maydan.png","color":"#FFC65C","short":"لعبة باتل رويال ثلاثية الأبعاد على الموبايل — لعب جماعي على الهوت سبوت من غير نت.","apk":"","status":"soon"},{"id":"game","name":"محجر صقر","icon":"icon-game.png","color":"#FF8FA3","short":"محاكاة معدات ثقيلة: قلابات وحفار ولودر وبلدوزر على خرائط رمل وجبال.","ver":"52","date":"2026-12-04","apk":"https://github.com/alimostafa2000nn-code/saqr-apps/releases/download/v1/quarry-saqr-52.apk","status":"live"},{"id":"meter","name":"صقر متر","icon":"icon-meter.png","color":"#7ED957","short":"يقيس الطول والعرض والمساحة والزاوية بالموبايل، ويرسم الغرفة لوحده.","ver":"2.1","date":"2026-12-04","apk":"saqr-meter-2.1.apk","status":"live"},{"id":"downloader","name":"صقر تحميل","icon":"icon-downloader.png","color":"#5BC8FF","short":"تلزق أي رابط وتختار الجودة، وينزّل الفيديو أو الصوت.","ver":"6.1","date":"2026-12-04","apk":"saqr-downloader-6.1.apk","status":"live"},{"id":"qibla","name":"بوصلة القبلة والأذان","icon":"icon-qibla.png","color":"#8BE0C9","short":"القبلة بالبوصلة، مواقيت الصلاة، الأذان، والقرآن والتفسير.","ver":"27","date":"2026-12-12","apk":"apk/qibla-v27.apk","status":"live"},{"id":"send","name":"صقر وصلة","icon":"icon-send.png","color":"#FFD166","short":"نقل ملفات بين الموبايل والتابلت بالهوت سبوت، من غير كابل.","ver":"2.1","date":"2026-12-04","apk":"saqr-send-2.1.apk","status":"live"},{"id":"mic","name":"صقر ميكروفون","icon":"icon-mic.png","color":"#C48BFF","short":"صوتك من الموبايل لسماعة بلوتوث أو سلك، مع تغيير الصوت والتسجيل.","ver":"1.3","date":"2026-12-05","apk":"saqr-mic-1.3.apk","status":"live"},{"id":"walkie","name":"صقر لاسلكي","icon":"icon-walkie.png","color":"#86EB5C","short":"لاسلكي بين موبايلات كتير على نفس القناة، من غير إنترنت.","ver":"1.3","date":"2026-12-05","apk":"saqr-walkie-1.3.apk","status":"live"},{"id":"remote","name":"صقر ريموت","icon":"icon-remote.png","color":"#FF9F43","short":"ريموت للتلفزيون من الموبايل على نفس الواي فاي.","ver":"1.3","date":"2026-12-05","apk":"saqr-remote-1.3.apk","status":"live"},{"id":"cast","name":"صقر العرض","icon":"icon-cast.png","color":"#4DB5FF","short":"اعرض شاشة الموبايل على أي جهاز على نفس الواي فاي.","ver":"1.3","date":"2026-12-05","apk":"saqr-cast-1.3.apk","status":"live"}],"guides":{"mic":{"tag":"بتتكلم في الموبايل وصوتك يطلع من سماعة البلوتوث أو السلك.\nنسخة 1.3 فيها إصلاحات في الصوت وفي التشغيل في الخلفية.","what":"بياخد صوتك من ميكروفون الموبايل ويطلّعه على طول من سماعة بلوتوث أو سلك أو USB، وبيغيّر شكل الصوت قبل ما حد يسمعه. نسخة 1.3 فيها تعديلات في الكود: التسجيل بقى بمعدل صوت الموبايل نفسه، والتسجيل والتشغيل بقوا على مرحلتين منفصلتين علشان يقل التقطيع واللخمة، ومحرك الصوت اتنقل جوه خدمة النظام علشان الميكروفون يفضل شغال لو قفلت الشاشة أو فتحت تطبيق تاني، مع إشعار ثابت زرار الإيقاف فيه بيوقف الصوت فعلًا. دي تعديلات كود اتكتبت واتبنت، بس نتيجتها على موبايل حقيقي لسه متأكدناش منها.","net":"يشتغل من غير إنترنت. الإنترنت بس لزرار «تحديث التطبيق».","n":11,"start":["وصّل سماعة بلوتوث أو سلك قبل ما تبدأ.","دوس «حدّث القايمة» واختار السماعة من «الصوت يطلع في».","دوس الزرار الكبير واتكلم، وظبّط الصوت وانت شغال.","لو عايز تسجّل، دوس «سجّل».","الشاشة لو قفلت أو خرجت من التطبيق، الميكروفون المفروض يفضل شغال (تعديل 1.3)."],"screens":[["الشاشة الرئيسية","الزرار الكبير، حالة الميكروفون، اختيار السماعة، شكل الصوت، المفاتيح، عدّاد المستوى، الأصوات السريعة، التسجيل، وأزرار الصفحة."],["دليل الاستخدام","خطوات مرقّمة بتظهر أول مرة، وتفتحها تاني من زرار «!»."],["نافذة الإرسال","بتظهر لما تدوس «ابعت التسجيل» وتختار التطبيق."]],"buttons":[["ابدأ / وقّف (الزرار الدايرة الكبير)","بيكتب «ابدأ» وهو واقف و«وقّف» وهو شغّال. دوسة تشغّل نقل صوتك للسماعة ودوسة توقّفه. تحته سطر بيقول المتوصل دلوقتي (بلوتوث أو سلك أو سماعة الموبايل)، وبعده شريط مستوى الصوت وسطر الحالة: «واقف» أو «شغال، اتكلم». لو الميكروفون مكتوم بيكتب «الميكروفون مكتوم»."],["التشغيل في الخلفية (جديد في 1.3)","محرك الصوت بقى جوه خدمة النظام، فقفل الشاشة أو الخروج من التطبيق مش المفروض يوقف الميكروفون. طول ما هو شغال هتلاقي إشعار «صقر ميكروفون» فوق، وزرار الإيقاف في الإشعار بيوقف الصوت والتسجيل فعلًا."],["الصوت في 1.3","التسجيل بقى بمعدل صوت الموبايل نفسه، والتسجيل والتشغيل على مرحلتين منفصلتين علشان يقل التقطيع واللخمة. لو لقيت تقطيع لسه موجود، جرّب سماعة سلك الأول."],["الصوت يطلع في:","قايمة اختيار السماعة: «تلقائي (اللي متوصل)»، بلوتوث (هيدست أو LE)، «سماعة سلك»، «سماعة الموبايل». لو اخترت سماعة الموبايل بيحذّرك من الصفير."],["حدّث القايمة (بعد توصيل سماعة)","دوسه بعد ما توصّل سماعة جديدة عشان تظهر في القايمة."],["شكل الصوت (12 شكل)","عادي، طفل، راجل تخين، ست، هيليوم، روبوت، وحش، فضائي، صدى، عملاق، ولد صغير، عجوز. التغيير فوري، والتطبيق بيفتكر آخر شكل."],["مستوى الصوت (سلايدر)","بيعلّي صوتك في السماعة ويوطّيه."],["بَصّ (جهير) (سلايدر)","بيخلّي الصوت أعمق وأتخن."],["رفيع (وضوح) (سلايدر)","بيخلّي الصوت أوضح وأرفع."],["صدى (إحساس قاعة) (سلايدر)","بيضيف صدى لصوتك."],["حدة الصوت (تعديل دقيق) (سلايدر)","بيرفع طبقة صوتك أو ينزّلها شوية صغيرة."],["إلغاء الضوضاء (مفتاح)","بيقلّل دوشة المكان."],["كتم الميكروفون (مفتاح)","بيسكّتك من غير ما تقفل التطبيق."],["شريط مستوى الصوت","شريط مقسّم بيتحرك مع قوة صوتك."],["أصوات سريعة (اضغط مع الاستمرار)","ستة أزرار: سارينة، كلاكس، جرس، طبلة، تصفيق، صفارة. الصوت شغّال وإنت ماسك الزرار وبيقف لما تسيبه."],["سجّل / وقّف التسجيل","زرار واحد: «سجّل» بيبدأ تسجيل صوتك (لازم الميكروفون شغّال)، وبعدها بيبقى «وقّف التسجيل». بيعرض «اتسجل … ثانية»، ولو الحفظ فشل بيقول «فشل الحفظ»."],["شغّل التسجيل","بيسمّعك التسجيل. لو مفيش تسجيل بيقول «مفيش تسجيل»."],["ابعت التسجيل","بيفتح قايمة التطبيقات وتبعت التسجيل كملف صوت."],["زرار «!»","جنب كل قسم، بيفتح شرح للقسم ده."],["دليل الاستخدام","بطاقة فوق بخطوات التشغيل."],["تواصل معي: واتساب وGmail","زرارين من غير ما يظهر رقم أو اسم."],["تحديث التطبيق","بيسأل صفحة التطبيقات عن نسخة أحدث؛ لو فيه بيعرض «نزّل»، ولو لا بيقول «أنت على آخر نسخة»."],["شارك التطبيق (APK)","بيبعت ملف التطبيق لأي تطبيق تاني."],["سطر الإصدار","«صقر قيادة • الإصدار» ورقم النسخة المركّبة."]],"warn":"استخدم سماعة خارجية. لو الصوت طلع من سماعة الموبايل هيحصل صفير.","pdf":"mic.pdf","pdfname":"الشرح - صقر ميكروفون.pdf","video":"video/mic-guide.mp4","videoLabel":"▶ شاهد فيديو الشرح"},"walkie":{"tag":"لاسلكي بين موبايلات كتير على نفس القناة، من غير إنترنت.\nنسخة 1.3 فيها إصلاحات في الخلفية والبحث والشبكة.","what":"بيحوّل الموبايلات اللي على نفس الواي فاي أو الهوت سبوت أو البلوتوث لاسلكي واحد: كل الأجهزة على نفس رقم القناة تسمع بعض. نسخة 1.3 فيها تعديلات في الكود: محرك اللاسلكي اتنقل جوه خدمة النظام علشان يفضل شغال والشاشة مقفولة، والبحث عن قناة فيها أجهزة بقى 3 ثواني بدل حوالي 25، والتطبيق بيجدّد الاتصال لوحده لو الشبكة اتغيرت، وبيقولك بوضوح لو الشبكة نفسها بتمنع الأجهزة تشوف بعض. دي تعديلات كود لسه متجربتش على موبايلات حقيقية.","net":"مش محتاج إنترنت. محتاج واي فاي أو هوت سبوت واحد بين الأجهزة، أو بلوتوث لجهازين.","n":13,"start":["وصّل الموبايلات على نفس الواي فاي أو هوت سبوت واحد.","اختار نفس رقم القناة على الكل.","دوس الزرار الكبير واتكلم، وسيبه لما تخلص.","الشاشة لو قفلت المفروض إن اللاسلكي يفضل شغال (تعديل 1.3)."],"screens":[["شاشة التوصيل","طريقة التوصيل وأزرار البحث والاتصال والفصل وحالة الشبكة."],["الشاشة الرئيسية","القناة، اللي في القناة، الزرار الكبير، المفاتيح، وشكل الصوت."],["الرسايل","شات بسيط على القناة."]],"buttons":[["طريقة التوصيل","اختيارات: تلقائي، هوت سبوت، واي فاي دايركت، بلوتوث."],["هوت سبوت: أنا الهوست / أنا الكلاينت","واحد يدوس «أنا الهوست (افتح الهوت سبوت)» والتاني «أنا الكلاينت (وصّل بيه)». وفيه زرارين: افتح الهوت سبوت من الإعدادات، وافتح الواي فاي من الإعدادات."],["واي فاي دايركت: ابحث / اتصل / فصل","موبايل لموبايل من غير راوتر. «ابحث» يدوّر على الأجهزة، اختار جهاز، «اتصل» يبعت الطلب والتاني يوافق، و«فصل» يقفل. لو الموبايل مش بيدعمه بيقول كده."],["القناة (الاتنين لازم يختاروا نفس الرقم)","اختار من 1 لـ 99، والموبايلين لازم على نفس الرقم."],["قنوات سريعة","أزرار 1 و3 و5 و10 و20، والمختارة منوّرة، والتطبيق بيفتكر آخر قناة."],["دوّر على قناة فيها أجهزة","بيسمع 3 ثواني وبيعرف أنهي قناة فيها أجهزة وينقلك عليها لوحده. لو مالقاش أجهزة بيقولك."],["الجروب — كذا جهاز على نفس القناة","شرح: كل الأجهزة على نفس القناة تسمع بعض وواحد بس بيتكلم. تحته عدد الأجهزة في القناة، وسطر «آخر واحد اتكلم»."],["اضغط واتكلم (الزرار الكبير)","اضغط واتكلم وسيبه لما تخلص. بيكتب: «اضغط واتكلم» وهو جاهز، «بتتكلم...» وإنت بتتكلم، «حد بيتكلم» أو «استنى» لو حد تاني بيتكلم."],["اتكلم من غير ما تمسك (دوسة تشغّل ودوسة توقّف)","مفتاح: دوسة تبدأ وتانية توقف."],["اتكلم لوحدك (VOX): يبعت لوحده لما تبدأ تتكلم","مفتاح: يبدأ الإرسال لما تتكلم."],["رنّ عليه","بيبعت رنّة للأجهزة على القناة."],["توصيل بالبلوتوث (اختياري)","«اتصل» تختار جهاز مقترن، و«استنى اتصال» عشان التاني يتصل بيك لمدة 60 ثانية، و«فصل». جهازين بس."],["رسائل نصية","اكتب رسالة واضغط «ابعت» وهتوصل للقناة. قبل أول رسالة بيكتب «مفيش رسايل لسه»."],["ابعت سجل المحادثة","بيشارك سجل الرسايل لأي تطبيق."],["طوارئ SOS","بيسأل «إرسال نداء طوارئ؟» وتختار «ابعت» أو «إلغاء». النداء بيرن إنذار عالي على الأجهزة القريبة، والمستلم يدوس «تمام»."],["شكل صوتك عند اللي بيسمعك","اختيار شكل الصوت."],["إلغاء الضوضاء","بيقلّل الدوشة."],["ارتفاع صوتك (سلايدر)","قوة صوتك عند السامع."],["صوت اللي بيكلمك (سلايدر)","قوة صوت الناس عندك."],["صافرة آخر الكلام (مفتاح)","نغمة بتقول لللي بيسمعك إنك خلصت."],["اهتزاز لما حد يبدأ يتكلم (مفتاح)","الموبايل يهتز لما حد يبدأ كلام."],["أزرار تحت","دليل الاستخدام، تواصل معي (واتساب وGmail من غير رقم أو اسم)، تحديث التطبيق، شارك التطبيق (APK)."],["التشغيل في الخلفية (جديد في 1.3)","محرك اللاسلكي بقى جوه خدمة النظام، فقفل الشاشة أو فتح تطبيق تاني مش المفروض يوقفه. هتلاقي إشعار «صقر لاسلكي» فيه زرار «إيقاف» بيوقف الصوت والشبكة فعلًا."],["لو مفيش أجهزة ظاهرة (جديد في 1.3)","لو فيه شبكة بس مفيش أجهزة ظاهرة بعد 12 ثانية، بيقترح تقفل «عزل الأجهزة» (Client Isolation) في إعدادات الهوت سبوت أو تستخدم واي فاي دايركت."],["لو رفضت إذن الميكروفون (جديد في 1.3)","بيقولك بوضوح إنه مش هيبعت صوتك لحد ما توافق على الإذن."],["لو الشبكة اتغيرت (جديد في 1.3)","لو الواي فاي اتغيّر أو الهوت سبوت قطع ورجع، التطبيق بيجدّد الاتصال لوحده ويكتب «الشبكة اتغيرت، بجدّد الاتصال»."]],"warn":"الواي فاي دايركت مش في كل الموبايلات، ولو مش مدعوم التطبيق هيحوّلك للهوت سبوت. مفيش تشفير على القناة. ولو الشبكة نفسها بتمنع الأجهزة تشوف بعض (عزل الأجهزة)، مفيش حل من جوه التطبيق: استخدم واي فاي دايركت.","pdf":"walkie.pdf","pdfname":"الشرح - صقر لاسلكي.pdf","video":"video/walkie-guide.mp4","videoLabel":"▶ شاهد فيديو الشرح"},"remote":{"tag":"ريموت للتلفزيون من الموبايل على الواي فاي، وتتحكم كمان في تابلت أو موبايل تاني.\nنسخة 1.3 فيها توضيح حالة الاتصال وخروج شغال من التحكم.","what":"ريموت بيشتغل على الشبكة المحلية من غير إنترنت ولا حساب. نسخة 1.3 فيها تعديلات في الكود لمشكلة الشاشة السودة في التحكم في جهاز تاني: الجهاز اللي بيشارك شاشته بيبعت حالته كل ثانيتين (شاشته مقفولة، أو مفيش صورة جديدة، أو متصل والصورة ممكن تكون سودة لأن التطبيق مانع التصوير)، ولو الصورة اللي وصلت غامقة بيظهر السبب المحتمل على الشاشة، وفيه زرار «خروج من التحكم» وزرار «جرّب تاني»، ورجوع بيلغي الاتصال حتى وهو بيحاول يتصل. دي تعديلات كود لسه متجربتش على أجهزة حقيقية.","net":"مش محتاج إنترنت. محتاج الموبايل والتلفزيون على نفس الواي فاي. البحث بالصوت ممكن يحتاج نت حسب خدمة الصوت في موبايلك.","n":14,"start":["وصّل الموبايل والتلفزيون على نفس الواي فاي.","دوس «دوّر على التلفزيون». لو ظهر في القايمة اضغط عليه.","لو ما ظهرش، اكتب الـIP من إعدادات شبكة التلفزيون.","لو التلفزيون طلب «سماح» على الشاشة، دوس سماح، وبعدها الريموت يشتغل."],"screens":[["الشاشة الأولى","ثلاث بطاقات: «أتحكم في تلفزيون» (سامسونج، إل جي، روكو، سوني، فيليبس)، «أتحكم في تابلت أو موبايل تاني»، و«الجهاز ده يتحكموا فيه»."],["شاشة التلفزيون: الاتصال","«دوّر على التلفزيون»، «صحّي التلفزيون (Wake-on-LAN)»، خانة IP، اختيار ماركة التلفزيون، «إعداد التلفزيون خطوة بخطوة»، كود سوني، «اتصل»، وآخر تلفزيون استخدمته."],["شاشة التلفزيون: الريموت","بيظهر بعد الاتصال: لوحات منظّمة بالترتيب."],["أتحكم في جهاز تاني","الأجهزة القريبة، IP وكود من 6 أرقام، «اتصل»، ثم شاشة الجهاز التاني تلمسها وتسحبها."],["الجهاز ده يتحكموا فيه","خطوتين: «فعّل خدمة التحكم» و«ابدأ مشاركة الشاشة»، وبيانات الاتصال."]],"buttons":[["دوّر على التلفزيون","بيدوّر حوالي 10 ثواني، وبيظهر التلفزيونات اللي لقاها، دوس على اللي عايزه. لو التلفزيون طلب «سماح» دوسها على شاشته."],["صحّي التلفزيون (Wake-on-LAN)","بيبعت أمر تصحية على الشبكة. لو التلفزيون بيدعمه هيفتح بعد ثواني."],["أو اكتب الـIP بنفسك","خانة IP (مثال 192.168.1.20) واختيار الماركة، وزرار «اتصل»."],["كود سوني (Pre-Shared Key)","سيبه فاضي لو مش سوني."],["إعداد التلفزيون خطوة بخطوة","شرح إعدادات الماركة المختارة. بعد الاتصال بيظهر «متوصل» وتلاقي «فصل» تحت."],["آخر تلفزيون استخدمته / تلفزيون محفوظ","اتصال سريع بالتلفزيون السابق، والتطبيق بيحاول يرجع يوصل لوحده لو الاتصال قطع."],["تشغيل","باور. لو شغّلت «اسأل قبل ما تبعت» بيسأل «أيوه / لا»."],["المصدر / معلومات / التطبيقات","مدخل الدخل، معلومات، وشاشة التطبيقات (HUB)."],["يوتيوب / نتفليكس / برايم / ديزني+","اختصارات فتح التطبيقات."],["بحث بالصوت","اتكلم وهينفّذ أوامر زي قناة رقم، ارفع الصوت، وطي الصوت، كتم، اقفل، رجوع، هوم، قايمة، وقف، كمل، وفتح يوتيوب أو نتفليكس. أو يكتب كلامك في بحث التلفزيون."],["أسهم / لوحة لمس","اختيارين: أسهم (مع OK) أو لوحة لمس: اسحب صباعك ودوسة = OK."],["رجوع / الرئيسية / قائمة / دليل / أدوات / خروج","أزرار التنقل."],["مفتاح الصوت وكتم وترجمة وقناة","مفتاح علّي وطوّطي، «كتم»، «ترجمة»، ومفتاح «قناة» فوق وتحت. والضغط المستمر يكرر."],["أزرار التشغيل","ترجيع، تشغيل، إيقاف مؤقت، إيقاف، تقديم."],["أزرار الألوان","أحمر وأخضر وأصفر وأزرق."],["الأرقام","0 لـ 9، و«السابقة» و«القنوات»."],["أزرار صوت الموبايل","اختيار: «صوت الموبايل عادي» أو «تتحكم في التلفزيون» (أزرار الصوت في موبايلك تتحكم في التلفزيون)."],["زرار التشغيل/الإيقاف","اختيار: «من غير تأكيد» أو «اسأل قبل ما تبعت»."],["قنواتي المفضلة","اكتب «رقم قناة» (لحد 4 أرقام) واضغط «احفظ». دوس على الرقم يغيّر القناة، ودوس مطوّل يمسحه."],["مؤقّت النوم (يقفل التلفزيون)","«إلغاء» و«15 د» و«30 د» و«60 د». سيب التطبيق مفتوح."],["اختصاري (ماكرو)","«سجّل» (بيبقى «وقف»)، اضغط الأزرار بالترتيب، «شغّل» ينفّذها، و«مسح» يمسحها."],["اكتب للتلفزيون (بحث...)","خانة كتابة، و«ابعت للتلفزيون»، و«الصق من الحافظة»، و«ابعت وابحث»."],["فصل","بيقفل الاتصال."],["أتحكم في جهاز تاني: الأجهزة القريبة","دوس على الجهاز، أو اكتب IP والكود (6 أرقام) واضغط «اتصل». بعد الاتصال المس الشاشة واسحب، وفيه «اكتب» و«سريعة» و«خروج»."],["الجهاز ده يتحكموا فيه","«فعّل خدمة التحكم» و«ابدأ مشاركة الشاشة» و«إيقاف المشاركة»، واكتب الكود اللي بيظهر في الجهاز التاني."],["أزرار تحت","دليل الاستخدام، تواصل معي، تحديث التطبيق، شارك التطبيق (APK)."],["حالة الجهاز التاني أثناء التحكم (جديد في 1.3)","الجهاز اللي بيشارك شاشته بيبعت حالته كل ثانيتين: «شاشة الجهاز التاني مقفولة»، أو «الاتصال موجود بس مفيش صورة جديدة»، أو «متصل، لو الصورة سودة ممكن التطبيق مانع التصوير»."],["لو الصورة غامقة أو واقفة (جديد في 1.3)","لو الصورة اللي وصلت غامقة بيظهر السبب المحتمل على الشاشة، ولو عدت 10 ثواني من غير صورة جديدة بيظهر تنبيه إن الصورة ممكن تكون ثابتة أو الإرسال واقف."],["خروج من التحكم / جرّب تاني (جديد في 1.3)","«خروج من التحكم» بيرجعك لشاشة الاتصال فعلًا، و«جرّب تاني» بيقفل ويعيد الاتصال، ورجوع بيلغي الاتصال حتى وهو بيحاول يتصل."]],"warn":"الريموت بيشتغل على الشبكة المحلية بس، فلو الموبايل على بيانات موبايل والتلفزيون على الواي فاي مش هيشتغلوا مع بعض. ولو التلفزيون قفل الاتصال، امسح التطبيق من قايمة الأجهزة في التلفزيون وسجّل تاني.","pdf":"remote.pdf","pdfname":"الشرح - صقر ريموت.pdf","video":"video/remote-guide.mp4","videoLabel":"▶ شاهد فيديو الشرح"},"cast":{"tag":"اعرض شاشة موبايلك على أي جهاز على نفس الواي فاي.\nنسخة 1.3 فيها معالجة أوضح للشاشة السودة وخروج شغال من المشاهدة.","what":"بياخد صورة شاشة الموبايل ويبعتها على الشبكة المحلية لأي جهاز بيفتح العنوان في المتصفح. بعد ما ظهرت مشكلة إن المشاهد بيفضل قدام شاشة سودة، نسخة 1.3 فيها تعديلات في الكود: صفحة المشاهدة بتشرح على الشاشة السبب المحتمل (ممكن الشاشة مقفولة أو التطبيق مانع التصوير) بدل ما تسيب الصورة سودة من غير كلام، وفيه زرار «خروج من المشاهدة» بيوقف المشاهدة فعلًا وزرار «جرّب تاني»، ولو مفيش صورة جديدة وصلت بيظهر سبب واضح بدل الانتظار الصامت. شكل الصفحة وحالاتها اتأكدنا منه على متصفح كمبيوتر، بس السلوك على موبايل حقيقي لسه متجربش.","net":"مش محتاج إنترنت. محتاج الجهازين على نفس الواي فاي أو الهوت سبوت.","n":11,"start":["وصّل الجهازين على نفس الواي فاي.","دوس «ابدأ العرض» ووافق على تصوير الشاشة.","افتح العنوان في متصفح الجهاز التاني واكتب الرمز.","لو المشاهد شاف شاشة سودة، الصفحة نفسها بقت بتشرح السبب المحتمل (تعديل 1.3)."],"screens":[["أعرض شاشتي","بطاقة فيها الحالة والعنوان والرمز وعدد المتفرجين، وأزرار البدء والإيقاف والجودة."],["شاشة المشاهدة","التطبيق يبقى المشاهد: بحث عن أجهزة أو كتابة العنوان والرمز."],["صفحة المشاهد","صفحة في متصفح أي جهاز، بتطلب الرمز وبعدها تعرض الشاشة."]],"buttons":[["أعرض شاشتي","قسم العرض: شرح «!»، حالة العرض، العنوان بتاع العرض، الرمز، وعدد المتفرجين."],["ابدأ العرض","بيطلب إذن تصوير الشاشة لازم توافق عليه، وبعده يظهر العنوان والرمز. الحالة بتكتب «الشاشة معروضة»."],["انسخ العنوان","بينسخ العنوان. لو العرض مش شغّال بيقول «ابدأ العرض الأول»."],["رمز جديد","بيغيّر الرمز وإنت شغّال، واللي بيتفرج لازم يفتح بالرمز الجديد. لو «من غير رمز سري» شغّال بيقول «العرض من غير رمز»."],["إيقاف مؤقت / كمّل","زرار واحد: بيجمّد الصورة والحالة «العرض متوقف مؤقتًا»، وبعدها بيبقى «كمّل»."],["إيقاف العرض","بيقفل العرض خالص، والحالة «العرض واقف»."],["الجودة: سريع / متوسط / عالي","سريع أخف وتأخير أقل، متوسط للأغلب، عالي أوضح. بيتفتكر اختيارك."],["من غير رمز سري (مفتاح)","يخلّي العرض من غير رمز."],["ابعت للتلفزيون (سامسونج)","فيه زرار «دوّر على التلفزيون» بيدوّر حوالي 10 ثواني، وتختار التلفزيون، وممكن يطلب «سماح» على شاشته. لو المتصفح ما فتحش، افتحه بإيدك واكتب العنوان."],["أشوف شاشة جهاز تاني","بيدوّر على أجهزة بتعرض، وتدوس على الجهاز. أو اكتب «IP الجهاز اللي بيعرض» و«الرمز (لو فيه)» واضغط «شاهد». للخروج دوس رجوع."],["أزرار تحت","دليل الاستخدام، تواصل معي، تحديث التطبيق، شارك التطبيق (APK)."],["صفحة المشاهدة (محسّنة في 1.3)","اللي بيفتح العنوان بيشوف حالة واضحة: «بيتصل، مستني أول صورة»، أو سبب عدم وصول صورة، أو «العرض متوقف مؤقت»، أو «الصورة ثابتة أو الإرسال واقف»."],["لو الصورة سودة (جديد في 1.3)","الصفحة بتشرح السبب المحتمل على الشاشة: افتح الشاشة الرئيسية في الجهاز التاني، ممكن الشاشة مقفولة أو التطبيق مانع التصوير."],["خروج من المشاهدة / جرّب تاني (جديد في 1.3)","«خروج من المشاهدة» بيوقف المشاهدة فعلًا ويكتب «المشاهدة اتقفلت، تقدر تقفل الصفحة»، و«جرّب تاني» بيعيد الاتصال."]],"warn":"الصوت مش بيتنقل، وفيه تأخير حوالي نص ثانية. تطبيقات البنوك ونتفليكس بتظهر سودة. كله محلي على الشبكة.","pdf":"cast.pdf","pdfname":"الشرح - صقر العرض.pdf","video":"video/cast-guide.mp4","videoLabel":"▶ شاهد فيديو الشرح"},"meter":{"tag":"صقر متر بيقيس الطول والعرض والمساحة والحجم والزاوية بالموبايل، وبيشتغل من غير إنترنت.\nبتصوّر الحاجة والكارت جنبها على نفس السطح فيطلعلك رقم تقريبي، ودقته بتعتمد على الصورة ومكان ما بتحط النقطتين، والتطبيق بيكتب هامش الخطأ جنب الرقم. ولو معاكش كارت بتقيس المسافة والارتفاع بميل الموبايل.","what":"","net":"بيقيس من غير إنترنت خالص. الإنترنت بس لزرار التحديث وزرارين واتساب وجيميل ومشاركة التطبيق.","n":4,"start":[],"screens":[],"buttons":[["","مهم: أدق طريقة هي القياس بالصورة والكارت. القياس بالكاميرا (العمق) وعن بُعد تقريبي، والتطبيق بيكتب ده قدامك."],["▸ الشاشة الرئيسية",""],["قياس بالصورة والكارت","الكارت الكبير فوق. يفتح القياس بالصورة."],["من غير كارت: مسافة وارتفاع","يفتح قياس المسافة عن بُعد بميل الموبايل. تقريبي."],["","باقي الأدوات تحتها في أقسام: قياس بالكاميرا بالعمق (تقريبي)، قياس بسرعة، أدوات تانية."],["","الشريط اللي تحت: الرئيسية، الأدوات، السجل، الإعدادات."],["▸ ١. القياس بالصورة والكارت (الأدق)",""],["","الخطوات: الزق كارت البنك أو البطاقة جنب الحاجة على نفس السطح، صوّر صورة واحدة، حط النقطتين الدهبي على طرفي الكارت، وحط النقطتين التانيين على طرفي المسافة اللي عايز تقيسها. الرقم بيظهر فوق."],["صوّر","تصوّر الصورة. بعدها بيبقى اسمه صوّر تاني."],["يسار، يمين، فوق، تحت","تحرك النقطة المختارة خطوة صغيرة للدقة."],["قياس تاني على نفس الصورة","تضيف مسافة تانية (لحد 4 قياسات في الصورة الواحدة)."],["حفظ","يحفظ الصورة والرقم في السجل. نسخ: ينسخ النتيجة. مشاركة: يبعتها."],["ليه ده مهم؟","بيشرح إن الكارت لازم يبقى على نفس مستوى الحاجة."],["نقطتين على المرجع / 4 أركان (يصحّح الميل)","الاختيار الأول أبسط. الثاني بيصحح ميل الموبايل لو الصورة مش مستقيمة."],["الحاجة اللي بتقيسها على","حيطة أو باب، أو سطح مفرود (ترابيزة، أرض). والموبايل بيقولك لو مايل."],["الكشاف","يشغل كشاف الموبايل لو المكان ضلمة."],["","المرجع الافتراضي كارت 8.56 سم. ورقة A4 متاحة كمان وبتدي دقة أحسن في المسافات الكبيرة."],["","القاعدة: الكارت لازم يبقى على نفس مستوى الحاجة بالظبط، ملزوق جنبها على نفس السطح، مش قدامها ولا وراها، والكاميرا قصاده مباشرة. لو الكارت قريب من الكاميرا أكتر من الحاجة أو أبعد عنها، الرقم يطلع غلط، والغلط بيكبر كل ما الفرق بينهم يزيد. وضع «4 أركان» بيصحح ميل الموبايل بس، مش فرق البُعد."],["▸ ٢. من غير كارت: مسافة وارتفاع بالميل",""],["مسافة عن بُعد","اكتب ارتفاع الموبايل عن الأرض، وجّه الكاميرا على رجل الحاجة، اضغط ثبّت. بتطلع المسافة."],["ارتفاع عن بُعد","بعد رجل الحاجة وجّه على أعلاها واضغط ثبّت. بيطلع الارتفاع (مبنى، شجرة)."],["","تقريبي بحوالي 5%، والتطبيق بيكتب هامش الخطأ جنب الرقم."],["▸ ٣. القياس بالكاميرا بالعمق (تقريبي)",""],["","محتاج موبايل بيدعم خدمات الواقع المعزز (ARCore). الأرقام هنا تقريبية وممكن تختلف من مرة للتانية، فاستخدم الصورة والكارت لما تحتاج دقة."],["خط","طول بين نقطتين. مسار: طول مسار بعدة نقط. مساحة: مساحة من الأركان. مستطيل: مساحة من 3 أركان. زاوية: الزاوية بين خطين. دائرة: القطر والمحيط والمساحة. حجم صندوق: الطول والعرض والارتفاع والحجم. أسطوانة: الحجم من القاعدة والارتفاع. موشور: الحجم من شكل القاعدة والارتفاع."],["بُعد نقطة","المسافة من الموبايل لأي سطح، حيّة."],["الطول (عمق) و العرض (عمق)","قياس تلقائي بالكاميرا من غير مرجع."],["رسم غرفة","ثبّت الأركان وشوف الرسم، وتطلع PDF."],["","الأزرار جوه الشاشة: ثبّت نقطة، تراجع، مسح، وحدة (تغير الوحدة)، المزيد، حفظ، نسخ، صورة، مشاركة، الكشاف، قياس بالصورة (أدق)، معايرة."],["▸ ٤. أدوات تانية",""],["مسطرة الشاشة","مسطرة على شاشة الموبايل نفسها. فيها معايرة بكارت لو الرقم مش مظبوط."],["ميزان","ميزان مياه وقياس زاوية الميل. ثبّت القراءة وصفّر."],["▸ السجل",""],["","كل قياس تحفظه بيظهر هنا مع الصورة. تصدير Excel وتصدير PDF ومسح السجل كله."],["","لكل قياس: نسخ النتيجة، مشاركة النتيجة، ملاحظة على القياس."],["▸ الإعدادات",""],["","وحدة القياس، لون الخط والنقط، حجم النقطة، سمك الخط."],["","المعايرة: رجوع للمعايرة الأصلية، مسح معايرة الكارت، وضبط بنص في المية."],["مشاركة التطبيق","تبعت التطبيق لحد. تحديث: يفتح صفحة التطبيقات عشان تنزل آخر نسخة."],["الصوت","شغال أو مقفول. الإرشاد بالصوت بالعربي."],["الإشعارات","تفعيل، وتجربة إشعار."],["واتساب","وجيميل: للتواصل معانا."],["مسح قياسات الاختبار.",""],["▸ الإنترنت والتثبيت",""],["","القياس كله بيشتغل من غير إنترنت. الإنترنت بس لزر تحديث (يفتح صفحة التطبيقات) وزرارين واتساب وجيميل."],["","التثبيت: نزّل الملف، افتحه، ولو أندرويد طلب إذن تثبيت من مصدر خارجي وافق. النسخة بتتثبت فوق القديمة وبتحافظ على بياناتك."],["","محتاج أندرويد 8 أو أحدث. الكاميرا بتطلب إذن أول ما تفتح أي أداة."]],"warn":"","pdf":"meter.pdf","pdfname":"الشرح - صقر متر.pdf","video":"video/meter-guide.mp4","videoLabel":"▶ شاهد فيديو الشرح"},"downloader":{"tag":"صقر تحميل تطبيق بتلزق فيه أي رابط، مباشر أو من فيسبوك وتيك توك وإنستجرام وتيليجرام، وتختار الجودة وينزّل لك الفيديو أو الصوت أو الصورة على موبايلك وتتشاف في المعرض.\nمناسب لأي حد عايز تحميل سريع بيقف ويكمل لوحده، ومعاه متصفح مدمج وجدولة وتحكم في السرعة.","what":"","net":"محتاج اتصال بالإنترنت عشان يحمّل.","n":0,"start":[],"screens":[],"buttons":[["▸ الشكل العام",""],["","فوق شريط فيه لوجو التطبيق واسمه. تحت خمس تبويبات: الرئيسية، التحميلات، المتصفح، اقتراحات، الإعدادات. بتدوس على التبويب فتتفتح صفحته."],["▸ أولاً: الرئيسية",""],["خانة اللصق","الصق فيها الرابط. فوقها كلام بيقولك المنصات المدعومة."],["زرار \"فحص الرابط واختيار الجودة\"","لو الرابط مباشر بيفحصه ويكتب لك نوع الملف واسمه وحجمه. لو الرابط من منصة بيستخرج الوسائط ويفتح لك شاشة اختيار الجودة. لو الخانة فاضية بيقولك الصق رابط الأول."],["زرار \"تحميل\"","لو الرابط مباشر بيبدأ التحميل فوراً وينقلك لصفحة التحميلات. لو من منصة بيستخرج الوسائط ويفتح اختيار الجودة."],["زرار \"جدولة\"","بيفتح ساعة تختار منها الوقت، ولو الوقت عدّى بيجدوله لنفس الوقت بكرة. في روابط المنصات لازم تفحص الرابط الأول وتختار جدولة من الشاشة اللي بتظهر."],["زرار \"إنشاء رمز كيو آر للرابط\"","بيعمل رمز للرابط اللي في الخانة تمسحه من أي جهاز تاني."],["زرار \"مسح كيو آر\"","بيفتح الكاميرا (بيطلب إذن الكاميرا أول مرة). لما تمسح رمز فيه رابط بيحطه في الخانة ويفحصه لوحده."],["شريط الرابط المنسوخ","لو نسخت رابط برا التطبيق وفتحت الرئيسية يظهر شريط فيه الرابط وزرارين. \"استخدام الرابط\" بيحطه في الخانة ويفحصه. \"تجاهل\" بيخفي الشريط ومش بيطلع تاني لنفس الرابط."],["كارت المميزات","قائمة بأهم اللي التطبيق بيعمله."],["زرار \"شارك التطبيق مع أصحابك\"","بيفتح قايمة المشاركة وبيبعت ملف التطبيق نفسه لأي حد تختاره."],["تحت الكارت سطر \"تطوير","صقر قيادة\"."],["▸ شاشة اختيار الجودة (بتظهر بعد الفحص لروابط المنصات)",""],["","سهم الرجوع فوق بيقفلها."],["","عنوان \"اختار الجودة\" واسم المنصة، وتحته \"اختار الجودة اللي تعجبك ثم اضغط تنزيل\"."],["","قايمة جودات، بتدوس على الجودة اللي عاجباك فتتعلّم بدايرة."],["صف \"نسخ النص (العنوان)\"","بينسخ عنوان الفيديو للحافظة."],["صف \"تذكر آخر جودة\"","لو فعّلته بيفتكر اختيارك ومش بيسألك كل مرة."],["زرار \"تنزيل\"","بينزّل الجودة المختارة. لو ما اخترتش بيقولك اختار جودة الأول. بيطلع تأكيد فيه الحجم التقريبي وزرار تحميل وزرار إلغاء، وفي بعض الأنواع كمان زرار جدولة."],["زرار \"لو الجودات ما نزّلتش","سجّل من المشغّل\": خاص بيوتيوب. بيفتح اختيار من ثلاث طرق: أعلى جودة بسرعة عادية، أو جودة متوسطة بسرعة مضاعفة، أو جودة أخف بسرعة مضاعفة. التطبيق بيشغّل الفيديو جواه ويسجّله بصوت، وبياخد وقت قد مدة الفيديو أو نصها حسب الاختيار."],["","يوتيوب بيدعم جودة محدودة (التطبيق بيكتب 360 بكسل)، ولو فشل التحميل المباشر استخدم زرار التسجيل من المشغّل."],["▸ ثانياً: التحميلات",""],["","فوق عنوان \"تحميلاتي\" وخانة \"ابحث في التحميلات\"."],["زرار الفلتر بيلف على","الكل، شغّال، مكتمل، فاشل."],["زرار المكنسة","بيمسح المكتمل من القائمة بس، والملفات نفسها بتفضل على موبايلك. بيسألك الأول."],["شريط الملخص","المساحة الفاضية، عدد التحميلات الشغّالة، السرعة الكلية، وعدد كل التحميلات."],["زرار \"كل الأنواع\"","بيلف على فيديو وصوت وصور وأخرى."],["زرار الترتيب","الأحدث، الأكبر، الاسم."],["","زرار \"إيقاف الكل\" بيوقف كل التحميلات الشغّالة، و\"استئناف الكل\" بيكمّل المتوقف والفاشل والمستني الشبكة."],["","كل تحميل ليه كارت فيه الاسم والحالة وشريط تقدم. وللشغّال بتظهر النسبة والسرعة والوقت المتبقي."],["أزرار الكارت الشغّال","\"إيقاف\" و\"إلغاء\"."],["المنتظر","\"إلغاء\". المجدول: \"إلغاء الجدولة\"."],["المتوقف أو الفاشل أو المستني الشبكة","\"استئناف\" و\"حذف\" و\"نسخ الرابط\"."],["المكتمل","\"تشغيل\" (للفيديو والصوت، بيشغّله جوا التطبيق)، \"فتح\" في التطبيق المناسب، \"مشاركة\" للملف، \"إعادة تسمية\"، \"حذف\" (بيسألك: حذف من الهاتف، أو من القائمة فقط، أو إلغاء)، \"نسخ الرابط\"، \"تحميل تاني\"."],["","التحميل بيكمل في الخلفية وبيستأنف لوحده لما النت يرجع."],["▸ ثالثاً: المتصفح",""],["شريط فوق","خانة عنوان أو بحث، وزرار \"انتقال\". لو كتبت كلمات فيها مسافة بيبحث، ولو عنوان موقع بيفتحه."],["نجمة","بتضيف الصفحة الحالية للمفضلة."],["زرار القايمة","بيسألك مفضلة ولا سجل. بتدوس على أي عنصر فيفتحه، وفي زرار \"مسح الكل\"."],["زرار المفتاح","حساباتي. بيفتح صفحة دخول فيسبوك أو إنستجرام أو تيك توك أو جوجل ويوتيوب داخل المتصفح. إنت اللي بتسجّل دخولك بنفسك والتطبيق مش بيشوف كلمة السر. وفيها خيار \"تسجيل خروج من الكل\" بيمسح الجلسات."],["","لما الصفحة تشغّل ملف وسائط يظهر شريط ملون فوق الصفحة فيه \"تم اكتشاف وسائط\" وزرار \"تحميل\" بينزّل الملف المكتشف."],["▸ رابعاً: اقتراحات",""],["","خانة كبيرة تكتب فيها اقتراحك أو مشكلتك."],["زرار \"إرسال بالإيميل\"","بيفتح تطبيق الإيميل برسالة جاهزة. لو الخانة فاضية بيقولك اكتب اقتراحك الأول."],["زرار \"إرسال بالواتساب\"","بيفتح شات واتساب مع المطوّر وفيه اقتراحك مكتوب. لو الشات ما فتحش، الصق اللي اتنسخ في بحث واتساب. لو الخانة فاضية بيقولك اكتب اقتراحك الأول."],["▸ خامساً: الإعدادات",""],["تسجيل الدخول للمنصات (اختياري)","تلات أزرار دخول إنستجرام وفيسبوك وتيك توك، كل واحد بيفتح صفحة دخولها في تبويب المتصفح."],["مفتاح \"الوضع الليلي\"","بيبدّل المظهر بين الغامق والفاتح ويعيد فتح الشاشة."],["مفتاح \"التحميل عبر الواي فاي فقط\"","لو شغّال التحميل مش بيبدأ غير على الواي فاي."],["","خانة \"تحديد السرعة\" بالكيلوبايت في الثانية، وصفر معناه بدون حد، وزرار \"حفظ السرعة\"."],["\"عدد التحميلات معاً\"","زرار ناقص وزرار زائد بين 1 و5، والافتراضي 2."],["\"الدولة\"","قايمة تختار منها، وزرار \"حفظ الدولة\". بتأثر على موقع البحث في المتصفح المدمج."],["كارت إحصائيات","كام نزّلت النهاردة وفي الشهر وإجمالي."],["كارت أدوات","زرار \"استخراج صوت من فيديو\" بتختار فيديو من موبايلك وبيطلّع صوته ملف بصيغة إم فور إيه في الموسيقى. التحويل لإم بي ثري غير مدعوم."],["كارت التشخيص","زرار \"فحص ذاتي\" بيفحص التحميل ويفتح السجل. زرار \"عرض السجل\" بيفتح سجل الأخطاء، وفيه \"نسخ السجل\" و\"مسح\" و\"إغلاق\". لو في مشكلة ابعت صورة السجل."],["كارت تحديث التطبيق","بيكتب نسختك الحالية. زرار \"التحقق من التحديث\" بيشوف لو في نسخة أحدث. لو لقى يتحول الزرار لفتح صفحة التطبيقات عشان تنزّل النسخة الجديدة. لو النت مش شغال بيكتب إنه تعذّر التحقق ويفتح صفحة التطبيقات."],["كارت مشاركة التطبيق","\"مشاركة ملف التطبيق\" بيبعت الملف نفسه، و\"مشاركة نص عن التطبيق\" بيبعت رسالة تعريفية."],["كارت عن التطبيق","الإصدار واسم المطوّر وملاحظة إن تحمّل بس اللي ليك حق فيه وإن تحميل المنصات تجريبي وممكن يتوقف. زرار \"نسخ اسم المستخدم\" بينسخ معرّف واتساب المطوّر للحافظة. وزرار \"تواصل معي على واتساب\" بيفتح شات واتساب مع المطوّر، ولو ما فتحش الصق اللي اتنسخ في بحث واتساب."]],"warn":"","pdf":"downloader.pdf","pdfname":"الشرح - صقر تحميل.pdf","video":"video/downloader-guide.mp4","videoLabel":"▶ شاهد فيديو الشرح"},"send":{"tag":"صقر وصلة بينقل الملفات بين الموبايل والتابلت من غير إنترنت ولا كابل، بالهوت سبوت ورمز سري. التابلت بيفتح صفحة في كروم وينزّل منها أو يرفع للموبايل.\nمناسب لأي حد عايز يبعت صور وفيديوهات وملفات كبيرة بين جهازينه بسرعة وأمان.","what":"","net":"مش محتاج إنترنت. بيشتغل على الهوت سبوت بين الجهازين.","n":12,"start":[],"screens":[],"buttons":[["","الشاشة كلها صفحة واحدة بتنزل لتحت، من فوق لتحت:"],["الهيدر","اسم صقر وصلة وتحته \"نقل الملفات بين الجوال والتابلت\"."],["▸ الخطوة 1: اختار الملفات",""],["زرار \"اختار الملفات\"","بيفتح منتقي الملفات وتختار أي عدد. بيقولك كام ملف اتضاف. التابلت مش هيشوف غير اللي تختاره هنا."],["سطر \"الإجمالي\"","عدد الملفات وحجمها الكلي."],["قايمة الملفات","كل ملف باسمه وحجمه، وعليه علامة \"اتنزّل\" لو التابلت نزّله."],["علامة الإكس جنب كل ملف","بتشيله من القايمة."],["زرار \"مسح القائمة\"","بيشيل كل الملفات من القايمة. الملفات نفسها على موبايلك ما بتتأثرش."],["▸ الخطوة 2: شغّل الهوت سبوت",""],["شرح","شغّل الهوت سبوت من الموبايل ووصّل التابلت بواي فاي الموبايل. مش لازم إنترنت."],["زرار \"افتح إعدادات الهوت سبوت\"","بيفتح إعدادات الهوت سبوت. لو الجهاز مش بيدعم بيفتح إعدادات الشبكة، ولو مش ده كمان بيقولك افتحه من الإعدادات."],["▸ الخطوة 3: ابدأ المشاركة",""],["زرار \"ابدأ المشاركة\"","بيشغّل المشاركة. لو ما اخترتش ملفات بيقولك اختار ملفات الأول. لو ما اشتغلتش بيقولك وقّف التطبيق وافتحه تاني."],["لما تشتغل","بتظهر \"المشاركة شغّالة\" وخانة فيها الخطوة 4: على التابلت افتح كروم واكتب الرابط اللي ظاهر."],["رمز سري كبير من أرقام","التابلت بيطلبه عشان يدخل، وبيتغير كل مرة."],["","عنوان الرابط (وتحته اسم الشبكة). تحته زرار \"انسخ الرابط\" بينسخ العنوان."],["رمز كيو آر","لو التابلت بيعرف يمسحه بالكاميرا بيدخل مباشرة."],["أثناء النقل","سطر إرسال أو استقبال باسم الملف والنسبة والسرعة والوقت المتبقي. وسطر الإجمالي: كام اتبعت وكام اتستقبل وعدد الملفات."],["","لو الموبايل مش متوصّل بأي شبكة بيقولك ارجع للخطوة 2."],["زرار \"وقّف المشاركة\"","بيوقف المشاركة."],["▸ اللي جالك من التابلت",""],["","قايمة الملفات اللي اتستقبلت. بتدوس على أي ملف يفتح. بتتحفظ في مجلد التحميلات داخل مجلد \"وصلة\"."],["زرار \"فتح الملفات المستلمة\"","بيفتح قايمة التحميلات."],["▸ استقبال الملفات من التابلت",""],["مفتاح \"السماح للتابلت يرفع ملفات للجوال\"","لو مقفول التابلت مش هيقدر يرفع."],["▸ رسائل ونصوص بين الجهازين",""],["خانة \"اكتب هنا\" وزرار \"ابعت للتابلت\"","بيظهر النص أو الرابط في صفحة التابلت. لو المشاركة مقفولة بيظهر لما تبدأها."],["","تحتها الرسائل اللي جت من التابلت. بتدوس على رسالة فتتنسخ."],["▸ سجل النقل",""],["يظهر لو في نقل حصل","آخر 15 عملية، كل واحدة مكتوب إنها اتبعتت أو اتستلمت واسم الملف."],["▸ شارك التطبيق",""],["زرار \"مشاركة التطبيق\"","بيبعت ملف صقر وصلة نفسه لأي حد تختاره."],["▸ تحديث التطبيق",""],["","نسختك الحالية وزرار \"التحقق من التحديث\". لو في نسخة أحدث يتحول الزرار لفتح صفحة التطبيقات عشان تنزّل النسخة الجديدة. لو النت مش شغال بيفتح صفحة التطبيقات."],["▸ اقتراحات / تواصل معي",""],["زرار \"ابعتلي إيميل\"","بيفتح تطبيق الإيميل برسالة جاهزة."],["زرار \"كلمني واتساب\"","بيفتح شات واتساب مع المطوّر، وبينسخ معرّفه للحافظة، ولو الشات ما فتحش الصق اللي اتنسخ في بحث واتساب. لو واتساب مش مثبت بيقولك."],["آخر الشاشة سطر أمان","النقل بين جهازينك بس، من غير إنترنت وبرمز سري، واستخدم هوت سبوت بباسورد."],["▸ صفحة التابلت (اللي بتفتحها في كروم)",""],["خانة رمز","بتكتب الرمز السري وتضغط \"دخول\"."],["بعد الدخول","قايمة الملفات اللي على الموبايل. ضغطة على أي اسم بتنزّله."],["زرار \"تنزيل الكل\"","بينزّل كل الملفات واحد ورا التاني بفاصل ثانية وكسر."],["لو الموبايل سامح بالرفع","زرار اختيار ملفات، وزرار \"رفع للجوال\" بيبعتها لموبايلك."],["خانة رسالة وزرار \"ابعت للجوال\"","بيبعت نص أو رابط للموبايل. وتحتها الرسائل اللي جت منه."],["","شريط تقدم صغير بيظهر أثناء أي نقل."]],"warn":"","pdf":"send.pdf","pdfname":"الشرح - صقر وصلة.pdf","video":"video/wasla-guide.mp4","videoLabel":"▶ شاهد فيديو الشرح"},"game":{"tag":"محجر صقر لعبة محاكاة معدات ثقيلة ثلاثية الأبعاد بتشتغل من غير نت، فيها قلابات وحفار ولودر وبلدوزر ودبابة وعربيات وجرار، في محجر مفتوح تتحرك فيه بحرية.\nمعمولة لأي حد بيحب يسوق المعدات ويشتغل ويكسب فلوس ويطور معداته، من غير إعلانات.","what":"","net":"بتشتغل من غير نت. النت بيتستخدم بس عشان تفتح صفحة التحميل.","n":0,"start":[],"screens":[],"buttons":[["▸ أ) القائمة الرئيسية (أول ما تفتح اللعبة)",""],["كمّل من حيث ما وقفت","بتحمّل آخر حفظ وترجعك لمكانك. بتظهر بس لو في لعبة محفوظة."],["لعبة جديدة","بتبدأ من الأول (بتظهر مع زر الكمّل). لو مفيش حفظ بيظهر مكانهم زر ابدأ اللعب."],["المهام","بتفتح اللعبة وتعرض شاشة المهام والعقود."],["الإعدادات","بتفتح كل الإعدادات (اتشرحت تحت)."],["شارك اللعبة","بتفتح قائمة المشاركة في التليفون وترسل ملف اللعبة لصحابك. لو الجهاز مش بيدعم المشاركة بتظهر رسالة تقولك تبعت الملف بنفسك من الملفات."],["صفحة تنزيل أحدث نسخة","زر التحديث. بيفتح صفحة التنزيل في المتصفح، وتنزّل منها الملف الجديد وتثبّته فوق القديم من غير ما تفقد حاجة. لو معرفش يفتح المتصفح بينسخ اللينك ويقولك تلصقه. الرسالة اللي تحت الزر بتقولك إيه اللي حصل. الصفحة دي هي صفحة التنزيل نفسها. ملحوظة: اللعبة مش بتحدّث نفسها لوحدها، التحديث يدوي من الصفحة."],["مساعدة","شاشة شرح سريع للتحكم."],["عن اللعبة وللتواصل","شاشة فيها اسم صاحب اللعبة واليوزر بتاع التواصل، وتحتها ثلاث أزرار: انسخ اليوزر (بينسخه للحافظة)، وتواصل على واتساب (بينسخ اليوزر وبيفتح واتساب لو متاح، وتدوّر على اليوزر جواه)، وشارك اللعبة. وزر رجوع."],["▸ ب) شاشة اللعب: الشاشة من فوق لتحت",""],["فوق على اليمين صف أزرار","معدات (بيفتح صف اختيار المعدة بشكلها، دوس على أي معدة تركبها)، كابينة (بيبدّل بين كاميرا الكابينة من جوه والكاميرا من بره)، كاميرا (بيلف على خمس زوايا للكاميرا)، أنوار (بيشغل ويطفي الأنوار)، تشغيل (بيشغل ويطفي الماتور)، خريطة، أدوات (بيفتح كل الأدوات)، قائمة (الإيقاف المؤقت)."],["يسار فوق","عداد السرعة والدوران ومؤشر الجير ورقم السرعة. تحتهم شرايط: الوقود والحرارة والصيانة والإطارات والحمولة. وفيه خريطة صغيرة مدورة بعلامات العقود والأماكن."],["الجير","أزرار P وR وN وD على الجنب. P ركنة، R رجوع، N فاضي، D تقدّم. شغّل الماتور الأول وبعدين اختار D."],["عجلة القيادة","بتسحبها بصباعك تلف. جنبها زرين سهم شمال وسهم يمين لو اخترت التحكم بالأزرار."],["الدواسات","البنزين على اليمين، الفرامل على الشمال. بتتحكم في قوة الضغط بمكان صباعك على الدواسة. وفي دواسة كلاتش تظهر لو الكلاتش يدوي."],["بوق","زر البوق بيزمّر طول ما إنت ضاغط."],["ذراعين العصيّات (للودر والحفار والبلدوزر وغيرهم)","العصايتين على الجنب بتحرك الذراع والجردل والصندوق حسب المعدة، فوق وتحت. وفي جويستيكين للحفار واللودر للتحكم بالدوران والذراع."],["حفار فقط","سلايدر قوة الهيدروليك (رقم من 0 لـ 100) بيقلل قوة الحركة. بيتحفظ لوحده."],["دبابة","زر النار بيضرب القذيفة، وزر الرشاش بيطلق الرشاش بسرعة، وزر التبديل (سهمين) بيغيّر نمط الرشاش بين طلقة وطلقة ورا بعض."],["","زر الباب والنزول للمشي موجود في الأدوات (تحت)."],["▸ ج) قائمة الأدوات (زر أدوات): كل زر بيشتغل بدوسة",""],["▸ عربية وحركة:",""],["ماسحات","بتلف على بطيء وسريع وإيقاف."],["الباب","بيفتح ويقفل باب المعدة."],["الشباك","بينزّل ويرفع الشباك."],["نزول/ركوب","بتنزل من المعدة وتمشي على رجليك، ولما تقرّب من معدة تانية بتركبها."],["قفل","بيقفل ويفتح المعدة."],["فرامل يد","بتشغل وتفك فرامل اليد."],["دفع ثنائي أو رباعي","بيبدّل نظام الدفع في العربيات اللي بتدعمه (مش في المعدات اللي بجنازير)."],["قفل الدفرنس","بيقفل التفاضل لطلوع الأماكن الصعبة."],["فرامل الموتور","بتبطّأ العربية من غير ما تدوس فرامل."],["ارتفاع العربية","بيغيّر ارتفاع العربية عن الأرض بين عادي وعالي وواطي."],["سحب عربية للورشة (ونش)","للونش بس، بيسحب عربية متعطلة."],["نوع الجير","بيبدّل بين أوتوماتيك ونصف يدوي ويدوي."],["الكلاتش","أوتوماتيك أو يدوي."],["التوجيه","بيبدّل المساعد الأوتوماتيك للتوجيه."],["ثبات السرعة","بيثبّت السرعة الحالية."],["تسوية الأرض","للبلدوزر واللودر والحفار، بيخلي الأداة تسوّي الأرض وانت ماشي."],["فصل المقطورة","بيفصل المقطورة عن الجرار أو الراس. لو مش فاصل بيقولك ترجع ببطء لخطاف المقطورة."],["لمبة تحذير","لمبة الطوارئ البرتقالي."],["إشارة شمال وإشارة يمين وإنذار","الإشارات والهازارد."],["","نور عالي."],["▸ الوقت والجو والتصوير:",""],["ليل/نهار","بيقفز بالوقت لأقرب فترة (صبح، ضهر، مغرب، ليل)."],["الطقس","بيلف على صافي ومطر وضباب وتراب."],["نوم/راحة","بيقدّم الوقت ست ساعات."],["وضع الصور","بيخفي الأزرار عشان تصوّر، ودوسة مزدوجة على الشاشة بترجّعهم."],["كاميرا سينمائية","كاميرا بتتحرك لوحدها حوالين المعدة، وبتتقفل بدوسة مزدوجة."],["اختار معدة","نفس زر معدات فوق."],["استرجاع/وينش","لو المعدة اتقلبت أو اتعطلت بيسحبها ويرجّعها."],["▸ الشغل والفلوس:",""],["ورشة تطوير","شاشة تطوير المعدات."],["تحديات بوقت","قايمة تحديات بوقت: نقل 30 متر مكعب في سبع دقايق، سباق لمحطة الوقود، طلوع القمة، ركنة دقيقة، رجوع لمكان محدد، ومسار أعمدة بالتعرج. وفيها تحديين جداد: لمس 5 أهداف بسن الجردل (للحفار واللودر، 100 ثانية، 1000 جنيه)، وهدم حيطة من 32 طوبة بالمعدة (تكسب لما 80% منها يقع، 120 ثانية، 1200 جنيه)."],["جراج (ترقية بالفلوس)","شاشة شراء ترقيات للمعدات بالجنيه."],["تحميل/تنزيل على المقطورة","بتقرّب من مقطورة وتدوس الزر فتتحمّل المعدة عليها، ودوسة تانية تنزّلها. المقطورة المسطحة بتشيل لحد 7 طن (للعربيات الخفيفة)، والمقطورة اللوبد الصفرا التقيلة (بتتسحب بالتريلا) بتشيل لحد 95 طن: حفار ولودر وبلدوزر. المعدات التقيلة بتتحط في وضع نقل لوحده وترجع لوضعها لما تنزل. الجرارات وعربيات السحب مش بتتحمّل. المقطورة بما عليها بتتحفظ مع اللعبة وترجع زي ما كانت."],["مطرقة هيدروليك","للحفار، بيبدّل الجردل بمطرقة تكسر الصخر."],["كشاف الشغل بالليل","بيشغل ويطفي كشاف الشغل."],["اسم على المعدة","بتكتب اسم يظهر فوق المعدة."],["إدارة الموقع","مستوى ودفتر ميزانية وشهادات تفتح معدات."],["تفجير صخرة","بيحط تفجير في صخرة قدامك بتكلفة 300 جنيه."],["ريموت الرافعة","بتتحكم في الرافعة عن بعد لتحميل الحمولة."],["سحب للورشة","بيسحب معدتك للورشة بعد عطل."],["إسعاف وصيانة سريعة","بتصلّح بسرعة بتكلفة 150 جنيه."],["إنجازات","شاشة الإنجازات والأرقام القياسية (المسافة، أعلى سرعة، التفريغ، أفضل وقت، النقط)."],["","مساعدة."],["تدريب","بيشغل التدريب خطوة بخطوة: تشغيل الماتور، تتحرك، تروح للمحجر، تحمّل، توصّل، تفرّغ، تقبل عقد وتخلّصه، وبتاخد 600 جنيه في الآخر. بيشتغل لوحده أول مرة، وفي زر تخطي."],["▸ د) شاشة الخريطة",""],["","زر تكبير وزر تصغير، مكاني بيرجّع الخريطة عليك، مسح الدبوس بيشيل الدبوس. اسحب الخريطة تحرّكها، ودوسة على أي مكان بتحط دبوس بيوجّهك. زر رجوع."],["▸ هـ) الإيقاف المؤقت (زر قائمة)",""],["","الصوت شغال أو مقفول، الاهتزاز، واجهة مبسطة (بتخلي الأزرار قليلة بس: كابينة وكاميرا وخريطة وإيقاف)، كاميرا الشغل التلقائية (بتتابع المعدة والأداة وقت الشغل)، رجوع للعبة، وكل الإعدادات."],["▸ و) كل الإعدادات",""],["","الجودة (خمس درجات، والتغيير الكبير بياخد مفعول بعد إعادة التشغيل)، الجير، الكلاتش، التوجيه، التحكم (عجلة أو أزرار أو ميل التليفون)، الوحدة (كم/س أو ميل/س)، الصوت (كتم، نص، عالي، أقصى)، المرور (شغال أو مقفول)، كاميرا الكابينة (مع العربية أو ثابتة على العالم)، قفل البوكس (العصا شمال أو يمين)، عصي الحفار (ثلاث أنماط)، ذراع اللودر (فوق رفع أو ورا رفع)، يد تحكم (شغالة لو موصولة أو مقفولة)، تصويب الدبابة (عادي أو معكوس)، تحكم الجنازير (ذراعين أو عجلة)، الكابينة بالصور الحقيقية (شغالة أو مقفولة فتظهر كابينة ثلاثية الأبعاد)."],["","تحت: رجّع الإعدادات للافتراضي (بتدوس مرتين للتأكيد وبعدها اللعبة بتعيد التشغيل وترجعك لمكانك)، المهام، حفظ، شارك اللعبة، للتواصل، تظبيط الكابينة (بتضبط مكان الكاميرا جوه الكابينة)، القائمة الرئيسية (بتحفظ وترجع للقائمة)، كمّل."],["▸ ز) شاشة المهام والعقود",""],["","فوق: المهام الثابتة، الحالية متعلمة بالأخضر ونسبة التقدم بتتحسب لوحدها وأنت بتشتغل. تحتها العقود: كل عقد فيه وصف وفلوس وزر ابدأ. العقد بيحدد نقطة تحميل صفراء ونقطة تفريغ خضرا وسهم بيوصّلك. زر إلغاء العقد الحالي. العقود بتتجدد لوحدها لما تخلّص واحد، وفيها عقود مولّدة جديدة كل مرة."],["▸ ح) من غير نت",""],["","اللعبة كلها بتشتغل من غير نت: كل الموديلات والأصوات جوه الملف. النت مطلوب بس لزر صفحة التنزيل ولتنزيل نسخة جديدة. التقدم بيتحفظ لوحده كل 30 ثانية وكمان لما تطلع من اللعبة لشاشة التليفون الرئيسية."]],"warn":"","pdf":"game.pdf","pdfname":"الشرح - محجر صقر.pdf","video":"video/mahjar-guide.mp4","videoLabel":"▶ شاهد فيديو الشرح"},"qibla":{"tag":"تطبيق القبلة بيوريك اتجاه القبلة بالبوصلة، ومواقيت الصلاة الخمسة لأي مكان في مصر، من غير نت.\nمعمول لأي مسلم في مصر عايز يعرف يصلي في ميعاده من غير ما يلف ويدور، ومعاه كمان مصحف كامل وأذكار وتقويم هجري وتذكيرات.","what":"","net":"القبلة والمواقيت والأذان والقرآن والتفسير شغالين من غير نت. السماع بس هو اللي محتاج نت.","n":0,"start":[],"screens":[],"buttons":[["▸ [أول تشغيل: حدّد مكانك]",""],["حدّد مكانك","أول تشغيل: التطبيق بيسألك مكانك — «استخدم موقعي» أو «اختر من القايمة» (محافظة › مركز › قرية). ولو دُست «مش دلوقتي»، المواقيت بتتحسب للقاهرة وبيفضل مكتوب جنبها إنها مؤقتة لحد ما تحدد مكانك."],["▸ [الشاشة الرئيسية]",""],["فوق خالص","علم مصر وتاريخ اليوم بالهجري والميلادي."],["البوصلة","دايرة كبيرة فيها مؤشر الشمال وسهم ذهبي للقبلة. لو مفيش صلاحية حركة بتلاقي تحتها كلام «اضغط تفعيل البوصلة للبدء» وزر «تفعيل البوصلة» بيطلب من الجوال السماح باستخدام الحساس، وبعدها البوصلة بتلف مع حركتك."],["","فوق البوصلة علامة صغيرة بتقول دقة البوصلة (ممتازة أو متوسطة أو ضعيفة)، ولو ضعيفة بتظهر خطوات المعايرة: تشيل الجوال من الجراب، وتبعده عن المعادن، وتحركه في الهوا على شكل ٨."],["تحت البوصلة كرتين","«اتجاهك الحالي» و«زاوية القبلة من الشمال» بالدرجات، وتحتهما «مكانك» و«المسافة للكعبة» بالكيلومتر."],["","زر «تثبيت التطبيق على الموبايل» بيضيف التطبيق على شاشة الجوال كأيقونة تفتحه على طول."],["كارت المواقيت","الفجر والظهر والعصر والمغرب والعشاء، مع عدّاد للصلاة الجاية بيقول باقي كام ساعة ودقيقة، والصلاة الحالية بتتحدد بلون مختلف."],["","زر «تحديد موقعي بدقة» بياخد موقعك من الجوال ويحسب منه المواقيت والقبلة."],["زر «اختيار المكان» بيفتح ثلاث قوائم","المحافظة، بعدها المركز أو المدينة، بعدها القرية، وفيها خانة بحث بالاسم لو مش لاقي قريتك، وخانة تدخل فيها خط العرض وخط الطول بنفسك، وزر «اعتمد المكان»."],["","زر «جدول الشهر كامل» بيفتح جدول فيه كل أيام الشهر بالمواقيت الخمسة، مع زر تنزيل صورة الجدول وزر نسخ الجدول كنص."],["","زر «مشاركة صورة المواقيت» بيعمل صورة فيها مواقيت اليوم واسم المكان، تبعتها على واتساب أو أي تطبيق تاني."],["مفتاح «تشغيل الأذان تلقائيًا عند دخول الوقت»","لما يكون مفتوح الأذان بيشتغل لوحده في الميعاد."],["قائمة أصوات الأذان","١٨ صوت لمشايخ مختلفة، و٧ أصوات للصلاة على النبي، و٣ تكبيرات عيد، و٤ نغمات تنبيه. أي زر فيهم بيشغل الصوت على طول، وبيوقف أي صوت شغال، وعلامة صح على الصوت المختار."],["السبحة","خمس أذكار (سبحان الله، الحمد لله، الله أكبر، لا إله إلا الله، اللهم صل على سيدنا محمد) كل واحدة بعدّاد بيزيد مع كل ضغطة، وزر «تصفير» بيرجع العدّاد صفر."],["آخر الشاشة","«سياسة الخصوصية» بتفتح صفحة بتشرح إن التطبيق مبيجمعش بيانات."],["▸ [شاشة المصحف]",""],["فوق","كارت «ختمتي وورد اليوم» فيه شريط تقدم بالنسبة المئوية، وعدد الختمات اللي خلصتها، وآخر مكان وقفت عنده، وقائمة «هدفي» (ختمة في ٧ أو ١٥ أو ٣٠ أو ٦٠ أو ٩٠ يوم) أو تكتب عدد الأيام بنفسك، وبيقولك ورد اليوم كام صفحة وقرأت النهاردة كام صفحة."],["","زر «ابدأ ختمة جديدة» أو «كمّل ختمتي من حيث وقفت» بيفتح المصحف على آخر آية وقفت عندها، وزر «آخر ما قرأته» بيرجعك لنفس المكان."],["كارت «القراءة بدون إنترنت»","المصحف والتفسير جوه التطبيق وشغالين من غير نت من أول مرة، والكارت بيقولك محتاج تحمّلهم على الجوال ولا لأ، وزر «تحميل المصحف كاملًا بالتفسير» بيخزّن كل السور على الجوال مرة واحدة عشان تفتح بسرعة ومن غير نت."],["كارت «ألوان التجويد»","مفتاح لون لكل حكم (مد طبيعي، مد جائز، مد واجب، مد لازم، قلقلة، إخفاء، إخفاء شفوي، إدغام بغنة، إدغام بغير غنة، إدغام شفوي، إدغام متجانسين، إدغام متقاربين، إقلاب، غنة، همزة وصل، حرف لا ينطق، لام شمسية)."],["الأجزاء","٣٠ زر بأرقام الأجزاء، الضغط على أي جزء بيفتح المصحف عليه."],["خانة البحث","تكتب كلمة أو جزء من آية فبيجيبلك الآيات اللي فيها الكلمة، أو تكتب اسم سورة فبيجيبلك السورة."],["قائمة السور","١١٤ سورة، كل واحدة مكتوب جنبها مكية ولا مدنية وعدد الآيات والجزء."],["جوه القراءة","فوق زر «رجوع»، و«أ-» و«أ+» لتكبير وتصغير الخط، وزر «ألوان» بيشغل ويوقف تلوين التجويد، وقائمة تنقلك لأي جزء، وخانة رقم صفحة من ١ لـ ٦٠٤ وزر «اذهب»، وتحت أزرار «التالية» و«السابقة». وتقدر تسحب بإصبعك يمين وشمال لتقليب الصفحات."],["","الضغط على أي آية بيفتح لوحة تحت فيها نص الآية والتفسير الميسر، وأربع أزرار: «ختمت إلى هنا (ورد اليوم)» بيسجل الآية كآخر مكان وقفت عنده، و«نسخ الآية»، و«مشاركة كصورة» بيعمل صورة للآية، و«إغلاق»."],["كارت الاستماع","تختار القارئ (فيه بحث بالاسم وقائمة تخفي منها القراء اللي مش عايزهم)، والرواية، والسورة أو القرآن كامل، وأزرار تشغيل ووقف و«التالي» و«السابق»، وتقدر تحدد تبدأ من آية معينة أو جزء أو صفحة، وزر «اقرأ والتلاوة شغالة» بيمشي معاك في المصحف على حسب التلاوة، وزر «تحميل للاستماع بدون نت»."],["▸ [شاشة الأذكار]",""],["","خانة بحث في الأذكار."],["١٢ تصنيف","الصباح والمساء، النوم والاستيقاظ، المسجد والأذان، أذكار الصلاة، بعد السلام من الصلاة، الاستخارة والوتر، الوضوء، الخلاء والمنزل، اللباس، الطعام والصيام، السفر والركوب، الهم والكرب والدين."],["","زر «كل التصنيفات» بيفتح كل الأذكار مع بعض (١٣٢ ذكر)."],["جوه أي ذكر","النص كامل ومصدره، وجنبه زر عدّاد مكتوب فيه العدد المطلوب، وكل ضغطة بتنقص منه لحد ما يخلص الذكر."],["▸ [شاشة اليوم]",""],["آية اليوم","آية بتتغير كل يوم، وزر «افتح في المصحف» بينقلك للآية جوه المصحف، وزر «آية أخرى» بيجيب آية تانية."],["حديث اليوم","حديث من الأربعين النووية بيتغير يوميًا، وزر «حديث آخر»."],["التقويم الهجري","جدول الشهر بالهجري والميلادي، النقطة الذهبية على المناسبات (رأس السنة، عاشوراء، المولد، الإسراء، النصف من شعبان، رمضان، ليالي القدر، الفطر، عشر ذي الحجة، عرفة، الأضحى، التشريق) والنقطة الخضراء على الأيام البيض، وأزرار تنقل بين الشهور، وقائمة «تعديل التاريخ الهجري» (سالب يوم أو زايد يوم) لو دار الإفتاء أعلنت غير التقويم."],["رمضان والصيام","كام يوم باقي على رمضان أو إنت في أي يوم منه، والسحور لحد الفجر، واحتياطي الإمساك لو مفعّل، والإفطار مع المغرب، وعدّاد تنازلي للفجر أو للإفطار على حسب الوقت، ومفتاح «صمت النهاردة» بيسجل صيامك، وعدد أيام الصيام المسجلة آخر ٣٠ يوم."],["المناسبات القادمة","أقرب المناسبات وتواريخها وكم يوم باقي عليها."],["▸ [شاشة قضاء الصلوات]",""],["","لكل صلاة من الخمسة عدّاد فيه زر ناقص وزر زايد، تسجل بيهم الصلوات اللي عليك، والشاشة بتحسب المجموع تحت."],["كارت «إضافة دفعة»","تكتب عدد الأيام في خانة «عدد الأيام» وتضغط «أضف الأيام» فيضيف خمس صلوات عن كل يوم مرة واحدة، بدل ما تعد واحدة واحدة."],["▸ [شاشة أسماء الله الحسنى]",""],["","الـ٩٩ اسم بالتشكيل، وكل اسم تحته معناه بكلام بسيط."],["","خانة بحث بالاسم أو بالمعنى."],["▸ [شاشة الإعدادات] (من فوق لتحت)",""],["","١. الموقع والقبلة والمواقيت: زر «تحديد موقعي بدقة»، وقائمة «أو اختر يدويًا» فيها المحافظات والمدن، وخانة «احفظ المكان الحالي باسم» (تكتب مثلًا البيت أو الشغل) وزر «حفظ المكان الحالي»، وبعد كده تختار المكان المحفوظ بضغطة بدل ما تعيد الاختيار."],["","٢. اختيار المكان (محافظة › مركز › قرية): نفس الثلاث قوائم، مع بحث بالاسم وخانة إحداثيات يدوية وزر «اعتمد الإحداثيات»."],["","٣. معايرة البوصلة: زر «إظهار خطوات المعايرة»."],["","٤. اختيار المشايخ: قوائم بعلامات اختيار تخفي منها الأصوات اللي مش عايزها من قوائم الأذان والصلاة على النبي والتكبيرات."],["","٥. تكبيرات العيد: ثلاث تكبيرات وزر إيقاف."],["","٦. راحة العين وحجم الخط والتكبير: قائمة وضع راحة العين (متوقف، خفيف، متوسط، قوي)، ومفتاح تفعيله تلقائيًا من المغرب للفجر، وشريط حجم خط المصحف، وشريط تكبير التطبيق كله من ٨٠ لـ ٢٥٠ بالمئة، وتحته معاينة لنص بكلام القرآن."],["","٧. تواصل معي: زر واتساب بيفتح واتساب وينسخ اسم المستخدم عشان تلصقه في البحث، وجنبه زر «نسخ» وزر «فتح واتساب» على اسم المستخدم @ali_ahmed_2010_saqr، وزر البريد الإلكتروني بيفتح رسالة على بريد المطور."],["","٨. طريقة الحساب والتعديل: قائمة طريقة الحساب (الهيئة المصرية العامة للمساحة، رابطة العالم الإسلامي، أم القرى)، وقائمة مذهب العصر (الشافعي أو الحنفي)، وقائمة احتياطي الإمساك قبل الفجر، وأزرار ناقص وزايد لكل صلاة تعدل الميعاد دقيقة بدقيقة، وزر «إرجاع الافتراضي (مصر)» بيرجع كل حاجة زي ما كانت."],["","٩. الأذان والإقامة: مفتاح «تشغيل الأذان تلقائيًا عند دخول الوقت»، وقائمة صوت الأذان (فيها «تبديل تلقائي» بيغير المؤذن كل مرة)، وزر «سماع الأذان» وزر «سماع الإقامة»، وقائمة «الإقامة بعد الأذان بـ» (بدون إقامة أو من ١٠ لـ ٣٠ دقيقة)، وزر «إشعارات النظام» لتفعيل إشعارات الجوال."],["","١٠. لكل صلاة لوحدها: لكل صلاة اختيار (أذان كامل، إشعار صامت، اهتزاز فقط، من غير تنبيه)، ومفتاح «ساعات الهدوء» وقائمة من الساعة وإلى الساعة (افتراضي من ١١ بالليل لـ ٥ الصبح) بتخلي الإشعارات صامتة في الوقت ده."],["","١١. تذكير الصلاة على النبي: مفتاح تفعيل، وتكرار (كل ١٥ دقيقة أو ٣٠ أو ساعة أو ساعتين أو ٣ ساعات)، ومن الساعة وإلى الساعة، ومفتاح الصوت، ونوع الصوت، وزر «تجربة التذكير الآن»."],["","١٢. المظهر: الوضع (تلقائي حسب الجوال، داكن، فاتح)، ومفتاح «خلفية متحركة حسب وقت الصلاة»."],["","١٣. ضبط كلمات الأذان: بتختار صوت، وتضغط «ابدأ»، وتسمع، وكل ما تسمع أول كلمة في السطر بتضغط «بدأ السطر» عشان التطبيق يعرض كلمات الأذان على الشاشة في نفس توقيت الصوت، وزر «إيقاف»، وزر «مسح ضبط هذا الصوت»، وزر «نسخ كل الضبط»."],["","١٤. تشغيل الأذان والتنبيهات في الخلفية (في نسخة الأندرويد): أربع خطوات كل واحدة بعلامة صح أو خطأ وزر يفتح الإعداد المطلوب (فتح إعدادات الإشعارات، السماح بالعمل بدون قيود البطارية، فتح إعدادات المنبهات والتذكيرات، فتح إعدادات التشغيل التلقائي)، وزر «فتح صفحة معلومات التطبيق»، وزر «جرّب إشعارًا بعد دقيقة» بيبعتلك إشعار تجريبي بعد دقيقة تتأكد بيه إن التنبيهات شغالة والجوال مقفول."],["","١٥. عن التطبيق: زر «تحديث: تنزيل آخر نسخة» بيفتح صفحة التطبيقات على النت عشان تنزل أحدث نسخة وتثبتها فوق القديمة، ورقم النسخة، وزر «نسخ» وزر «فتح واتساب» على اسم المستخدم، ومصادر النص القرآني والتفسير والأذكار والأحاديث والأماكن والأصوات، ورابط سياسة الخصوصية."],["","١٦. تذكيرات العبادات: تنبيه قبل الأذان بدقائق، وسورة الكهف يوم الجمعة، وصيام الاثنين والخميس، وصيام الأيام البيض، وأذكار الصباح والمساء، وأذكار النوم، وتذكير قيام الليل في الثلث الأخير."],["","١٧. مشاركة التطبيق: زر «مشاركة ملف التطبيق» في نسخة الأندرويد بيبعت ملف التطبيق نفسه لأي حد على واتساب أو بلوتوث أو غيره، والمستلم يفتحه ويثبته. وفي نسخة المتصفح الزر بيبقى «مشاركة الرابط»."]],"warn":"","pdf":"qibla.pdf","pdfname":"الشرح - بوصلة القبلة والأذان.pdf","video":"qibla-v27-guide.mp4","videoLabel":"▶ شاهد فيديو الشرح"}},"bytes":{"apk/qibla-v27.apk":94862682,"https://github.com/alimostafa2000nn-code/saqr-apps/releases/download/v1/quarry-saqr-52.apk":85521580,"saqr-meter-2.1.apk":1120714,"saqr-downloader-6.1.apk":643752,"saqr-send-2.1.apk":537069,"saqr-mic-1.3.apk":197433,"saqr-walkie-1.3.apk":205625,"saqr-remote-1.3.apk":242567,"saqr-cast-1.3.apk":254777},"featured":{"appId":"qibla","badge":"جديد","title":"إيه الجديد في النسخة 27","changes":["شاشة اختيار المكان في أول تشغيل — عشان المواقيت تبقى لمكانك إنت مش القاهرة.","المواقيت: بعد العشاء «القادمة» بقت «الفجر (بكرة)» بدل ما كانت بتقول فجر النهاردة.","كارت «صليت اليوم» بقى «من خمس» بالكلمة، بدل رقم ٥ اللي كان بيتقري صفر على الخط الصغير.","سطر «إذن الموقع مرفوض» مش بيظهر لو عندك مكان محفوظ.","تاب «الإعدادات» اتظبط — كان بيتقص على الشاشات الضيقة.","أيقونة «مكتبة الأحاديث» بقت كتاب بدل ما كانت أيقونة الإعدادات.","رقم النسخة في «عن التطبيق» بقى متزامن مع النسخة اللي مكتوبة فوق.","توحيد حساب التاريخ الميلادي في دالة واحدة (كان ٣ دوال مختلفة)."],"note":"لو لسه على نسخة قديمة من الصفحة، هتلاقي كمان: مكتبة الأحاديث (البخاري ومسلم كاملين)، ومنبه الفجر اللي بيشتغل حتى لو الموبايل على الصامت، وإصلاح تقطيع الفيديو."}};</script>
+<script>/* ---------- صقر: صفحة التطبيقات ----------
+   بنية: بيانات (SITE) ← عرض (render*) ← تفاعل (openApp/playVideo/openPdf)
+   كل شيء بيقرأ من SITE، فمفيش كارت أو زرار مكتوب بالإيد. */
 (function () {
-  var MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
-  /* مقاسات ملفات التنزيل بالبايت — المفتاح هو مسار الـAPK زي ما هو في versions.json */
-  var BYTES = {
-    'apk/qibla-v27.apk': 94862682,
-    'https://github.com/alimostafa2000nn-code/saqr-apps/releases/download/v1/quarry-saqr-52.apk': 85521580,
-    'saqr-meter-2.1.apk': 1120714,
-    'saqr-downloader-6.1.apk': 643752,
-    'saqr-send-2.1.apk': 537069,
-    'saqr-mic-1.3.apk': 197433,
-    'saqr-walkie-1.3.apk': 205625,
-    'saqr-remote-1.3.apk': 242567,
-    'saqr-cast-1.3.apk': 254777
-  };
+  'use strict';
 
-  var GUIDES_INLINE = {"mic":{"tag":"بتتكلم في الموبايل وصوتك يطلع من سماعة البلوتوث أو السلك.\nنسخة 1.3 فيها إصلاحات في الصوت وفي التشغيل في الخلفية.","what":"بياخد صوتك من ميكروفون الموبايل ويطلّعه على طول من سماعة بلوتوث أو سلك أو USB، وبيغيّر شكل الصوت قبل ما حد يسمعه. نسخة 1.3 فيها تعديلات في الكود: التسجيل بقى بمعدل صوت الموبايل نفسه، والتسجيل والتشغيل بقوا على مرحلتين منفصلتين علشان يقل التقطيع واللخمة، ومحرك الصوت اتنقل جوه خدمة النظام علشان الميكروفون يفضل شغال لو قفلت الشاشة أو فتحت تطبيق تاني، مع إشعار ثابت زرار الإيقاف فيه بيوقف الصوت فعلًا. دي تعديلات كود اتكتبت واتبنت، بس نتيجتها على موبايل حقيقي لسه متأكدناش منها.","net":"يشتغل من غير إنترنت. الإنترنت بس لزرار «تحديث التطبيق».","n":11,"start":["وصّل سماعة بلوتوث أو سلك قبل ما تبدأ.","دوس «حدّث القايمة» واختار السماعة من «الصوت يطلع في».","دوس الزرار الكبير واتكلم، وظبّط الصوت وانت شغال.","لو عايز تسجّل، دوس «سجّل».","الشاشة لو قفلت أو خرجت من التطبيق، الميكروفون المفروض يفضل شغال (تعديل 1.3)."],"screens":[["الشاشة الرئيسية","الزرار الكبير، حالة الميكروفون، اختيار السماعة، شكل الصوت، المفاتيح، عدّاد المستوى، الأصوات السريعة، التسجيل، وأزرار الصفحة."],["دليل الاستخدام","خطوات مرقّمة بتظهر أول مرة، وتفتحها تاني من زرار «!»."],["نافذة الإرسال","بتظهر لما تدوس «ابعت التسجيل» وتختار التطبيق."]],"buttons":[["ابدأ / وقّف (الزرار الدايرة الكبير)","بيكتب «ابدأ» وهو واقف و«وقّف» وهو شغّال. دوسة تشغّل نقل صوتك للسماعة ودوسة توقّفه. تحته سطر بيقول المتوصل دلوقتي (بلوتوث أو سلك أو سماعة الموبايل)، وبعده شريط مستوى الصوت وسطر الحالة: «واقف» أو «شغال، اتكلم». لو الميكروفون مكتوم بيكتب «الميكروفون مكتوم»."],["التشغيل في الخلفية (جديد في 1.3)","محرك الصوت بقى جوه خدمة النظام، فقفل الشاشة أو الخروج من التطبيق مش المفروض يوقف الميكروفون. طول ما هو شغال هتلاقي إشعار «صقر ميكروفون» فوق، وزرار الإيقاف في الإشعار بيوقف الصوت والتسجيل فعلًا."],["الصوت في 1.3","التسجيل بقى بمعدل صوت الموبايل نفسه، والتسجيل والتشغيل على مرحلتين منفصلتين علشان يقل التقطيع واللخمة. لو لقيت تقطيع لسه موجود، جرّب سماعة سلك الأول."],["الصوت يطلع في:","قايمة اختيار السماعة: «تلقائي (اللي متوصل)»، بلوتوث (هيدست أو LE)، «سماعة سلك»، «سماعة الموبايل». لو اخترت سماعة الموبايل بيحذّرك من الصفير."],["حدّث القايمة (بعد توصيل سماعة)","دوسه بعد ما توصّل سماعة جديدة عشان تظهر في القايمة."],["شكل الصوت (12 شكل)","عادي، طفل، راجل تخين، ست، هيليوم، روبوت، وحش، فضائي، صدى، عملاق، ولد صغير، عجوز. التغيير فوري، والتطبيق بيفتكر آخر شكل."],["مستوى الصوت (سلايدر)","بيعلّي صوتك في السماعة ويوطّيه."],["بَصّ (جهير) (سلايدر)","بيخلّي الصوت أعمق وأتخن."],["رفيع (وضوح) (سلايدر)","بيخلّي الصوت أوضح وأرفع."],["صدى (إحساس قاعة) (سلايدر)","بيضيف صدى لصوتك."],["حدة الصوت (تعديل دقيق) (سلايدر)","بيرفع طبقة صوتك أو ينزّلها شوية صغيرة."],["إلغاء الضوضاء (مفتاح)","بيقلّل دوشة المكان."],["كتم الميكروفون (مفتاح)","بيسكّتك من غير ما تقفل التطبيق."],["شريط مستوى الصوت","شريط مقسّم بيتحرك مع قوة صوتك."],["أصوات سريعة (اضغط مع الاستمرار)","ستة أزرار: سارينة، كلاكس، جرس، طبلة، تصفيق، صفارة. الصوت شغّال وإنت ماسك الزرار وبيقف لما تسيبه."],["سجّل / وقّف التسجيل","زرار واحد: «سجّل» بيبدأ تسجيل صوتك (لازم الميكروفون شغّال)، وبعدها بيبقى «وقّف التسجيل». بيعرض «اتسجل … ثانية»، ولو الحفظ فشل بيقول «فشل الحفظ»."],["شغّل التسجيل","بيسمّعك التسجيل. لو مفيش تسجيل بيقول «مفيش تسجيل»."],["ابعت التسجيل","بيفتح قايمة التطبيقات وتبعت التسجيل كملف صوت."],["زرار «!»","جنب كل قسم، بيفتح شرح للقسم ده."],["دليل الاستخدام","بطاقة فوق بخطوات التشغيل."],["تواصل معي: واتساب وGmail","زرارين من غير ما يظهر رقم أو اسم."],["تحديث التطبيق","بيسأل صفحة التطبيقات عن نسخة أحدث؛ لو فيه بيعرض «نزّل»، ولو لا بيقول «أنت على آخر نسخة»."],["شارك التطبيق (APK)","بيبعت ملف التطبيق لأي تطبيق تاني."],["سطر الإصدار","«صقر قيادة • الإصدار» ورقم النسخة المركّبة."]],"warn":"استخدم سماعة خارجية. لو الصوت طلع من سماعة الموبايل هيحصل صفير.","pdf":"mic.pdf","pdfname":"الشرح - صقر ميكروفون.pdf","video":"video/mic-guide.mp4","videoLabel":"▶ شاهد فيديو الشرح"},"walkie":{"tag":"لاسلكي بين موبايلات كتير على نفس القناة، من غير إنترنت.\nنسخة 1.3 فيها إصلاحات في الخلفية والبحث والشبكة.","what":"بيحوّل الموبايلات اللي على نفس الواي فاي أو الهوت سبوت أو البلوتوث لاسلكي واحد: كل الأجهزة على نفس رقم القناة تسمع بعض. نسخة 1.3 فيها تعديلات في الكود: محرك اللاسلكي اتنقل جوه خدمة النظام علشان يفضل شغال والشاشة مقفولة، والبحث عن قناة فيها أجهزة بقى 3 ثواني بدل حوالي 25، والتطبيق بيجدّد الاتصال لوحده لو الشبكة اتغيرت، وبيقولك بوضوح لو الشبكة نفسها بتمنع الأجهزة تشوف بعض. دي تعديلات كود لسه متجربتش على موبايلات حقيقية.","net":"مش محتاج إنترنت. محتاج واي فاي أو هوت سبوت واحد بين الأجهزة، أو بلوتوث لجهازين.","n":13,"start":["وصّل الموبايلات على نفس الواي فاي أو هوت سبوت واحد.","اختار نفس رقم القناة على الكل.","دوس الزرار الكبير واتكلم، وسيبه لما تخلص.","الشاشة لو قفلت المفروض إن اللاسلكي يفضل شغال (تعديل 1.3)."],"screens":[["شاشة التوصيل","طريقة التوصيل وأزرار البحث والاتصال والفصل وحالة الشبكة."],["الشاشة الرئيسية","القناة، اللي في القناة، الزرار الكبير، المفاتيح، وشكل الصوت."],["الرسايل","شات بسيط على القناة."]],"buttons":[["طريقة التوصيل","اختيارات: تلقائي، هوت سبوت، واي فاي دايركت، بلوتوث."],["هوت سبوت: أنا الهوست / أنا الكلاينت","واحد يدوس «أنا الهوست (افتح الهوت سبوت)» والتاني «أنا الكلاينت (وصّل بيه)». وفيه زرارين: افتح الهوت سبوت من الإعدادات، وافتح الواي فاي من الإعدادات."],["واي فاي دايركت: ابحث / اتصل / فصل","موبايل لموبايل من غير راوتر. «ابحث» يدوّر على الأجهزة، اختار جهاز، «اتصل» يبعت الطلب والتاني يوافق، و«فصل» يقفل. لو الموبايل مش بيدعمه بيقول كده."],["القناة (الاتنين لازم يختاروا نفس الرقم)","اختار من 1 لـ 99، والموبايلين لازم على نفس الرقم."],["قنوات سريعة","أزرار 1 و3 و5 و10 و20، والمختارة منوّرة، والتطبيق بيفتكر آخر قناة."],["دوّر على قناة فيها أجهزة","بيسمع 3 ثواني وبيعرف أنهي قناة فيها أجهزة وينقلك عليها لوحده. لو مالقاش أجهزة بيقولك."],["الجروب — كذا جهاز على نفس القناة","شرح: كل الأجهزة على نفس القناة تسمع بعض وواحد بس بيتكلم. تحته عدد الأجهزة في القناة، وسطر «آخر واحد اتكلم»."],["اضغط واتكلم (الزرار الكبير)","اضغط واتكلم وسيبه لما تخلص. بيكتب: «اضغط واتكلم» وهو جاهز، «بتتكلم...» وإنت بتتكلم، «حد بيتكلم» أو «استنى» لو حد تاني بيتكلم."],["اتكلم من غير ما تمسك (دوسة تشغّل ودوسة توقّف)","مفتاح: دوسة تبدأ وتانية توقف."],["اتكلم لوحدك (VOX): يبعت لوحده لما تبدأ تتكلم","مفتاح: يبدأ الإرسال لما تتكلم."],["رنّ عليه","بيبعت رنّة للأجهزة على القناة."],["توصيل بالبلوتوث (اختياري)","«اتصل» تختار جهاز مقترن، و«استنى اتصال» عشان التاني يتصل بيك لمدة 60 ثانية، و«فصل». جهازين بس."],["رسائل نصية","اكتب رسالة واضغط «ابعت» وهتوصل للقناة. قبل أول رسالة بيكتب «مفيش رسايل لسه»."],["ابعت سجل المحادثة","بيشارك سجل الرسايل لأي تطبيق."],["طوارئ SOS","بيسأل «إرسال نداء طوارئ؟» وتختار «ابعت» أو «إلغاء». النداء بيرن إنذار عالي على الأجهزة القريبة، والمستلم يدوس «تمام»."],["شكل صوتك عند اللي بيسمعك","اختيار شكل الصوت."],["إلغاء الضوضاء","بيقلّل الدوشة."],["ارتفاع صوتك (سلايدر)","قوة صوتك عند السامع."],["صوت اللي بيكلمك (سلايدر)","قوة صوت الناس عندك."],["صافرة آخر الكلام (مفتاح)","نغمة بتقول لللي بيسمعك إنك خلصت."],["اهتزاز لما حد يبدأ يتكلم (مفتاح)","الموبايل يهتز لما حد يبدأ كلام."],["أزرار تحت","دليل الاستخدام، تواصل معي (واتساب وGmail من غير رقم أو اسم)، تحديث التطبيق، شارك التطبيق (APK)."],["التشغيل في الخلفية (جديد في 1.3)","محرك اللاسلكي بقى جوه خدمة النظام، فقفل الشاشة أو فتح تطبيق تاني مش المفروض يوقفه. هتلاقي إشعار «صقر لاسلكي» فيه زرار «إيقاف» بيوقف الصوت والشبكة فعلًا."],["لو مفيش أجهزة ظاهرة (جديد في 1.3)","لو فيه شبكة بس مفيش أجهزة ظاهرة بعد 12 ثانية، بيقترح تقفل «عزل الأجهزة» (Client Isolation) في إعدادات الهوت سبوت أو تستخدم واي فاي دايركت."],["لو رفضت إذن الميكروفون (جديد في 1.3)","بيقولك بوضوح إنه مش هيبعت صوتك لحد ما توافق على الإذن."],["لو الشبكة اتغيرت (جديد في 1.3)","لو الواي فاي اتغيّر أو الهوت سبوت قطع ورجع، التطبيق بيجدّد الاتصال لوحده ويكتب «الشبكة اتغيرت، بجدّد الاتصال»."]],"warn":"الواي فاي دايركت مش في كل الموبايلات، ولو مش مدعوم التطبيق هيحوّلك للهوت سبوت. مفيش تشفير على القناة. ولو الشبكة نفسها بتمنع الأجهزة تشوف بعض (عزل الأجهزة)، مفيش حل من جوه التطبيق: استخدم واي فاي دايركت.","pdf":"walkie.pdf","pdfname":"الشرح - صقر لاسلكي.pdf","video":"video/walkie-guide.mp4","videoLabel":"▶ شاهد فيديو الشرح"},"remote":{"tag":"ريموت للتلفزيون من الموبايل على الواي فاي، وتتحكم كمان في تابلت أو موبايل تاني.\nنسخة 1.3 فيها توضيح حالة الاتصال وخروج شغال من التحكم.","what":"ريموت بيشتغل على الشبكة المحلية من غير إنترنت ولا حساب. نسخة 1.3 فيها تعديلات في الكود لمشكلة الشاشة السودة في التحكم في جهاز تاني: الجهاز اللي بيشارك شاشته بيبعت حالته كل ثانيتين (شاشته مقفولة، أو مفيش صورة جديدة، أو متصل والصورة ممكن تكون سودة لأن التطبيق مانع التصوير)، ولو الصورة اللي وصلت غامقة بيظهر السبب المحتمل على الشاشة، وفيه زرار «خروج من التحكم» وزرار «جرّب تاني»، ورجوع بيلغي الاتصال حتى وهو بيحاول يتصل. دي تعديلات كود لسه متجربتش على أجهزة حقيقية.","net":"مش محتاج إنترنت. محتاج الموبايل والتلفزيون على نفس الواي فاي. البحث بالصوت ممكن يحتاج نت حسب خدمة الصوت في موبايلك.","n":14,"start":["وصّل الموبايل والتلفزيون على نفس الواي فاي.","دوس «دوّر على التلفزيون». لو ظهر في القايمة اضغط عليه.","لو ما ظهرش، اكتب الـIP من إعدادات شبكة التلفزيون.","لو التلفزيون طلب «سماح» على الشاشة، دوس سماح، وبعدها الريموت يشتغل."],"screens":[["الشاشة الأولى","ثلاث بطاقات: «أتحكم في تلفزيون» (سامسونج، إل جي، روكو، سوني، فيليبس)، «أتحكم في تابلت أو موبايل تاني»، و«الجهاز ده يتحكموا فيه»."],["شاشة التلفزيون: الاتصال","«دوّر على التلفزيون»، «صحّي التلفزيون (Wake-on-LAN)»، خانة IP، اختيار ماركة التلفزيون، «إعداد التلفزيون خطوة بخطوة»، كود سوني، «اتصل»، وآخر تلفزيون استخدمته."],["شاشة التلفزيون: الريموت","بيظهر بعد الاتصال: لوحات منظّمة بالترتيب."],["أتحكم في جهاز تاني","الأجهزة القريبة، IP وكود من 6 أرقام، «اتصل»، ثم شاشة الجهاز التاني تلمسها وتسحبها."],["الجهاز ده يتحكموا فيه","خطوتين: «فعّل خدمة التحكم» و«ابدأ مشاركة الشاشة»، وبيانات الاتصال."]],"buttons":[["دوّر على التلفزيون","بيدوّر حوالي 10 ثواني، وبيظهر التلفزيونات اللي لقاها، دوس على اللي عايزه. لو التلفزيون طلب «سماح» دوسها على شاشته."],["صحّي التلفزيون (Wake-on-LAN)","بيبعت أمر تصحية على الشبكة. لو التلفزيون بيدعمه هيفتح بعد ثواني."],["أو اكتب الـIP بنفسك","خانة IP (مثال 192.168.1.20) واختيار الماركة، وزرار «اتصل»."],["كود سوني (Pre-Shared Key)","سيبه فاضي لو مش سوني."],["إعداد التلفزيون خطوة بخطوة","شرح إعدادات الماركة المختارة. بعد الاتصال بيظهر «متوصل» وتلاقي «فصل» تحت."],["آخر تلفزيون استخدمته / تلفزيون محفوظ","اتصال سريع بالتلفزيون السابق، والتطبيق بيحاول يرجع يوصل لوحده لو الاتصال قطع."],["تشغيل","باور. لو شغّلت «اسأل قبل ما تبعت» بيسأل «أيوه / لا»."],["المصدر / معلومات / التطبيقات","مدخل الدخل، معلومات، وشاشة التطبيقات (HUB)."],["يوتيوب / نتفليكس / برايم / ديزني+","اختصارات فتح التطبيقات."],["بحث بالصوت","اتكلم وهينفّذ أوامر زي قناة رقم، ارفع الصوت، وطي الصوت، كتم، اقفل، رجوع، هوم، قايمة، وقف، كمل، وفتح يوتيوب أو نتفليكس. أو يكتب كلامك في بحث التلفزيون."],["أسهم / لوحة لمس","اختيارين: أسهم (مع OK) أو لوحة لمس: اسحب صباعك ودوسة = OK."],["رجوع / الرئيسية / قائمة / دليل / أدوات / خروج","أزرار التنقل."],["مفتاح الصوت وكتم وترجمة وقناة","مفتاح علّي وطوّطي، «كتم»، «ترجمة»، ومفتاح «قناة» فوق وتحت. والضغط المستمر يكرر."],["أزرار التشغيل","ترجيع، تشغيل، إيقاف مؤقت، إيقاف، تقديم."],["أزرار الألوان","أحمر وأخضر وأصفر وأزرق."],["الأرقام","0 لـ 9، و«السابقة» و«القنوات»."],["أزرار صوت الموبايل","اختيار: «صوت الموبايل عادي» أو «تتحكم في التلفزيون» (أزرار الصوت في موبايلك تتحكم في التلفزيون)."],["زرار التشغيل/الإيقاف","اختيار: «من غير تأكيد» أو «اسأل قبل ما تبعت»."],["قنواتي المفضلة","اكتب «رقم قناة» (لحد 4 أرقام) واضغط «احفظ». دوس على الرقم يغيّر القناة، ودوس مطوّل يمسحه."],["مؤقّت النوم (يقفل التلفزيون)","«إلغاء» و«15 د» و«30 د» و«60 د». سيب التطبيق مفتوح."],["اختصاري (ماكرو)","«سجّل» (بيبقى «وقف»)، اضغط الأزرار بالترتيب، «شغّل» ينفّذها، و«مسح» يمسحها."],["اكتب للتلفزيون (بحث...)","خانة كتابة، و«ابعت للتلفزيون»، و«الصق من الحافظة»، و«ابعت وابحث»."],["فصل","بيقفل الاتصال."],["أتحكم في جهاز تاني: الأجهزة القريبة","دوس على الجهاز، أو اكتب IP والكود (6 أرقام) واضغط «اتصل». بعد الاتصال المس الشاشة واسحب، وفيه «اكتب» و«سريعة» و«خروج»."],["الجهاز ده يتحكموا فيه","«فعّل خدمة التحكم» و«ابدأ مشاركة الشاشة» و«إيقاف المشاركة»، واكتب الكود اللي بيظهر في الجهاز التاني."],["أزرار تحت","دليل الاستخدام، تواصل معي، تحديث التطبيق، شارك التطبيق (APK)."],["حالة الجهاز التاني أثناء التحكم (جديد في 1.3)","الجهاز اللي بيشارك شاشته بيبعت حالته كل ثانيتين: «شاشة الجهاز التاني مقفولة»، أو «الاتصال موجود بس مفيش صورة جديدة»، أو «متصل، لو الصورة سودة ممكن التطبيق مانع التصوير»."],["لو الصورة غامقة أو واقفة (جديد في 1.3)","لو الصورة اللي وصلت غامقة بيظهر السبب المحتمل على الشاشة، ولو عدت 10 ثواني من غير صورة جديدة بيظهر تنبيه إن الصورة ممكن تكون ثابتة أو الإرسال واقف."],["خروج من التحكم / جرّب تاني (جديد في 1.3)","«خروج من التحكم» بيرجعك لشاشة الاتصال فعلًا، و«جرّب تاني» بيقفل ويعيد الاتصال، ورجوع بيلغي الاتصال حتى وهو بيحاول يتصل."]],"warn":"الريموت بيشتغل على الشبكة المحلية بس، فلو الموبايل على بيانات موبايل والتلفزيون على الواي فاي مش هيشتغلوا مع بعض. ولو التلفزيون قفل الاتصال، امسح التطبيق من قايمة الأجهزة في التلفزيون وسجّل تاني.","pdf":"remote.pdf","pdfname":"الشرح - صقر ريموت.pdf","video":"video/remote-guide.mp4","videoLabel":"▶ شاهد فيديو الشرح"},"cast":{"tag":"اعرض شاشة موبايلك على أي جهاز على نفس الواي فاي.\nنسخة 1.3 فيها معالجة أوضح للشاشة السودة وخروج شغال من المشاهدة.","what":"بياخد صورة شاشة الموبايل ويبعتها على الشبكة المحلية لأي جهاز بيفتح العنوان في المتصفح. بعد ما ظهرت مشكلة إن المشاهد بيفضل قدام شاشة سودة، نسخة 1.3 فيها تعديلات في الكود: صفحة المشاهدة بتشرح على الشاشة السبب المحتمل (ممكن الشاشة مقفولة أو التطبيق مانع التصوير) بدل ما تسيب الصورة سودة من غير كلام، وفيه زرار «خروج من المشاهدة» بيوقف المشاهدة فعلًا وزرار «جرّب تاني»، ولو مفيش صورة جديدة وصلت بيظهر سبب واضح بدل الانتظار الصامت. شكل الصفحة وحالاتها اتأكدنا منه على متصفح كمبيوتر، بس السلوك على موبايل حقيقي لسه متجربش.","net":"مش محتاج إنترنت. محتاج الجهازين على نفس الواي فاي أو الهوت سبوت.","n":11,"start":["وصّل الجهازين على نفس الواي فاي.","دوس «ابدأ العرض» ووافق على تصوير الشاشة.","افتح العنوان في متصفح الجهاز التاني واكتب الرمز.","لو المشاهد شاف شاشة سودة، الصفحة نفسها بقت بتشرح السبب المحتمل (تعديل 1.3)."],"screens":[["أعرض شاشتي","بطاقة فيها الحالة والعنوان والرمز وعدد المتفرجين، وأزرار البدء والإيقاف والجودة."],["شاشة المشاهدة","التطبيق يبقى المشاهد: بحث عن أجهزة أو كتابة العنوان والرمز."],["صفحة المشاهد","صفحة في متصفح أي جهاز، بتطلب الرمز وبعدها تعرض الشاشة."]],"buttons":[["أعرض شاشتي","قسم العرض: شرح «!»، حالة العرض، العنوان بتاع العرض، الرمز، وعدد المتفرجين."],["ابدأ العرض","بيطلب إذن تصوير الشاشة لازم توافق عليه، وبعده يظهر العنوان والرمز. الحالة بتكتب «الشاشة معروضة»."],["انسخ العنوان","بينسخ العنوان. لو العرض مش شغّال بيقول «ابدأ العرض الأول»."],["رمز جديد","بيغيّر الرمز وإنت شغّال، واللي بيتفرج لازم يفتح بالرمز الجديد. لو «من غير رمز سري» شغّال بيقول «العرض من غير رمز»."],["إيقاف مؤقت / كمّل","زرار واحد: بيجمّد الصورة والحالة «العرض متوقف مؤقتًا»، وبعدها بيبقى «كمّل»."],["إيقاف العرض","بيقفل العرض خالص، والحالة «العرض واقف»."],["الجودة: سريع / متوسط / عالي","سريع أخف وتأخير أقل، متوسط للأغلب، عالي أوضح. بيتفتكر اختيارك."],["من غير رمز سري (مفتاح)","يخلّي العرض من غير رمز."],["ابعت للتلفزيون (سامسونج)","فيه زرار «دوّر على التلفزيون» بيدوّر حوالي 10 ثواني، وتختار التلفزيون، وممكن يطلب «سماح» على شاشته. لو المتصفح ما فتحش، افتحه بإيدك واكتب العنوان."],["أشوف شاشة جهاز تاني","بيدوّر على أجهزة بتعرض، وتدوس على الجهاز. أو اكتب «IP الجهاز اللي بيعرض» و«الرمز (لو فيه)» واضغط «شاهد». للخروج دوس رجوع."],["أزرار تحت","دليل الاستخدام، تواصل معي، تحديث التطبيق، شارك التطبيق (APK)."],["صفحة المشاهدة (محسّنة في 1.3)","اللي بيفتح العنوان بيشوف حالة واضحة: «بيتصل، مستني أول صورة»، أو سبب عدم وصول صورة، أو «العرض متوقف مؤقت»، أو «الصورة ثابتة أو الإرسال واقف»."],["لو الصورة سودة (جديد في 1.3)","الصفحة بتشرح السبب المحتمل على الشاشة: افتح الشاشة الرئيسية في الجهاز التاني، ممكن الشاشة مقفولة أو التطبيق مانع التصوير."],["خروج من المشاهدة / جرّب تاني (جديد في 1.3)","«خروج من المشاهدة» بيوقف المشاهدة فعلًا ويكتب «المشاهدة اتقفلت، تقدر تقفل الصفحة»، و«جرّب تاني» بيعيد الاتصال."]],"warn":"الصوت مش بيتنقل، وفيه تأخير حوالي نص ثانية. تطبيقات البنوك ونتفليكس بتظهر سودة. كله محلي على الشبكة.","pdf":"cast.pdf","pdfname":"الشرح - صقر العرض.pdf","video":"video/cast-guide.mp4","videoLabel":"▶ شاهد فيديو الشرح"},"meter":{"tag":"صقر متر بيقيس الطول والعرض والمساحة والحجم والزاوية بالموبايل، وبيشتغل من غير إنترنت.\nبتصوّر الحاجة والكارت جنبها على نفس السطح فيطلعلك رقم تقريبي، ودقته بتعتمد على الصورة ومكان ما بتحط النقطتين، والتطبيق بيكتب هامش الخطأ جنب الرقم. ولو معاكش كارت بتقيس المسافة والارتفاع بميل الموبايل.","what":"","net":"بيقيس من غير إنترنت خالص. الإنترنت بس لزرار التحديث وزرارين واتساب وجيميل ومشاركة التطبيق.","n":4,"start":[],"screens":[],"buttons":[["","مهم: أدق طريقة هي القياس بالصورة والكارت. القياس بالكاميرا (العمق) وعن بُعد تقريبي، والتطبيق بيكتب ده قدامك."],["▸ الشاشة الرئيسية",""],["قياس بالصورة والكارت","الكارت الكبير فوق. يفتح القياس بالصورة."],["من غير كارت: مسافة وارتفاع","يفتح قياس المسافة عن بُعد بميل الموبايل. تقريبي."],["","باقي الأدوات تحتها في أقسام: قياس بالكاميرا بالعمق (تقريبي)، قياس بسرعة، أدوات تانية."],["","الشريط اللي تحت: الرئيسية، الأدوات، السجل، الإعدادات."],["▸ ١. القياس بالصورة والكارت (الأدق)",""],["","الخطوات: الزق كارت البنك أو البطاقة جنب الحاجة على نفس السطح، صوّر صورة واحدة، حط النقطتين الدهبي على طرفي الكارت، وحط النقطتين التانيين على طرفي المسافة اللي عايز تقيسها. الرقم بيظهر فوق."],["صوّر","تصوّر الصورة. بعدها بيبقى اسمه صوّر تاني."],["يسار، يمين، فوق، تحت","تحرك النقطة المختارة خطوة صغيرة للدقة."],["قياس تاني على نفس الصورة","تضيف مسافة تانية (لحد 4 قياسات في الصورة الواحدة)."],["حفظ","يحفظ الصورة والرقم في السجل. نسخ: ينسخ النتيجة. مشاركة: يبعتها."],["ليه ده مهم؟","بيشرح إن الكارت لازم يبقى على نفس مستوى الحاجة."],["نقطتين على المرجع / 4 أركان (يصحّح الميل)","الاختيار الأول أبسط. الثاني بيصحح ميل الموبايل لو الصورة مش مستقيمة."],["الحاجة اللي بتقيسها على","حيطة أو باب، أو سطح مفرود (ترابيزة، أرض). والموبايل بيقولك لو مايل."],["الكشاف","يشغل كشاف الموبايل لو المكان ضلمة."],["","المرجع الافتراضي كارت 8.56 سم. ورقة A4 متاحة كمان وبتدي دقة أحسن في المسافات الكبيرة."],["","القاعدة: الكارت لازم يبقى على نفس مستوى الحاجة بالظبط، ملزوق جنبها على نفس السطح، مش قدامها ولا وراها، والكاميرا قصاده مباشرة. لو الكارت قريب من الكاميرا أكتر من الحاجة أو أبعد عنها، الرقم يطلع غلط، والغلط بيكبر كل ما الفرق بينهم يزيد. وضع «4 أركان» بيصحح ميل الموبايل بس، مش فرق البُعد."],["▸ ٢. من غير كارت: مسافة وارتفاع بالميل",""],["مسافة عن بُعد","اكتب ارتفاع الموبايل عن الأرض، وجّه الكاميرا على رجل الحاجة، اضغط ثبّت. بتطلع المسافة."],["ارتفاع عن بُعد","بعد رجل الحاجة وجّه على أعلاها واضغط ثبّت. بيطلع الارتفاع (مبنى، شجرة)."],["","تقريبي بحوالي 5%، والتطبيق بيكتب هامش الخطأ جنب الرقم."],["▸ ٣. القياس بالكاميرا بالعمق (تقريبي)",""],["","محتاج موبايل بيدعم خدمات الواقع المعزز (ARCore). الأرقام هنا تقريبية وممكن تختلف من مرة للتانية، فاستخدم الصورة والكارت لما تحتاج دقة."],["خط","طول بين نقطتين. مسار: طول مسار بعدة نقط. مساحة: مساحة من الأركان. مستطيل: مساحة من 3 أركان. زاوية: الزاوية بين خطين. دائرة: القطر والمحيط والمساحة. حجم صندوق: الطول والعرض والارتفاع والحجم. أسطوانة: الحجم من القاعدة والارتفاع. موشور: الحجم من شكل القاعدة والارتفاع."],["بُعد نقطة","المسافة من الموبايل لأي سطح، حيّة."],["الطول (عمق) و العرض (عمق)","قياس تلقائي بالكاميرا من غير مرجع."],["رسم غرفة","ثبّت الأركان وشوف الرسم، وتطلع PDF."],["","الأزرار جوه الشاشة: ثبّت نقطة، تراجع، مسح، وحدة (تغير الوحدة)، المزيد، حفظ، نسخ، صورة، مشاركة، الكشاف، قياس بالصورة (أدق)، معايرة."],["▸ ٤. أدوات تانية",""],["مسطرة الشاشة","مسطرة على شاشة الموبايل نفسها. فيها معايرة بكارت لو الرقم مش مظبوط."],["ميزان","ميزان مياه وقياس زاوية الميل. ثبّت القراءة وصفّر."],["▸ السجل",""],["","كل قياس تحفظه بيظهر هنا مع الصورة. تصدير Excel وتصدير PDF ومسح السجل كله."],["","لكل قياس: نسخ النتيجة، مشاركة النتيجة، ملاحظة على القياس."],["▸ الإعدادات",""],["","وحدة القياس، لون الخط والنقط، حجم النقطة، سمك الخط."],["","المعايرة: رجوع للمعايرة الأصلية، مسح معايرة الكارت، وضبط بنص في المية."],["مشاركة التطبيق","تبعت التطبيق لحد. تحديث: يفتح صفحة التطبيقات عشان تنزل آخر نسخة."],["الصوت","شغال أو مقفول. الإرشاد بالصوت بالعربي."],["الإشعارات","تفعيل، وتجربة إشعار."],["واتساب","وجيميل: للتواصل معانا."],["مسح قياسات الاختبار.",""],["▸ الإنترنت والتثبيت",""],["","القياس كله بيشتغل من غير إنترنت. الإنترنت بس لزر تحديث (يفتح صفحة التطبيقات) وزرارين واتساب وجيميل."],["","التثبيت: نزّل الملف، افتحه، ولو أندرويد طلب إذن تثبيت من مصدر خارجي وافق. النسخة بتتثبت فوق القديمة وبتحافظ على بياناتك."],["","محتاج أندرويد 8 أو أحدث. الكاميرا بتطلب إذن أول ما تفتح أي أداة."]],"warn":"","pdf":"meter.pdf","pdfname":"الشرح - صقر متر.pdf","video":"video/meter-guide.mp4","videoLabel":"▶ شاهد فيديو الشرح"},"downloader":{"tag":"صقر تحميل تطبيق بتلزق فيه أي رابط، مباشر أو من فيسبوك وتيك توك وإنستجرام وتيليجرام، وتختار الجودة وينزّل لك الفيديو أو الصوت أو الصورة على موبايلك وتتشاف في المعرض.\nمناسب لأي حد عايز تحميل سريع بيقف ويكمل لوحده، ومعاه متصفح مدمج وجدولة وتحكم في السرعة.","what":"","net":"محتاج اتصال بالإنترنت عشان يحمّل.","n":0,"start":[],"screens":[],"buttons":[["▸ الشكل العام",""],["","فوق شريط فيه لوجو التطبيق واسمه. تحت خمس تبويبات: الرئيسية، التحميلات، المتصفح، اقتراحات، الإعدادات. بتدوس على التبويب فتتفتح صفحته."],["▸ أولاً: الرئيسية",""],["خانة اللصق","الصق فيها الرابط. فوقها كلام بيقولك المنصات المدعومة."],["زرار \"فحص الرابط واختيار الجودة\"","لو الرابط مباشر بيفحصه ويكتب لك نوع الملف واسمه وحجمه. لو الرابط من منصة بيستخرج الوسائط ويفتح لك شاشة اختيار الجودة. لو الخانة فاضية بيقولك الصق رابط الأول."],["زرار \"تحميل\"","لو الرابط مباشر بيبدأ التحميل فوراً وينقلك لصفحة التحميلات. لو من منصة بيستخرج الوسائط ويفتح اختيار الجودة."],["زرار \"جدولة\"","بيفتح ساعة تختار منها الوقت، ولو الوقت عدّى بيجدوله لنفس الوقت بكرة. في روابط المنصات لازم تفحص الرابط الأول وتختار جدولة من الشاشة اللي بتظهر."],["زرار \"إنشاء رمز كيو آر للرابط\"","بيعمل رمز للرابط اللي في الخانة تمسحه من أي جهاز تاني."],["زرار \"مسح كيو آر\"","بيفتح الكاميرا (بيطلب إذن الكاميرا أول مرة). لما تمسح رمز فيه رابط بيحطه في الخانة ويفحصه لوحده."],["شريط الرابط المنسوخ","لو نسخت رابط برا التطبيق وفتحت الرئيسية يظهر شريط فيه الرابط وزرارين. \"استخدام الرابط\" بيحطه في الخانة ويفحصه. \"تجاهل\" بيخفي الشريط ومش بيطلع تاني لنفس الرابط."],["كارت المميزات","قائمة بأهم اللي التطبيق بيعمله."],["زرار \"شارك التطبيق مع أصحابك\"","بيفتح قايمة المشاركة وبيبعت ملف التطبيق نفسه لأي حد تختاره."],["تحت الكارت سطر \"تطوير","صقر قيادة\"."],["▸ شاشة اختيار الجودة (بتظهر بعد الفحص لروابط المنصات)",""],["","سهم الرجوع فوق بيقفلها."],["","عنوان \"اختار الجودة\" واسم المنصة، وتحته \"اختار الجودة اللي تعجبك ثم اضغط تنزيل\"."],["","قايمة جودات، بتدوس على الجودة اللي عاجباك فتتعلّم بدايرة."],["صف \"نسخ النص (العنوان)\"","بينسخ عنوان الفيديو للحافظة."],["صف \"تذكر آخر جودة\"","لو فعّلته بيفتكر اختيارك ومش بيسألك كل مرة."],["زرار \"تنزيل\"","بينزّل الجودة المختارة. لو ما اخترتش بيقولك اختار جودة الأول. بيطلع تأكيد فيه الحجم التقريبي وزرار تحميل وزرار إلغاء، وفي بعض الأنواع كمان زرار جدولة."],["زرار \"لو الجودات ما نزّلتش","سجّل من المشغّل\": خاص بيوتيوب. بيفتح اختيار من ثلاث طرق: أعلى جودة بسرعة عادية، أو جودة متوسطة بسرعة مضاعفة، أو جودة أخف بسرعة مضاعفة. التطبيق بيشغّل الفيديو جواه ويسجّله بصوت، وبياخد وقت قد مدة الفيديو أو نصها حسب الاختيار."],["","يوتيوب بيدعم جودة محدودة (التطبيق بيكتب 360 بكسل)، ولو فشل التحميل المباشر استخدم زرار التسجيل من المشغّل."],["▸ ثانياً: التحميلات",""],["","فوق عنوان \"تحميلاتي\" وخانة \"ابحث في التحميلات\"."],["زرار الفلتر بيلف على","الكل، شغّال، مكتمل، فاشل."],["زرار المكنسة","بيمسح المكتمل من القائمة بس، والملفات نفسها بتفضل على موبايلك. بيسألك الأول."],["شريط الملخص","المساحة الفاضية، عدد التحميلات الشغّالة، السرعة الكلية، وعدد كل التحميلات."],["زرار \"كل الأنواع\"","بيلف على فيديو وصوت وصور وأخرى."],["زرار الترتيب","الأحدث، الأكبر، الاسم."],["","زرار \"إيقاف الكل\" بيوقف كل التحميلات الشغّالة، و\"استئناف الكل\" بيكمّل المتوقف والفاشل والمستني الشبكة."],["","كل تحميل ليه كارت فيه الاسم والحالة وشريط تقدم. وللشغّال بتظهر النسبة والسرعة والوقت المتبقي."],["أزرار الكارت الشغّال","\"إيقاف\" و\"إلغاء\"."],["المنتظر","\"إلغاء\". المجدول: \"إلغاء الجدولة\"."],["المتوقف أو الفاشل أو المستني الشبكة","\"استئناف\" و\"حذف\" و\"نسخ الرابط\"."],["المكتمل","\"تشغيل\" (للفيديو والصوت، بيشغّله جوا التطبيق)، \"فتح\" في التطبيق المناسب، \"مشاركة\" للملف، \"إعادة تسمية\"، \"حذف\" (بيسألك: حذف من الهاتف، أو من القائمة فقط، أو إلغاء)، \"نسخ الرابط\"، \"تحميل تاني\"."],["","التحميل بيكمل في الخلفية وبيستأنف لوحده لما النت يرجع."],["▸ ثالثاً: المتصفح",""],["شريط فوق","خانة عنوان أو بحث، وزرار \"انتقال\". لو كتبت كلمات فيها مسافة بيبحث، ولو عنوان موقع بيفتحه."],["نجمة","بتضيف الصفحة الحالية للمفضلة."],["زرار القايمة","بيسألك مفضلة ولا سجل. بتدوس على أي عنصر فيفتحه، وفي زرار \"مسح الكل\"."],["زرار المفتاح","حساباتي. بيفتح صفحة دخول فيسبوك أو إنستجرام أو تيك توك أو جوجل ويوتيوب داخل المتصفح. إنت اللي بتسجّل دخولك بنفسك والتطبيق مش بيشوف كلمة السر. وفيها خيار \"تسجيل خروج من الكل\" بيمسح الجلسات."],["","لما الصفحة تشغّل ملف وسائط يظهر شريط ملون فوق الصفحة فيه \"تم اكتشاف وسائط\" وزرار \"تحميل\" بينزّل الملف المكتشف."],["▸ رابعاً: اقتراحات",""],["","خانة كبيرة تكتب فيها اقتراحك أو مشكلتك."],["زرار \"إرسال بالإيميل\"","بيفتح تطبيق الإيميل برسالة جاهزة. لو الخانة فاضية بيقولك اكتب اقتراحك الأول."],["زرار \"إرسال بالواتساب\"","بيفتح شات واتساب مع المطوّر وفيه اقتراحك مكتوب. لو الشات ما فتحش، الصق اللي اتنسخ في بحث واتساب. لو الخانة فاضية بيقولك اكتب اقتراحك الأول."],["▸ خامساً: الإعدادات",""],["تسجيل الدخول للمنصات (اختياري)","تلات أزرار دخول إنستجرام وفيسبوك وتيك توك، كل واحد بيفتح صفحة دخولها في تبويب المتصفح."],["مفتاح \"الوضع الليلي\"","بيبدّل المظهر بين الغامق والفاتح ويعيد فتح الشاشة."],["مفتاح \"التحميل عبر الواي فاي فقط\"","لو شغّال التحميل مش بيبدأ غير على الواي فاي."],["","خانة \"تحديد السرعة\" بالكيلوبايت في الثانية، وصفر معناه بدون حد، وزرار \"حفظ السرعة\"."],["\"عدد التحميلات معاً\"","زرار ناقص وزرار زائد بين 1 و5، والافتراضي 2."],["\"الدولة\"","قايمة تختار منها، وزرار \"حفظ الدولة\". بتأثر على موقع البحث في المتصفح المدمج."],["كارت إحصائيات","كام نزّلت النهاردة وفي الشهر وإجمالي."],["كارت أدوات","زرار \"استخراج صوت من فيديو\" بتختار فيديو من موبايلك وبيطلّع صوته ملف بصيغة إم فور إيه في الموسيقى. التحويل لإم بي ثري غير مدعوم."],["كارت التشخيص","زرار \"فحص ذاتي\" بيفحص التحميل ويفتح السجل. زرار \"عرض السجل\" بيفتح سجل الأخطاء، وفيه \"نسخ السجل\" و\"مسح\" و\"إغلاق\". لو في مشكلة ابعت صورة السجل."],["كارت تحديث التطبيق","بيكتب نسختك الحالية. زرار \"التحقق من التحديث\" بيشوف لو في نسخة أحدث. لو لقى يتحول الزرار لفتح صفحة التطبيقات عشان تنزّل النسخة الجديدة. لو النت مش شغال بيكتب إنه تعذّر التحقق ويفتح صفحة التطبيقات."],["كارت مشاركة التطبيق","\"مشاركة ملف التطبيق\" بيبعت الملف نفسه، و\"مشاركة نص عن التطبيق\" بيبعت رسالة تعريفية."],["كارت عن التطبيق","الإصدار واسم المطوّر وملاحظة إن تحمّل بس اللي ليك حق فيه وإن تحميل المنصات تجريبي وممكن يتوقف. زرار \"نسخ اسم المستخدم\" بينسخ معرّف واتساب المطوّر للحافظة. وزرار \"تواصل معي على واتساب\" بيفتح شات واتساب مع المطوّر، ولو ما فتحش الصق اللي اتنسخ في بحث واتساب."]],"warn":"","pdf":"downloader.pdf","pdfname":"الشرح - صقر تحميل.pdf","video":"video/downloader-guide.mp4","videoLabel":"▶ شاهد فيديو الشرح"},"send":{"tag":"صقر وصلة بينقل الملفات بين الموبايل والتابلت من غير إنترنت ولا كابل، بالهوت سبوت ورمز سري. التابلت بيفتح صفحة في كروم وينزّل منها أو يرفع للموبايل.\nمناسب لأي حد عايز يبعت صور وفيديوهات وملفات كبيرة بين جهازينه بسرعة وأمان.","what":"","net":"مش محتاج إنترنت. بيشتغل على الهوت سبوت بين الجهازين.","n":12,"start":[],"screens":[],"buttons":[["","الشاشة كلها صفحة واحدة بتنزل لتحت، من فوق لتحت:"],["الهيدر","اسم صقر وصلة وتحته \"نقل الملفات بين الجوال والتابلت\"."],["▸ الخطوة 1: اختار الملفات",""],["زرار \"اختار الملفات\"","بيفتح منتقي الملفات وتختار أي عدد. بيقولك كام ملف اتضاف. التابلت مش هيشوف غير اللي تختاره هنا."],["سطر \"الإجمالي\"","عدد الملفات وحجمها الكلي."],["قايمة الملفات","كل ملف باسمه وحجمه، وعليه علامة \"اتنزّل\" لو التابلت نزّله."],["علامة الإكس جنب كل ملف","بتشيله من القايمة."],["زرار \"مسح القائمة\"","بيشيل كل الملفات من القايمة. الملفات نفسها على موبايلك ما بتتأثرش."],["▸ الخطوة 2: شغّل الهوت سبوت",""],["شرح","شغّل الهوت سبوت من الموبايل ووصّل التابلت بواي فاي الموبايل. مش لازم إنترنت."],["زرار \"افتح إعدادات الهوت سبوت\"","بيفتح إعدادات الهوت سبوت. لو الجهاز مش بيدعم بيفتح إعدادات الشبكة، ولو مش ده كمان بيقولك افتحه من الإعدادات."],["▸ الخطوة 3: ابدأ المشاركة",""],["زرار \"ابدأ المشاركة\"","بيشغّل المشاركة. لو ما اخترتش ملفات بيقولك اختار ملفات الأول. لو ما اشتغلتش بيقولك وقّف التطبيق وافتحه تاني."],["لما تشتغل","بتظهر \"المشاركة شغّالة\" وخانة فيها الخطوة 4: على التابلت افتح كروم واكتب الرابط اللي ظاهر."],["رمز سري كبير من أرقام","التابلت بيطلبه عشان يدخل، وبيتغير كل مرة."],["","عنوان الرابط (وتحته اسم الشبكة). تحته زرار \"انسخ الرابط\" بينسخ العنوان."],["رمز كيو آر","لو التابلت بيعرف يمسحه بالكاميرا بيدخل مباشرة."],["أثناء النقل","سطر إرسال أو استقبال باسم الملف والنسبة والسرعة والوقت المتبقي. وسطر الإجمالي: كام اتبعت وكام اتستقبل وعدد الملفات."],["","لو الموبايل مش متوصّل بأي شبكة بيقولك ارجع للخطوة 2."],["زرار \"وقّف المشاركة\"","بيوقف المشاركة."],["▸ اللي جالك من التابلت",""],["","قايمة الملفات اللي اتستقبلت. بتدوس على أي ملف يفتح. بتتحفظ في مجلد التحميلات داخل مجلد \"وصلة\"."],["زرار \"فتح الملفات المستلمة\"","بيفتح قايمة التحميلات."],["▸ استقبال الملفات من التابلت",""],["مفتاح \"السماح للتابلت يرفع ملفات للجوال\"","لو مقفول التابلت مش هيقدر يرفع."],["▸ رسائل ونصوص بين الجهازين",""],["خانة \"اكتب هنا\" وزرار \"ابعت للتابلت\"","بيظهر النص أو الرابط في صفحة التابلت. لو المشاركة مقفولة بيظهر لما تبدأها."],["","تحتها الرسائل اللي جت من التابلت. بتدوس على رسالة فتتنسخ."],["▸ سجل النقل",""],["يظهر لو في نقل حصل","آخر 15 عملية، كل واحدة مكتوب إنها اتبعتت أو اتستلمت واسم الملف."],["▸ شارك التطبيق",""],["زرار \"مشاركة التطبيق\"","بيبعت ملف صقر وصلة نفسه لأي حد تختاره."],["▸ تحديث التطبيق",""],["","نسختك الحالية وزرار \"التحقق من التحديث\". لو في نسخة أحدث يتحول الزرار لفتح صفحة التطبيقات عشان تنزّل النسخة الجديدة. لو النت مش شغال بيفتح صفحة التطبيقات."],["▸ اقتراحات / تواصل معي",""],["زرار \"ابعتلي إيميل\"","بيفتح تطبيق الإيميل برسالة جاهزة."],["زرار \"كلمني واتساب\"","بيفتح شات واتساب مع المطوّر، وبينسخ معرّفه للحافظة، ولو الشات ما فتحش الصق اللي اتنسخ في بحث واتساب. لو واتساب مش مثبت بيقولك."],["آخر الشاشة سطر أمان","النقل بين جهازينك بس، من غير إنترنت وبرمز سري، واستخدم هوت سبوت بباسورد."],["▸ صفحة التابلت (اللي بتفتحها في كروم)",""],["خانة رمز","بتكتب الرمز السري وتضغط \"دخول\"."],["بعد الدخول","قايمة الملفات اللي على الموبايل. ضغطة على أي اسم بتنزّله."],["زرار \"تنزيل الكل\"","بينزّل كل الملفات واحد ورا التاني بفاصل ثانية وكسر."],["لو الموبايل سامح بالرفع","زرار اختيار ملفات، وزرار \"رفع للجوال\" بيبعتها لموبايلك."],["خانة رسالة وزرار \"ابعت للجوال\"","بيبعت نص أو رابط للموبايل. وتحتها الرسائل اللي جت منه."],["","شريط تقدم صغير بيظهر أثناء أي نقل."]],"warn":"","pdf":"send.pdf","pdfname":"الشرح - صقر وصلة.pdf","video":"video/wasla-guide.mp4","videoLabel":"▶ شاهد فيديو الشرح"},"game":{"tag":"محجر صقر لعبة محاكاة معدات ثقيلة ثلاثية الأبعاد بتشتغل من غير نت، فيها قلابات وحفار ولودر وبلدوزر ودبابة وعربيات وجرار، في محجر مفتوح تتحرك فيه بحرية.\nمعمولة لأي حد بيحب يسوق المعدات ويشتغل ويكسب فلوس ويطور معداته، من غير إعلانات.","what":"","net":"بتشتغل من غير نت. النت بيتستخدم بس عشان تفتح صفحة التحميل.","n":0,"start":[],"screens":[],"buttons":[["▸ أ) القائمة الرئيسية (أول ما تفتح اللعبة)",""],["كمّل من حيث ما وقفت","بتحمّل آخر حفظ وترجعك لمكانك. بتظهر بس لو في لعبة محفوظة."],["لعبة جديدة","بتبدأ من الأول (بتظهر مع زر الكمّل). لو مفيش حفظ بيظهر مكانهم زر ابدأ اللعب."],["المهام","بتفتح اللعبة وتعرض شاشة المهام والعقود."],["الإعدادات","بتفتح كل الإعدادات (اتشرحت تحت)."],["شارك اللعبة","بتفتح قائمة المشاركة في التليفون وترسل ملف اللعبة لصحابك. لو الجهاز مش بيدعم المشاركة بتظهر رسالة تقولك تبعت الملف بنفسك من الملفات."],["صفحة تنزيل أحدث نسخة","زر التحديث. بيفتح صفحة التنزيل في المتصفح، وتنزّل منها الملف الجديد وتثبّته فوق القديم من غير ما تفقد حاجة. لو معرفش يفتح المتصفح بينسخ اللينك ويقولك تلصقه. الرسالة اللي تحت الزر بتقولك إيه اللي حصل. الصفحة دي هي صفحة التنزيل نفسها. ملحوظة: اللعبة مش بتحدّث نفسها لوحدها، التحديث يدوي من الصفحة."],["مساعدة","شاشة شرح سريع للتحكم."],["عن اللعبة وللتواصل","شاشة فيها اسم صاحب اللعبة واليوزر بتاع التواصل، وتحتها ثلاث أزرار: انسخ اليوزر (بينسخه للحافظة)، وتواصل على واتساب (بينسخ اليوزر وبيفتح واتساب لو متاح، وتدوّر على اليوزر جواه)، وشارك اللعبة. وزر رجوع."],["▸ ب) شاشة اللعب: الشاشة من فوق لتحت",""],["فوق على اليمين صف أزرار","معدات (بيفتح صف اختيار المعدة بشكلها، دوس على أي معدة تركبها)، كابينة (بيبدّل بين كاميرا الكابينة من جوه والكاميرا من بره)، كاميرا (بيلف على خمس زوايا للكاميرا)، أنوار (بيشغل ويطفي الأنوار)، تشغيل (بيشغل ويطفي الماتور)، خريطة، أدوات (بيفتح كل الأدوات)، قائمة (الإيقاف المؤقت)."],["يسار فوق","عداد السرعة والدوران ومؤشر الجير ورقم السرعة. تحتهم شرايط: الوقود والحرارة والصيانة والإطارات والحمولة. وفيه خريطة صغيرة مدورة بعلامات العقود والأماكن."],["الجير","أزرار P وR وN وD على الجنب. P ركنة، R رجوع، N فاضي، D تقدّم. شغّل الماتور الأول وبعدين اختار D."],["عجلة القيادة","بتسحبها بصباعك تلف. جنبها زرين سهم شمال وسهم يمين لو اخترت التحكم بالأزرار."],["الدواسات","البنزين على اليمين، الفرامل على الشمال. بتتحكم في قوة الضغط بمكان صباعك على الدواسة. وفي دواسة كلاتش تظهر لو الكلاتش يدوي."],["بوق","زر البوق بيزمّر طول ما إنت ضاغط."],["ذراعين العصيّات (للودر والحفار والبلدوزر وغيرهم)","العصايتين على الجنب بتحرك الذراع والجردل والصندوق حسب المعدة، فوق وتحت. وفي جويستيكين للحفار واللودر للتحكم بالدوران والذراع."],["حفار فقط","سلايدر قوة الهيدروليك (رقم من 0 لـ 100) بيقلل قوة الحركة. بيتحفظ لوحده."],["دبابة","زر النار بيضرب القذيفة، وزر الرشاش بيطلق الرشاش بسرعة، وزر التبديل (سهمين) بيغيّر نمط الرشاش بين طلقة وطلقة ورا بعض."],["","زر الباب والنزول للمشي موجود في الأدوات (تحت)."],["▸ ج) قائمة الأدوات (زر أدوات): كل زر بيشتغل بدوسة",""],["▸ عربية وحركة:",""],["ماسحات","بتلف على بطيء وسريع وإيقاف."],["الباب","بيفتح ويقفل باب المعدة."],["الشباك","بينزّل ويرفع الشباك."],["نزول/ركوب","بتنزل من المعدة وتمشي على رجليك، ولما تقرّب من معدة تانية بتركبها."],["قفل","بيقفل ويفتح المعدة."],["فرامل يد","بتشغل وتفك فرامل اليد."],["دفع ثنائي أو رباعي","بيبدّل نظام الدفع في العربيات اللي بتدعمه (مش في المعدات اللي بجنازير)."],["قفل الدفرنس","بيقفل التفاضل لطلوع الأماكن الصعبة."],["فرامل الموتور","بتبطّأ العربية من غير ما تدوس فرامل."],["ارتفاع العربية","بيغيّر ارتفاع العربية عن الأرض بين عادي وعالي وواطي."],["سحب عربية للورشة (ونش)","للونش بس، بيسحب عربية متعطلة."],["نوع الجير","بيبدّل بين أوتوماتيك ونصف يدوي ويدوي."],["الكلاتش","أوتوماتيك أو يدوي."],["التوجيه","بيبدّل المساعد الأوتوماتيك للتوجيه."],["ثبات السرعة","بيثبّت السرعة الحالية."],["تسوية الأرض","للبلدوزر واللودر والحفار، بيخلي الأداة تسوّي الأرض وانت ماشي."],["فصل المقطورة","بيفصل المقطورة عن الجرار أو الراس. لو مش فاصل بيقولك ترجع ببطء لخطاف المقطورة."],["لمبة تحذير","لمبة الطوارئ البرتقالي."],["إشارة شمال وإشارة يمين وإنذار","الإشارات والهازارد."],["","نور عالي."],["▸ الوقت والجو والتصوير:",""],["ليل/نهار","بيقفز بالوقت لأقرب فترة (صبح، ضهر، مغرب، ليل)."],["الطقس","بيلف على صافي ومطر وضباب وتراب."],["نوم/راحة","بيقدّم الوقت ست ساعات."],["وضع الصور","بيخفي الأزرار عشان تصوّر، ودوسة مزدوجة على الشاشة بترجّعهم."],["كاميرا سينمائية","كاميرا بتتحرك لوحدها حوالين المعدة، وبتتقفل بدوسة مزدوجة."],["اختار معدة","نفس زر معدات فوق."],["استرجاع/وينش","لو المعدة اتقلبت أو اتعطلت بيسحبها ويرجّعها."],["▸ الشغل والفلوس:",""],["ورشة تطوير","شاشة تطوير المعدات."],["تحديات بوقت","قايمة تحديات بوقت: نقل 30 متر مكعب في سبع دقايق، سباق لمحطة الوقود، طلوع القمة، ركنة دقيقة، رجوع لمكان محدد، ومسار أعمدة بالتعرج. وفيها تحديين جداد: لمس 5 أهداف بسن الجردل (للحفار واللودر، 100 ثانية، 1000 جنيه)، وهدم حيطة من 32 طوبة بالمعدة (تكسب لما 80% منها يقع، 120 ثانية، 1200 جنيه)."],["جراج (ترقية بالفلوس)","شاشة شراء ترقيات للمعدات بالجنيه."],["تحميل/تنزيل على المقطورة","بتقرّب من مقطورة وتدوس الزر فتتحمّل المعدة عليها، ودوسة تانية تنزّلها. المقطورة المسطحة بتشيل لحد 7 طن (للعربيات الخفيفة)، والمقطورة اللوبد الصفرا التقيلة (بتتسحب بالتريلا) بتشيل لحد 95 طن: حفار ولودر وبلدوزر. المعدات التقيلة بتتحط في وضع نقل لوحده وترجع لوضعها لما تنزل. الجرارات وعربيات السحب مش بتتحمّل. المقطورة بما عليها بتتحفظ مع اللعبة وترجع زي ما كانت."],["مطرقة هيدروليك","للحفار، بيبدّل الجردل بمطرقة تكسر الصخر."],["كشاف الشغل بالليل","بيشغل ويطفي كشاف الشغل."],["اسم على المعدة","بتكتب اسم يظهر فوق المعدة."],["إدارة الموقع","مستوى ودفتر ميزانية وشهادات تفتح معدات."],["تفجير صخرة","بيحط تفجير في صخرة قدامك بتكلفة 300 جنيه."],["ريموت الرافعة","بتتحكم في الرافعة عن بعد لتحميل الحمولة."],["سحب للورشة","بيسحب معدتك للورشة بعد عطل."],["إسعاف وصيانة سريعة","بتصلّح بسرعة بتكلفة 150 جنيه."],["إنجازات","شاشة الإنجازات والأرقام القياسية (المسافة، أعلى سرعة، التفريغ، أفضل وقت، النقط)."],["","مساعدة."],["تدريب","بيشغل التدريب خطوة بخطوة: تشغيل الماتور، تتحرك، تروح للمحجر، تحمّل، توصّل، تفرّغ، تقبل عقد وتخلّصه، وبتاخد 600 جنيه في الآخر. بيشتغل لوحده أول مرة، وفي زر تخطي."],["▸ د) شاشة الخريطة",""],["","زر تكبير وزر تصغير، مكاني بيرجّع الخريطة عليك، مسح الدبوس بيشيل الدبوس. اسحب الخريطة تحرّكها، ودوسة على أي مكان بتحط دبوس بيوجّهك. زر رجوع."],["▸ هـ) الإيقاف المؤقت (زر قائمة)",""],["","الصوت شغال أو مقفول، الاهتزاز، واجهة مبسطة (بتخلي الأزرار قليلة بس: كابينة وكاميرا وخريطة وإيقاف)، كاميرا الشغل التلقائية (بتتابع المعدة والأداة وقت الشغل)، رجوع للعبة، وكل الإعدادات."],["▸ و) كل الإعدادات",""],["","الجودة (خمس درجات، والتغيير الكبير بياخد مفعول بعد إعادة التشغيل)، الجير، الكلاتش، التوجيه، التحكم (عجلة أو أزرار أو ميل التليفون)، الوحدة (كم/س أو ميل/س)، الصوت (كتم، نص، عالي، أقصى)، المرور (شغال أو مقفول)، كاميرا الكابينة (مع العربية أو ثابتة على العالم)، قفل البوكس (العصا شمال أو يمين)، عصي الحفار (ثلاث أنماط)، ذراع اللودر (فوق رفع أو ورا رفع)، يد تحكم (شغالة لو موصولة أو مقفولة)، تصويب الدبابة (عادي أو معكوس)، تحكم الجنازير (ذراعين أو عجلة)، الكابينة بالصور الحقيقية (شغالة أو مقفولة فتظهر كابينة ثلاثية الأبعاد)."],["","تحت: رجّع الإعدادات للافتراضي (بتدوس مرتين للتأكيد وبعدها اللعبة بتعيد التشغيل وترجعك لمكانك)، المهام، حفظ، شارك اللعبة، للتواصل، تظبيط الكابينة (بتضبط مكان الكاميرا جوه الكابينة)، القائمة الرئيسية (بتحفظ وترجع للقائمة)، كمّل."],["▸ ز) شاشة المهام والعقود",""],["","فوق: المهام الثابتة، الحالية متعلمة بالأخضر ونسبة التقدم بتتحسب لوحدها وأنت بتشتغل. تحتها العقود: كل عقد فيه وصف وفلوس وزر ابدأ. العقد بيحدد نقطة تحميل صفراء ونقطة تفريغ خضرا وسهم بيوصّلك. زر إلغاء العقد الحالي. العقود بتتجدد لوحدها لما تخلّص واحد، وفيها عقود مولّدة جديدة كل مرة."],["▸ ح) من غير نت",""],["","اللعبة كلها بتشتغل من غير نت: كل الموديلات والأصوات جوه الملف. النت مطلوب بس لزر صفحة التنزيل ولتنزيل نسخة جديدة. التقدم بيتحفظ لوحده كل 30 ثانية وكمان لما تطلع من اللعبة لشاشة التليفون الرئيسية."]],"warn":"","pdf":"game.pdf","pdfname":"الشرح - محجر صقر.pdf","video":"video/mahjar-guide.mp4","videoLabel":"▶ شاهد فيديو الشرح"},"qibla":{"tag":"تطبيق القبلة بيوريك اتجاه القبلة بالبوصلة، ومواقيت الصلاة الخمسة لأي مكان في مصر، من غير نت.\nمعمول لأي مسلم في مصر عايز يعرف يصلي في ميعاده من غير ما يلف ويدور، ومعاه كمان مصحف كامل وأذكار وتقويم هجري وتذكيرات.","what":"","net":"القبلة والمواقيت والأذان والقرآن والتفسير شغالين من غير نت. السماع بس هو اللي محتاج نت.","n":0,"start":[],"screens":[],"buttons":[["▸ [أول تشغيل: حدّد مكانك]",""],["حدّد مكانك","أول تشغيل: التطبيق بيسألك مكانك — «استخدم موقعي» أو «اختر من القايمة» (محافظة › مركز › قرية). ولو دُست «مش دلوقتي»، المواقيت بتتحسب للقاهرة وبيفضل مكتوب جنبها إنها مؤقتة لحد ما تحدد مكانك."],["▸ [الشاشة الرئيسية]",""],["فوق خالص","علم مصر وتاريخ اليوم بالهجري والميلادي."],["البوصلة","دايرة كبيرة فيها مؤشر الشمال وسهم ذهبي للقبلة. لو مفيش صلاحية حركة بتلاقي تحتها كلام «اضغط تفعيل البوصلة للبدء» وزر «تفعيل البوصلة» بيطلب من الجوال السماح باستخدام الحساس، وبعدها البوصلة بتلف مع حركتك."],["","فوق البوصلة علامة صغيرة بتقول دقة البوصلة (ممتازة أو متوسطة أو ضعيفة)، ولو ضعيفة بتظهر خطوات المعايرة: تشيل الجوال من الجراب، وتبعده عن المعادن، وتحركه في الهوا على شكل ٨."],["تحت البوصلة كرتين","«اتجاهك الحالي» و«زاوية القبلة من الشمال» بالدرجات، وتحتهما «مكانك» و«المسافة للكعبة» بالكيلومتر."],["","زر «تثبيت التطبيق على الموبايل» بيضيف التطبيق على شاشة الجوال كأيقونة تفتحه على طول."],["كارت المواقيت","الفجر والظهر والعصر والمغرب والعشاء، مع عدّاد للصلاة الجاية بيقول باقي كام ساعة ودقيقة، والصلاة الحالية بتتحدد بلون مختلف."],["","زر «تحديد موقعي بدقة» بياخد موقعك من الجوال ويحسب منه المواقيت والقبلة."],["زر «اختيار المكان» بيفتح ثلاث قوائم","المحافظة، بعدها المركز أو المدينة، بعدها القرية، وفيها خانة بحث بالاسم لو مش لاقي قريتك، وخانة تدخل فيها خط العرض وخط الطول بنفسك، وزر «اعتمد المكان»."],["","زر «جدول الشهر كامل» بيفتح جدول فيه كل أيام الشهر بالمواقيت الخمسة، مع زر تنزيل صورة الجدول وزر نسخ الجدول كنص."],["","زر «مشاركة صورة المواقيت» بيعمل صورة فيها مواقيت اليوم واسم المكان، تبعتها على واتساب أو أي تطبيق تاني."],["مفتاح «تشغيل الأذان تلقائيًا عند دخول الوقت»","لما يكون مفتوح الأذان بيشتغل لوحده في الميعاد."],["قائمة أصوات الأذان","١٨ صوت لمشايخ مختلفة، و٧ أصوات للصلاة على النبي، و٣ تكبيرات عيد، و٤ نغمات تنبيه. أي زر فيهم بيشغل الصوت على طول، وبيوقف أي صوت شغال، وعلامة صح على الصوت المختار."],["السبحة","خمس أذكار (سبحان الله، الحمد لله، الله أكبر، لا إله إلا الله، اللهم صل على سيدنا محمد) كل واحدة بعدّاد بيزيد مع كل ضغطة، وزر «تصفير» بيرجع العدّاد صفر."],["آخر الشاشة","«سياسة الخصوصية» بتفتح صفحة بتشرح إن التطبيق مبيجمعش بيانات."],["▸ [شاشة المصحف]",""],["فوق","كارت «ختمتي وورد اليوم» فيه شريط تقدم بالنسبة المئوية، وعدد الختمات اللي خلصتها، وآخر مكان وقفت عنده، وقائمة «هدفي» (ختمة في ٧ أو ١٥ أو ٣٠ أو ٦٠ أو ٩٠ يوم) أو تكتب عدد الأيام بنفسك، وبيقولك ورد اليوم كام صفحة وقرأت النهاردة كام صفحة."],["","زر «ابدأ ختمة جديدة» أو «كمّل ختمتي من حيث وقفت» بيفتح المصحف على آخر آية وقفت عندها، وزر «آخر ما قرأته» بيرجعك لنفس المكان."],["كارت «القراءة بدون إنترنت»","المصحف والتفسير جوه التطبيق وشغالين من غير نت من أول مرة، والكارت بيقولك محتاج تحمّلهم على الجوال ولا لأ، وزر «تحميل المصحف كاملًا بالتفسير» بيخزّن كل السور على الجوال مرة واحدة عشان تفتح بسرعة ومن غير نت."],["كارت «ألوان التجويد»","مفتاح لون لكل حكم (مد طبيعي، مد جائز، مد واجب، مد لازم، قلقلة، إخفاء، إخفاء شفوي، إدغام بغنة، إدغام بغير غنة، إدغام شفوي، إدغام متجانسين، إدغام متقاربين، إقلاب، غنة، همزة وصل، حرف لا ينطق، لام شمسية)."],["الأجزاء","٣٠ زر بأرقام الأجزاء، الضغط على أي جزء بيفتح المصحف عليه."],["خانة البحث","تكتب كلمة أو جزء من آية فبيجيبلك الآيات اللي فيها الكلمة، أو تكتب اسم سورة فبيجيبلك السورة."],["قائمة السور","١١٤ سورة، كل واحدة مكتوب جنبها مكية ولا مدنية وعدد الآيات والجزء."],["جوه القراءة","فوق زر «رجوع»، و«أ-» و«أ+» لتكبير وتصغير الخط، وزر «ألوان» بيشغل ويوقف تلوين التجويد، وقائمة تنقلك لأي جزء، وخانة رقم صفحة من ١ لـ ٦٠٤ وزر «اذهب»، وتحت أزرار «التالية» و«السابقة». وتقدر تسحب بإصبعك يمين وشمال لتقليب الصفحات."],["","الضغط على أي آية بيفتح لوحة تحت فيها نص الآية والتفسير الميسر، وأربع أزرار: «ختمت إلى هنا (ورد اليوم)» بيسجل الآية كآخر مكان وقفت عنده، و«نسخ الآية»، و«مشاركة كصورة» بيعمل صورة للآية، و«إغلاق»."],["كارت الاستماع","تختار القارئ (فيه بحث بالاسم وقائمة تخفي منها القراء اللي مش عايزهم)، والرواية، والسورة أو القرآن كامل، وأزرار تشغيل ووقف و«التالي» و«السابق»، وتقدر تحدد تبدأ من آية معينة أو جزء أو صفحة، وزر «اقرأ والتلاوة شغالة» بيمشي معاك في المصحف على حسب التلاوة، وزر «تحميل للاستماع بدون نت»."],["▸ [شاشة الأذكار]",""],["","خانة بحث في الأذكار."],["١٢ تصنيف","الصباح والمساء، النوم والاستيقاظ، المسجد والأذان، أذكار الصلاة، بعد السلام من الصلاة، الاستخارة والوتر، الوضوء، الخلاء والمنزل، اللباس، الطعام والصيام، السفر والركوب، الهم والكرب والدين."],["","زر «كل التصنيفات» بيفتح كل الأذكار مع بعض (١٣٢ ذكر)."],["جوه أي ذكر","النص كامل ومصدره، وجنبه زر عدّاد مكتوب فيه العدد المطلوب، وكل ضغطة بتنقص منه لحد ما يخلص الذكر."],["▸ [شاشة اليوم]",""],["آية اليوم","آية بتتغير كل يوم، وزر «افتح في المصحف» بينقلك للآية جوه المصحف، وزر «آية أخرى» بيجيب آية تانية."],["حديث اليوم","حديث من الأربعين النووية بيتغير يوميًا، وزر «حديث آخر»."],["التقويم الهجري","جدول الشهر بالهجري والميلادي، النقطة الذهبية على المناسبات (رأس السنة، عاشوراء، المولد، الإسراء، النصف من شعبان، رمضان، ليالي القدر، الفطر، عشر ذي الحجة، عرفة، الأضحى، التشريق) والنقطة الخضراء على الأيام البيض، وأزرار تنقل بين الشهور، وقائمة «تعديل التاريخ الهجري» (سالب يوم أو زايد يوم) لو دار الإفتاء أعلنت غير التقويم."],["رمضان والصيام","كام يوم باقي على رمضان أو إنت في أي يوم منه، والسحور لحد الفجر، واحتياطي الإمساك لو مفعّل، والإفطار مع المغرب، وعدّاد تنازلي للفجر أو للإفطار على حسب الوقت، ومفتاح «صمت النهاردة» بيسجل صيامك، وعدد أيام الصيام المسجلة آخر ٣٠ يوم."],["المناسبات القادمة","أقرب المناسبات وتواريخها وكم يوم باقي عليها."],["▸ [شاشة قضاء الصلوات]",""],["","لكل صلاة من الخمسة عدّاد فيه زر ناقص وزر زايد، تسجل بيهم الصلوات اللي عليك، والشاشة بتحسب المجموع تحت."],["كارت «إضافة دفعة»","تكتب عدد الأيام في خانة «عدد الأيام» وتضغط «أضف الأيام» فيضيف خمس صلوات عن كل يوم مرة واحدة، بدل ما تعد واحدة واحدة."],["▸ [شاشة أسماء الله الحسنى]",""],["","الـ٩٩ اسم بالتشكيل، وكل اسم تحته معناه بكلام بسيط."],["","خانة بحث بالاسم أو بالمعنى."],["▸ [شاشة الإعدادات] (من فوق لتحت)",""],["","١. الموقع والقبلة والمواقيت: زر «تحديد موقعي بدقة»، وقائمة «أو اختر يدويًا» فيها المحافظات والمدن، وخانة «احفظ المكان الحالي باسم» (تكتب مثلًا البيت أو الشغل) وزر «حفظ المكان الحالي»، وبعد كده تختار المكان المحفوظ بضغطة بدل ما تعيد الاختيار."],["","٢. اختيار المكان (محافظة › مركز › قرية): نفس الثلاث قوائم، مع بحث بالاسم وخانة إحداثيات يدوية وزر «اعتمد الإحداثيات»."],["","٣. معايرة البوصلة: زر «إظهار خطوات المعايرة»."],["","٤. اختيار المشايخ: قوائم بعلامات اختيار تخفي منها الأصوات اللي مش عايزها من قوائم الأذان والصلاة على النبي والتكبيرات."],["","٥. تكبيرات العيد: ثلاث تكبيرات وزر إيقاف."],["","٦. راحة العين وحجم الخط والتكبير: قائمة وضع راحة العين (متوقف، خفيف، متوسط، قوي)، ومفتاح تفعيله تلقائيًا من المغرب للفجر، وشريط حجم خط المصحف، وشريط تكبير التطبيق كله من ٨٠ لـ ٢٥٠ بالمئة، وتحته معاينة لنص بكلام القرآن."],["","٧. تواصل معي: زر واتساب بيفتح واتساب وينسخ اسم المستخدم عشان تلصقه في البحث، وجنبه زر «نسخ» وزر «فتح واتساب» على اسم المستخدم @ali_ahmed_2010_saqr، وزر البريد الإلكتروني بيفتح رسالة على بريد المطور."],["","٨. طريقة الحساب والتعديل: قائمة طريقة الحساب (الهيئة المصرية العامة للمساحة، رابطة العالم الإسلامي، أم القرى)، وقائمة مذهب العصر (الشافعي أو الحنفي)، وقائمة احتياطي الإمساك قبل الفجر، وأزرار ناقص وزايد لكل صلاة تعدل الميعاد دقيقة بدقيقة، وزر «إرجاع الافتراضي (مصر)» بيرجع كل حاجة زي ما كانت."],["","٩. الأذان والإقامة: مفتاح «تشغيل الأذان تلقائيًا عند دخول الوقت»، وقائمة صوت الأذان (فيها «تبديل تلقائي» بيغير المؤذن كل مرة)، وزر «سماع الأذان» وزر «سماع الإقامة»، وقائمة «الإقامة بعد الأذان بـ» (بدون إقامة أو من ١٠ لـ ٣٠ دقيقة)، وزر «إشعارات النظام» لتفعيل إشعارات الجوال."],["","١٠. لكل صلاة لوحدها: لكل صلاة اختيار (أذان كامل، إشعار صامت، اهتزاز فقط، من غير تنبيه)، ومفتاح «ساعات الهدوء» وقائمة من الساعة وإلى الساعة (افتراضي من ١١ بالليل لـ ٥ الصبح) بتخلي الإشعارات صامتة في الوقت ده."],["","١١. تذكير الصلاة على النبي: مفتاح تفعيل، وتكرار (كل ١٥ دقيقة أو ٣٠ أو ساعة أو ساعتين أو ٣ ساعات)، ومن الساعة وإلى الساعة، ومفتاح الصوت، ونوع الصوت، وزر «تجربة التذكير الآن»."],["","١٢. المظهر: الوضع (تلقائي حسب الجوال، داكن، فاتح)، ومفتاح «خلفية متحركة حسب وقت الصلاة»."],["","١٣. ضبط كلمات الأذان: بتختار صوت، وتضغط «ابدأ»، وتسمع، وكل ما تسمع أول كلمة في السطر بتضغط «بدأ السطر» عشان التطبيق يعرض كلمات الأذان على الشاشة في نفس توقيت الصوت، وزر «إيقاف»، وزر «مسح ضبط هذا الصوت»، وزر «نسخ كل الضبط»."],["","١٤. تشغيل الأذان والتنبيهات في الخلفية (في نسخة الأندرويد): أربع خطوات كل واحدة بعلامة صح أو خطأ وزر يفتح الإعداد المطلوب (فتح إعدادات الإشعارات، السماح بالعمل بدون قيود البطارية، فتح إعدادات المنبهات والتذكيرات، فتح إعدادات التشغيل التلقائي)، وزر «فتح صفحة معلومات التطبيق»، وزر «جرّب إشعارًا بعد دقيقة» بيبعتلك إشعار تجريبي بعد دقيقة تتأكد بيه إن التنبيهات شغالة والجوال مقفول."],["","١٥. عن التطبيق: زر «تحديث: تنزيل آخر نسخة» بيفتح صفحة التطبيقات على النت عشان تنزل أحدث نسخة وتثبتها فوق القديمة، ورقم النسخة، وزر «نسخ» وزر «فتح واتساب» على اسم المستخدم، ومصادر النص القرآني والتفسير والأذكار والأحاديث والأماكن والأصوات، ورابط سياسة الخصوصية."],["","١٦. تذكيرات العبادات: تنبيه قبل الأذان بدقائق، وسورة الكهف يوم الجمعة، وصيام الاثنين والخميس، وصيام الأيام البيض، وأذكار الصباح والمساء، وأذكار النوم، وتذكير قيام الليل في الثلث الأخير."],["","١٧. مشاركة التطبيق: زر «مشاركة ملف التطبيق» في نسخة الأندرويد بيبعت ملف التطبيق نفسه لأي حد على واتساب أو بلوتوث أو غيره، والمستلم يفتحه ويثبته. وفي نسخة المتصفح الزر بيبقى «مشاركة الرابط»."]],"warn":"","pdf":"qibla.pdf","pdfname":"الشرح - بوصلة القبلة والأذان.pdf","video":"qibla-v27-guide.mp4","videoLabel":"▶ شاهد فيديو الشرح"}}; var apps = [], byId = {}, guides = null, guidesReq = null, current = null;
-  var grid = document.getElementById('grid');
-  var detail = document.getElementById('detail');
+  var SITE = window.__SITE__;
 
+  /* ---------- أدوات صغيرة ---------- */
   function el(tag, cls, text) {
     var n = document.createElement(tag);
     if (cls) { n.className = cls; }
     if (text != null) { n.textContent = text; }
     return n;
   }
-  function fmtDate(s) {
-    if (!s) { return ''; }
-    var p = String(s).split('-'), d = parseInt(p[2], 10), m = parseInt(p[1], 10);
-    if (!d || !m || m < 1 || m > 12) { return ''; }
-    return d + ' ' + MONTHS[m - 1] + ' ' + p[0];
+  function $(id) { return document.getElementById(id); }
+  function appById(id) {
+    for (var i = 0; i < SITE.apps.length; i++) { if (SITE.apps[i].id === id) { return SITE.apps[i]; } }
+    return null;
   }
-  function sizeOf(apk) {
-    var b = BYTES[apk];
-    if (!b) { return ''; }
-    return (b / 1e6).toFixed(1) + ' ميجا';
-  }
+  function guideOf(id) { return SITE.guides[id] || null; }
   function isLive(a) { return !!(a.apk && a.status !== 'soon'); }
-  function apkUrl(a) { return a.apk || ''; }
-
-  function renderLatest() {
-    var list = document.getElementById('latest-list');
-    list.textContent = '';
-    var live = apps.filter(function (a) { return isLive(a) && a.date; });
-    live.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
-    live = live.slice(0, 4);
-    if (!live.length) { list.appendChild(el('li', 'msg', 'مفيش تحديثات لسه.')); return; }
-    live.forEach(function (a) {
-      var li = el('li');
-      li.setAttribute('data-id', a.id);
-      var dot = el('span', 'dot');
-      dot.style.background = a.color || '#7ED957';
-      dot.style.color = a.color || '#7ED957';
-      li.appendChild(dot);
-      var t = el('span', 't', a.name + ' ');
-      t.appendChild(el('em', null, '— نسخة ' + a.ver));
-      li.appendChild(t);
-      li.appendChild(el('span', 'd', fmtDate(a.date)));
-      list.appendChild(li);
-    });
+  function sizeOf(apk) { var b = SITE.bytes[apk]; return b ? (b / 1e6).toFixed(1) + ' ميجا' : ''; }
+  function fmtDate(iso) {
+    if (!iso) { return ''; }
+    var p = String(iso).split('-');
+    if (p.length !== 3) { return iso; }
+    var m = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+    return Number(p[2]) + ' ' + (m[Number(p[1]) - 1] || '') + ' ' + p[0];
+  }
+  function banner(msg, kind) {
+    var b = $('banner');
+    if (!b) { return; }
+    if (!msg) { b.hidden = true; b.textContent = ''; return; }
+    b.hidden = false;
+    b.className = 'banner' + (kind ? ' ' + kind : '');
+    b.textContent = msg;
   }
 
+  /* ---------- كارت النسخة الجديدة ---------- */
+  function renderFeatured() {
+    var host = $('featured');
+    var f = SITE.featured;
+    var a = f && appById(f.appId);
+    if (!host || !a) { return; }
+    host.textContent = '';
+    var head = el('div', 'new-head');
+    head.appendChild(el('span', 'badge', f.badge || 'جديد'));
+    var h2 = el('h2', null, f.title);
+    h2.id = 'new-h';
+    head.appendChild(h2);
+    host.appendChild(head);
+
+    var row = el('div', 'new-app');
+    var img = el('img'); img.src = a.icon; img.alt = ''; img.width = 48; img.height = 48;
+    row.appendChild(img);
+    var info = el('div');
+    info.appendChild(el('b', null, a.name));
+    var meta = ['نسخة ' + (a.ver || '')];
+    if (a.date) { meta.push(fmtDate(a.date)); }
+    var sz = sizeOf(a.apk); if (sz) { meta.push(sz); }
+    info.appendChild(el('span', null, meta.join(' · ')));
+    row.appendChild(info);
+    host.appendChild(row);
+
+    var ul = el('ul', 'changes');
+    (f.changes || []).forEach(function (c) { ul.appendChild(el('li', null, c)); });
+    host.appendChild(ul);
+    if (f.note) { host.appendChild(el('p', 'note', f.note)); }
+
+    var btns = el('div', 'new-btns');
+    if (isLive(a)) {
+      var dl = el('a', 'btn primary'); dl.href = a.apk;
+      dl.appendChild(document.createTextNode('نزّل ' + a.name));
+      if (sz) { dl.appendChild(el('small', null, sz)); }
+      btns.appendChild(dl);
+    }
+    var pdf = el('a', 'btn ghost', 'الشرح الكامل (PDF)');
+    pdf.href = '#'; pdf.id = 'new-pdf'; pdf.hidden = true;
+    btns.appendChild(pdf);
+    var vid = el('a', 'btn ghost', '▶ شاهد فيديو الشرح');
+    vid.href = '#'; vid.id = 'new-vid'; vid.hidden = true;
+    btns.appendChild(vid);
+    host.appendChild(btns);
+
+    var g = guideOf(a.id);
+    if (g && g.pdf) {
+      pdf.href = g.pdf; pdf.setAttribute('download', g.pdfname || ''); pdf.hidden = false;
+    }
+    if (g && g.video) {
+      vid.href = g.video; vid.hidden = false;
+      vid.onclick = function (ev) { ev.preventDefault(); openApp(a.id); playVideo(a.id); };
+    }
+  }
+
+  /* ---------- الشبكة ---------- */
   function renderGrid() {
+    var grid = $('grid');
+    if (!grid) { return; }
     grid.textContent = '';
-    apps.forEach(function (a) {
+    SITE.apps.forEach(function (a) {
       var live = isLive(a);
+      var g = guideOf(a.id);
       var tile = el('button', 'tile' + (live ? '' : ' soon'));
       tile.type = 'button';
       tile.setAttribute('data-id', a.id);
       tile.style.setProperty('--c', a.color || '#4DB5FF');
-      var img = document.createElement('img');
-      img.src = a.icon || ('icon-' + a.id + '.png');
-      img.alt = ''; img.width = 58; img.height = 58; img.loading = 'lazy';
+      var img = el('img'); img.src = a.icon; img.alt = ''; img.width = 56; img.height = 56; img.loading = 'lazy';
       tile.appendChild(img);
       tile.appendChild(el('span', 'tname', a.name));
       tile.appendChild(el('span', 'tver', live && a.ver ? 'نسخة ' + a.ver : 'قريب'));
-      var _g = (typeof GUIDES_INLINE === 'object' && GUIDES_INLINE && GUIDES_INLINE[a.id]) ? GUIDES_INLINE[a.id] : null;
-      if (_g && _g.video) { tile.appendChild(el('span', 'tvid', '▶ فيديو')); }
+      if (g && g.video) { tile.appendChild(el('span', 'tvid', '▶ فيديو')); }
+      tile.onclick = function () { openApp(a.id); };
       grid.appendChild(tile);
     });
   }
 
-  function fillList(node, items, kind) {
+  /* ---------- آخر التحديثات ---------- */
+  function renderUpdates() {
+    var list = $('latest-list');
+    if (!list) { return; }
+    list.textContent = '';
+    SITE.apps.filter(function (a) { return a.date; })
+      .sort(function (x, y) { return String(y.date).localeCompare(String(x.date)); })
+      .forEach(function (a) {
+        var li = el('li');
+        li.setAttribute('data-id', a.id);
+        var dot = el('span', 'dot');
+        dot.style.color = a.color || '#4DB5FF';
+        dot.style.background = a.color || '#4DB5FF';
+        li.appendChild(dot);
+        var t = el('span', 't');
+        t.appendChild(document.createTextNode(a.name + ' '));
+        t.appendChild(el('em', null, '— ' + (a.ver ? 'نسخة ' + a.ver : '')));
+        li.appendChild(t);
+        li.appendChild(el('span', 'd', fmtDate(a.date)));
+        li.onclick = function () { openApp(a.id); };
+        list.appendChild(li);
+      });
+  }
+
+  function renderChips() {
+    var c = $('chip-count');
+    if (!c) { return; }
+    var n = SITE.apps.filter(isLive).length;
+    c.textContent = n + ' تطبيقات جاهزة للتنزيل';
+  }
+
+  /* ---------- لوحة التطبيق ---------- */
+  var refs = {};
+  function buildDetail() {
+    var host = $('detail');
+    host.textContent = '';
+    var close = el('button', 'close', '×');
+    close.type = 'button';
+    close.setAttribute('aria-label', 'إغلاق');
+    close.onclick = closeDetail;
+    host.appendChild(close);
+
+    var head = el('div', 'dhead');
+    var icon = el('img', 'dicon'); icon.alt = ''; icon.width = 40; icon.height = 40;
+    head.appendChild(icon);
+    head.appendChild(el('span', 'dname'));
+    head.appendChild(el('span', 'verpill'));
+    host.appendChild(head);
+    host.appendChild(el('p', 'meta'));
+    host.appendChild(el('p', 'tag'));
+    var what = el('p', 'what'); host.appendChild(what);
+    var net = el('p', 'net'); host.appendChild(net);
+
+    var btns = el('div', 'btns');
+    var dl = el('a', 'btn primary'); btns.appendChild(dl);
+    var pdf = el('a', 'btn ghost', 'الشرح الكامل (PDF)'); pdf.href = '#'; btns.appendChild(pdf);
+    var vbtn = el('button', 'btn ghost', '▶ شاهد فيديو الشرح'); vbtn.type = 'button'; btns.appendChild(vbtn);
+    host.appendChild(btns);
+
+    var note = el('p', 'note'); host.appendChild(note);
+    var wrap = el('div', 'vidwrap'); wrap.hidden = true;
+    var video = el('video'); video.controls = true; video.playsInline = true; video.preload = 'metadata';
+    wrap.appendChild(video);
+    var vmsg = el('p', 'vidmsg'); vmsg.hidden = true; wrap.appendChild(vmsg);
+    var vlink = el('a', 'btn ghost', 'افتح الفيديو في تاب جديد'); vlink.target = '_blank';
+    vlink.rel = 'noopener'; vlink.hidden = true; wrap.appendChild(vlink);
+    host.appendChild(wrap);
+
+    var guide = el('div', 'guide');
+    guide.appendChild(el('h3', null, 'إزاي تبدأ'));
+    var ol = el('ol'); guide.appendChild(ol);
+    guide.appendChild(el('h3', null, 'الشاشات'));
+    var ul = el('ul'); guide.appendChild(ul);
+    guide.appendChild(el('h3', null, 'كل زرار وإيه اللي بيعمله'));
+    var ul2 = el('ul'); guide.appendChild(ul2);
+    var warn = el('div', 'warnbox'); warn.hidden = true; guide.appendChild(warn);
+    host.appendChild(guide);
+
+    refs = {host: host, icon: icon, name: head.querySelector('.dname'), pill: head.querySelector('.verpill'),
+      meta: host.querySelector('.meta'), tag: host.querySelector('.tag'), what: what, net: net,
+      dl: dl, pdf: pdf, vbtn: vbtn, note: note, wrap: wrap, video: video, vmsg: vmsg, vlink: vlink,
+      guide: guide, ol: ol, ul: ul, ul2: ul2, warn: warn};
+  }
+
+  function fillList(node, items) {
     node.textContent = '';
     (items || []).forEach(function (it) {
       var li = el('li');
-      if (typeof it === 'string') {
-        li.textContent = it;
-      } else if (it.length === 2 && !it[0]) {
-        li.textContent = it[1];
-      } else if (it.length === 2 && !it[1]) {
-        li.className = 'hd';
-        li.textContent = it[0];
-      } else if (it.length === 2) {
-        li.appendChild(el('b', null, it[0]));
-        li.appendChild(document.createElement('br'));
-        li.appendChild(document.createTextNode(it[1]));
-      } else {
-        li.textContent = it[0];
-      }
+      if (typeof it === 'string') { li.textContent = it; }
+      else if (it && it.h) { li.className = 'hd'; li.textContent = it.h; }
+      else if (it && it.t) { li.textContent = it.t; }
       node.appendChild(li);
     });
-    var h = node.previousElementSibling;
-    if (h && h.tagName === 'H3') { h.style.display = (items && items.length) ? '' : 'none'; }
   }
 
-  function fetchGuides(attempt) {
-    fetch('apps.json?v=2', { cache: 'no-cache' })
-      .then(function (r) { if (!r.ok) { throw new Error('guides ' + r.status); } return r.json(); })
-      .then(function (j) { if (j && typeof j === 'object' && !Array.isArray(j)) { guides = j; } })
-      .catch(function () { if (attempt < 2) { setTimeout(function () { fetchGuides(attempt + 1); }, 700 * (attempt + 1)); } });
-  }
-  function loadGuides() {
-    if (guidesReq) { return guidesReq; }
-    guides = (GUIDES_INLINE && typeof GUIDES_INLINE === 'object') ? GUIDES_INLINE : {};
-    guidesReq = Promise.resolve(guides);
-    try { fetchGuides(0); } catch (e) {}
-    return guidesReq;
-  }
+  var current = null;
 
-  function placeDetail(tile) {
-    var top = tile.offsetTop;
-    var row = [];
-    Array.prototype.forEach.call(grid.children, function (c) {
-      if (c.classList && c.classList.contains('tile') && Math.abs(c.offsetTop - top) < 4) { row.push(c); }
-    });
-    var last = row.length ? row[row.length - 1] : tile;
-    if (last.parentNode) { last.parentNode.insertBefore(detail, last.nextSibling); }
-  }
-
-  function stopVideo() {
-    var w = document.getElementById('d-vid-wrap');
-    var v = document.getElementById('d-vid');
-    var b = document.getElementById('d-vid-btn');
-    if (v) { try { v.pause(); } catch (e) {} v.removeAttribute('src'); try { v.load(); } catch (e) {} }
-    var m = document.getElementById('d-vid-msg');
-    if (m) { m.hidden = true; m.textContent = ''; }
-    if (w) { w.hidden = true; }
-    if (b) { b.hidden = true; b.onclick = null; }
-  }
-
-  function openApp(id, noScroll) {
-    var a = byId[id];
+  function openApp(id) {
+    var a = appById(id);
     if (!a) { return; }
-    var live = isLive(a);
     stopVideo();
-    var _lk = document.getElementById('d-vid-link'); if (_lk) { _lk.hidden = true; }
-    detail.style.setProperty('--c', a.color || '#4DB5FF');
-    document.getElementById('d-icon').src = a.icon || ('icon-' + a.id + '.png');
-    document.getElementById('d-name').textContent = a.name;
-    document.getElementById('d-ver').textContent = live && a.ver ? 'نسخة ' + a.ver : 'قريب';
+    current = id;
+    var live = isLive(a);
+    var g = guideOf(id) || {};
+    refs.host.style.setProperty('--c', a.color || '#4DB5FF');
+    refs.icon.src = a.icon; refs.name.textContent = a.name;
+    refs.pill.textContent = live && a.ver ? 'نسخة ' + a.ver : 'قريب';
 
     var bits = [];
     if (live && a.ver) { bits.push('نسخة ' + a.ver); }
     if (live && a.date) { bits.push('اتحدّث ' + fmtDate(a.date)); }
-    var sz = sizeOf(apkUrl(a));
-    if (sz) { bits.push(sz); }
-    document.getElementById('d-meta').textContent = bits.join(' · ');
-
-    var dl = document.getElementById('d-dl');
-    var pdf = document.getElementById('d-pdf');
-    var vbtn = document.getElementById('d-vid-btn');
-    var vwrap = document.getElementById('d-vid-wrap');
-    var vid = document.getElementById('d-vid');
-    var note = document.getElementById('d-note');
+    var sz = sizeOf(a.apk); if (sz) { bits.push(sz); }
+    refs.meta.textContent = bits.join(' · ');
 
     if (live) {
-      dl.style.display = '';
-      dl.href = apkUrl(a);
-      dl.textContent = '';
-      dl.appendChild(document.createTextNode('نزّل ' + a.name));
-      if (sz) { dl.appendChild(el('small', null, sz)); }
-      note.hidden = true;
+      refs.dl.hidden = false;
+      refs.dl.href = a.apk;
+      refs.dl.textContent = '';
+      refs.dl.appendChild(document.createTextNode('نزّل ' + a.name));
+      if (sz) { refs.dl.appendChild(el('small', null, sz)); }
+      refs.note.hidden = true;
     } else {
-      dl.style.display = 'none';
-      note.hidden = false;
-      note.textContent = a.name + ' لسه بيتعمل. أول ما أول نسخة تخلص هتلاقيها هنا بزر تنزيل.';
+      refs.dl.hidden = true;
+      refs.note.hidden = false;
+      refs.note.textContent = a.name + ' لسه مش جاهز للتنزيل — هنزل هنا أول ما يخلص.';
     }
 
-    var guide = document.getElementById('d-guide');
-    var tag = document.getElementById('d-tag');
-    var what = document.getElementById('d-what');
-    var net = document.getElementById('d-net');
-    tag.textContent = a.short || '';
-    what.textContent = '';
-    what.style.display = 'none';
-    net.textContent = '';
-    net.style.display = 'none';
-    pdf.style.display = 'none';
-    stopVideo();
-    guide.style.display = 'none';
-    fillList(document.getElementById('d-start'), []);
-    fillList(document.getElementById('d-screens'), []);
-    fillList(document.getElementById('d-buttons'), []);
-    document.getElementById('d-warn').hidden = true;
+    refs.tag.textContent = g.tag || a.short || '';
+    refs.what.textContent = g.what || '';
+    refs.what.hidden = !g.what;
+    refs.net.textContent = g.net || '';
+    refs.net.hidden = !g.net;
 
-    detail.hidden = false;
-    current = id;
-    placeDetail(document.querySelector('.tile[data-id="' + id + '"]'));
-    Array.prototype.forEach.call(grid.querySelectorAll('.tile'), function (c) {
-      c.classList.toggle('on', c.getAttribute('data-id') === id);
+    openPdf(a);
+    if (g.video) {
+      refs.vbtn.hidden = false;
+      refs.vbtn.textContent = g.videoLabel || '▶ شاهد فيديو الشرح';
+      refs.vbtn.onclick = function () { playVideo(id); };
+    } else {
+      refs.vbtn.hidden = true;
+      refs.vbtn.onclick = null;
+    }
+
+    fillList(refs.ol, g.start || []);
+    fillList(refs.ul, g.screens || []);
+    fillList(refs.ul2, g.buttons || []);
+    var hasGuide = (g.start && g.start.length) || (g.screens && g.screens.length) || (g.buttons && g.buttons.length);
+    refs.guide.hidden = !hasGuide;
+    if (g.warn) { refs.warn.hidden = false; refs.warn.textContent = g.warn; } else { refs.warn.hidden = true; refs.warn.textContent = ''; }
+
+    placeDetail();
+    refs.host.hidden = false;
+    document.querySelectorAll('.tile').forEach(function (t) {
+      t.classList.toggle('on', t.getAttribute('data-id') === id);
     });
     if (history.replaceState) { history.replaceState(null, '', '#' + id); }
+  }
 
-    loadGuides().then(function (g) {
-      if (current !== id) { return; }
-      var d = g[id];
-      if (!d) { return; }
-      tag.textContent = d.tag || a.short || '';
-      if (d.what) { what.textContent = d.what; what.style.display = ''; }
-      if (d.net) { net.textContent = d.net; net.style.display = ''; }
-      if (d.pdf) {
-        pdf.href = d.pdf;
-        pdf.setAttribute('download', d.pdfname || '');
-        pdf.style.display = '';
-      }
-      if (d.video) {
-        vbtn.hidden = false;
-        vbtn.textContent = d.videoLabel || '▶ شاهد فيديو الشرح';
-        vbtn.onclick = function () {
-          var msg = document.getElementById('d-vid-msg');
-          vwrap.hidden = false;
-          msg.hidden = false;
-          msg.textContent = 'بيحمّل الفيديو…';
-          vid.addEventListener('playing', function () { msg.hidden = true; });
-          vid.addEventListener('error', function () {
-            msg.hidden = false;
-            msg.textContent = 'الفيديو مش عارف يتحمّل على المتصفح ده. جرّب تحدّث الصفحة أو افتح الفيديو من اللينك المباشر.';
-            var lk = document.getElementById('d-vid-link'); if (lk) { lk.href = d.video; lk.hidden = false; }
-          });
-          if (!vid.getAttribute('src')) { vid.setAttribute('preload', 'metadata'); vid.setAttribute('src', d.video); }
-          var vlink = document.getElementById('d-vid-link'); if (vlink) { vlink.href = d.video; vlink.hidden = true; }
-          var pr = vid.play();
-          if (pr && pr.catch) {
-            pr.catch(function () {
-              msg.hidden = false;
-              msg.textContent = 'المتصفح منع التشغيل التلقائي. دوس على زرار التشغيل جوه الفيديو، أو افتحه من اللينك تحت.';
-              if (vlink) { vlink.hidden = false; }
-            });
-          }
-          if (vwrap.scrollIntoView) { vwrap.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
-        };
-      }
-      guide.style.display = '';
-      fillList(document.getElementById('d-start'), (d.start || []).map(function (s) { return [s]; }));
-      fillList(document.getElementById('d-screens'), d.screens || []);
-      fillList(document.getElementById('d-buttons'), d.buttons || []);
-      var w = document.getElementById('d-warn');
-      w.textContent = '';
-      if (d.warn) {
-        w.appendChild(el('b', null, 'خد بالك: '));
-        w.appendChild(document.createTextNode(d.warn));
-        w.hidden = false;
-      } else { w.hidden = true; }
-    });
-
-    if (!noScroll) {
-      var r = detail.getBoundingClientRect();
-      if (r.top < 8 || r.top > window.innerHeight * 0.7) {
-        window.scrollTo(0, r.top + window.scrollY - 58);
-      }
+  function openPdf(a) {
+    var g = guideOf(a.id);
+    if (g && g.pdf) {
+      refs.pdf.href = g.pdf;
+      refs.pdf.setAttribute('download', g.pdfname || '');
+      refs.pdf.hidden = false;
+    } else {
+      refs.pdf.hidden = true;
+      refs.pdf.removeAttribute('href');
     }
   }
 
-  function closeApp() {
-    if (current == null) { return; }
+  function playVideo(id) {
+    var a = appById(id);
+    var g = guideOf(id);
+    if (!a || !g || !g.video) { banner('مفيش فيديو شرح متاح للتطبيق ده.', 'err'); return; }
+    var v = refs.video;
+    refs.wrap.hidden = false;
+    refs.vmsg.hidden = false;
+    refs.vmsg.textContent = 'بيحمّل الفيديو…';
+    refs.vlink.href = g.video;
+    refs.vlink.hidden = true;
+    v.onplaying = function () { refs.vmsg.hidden = true; };
+    v.onerror = function () {
+      refs.vmsg.hidden = false;
+      refs.vmsg.textContent = 'الفيديو مش عارف يتحمّل على المتصفح ده. جرّب تحدّث الصفحة أو افتحه من اللينك تحت.';
+      refs.vlink.hidden = false;
+    };
+    if (v.getAttribute('src') !== g.video) { v.setAttribute('src', g.video); }
+    var p = v.play();
+    if (p && p.catch) {
+      p.catch(function () {
+        refs.vmsg.hidden = false;
+        refs.vmsg.textContent = 'المتصفح منع التشغيل التلقائي. دوس على زرار التشغيل جوه الفيديو، أو افتحه من اللينك تحت.';
+        refs.vlink.hidden = false;
+      });
+    }
+    if (refs.wrap.scrollIntoView) { refs.wrap.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+  }
+
+  function stopVideo() {
+    var v = refs.video;
+    if (v) {
+      try { v.pause(); } catch (e) {}
+      v.removeAttribute('src');
+      try { v.load(); } catch (e) {}
+    }
+    if (refs.wrap) { refs.wrap.hidden = true; }
+    if (refs.vmsg) { refs.vmsg.hidden = true; refs.vmsg.textContent = ''; }
+    if (refs.vlink) { refs.vlink.hidden = true; }
+  }
+
+  function closeDetail() {
     stopVideo();
-    detail.hidden = true;
     current = null;
-    Array.prototype.forEach.call(grid.querySelectorAll('.tile.on'), function (c) { c.classList.remove('on'); });
+    refs.host.hidden = true;
+    document.querySelectorAll('.tile').forEach(function (t) { t.classList.remove('on'); });
     if (history.replaceState) { history.replaceState(null, '', location.pathname + location.search); }
   }
 
-  function fail(text) {
-    grid.textContent = '';
-    var m = el('div', 'msg err', text);
-    var b = el('button', 'retry', 'جرّب تاني');
-    b.type = 'button';
-    b.addEventListener('click', function () { location.reload(); });
-    m.appendChild(document.createElement('br'));
-    m.appendChild(b);
-    grid.appendChild(m);
-    var list = document.getElementById('latest-list');
-    list.textContent = '';
-    list.appendChild(el('li', 'msg', 'مفيش بيانات.'));
-    document.getElementById('chip-count').textContent = 'مفيش بيانات';
+  function placeDetail() {
+    var on = document.querySelector('.tile.on');
+    if (!on) { return; }
+    var top = on.offsetTop, last = on;
+    Array.prototype.forEach.call(document.querySelectorAll('.tile'), function (c) {
+      if (c.offsetTop === top) { last = c; }
+    });
+    if (last.parentNode) { last.parentNode.insertBefore(refs.host, last.nextSibling); }
   }
 
-  document.addEventListener('click', function (e) {
-    var t = e.target;
-    if (t.closest && t.closest('[data-close]')) { closeApp(); return; }
-    var tile = t.closest ? t.closest('.tile') : null;
-    var row = t.closest ? t.closest('.latest li[data-id]') : null;
-    if (tile) {
-      var id = tile.getAttribute('data-id');
-      if (id === current) { closeApp(); } else { openApp(id); }
-      return;
+  /* ---------- تحديث البيانات في الخلفية ---------- */
+  function mergeRemote(versions, guides) {
+    var changed = false;
+    if (versions && versions.apps && versions.apps.length) {
+      SITE.apps = versions.apps;
+      if (versions.updated) { SITE.updated = versions.updated; }
+      changed = true;
     }
-    if (row) { openApp(row.getAttribute('data-id')); }
-  });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeApp(); } });
+    if (guides && typeof guides === 'object' && !Array.isArray(guides) && Object.keys(guides).length) {
+      SITE.guides = guides;
+      changed = true;
+    }
+    return changed;
+  }
 
-  function wireHeroVideo() {
-    var nv = document.getElementById('new-vid');
-    if (!nv) { return; }
-    nv.onclick = function (ev) {
-      ev.preventDefault();
-      openApp('qibla');
-      setTimeout(function () {
-        var b = document.getElementById('d-vid-btn');
-        if (b && !b.hidden) { b.click(); }
-      }, 150);
-    };
+  function fetchJson(url, tries) {
+    return fetch(url, { cache: 'no-cache' }).then(function (r) {
+      if (!r.ok) { throw new Error(url + ' ' + r.status); }
+      return r.json();
+    }).catch(function (err) {
+      if (tries > 0) {
+        return new Promise(function (res) { setTimeout(res, 700); }).then(function () { return fetchJson(url, tries - 1); });
+      }
+      throw err;
+    });
   }
+
+  function refresh() {
+    return Promise.all([
+      fetchJson('versions.json?v=3', 2).catch(function () { return null; }),
+      fetchJson('apps.json?v=3', 2).catch(function () { return null; })
+    ]).then(function (res) {
+      var changed = mergeRemote(res[0], res[1]);
+      if (!res[0] && !res[1]) {
+        banner('مش قادرين نحدّث البيانات دلوقتي — بتشوف آخر نسخة محفوظة. جرّب تحديث الصفحة بعد شوية.');
+      } else {
+        banner('');
+      }
+      if (changed) { renderAll(); }
+    });
+  }
+
+  /* ---------- التشغيل ---------- */
+  function renderAll() {
+    renderChips();
+    renderFeatured();
+    renderGrid();
+    renderUpdates();
+    if (current) { openApp(current); }
+  }
+
   function boot() {
-    var guard = setTimeout(function () {
-      if (!apps.length) { fail('الصفحة بتاخد وقت طويل في التحميل. اتأكد من الاتصال وجرّب تاني.'); }
-    }, 20000);
-    fetch('versions.json', { cache: 'no-store' })
-      .then(function (r) { if (!r.ok) { throw new Error('versions ' + r.status); } return r.json(); })
-      .then(function (d) {
-        clearTimeout(guard);
-        apps = (d && d.apps) || [];
-        apps.forEach(function (a) { byId[a.id] = a; });
-        var live = apps.filter(isLive).length;
-        document.getElementById('chip-count').textContent = live + ' تطبيقات جاهزة للتنزيل';
-        var pd = document.getElementById('page-date');
-        if (pd && d && d.updated) { pd.textContent = 'آخر تحديث للصفحة: ' + fmtDate(d.updated); }
-        renderLatest();
-        renderGrid();
-      wireHeroVideo();
-        if (location.hash) { openApp(location.hash.slice(1), true); }
-        setTimeout(function () { loadGuides(); }, 1200);
-      })
-      .catch(function () {
-        clearTimeout(guard);
-        fail('تعذّر تحميل قائمة التطبيقات. اتأكد من الاتصال وجرّب تاني.');
-      });
+    buildDetail();
+    refs.host.hidden = true;
+    renderAll();
+    var pd = $('page-date');
+    if (pd && SITE.updated) { pd.textContent = 'آخر تحديث للصفحة: ' + fmtDate(SITE.updated); }
+    var hash = (location.hash || '').replace('#', '');
+    if (hash && appById(hash)) { openApp(hash); }
+    refresh();
   }
-  boot();
+
+  if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', boot); } else { boot(); }
 })();
 </script>
 </body>
