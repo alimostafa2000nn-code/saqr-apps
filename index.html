@@ -109,6 +109,7 @@ h2 .hint{color:var(--muted);font-weight:600;font-size:11.5px;letter-spacing:0}
 .tile.on{border-color:var(--c);box-shadow:0 0 0 1px var(--c) inset}
 .tile.soon img{filter:grayscale(.5) brightness(.85)}
 .tile.soon .tver{border-style:dashed;color:#a9bdd8}
+.tvid{font-size:10.5px;color:var(--accent);border:1px solid rgba(139,224,201,.45);border-radius:999px;padding:0 8px;line-height:1.65;background:rgba(139,224,201,.07)}
 .skel{height:132px;border-radius:18px;border:1px solid var(--line);background:
   linear-gradient(100deg,#0e2036 30%,#142c4a 50%,#0e2036 70%) 0 0/300% 100%;
   animation:sh 1.4s linear infinite}
@@ -204,7 +205,7 @@ noscript ul{max-width:520px;margin:10px auto 0;padding-inline-start:18px;color:v
     <div class="new-btns">
       <a class="btn primary" href="apk/qibla-v27.apk">نزّل النسخة 27 <small>94.9 ميجا</small></a>
       <a class="btn ghost" href="qibla.pdf" download="الشرح - بوصلة القبلة والأذان.pdf">الشرح الكامل (PDF)</a>
-    </div>
+    <a class="btn ghost" id="new-vid" href="qibla-v27-guide.mp4" target="_blank" rel="noopener" style="grid-column:1/-1">▶ شاهد فيديو الشرح</a> </div>
   </section>
 
   <section class="panel latest" aria-labelledby="latest-h">
@@ -354,6 +355,8 @@ noscript ul{max-width:520px;margin:10px auto 0;padding-inline-start:18px;color:v
       tile.appendChild(img);
       tile.appendChild(el('span', 'tname', a.name));
       tile.appendChild(el('span', 'tver', live && a.ver ? 'نسخة ' + a.ver : 'قريب'));
+      var _g = (typeof GUIDES_INLINE === 'object' && GUIDES_INLINE && GUIDES_INLINE[a.id]) ? GUIDES_INLINE[a.id] : null;
+      if (_g && _g.video) { tile.appendChild(el('span', 'tvid', '▶ فيديو')); }
       grid.appendChild(tile);
     });
   }
@@ -578,6 +581,18 @@ noscript ul{max-width:520px;margin:10px auto 0;padding-inline-start:18px;color:v
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeApp(); } });
 
+  function wireHeroVideo() {
+    var nv = document.getElementById('new-vid');
+    if (!nv) { return; }
+    nv.onclick = function (ev) {
+      ev.preventDefault();
+      openApp('qibla');
+      setTimeout(function () {
+        var b = document.getElementById('d-vid-btn');
+        if (b && !b.hidden) { b.click(); }
+      }, 150);
+    };
+  }
   function boot() {
     var guard = setTimeout(function () {
       if (!apps.length) { fail('الصفحة بتاخد وقت طويل في التحميل. اتأكد من الاتصال وجرّب تاني.'); }
@@ -594,6 +609,7 @@ noscript ul{max-width:520px;margin:10px auto 0;padding-inline-start:18px;color:v
         if (pd && d && d.updated) { pd.textContent = 'آخر تحديث للصفحة: ' + fmtDate(d.updated); }
         renderLatest();
         renderGrid();
+      wireHeroVideo();
         if (location.hash) { openApp(location.hash.slice(1), true); }
         setTimeout(function () { loadGuides(); }, 1200);
       })
